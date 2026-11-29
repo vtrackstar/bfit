@@ -10,3 +10,8 @@ const interaction=fs.readFileSync('assets/bfit-interaction.css','utf8');
 const block='<style id="bfit-interaction-pass2">\n'+interaction+'</style>';
 for(const p of Object.keys(pages)){const html=fs.readFileSync(p,'utf8');const matches=[...html.matchAll(/<style id="bfit-interaction-pass2">[\s\S]*?<\/style>/g)];if(matches.length!==1)throw Error('Expected exactly one pass 2 interaction snapshot: '+p);if(matches[0][0]!==block){if(process.argv.includes('--check'))throw Error('Stale interaction snapshot: '+p);fs.writeFileSync(p,html.replace(matches[0][0],()=>block));}}
 console.log('PASS shared interaction snapshots: '+Object.keys(pages).length+' pages');
+
+const visual=fs.readFileSync('assets/bfit-visual-navigation.css','utf8');
+const visualBlock='<style id="bfit-visual-navigation">\n'+visual+'</style>';
+for(const p of Object.keys(pages)){const html=fs.readFileSync(p,'utf8');const pattern=/<style id="bfit-visual-navigation">[\s\S]*?<\/style>/g;const matches=[...html.matchAll(pattern)];if(!matches.length)continue;if(matches.length!==1)throw Error('Duplicate visual navigation snapshot: '+p);if(matches[0][0]!==visualBlock){if(process.argv.includes('--check'))throw Error('Stale visual navigation snapshot: '+p);fs.writeFileSync(p,html.replace(pattern,()=>visualBlock));}}
+console.log('PASS visual navigation snapshots');
