@@ -163,6 +163,21 @@ html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit
 @media print{html[data-bfit-resource] body{background:white!important;color:black!important}html[data-bfit-resource] :is(h1,h2,h3){color:black!important}html[data-bfit-resource] .bfit-common-hub,html[data-bfit-resource] .bfit-common-menu,html[data-bfit-resource] .bfit-common-top,html[data-bfit-resource] .bfit-view-all{display:none!important}}
 </style>
 <!-- BFIT DESIGN SNAPSHOT END -->
+<style id="bfit-interaction-pass2">
+/* BFit pass 2: interaction presentation only; no behavior or state changes. */
+@media screen{
+html[data-bfit-resource] :is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px;box-shadow:0 0 0 2px var(--bfit-bg)}
+html[data-bfit-resource] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea){max-width:100%;min-width:0;box-sizing:border-box;border-radius:var(--bfit-control-radius);font-size:max(16px,1em)}
+html[data-bfit-resource] :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color])){min-height:var(--bfit-target)}
+html[data-bfit-resource] :is(form button,.actions button,.actions a.primary,.actions a.secondary){min-height:var(--bfit-target);max-width:100%;white-space:normal;border-radius:var(--bfit-control-radius)}
+html[data-bfit-resource] :is(button:disabled,input:disabled,select:disabled,textarea:disabled){cursor:not-allowed}
+html[data-bfit-resource] :is(.card,.panel){border-radius:var(--bfit-radius)}
+html[data-bfit-resource] fieldset{min-inline-size:0}
+html[data-bfit-resource] :is([role=timer],#timer.timer,#clock.clock){font-variant-numeric:tabular-nums;line-height:1.2}
+html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
+}
+@media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body><a class="skip-to-content" href="#main-content">Skip to content</a><main id="main-content"><nav><strong>BFit Training Hub</strong><a href="https://vtrackstar.github.io/bfit/" class="bfit-common-hub">BFit Hub</a></nav><header><div class="eyebrow">Individual coaching</div><h1>What it’s like to train with me</h1><p>I’m getting ready to welcome more coaching clients. In the meantime, feel free to <a href="../#guides">explore the free training guides</a>. If you’re unsure which one to try, I’d start with <a href="../guides/foundation/">Foundation Training</a>.</p></header><details class="bfit-common-menu"><summary>More from BFit</summary><a href="../exercise-library/">Exercise Library</a><a href="https://vtrackstar.github.io/bfit/">All training guides</a></details><div class="coaching-explain"><h2>Individual coaching that fits your week</h2><p>I build your workouts around your goals, schedule, and equipment. Each week, you send me a short written update about which workouts you finished, what felt difficult, and where you got stuck. I use that check-in to adjust the next week. You can also send a short video of yourself doing an exercise so I can give you feedback on how you move.</p></div>
 <p class="reference">The coaching examples below use fictional client records.</p>
