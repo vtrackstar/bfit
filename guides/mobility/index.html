@@ -75,6 +75,10 @@ html[data-bfit-resource] .bfit-nav-grid[hidden],html[data-bfit-resource] .bfit-n
 html[data-bfit-resource] .bfit-nav-card span:first-child{flex:none}
 html[data-bfit-resource] [data-guide-pager] a.primary{background:var(--bfit-action);color:var(--bfit-action-ink)}
 html[data-bfit-resource] .bfit-common-menu a{margin:4px 4px 8px 0}
+/* Center standalone navigation groups, including wrapped final rows. */
+html[data-bfit-resource] :is(.bfit-nav-row,.chapter-links,[data-guide-pager],nav.jump,header nav,.bfit-quick-nav){justify-content:center;text-align:center}
+html[data-bfit-resource] :is(p,div):has(>a.bfit-nav-chip:only-child):not(:has(> :not(a))){text-align:center}
+html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center}
 }
 </style>
 </head>
