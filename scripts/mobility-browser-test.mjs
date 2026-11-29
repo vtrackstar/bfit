@@ -99,6 +99,29 @@ assert.ok(await integrated.locator('#BFIT-00002').isVisible());
 await integrated.locator('#reset').click();
 assert.equal(await integrated.locator('#cards article').count(),231);
 
+// Retain every filter on deep links, reload and Back.
+const selectors=['#domain','#equipment-filter','#area-filter','#level'];
+for(const selector of selectors){
+ const select=integrated.locator(selector);
+ const option=await select.locator('option').evaluateAll(opts=>opts.find(o=>o.value&&!o.disabled)?.value);
+ assert.ok(option,'Missing filter option '+selector);
+ await select.selectOption(option);
+}
+const readFilters=()=>integrated.evaluate(s=>s.map(x=>document.querySelector(x).value),selectors);
+const savedFilters=await readFilters();
+await integrated.evaluate(()=>location.hash='BFIT-00229');
+await integrated.locator('#BFIT-00229').waitFor();
+await integrated.reload();
+assert.deepEqual(await readFilters(),savedFilters);
+await integrated.evaluate(()=>location.hash='BFIT-00001');
+await integrated.locator('#BFIT-00001').waitFor();
+await integrated.goBack();
+await integrated.locator('#BFIT-00229').waitFor();
+assert.deepEqual(await readFilters(),savedFilters);
+await integrated.locator('#reset').click();
+await integrated.evaluate(()=>location.hash='BFIT-00229');
+await integrated.locator('#BFIT-00229').waitFor();
+
 await integrated.route('**/exercise-library/catalog.json',route=>route.abort());
 await integrated.reload();
 await integrated.locator('#BFIT-00229').waitFor();
