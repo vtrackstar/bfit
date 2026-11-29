@@ -48,6 +48,21 @@ html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit
 @media print{html[data-bfit-resource] body{background:white!important;color:black!important}html[data-bfit-resource] :is(h1,h2,h3){color:black!important}html[data-bfit-resource] .bfit-common-hub,html[data-bfit-resource] .bfit-common-menu,html[data-bfit-resource] .bfit-common-top,html[data-bfit-resource] .bfit-view-all{display:none!important}}
 </style>
 <!-- BFIT DESIGN SNAPSHOT END -->
+<style id="bfit-interaction-pass2">
+/* BFit pass 2: interaction presentation only; no behavior or state changes. */
+@media screen{
+html[data-bfit-resource] :is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px;box-shadow:0 0 0 2px var(--bfit-bg)}
+html[data-bfit-resource] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea){max-width:100%;min-width:0;box-sizing:border-box;border-radius:var(--bfit-control-radius);font-size:max(16px,1em)}
+html[data-bfit-resource] :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color])){min-height:var(--bfit-target)}
+html[data-bfit-resource] :is(form button,.actions button,.actions a.primary,.actions a.secondary){min-height:var(--bfit-target);max-width:100%;white-space:normal;border-radius:var(--bfit-control-radius)}
+html[data-bfit-resource] :is(button:disabled,input:disabled,select:disabled,textarea:disabled){cursor:not-allowed}
+html[data-bfit-resource] :is(.card,.panel){border-radius:var(--bfit-radius)}
+html[data-bfit-resource] fieldset{min-inline-size:0}
+html[data-bfit-resource] :is([role=timer],#timer.timer,#clock.clock){font-variant-numeric:tabular-nums;line-height:1.2}
+html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
+}
+@media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head><body><main><header><small><a href="https://vtrackstar.github.io/bfit/" class="bfit-common-hub">BFit Hub</a></small><h1>Weekend Warrior</h1><p>I built this four-week plan for people who can fit 15–20 minutes at home on workdays and one gym visit on a day off. Use your log to decide when to add a rep or try a heavier weight. New here? Choose your days below, then open the first home workout. Start with 15 minutes if you are unsure.</p></header><details class="bfit-common-menu"><summary>More from BFit</summary><a href="../../exercise-library/">Exercise Library</a><a href="https://vtrackstar.github.io/bfit/">All training guides</a></details>
 <details><summary>How to use this guide</summary>
 <p><b>What you need.</b> At home, clear enough space to lie down. A sturdy counter, backpack, and low step are optional. At the gym, look for dumbbells, a seated row, and a chest press machine.</p><p>A rep is one complete movement. A set is a group of reps before you rest. One round means doing one set of each listed exercise. A circuit means moving through several exercises in order, with the rest shown. If only one session fits this week, choose the full-body gym workout or its at-home alternative.</p><ol>
