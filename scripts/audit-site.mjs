@@ -26,10 +26,10 @@ for (const [path, html] of pages) {
   if (path !== 'index.html' && !html.includes(base)) add(path, 'missing hub link');
   const sharedFooter = path === 'index.html' || /^guides\/(foundation|athleticism|gamer-fit|run-strong|50-plus|weekend-warrior)\//.test(path);
   if (path !== 'guides/gamer-fit/index.html' && /href=["']https?:\/\/(?:www\.)?twitch\.tv\//i.test(html)) add(path,'Twitch is paused (Gamer Fit excluded from this release)');
-  if (path !== 'coaching/index.html' && /https:\/\/forms\.gle\/f11PGA7PCUKaxrgq9/.test(html)) add(path, 'closed form linked directly; use coaching status page');
+  if (/https:\/\/forms\.gle\/f11PGA7PCUKaxrgq9/.test(html)) add(path, 'old form linked directly; use coaching page');
   if (path === 'coaching/index.html') {
-    if (!/getting ready to welcome more coaching clients/i.test(html)) add(path, 'coaching intake pause notice missing');
-    if (/href=["']https:\/\/forms\.gle\//i.test(html)) add(path, 'paused intake should not send visitors to the closed form');
+    if (!/accepting individual coaching inquiries/i.test(html)) add(path, 'coaching inquiry notice missing');
+    if (!html.includes('href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"')) add(path, 'current inquiry link missing');
   } else if (sharedFooter) for (const required of [
     'https://www.instagram.com/_trainwithbfit/',
     'https://www.tiktok.com/@_trainwithbfit',
