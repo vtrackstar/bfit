@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 const server=spawn('python3',['-m','http.server','8766','--bind','127.0.0.1'],{stdio:'ignore'});
 const host='http://127.0.0.1:8766';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -36,6 +37,8 @@ try {
    await page.locator('#saveWorkoutHtml').click();
    const download=await downloadPromise;
    assert.match(download.suggestedFilename(),/\.html$/i);
+   const exported=await readFile(await download.path(),'utf8');
+   assert.ok(!/glossary\.js|data-bfit-reference-ui|bfit-ref-panel/.test(exported),'Offline workout must not depend on shared reference UI');
    await page.reload({waitUntil:'domcontentloaded'});
    assert.match(await page.locator('#main').innerText(),/Your workout plan/i);
  });
@@ -64,6 +67,8 @@ try {
    await page.locator('a[download="BFit_Run_Strong_Guide.html"]').click();
    const download=await downloadPromise;
    assert.equal(download.suggestedFilename(),'BFit_Run_Strong_Guide.html');
+   const exported=await readFile(await download.path(),'utf8');
+   assert.ok(!/glossary\.js|data-bfit-reference-ui|bfit-ref-panel/.test(exported),'Offline guide must not depend on shared reference UI');
  });
 } catch(e){failures.push('Test runner: '+e.message);console.error('FAIL Test runner: '+e.message);}
 finally{if(browser)await browser.close();server.kill();}
