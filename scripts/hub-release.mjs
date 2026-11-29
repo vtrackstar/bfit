@@ -15,7 +15,8 @@ const expected = [
   { name: 'Run Strong', slug: 'run-strong' },
   { name: 'Conditioning Training', slug: 'conditioning' },
   { name: 'Keep Moving 50+', slug: '50-plus' },
-  { name: 'Mobility', slug: 'mobility' }
+  { name: 'Mobility', slug: 'mobility' },
+  { name: 'Understanding Macros', slug: 'understanding-macros' }
 ];
 const social = {
   'Instagram': 'https://www.instagram.com/_trainwithbfit/',
@@ -238,6 +239,17 @@ try {
       if (result.violations.length) {
         throw Error(result.violations.map(v=>v.id+' ('+v.impact+'): '+v.nodes.map(n=>n.target.join(' ')).join(', ')).join(' | '));
       }
+    } finally { await context.close(); }
+  });
+  await check('Understanding Macros WCAG 2.1 A and AA accessibility scan', async () => {
+    const context = await browser.newContext({viewport:{width:320,height:700}});
+    const page = await context.newPage();
+    try {
+      const response = await page.goto(host+'/guides/understanding-macros/');
+      assert.equal(response.status(),200);
+      const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+      if (result.violations.length) throw Error(result.violations.map(v=>v.id+' ('+v.impact+'): '+v.nodes.map(n=>n.target.join(' ')).join(', ')).join(' | '));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Macros page overflows narrow phone viewport');
     } finally { await context.close(); }
   });
 } catch (e) {
