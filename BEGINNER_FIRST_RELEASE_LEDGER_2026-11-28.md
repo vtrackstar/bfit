@@ -21,3 +21,7 @@ Preserve $199/$499 pricing, paused intake, public URLs, visual identity, adaptiv
 
 ## Recovery
 Resume from the working branch and inspect its diff against current main. If main has advanced, reconcile before merging. Never replace main with an old branch. If a release fails, inspect logs and isolate the offending change; if production rollback is necessary, prefer a reviewed revert rather than force-pushing. Update this ledger at each checkpoint with verified facts only.
+
+## Implementation checkpoint — 2026-11-28
+User explicitly excluded Gamer Fit content from this release; retain hub link and include it in navigation smoke checks only.
+14 unique content files changed across 18 implementation commits through `54265b97f989d7058c70fe41e597e02c367b9ffe`. Hub: combination and recovery examples. Coaching: calorie estimate context and imperial units. 50+ plan: observable effort. Weekend Warrior: side plank is not equivalent to pulling. Twitch anchors removed from Foundation, Athleticism, Run Strong, Weekend Warrior and all four 50+ pages. Athleticism: practical speed/agility definitions. Push-up and pull-up: difficulty/assistance explanations. Conditioning: fatigue and stamina examples. Mobility: observations are not diagnosis. Foundation: observable weight-selection cues. No intentional programming or storage changes. No regression tests or deployment yet. Remaining: branch reconciliation, full catalog review, outstanding guide refinements, combined tests and publication.
