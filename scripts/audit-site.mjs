@@ -86,7 +86,12 @@ for (const [path, html] of pages) {
     if (dest.origin !== 'https://vtrackstar.github.io' || !dest.pathname.startsWith('/bfit/')) continue;
     const sub = decodeURIComponent(dest.pathname.slice('/bfit/'.length));
     const target = sub === '' ? 'index.html' : sub.endsWith('/') ? sub + 'index.html' : sub;
-    if (!pages.has(target)) add(path, 'site link targets missing file: '+href);
+    if (!pages.has(target)) {
+      // Download links must point to an existing, nonempty repository asset.
+      const isDownload = /\sdownload(?:\s|=|>)/i.test(tag) && /\.xlsx$/i.test(target);
+      if (!isDownload || !fs.existsSync(target) || !fs.statSync(target).isFile() || fs.statSync(target).size === 0)
+        add(path, 'site link targets missing file: '+href);
+    }
   }
 }
 // Keep discovery documents synchronized with published homepage cards.

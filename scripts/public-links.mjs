@@ -12,6 +12,7 @@ const urls = [
   ['Conditioning', 'https://vtrackstar.github.io/bfit/guides/conditioning/'],
   ['Build Your Conditioning', 'https://vtrackstar.github.io/bfit/guides/build-your-conditioning/'],
   ['Mobility', 'https://vtrackstar.github.io/bfit/guides/mobility/'],
+  ['Understanding Macros', 'https://vtrackstar.github.io/bfit/guides/understanding-macros/'],
   ['Build Your Mobility', 'https://vtrackstar.github.io/bfit/guides/build-your-mobility/'],
   ['Keep Moving', 'https://vtrackstar.github.io/bfit/guides/50-plus/'],
   ['Weekend Warrior', 'https://vtrackstar.github.io/bfit/guides/weekend-warrior/'],
