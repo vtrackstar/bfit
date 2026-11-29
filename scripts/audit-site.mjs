@@ -38,6 +38,8 @@ for (const [path, html] of pages) {
   ]) {
     if (!html.includes(required)) add(path, 'missing shared social, community or coaching destination: '+required);
   }
+  if (path !== 'guides/gamer-fit/index.html' && path !== 'coaching/index.html' && /coaching inquiries are paused|(?:coaching )?applications reopen|(?:coaching )?intake is paused/i.test(html))
+    add(path, 'duplicated or stale coaching availability; direct readers to the coaching page');
   if (/Discord access is shared privately with coaching clients/i.test(html))
     add(path, 'outdated private-only Discord wording');
   if (/Individual Coaching and Individual Coaching/i.test(html))
