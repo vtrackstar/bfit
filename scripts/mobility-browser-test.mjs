@@ -72,11 +72,12 @@ await integrated.route('**/*',route=>route.request().url().startsWith(base)||rou
 for(const width of [320,390,1366]){
  await integrated.setViewportSize({width,height:844});
  await integrated.goto(base+'/');
- assert.equal(await integrated.locator('#guides > .cards > .card').count(),7);
+ assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
  assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),4);
  assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'guides/foundation/');
  assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'hub overflow at '+width);
- if(width===1366)assert.equal(await integrated.locator('#guides > .cards > .card--featured').evaluate(el=>getComputedStyle(el).gridColumnEnd),'-1');
+ if(width===1366)assert.notEqual(await integrated.locator('#guides > .cards > .card--featured').evaluate(el=>getComputedStyle(el).gridColumnEnd),'-1','Even guide count must retain consistent card widths');
+ assert.equal(await integrated.locator('#guides > .cards > .card[href="guides/understanding-macros/"]').count(),1);
  await integrated.locator('#guides > .cards a[href="guides/mobility/"]').click();
  await integrated.waitForURL('**/guides/mobility/');
  assert.ok(await integrated.locator('a[href="../build-your-mobility/"]').count()>0);
