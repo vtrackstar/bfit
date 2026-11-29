@@ -15,7 +15,10 @@ for(const [path,html] of Object.entries(pages)){
   assert.ok(!html.includes('https://forms.gle/f11PGA7PCUKaxrgq9'),path+' links directly to a closed inquiry form');
 }
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
-assert.ok(fs.readFileSync('coaching/index.html','utf8').includes('getting ready to welcome more coaching clients'), 'coaching page does not clarify paused enrollment');
+const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
+assert.ok(inquiryPage.includes('accepting individual coaching inquiries'), 'coaching page does not clarify inquiry availability');
+assert.ok(inquiryPage.includes('or guarantee immediate enrollment'), 'coaching inquiry must not promise immediate enrollment');
+assert.ok(inquiryPage.includes('href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"'), 'approved inquiry link missing');
 assert.ok(!foundation.includes('See the coaching questionnaire'), 'stale Foundation price comparison');
 assert.ok(!athleticism.includes('Use these four weeks to practice the movements and track how you respond.'), 'duplicated Week 4 text');
 const boxCount=[...gamer.matchAll(/class="tldr-box\b/g)].length;
@@ -27,7 +30,7 @@ assert.equal([...gamer.matchAll(/<strong>Do this:<\/strong>/g)].length,0, 'Gamer
 for(const term of ['37/47-second surge targets','2 × 6-minute threshold example']){
  assert.ok(running.includes(term),'Run Strong lost specific teaching example: '+term);
 }
-console.log('PASS: coaching pause language, Gamer Fit chapter structure, and key coaching examples');
+console.log('PASS: coaching inquiry language, Gamer Fit chapter structure, and key coaching examples');
 
 const coachingPage=fs.readFileSync('coaching/index.html','utf8');
 const coachingOrder=['id="coaching-dashboard"','id="nutrition-section-title"','id="nutrition-coaching"','id="nutrition-example"','id="nutrition-qualifications"','What happens when we start?','id="coaching-options"','id="coach-qualifications"'];
