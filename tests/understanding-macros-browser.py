@@ -1,21 +1,36 @@
 """Browser smoke checks for the Understanding Macros release. Run from repo root."""
+import re
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from pathlib import Path
 from hashlib import sha256
 from playwright.sync_api import sync_playwright
 
-root=Path.cwd()
-guide=(root/'guides/understanding-macros/index.html').as_uri()
-hub=(root/'index.html').as_uri()
-with sync_playwright() as p:
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+
+with ThreadingHTTPServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p:
+    Thread(target=server.serve_forever, daemon=True).start()
+    hub=f'http://127.0.0.1:{server.server_port}/'
+    guide=hub+'guides/understanding-macros/'
     browser=p.chromium.launch(headless=True)
     for width in (320,375,390,768,1280):
-        page=browser.new_page(viewport={'width':width,'height':900})
+        page=browser.new_page(viewport={'width':width,'height':900}, is_mobile=width<768, has_touch=width<768)
         errors=[]
         page.on('pageerror',lambda exc:errors.append(str(exc)))
         page.goto(guide)
         assert page.title()=='Understanding Macros | BFit'
         assert page.locator('h2').count()==7
         assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth'), f'page overflow {width}'
+        picker=page.locator('#chapterSelect')
+        if width >= 768:
+            picker.focus()
+            picker.press('ArrowDown')
+            page.wait_for_selector('#macros')
+            assert page.locator('#macros > h2').evaluate('(h)=>h===document.activeElement')
+        picker.select_option('plate')
         assert page.locator('#minus-2').is_disabled()
         page.get_by_role('button',name='Add half example amount of Beans').click()
         assert '32.5 calories' in page.locator('#plate-total').inner_text()
@@ -31,14 +46,18 @@ with sync_playwright() as p:
             page.locator(f'#plus-{i}').click()
         assert '440 calories' in page.locator('#plate-total').inner_text()
         assert 'Protein 39 g' in page.locator('#plate-total').inner_text()
+        picker.select_option("workday")
         for i in range(5):page.locator('#next').click()
         assert '2036 calories, 127.2 g protein' in page.locator('#day-step').inner_text()
+        picker.select_option("routine")
         page.locator('#yogurt').select_option('1')
         assert '2,036 calories, 127.2 g protein' in page.locator('#yogurt-result').inner_text()
         page.locator('#yogurt').select_option('2')
         assert '2,116 calories, 141.2 g protein' in page.locator('#yogurt-result').inner_text()
+        picker.select_option("portions")
         page.locator('#portion-demo').select_option('2')
         assert '28 g protein' in page.locator('#portion-result').inner_text()
+        picker.select_option("routine")
         page.locator('#est-sample').click()
         assert '2036 calories' in page.locator('#est-day').inner_text()
         assert 'Protein 127.2 g' in page.locator('#est-day').inner_text()
@@ -74,34 +93,56 @@ with sync_playwright() as p:
         assert '145 calories' in page.locator('#est-day').inner_text()
         assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth')
         assert not errors,errors
-        # Navigation contract: chapter links, sticky picker, and retained activity state.
-        chapters=['macros','plate','sources','portions','workday','routine','references']
-        picker=page.locator('#chapterSelect')
-        assert picker.is_visible() == (width <= 760)
-        for i, chapter in enumerate(chapters):
-            section=page.locator('#'+chapter)
-            if width <= 760:
+        # Follow every chapter on both guides, including the endpoints.
+        for slug, first in [('understanding-macros','macros'), ('mobility','learn')]:
+            address=hub+'guides/'+slug+'/'
+            if slug=='mobility':
+                page.goto(address+'#ninety')
+                assert page.locator('#ninety').is_visible()
+                assert '90/90' in page.title()
+            chapters=picker.locator('option').evaluate_all('(options)=>options.slice(1).map(o=>o.value)')
+            assert chapters[0]==first
+            for i, chapter in enumerate(chapters):
                 picker.select_option(chapter)
+                page.wait_for_function("(id)=>location.hash === '#'+id && !document.getElementById(id).hidden",arg=chapter)
+                section=page.locator('#'+chapter)
+                assert section.locator(':scope > h2').evaluate('(h)=>document.activeElement===h')
+                assert page.locator('body').evaluate('(e)=>e.scrollWidth <= innerWidth')
+                nav=page.locator('[data-guide-pager]:visible, .chapter-links:visible')
+                for label, neighbor in [('Previous',i-1),('Next',i+1)]:
+                    link=nav.get_by_role('link',name=re.compile('^'+label+': '))
+                    if 0 <= neighbor < len(chapters):
+                        assert link.get_attribute('href')=='#'+chapters[neighbor]
+                    else:
+                        assert link.count()==0
+                if i==0:
+                    nav.get_by_role('link',name=re.compile('^Next: ')).press('Enter')
+                    page.wait_for_selector('#'+chapters[1])
+                    page.go_back()
+                    page.wait_for_selector('#'+first)
+                nav.get_by_role('link',name='Contents',exact=True).click()
+                page.wait_for_selector('#guide-chapters')
+            if slug=='understanding-macros':
+                picker.select_option('plate')
+                assert '440 calories' in page.locator('#plate-total').inner_text()
+                page.locator('#plus-1').click()
+                total=page.locator('#plate-total').inner_text()
+                page.locator('#plate .chapter-links a[href="#sources"]').press('Enter')
+                page.wait_for_selector('#sources')
+                page.go_back()
+                page.wait_for_selector('#plate')
+                assert page.locator('#plate-total').inner_text()==total
+                picker.select_option('routine')
+                assert '145 calories' in page.locator('#est-day').inner_text()
             else:
-                page.locator('#guide-chapters a[href="#'+chapter+'"]').click()
-            page.wait_for_function("(id)=>location.hash === '#'+id",arg=chapter)
-            if width <= 760:
-                page.wait_for_function("(id)=>document.querySelector('#chapterSelect').value===id",arg=chapter)
-                assert section.locator('h2').evaluate("(e)=>e.getBoundingClientRect().top >= document.querySelector('.chapter-picker').getBoundingClientRect().bottom - 1")
-            nav=section.locator('.chapter-links')
-            assert nav.locator('a[href="../../"]').count()==1
-            assert nav.locator('a[href="#guide-chapters"]').count()==1
-            if i:
-                nav.get_by_role('link',name='← Previous',exact=True).click()
-                page.wait_for_function("(id)=>location.hash === '#'+id",arg=chapters[i-1])
-            if i < len(chapters)-1:
-                nav.get_by_role('link',name='Next →',exact=True).click()
-                page.wait_for_function("(id)=>location.hash === '#'+id",arg=chapters[i+1])
-            nav.get_by_role('link',name='Contents',exact=True).click()
-            page.wait_for_function("()=>location.hash === '#guide-chapters'")
-        assert '145 calories' in page.locator('#est-day').inner_text()
-        assert '440 calories' in page.locator('#plate-total').inner_text()
-        assert page.locator('.guide-header a').get_attribute('href')=='https://vtrackstar.github.io/bfit/'
+                page.locator('#guide-chapters a[href="#ninety"]').press('Enter')
+                page.wait_for_selector('#ninety')
+                page.reload()
+                page.wait_for_selector('#ninety')
+                page.locator('footer a[href="../build-your-mobility/"]').click()
+                assert page.title()=='Build Your Mobility · BFit'
+                page.go_back()
+                page.wait_for_selector('#ninety')
         assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth')
         assert not errors,errors
         page.goto(hub)
