@@ -114,18 +114,24 @@ try {
           if(await page.locator('#search').inputValue()!=='')throw Error('Glossary altered exercise search');
         }
         if(guide.name==='Understanding Macros'){
+          await page.goto(host+'/guides/understanding-macros/#routine');
           const term=page.locator('a[data-bfit-term="bmr"]').first();
           await term.evaluate(a=>{let p=a.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement;}});
-          if(await term.isVisible()){
+          await term.waitFor({state:'visible'});
+          {
             await term.click();
             await page.getByRole('button',{name:'Close definition'}).waitFor();
             await page.keyboard.press('Escape');
             if(await page.locator('.bfit-ref-panel').count())throw Error('Definition did not close');
+            if(!await term.evaluate(a=>document.activeElement===a))throw Error('Definition did not restore focus');
             const pref=page.getByLabel('Show fitness term definitions');
             await pref.uncheck();
             if(await term.getAttribute('tabindex')!=='-1')throw Error('Preference did not disable term');
             await page.reload();
             if(await page.getByLabel('Show fitness term definitions').isChecked())throw Error('Preference not retained');
+            await page.goto(host+'/guides/mobility/');
+            if(await page.getByLabel('Show fitness term definitions').isChecked())throw Error('Preference not shared across guides');
+            await page.getByLabel('Show fitness term definitions').check();
           }
         }
         await page.screenshot({path:path.join(folder,guide.name.toLowerCase().replaceAll(' ','-')+'-'+screen.name+'.png'),animations:'disabled'});
