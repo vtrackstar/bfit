@@ -52,3 +52,7 @@ Beginner-first audit (draft PR #27): practical effort and setup cues, cross-guid
 
 ## Visual consistency
 Read [BFit design standard](BFIT_DESIGN_STANDARD.md) and the [design rollout ledger](BFIT_DESIGN_ROLLOUT.md) before changing styles or navigation. Regenerate shared snapshots using `node scripts/sync-bfit-design.mjs`.
+
+## Required visual navigation standard
+
+All new and revised BFit resources must follow [the visual navigation standard](docs/BFIT-VISUAL-NAVIGATION.md). Use Foundation and Gamer Fit as reference implementations; use shared rounded navigation cards/chips for destinations, not ordinary underlined navigation links. Run design sync and browser checks before release.
