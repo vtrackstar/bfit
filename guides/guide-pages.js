@@ -14,6 +14,10 @@
     for (const section of chapters) section.hidden = section !== chapter;
     for (const element of overview) element.hidden = Boolean(chapter);
     picker.value = chapter?.id || contents.id;
+    for (const link of contents.querySelectorAll('a[href^="#"]')) {
+      if (chapter && link.hash === "#" + chapter.id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
     const heading = chapter?.querySelector("h2") || document.querySelector("h1");
     document.title = chapter ? heading.textContent + " | " + title : title;
     if (pager) {
