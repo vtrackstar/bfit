@@ -64,6 +64,7 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 }
 @media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
 </style>
+<style id="bfit-centered-native-nav">@media screen {nav[aria-label]{justify-content:center} nav[aria-label] :is(a,button){text-align:center;justify-content:center}}</style>
 </head><body><header><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">BFit Hub</a><small>YOUR FIRST… / PUSH-UP</small></header><main><nav aria-label="Guide sections"><button data-page="start">Start</button><button data-page="setup">Starting check</button><button data-page="workout">Workout</button><button data-page="progress">Progress</button></nav><div id="message" role="status" aria-live="polite"></div><p id="scriptNotice" class="notice">If the guide does not load below, open this HTML file in a browser that allows JavaScript. Some file previews show the page without running its controls.</p><section id="view"></section><footer><span id="storage"></span><br><a href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">BFit Training Hub ↗</a></footer></main>
 <script id="engine">
 const LOG_FIELDS=['rep0','rep1','rep2','floor0','floor1','floor2','floorEffort','actualHeight','actualSetup','negativeSetup','negative','negativeChanged','changed','effort','logPain','sessionNote'];
