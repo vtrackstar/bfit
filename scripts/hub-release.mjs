@@ -218,15 +218,16 @@ try {
       } finally { await page.close(); }
     }
   });
-  await check('Coaching paused notice is clear and visitors can return to free guides', async () => {
+  await check('Coaching inquiry notice is clear and visitors can return to free guides', async () => {
     const page=await browser.newPage({viewport:{width:390,height:844}});
     try {
       const response=await page.goto(host+'/coaching/');
       assert.equal(response.status(),200);
-      assert.match(await page.locator('header p').innerText(),/getting ready to welcome more coaching clients/i);
+      assert.match(await page.locator('header p').first().innerText(),/accepting individual coaching inquiries/i);
       assert.equal(await page.locator('a[href="https://forms.gle/f11PGA7PCUKaxrgq9"]').count(),0);
+      assert.ok(await page.locator('header a[href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"]').isVisible());
       assert.ok(await page.locator('a[href="https://vtrackstar.github.io/bfit/"]').count()>0);
-      await page.screenshot({path:path.join(folder,'coaching-paused-phone.png'),animations:'disabled'});
+      await page.screenshot({path:path.join(folder,'coaching-inquiry-phone.png'),animations:'disabled'});
     } finally {await page.close();}
   });
   await check('Hub WCAG 2.1 A and AA accessibility scan', async () => {

@@ -2,7 +2,7 @@
 // Does not fill in answers, sign in, submit responses, or trigger any automations.
 // Intended to reveal whether visitors can see both plans and their details.
 import { chromium } from 'playwright';
-const FORM_URL = 'https://forms.gle/f11PGA7PCUKaxrgq9';
+const FORM_URL = 'https://forms.gle/LXbaWcNQ5RuFjdWQ7';
 let browser;
 try {
   browser = await chromium.launch({headless:true});
@@ -28,9 +28,9 @@ try {
   console.log('COACHING FORM READ-ONLY FINDINGS (publicly visible text; no submission)');
   console.log(JSON.stringify(observed,null,2));
   if(/no longer accepting responses/i.test(text)) {
-    console.log('PAUSED AS EXPECTED: The public form is closed while coaching intake is on hold. Owner must reopen it before hard launch.');
+    console.log('BLOCKER: The public inquiry form is closed. Verify owner settings before release.');
   }else if(observed.premiumVisible && observed.eliteVisible && !observed.signInObstacle){
-    console.log('REVIEW BEFORE LAUNCH: Form appears open, but the site still routes visitors to the coaching availability page. Test submissions and update the availability page only after verifying automation.');
+    console.log('Form appears open and both plan names are visible. Test submission and notification delivery separately.');
   }else{
     console.warn('REVIEW: Form status or both plan names could not be confirmed in a signed-out browser.');
   }
