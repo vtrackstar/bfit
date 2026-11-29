@@ -1,0 +1,25 @@
+name: Understanding Macros release checks
+on:
+  pull_request:
+    paths:
+      - 'guides/understanding-macros/**'
+      - 'tests/understanding-macros-*'
+      - 'index.html'
+      - '.github/workflows/understanding-macros-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify-macros:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/understanding-macros-regression.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.55.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/understanding-macros-browser.py
