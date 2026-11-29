@@ -11,3 +11,5 @@ Pass 2 acceptance: inspect rendered navigation at 320, 390, 768, 1366px; compare
 ## Mandatory standard for future resources
 
 Register every new public page in the design manifest and embed the shared visual navigation stylesheet. Use cards for chapter/destination choices, chips for compact navigation and dedicated exercise references, clear current states, and primary buttons for the next action. Keep contextual prose links, citations and optional glossary definitions inline. Preserve guide-specific accents, semantic links/buttons, 44px targets, keyboard focus, responsive wrapping, saved state and offline functionality. Use Foundation and Gamer Fit as visual references. Include this check in every new guide release; do not wait for a separate user request.
+
+Center standalone navigation bubbles and horizontal navigation groups, including wrapped rows. Preserve readable sidebar and numbered-card alignment. Apply this to future resources by default.
