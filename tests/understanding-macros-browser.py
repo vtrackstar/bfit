@@ -38,6 +38,36 @@ with sync_playwright() as p:
         assert '2,116 calories, 141.2 g protein' in page.locator('#yogurt-result').inner_text()
         page.locator('#portion-demo').select_option('2')
         assert '28 g protein' in page.locator('#portion-result').inner_text()
+        page.locator('#est-sample').click()
+        assert '2036 calories' in page.locator('#est-day').inner_text()
+        assert 'Protein 127.2 g' in page.locator('#est-day').inner_text()
+        assert '105' in page.locator('#est-totals tr').filter(has_text='Pre-Workout').inner_text()
+        assert '80' in page.locator('#est-totals tr').filter(has_text='Post-Workout').inner_text()
+        page.locator('#est-reset').click()
+        assert '0 calories' in page.locator('#est-day').inner_text()
+        page.locator('#est-meal').select_option('Pre-Workout')
+        page.locator('#est-food').select_option('10')
+        page.locator('#est-amount').fill('0.5')
+        page.get_by_role('button',name='Add food',exact=True).click()
+        assert '65 calories' in page.locator('#est-day').inner_text()
+        page.locator('#est-meal').select_option('Post-Workout')
+        page.locator('#est-food').select_option('custom')
+        page.locator('#est-name').fill('Yogurt from my label')
+        for key,val in [('cal','80'),('fat','0'),('carb','6'),('protein','14')]:
+            page.locator('#est-'+key).fill(val)
+        page.get_by_role('button',name='Add food',exact=True).click()
+        assert '145 calories' in page.locator('#est-day').inner_text()
+        assert 'Protein 18 g' in page.locator('#est-day').inner_text()
+        with page.expect_download() as download:
+            page.locator('#est-download').click()
+        assert download.value.suggested_filename=='BFit-macro-estimate.csv'
+        csv=Path(download.value.path()).read_text()
+        assert 'Yogurt from my label' in csv and '"Whole day","","","145"' in csv
+        page.locator('#est-rows tr').last.get_by_role('button').click()
+        assert '65 calories' in page.locator('#est-day').inner_text()
+        page.locator('#est-undo').click()
+        assert '145 calories' in page.locator('#est-day').inner_text()
+        assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth')
         assert not errors,errors
         page.goto(hub)
         assert page.locator('a[href="guides/understanding-macros/"]').count()==1
