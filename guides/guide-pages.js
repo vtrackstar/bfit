@@ -21,20 +21,26 @@
       if (chapter) {
         const index = chapters.indexOf(chapter);
         pager.replaceChildren();
-        for (const [label, target] of [["← Previous", chapters[index - 1]], ["Contents", contents], ["Next →", chapters[index + 1]]]) {
+        for (const [label, target] of [["Previous", chapters[index - 1]], ["Contents", contents], ["Next", chapters[index + 1]]]) {
           if (!target) continue;
           const link = document.createElement("a");
           link.href = "#" + target.id;
-          link.textContent = label;
+          const option = [...picker.options].find(item => item.value === target.id);
+          link.textContent = target === contents ? label : label + ": " + option.textContent;
           pager.append(link);
         }
       }
     }
     if (focusHeading) {
-      heading.tabIndex = -1;
-      heading.focus({preventScroll:true});
+      const target = destination === contents ? contents : heading;
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
     }
-    window.scrollTo(0, 0);
+    if (chapter && destination !== chapter) {
+      destination.scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
   }
 
   picker.addEventListener("change", () => { location.hash = picker.value; });
