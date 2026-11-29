@@ -74,6 +74,10 @@ html[data-bfit-resource] .bfit-nav-grid[hidden],html[data-bfit-resource] .bfit-n
 html[data-bfit-resource] .bfit-nav-card span:first-child{flex:none}
 html[data-bfit-resource] [data-guide-pager] a.primary{background:var(--bfit-action);color:var(--bfit-action-ink)}
 html[data-bfit-resource] .bfit-common-menu a{margin:4px 4px 8px 0}
+/* Center standalone navigation groups, including wrapped final rows. */
+html[data-bfit-resource] :is(.bfit-nav-row,.chapter-links,[data-guide-pager],nav.jump,header nav,.bfit-quick-nav){justify-content:center;text-align:center}
+html[data-bfit-resource] :is(p,div):has(>a.bfit-nav-chip:only-child):not(:has(> :not(a))){text-align:center}
+html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center}
 }
 </style>
 </head><body><a class="skip" href="#startHere">Skip to training</a><main><nav><a href="https://vtrackstar.github.io/bfit/" class="bfit-common-hub">BFit Hub</a><a class="bfit-nav-chip" href="../../guides/run-strong/">Run Strong</a></nav><header><small>YOUR FIRST · RUNNING</small><h1>Your First 5K</h1><p>Build toward five kilometers at a pace that fits your current fitness. Walking breaks are welcome.</p><p>Five kilometers is about 3.1 miles. You can finish with walking breaks or work toward running the whole distance. Most of your training will be comfortable running and walking. You do not need a GPS watch or pace measurements to begin. Some runners may need several months or longer. Your progress depends on your starting point, schedule and recovery.</p><p>I designed this program to help you build toward your first finish, one workout at a time.</p><a class="cta" href="#startHere">Get started or resume training</a></header><nav class="jump" aria-label="Guide sections"><a class="bfit-nav-chip" href="#startHere">My training</a><a class="bfit-nav-chip" href="#learn">Running basics</a><a class="bfit-nav-chip" href="#support">Training around your life</a><a class="bfit-nav-chip" href="#prepare">Prepare for 5K</a><a class="bfit-nav-chip" href="#transfer">Save and transfer</a></nav><div id="startHere" tabindex="-1"></div><p id="status" role="status" aria-live="polite"></p>

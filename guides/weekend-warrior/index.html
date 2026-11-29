@@ -77,6 +77,10 @@ html[data-bfit-resource] .bfit-nav-grid[hidden],html[data-bfit-resource] .bfit-n
 html[data-bfit-resource] .bfit-nav-card span:first-child{flex:none}
 html[data-bfit-resource] [data-guide-pager] a.primary{background:var(--bfit-action);color:var(--bfit-action-ink)}
 html[data-bfit-resource] .bfit-common-menu a{margin:4px 4px 8px 0}
+/* Center standalone navigation groups, including wrapped final rows. */
+html[data-bfit-resource] :is(.bfit-nav-row,.chapter-links,[data-guide-pager],nav.jump,header nav,.bfit-quick-nav){justify-content:center;text-align:center}
+html[data-bfit-resource] :is(p,div):has(>a.bfit-nav-chip:only-child):not(:has(> :not(a))){text-align:center}
+html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center}
 }
 </style>
 </head><body><main><header><small><a href="https://vtrackstar.github.io/bfit/" class="bfit-common-hub">BFit Hub</a></small><h1>Weekend Warrior</h1><p>I built this four-week plan for people who can fit 15–20 minutes at home on workdays and one gym visit on a day off. Use your log to decide when to add a rep or try a heavier weight. New here? Choose your days below, then open the first home workout. Start with 15 minutes if you are unsure.</p></header><details class="bfit-common-menu"><summary>More from BFit</summary><a href="../../exercise-library/">Exercise Library</a><a href="https://vtrackstar.github.io/bfit/">All training guides</a></details>
