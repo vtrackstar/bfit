@@ -1,0 +1,107 @@
+{
+  "index.html": [
+    "hub",
+    "dark",
+    "#B8DDF2"
+  ],
+  "coaching/index.html": [
+    "coaching",
+    "dark",
+    "#A7E3AA"
+  ],
+  "guides/foundation/index.html": [
+    "foundation",
+    "light",
+    "#B8DDF2"
+  ],
+  "guides/athleticism/index.html": [
+    "athleticism",
+    "light",
+    "#F0BD85"
+  ],
+  "guides/gamer-fit/index.html": [
+    "gamer-fit",
+    "light",
+    "#C5B5EF"
+  ],
+  "guides/run-strong/index.html": [
+    "run-strong",
+    "light",
+    "#91D9D4"
+  ],
+  "guides/conditioning/index.html": [
+    "conditioning",
+    "light",
+    "#F0CF88"
+  ],
+  "guides/build-your-conditioning/index.html": [
+    "conditioning",
+    "light",
+    "#F0CF88"
+  ],
+  "guides/mobility/index.html": [
+    "mobility",
+    "light",
+    "#A9D4B3"
+  ],
+  "guides/build-your-mobility/index.html": [
+    "mobility",
+    "light",
+    "#A9D4B3"
+  ],
+  "guides/50-plus/index.html": [
+    "keep-moving",
+    "light",
+    "#B5C8EA"
+  ],
+  "guides/50-plus/activities/index.html": [
+    "keep-moving",
+    "light",
+    "#B5C8EA"
+  ],
+  "guides/50-plus/plan/index.html": [
+    "keep-moving",
+    "light",
+    "#B5C8EA"
+  ],
+  "guides/50-plus/progress/index.html": [
+    "keep-moving",
+    "light",
+    "#B5C8EA"
+  ],
+  "guides/weekend-warrior/index.html": [
+    "weekend-warrior",
+    "dark",
+    "#C6D9ED"
+  ],
+  "guides/build-your-glutes/index.html": [
+    "glutes",
+    "dark",
+    "#E8B3C9"
+  ],
+  "milestones/first-push-up/index.html": [
+    "your-first",
+    "light",
+    "#DCEE92"
+  ],
+  "milestones/first-pull-up/index.html": [
+    "your-first",
+    "light",
+    "#DCEE92"
+  ],
+  "milestones/first-5k/index.html": [
+    "your-first",
+    "dark",
+    "#DCEE92"
+  ],
+  "guides/understanding-macros/index.html": [
+    "macros",
+    "dark",
+    "#E7C6A0"
+  ],
+  "exercise-library/index.html": [
+    "library",
+    "light",
+    "#A4D2D2"
+  ]
+}
