@@ -25,6 +25,8 @@
           if (!target) continue;
           const link = document.createElement("a");
           link.href = "#" + target.id;
+          link.className = "bfit-nav-chip";
+          if (label === "Next") link.classList.add("primary");
           const option = [...picker.options].find(item => item.value === target.id);
           link.textContent = target === contents ? label : label + ": " + option.textContent;
           pager.append(link);
