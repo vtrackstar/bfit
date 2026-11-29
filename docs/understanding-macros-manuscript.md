@@ -106,3 +106,7 @@ Examples are approximate BFit inherited values, not a fully independently valida
 - ISSN protein and exercise: https://pubmed.ncbi.nlm.nih.gov/28642676/
 - Protein timing meta-analysis: https://pubmed.ncbi.nlm.nih.gov/24299050/
 - AIS sports foods: https://www.ausport.gov.au/ais/nutrition/supplements
+
+
+## Release implementation note
+The personal meal activity also offers an optional standalone estimator with a checked starter food list, custom food labels, separate pre/post-workout totals, and downloadable CSV. Readers who prefer a spreadsheet can download the starter XLSX directly from the guide. Tracking is optional; neither tool prescribes a calorie or macro target.

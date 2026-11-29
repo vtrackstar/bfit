@@ -1,5 +1,6 @@
 """Browser smoke checks for the Understanding Macros release. Run from repo root."""
 from pathlib import Path
+from hashlib import sha256
 from playwright.sync_api import sync_playwright
 
 root=Path.cwd()
@@ -63,6 +64,10 @@ with sync_playwright() as p:
         assert download.value.suggested_filename=='BFit-macro-estimate.csv'
         csv=Path(download.value.path()).read_text()
         assert 'Yogurt from my label' in csv and '"Whole day","","","145"' in csv
+        with page.expect_download() as workbook:
+            page.locator('a[download][href$=".xlsx"]').click()
+        assert workbook.value.suggested_filename=='BFit_Reader_Estimator_Starter.xlsx'
+        assert sha256(Path(workbook.value.path()).read_bytes()).hexdigest()=='6d35913dd6f3b933eadb9dafe1ff83c28779a26ec99e517a1b3764db172c42de'
         page.locator('#est-rows tr').last.get_by_role('button').click()
         assert '65 calories' in page.locator('#est-day').inner_text()
         page.locator('#est-undo').click()
