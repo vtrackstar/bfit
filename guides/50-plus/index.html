@@ -48,6 +48,21 @@ html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit
 @media print{html[data-bfit-resource] body{background:white!important;color:black!important}html[data-bfit-resource] :is(h1,h2,h3){color:black!important}html[data-bfit-resource] .bfit-common-hub,html[data-bfit-resource] .bfit-common-menu,html[data-bfit-resource] .bfit-common-top,html[data-bfit-resource] .bfit-view-all{display:none!important}}
 </style>
 <!-- BFIT DESIGN SNAPSHOT END -->
+<style id="bfit-interaction-pass2">
+/* BFit pass 2: interaction presentation only; no behavior or state changes. */
+@media screen{
+html[data-bfit-resource] :is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px;box-shadow:0 0 0 2px var(--bfit-bg)}
+html[data-bfit-resource] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea){max-width:100%;min-width:0;box-sizing:border-box;border-radius:var(--bfit-control-radius);font-size:max(16px,1em)}
+html[data-bfit-resource] :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color])){min-height:var(--bfit-target)}
+html[data-bfit-resource] :is(form button,.actions button,.actions a.primary,.actions a.secondary){min-height:var(--bfit-target);max-width:100%;white-space:normal;border-radius:var(--bfit-control-radius)}
+html[data-bfit-resource] :is(button:disabled,input:disabled,select:disabled,textarea:disabled){cursor:not-allowed}
+html[data-bfit-resource] :is(.card,.panel){border-radius:var(--bfit-radius)}
+html[data-bfit-resource] fieldset{min-inline-size:0}
+html[data-bfit-resource] :is([role=timer],#timer.timer,#clock.clock){font-variant-numeric:tabular-nums;line-height:1.2}
+html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
+}
+@media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body data-page="intro"><a class="skip" href="#main">Skip to main content</a>
 <div class="top topbar"><div class="top-in"><a class="brand" href="./" style="text-decoration:none">BFit <span>50+ ACTIVITY GUIDE</span></a><div class="top-links"><a class="bfit-hub-link bfit-common-hub" href="https://vtrackstar.github.io/bfit/">BFit Hub</a><a href="activities/">My activities</a><a href="plan/">My plan</a><a href="progress/">My check-ins</a></div></div></div>
