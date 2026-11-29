@@ -2322,7 +2322,7 @@
       ],
       "domain": "Strength & resistance",
       "family": "Horizontal Pull",
-      "equipment": "Table or Towel",
+      "equipment": "Purpose-built bodyweight row station or structure specifically rated for this use",
       "readiness": "Beginner",
       "purpose": "Strengthen the upper back and pulling muscles.",
       "steps": "Only use a structure confirmed suitable to support your bodyweight without tipping or sliding. Grip the edge from underneath with feet grounded, pull the chest toward it, then lower.",
@@ -2331,7 +2331,7 @@
       "easier": "Do not use furniture unless it is purpose-built and verified secure; use a stable gym suspension trainer or supported dumbbell row instead.",
       "harder": "Move feet slightly forward on a secure rated setup to increase the challenge while keeping the body straight.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement.",
+      "safety": "Do not use ordinary household tables, glass tops or folding furniture. If you cannot confirm the structure is rated for this loading, choose a supported dumbbell row instead. Stop for pain or loss of control.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -2342,16 +2342,16 @@
       ],
       "domain": "Strength & resistance",
       "family": "Horizontal Pull",
-      "equipment": "Table or Towel",
+      "equipment": "Purpose-built bodyweight pulling equipment with a rated anchor and suitable grip",
       "readiness": "Beginner",
       "purpose": "Strengthen the upper back and pulling muscles.",
-      "steps": "Use an undamaged towel and an anchor specifically suitable to support your bodyweight. Hold the ends, lean back with feet grounded, pull your torso toward the anchor, then lower.",
+      "steps": "Use only equipment designed and rated for bodyweight pulling, following its setup instructions. Hold the grips, lean back with feet grounded, pull your chest toward the anchor, then lower slowly.",
       "cues": "Do not rely on an unverified door handle or household fixture; choose another row if the anchor cannot be confirmed.",
       "mistakes": "Anchoring a towel to an unsecured door or handle, or leaning back farther than the anchor can support.",
       "easier": "Use a purpose-built, load-rated anchor and stand more upright; otherwise substitute a supported dumbbell or cable row.",
       "harder": "Step farther from a certified fixed anchor only after confirming it is secure and form is controlled.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement.",
+      "safety": "Do not improvise with a household towel, door handle or furniture anchor. Choose a supported dumbbell row if suitable equipment is unavailable.",
       "last_reviewed": "2026-10-24"
     },
     {
