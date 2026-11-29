@@ -1,0 +1,124 @@
+# BFit shared reference system — Pass 1 planning checkpoint
+2026-11-29. Planning only; no runtime changes. Existing release PR #32 remains separate from approval of this feature.
+
+## Inventory and draft manuscript
+Source keys: A = ACSM 2026 resistance training guidelines https://acsm.org/resistance-training-guidelines-update-2026/ ; N = NSCA Basics of Strength and Conditioning https://www.nsca.com/contentassets/de9aebfe7a7340b69217b99bb13862a7/basics_of_strength_and_conditioning_manual.pdf ; M = OpenStax movement https://openstax.org/books/anatomy-and-physiology-2e/pages/9-5-types-of-body-movements ; C = OpenStax muscle tension https://openstax.org/books/anatomy-and-physiology/pages/10-4-nervous-system-control-of-muscle-tension ; S = NSCA time-efficient training https://www.nsca.com/education/articles/ptq/time-efficient-training . These publications were located and reviewed via search excerpts; per-entry support still requires verification. P means precise source pending. All wording original draft, not official quotations.
+|Term|Quick definition|Example/context|Candidate source|
+|---|---|---|---|
+|Rep|One complete performance of an exercise.|Lower into a squat and stand again.|S|
+|Set|A group of repetitions or efforts before rest.|Eight squats then rest.|S|
+|Rep range|The prescribed interval of repetition counts.|8–12 reps.|S|
+|Per side|Perform the amount separately on each side.|Eight on each leg.|P|
+|Load|Resistance imposed during a movement.|Dumbbell weight or band tension.|A,C|
+|Tempo|Timing of the phases of a repetition.|Lower for three seconds.|P|
+|Rest interval|Time between efforts.|Rest 90 seconds between sets.|S|
+|Volume|Amount of training performed; measurement depends on activity.|Weekly challenging sets for a muscle.|A|
+|Intensity|Degree of demand; specify load or effort.|Percentage of 1RM or perceived effort.|A|
+|1RM|Greatest load lifted once with prescribed technique.|A single controlled lift.|A|
+|RPE|Rating of perceived exertion; scale depends on context.|Running effort 4/10 is not lifting RPE 4.|P|
+|RIR|Estimated number of additional repetitions possible with intended technique.|Three more good reps.|P|
+|Failure|Inability to complete another repetition under the specified standard.|Cannot finish a controlled lift.|A|
+|Working set|Set intended to deliver the prescribed training work.|After lighter practice.|S|
+|Warm-up set|Preparatory set before harder work.|Light practice squat.|S|
+|Superset|Two exercises grouped in sequence; rest varies by prescription.|Press then row.|S|
+|Circuit|Sequence of exercise stations.|Move through stations in order.|P|
+|Lap|One pass through all stations in BFit.|Complete nine stations.|P|
+|Training block|Planned period with a shared training focus.|Four weeks of practice.|P|
+|Progressive overload|Increase training challenge over time as capacity improves.|Add a rep when ready.|P|
+|Hypertrophy|Increase in muscle size.|Glute growth.|A|
+|Strength|Capacity to produce force.|Lift a heavier object.|A|
+|Power|Rate of doing mechanical work.|Explosive jump.|A,N|
+|Muscular endurance|Ability to sustain or repeat muscle efforts.|Repeated controlled lifts.|P|
+|Body recomposition|Increase lean tissue or muscle while reducing body fat over time.|Changes may occur without major scale change.|P|
+|Deload|Planned temporary reduction in training demand.|Fewer challenging sets.|P|
+|Flexion|Movement that generally decreases a joint angle.|Bend the elbow.|M|
+|Extension|Movement that generally increases a joint angle.|Straighten the knee.|M|
+|Abduction|Movement away from a reference midline.|Raise leg sideways.|M|
+|Adduction|Movement toward a reference midline.|Bring leg back inward.|M|
+|Rotation|Turning around an axis.|Turn thigh inward or outward.|M|
+|Hip hinge|Movement emphasizing bending at the hips.|Move hips backward then stand.|P|
+|Unilateral|One side emphasized at a time.|Single-arm row.|P|
+|Bilateral|Both sides participate together.|Two-arm press.|P|
+|Sagittal plane|Plane dividing left and right portions.|Forward/back movement.|M|
+|Frontal plane|Plane dividing front and back portions.|Side steps.|M|
+|Transverse plane|Plane dividing upper and lower portions.|Turning.|M|
+|Anti-rotation|Resisting a turning force.|Pallof press.|P|
+|Trunk|Torso, excluding limbs and head.|Keep torso steady.|P|
+|Eccentric|Muscle lengthens while producing tension.|Control descent into chair.|C|
+|Concentric|Muscle shortens while producing tension.|Stand from chair.|C|
+|Isometric|Muscle produces tension without appreciable overall length change.|Stationary hold.|C|
+|Range of motion|Extent of movement at a joint or during a task.|Knee bend in squat.|M|
+|Mobility|Ability to access and use movement ranges; BFit working definition.|Reach overhead with control.|P|
+|Flexibility|Available movement range influenced by tissue and joint properties.|Comfortable stretch range.|P|
+|Active range|Movement range produced by your own muscles.|Lift knee without hands.|P|
+|Passive range|Movement range reached through an external force with target muscles relaxed.|Supported movement.|P|
+|Assisted range|Movement range reached with help; may include active effort.|Lift knee with hands helping.|P|
+|End-range strength|Force capacity near the limit of available movement.|Hold raised leg.|P|
+|Proprioception|Sense of body position and movement.|Know knee position without looking.|P|
+|Hypermobility|Joint movement beyond typical ranges; not necessarily a disorder.|Naturally large range.|P|
+|Dynamic stretching|Repeated movement through a comfortable range.|Controlled leg swings.|P|
+|Static stretching|Maintain a stretched position for a period.|Gentle calf stretch.|P|
+|Aerobic energy production|Energy production through oxygen-dependent pathways.|Sustained cycling.|P|
+|Anaerobic energy production|Energy production through pathways not directly requiring oxygen.|Rapid energy supply in hard effort.|P|
+|Aerobic endurance|Capacity to sustain activity supported substantially by aerobic metabolism.|Walk longer comfortably.|P|
+|Aerobic power|Rate at which aerobic metabolism can supply energy; maximal aerobic power requires context.|Sustain demanding aerobic effort.|P|
+|VO2 max|Highest rate of oxygen uptake during maximal exercise.|Measured by graded exercise testing.|P|
+|Interval|Work period separated from another by recovery.|One minute brisk then easy.|P|
+|HIIT|Repeated relatively high-intensity efforts with recovery.|Not every circuit is HIIT.|P|
+|Conditioning|Training capacity to sustain or repeat activity.|Walking and repeat-effort training.|P|
+|Pace|Time per unit distance.|Minutes per kilometre.|P|
+|Cadence|Step or pedal rate.|Running steps per minute.|P|
+|Threshold|Transition marker defined by specific physiological measurement or protocol.|Lactate threshold differs by method.|P|
+|Training zone|Band of intensity in a specified model.|Easy conversational zone.|P|
+|Talk test|Speech comfort used to estimate exercise effort.|Speak full sentences.|P|
+|Acceleration|Change in velocity per time; in sprint coaching usually building speed.|First steps chasing ball.|P|
+|Deceleration|Reduction in speed.|Slow before stopping.|P|
+|Max velocity|Highest running speed reached.|Fastest sprint segment.|P|
+|Change of direction|Redirect movement; planned drills differ from reactive agility.|Marked cut.|P|
+|Agility|Rapid movement change in response to a stimulus.|Respond to opponent.|P|
+|Plyometrics|Explosive exercises using rapid stretch-shortening actions.|Repeated hops.|N|
+|Stretch-shortening cycle|Active lengthening followed by shortening of muscle-tendon system.|Dip then jump.|N|
+|Amortization|Transition between lengthening and shortening phases.|Brief reversal in a hop.|N|
+|Pogo|Small spring-like repeated jumps.|Low ankle-focused bounces.|P|
+|Hop|Jump taking off and landing on same foot in BFit drill terminology.|Single-leg hop.|P|
+|Bound|Traveling explosive leap.|Alternating forward bounds.|P|
+|Countermovement jump|Jump preceded by a downward movement.|Dip then jump vertically.|N|
+|Penultimate step|Second-last step of an approach.|Before final jump plant.|P|
+|Flying sprint|Fast measured segment after a run-in.|Flying 10 m.|P|
+|Dead hang|Hang from a bar with arms extended and feet unsupported in BFit milestone.|Pull-up start.|P|
+|Assistance|External support reducing exercise demand.|Assisted pull-up machine.|P|
+|Calorie|Unit of energy; food Calories are kilocalories.|Food label.|P|
+|Macronutrient|Nutrient needed in relatively large amounts; BFit focuses on energy-providing protein carbohydrate fat.|Mixed meal.|P|
+|Protein|Nutrient supplying amino acids for body functions and tissues.|Beans or eggs.|P|
+|Carbohydrate|Nutrient group including sugars starches and fiber.|Oats.|P|
+|Fat|Nutrient supplying energy and essential fatty acids and supporting other functions.|Olive oil.|P|
+|BMR|Energy expenditure under standardized basal resting conditions.|Not identical to a day in bed.|P|
+|TDEE|Total energy expenditure over a day.|Resting energy digestion activity.|P|
+|Maintenance intake|Intake approximately matching expenditure over time.|Stable weight trend.|P|
+|Calorie deficit|Energy intake below expenditure over a period.|Not a single meal.|P|
+|Calorie surplus|Energy intake above expenditure over a period.|Not a single meal.|P|
+|Recovery|Processes restoring readiness after demands.|Sleep food rest.|P|
+|Fatigue|Temporary reduction in capacity or perceived ability to perform.|Hard session feels more demanding.|P|
+|DOMS|Delayed-onset muscle soreness after unfamiliar or demanding exercise.|Achy muscles the next day.|P|
+|Adaptation|Change in response to repeated demands.|Improved walking endurance.|P|
+
+## Placement map (section-level, not exhaustive occurrence mapping)
+Foundation: first workout rep/set/load, progression RIR/volume/overload, advanced week split and movement terms; preserve local training terms as fallback.
+50+: opening aerobic and weight-bearing; exercise chapters balance/range/load; check all chapter files.
+Athleticism: existing DEFS and term modal; migrate aliases and drill-specific definitions only after parity; keep counting conventions local. Additional existing terms A-skip, power skip, gallop, approach/run-in, fly zone, build-up, planned cut, technique rehearsal, stick landing, DB, RDL, paired sets, one/two-foot approach jumps require individual entry review.
+Run Strong: intensity and zones, pace and threshold, strength sidebar RIR, plyometrics.
+Conditioning education and companion: energy pathways, endurance/power, intervals, HIIT, RPE; distinguish zone models.
+Mobility education and companion: active/passive ranges, joint movement and muscle actions; 90/90 and overhead squat.
+Macros: macros, kcal, BMR/TDEE, energy balance; inspect other nutrition terms.
+Weekend Warrior: reps/sets/circuit/working weight; glutes: hypertrophy/load/hinge/abduction.
+Milestones: push-up eccentric, pull-up dead hang/assistance, 5K pace and hinge; locate pistol squat if present.
+Library: instructions and cues; coaching: optional nutrition/training terms; hub: minimal inline marks. Gamer Fit full integration deferred by prior user guidance, do not claim coverage.
+
+## Architecture and interactions
+One versioned term dataset: stable slug, label, aliases, category, short definition, example, optional detail, related IDs, source records with URL/title/locator and verification status, contextual coaching convention. Publish only individually verified entries. Explicit opt-in anchors, never blanket regex auto-linking. Existing IDs BFIT-xxxxx unchanged; glossary hash namespace #term-<slug>, distinct from exercise hashes. Existing exercise library route preserved. Separate filters and search states. Use ordinary links as progressive enhancement, shared script intercepts only selected definition links, no forced hover, same-color dotted underline, single nonmodal/accessible disclosure or panel-local expansion inside an open exercise dialog. Escape closes innermost definition, restores focus; no nested modal. Full entries open clearly labeled new tab by default; same-tab links/back supported. Preference defaults on, origin-scoped versioned storage separate from workouts; hide interactive markings not inline education. Keep plain text fallback and existing offline exercise instructions; package local definitions for standalone exports where appropriate. Never alter workout engine, timers, storage keys or exercise IDs. Existing foundation and athleticism glossary content retained until parity confirmed.
+
+## Acceptance tests
+Validate unique slugs/source refs/related IDs, all anchors and aliases, no wrong sense of load, no regressions in existing links. Test direct term URL, reload, Back/Forward, separate glossary/exercise filtering, same-tab and new-tab navigation, exact focus restoration, Escape and keyboard-only traversal, screen-reader labels and announcements, no nested modal, narrow mobile 320/375/390 and desktop, no clipping or overflow. Toggle preference across resources, storage unavailable, dataset unavailable and offline exports. During active/paused timers and logged workouts verify no reset; background timer behavior measured against existing intended elapsed-time semantics, not assumed. Test dynamic rendered exercise panels and direct chapter access. Existing workflows must pass exact final head, deployed public links verified; manual physical devices and screen reader testing explicitly distinguished from automated tests.
+
+## Remaining before Pass 1 signoff
+Complete per-entry source verification especially nutrition, physiology, sports and recovery; review all secondary chapters and dynamically generated text/catalog fields; expand specialized existing Athleticism terms and aliases; confirm milestone inventory and direct-entry placement map. Review actual modal implementations and export packaging before technical signoff. No feature implementation authorized by this checkpoint.
