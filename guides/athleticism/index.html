@@ -168,6 +168,21 @@ html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit
 @media print{html[data-bfit-resource] body{background:white!important;color:black!important}html[data-bfit-resource] :is(h1,h2,h3){color:black!important}html[data-bfit-resource] .bfit-common-hub,html[data-bfit-resource] .bfit-common-menu,html[data-bfit-resource] .bfit-common-top,html[data-bfit-resource] .bfit-view-all{display:none!important}}
 </style>
 <!-- BFIT DESIGN SNAPSHOT END -->
+<style id="bfit-interaction-pass2">
+/* BFit pass 2: interaction presentation only; no behavior or state changes. */
+@media screen{
+html[data-bfit-resource] :is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px;box-shadow:0 0 0 2px var(--bfit-bg)}
+html[data-bfit-resource] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea){max-width:100%;min-width:0;box-sizing:border-box;border-radius:var(--bfit-control-radius);font-size:max(16px,1em)}
+html[data-bfit-resource] :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color])){min-height:var(--bfit-target)}
+html[data-bfit-resource] :is(form button,.actions button,.actions a.primary,.actions a.secondary){min-height:var(--bfit-target);max-width:100%;white-space:normal;border-radius:var(--bfit-control-radius)}
+html[data-bfit-resource] :is(button:disabled,input:disabled,select:disabled,textarea:disabled){cursor:not-allowed}
+html[data-bfit-resource] :is(.card,.panel){border-radius:var(--bfit-radius)}
+html[data-bfit-resource] fieldset{min-inline-size:0}
+html[data-bfit-resource] :is([role=timer],#timer.timer,#clock.clock){font-variant-numeric:tabular-nums;line-height:1.2}
+html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
+}
+@media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head><body><a class="skip-link" data-skip="1" href="#app">Skip to main content</a>
 <header class="top"><div class="wrap top-inner"><a class="bfit-hub-link bfit-common-hub" href="https://vtrackstar.github.io/bfit/" aria-label="Go to BFit Hub">BFit Hub</a><a class="brand" data-action="nav" data-to="home" href="#" aria-label="Athleticism guide home">B<em>Fit</em><small>ATHLETICISM GUIDE</small></a><nav aria-label="Guide navigation" class="nav"><button data-action="nav" data-to="learn">Learn</button><button data-action="nav" data-to="workout">Workout</button><button data-action="nav" data-to="build">Choose program</button><details class="nav-more"><summary>More</summary><div class="nav-more-links"><button data-action="nav" data-to="learn">Learn lessons</button><button data-action="nav" data-to="workout">Open workout</button><button data-action="nav" data-to="glossary">Terms</button><button data-action="nav" data-to="library">In-guide exercises</button><button data-action="nav" data-to="coaching">Coaching</button><a href="https://vtrackstar.github.io/bfit/" style="display:inline-block;padding:10px">BFit Hub</a></div></details></nav></div></header>
 <div class="hero" id="hero"><div class="wrap"><span class="eyebrow">Train to move better · Four-week foundations</span><h1>Train speed, jumping, and change of direction</h1><p>Choose from four programs covering sprinting, jumping, field-and-court movement, and a mix of all three. Each one includes four weeks of workouts and explanations.</p><p>Choose sprinting for quicker starts and faster running, jumping for a higher jump, field and court for changing direction in sports like basketball or soccer, or multisport to practice several of those skills. If you’re new to exercise, start with <a href="https://vtrackstar.github.io/bfit/guides/foundation/">Foundation Training</a>.</p></div></div>
