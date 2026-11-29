@@ -20,6 +20,7 @@ const guidePages = [
   { name: 'Run Strong', url: '/guides/run-strong/', selector: '#start', min: 1 },
   { name: 'Conditioning', url: '/guides/conditioning/', selector: 'section[id^=chapter-]', min: 10 },
   { name: 'Build Your Conditioning', url: '/guides/build-your-conditioning/', selector: '#setup', min: 1 },
+  { name: 'Understanding Macros', url: '/guides/understanding-macros/', selector: '#chapterSelect', min: 1 },
   { name: 'Mobility', url: '/guides/mobility/', selector: '#learn', min: 1 },
   { name: 'Build Your Mobility', url: '/guides/build-your-mobility/', selector: '#setup', min: 1 },
   { name: 'Keep Moving 50+ intro', url: '/guides/50-plus/', selector: '#why', min: 1 },
@@ -91,6 +92,18 @@ try {
         if(guide.name==='Run Strong' && screen.name==='desktop'){
           const a=page.locator('a[href="#first-run"]').first();
           if(await a.count() && await a.isVisible()){await a.click();await page.waitForTimeout(150);}
+        }
+        if(guide.name==='Exercise Library'){
+          await page.locator('#search').fill('goblet squat');
+          const before=await page.locator('#count').innerText();
+          await page.evaluate(()=>location.hash='BFIT-00228');
+          await page.waitForSelector('#BFIT-00228');
+          if(await page.locator('#search').inputValue()!=='goblet squat')throw Error('Search lost on exercise link');
+          if(await page.locator('#count').innerText()!==before)throw Error('Filtered count changed on exercise link');
+          await page.reload();
+          if(await page.locator('#search').inputValue()!=='goblet squat')throw Error('Search lost on reload');
+          await page.locator('#reset').click();
+          if(await page.locator('#search').inputValue()!=='')throw Error('Reset did not clear search');
         }
         await page.screenshot({path:path.join(folder,guide.name.toLowerCase().replaceAll(' ','-')+'-'+screen.name+'.png'),animations:'disabled'});
         if(pageErrors.length)throw Error('JavaScript runtime error(s): '+pageErrors.slice(0,3).join(' | '));
