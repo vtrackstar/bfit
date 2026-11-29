@@ -24,6 +24,7 @@ jobs:
         run: |
           node scripts/audit-site.mjs
           node scripts/audit-exercise-library.mjs
+          node scripts/sync-bfit-design.mjs --check
       - name: Check editorial copy, guide summaries and coaching intake message
         run: node scripts/editorial-smoke.mjs
       - name: Check Your First milestone contracts and release gates
@@ -36,6 +37,8 @@ jobs:
         run: |
           npm install --no-save playwright @axe-core/playwright
           npx playwright install --with-deps chromium
+      - name: Check shared design across all public pages
+        run: node scripts/bfit-design-browser.mjs
       - name: Check desktop and mobile page loads
         run: node scripts/browser-smoke.mjs
       - name: Test hub release readiness (responsive, navigation, keyboard, accessibility)
