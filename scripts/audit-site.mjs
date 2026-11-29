@@ -25,7 +25,7 @@ for (const [path, html] of pages) {
   if (!/<\/html>\s*$/i.test(html)) add(path, 'missing end tag');
   if (path !== 'index.html' && !html.includes(base)) add(path, 'missing hub link');
   const sharedFooter = path === 'index.html' || /^guides\/(foundation|athleticism|gamer-fit|run-strong|50-plus|weekend-warrior)\//.test(path);
-  if (path === 'index.html' && /href=["']https?:\/\/(?:www\.)?twitch\.tv\//i.test(html)) add(path,'Twitch is paused on the hub');
+  if (path !== 'guides/gamer-fit/index.html' && /href=["']https?:\/\/(?:www\.)?twitch\.tv\//i.test(html)) add(path,'Twitch is paused (Gamer Fit excluded from this release)');
   if (path !== 'coaching/index.html' && /https:\/\/forms\.gle\/f11PGA7PCUKaxrgq9/.test(html)) add(path, 'closed form linked directly; use coaching status page');
   if (path === 'coaching/index.html') {
     if (!/getting ready to welcome more coaching clients/i.test(html)) add(path, 'coaching intake pause notice missing');
@@ -33,7 +33,6 @@ for (const [path, html] of pages) {
   } else if (sharedFooter) for (const required of [
     'https://www.instagram.com/_trainwithbfit/',
     'https://www.tiktok.com/@_trainwithbfit',
-    ...(path === 'index.html' ? [] : ['https://www.twitch.tv/gamewithbfit']),
     'https://discord.gg/9yfqjvZPg',
     'https://vtrackstar.github.io/bfit/coaching/'
   ]) {
