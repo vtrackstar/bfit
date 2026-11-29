@@ -67,6 +67,22 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 }
 @media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
 </style>
+<style id="bfit-visual-navigation">
+/* BFit visual navigation: explicit navigation only; inline definitions and citations stay links. */
+@media screen {
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card,.bfit-common-menu a,.bfit-common-top){display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;box-sizing:border-box;padding:9px 13px;border:1px solid var(--bfit-line);border-radius:999px;background:var(--bfit-card);color:var(--bfit-hub-ink);font-weight:700;line-height:1.35;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+html[data-bfit-resource] .bfit-nav-card{display:flex;border-radius:var(--bfit-radius);justify-content:space-between;padding:12px 14px}
+html[data-bfit-resource] .bfit-nav-card::after{content:"›";font-size:1.2em;flex:none}
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card,.bfit-common-menu a,.bfit-common-top):hover{border-color:var(--bfit-action);text-decoration:none;box-shadow:inset 0 0 0 1px var(--bfit-action)}
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card)[aria-current]:not([aria-current="false"]){background:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+html[data-bfit-resource] .bfit-nav-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html[data-bfit-resource] .bfit-nav-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+html[data-bfit-resource] .bfit-nav-grid[hidden],html[data-bfit-resource] .bfit-nav-row[hidden]{display:none}
+html[data-bfit-resource] .bfit-nav-card span:first-child{flex:none}
+html[data-bfit-resource] [data-guide-pager] a:last-child:not([href="#guide-chapters"]){background:var(--bfit-action);color:var(--bfit-action-ink)}
+html[data-bfit-resource] .bfit-common-menu a{margin:4px 4px 8px 0}
+}
+</style>
 </head><body><main><header><a href="https://vtrackstar.github.io/bfit/" class="bfit-common-hub">BFit Hub</a><h1>Build Your Glutes</h1><p>I built this eight-week plan for women who want to grow their glutes. Pick two leg days with at least one day between them, like Monday and Thursday. Set aside about 45 minutes for your first visit so you can find the equipment and try your starting weights. I’ll walk you through your first workout and show you when to add a rep or try a heavier weight.</p></header><details class="bfit-common-menu"><summary>More from BFit</summary><a href="../../exercise-library/">Exercise Library</a><a href="https://vtrackstar.github.io/bfit/">All training guides</a></details>
 <section class="box"><label>How will you use this plan?<select id="route"><option value="plan">These are my two leg days</option><option value="integrate">I already have a lifting routine</option></select></label><p id="routeTip"></p><button id="resume" hidden></button><div class="row"><label>Week<select id="week"></select></label><label>Workout<select id="day"><option value="A">Day A · Hip thrust and split squat</option><option value="B">Day B · Leg press and deadlift</option></select></label></div></section>
 <h2 tabindex="-1" id="title"></h2><p id="block"></p><details id="basics"><summary>Your first Day A</summary>
@@ -79,7 +95,7 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 <p>If you’re pregnant or returning after childbirth, ask your maternity care team how to adapt these lifts and when to build back up. <a href="https://www.acog.org/womens-health/faqs/exercise-during-pregnancy">ACOG on exercise during pregnancy</a> · <a href="https://www.acog.org/womens-health/faqs/exercise-after-pregnancy">ACOG on returning after birth</a></p></details>
 <div id="cards"></div><section class="box"><label>Workout notes<textarea id="note" placeholder="Machine, seat setting, or what you changed"></textarea></label><p id="finishHelp" hidden>Trained today? Choose Finish early to count the sets you did. Skip this visit moves you to your next workout.</p><button id="finish"></button><button class="secondary" id="short" hidden>Finish early</button><button class="secondary" id="skip">Skip this visit</button><button id="next" hidden></button> <span id="status" role="status"></span></section>
 <section id="review" class="box" hidden><h2 tabindex="-1" id="reviewTitle"></h2><p id="reviewStats"></p><label id="reviewLabel" for="reviewNote"></label><textarea id="reviewNote"></textarea></section>
-<details id="history"><summary>My workout history</summary><pre id="entries"></pre></details><button id="copy">Copy my log</button><button id="download">Download my log</button><p><small>Entries save in this browser on this device. Copy or download your log to keep it.</small></p><label id="manual" hidden>Select and copy your log<textarea readonly></textarea></label><p id="warning" role="status"></p><p><a class="bfit-common-top" href="#bfit-page-top">↑ Back to top</a></p></main>
+<details id="history"><summary>My workout history</summary><pre id="entries"></pre></details><button id="copy">Copy my log</button><button id="download">Download my log</button><p><small>Entries save in this browser on this device. Copy or download your log to keep it.</small></p><label id="manual" hidden>Select and copy your log<textarea readonly></textarea></label><p id="warning" role="status"></p><p><a class="bfit-common-top bfit-nav-chip" href="#bfit-page-top">↑ Back to top</a></p></main>
 <script>
 const $=id=>document.getElementById(id);
 const key='bfit-glutes-v1';
