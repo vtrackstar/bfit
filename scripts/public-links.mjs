@@ -24,7 +24,6 @@ const urls = [
   ['Coaching form, currently paused (owner-side check)', 'https://forms.gle/f11PGA7PCUKaxrgq9'],
   ['Instagram', 'https://www.instagram.com/_trainwithbfit/'],
   ['TikTok', 'https://www.tiktok.com/@_trainwithbfit'],
-  ['Twitch', 'https://www.twitch.tv/gamewithbfit'],
   ['BFit Lounge Discord', 'https://discord.gg/9yfqjvZPg']
 ];
 for (const [name,url] of urls) {

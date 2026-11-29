@@ -43,3 +43,8 @@ The [change log](CHANGELOG.md) records decisions by date. Dated launch and edito
 See the [current beginner audit implementation ledger](BEGINNER_AUDIT_IMPLEMENTATION_2026-11-27.md) for recovery checkpoints, test results and remaining work. Follow the [BFit editorial and release standard](BFIT_EDITORIAL_STANDARD.md) for future guides. The [November 26 audit handoff](HUB_AUDIT_HANDOFF_2026-11-26.md) is historical context.
 
 Current content review: [November 27 beginner-first re-audit](BEGINNER_REAUDIT_2026-11-27.md). See the implementation ledger for current verification status and manual gaps.
+
+
+## Beginner-first audit checkpoint — 2026-11-28
+
+Beginner-first audit (draft PR #27): practical effort and setup cues, cross-guide examples, paused Twitch policy (Gamer Fit excluded), and 15 catalog entry revisions with 231 stable IDs. Preflight revision `96fa8ebc` passed all six jobs: site/5K `46209741640`, mobility `46209741665`, conditioning `46209741696`. Pistol Squat remains planning; Understanding Macros not found at expected guide path. Historical branch pagination exhausted; individual outstanding differences still require selective review. Not yet published; physical-device and independent reader testing remain open.

@@ -1,5 +1,9 @@
 # BFit Training Hub — Change Log
 
+## 2026-11-28 — draft, not released
+
+- Beginner-first audit (draft PR #27): practical effort and setup cues, cross-guide examples, paused Twitch policy (Gamer Fit excluded), and 15 catalog entry revisions with 231 stable IDs. Preflight revision `96fa8ebc` passed all six jobs: site/5K `46209741640`, mobility `46209741665`, conditioning `46209741696`. Pistol Squat remains planning; Understanding Macros not found at expected guide path. Historical branch pagination exhausted; individual outstanding differences still require selective review. Not yet published; physical-device and independent reader testing remain open.
+
 ## 2026-11-27
 
 - Migrated the 226-entry Exercise & Movement Library from its reviewed v6 source archive into `exercise-library/` on the BFit GitHub Pages site. Preserved BFIT deep-link IDs, the full written catalog, searching, filters, and the live-approved-feed fallback. Updated hub and guide references, added sitemap coverage and static/browser checks. Keep the previous external site available during the cutover; its original host cannot be redirected from this repository.
