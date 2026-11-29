@@ -8,7 +8,7 @@ guide=(root/'guides/understanding-macros/index.html').as_uri()
 hub=(root/'index.html').as_uri()
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
-    for width in (375,768,1280):
+    for width in (320,375,390,768,1280):
         page=browser.new_page(viewport={'width':width,'height':900})
         errors=[]
         page.on('pageerror',lambda exc:errors.append(str(exc)))
@@ -72,6 +72,36 @@ with sync_playwright() as p:
         assert '65 calories' in page.locator('#est-day').inner_text()
         page.locator('#est-undo').click()
         assert '145 calories' in page.locator('#est-day').inner_text()
+        assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth')
+        assert not errors,errors
+        # Navigation contract: chapter links, sticky picker, and retained activity state.
+        chapters=['macros','plate','sources','portions','workday','routine','references']
+        picker=page.locator('#chapterSelect')
+        assert picker.is_visible() == (width <= 760)
+        for i, chapter in enumerate(chapters):
+            section=page.locator('#'+chapter)
+            if width <= 760:
+                picker.select_option(chapter)
+            else:
+                page.locator('#guide-chapters a[href="#'+chapter+'"]').click()
+            page.wait_for_function("(id)=>location.hash === '#'+id",arg=chapter)
+            if width <= 760:
+                page.wait_for_function("(id)=>document.querySelector('#chapterSelect').value===id",arg=chapter)
+                assert section.locator('h2').evaluate("(e)=>e.getBoundingClientRect().top >= document.querySelector('.chapter-picker').getBoundingClientRect().bottom - 1")
+            nav=section.locator('.chapter-links')
+            assert nav.locator('a[href="../../"]').count()==1
+            assert nav.locator('a[href="#guide-chapters"]').count()==1
+            if i:
+                nav.get_by_role('link',name='← Previous',exact=True).click()
+                page.wait_for_function("(id)=>location.hash === '#'+id",arg=chapters[i-1])
+            if i < len(chapters)-1:
+                nav.get_by_role('link',name='Next →',exact=True).click()
+                page.wait_for_function("(id)=>location.hash === '#'+id",arg=chapters[i+1])
+            nav.get_by_role('link',name='Contents',exact=True).click()
+            page.wait_for_function("()=>location.hash === '#guide-chapters'")
+        assert '145 calories' in page.locator('#est-day').inner_text()
+        assert '440 calories' in page.locator('#plate-total').inner_text()
+        assert page.locator('.guide-header a').get_attribute('href')=='https://vtrackstar.github.io/bfit/'
         assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth')
         assert not errors,errors
         page.goto(hub)
