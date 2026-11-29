@@ -105,6 +105,29 @@ try {
           await page.locator('#reset').click();
           if(await page.locator('#search').inputValue()!=='')throw Error('Reset did not clear search');
         }
+        if(guide.name==='Exercise Library'){
+          await page.goto(host+'/exercise-library/?term=eccentric');
+          await page.locator('#term-eccentric').waitFor({state:'visible'});
+          await page.getByRole('searchbox',{name:'Search fitness terms'}).fill('isometric');
+          if(await page.locator('#term-eccentric').count())throw Error('Glossary search did not filter');
+          await page.locator('#term-isometric').waitFor({state:'visible'});
+          if(await page.locator('#search').inputValue()!=='')throw Error('Glossary altered exercise search');
+        }
+        if(guide.name==='Understanding Macros'){
+          const term=page.locator('a[data-bfit-term="bmr"]').first();
+          await term.evaluate(a=>{let p=a.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement;}});
+          if(await term.isVisible()){
+            await term.click();
+            await page.getByRole('button',{name:'Close definition'}).waitFor();
+            await page.keyboard.press('Escape');
+            if(await page.locator('.bfit-ref-panel').count())throw Error('Definition did not close');
+            const pref=page.getByLabel('Show fitness term definitions');
+            await pref.uncheck();
+            if(await term.getAttribute('tabindex')!=='-1')throw Error('Preference did not disable term');
+            await page.reload();
+            if(await page.getByLabel('Show fitness term definitions').isChecked())throw Error('Preference not retained');
+          }
+        }
         await page.screenshot({path:path.join(folder,guide.name.toLowerCase().replaceAll(' ','-')+'-'+screen.name+'.png'),animations:'disabled'});
         if(pageErrors.length)throw Error('JavaScript runtime error(s): '+pageErrors.slice(0,3).join(' | '));
         if(ui.overflow>8)console.warn('WARN '+guide.name+' '+screen.name+' horizontal overflow: '+ui.overflow+'px (may be a deliberate wide table)');
