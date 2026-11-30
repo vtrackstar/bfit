@@ -1,0 +1,19 @@
+# BFit follow-up error-detection audit — 2026-11-29
+
+Baseline: main release c0a3ed17790d63bcff01eee356a4eb339bf38ce4 (Gamer Fit evidence/programming, interaction and consistency release). Work on isolated branch; no production merge until exact-head tests pass.
+
+## Scope and verified findings
+- Screened source for 17 public entry pages: Hub, Coaching, Foundation, Athleticism, Run Strong, Conditioning, Keep Moving 50+, Mobility, Understanding Macros, Build Your Mobility, Build Your Conditioning, Weekend Warrior, Build Your Glutes, First Push-Up, First Pull-Up, First 5K, Exercise Library. All retrieved complete HTML with closing tags. No duplicate static IDs or missing same-page static anchor targets in this narrow scan. Checked selected high-impact/low-impact labels and stale coaching language; no new exact matching errors in scanned rendered-text candidates. Also searched selected generator source for these terms. This does not certify generated states or exercise prescriptions.
+- Gamer Fit latest release changes and ledger reviewed; whole-file retrieval returned empty for its large HTML, so not independently rescanned here. Keep in CI; use source chunks or a repository checkout for fresh exhaustive review.
+- Keep Moving 50+: clarified study age (60+), supervised trial design, online 2024 / journal 2025 publication, benefit differences by volume and limited impaired-population evidence. Source https://pubmed.ncbi.nlm.nih.gov/39405023/ . Exact single passage replacement, markup preserved. Commit 49366ac.
+- Conditioning: checked 115-trial HIIT review https://pubmed.ncbi.nlm.nih.gov/41804294/ and 239-protocol acute review https://pubmed.ncbi.nlm.nih.gov/42237396/ ; existing distinction between acute and longitudinal evidence retained. Macros: verified current 1.2–1.6 g/kg guideline at https://www.realfood.gov/ and correct illustrative arithmetic; no changes to these sampled claims.
+- README historical status labeled explicitly to avoid conflict with current catalog (64d0701).
+- Public-link test was probing retired coaching form rather than current inquiry URL. Updated probe to match current coaching page (7ccb13f). Actual form submission, routing and email delivery not performed.
+- Cross-page fragment validation added to static site check, including embedded BFIT record handling; also detects retired/omitted current coaching probe (ce2b855). Verified existing static target IDs for sampled coaching, Conditioning and Mobility cross-links. Full CI pending.
+
+## Required next passes
+1. Systematic claim ledger per guide: claim, actual study population, design, intervention, measured outcome, limitations, evidence strength and wording. Include exercise library and generated/downloaded content, not just educational prose.
+2. Program and progression integrity: power before fatiguing strength where intended; impact vs intensity, exercise alternatives, rep/sets/rest and prerequisites, missed sessions, pain/recovery gates, weekly totals, duplicate workload across companions. Verify table, engine, exercise-library record and download agreement. For nutrition verify units, half servings, totals, and food provenance. Keep safety and individualized scope; do not silently change prescriptions.
+3. Interaction regression and release: test fresh and returning users, back/forward and deep links, search/filter restoration, reload, import/export/reset, mobile/desktop, keyboard and screen-reader affordances, and date rollover. Run existing full workflow suite and inspect exact-head results; retain original IDs, pricing, storage keys, and behavior. Physical Safari, human comprehension, video playback, native workbook execution, external provider verification remain separate manual gates. No claim that all guides are error-free.
+
+Treat automated text matching as triage, not scientific verification. Record confirmed errors separately from potential issues, and do not publish on a failed or unverified gate.
