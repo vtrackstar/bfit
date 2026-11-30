@@ -38,7 +38,7 @@ await page.waitForURL('**/guides/mobility/');
 assert.equal(await page.locator('#methods').count(),1);
 await page.locator('a[href="../gamer-fit/"]').first().click();
 await page.waitForURL('**/guides/gamer-fit/');
-assert.equal(await page.locator('a[href="../build-your-mobility/"]').count()>0,true);
+assert.equal(await page.locator('a[href="https://vtrackstar.github.io/bfit/guides/build-your-mobility/"]').count()>0,true);
 await page.goto(workout);
 assert.match(await page.locator('#archive').textContent(),/paused due to symptoms/);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile horizontal overflow');
