@@ -49,7 +49,7 @@ Use the voice of an experienced coach speaking to someone face to face. Teach fi
 
 ## Consolidated change checklist (proposed)
 
-Baseline audited: main 9d08f5cf2d979bf7745e9f9d20fed4517c4de7e1. All items below are pending implementation and verification. Exact wording is a starting point: inspect context, preserve safety and factual meaning, and document actual replacements. No blanket find/replace.
+Baseline audited: main 9d08f5cf2d979bf7745e9f9d20fed4517c4de7e1. This checklist records the proposed scope; see the dated implementation checkpoint below for completed work and remaining verification. Exact wording is a starting point: inspect context, preserve safety and factual meaning, and document actual replacements. No blanket find/replace.
 
 | Area | Current examples / issue | Proposed change |
 |---|---|---|
@@ -77,3 +77,44 @@ Baseline audited: main 9d08f5cf2d979bf7745e9f9d20fed4517c4de7e1. All items below
 - Pass 1: complete contextual editorial review and record actual changes by file and source field. Update permanent rules and examples; include dynamic strings and catalog content. Preserve pricing ($199/$499), form links, navigation, layout, exercise IDs, training math, storage keys and algorithms. For catalog edits, use the authorized active master and approved-only feed, verify row/field identity and readback before regenerating website snapshots. If access is unavailable, record the blocker rather than creating conflicting copies.
 - Pass 2: inspect actual diff and affected rendered states; test labels, accessibility, mobile layout, links, persistence, workout/certificate calculations, exports and all regression workflows at exact head. Update wording-sensitive assertions to test intent without weakening safety. Merge only after release gates pass. Verify Pages production revision and live content separately. Record human-reader, physical-device and external resource checks honestly.
 - Keep a durable ledger: baseline, branch/PR, changed paths, before/after examples, what remains, test run IDs and results, merge/deploy status, rollback parent and limitations. Future work reads this file and the main editorial standard before editing.
+
+
+## Pass 1 implementation checkpoint — November 30, 2026
+
+Baseline: ce5b66f9640b16f79b5cf30f1f84830557a29b17. Branch: audit/human-language-standard-pass1. The targeted editorial implementation is saved for verification, not published. Changed all eight educational guides, all four training plans, three milestone guides, the hub, coaching, printable record, additional 50+ pages and shared Exercise Library (including glossary and UI). The 50+ progress page and 404 were reviewed and retained. Applied the sample-client-record wording and simplified technical-sounding language in instructions, charts, research explanations, feedback, labels and selected data-driven messages. Contextual substitutions retain medically significant screening, referral, race-result, estimate and evidence distinctions. Existing already-natural copy was retained. The first-pass inventory is a targeted source review, not a claim that every generated state, physical device or download was read end to end.
+
+Catalog: 67 exact field edits across 57 exercises applied to both active master and approved feed; all edits read back. A final baseline comparison revealed 22 additional steps/cues differences whose origin was not established; all matched both active spreadsheets, so retained and documented separately. All eight public text fields checked across all 231 approved entries matched both sheets; 231 unique IDs, identical ordering and catalog/embedded JSON equality verified. Foundation and Gamer Fit copies updated where exact old values were found. See [field-level before/after record](human-language-exercise-edits.json). No additional writes needed for the 22 reconciled differences.
+
+Changed source paths before this checkpoint:
+- coaching/index.html
+- docs/human-language-exercise-edits.json
+- exercise-library/app.js
+- exercise-library/catalog.json
+- exercise-library/glossary.js
+- exercise-library/index.html
+- guides/50-plus/activities/index.html
+- guides/50-plus/index.html
+- guides/50-plus/plan/index.html
+- guides/athleticism/index.html
+- guides/build-your-conditioning/index.html
+- guides/build-your-glutes/index.html
+- guides/build-your-mobility/index.html
+- guides/conditioning/index.html
+- guides/foundation/index.html
+- guides/gamer-fit/index.html
+- guides/mobility/index.html
+- guides/run-strong/index.html
+- guides/understanding-macros/index.html
+- guides/weekend-warrior/index.html
+- index.html
+- milestones/first-5k/index.html
+- milestones/first-pull-up/index.html
+- milestones/first-push-up/index.html
+- resources/workout-record.html
+- scripts/editorial-smoke.mjs
+
+Pass 2: review exact diff, generated states, semantic safety and regression checks (including copy-sensitive assertions, library parity, downloadable records and responsive navigation); confirm publication only after successful tests. Native workbook execution, independent beginner and physical-device testing remain open unless independently verified. No production merge authorized solely by this checkpoint.
+
+
+## Pass 1 implementation checkpoint
+The targeted source-language pass is implemented on the audit branch, with 21 public HTML files revised, shared glossary and library interface updated, 67 approved exercise fields revised on 57 IDs and 22 earlier approved fields reconciled. The detailed [implementation ledger](ECOSYSTEM-CONSISTENCY-AUDIT-2026-11-29.md) and [exercise-field before/after inventory](human-language-exercise-edits.json) record the actual scope, readback results and residual limits. Pass 2 is required before production publication; not all generated states, downloads or independent reader/physical-device behavior have been verified.
