@@ -114,3 +114,7 @@ Changed source paths before this checkpoint:
 - scripts/editorial-smoke.mjs
 
 Pass 2: review exact diff, generated states, semantic safety and regression checks (including copy-sensitive assertions, library parity, downloadable records and responsive navigation); confirm publication only after successful tests. Native workbook execution, independent beginner and physical-device testing remain open unless independently verified. No production merge authorized solely by this checkpoint.
+
+
+## Pass 1 implementation checkpoint
+The targeted source-language pass is implemented on the audit branch, with 21 public HTML files revised, shared glossary and library interface updated, 67 approved exercise fields revised on 57 IDs and 22 earlier approved fields reconciled. The detailed [implementation ledger](ECOSYSTEM-CONSISTENCY-AUDIT-2026-11-29.md) and [exercise-field before/after inventory](human-language-exercise-edits.json) record the actual scope, readback results and residual limits. Pass 2 is required before production publication; not all generated states, downloads or independent reader/physical-device behavior have been verified.
