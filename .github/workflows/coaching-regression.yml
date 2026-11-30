@@ -1,0 +1,16 @@
+name: BFit coaching regression
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  coaching:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false @playwright/test@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/coaching-redesign.spec.mjs --config=tests/coaching-redesign.config.mjs
