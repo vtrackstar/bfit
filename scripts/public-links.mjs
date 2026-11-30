@@ -22,7 +22,7 @@ const urls = [
   ['Your First 5K', 'https://vtrackstar.github.io/bfit/milestones/first-5k/'],
   ['Exercise library', 'https://vtrackstar.github.io/bfit/exercise-library/'],
   ['Coaching availability', 'https://vtrackstar.github.io/bfit/coaching/'],
-  ['Coaching form, currently paused (owner-side check)', 'https://forms.gle/f11PGA7PCUKaxrgq9'],
+  ['Current coaching inquiry form (owner-side check)', 'https://forms.gle/LXbaWcNQ5RuFjdWQ7'],
   ['Instagram', 'https://www.instagram.com/_trainwithbfit/'],
   ['TikTok', 'https://www.tiktok.com/@_trainwithbfit'],
   ['BFit Lounge Discord', 'https://discord.gg/9yfqjvZPg']
