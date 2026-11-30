@@ -17,3 +17,27 @@ Baseline: main release c0a3ed17790d63bcff01eee356a4eb339bf38ce4 (Gamer Fit evide
 3. Interaction regression and release: test fresh and returning users, back/forward and deep links, search/filter restoration, reload, import/export/reset, mobile/desktop, keyboard and screen-reader affordances, and date rollover. Run existing full workflow suite and inspect exact-head results; retain original IDs, pricing, storage keys, and behavior. Physical Safari, human comprehension, video playback, native workbook execution, external provider verification remain separate manual gates. No claim that all guides are error-free.
 
 Treat automated text matching as triage, not scientific verification. Record confirmed errors separately from potential issues, and do not publish on a failed or unverified gate.
+
+
+## Pass 1 — independent source verification, continuation
+Initial PR head aad6e410ea7028c74c5fc3c954b475948fad95aa: site smoke workflow 46329304864 succeeded. Subsequent commits invalidate that exact-head result. Do not treat it as current release approval.
+
+| Resource / claim | Original evidence checked | Finding and action |
+| --- | --- | --- |
+| Keep Moving: resistance volume | https://pubmed.ncbi.nlm.nih.gov/39405023/ | 151 randomized trials, 6306 participants aged 60+, physical function vs strength, limited evidence in physically impaired population; confirmed prior revision, corrected source label to online 2024 / journal 2025 (16ae911). |
+| Keep Moving: bone density | https://pubmed.ncbi.nlm.nih.gov/28975661/ | LIFTMOR: supervised resistance and impact training in screened postmenopausal women with low bone mass. Existing population/supervision qualification retained. |
+| Glutes: squats vs hip thrusts | https://pubmed.ncbi.nlm.nih.gov/37877099/ and https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2026.1987823/full | Similar glute growth in studied groups; did not compare combination against either alone. 2026 correction is funding disclosure, not an updated training result. Clarified (ca4666d). |
+| Glutes: frequency | https://pubmed.ncbi.nlm.nih.gov/30558493/ | Existing volume-equated frequency claim supported; two-day schedule remains practical coaching choice. |
+| Run Strong: injury risk | https://pubmed.ncbi.nlm.nih.gov/40623829/ and https://bjsm.bmj.com/content/59/17/1203 | Observational adult cohort, 5205 runners, mostly men, distance of individual session vs longest preceding 30 days; association not causal or a safe threshold. Added population/limitations (93a4f78). |
+| Run Strong: tendon training | https://pubmed.ncbi.nlm.nih.gov/11408409/ | Eight subjects, 12 weeks, loaded knee extensions. Existing separation from calf-hold example retained. |
+| Run Strong: strength and fatigue | https://pubmed.ncbi.nlm.nih.gov/40016936/ | Trained men and maximal strength/plyometric program; existing limitation retained. |
+| Run Strong: taper | https://pubmed.ncbi.nlm.nih.gov/30608885/ | Ten trained runners, 1500m; existing note distinguishing 5K example retained. |
+| Mobility: resistance training and ROM | https://pubmed.ncbi.nlm.nih.gov/36622555/ | 55 studies in healthy participants; bodyweight-only subgroup not statistically significant. Existing qualification retained. |
+| Mobility: eccentric training | https://pubmed.ncbi.nlm.nih.gov/36730587/ and https://pubmed.ncbi.nlm.nih.gov/35574461/ | Lower-limb passive ROM, healthy samples; existing qualification retained. |
+| Mobility: warm-up alternatives | https://pubmed.ncbi.nlm.nih.gov/38244921/ | 38 studies, low-to-moderate evidence certainty; added limitation (61a5d22). |
+| Foundation: split vs full body | https://pubmed.ncbi.nlm.nih.gov/38595233/ | Generated lesson source identifies correct volume-equated review; existing qualification retained. |
+| Weekend Warrior: weekly health guidance | https://www.cdc.gov/physical-activity-basics/guidelines/adults.html | Clarified equivalent combination and all major muscle groups on at least two days (24aed96). |
+| Conditioning: interval reviews | https://pubmed.ncbi.nlm.nih.gov/41804294/ and https://pubmed.ncbi.nlm.nih.gov/42237396/ | Confirmed study identities, including 239 protocols across 86 papers; deeper long-term outcome verification remains open. |
+| Macros: protein guidelines | https://www.realfood.gov/ | Confirmed 2025–2030 guideline 1.2–1.6 g/kg/day; distinct from RDA and athlete guidance in existing text. |
+
+Five guide edits committed. No intentional changes to exercise tables, code, IDs, storage, or pricing. Reviewed generated Foundation lesson excerpt and public guide source references; source checks are selective, not a full review of every study or generated route. Remaining: Athleticism generated lesson claims, Macros food/energy claims and inputs, full Conditioning bibliography/outcomes, library technique content, milestone educational/safety content, remaining 50+ pages and Gamer Fit large-file review; then Pass 2 and 3. 
