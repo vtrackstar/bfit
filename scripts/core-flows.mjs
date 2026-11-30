@@ -59,6 +59,40 @@ try {
    const download=await downloadPromise;
    assert.match(download.suggestedFilename(),/\.txt$/i);
  });
+ await test('Glutes: floor bridge cue and unfinished workout after final visit',async page=>{
+   await page.goto(host+'/guides/build-your-glutes/',{waitUntil:'domcontentloaded'});
+   await page.getByLabel('Hip-thrust machine: Choose your exercise',{exact:true}).selectOption('bridge');
+   const cue=await page.locator('#cards article').first().locator('.cue').innerText();
+   assert.match(cue,/To add resistance/);
+   assert.doesNotMatch(cue,/<a\b|<\/a>/);
+   await page.locator('#week').selectOption('8');
+   await page.locator('#day').selectOption('B');
+   await page.locator('#skip').click();
+   assert.match(await page.locator('#next').innerText(),/Week 1 · Day A/);
+   await page.locator('#next').click();
+   assert.match(await page.locator('#title').innerText(),/Week 1 · Day A/);
+   await page.reload({waitUntil:'domcontentloaded'});
+   assert.equal(await page.locator('#week').inputValue(),'1');
+ });
+ await test('Weekend Warrior: completed activity protected until reopened',async page=>{
+   await page.goto(host+'/guides/weekend-warrior/',{waitUntil:'domcontentloaded'});
+   await page.locator('#card1 h2 button').click();
+   const select=page.locator('#card1 .body select');
+   const done=page.locator('#card1 input[type=checkbox]').last();
+   await select.selectOption('Biking');
+   await done.check();
+   assert.equal(await select.isDisabled(),true);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.locator('#card1 h2 button').click();
+   assert.equal(await select.inputValue(),'Biking');
+   assert.equal(await select.isDisabled(),true);
+   await done.uncheck();
+   assert.equal(await select.isEnabled(),true);
+   await select.selectOption('Swimming');
+   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('bfit-weekend-warrior-v1')));
+   assert.equal(state.logs['1-1'].mode,'Swimming');
+   assert.equal(state.logs['1-1'].done,false);
+ });
  await test('Run Strong download offline guide',async page=>{
    await page.goto(host+'/guides/run-strong/',{waitUntil:'domcontentloaded'});
    await page.locator('.top-tools > summary').click();
