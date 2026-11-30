@@ -94,6 +94,19 @@ with ThreadingHTTPServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwri
             page.locator('a[download][href$=".xlsx"]').click()
         assert workbook.value.suggested_filename=='BFit_Reader_Estimator_Starter.xlsx'
         assert sha256(Path(workbook.value.path()).read_bytes()).hexdigest()=='6d35913dd6f3b933eadb9dafe1ff83c28779a26ec99e517a1b3764db172c42de'
+        # Individually finite inputs must not overflow the whole-day total.
+        page.locator('#est-name').fill('Overflow test')
+        page.locator('#est-cal').fill('1e308')
+        page.get_by_role('button',name='Add food',exact=True).click()
+        before=page.locator('#est-day').inner_text()
+        count=page.locator('#est-rows tr').count()
+        page.get_by_role('button',name='Add food',exact=True).click()
+        assert 'too large' in page.locator('#est-status').inner_text()
+        assert page.locator('#est-rows tr').count()==count
+        assert page.locator('#est-day').inner_text()==before
+        assert 'Infinity' not in before
+        page.locator('#est-undo').click()
+        assert '145 calories' in page.locator('#est-day').inner_text()
         page.locator('#est-rows tr').last.get_by_role('button').click()
         assert '65 calories' in page.locator('#est-day').inner_text()
         page.locator('#est-undo').click()
