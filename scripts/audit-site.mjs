@@ -13,6 +13,19 @@ const errors = [];
 let scriptsChecked = 0, jsonChecked = 0, linksChecked = 0, anchorsChecked = 0;
 const add = (path, message) => errors.push(path + ': ' + message);
 const canonicalFor = path => base + (path === 'index.html' ? '' : path.endsWith('/index.html') ? path.slice(0, -'index.html'.length) : path);
+const staticMarkup = html => html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
+const anchorIds = new Map([...pages].map(([path,html])=>[path,new Set([...staticMarkup(html).matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)].map(m=>m[1]||m[2]||m[3]))]));
+// Library cards are rendered from the embedded catalog, not static markup.
+const libraryPath = 'exercise-library/index.html';
+const libraryCatalog = pages.get(libraryPath)?.match(/<script\b[^>]*\bid="catalog"[^>]*>([\s\S]*?)<\/script>/i);
+if (libraryCatalog) {
+  try {
+    const catalog = JSON.parse(libraryCatalog[1]);
+    const records = Array.isArray(catalog) ? catalog : Object.values(catalog).find(Array.isArray);
+    if (!records) throw Error('catalog records missing');
+    for (const record of records) if (/^BFIT-\d+$/.test(record.id)) anchorIds.get(libraryPath).add(record.id);
+  } catch(e) { add(libraryPath,'unable to validate dynamic exercise destinations: '+e.message); }
+}
 const attr = (tag, key) => {
   const m = tag.match(new RegExp('\\b' + key + '\\s*=\\s*(["\\x27])([^"\\x27]*)\\1', 'i'));
   return m ? m[2] : null;
@@ -29,6 +42,7 @@ for (const [path, html] of pages) {
   if (/https:\/\/forms\.gle\/f11PGA7PCUKaxrgq9/.test(html)) add(path, 'old form linked directly; use coaching page');
   if (path === 'coaching/index.html') {
     if (!/accepting individual coaching inquiries/i.test(html)) add(path, 'coaching inquiry notice missing');
+    if (/inquiry\s+does(?:n[’']t| not)\s+commit|submitting an inquiry[^<]{0,100}guarantee immediate enrollment/i.test(html)) add(path,'redundant defensive coaching inquiry wording');
     if (!html.includes('href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"')) add(path, 'current inquiry link missing');
   } else if (sharedFooter) for (const required of [
     'https://www.instagram.com/_trainwithbfit/',
@@ -88,6 +102,12 @@ for (const [path, html] of pages) {
     if (dest.origin !== 'https://vtrackstar.github.io' || !dest.pathname.startsWith('/bfit/')) continue;
     const sub = decodeURIComponent(dest.pathname.slice('/bfit/'.length));
     const target = sub === '' ? 'index.html' : sub.endsWith('/') ? sub + 'index.html' : sub;
+    if (dest.hash && target !== path && anchorIds.has(target)) {
+      anchorsChecked++;
+      try {
+        if (!anchorIds.get(target).has(decodeURIComponent(dest.hash.slice(1)))) add(path,'missing cross-page anchor: '+href);
+      } catch { add(path,'invalid encoded fragment: '+href); }
+    }
     if (!pages.has(target)) {
       // Download links must point to an existing, nonempty repository asset.
       const isDownload = /\sdownload(?:\s|=|>)/i.test(tag) && /\.xlsx$/i.test(target);
