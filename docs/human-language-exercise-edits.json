@@ -1,6 +1,6 @@
 {
   "baseline": "ce5b66f9640b16f79b5cf30f1f84830557a29b17",
-  "status": "Planned exact-value edits; verify master and approved feed before applying",
+  "status": "Applied and read back: 67 exact-value edits in active master and approved feed; synchronized repository catalog and offline embedded catalog on pass-1 branch. Release candidate not published.",
   "entries": [
     {
       "id": "BFIT-00003",
@@ -404,5 +404,16 @@
       "old": "Balance on one leg, make a small controlled upward or forward hop from that leg, land on the same leg, and hold balance about two seconds before resetting. Repeat prescribed contacts on both sides.",
       "value": "Balance on one leg, make a small controlled upward or forward hop from that leg, land on the same leg, and hold balance about two seconds before resetting. Repeat the listed hops on both sides."
     }
-  ]
+  ],
+  "verified": {
+    "master": "Canonical Catalog A1:X234; 233 records, 231 approved",
+    "feed": "Catalog A1:R232; 231 records",
+    "fieldsVerifiedInEach": 67,
+    "stableApprovedIds": 231,
+    "affectedIds": 57,
+    "repositoryCommit": "ee3856f70f938af87dd0d7119516d1a1c209f6ff",
+    "offlineCommit": "27bad43919ab665e750f3fd4a48728475ae983f8",
+    "foundationCommit": "3e04f3e94a6c075d682da358a4dd60ed28207717",
+    "gamerFitCommit": "0c818a7926294a7ffc117919b0cccf1b970d53bc"
+  }
 }
