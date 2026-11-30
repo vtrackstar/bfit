@@ -6,6 +6,22 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const file='guides/gamer-fit/index.html';
 const source=fs.readFileSync(file,'utf8');
+const catalog=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8'));
+const approvedIds=new Set(catalog.entries.map(e=>e.id));
+const exerciseTags=[...source.matchAll(/<div class="gloss-card keep exercise-card"[^>]*>/g)].map(m=>m[0]);
+assert.equal(exerciseTags.length,115,'Unexpected in-guide exercise card count');
+for(const tag of exerciseTags){
+ const ids=tag.match(/data-canonical-ids="([^"]+)"/)?.[1].split(',')||[];
+ assert.ok(ids.length&&ids.every(id=>approvedIds.has(id)),'Invalid in-guide catalog ID: '+tag.slice(0,180));
+ for(const id of ids)assert.ok(source.includes('href="https://vtrackstar.github.io/bfit/exercise-library/#'+id+'"'),'Missing standalone catalog destination '+id);
+}
+assert.ok(!exerciseTags.some(tag=>tag.includes('data-has-video="true"')),'Video metadata must not imply unvetted demos are available');
+assert.match(source,/<div class="gloss-card keep exercise-card"[^>]*data-difficulty="Intermediate"[^>]*id="glossary-90-90-hip-lift-off"/);
+assert.ok(source.includes('Do not improvise with a household towel, door handle or furniture anchor.'));
+assert.ok(!/coaching inquiries reopen|coaching inquiries are paused/i.test(source),'Stale intake wording');
+for(const slug of ['mobility','build-your-mobility','understanding-macros','conditioning','build-your-conditioning'])assert.ok(source.includes('href="https://vtrackstar.github.io/bfit/guides/'+slug+'/"'),'Missing optional related guide '+slug);
+console.log('PASS Gamer Fit canonical IDs, local exercise snapshots, equipment safety, and standalone external destinations');
+
 const inlineData=[...source.matchAll(/data:[^"'\s<>]+/g)].map(m=>m[0]);
 console.log(JSON.stringify({sourceBytes:Buffer.byteLength(source),gzipBytes:gzipSync(source).length,inlineDataCount:inlineData.length,inlineDataBytes:inlineData.reduce((n,x)=>n+Buffer.byteLength(x),0)},null,2));
 const port=8796,base='http://127.0.0.1:'+port;
