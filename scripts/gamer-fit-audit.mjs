@@ -96,9 +96,11 @@ try{
         await page.goto(base+'/guides/gamer-fit/#book-iii-build-a-routine-that-lasts-'+chapter+'-'+slug+'-program',{waitUntil:'load'});
         for(const selector of ['p:'+chapter+':2',chapter+':2']){
           const button=page.locator('[data-workout-download="'+selector+'"]');
-          const pendingDownload=page.waitForEvent('download');
-          await button.click();
-          const download=await pendingDownload;
+          console.log('Checking Gamer Fit download '+selector);
+          const detailKey=chapter+':2';
+          assert.equal(await page.locator('[data-workout-download="'+detailKey+'"]').evaluate(el=>!!el.closest('.workout-block')?.querySelector('.workout-table')),true,'Missing detailed workout table for '+selector);
+          await button.scrollIntoViewIfNeeded();
+          const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),button.click()]).catch(err=>{throw Error('Download '+selector+' failed; browser errors: '+JSON.stringify(errors)+'; '+err.message)});
           const body=fs.readFileSync(await download.path(),'utf8');
           for(const expression of expected)assert.match(body,expression,'Missing circuit instructions in '+selector);
           assert.doesNotMatch(body,/Tap the exercise name for instructions/,'Offline text should not imply interactive controls');
