@@ -40,6 +40,9 @@ for (const [path, html] of pages) {
   }
   if (path !== 'coaching/index.html' && /coaching inquiries are paused|(?:coaching )?applications reopen|coaching inquiries reopen|(?:coaching )?intake is paused/i.test(html))
     add(path, 'duplicated or stale coaching availability; direct readers to the coaching page');
+  const editorialCopy = html.replace(/&(?:rsquo|apos|#39|#8217);/gi, '’');
+  if (/submitting (?:an|the|your) inquiry (?:does not|doesn[’']t) commit|filling (?:out|in) (?:this|the) (?:form|questionnaire) (?:does not|doesn[’']t) commit|no obligation to (?:buy|purchase|enroll)/i.test(editorialCopy))
+    add(path, 'unnecessary coaching inquiry disclaimer; describe the next step instead');
   if (/Discord access is shared privately with coaching clients/i.test(html))
     add(path, 'outdated private-only Discord wording');
   if (/Individual Coaching and Individual Coaching/i.test(html))
