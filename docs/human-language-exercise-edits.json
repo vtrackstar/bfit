@@ -1,6 +1,6 @@
 {
   "baseline": "ce5b66f9640b16f79b5cf30f1f84830557a29b17",
-  "status": "Applied and read back: 67 exact-value edits in active master and approved feed; synchronized repository catalog and offline embedded catalog on pass-1 branch. Release candidate not published.",
+  "status": "Applied 67 new field edits in active master and approved feed, verified both; also identified 22 preexisting approved wording differences where master and feed agreed and restored them in repository snapshots.",
   "entries": [
     {
       "id": "BFIT-00003",
@@ -415,5 +415,139 @@
     "offlineCommit": "27bad43919ab665e750f3fd4a48728475ae983f8",
     "foundationCommit": "3e04f3e94a6c075d682da358a4dd60ed28207717",
     "gamerFitCommit": "0c818a7926294a7ffc117919b0cccf1b970d53bc"
-  }
+  },
+  "preexistingRepositoryDrift": [
+    {
+      "id": "BFIT-00024",
+      "field": "steps",
+      "old": "Hands and feet on the floor, knees hovering just above it, crawl forward and back.",
+      "value": "Start on hands and knees. Lift your knees just above the floor. Move one hand and the opposite foot forward together, then switch sides. Take small steps back the same way."
+    },
+    {
+      "id": "BFIT-00042",
+      "field": "steps",
+      "old": "Curl the dumbbells to your shoulders, rotate your palms forward, then press overhead.",
+      "value": "Stand with a dumbbell in each hand and your arms at your sides. Curl the weights to your shoulders, turn your palms forward, then press overhead. Bring the weights back to your shoulders and lower them to your sides."
+    },
+    {
+      "id": "BFIT-00053",
+      "field": "steps",
+      "old": "Quick, small in-and-out foot taps or steps, staying light and low.",
+      "value": "Stand with feet about hip-width apart and knees slightly bent. Take two quick, small steps wider, then two back in. Keep alternating for the time shown in your workout."
+    },
+    {
+      "id": "BFIT-00058",
+      "field": "steps",
+      "old": "Lying on your back, knees bent, feet flat, drive your hips up until your body forms a straight line.",
+      "value": "Lie on your back with knees bent and both feet flat. Press your feet into the floor and lift your hips until your shoulders, hips and knees form a line. Lower your hips to the floor."
+    },
+    {
+      "id": "BFIT-00059",
+      "field": "steps",
+      "old": "Hold a bridge position at the top, then alternate lifting one knee toward your chest at a time.",
+      "value": "Lie on your back with knees bent and feet flat. Lift your hips, then lift one foot a little. Set it down before lifting the other. Lower your hips when the set is over."
+    },
+    {
+      "id": "BFIT-00059",
+      "field": "cues",
+      "old": "Keep your hips level and still while the working leg lifts. That's the whole point of the drill.",
+      "value": "Imagine your waistband staying level as each foot leaves the floor."
+    },
+    {
+      "id": "BFIT-00063",
+      "field": "steps",
+      "old": "Hanging from a bar, raise your knees toward your chest without swinging.",
+      "value": "Hang from a secure pull-up bar with your feet clear of the floor. Bend your knees and bring them toward your chest. Lower them slowly until you hang still again."
+    },
+    {
+      "id": "BFIT-00079",
+      "field": "steps",
+      "old": "In a high plank, drive your knees toward your chest one at a time in a running motion.",
+      "value": "Start with your hands under your shoulders and your legs straight behind you. Bring one knee toward your chest, send that foot back, then switch legs. Build up to a running rhythm you can control."
+    },
+    {
+      "id": "BFIT-00086",
+      "field": "steps",
+      "old": "Forearms and toes on the floor, body in a straight line from head to heels.",
+      "value": "Place your elbows under your shoulders and rest your forearms on the floor. Step your feet back and lift your knees. Hold a straight line from head to heels while you breathe, then lower your knees."
+    },
+    {
+      "id": "BFIT-00087",
+      "field": "steps",
+      "old": "From a high plank, tap one hand to the opposite shoulder, alternating sides.",
+      "value": "Start with your hands under your shoulders and your legs straight behind you. Lift one hand, tap the opposite shoulder, and put it back on the floor. Repeat with your other hand."
+    },
+    {
+      "id": "BFIT-00087",
+      "field": "cues",
+      "old": "Keep your hips as still as possible. The less they rock, the more it's working.",
+      "value": "Keep your hips facing the floor as each hand lifts. Widen your feet if you need more balance."
+    },
+    {
+      "id": "BFIT-00090",
+      "field": "steps",
+      "old": "Throw two light-dumbbell punches, then drop into one bodyweight squat. Repeat.",
+      "value": "Stand with a light dumbbell in each hand. Reach one hand forward at a time for two controlled punches. Bring the weights back in, bend your hips and knees into a squat, then stand."
+    },
+    {
+      "id": "BFIT-00091",
+      "field": "steps",
+      "old": "From a push-up plank position, hop both feet out wide, then hop them back together.",
+      "value": "Place your hands under your shoulders and step your feet back together. Keep your hands planted as you hop your feet apart and back together."
+    },
+    {
+      "id": "BFIT-00096",
+      "field": "steps",
+      "old": "In a plank with hands on dumbbells, row one dumbbell up to your hip while balancing on the other arm.",
+      "value": "Set two stable, flat-sided dumbbells on the floor. Grip the handles and step your feet back into a plank. Pull one weight toward your hip, set it down under control, then switch hands."
+    },
+    {
+      "id": "BFIT-00107",
+      "field": "steps",
+      "old": "Same setup as a glute bridge, but one foot lifted and extended as you drive the hips up.",
+      "value": "Lie on your back with both knees bent and feet flat. Lift one foot and extend that leg. Press the planted foot into the floor to lift your hips, then lower them. Finish the reps for that side and switch."
+    },
+    {
+      "id": "BFIT-00112",
+      "field": "steps",
+      "old": "Hold a dumbbell at shoulder height, squat down, then press it overhead as you stand.",
+      "value": "Hold a dumbbell at shoulder height. Bend your hips and knees into a squat. As you stand, press the weight overhead. Bring it back to your shoulder before the next squat."
+    },
+    {
+      "id": "BFIT-00115",
+      "field": "steps",
+      "old": "Pick a pace you can sustain for the full duration without stopping.",
+      "value": "Choose a familiar activity such as walking or cycling. Settle into a pace you can keep for the time in your workout."
+    },
+    {
+      "id": "BFIT-00115",
+      "field": "cues",
+      "old": "Aim for a pace where you could hold a broken conversation, not a sprint.",
+      "value": "Use the effort called for in your workout. Try to keep your breathing and pace fairly steady."
+    },
+    {
+      "id": "BFIT-00118",
+      "field": "steps",
+      "old": "Lying face down, simultaneously lift your arms, chest, and legs slightly off the floor.",
+      "value": "Lie face down with your arms reaching forward. Lift your arms, chest and legs slightly, then lower them gently to the floor."
+    },
+    {
+      "id": "BFIT-00118",
+      "field": "cues",
+      "old": "Lift only a few inches. This is about control, not height.",
+      "value": "Lift only a few inches and lower smoothly."
+    },
+    {
+      "id": "BFIT-00125",
+      "field": "steps",
+      "old": "Step forward into a lunge, then bring the back foot through into the next step.",
+      "value": "Stand with your feet about hip-width apart. Step forward and bend both knees to lower yourself as far as you can control. Push through your front foot to stand, then step through with your other foot."
+    },
+    {
+      "id": "BFIT-00155",
+      "field": "steps",
+      "old": "Begin in a bodyweight bridge. Take small heel steps away and then back, keeping the hips at a manageable height.",
+      "value": "Lie on your back with knees bent and feet flat. Lift your hips, take small steps away with your heels, then walk them back toward you. One trip out and back is one rep."
+    }
+  ]
 }
