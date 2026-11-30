@@ -50,7 +50,7 @@ test('nutrition arithmetic, independent modes and reset',async({page})=>{
 });
 test('pricing, roles, anchors, keyboard and viewport',async({page})=>{
  for(const width of [320,390,768,1280]){
-  await page.setViewportSize({width,height:900});await page.goto(url);
+  await page.setViewportSize({width,height:900});await page.goto('about:blank');await page.goto(url);
   await expect(page.locator('header')).toContainText('Premium $199/month · Elite $499/month');
   await page.locator('header a[href="#coaching-options"]').click();
   await expect(page.locator('#coaching-options')).toHaveAttribute('open','');
