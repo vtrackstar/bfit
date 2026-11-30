@@ -3748,9 +3748,9 @@ window.GamerGuideSidebar=Object.assign(window.GamerGuideSidebar||{},{setActiveCh
     }else{
       const program=b.closest('article.chapter'),selector=b.dataset.workoutDownload.split(':'),block=b.closest('.workout-block')||(selector[0]==='p'?program?.querySelectorAll('.workout-block')[Number(selector[2])]:null);
       if(!program||!block)return;
-      table=block.querySelector('.workout-table');const heading=block.previousElementSibling?.querySelector('h3,h2');
+      table=block.querySelector('.workout-table');const previous=block.previousElementSibling;const head=previous?.matches('.workout-page-head')?previous:previous?.matches('p.lede')&&previous.previousElementSibling?.matches('.workout-page-head')?previous.previousElementSibling:null;const heading=head?.querySelector('h3,h2');
       title=clean((program.dataset.title||'Training Plan')+' - '+(heading?.textContent||clean(b.textContent).replace(/^Download\s+/i,'').replace(/\s*\(\.txt\).*$/i,'')));
-      subtitle=[...(program.querySelector('.gg-program-guide')?.querySelectorAll(':scope > p')||[])].map(x=>clean(x.textContent)).join('\n');
+      const guidance=[...(program.querySelector('.gg-program-guide')?.querySelectorAll(':scope > p')||[]),...(head?.querySelectorAll('p,.callout')||[])];if(previous?.matches('p.lede'))guidance.push(previous);if(block.nextElementSibling?.matches('.callout'))guidance.push(block.nextElementSibling);guidance.push(...block.querySelectorAll('.callout'));subtitle=[...new Set(guidance.map(x=>clean(x.textContent)).filter(Boolean))].join('\n').replace(/Tap the exercise name for instructions\./g,'See the guide’s exercise library for instructions.');
     }
     if(!table)return;
     const rows=[...table.querySelectorAll('tr')].map(row=>[...row.querySelectorAll('th,td')].map(c=>{
