@@ -2,6 +2,10 @@
 
 Current owner-approved policy, 2026-11-27. Applies to new guides, workout plans, milestones, the library and the hub. Dated audits are historical; use current main, README and this standard before editing.
 
+## Human-language standard (November 30, 2026)
+- The [BFit Human Language and Teaching Standard](docs/BFIT-HUMAN-LANGUAGE-STANDARD.md) is a required companion to this policy, including the owner’s sample-client-record example, contextual vocabulary triggers, spoken-language test and checklist for all public resources. Read it before drafting or editing.
+- Prefer normal spoken coaching and customer-service language over academic or software vocabulary; label sample data accurately and once where sufficient. Keep useful technical fitness terms, meaningful medical and scientific boundaries, and all safety/decision semantics. Review dynamic copy and canonical exercise data as well as static prose. Do not apply automatic word substitutions.
+
 ## Beginner-first voice
 - Assume the reader has no fitness background and may want only a workout. Put the next physical action first. Give setup, what to do, how much, when to rest and when to stop. Explain a new term immediately with an example; make science optional when not necessary to act.
 - Write as a coach speaking naturally to a person. Avoid needless jargon, clinical-sounding commands, filler, sales pressure, unexplained acronyms and overly formal or repetitive wording. Use observable cues (e.g. chest and hips move together) before estimated repetitions remaining for complete beginners. Do not promise outcomes or exact timelines.
