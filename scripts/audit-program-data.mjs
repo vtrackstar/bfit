@@ -38,6 +38,16 @@ for (const p of programs) {
       const wrows = rows.filter(r=>r.week===week);
       const sums = data.summary.filter(s=>s.program===p && String(s.days)===days && s.week===week);
       if(sums.length!==1){flag(p+'/'+days+' W'+week+': missing or duplicate summary');continue;}
+      // Power work in these plans is intentionally prescribed before loaded strength.
+      // Check the order within each session, not across the entire week.
+      for (const day of new Set(wrows.map(r=>r.day))) {
+        let liftingStarted=false;
+        for (const row of wrows.filter(r=>r.day===day)) {
+          if (liftingStarted && (row.load.contacts>0 || row.load.throws>0))
+            flag(p+'/'+days+' W'+week+' '+day+': power work after lifting: '+row.exercise);
+          if (row.load.lifting_sets>0) liftingStarted=true;
+        }
+      }
       const summary=sums[0];
       const sessions=new Set(wrows.map(r=>r.day)).size;
       if(wrows.length!==summary.rows) flag(p+'/'+days+' W'+week+': row count mismatch');
