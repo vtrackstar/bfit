@@ -106,7 +106,7 @@ const key='bfit-glutes-v1';
 const plans={A:[['Hip thrust',['thrust','bridge'],8,12],['Split squat',['split','reverse','chair'],8,10],['Hip abduction',['abduction','side'],12,20]],B:[['Squat',['press','goblet'],8,12],['Hip hinge',['rdl','pullthrough'],8,10],['Kickback',['kick','quad'],12,15]]};
 const lifts={
  thrust:['Hip-thrust machine','Check the instructions on your machine. Set the pad or belt across your hips, plant both feet, and try the unloaded movement. Lift until your hips and torso line up, pause, then lower. Ask gym staff to show you the release if it’s unfamiliar.','https://www.youtube.com/watch?v=nLx1GDWZLvI','Watch how to set up the hip-thrust machine (Nautilus model · Lift Your Life Coaching)'],
- bridge:['Floor bridge','Lie on your back, bend your knees, and plant both feet. Lift your hips, pause, and lower. Start with bodyweight. To add <a data-bfit-term="load" href="../../exercise-library/?term=load">load</a> (resistance), hold a padded dumbbell securely across your hips.','https://www.youtube.com/watch?v=R1OXPHRqehw','Floor bridge · Cleveland Clinic'],
+ bridge:['Floor bridge','Lie on your back, bend your knees, and plant both feet. Lift your hips, pause, and lower. Start with bodyweight. To add resistance, hold a padded dumbbell securely across your hips.','https://www.youtube.com/watch?v=R1OXPHRqehw','Floor bridge · Cleveland Clinic'],
  chair:['Chair stand','Use a sturdy chair against a wall. Sit near the front with both feet flat. Lean forward, stand tall, then sit down slowly. Use the armrests if you need a hand. Count each stand as one rep.','https://www.youtube.com/watch?v=Dg20pIkkzh8','Chair stand · NHS University Hospitals Plymouth'],
  split:['Supported split squat','Hold a sturdy rack for balance. Place one foot behind the other, about hip-width apart from side to side, and lift the back heel. Bend both knees and lower your back knee toward the floor, then stand. Do both legs before resting.','https://www.youtube.com/watch?v=hQjJBVor0OA','Split squat · East Cheshire NHS Trust'],
  reverse:['Supported reverse lunge','Hold a rack, step back, bend both knees, then push through your front foot to stand. Do both legs.','https://www.youtube.com/watch?v=gWuZrnxtKDs','Supported reverse lunge · VTS Performance'],
@@ -225,9 +225,8 @@ function status(){
  $('short').hidden=r.skipped||r.done||!Object.values(r.moves).some(hasSets)||mainFinished(r);
  $('finishHelp').hidden=$('short').hidden||$('skip').hidden;
  $('next').hidden=!r.done&&!r.skipped;
- const final=state.week===8&&state.day==='B';
- $('next').textContent=(final||!upcoming)?'Open my final check-in':'Next workout · '+visitLabel(upcoming);
- $('next').onclick=()=>{if(final||!upcoming){go(visits.at(-1));$('reviewTitle').scrollIntoView();$('reviewTitle').focus()}else go(upcoming)};
+ $('next').textContent=!upcoming?'Open my final check-in':'Next workout · '+visitLabel(upcoming);
+ $('next').onclick=()=>{if(!upcoming){go(visits.at(-1));$('reviewTitle').scrollIntoView();$('reviewTitle').focus()}else go(upcoming)};
  $('resume').hidden=!upcoming||(state.week===upcoming.week&&state.day===upcoming.day)||r.done||r.skipped;
  if(upcoming){$('resume').textContent=(hasWork(state.records[upcoming.week+upcoming.day])?'Resume ':'Open next workout · ')+visitLabel(upcoming);$('resume').onclick=()=>go(upcoming)}
  $('entries').textContent=logText(); $('manual').hidden=true;
