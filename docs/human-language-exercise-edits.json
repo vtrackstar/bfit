@@ -1,0 +1,408 @@
+{
+  "baseline": "ce5b66f9640b16f79b5cf30f1f84830557a29b17",
+  "status": "Planned exact-value edits; verify master and approved feed before applying",
+  "entries": [
+    {
+      "id": "BFIT-00003",
+      "field": "safety",
+      "old": "Start on level ground. A step is a separate range-of-motion progression.",
+      "value": "Start on level ground. Use a step later if you are ready to practice a larger range of motion."
+    },
+    {
+      "id": "BFIT-00006",
+      "field": "steps",
+      "old": "Hold one weight at your side and walk with comfortable, controlled steps. Set the weight down safely and repeat on the other side as prescribed.",
+      "value": "Hold one weight at your side and walk with comfortable, controlled steps. Set the weight down safely and repeat on the other side as your workout directs."
+    },
+    {
+      "id": "BFIT-00006",
+      "field": "safety",
+      "old": "Suitcase March is related but a separate in-place exercise, not an exact alias.",
+      "value": "The suitcase march is a similar exercise performed in place instead of walking."
+    },
+    {
+      "id": "BFIT-00007",
+      "field": "safety",
+      "old": "Avoid painful groin or pubic-area provocation; use individualized guidance for ongoing symptoms.",
+      "value": "Stop if you feel pain around your groin or pubic bone. Get advice from a healthcare professional if symptoms continue."
+    },
+    {
+      "id": "BFIT-00009",
+      "field": "safety",
+      "old": "Not an entry-level first-day movement for everyone. Avoid rushed or head-first descents.",
+      "value": "If you are new to this movement, start with an easier version. Lower yourself slowly and avoid dropping headfirst."
+    },
+    {
+      "id": "BFIT-00010",
+      "field": "safety",
+      "old": "Wrist or knee intolerance may require changing the entire exercise rather than forcing the floor setup.",
+      "value": "If your wrists or knees cannot comfortably handle this position, choose a different exercise instead of forcing the floor setup."
+    },
+    {
+      "id": "BFIT-00021",
+      "field": "equipment",
+      "old": "Barbell and appropriate plates; rack, bench and safeties when required by the setup",
+      "value": "Barbell and weight plates suitable for your workout; rack, bench and safeties when required by the setup"
+    },
+    {
+      "id": "BFIT-00022",
+      "field": "equipment",
+      "old": "Barbell and appropriate plates; rack, bench and safeties when required by the setup",
+      "value": "Barbell and weight plates suitable for your workout; rack, bench and safeties when required by the setup"
+    },
+    {
+      "id": "BFIT-00025",
+      "field": "equipment",
+      "old": "Barbell and appropriate plates; rack, bench and safeties when required by the setup",
+      "value": "Barbell and weight plates suitable for your workout; rack, bench and safeties when required by the setup"
+    },
+    {
+      "id": "BFIT-00028",
+      "field": "easier",
+      "old": "Easier: shorter movement. Progression equipment: dumbbell RDL.",
+      "value": "Make it easier by moving through a smaller range. When ready to add resistance, try a dumbbell Romanian deadlift (RDL)."
+    },
+    {
+      "id": "BFIT-00041",
+      "field": "steps",
+      "old": "Lie on your side with your lower forearm on the floor and your top leg supported on a stable bench. Lift your hips into a straight comfortable line and bring the lower leg toward the upper one. Hold for the prescribed time, then lower and switch sides.",
+      "value": "Lie on your side with your lower forearm on the floor and your top leg supported on a stable bench. Lift your hips into a straight comfortable line and bring the lower leg toward the upper one. Hold for the listed time, then lower and switch sides."
+    },
+    {
+      "id": "BFIT-00044",
+      "field": "steps",
+      "old": "Stand tall with dumbbells at your sides. Step one foot backward, bend both knees into a controlled split position, then push through the front foot to return. Alternate sides as prescribed.",
+      "value": "Stand tall with dumbbells at your sides. Step one foot backward, bend both knees into a controlled split position, then push through the front foot to return. Alternate sides according to your workout instructions."
+    },
+    {
+      "id": "BFIT-00044",
+      "field": "cues",
+      "old": "Keep a comfortable stance width, steady trunk and front-foot balance. Choose a depth that permits control rather than forcing both knees to 90 degrees.",
+      "value": "Keep a comfortable stance width, steady trunk and front-foot balance. Lower as far as you can control without forcing both knees to bend to 90 degrees."
+    },
+    {
+      "id": "BFIT-00047",
+      "field": "equipment",
+      "old": "Barbell and appropriate plates; rack, bench and safeties when required by the setup",
+      "value": "Barbell and weight plates suitable for your workout; rack, bench and safeties when required by the setup"
+    },
+    {
+      "id": "BFIT-00048",
+      "field": "equipment",
+      "old": "Trap bar and appropriate plates; clear level floor",
+      "value": "Trap bar and weight plates suitable for your workout; clear level floor"
+    },
+    {
+      "id": "BFIT-00054",
+      "field": "steps",
+      "old": "Start on hands and knees. Keep one knee bent, lift it gently to the side, then lower and switch sides as prescribed.",
+      "value": "Start on hands and knees. Keep one knee bent, lift it gently to the side, then lower and switch sides according to your workout instructions."
+    },
+    {
+      "id": "BFIT-00074",
+      "field": "steps",
+      "old": "Hold a manageable dumbbell at the chest. Step to one side, bend that knee and sit into that hip while the other leg stays relatively straight. Push back and repeat as prescribed.",
+      "value": "Hold a manageable dumbbell at the chest. Step to one side, bend that knee and sit into that hip while the other leg stays relatively straight. Push back and repeat as directed in your workout."
+    },
+    {
+      "id": "BFIT-00083",
+      "field": "equipment",
+      "old": "Barbell and appropriate plates; rack, bench and safeties when required by the setup",
+      "value": "Barbell and weight plates suitable for your workout; rack, bench and safeties when required by the setup"
+    },
+    {
+      "id": "BFIT-00100",
+      "field": "equipment",
+      "old": "Barbell and appropriate plates; rack, bench and safeties when required by the setup",
+      "value": "Barbell and weight plates suitable for your workout; rack, bench and safeties when required by the setup"
+    },
+    {
+      "id": "BFIT-00109",
+      "field": "steps",
+      "old": "Take a staggered stance with feet comfortably apart and rear heel lifted. Lower vertically by bending both knees through a controlled range, then press through the front foot to stand. Complete both sides as prescribed.",
+      "value": "Take a staggered stance with feet comfortably apart and rear heel lifted. Lower vertically by bending both knees through a controlled range, then press through the front foot to stand. Complete both sides as directed in your workout."
+    },
+    {
+      "id": "BFIT-00138",
+      "field": "steps",
+      "old": "Sit with feet flat and knees bent around a right angle. Secure a padded dumbbell on one thigh, just above the knee, and lift and lower that heel. Complete the prescribed repetitions on each side. A bilateral machine works both sides together.",
+      "value": "Sit with feet flat and knees bent around a right angle. Secure a padded dumbbell on one thigh, just above the knee, and lift and lower that heel. Complete the listed repetitions on each side. A bilateral machine works both sides together."
+    },
+    {
+      "id": "BFIT-00142",
+      "field": "purpose",
+      "old": "Practice the stated conditioning task at the effort prescribed by your guide.",
+      "value": "Follow your guide’s activity and effort instructions."
+    },
+    {
+      "id": "BFIT-00143",
+      "field": "purpose",
+      "old": "Practice the stated conditioning task at the effort prescribed by your guide.",
+      "value": "Follow your guide’s activity and effort instructions."
+    },
+    {
+      "id": "BFIT-00144",
+      "field": "purpose",
+      "old": "Practice the stated conditioning task at the effort prescribed by your guide.",
+      "value": "Follow your guide’s activity and effort instructions."
+    },
+    {
+      "id": "BFIT-00146",
+      "field": "purpose",
+      "old": "Practice the stated conditioning task at the effort prescribed by your guide.",
+      "value": "Follow your guide’s activity and effort instructions."
+    },
+    {
+      "id": "BFIT-00166",
+      "field": "purpose",
+      "old": "Practice the stated conditioning task at the effort prescribed by your guide.",
+      "value": "Follow your guide’s activity and effort instructions."
+    },
+    {
+      "id": "BFIT-00169",
+      "field": "steps",
+      "old": "On a clear, nonslip surface, stand comfortably tall and perform small repeated two-foot bounces led mainly through the ankles. Keep the knees softly bent and land lightly with repeatable rhythm. Follow the prescribed sets of contacts.",
+      "value": "On a clear, nonslip surface, stand comfortably tall and perform small repeated two-foot bounces led mainly through the ankles. Keep the knees softly bent and land lightly with repeatable rhythm. Follow the listed sets of jumps."
+    },
+    {
+      "id": "BFIT-00176",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00177",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00178",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00179",
+      "field": "cues",
+      "old": "Define the intended effort and duration first; avoid drifting into an unplanned hard session.",
+      "value": "Decide how hard and how long to run before you start. Keep the pace controlled."
+    },
+    {
+      "id": "BFIT-00179",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00180",
+      "field": "cues",
+      "old": "Tempo is used differently by coaches. State the intended effort and duration; do not treat every tempo run as a race.",
+      "value": "Coaches use the term tempo in different ways. Check how hard and how long you should run; keep the effort below an all-out race."
+    },
+    {
+      "id": "BFIT-00180",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00181",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00182",
+      "field": "steps",
+      "old": "Begin at easy effort and increase pace through planned stages while staying controlled. Finish at the intended effort rather than sprinting automatically.",
+      "value": "Begin at easy effort and increase pace through planned stages while staying controlled. Finish at the planned effort; only sprint if your plan calls for it."
+    },
+    {
+      "id": "BFIT-00182",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00183",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00184",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00185",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00186",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00187",
+      "field": "steps",
+      "old": "Start from the prescribed position on a clear lane. Build speed progressively over the marked acceleration distance, then continue into a safe run-out and slow gradually. Recover for the prescribed interval before the next repetition.",
+      "value": "Start from the starting position shown in your workout on a clear lane. Build speed progressively over the marked acceleration distance, then continue into a safe run-out and slow gradually. Recover for the listed rest period before the next repetition."
+    },
+    {
+      "id": "BFIT-00187",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00188",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00189",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00190",
+      "field": "steps",
+      "old": "Alternate prescribed faster and easier running sections within a continuous repetition. Recover between complete repetitions as planned.",
+      "value": "Alternate planned faster and easier running sections within a continuous repetition. Recover between complete repetitions as planned."
+    },
+    {
+      "id": "BFIT-00190",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00191",
+      "field": "steps",
+      "old": "Divide a target running distance into shorter segments with brief stated rest between them, then use the prescribed recovery before repeating the whole set.",
+      "value": "Divide a target running distance into shorter segments with brief stated rest between them, then use the listed recovery period before repeating the whole set."
+    },
+    {
+      "id": "BFIT-00191",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00192",
+      "field": "steps",
+      "old": "For an experienced runner, perform the prescribed fast repetitions with recoveries chosen to maintain the intended quality and event-relevant pace.",
+      "value": "For experienced runners: follow the planned fast repetitions and rest periods so you can maintain good technique and the pace needed for your event."
+    },
+    {
+      "id": "BFIT-00192",
+      "field": "harder",
+      "old": "Adjust one planned variable based on consistent completion and recovery; retain the intended session purpose.",
+      "value": "When you can complete the workouts consistently and recover well, change one thing at a time. Keep the workout focused on its original goal."
+    },
+    {
+      "id": "BFIT-00196",
+      "field": "steps",
+      "old": "Adjust the seated calf machine so knees are comfortably bent and the thigh pad is secure. Rise onto the balls of the feet, then hold the heel-raised position without bouncing for the prescribed time; return slowly.",
+      "value": "Adjust the seated calf machine so knees are comfortably bent and the thigh pad is secure. Rise onto the balls of the feet, then hold the heel-raised position without bouncing for the listed time; return slowly."
+    },
+    {
+      "id": "BFIT-00201",
+      "field": "harder",
+      "old": "Add measured jump height or individualized loading once control is stable.",
+      "value": "Once you can jump and land consistently, track jump height or use resistance selected for your ability."
+    },
+    {
+      "id": "BFIT-00205",
+      "field": "steps",
+      "old": "Mark three sections on a clear straight lane: a gradual build-up, a short fast section (the flying zone), and a long clear area to slow down. Build speed smoothly, run at the planned fast effort through the flying zone, then slow down gradually. Rest fully as prescribed before repeating.",
+      "value": "Mark three sections on a clear straight lane: a gradual build-up, a short fast section (the flying zone), and a long clear area to slow down. Build speed smoothly, run at the planned fast effort through the flying zone, then slow down gradually. Take the full rest shown in your workout before repeating."
+    },
+    {
+      "id": "BFIT-00205",
+      "field": "cues",
+      "old": "Mark approach, flying zone and exit separately; build speed smoothly; measure only the prescribed fly zone.",
+      "value": "Mark approach, flying zone and exit separately; build speed smoothly; measure only the marked flying zone."
+    },
+    {
+      "id": "BFIT-00208",
+      "field": "steps",
+      "old": "Start with one knee on a comfortable surface, opposite foot planted. On a self-chosen cue, rise decisively, orient the body forward, and accelerate for the prescribed short distance.",
+      "value": "Start with one knee on a comfortable surface, opposite foot planted. On a self-chosen cue, rise decisively, orient the body forward, and accelerate for the planned short distance."
+    },
+    {
+      "id": "BFIT-00209",
+      "field": "steps",
+      "old": "Begin side-on relative to the sprint lane. Rotate and reposition the feet to face the intended direction, then accelerate forward for the prescribed short distance, alternating starting side.",
+      "value": "Begin side-on relative to the sprint lane. Rotate and reposition the feet to face the planned direction, then accelerate forward for the planned short distance, alternating starting side."
+    },
+    {
+      "id": "BFIT-00210",
+      "field": "steps",
+      "old": "Begin prone or in a safe low push-up position, hands beneath or slightly outside shoulders. On the cue, press up, bring a foot underneath, stand, and accelerate smoothly over the prescribed distance.",
+      "value": "Begin prone or in a safe low push-up position, hands beneath or slightly outside shoulders. On the cue, press up, bring a foot underneath, stand, and accelerate smoothly over the planned distance."
+    },
+    {
+      "id": "BFIT-00211",
+      "field": "steps",
+      "old": "Lie on the back in a comfortable repeatable posture. On the cue, roll toward a selected side, plant the hands or feet as needed, rise and face the lane, then accelerate over the prescribed short distance.",
+      "value": "Lie on the back in a comfortable repeatable posture. On the cue, roll toward a selected side, plant the hands or feet as needed, rise and face the lane, then accelerate over the planned short distance."
+    },
+    {
+      "id": "BFIT-00212",
+      "field": "steps",
+      "old": "Stand facing a stable support with both feet comfortably apart. Keep knees softly straight, raise both heels to a comfortable height, and hold that height with weight through the balls of both feet. Lower slowly after the prescribed time.",
+      "value": "Stand facing a stable support with both feet comfortably apart. Keep knees softly straight, raise both heels to a comfortable height, and hold that height with weight through the balls of both feet. Lower slowly after the listed time."
+    },
+    {
+      "id": "BFIT-00213",
+      "field": "steps",
+      "old": "Accelerate over prescribed distance toward marker; progressively brake over several steps and finish balanced before stopping zone. Walk back.",
+      "value": "Accelerate over planned distance toward marker; progressively brake over several steps and finish balanced before stopping zone. Walk back."
+    },
+    {
+      "id": "BFIT-00219",
+      "field": "harder",
+      "old": "Use an A-Skip (BFIT-00014) for more deliberate sprint mechanics, or separately prescribed power skips for height/distance when prepared.",
+      "value": "Use an A-Skip (BFIT-00014) for more deliberate sprint mechanics, or power skips listed separately in your plan for height/distance when prepared."
+    },
+    {
+      "id": "BFIT-00220",
+      "field": "steps",
+      "old": "Skip forward using deliberate alternating high takeoffs; drive the opposite knee and arms in rhythm, seek vertical height, land under control, and reset between efforts as prescribed.",
+      "value": "Skip forward using deliberate alternating high takeoffs; drive the opposite knee and arms in rhythm, seek vertical height, land under control, and reset between efforts as your workout directs."
+    },
+    {
+      "id": "BFIT-00224",
+      "field": "steps",
+      "old": "Take 3–5 short approach steps at a walk or easy jog. Practice the second-to-last step (penultimate step) and the final step onto your intended takeoff foot. Finish balanced without jumping, then walk back. Alternate takeoff legs as prescribed.",
+      "value": "Take 3–5 short approach steps at a walk or easy jog. Practice the second-to-last step (penultimate step) and the final step onto your chosen takeoff foot. Finish balanced without jumping, then walk back. Alternate takeoff legs as directed in your workout."
+    },
+    {
+      "id": "BFIT-00225",
+      "field": "cues",
+      "old": "Find a repeatable gather rhythm; avoid a fixed universally prescribed long penultimate.",
+      "value": "Find a consistent rhythm as you prepare to take off. The second-to-last step does not need to be a fixed length."
+    },
+    {
+      "id": "BFIT-00226",
+      "field": "steps",
+      "old": "Take 3–5 comfortable approach steps, organize the last two steps for a ONE-foot takeoff, jump upward or slightly forward as prescribed, and land safely with enough clear space. Practice both takeoff legs when appropriate.",
+      "value": "Take 3–5 comfortable approach steps, organize the last two steps for a ONE-foot takeoff, jump upward or slightly forward as directed in your workout, and land safely with enough clear space. Practice both takeoff legs when appropriate."
+    },
+    {
+      "id": "BFIT-00228",
+      "field": "steps",
+      "old": "Balance on one leg, make a small controlled upward or forward hop from that leg, land on the same leg, and hold balance about two seconds before resetting. Repeat prescribed contacts on both sides.",
+      "value": "Balance on one leg, make a small controlled upward or forward hop from that leg, land on the same leg, and hold balance about two seconds before resetting. Repeat the listed hops on both sides."
+    }
+  ]
+}
