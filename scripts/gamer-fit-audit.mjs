@@ -76,6 +76,50 @@ try{
       await page.waitForFunction(()=>document.querySelector('[data-gf-save-status]')?.textContent.includes('Reader notes imported'));
       assert.ok(await monday.isChecked(),'Backup restore lost selected day');
       assert.deepEqual(errors,[]);
+      // The assessment should suggest a routine matching the number of available days.
+      const setup=page.locator('#starting-assessment-fields');
+      await setup.locator('label.quick-question').filter({hasText:'How active are you right now?'}).locator('select').selectOption('Exercise consistently');
+      await setup.locator('label.quick-question').filter({hasText:'What equipment can you use?'}).locator('select').selectOption('Full gym');
+      await page.locator('#primary-goal-branch label').filter({hasText:'Build muscle'}).locator('input').check();
+      assert.match(await page.locator('[data-gf-program-link]').innerText(),/Machines & Cardio/);
+      const wed=setup.locator('.day-chip-grid label').filter({hasText:'Wed'}).locator('input');
+      const fri=setup.locator('.day-chip-grid label').filter({hasText:'Fri'}).locator('input');
+      await wed.check();
+      assert.match(await page.locator('[data-gf-program-description]').innerText(),/both available days/);
+      await fri.check();
+      assert.match(await page.locator('[data-gf-program-link]').innerText(),/Muscle-Building/);
+      // Compare the downloaded text with the source prescription, including guidance outside the table.
+      for(const [chapter,slug,expected] of [
+        [12,'home-gym',[/3 total laps/,/rest 1–2 minutes/,/one or two circuit laps/]],
+        [13,'recreational-athlete',[/Complete four laps/,/40 seconds of work and 20 seconds/,/Start with two laps instead of four/]]
+      ]){
+        const outputs=[];
+        for(const selector of ['p:'+chapter+':2',chapter+':2']){
+          // Separate first-use download paths from Chromium's multiple-download permission.
+          const downloadContext=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+          try{
+            const downloadPage=await downloadContext.newPage();
+            const downloadErrors=[];
+            downloadPage.on('pageerror',e=>downloadErrors.push(e.message));
+            await downloadPage.route('**/*',r=>r.request().url().startsWith(base)||r.request().url().startsWith('data:')||r.request().url().startsWith('blob:')?r.continue():r.abort());
+            await downloadPage.goto(base+'/guides/gamer-fit/#book-iii-build-a-routine-that-lasts-'+chapter+'-'+slug+'-program',{waitUntil:'load'});
+            const button=downloadPage.locator('[data-workout-download="'+selector+'"]');
+            console.log('Checking Gamer Fit download '+selector);
+            const detailKey=chapter+':2';
+            assert.equal(await downloadPage.locator('[data-workout-download="'+detailKey+'"]').evaluate(el=>!!el.closest('.workout-block')?.querySelector('.workout-table')),true,'Missing detailed workout table for '+selector);
+            await button.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
+            await button.scrollIntoViewIfNeeded();
+            const [download]=await Promise.all([downloadPage.waitForEvent('download',{timeout:15000}),button.click()]).catch(err=>{throw Error('Download '+selector+' failed; browser errors: '+JSON.stringify(downloadErrors)+'; '+err.message)});
+            const body=fs.readFileSync(await download.path(),'utf8');
+            for(const expression of expected)assert.match(body,expression,'Missing circuit instructions in '+selector);
+            assert.doesNotMatch(body,/Tap the exercise name for instructions/,'Offline text should not imply interactive controls');
+            assert.match(body,/Workout C/i);
+            assert.deepEqual(downloadErrors,[]);
+            outputs.push(body);
+          }finally{await downloadContext.close();}
+        }
+        assert.equal(outputs[0],outputs[1],'Shortcut and detailed workout exports differ for chapter '+chapter);
+      }
       const cdp=await context.newCDPSession(page);
       await cdp.send('Network.enable');
       await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});

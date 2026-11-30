@@ -42,6 +42,42 @@ try {
    await page.reload({waitUntil:'domcontentloaded'});
    assert.match(await page.locator('#main').innerText(),/Your workout plan/i);
  });
+ await test('Foundation combined carry dose and alternating export schedule',async page=>{
+   await page.goto(host+'/guides/foundation/',{waitUntil:'domcontentloaded'});
+   const result=await page.evaluate(()=>{
+     const s={primary:'hybrid',secondary:'',days:'3',length:'short',equipment:'one',floorAnswer:'yes',dose:'intro',step:true,impact:true,week:1};
+     const intro=build(s).sessions[2].items.filter(x=>x.kind==='carry');
+     const full=build({...s,dose:'full'}).sessions[2].items.filter(x=>x.kind==='carry');
+     return {intro:intro.map(x=>[x.sets,x.fullSets]),full:full.map(x=>[x.sets,x.fullSets])};
+   });
+   assert.deepEqual(result.intro,[[1,2]]);
+   assert.deepEqual(result.full,[[2,2]]);
+   const exported=await page.evaluate(()=>{
+     const original={...state};
+     Object.assign(state,{primary:'look',secondary:'',days:'3',length:'short',equipment:'minimal',floorAnswer:'yes',dose:'intro',week:2,activity:'none'});
+     const output=briefExportMarkup();
+     Object.assign(state,original);
+     return output;
+   });
+   assert.match(exported,/Alternate Week 1: 1\/2\/1 and Week 2: 2\/1\/2/);
+   assert.match(exported,/Mon: Session 2/);
+ });
+ await test('Mobility local day across UTC midnight',async page=>{
+   const session=await page.context().newCDPSession(page);
+   await session.send('Emulation.setTimezoneOverride',{timezoneId:'America/New_York'});
+   await page.goto(host+'/guides/build-your-mobility/',{waitUntil:'domcontentloaded'});
+   const result=await page.evaluate(async()=>{
+     const {buildPlan,feedback,practiceDay,practicedToday}=await import('/guides/build-your-mobility/engine.mjs');
+     const item=buildPlan()[0];
+     const first=feedback(item,'comfortable',true,false,'2026-11-29T23:30:00Z');
+     const same=feedback(first,'comfortable',true,false,'2026-11-30T01:30:00Z');
+     const tomorrow=feedback(same,'comfortable',true,false,'2026-11-30T13:00:00Z');
+     return {days:['2026-11-29T23:30:00Z','2026-11-30T01:30:00Z','2026-11-30T13:00:00Z'].map(practiceDay),same:practicedToday(first,'2026-11-30T01:30:00Z'),lengths:[first.history.length,same.history.length,tomorrow.history.length]};
+   });
+   assert.deepEqual(result.days,['2026-11-29','2026-11-29','2026-11-30']);
+   assert.equal(result.same,true);
+   assert.deepEqual(result.lengths,[1,1,2]);
+ });
  await test('Athleticism choose training view',async page=>{
    await page.goto(host+'/guides/athleticism/',{waitUntil:'domcontentloaded'});
    await page.locator('button[data-action="nav"][data-to="build"]').first().click();
@@ -58,6 +94,40 @@ try {
    await b.click();
    const download=await downloadPromise;
    assert.match(download.suggestedFilename(),/\.txt$/i);
+ });
+ await test('Glutes: floor bridge cue and unfinished workout after final visit',async page=>{
+   await page.goto(host+'/guides/build-your-glutes/',{waitUntil:'domcontentloaded'});
+   await page.getByLabel('Hip-thrust machine: Choose your exercise',{exact:true}).selectOption('bridge');
+   const cue=await page.locator('#cards article').first().locator('.cue').innerText();
+   assert.match(cue,/To add resistance/);
+   assert.doesNotMatch(cue,/<a\b|<\/a>/);
+   await page.locator('#week').selectOption('8');
+   await page.locator('#day').selectOption('B');
+   await page.locator('#skip').click();
+   assert.match(await page.locator('#next').innerText(),/Week 1 · Day A/);
+   await page.locator('#next').click();
+   assert.match(await page.locator('#title').innerText(),/Week 1 · Day A/);
+   await page.reload({waitUntil:'domcontentloaded'});
+   assert.equal(await page.locator('#week').inputValue(),'1');
+ });
+ await test('Weekend Warrior: completed activity protected until reopened',async page=>{
+   await page.goto(host+'/guides/weekend-warrior/',{waitUntil:'domcontentloaded'});
+   await page.locator('#card1 h2 button').click();
+   const select=page.locator('#card1 .body select');
+   const done=page.locator('#card1 input[type=checkbox]').last();
+   await select.selectOption('Biking');
+   await done.check();
+   assert.equal(await select.isDisabled(),true);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.locator('#card1 h2 button').click();
+   assert.equal(await select.inputValue(),'Biking');
+   assert.equal(await select.isDisabled(),true);
+   await done.uncheck();
+   assert.equal(await select.isEnabled(),true);
+   await select.selectOption('Swimming');
+   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('bfit-weekend-warrior-v1')));
+   assert.equal(state.logs['1-1'].mode,'Swimming');
+   assert.equal(state.logs['1-1'].done,false);
  });
  await test('Run Strong download offline guide',async page=>{
    await page.goto(host+'/guides/run-strong/',{waitUntil:'domcontentloaded'});

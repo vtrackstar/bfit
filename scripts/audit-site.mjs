@@ -88,6 +88,22 @@ for (const [path, html] of pages) {
     if (dest.origin !== 'https://vtrackstar.github.io' || !dest.pathname.startsWith('/bfit/')) continue;
     const sub = decodeURIComponent(dest.pathname.slice('/bfit/'.length));
     const target = sub === '' ? 'index.html' : sub.endsWith('/') ? sub + 'index.html' : sub;
+    // A working page URL can still point to a nonexistent section.
+    if (pages.has(target) && dest.hash && !href.startsWith('#')) {
+      anchorsChecked++;
+      let fragment;
+      try { fragment = decodeURIComponent(dest.hash.slice(1)); }
+      catch { add(path, 'invalid encoded cross-page fragment: '+href); continue; }
+      const targetHtml = pages.get(target);
+      if (target === 'exercise-library/index.html' && /^BFIT-\d{5}$/.test(fragment)) {
+        // Library cards are rendered from embedded records, not static IDs.
+        if (!targetHtml.includes('"'+fragment+'"')) add(path, 'missing library record: '+href);
+      } else {
+        const targetStatic = targetHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
+        const targetIds = new Set([...targetStatic.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]));
+        if (!targetIds.has(fragment)) add(path, 'missing cross-page anchor: '+href);
+      }
+    }
     if (!pages.has(target)) {
       // Download links must point to an existing, nonempty repository asset.
       const isDownload = /\sdownload(?:\s|=|>)/i.test(tag) && /\.xlsx$/i.test(target);
@@ -102,6 +118,9 @@ const catalog = fs.readFileSync('README.md','utf8');
 const sitemap = fs.readFileSync('sitemap.xml','utf8');
 const publicLinks = fs.readFileSync('scripts/public-links.mjs','utf8');
 const milestoneReadme = fs.readFileSync('milestones/README.md','utf8');
+const currentForm = pages.get('coaching/index.html')?.match(/href=["'](https:\/\/forms\.gle\/[^"']+)["']/i)?.[1];
+if (!currentForm || !publicLinks.includes(currentForm)) add('scripts/public-links.mjs','public probe must check the current coaching inquiry form');
+if (publicLinks.includes('https://forms.gle/f11PGA7PCUKaxrgq9')) add('scripts/public-links.mjs','public probe checks retired coaching form');
 for (const match of hub.matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="((?:guides|milestones)\/[^"]+\/)"/g)) {
   const route=match[1];
   for (const [name,source,needle] of [['README.md',catalog,']('+route+')'],['sitemap.xml',sitemap,'<loc>'+base+route+'</loc>'],['scripts/public-links.mjs',publicLinks,base+route]]) {

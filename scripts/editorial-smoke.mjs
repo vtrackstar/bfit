@@ -17,7 +17,9 @@ for(const [path,html] of Object.entries(pages)){
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
 assert.ok(inquiryPage.includes('accepting individual coaching inquiries'), 'coaching page does not clarify inquiry availability');
-assert.ok(inquiryPage.includes('or guarantee immediate enrollment'), 'coaching inquiry must not promise immediate enrollment');
+const inquiryIntro = inquiryPage.match(/<header>([\s\S]*?)<\/header>/i)?.[1] ?? '';
+assert.match(inquiryIntro, /email you about availability and next steps/i, 'explain how the coach will follow up');
+assert.doesNotMatch(inquiryIntro, /commit you to paid coaching|guarantee immediate enrollment/i, 'retired purchase disclaimer in the inquiry introduction');
 assert.ok(inquiryPage.includes('href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"'), 'approved inquiry link missing');
 assert.ok(!foundation.includes('See the coaching questionnaire'), 'stale Foundation price comparison');
 assert.ok(!athleticism.includes('Use these four weeks to practice the movements and track how you respond.'), 'duplicated Week 4 text');

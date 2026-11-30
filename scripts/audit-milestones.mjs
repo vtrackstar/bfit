@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 
 const ids=['first-push-up','first-pull-up','first-pistol-squat','first-5k'];
 const expectedGates=['programming','evidence','exerciseLibrary','loadTotals','progression','editorial','accessibility','deviceAndNavigation','saveAndRestore','beginnerTest','releaseLinks'];
@@ -84,6 +85,14 @@ const attempt={...example,state:'ready',successfulCompletionCriteria:null};
 assert.ok(audit(attempt,'first-push-up',false).some(x=>x.includes('incomplete gate')),'ready-state guard missing');
 assert.ok(audit({...example,delivery:{...example.delivery,hardCompletionDeadline:true}},'first-push-up',false).some(x=>x.includes('success deadline')),'four-week cycle guard missing');
 assert.ok(audit({...example,programmingPrinciples:[]},'first-push-up',false).some(x=>x.includes('negative progressions')),'negatives guard missing');
+// Execute the actual inline Push-Up progression engine in isolation.
+const pushHtml=fs.readFileSync('milestones/first-push-up/index.html','utf8');
+const pushEngine=[...pushHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(x=>x.includes('function decide(plan,r)'));
+assert.ok(pushEngine,'Push-Up engine missing');
+const pushContext=vm.createContext({assert,Date,console});
+vm.runInContext(pushEngine,pushContext);
+vm.runInContext("for(const [effort,pain,reps] of [['position','no',[5,5,5]],['struggle','no',[5,5,5]],['unsure','no',[5,5,5]],['manageable','no',[5,3,2]],['manageable','yes',[5,5,5]]]){const p=fresh().plan;p.loweringStreak=2;const n=decide(p,{effort,pain,reps,changed:false,negative:'all'});assert.equal(n.loweringStreak,0);assert.deepEqual(n.targets,p.targets);if(pain==='yes')assert.equal(n.paused,true)}",pushContext);
+console.log('PASS Push-Up lowering readiness clears after difficult, incomplete or painful practice.');
 if(problems.length){
  for(const p of problems)console.error('FAIL '+p);
  process.exitCode=1;
