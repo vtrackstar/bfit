@@ -42,6 +42,42 @@ try {
    await page.reload({waitUntil:'domcontentloaded'});
    assert.match(await page.locator('#main').innerText(),/Your workout plan/i);
  });
+ await test('Foundation combined carry dose and alternating export schedule',async page=>{
+   await page.goto(host+'/guides/foundation/',{waitUntil:'domcontentloaded'});
+   const result=await page.evaluate(()=>{
+     const s={primary:'hybrid',secondary:'',days:'3',length:'short',equipment:'one',floorAnswer:'yes',dose:'intro',step:true,impact:true,week:1};
+     const intro=build(s).sessions[2].items.filter(x=>x.kind==='carry');
+     const full=build({...s,dose:'full'}).sessions[2].items.filter(x=>x.kind==='carry');
+     return {intro:intro.map(x=>[x.sets,x.fullSets]),full:full.map(x=>[x.sets,x.fullSets])};
+   });
+   assert.deepEqual(result.intro,[[1,2]]);
+   assert.deepEqual(result.full,[[2,2]]);
+   const exported=await page.evaluate(()=>{
+     const original={...state};
+     Object.assign(state,{primary:'look',secondary:'',days:'3',length:'short',equipment:'minimal',floorAnswer:'yes',dose:'intro',week:2,activity:'none'});
+     const output=briefExportMarkup();
+     Object.assign(state,original);
+     return output;
+   });
+   assert.match(exported,/Alternate Week 1: 1\/2\/1 and Week 2: 2\/1\/2/);
+   assert.match(exported,/Mon: Session 2/);
+ });
+ await test('Mobility local day across UTC midnight',async page=>{
+   const session=await page.context().newCDPSession(page);
+   await session.send('Emulation.setTimezoneOverride',{timezoneId:'America/New_York'});
+   await page.goto(host+'/guides/build-your-mobility/',{waitUntil:'domcontentloaded'});
+   const result=await page.evaluate(async()=>{
+     const {buildPlan,feedback,practiceDay,practicedToday}=await import('/guides/build-your-mobility/engine.mjs');
+     const item=buildPlan()[0];
+     const first=feedback(item,'comfortable',true,false,'2026-11-29T23:30:00Z');
+     const same=feedback(first,'comfortable',true,false,'2026-11-30T01:30:00Z');
+     const tomorrow=feedback(same,'comfortable',true,false,'2026-11-30T13:00:00Z');
+     return {days:['2026-11-29T23:30:00Z','2026-11-30T01:30:00Z','2026-11-30T13:00:00Z'].map(practiceDay),same:practicedToday(first,'2026-11-30T01:30:00Z'),lengths:[first.history.length,same.history.length,tomorrow.history.length]};
+   });
+   assert.deepEqual(result.days,['2026-11-29','2026-11-29','2026-11-30']);
+   assert.equal(result.same,true);
+   assert.deepEqual(result.lengths,[1,1,2]);
+ });
  await test('Athleticism choose training view',async page=>{
    await page.goto(host+'/guides/athleticism/',{waitUntil:'domcontentloaded'});
    await page.locator('button[data-action="nav"][data-to="build"]').first().click();
