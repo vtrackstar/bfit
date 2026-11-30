@@ -56,3 +56,6 @@ Read [BFit design standard](BFIT_DESIGN_STANDARD.md) and the [design rollout led
 ## Required visual navigation standard
 
 All new and revised BFit resources must follow [the visual navigation standard](docs/BFIT-VISUAL-NAVIGATION.md). Use Foundation and Gamer Fit as reference implementations; use shared rounded navigation cards/chips for destinations, not ordinary underlined navigation links. Run design sync and browser checks before release.
+
+### Beginner teaching requirement
+All BFit resources must follow the [zero-prior-knowledge teaching standard](docs/BFIT-VISUAL-NAVIGATION.md#mandatory-zero-prior-knowledge-teaching-standard): teach only necessary fitness terms at first meaningful use, in context, without unnecessary repetition or assumed fitness education. The car example describes the reader's starting knowledge, not a required analogy.
