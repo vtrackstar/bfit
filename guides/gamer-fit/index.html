@@ -3746,7 +3746,11 @@ window.GamerGuideSidebar=Object.assign(window.GamerGuideSidebar||{},{setActiveCh
     if(b.dataset.workoutDownload==='first'){
       table=document.querySelector('.gg-first-table');subtitle='WARM-UP: March or walk for 2 minutes; then do 5 easy squats and 5 shoulder circles in each direction. Take about 3 minutes overall.\nMAIN WORK: Perform the four exercises in order. Begin with ONE set of each; a second is optional if your repetitions feel controlled. Rest 60–90 seconds after each set (longer if necessary); finish each set knowing you could do several more good reps.\nCOOLDOWN: Walk easily for 2 minutes. Note which versions you used and how they felt.\nNEXT SESSION: Repeat the short workout twice in week one, with at least a day between sessions; next workout can be in 2–3 days. If comfortable, try full Bodyweight Workouts A and B in week two with one or two sets per exercise at first. Use a safer easier variation or skip any unsuitable movement; stop for sharp or worsening symptoms.';
     }else{
-      const program=b.closest('article.chapter'),selector=b.dataset.workoutDownload.split(':'),block=b.closest('.workout-block')||(selector[0]==='p'?program?.querySelectorAll('.workout-block')[Number(selector[2])]:null);
+      const selector=b.dataset.workoutDownload.split(':');
+      const detailKey=selector[0]==='p'?selector[1]+':'+(Number(selector[2])+(selector[1]==='8'?1:0)):b.dataset.workoutDownload;
+      const detail=[...document.querySelectorAll('[data-workout-download]')].find(el=>el.dataset.workoutDownload===detailKey);
+      const block=detail?.closest('.workout-block')||b.closest('.workout-block');
+      const program=block?.closest('article.chapter')||b.closest('article.chapter');
       if(!program||!block)return;
       table=block.querySelector('.workout-table');const previous=block.previousElementSibling;const head=previous?.matches('.workout-page-head')?previous:previous?.matches('p.lede')&&previous.previousElementSibling?.matches('.workout-page-head')?previous.previousElementSibling:null;const heading=head?.querySelector('h3,h2');
       title=clean((program.dataset.title||'Training Plan')+' - '+(heading?.textContent||clean(b.textContent).replace(/^Download\s+/i,'').replace(/\s*\(\.txt\).*$/i,'')));
