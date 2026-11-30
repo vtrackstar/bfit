@@ -54,6 +54,28 @@ try{
     await start.click();
     assert.match(await page.locator('#first-workout').innerText(),/one set/i);
     if(width===390){
+      // Test reader notes on a disposable browser context; never submit personal data.
+      await page.goto(base+'/guides/gamer-fit/#book-iii-build-a-routine-that-lasts-1-assess-your-starting-point');
+      const monday=page.locator('#starting-assessment-fields .day-chip-grid label').filter({hasText:'Mon'}).locator('input');
+      await monday.check();
+      assert.match(await page.locator('.gf-week-preview').innerText(),/Mon/);
+      await page.reload();
+      assert.ok(await monday.isChecked(),'Reader notes did not survive reload');
+      const pending=page.waitForEvent('download');
+      await page.locator('[data-gf-download-notes]').click();
+      const backup=await pending;
+      const exported=JSON.parse(fs.readFileSync(await backup.path(),'utf8'));
+      assert.equal(exported.format,'gamer-fit-reader-notes');
+      page.once('dialog',d=>d.accept());
+      await page.locator('[data-gf-clear-notes]').click();
+      assert.equal(await monday.isChecked(),false);
+      await page.reload();
+      assert.equal(await monday.isChecked(),false,'Clear reader notes did not persist');
+      page.once('dialog',d=>d.accept());
+      await page.locator('[data-gf-import-file]').setInputFiles(await backup.path());
+      await page.waitForFunction(()=>document.querySelector('[data-gf-save-status]')?.textContent.includes('Reader notes imported'));
+      assert.ok(await monday.isChecked(),'Backup restore lost selected day');
+      assert.deepEqual(errors,[]);
       const cdp=await context.newCDPSession(page);
       await cdp.send('Network.enable');
       await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
