@@ -133,6 +133,9 @@ export const coaching={
 };
 export const modes=['general','targeted','control','complement'];
 export const identity=item=>item.key+':'+item.side;
+// Interpret stored ISO timestamps in the reader's local calendar, not UTC.
+export function practiceDay(value=new Date()){const d=new Date(value);return Number.isFinite(d.getTime())?[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'):null;}
+export function practicedToday(item,date=new Date()){const day=practiceDay(date);return day!==null&&item.history.some(h=>practiceDay(h.date)===day);}
 export const estimateSeconds=item=>(movements.find(m=>m.key===item.key)?.strength?90:45)+item.reps*(item.level===3?8:item.level===2?7:4);
 export function buildPlan({mode='general',area='hips',difficulty='active',minutes=10,side='both',flexible=false,existing=[],previous=[],strength=false,movement='all',now=new Date().toISOString()}={}){
  if(!modes.includes(mode))throw Error('Unknown mode');
@@ -162,7 +165,7 @@ export function buildPlan({mode='general',area='hips',difficulty='active',minute
 export function feedback(item,result,recovered=true,goalMet=false,date=new Date().toISOString()){
  if(item.paused)return item;
  if(!['pain','comfortable','challenging','help','uncontrolled'].includes(result))throw Error('Unknown feedback');
- if(item.history.some(h=>h.date.slice(0,10)===date.slice(0,10))&&result!=='pain')return item;
+ if(practicedToday(item,date)&&result!=='pain')return item;
  const next={...item,recheck:false,history:[...item.history,{date,result,recovered,level:item.level,reps:item.reps}]};
  if(result==='pain'){next.paused=true;next.streak=0;return next;}
  if(goalMet&&result==='comfortable'&&recovered){next.maintain=true;next.streak=0;return next;}
