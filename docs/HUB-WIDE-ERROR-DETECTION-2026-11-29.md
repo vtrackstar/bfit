@@ -63,3 +63,43 @@ Removed defensive comparisons from nine public resources, including the Macros w
 ## Conditioning research and reader decisions
 
 Checked three passages against their cited reviews. Bi and colleagues compared repeated training in 115 randomized trials involving 3,196 participants, ranging from sedentary people to competitive athletes. The guide now identifies the comparison group as moderate-to-vigorous continuous training. Schoenmakers and colleagues compared time near maximal oxygen uptake within individual sessions across 239 protocols. That outcome now appears as the question the study asked. Schumann and colleagues compared adding aerobic work to the same strength program across 43 studies. The guide explains explosive strength when it appears and gives a scheduling example for someone who wants to jump higher. The training plans and progression rules are unchanged. The rest of the Conditioning bibliography and the exercise-library technique review remain open.
+
+## Combined evidence, exercise cue and reader check
+
+Matched all 27 unique journal links in the Conditioning guide to Europe PMC title and abstract records. Compared their topics and conclusions with the associated lessons and reference labels. This was an abstract-level check. Coaching examples and BFit workout doses were reviewed separately from study findings.
+
+| Topic | Study scope and editorial decision |
+| --- | --- |
+| [Cycling and running](https://pubmed.ncbi.nlm.nih.gov/42267259/) | Group comparisons on aerobic fitness and running tests had wide intervals. Qualified the cross-training lesson, FAQ and reference note. |
+| [Heart and circulation](https://pubmed.ncbi.nlm.nih.gov/26756625/) | Endurance training can change pumping capacity and oxygen delivery. Narrative review includes human and animal data. |
+| [Changes within trained muscle](https://pubmed.ncbi.nlm.nih.gov/39390310/) | Human exercise-training review examined mitochondrial and capillary changes. Initial fitness and the outcome measured matter. |
+| [Oxygen use at the start of exercise](https://pubmed.ncbi.nlm.nih.gov/23798293/) | Mechanistic review of oxygen uptake as effort changes. The everyday second-wind example illustrates one possible explanation. |
+| [Overlapping energy systems](https://pubmed.ncbi.nlm.nih.gov/11547894/) | Review of maximal efforts describes simultaneous energy supply. Exact proportions depend on the effort. |
+| [Energy during intense exercise](https://pubmed.ncbi.nlm.nih.gov/21188163/) | Physiology review describes interactions among energy pathways. No timing cutoffs added to the workouts. |
+| [Repeated-sprint fatigue](https://pubmed.ncbi.nlm.nih.gov/21780851/) | Review identifies several possible contributors across sprint protocols. No single cause assigned to readers. |
+| [Lactate metabolism](https://pmc.ncbi.nlm.nih.gov/articles/PMC13559195/) | Broad review distinguishes associations from causal effects. Corrected the link label that implied a review dedicated to delayed soreness. |
+| [Lactate as fuel](https://pubmed.ncbi.nlm.nih.gov/29617642/) | Mechanistic review describes movement and reuse of lactate. No individual diagnosis drawn from a burning sensation. |
+| [Training for repeated sprints](https://pubmed.ncbi.nlm.nih.gov/21846163/) | Athlete-oriented review covers sprint ability and recovery. Match-performance transfer remains uncertain. |
+| [Effort terminology](https://doi.org/10.1249/MSS.0000000000003795) | Joint expert statement on intensity terminology. BFit reader cues are practical estimates. |
+| [Recovery after hard intervals](https://pmc.ncbi.nlm.nih.gov/articles/PMC12294763/) | Retrospective analysis measured heart rate and oxygen uptake in specific interval sessions. The guide graph is illustrative. |
+| [Heart-rate drift](https://pubmed.ncbi.nlm.nih.gov/22410803/) | Review covers rising heart rate during prolonged effort, especially in heat. No universal heart-rate adjustment. |
+| [Exercise in heat](https://doi.org/10.1152/physrev.00038.2020) | Physiology review addresses heat strain, hydration and mitigation. General guidance preserves symptom-based stopping. |
+| [Interval structure](https://doi.org/10.1007/s40279-013-0029-x) | Programming review focuses on cardiopulmonary responses to combinations of work and recovery. |
+| [Repeated sprint training](https://pubmed.ncbi.nlm.nih.gov/38041768/) | Meta-analysis in athletes reports fitness adaptations with uncertainty about the best way to vary the workouts. |
+| [Interval types in athletes](https://pubmed.ncbi.nlm.nih.gov/40605061/) | Network meta-analysis compares changes in oxygen uptake. Its protocol rankings do not determine a beginner dose. |
+| [Energy contribution measurement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12507823/) | Methods review compares estimates of aerobic and anaerobic contributions. The reader gets qualitative descriptions. |
+| [HIIT over weeks](https://pubmed.ncbi.nlm.nih.gov/41804294/) | Randomized trials comparing hard intervals with moderate-to-vigorous steady training. See previous checkpoint for the corrected comparator. |
+| [Oxygen uptake during a workout](https://pubmed.ncbi.nlm.nih.gov/42237396/) | Review of interval protocols examines time spent near maximal oxygen uptake in one session. |
+| [Resistance circuits](https://pubmed.ncbi.nlm.nih.gov/33924785/) | Training review examines strength, fitness and body composition across circuit programs. The cited programs differ from the BFit circuit. |
+| [Strength alongside cardio](https://pubmed.ncbi.nlm.nih.gov/34757594/) | Review compares the same strength program with and without aerobic exercise. Outcomes differ for explosive strength and maximal strength. |
+| [Marathon fatigue](https://pubmed.ncbi.nlm.nih.gov/42647332/) | Integrative review discusses interacting factors in hitting the wall during marathons. The FAQ limits the analogy to that context. |
+| [Fuel during exercise](https://pmc.ncbi.nlm.nih.gov/articles/PMC12375902/) | Human metabolism review focuses on fuel use during aerobic exercise. |
+| [Change in body composition](https://pubmed.ncbi.nlm.nih.gov/34822354/) | Meta-analysis finds little average difference between interval and steady exercise for changes in fat mass and fat-free mass. |
+| [Body fat in apparently healthy adults](https://pubmed.ncbi.nlm.nih.gov/39003682/) | Umbrella review compares intervals with steady exercise and inactive controls. Outcomes and comparison groups matter when interpreting differences. |
+| [Energy during recovery](https://pubmed.ncbi.nlm.nih.gov/32656951/) | Review measures post-exercise oxygen consumption and energy use across recording periods. FAQ now names the comparison and the measurement window. |
+
+Screened the 231 approved Exercise Library records for missing fields, repeated instructions, and cues that assumed knowledge of another exercise. Revised 18 entries (18 sets of instructions and four additional cues), including all three glute bridge entries, plank variations, the curl to press and the walking lunge. Propagated matching standalone Gamer Fit text and verified the two repository catalogs agree. Verified 22 revised cells in each of the living master and writable approved feed. The changes cover entry and return positions, controlled holds and what to repeat. No new exercise doses or demo approvals.
+
+Reviewed the four Keep Moving 50+ entry pages and the milestone entry copy, including the pull-up research label and 5K pace interpretation. Updated the Foundation schedule choice, Gamer Fit break example and sleep wording, and selected shared glossary definitions. Native LibreOffice Calc recalculated a temporary copy of the reader workbook. Half a yogurt, half a Chipotle bean serving and half a custom food produced 155 calories and 12.5 g protein together. An unknown food and incomplete label each displayed a check message and contributed nothing. Original workbook retained.
+
+Outstanding firsthand checks include physical iOS Safari, a screen-reader session, first-time reader comprehension and real Excel or Google Sheets import/recalculation. This pass did not manually verify every external video, commission independent clinical review or submit a coaching inquiry.
