@@ -16,7 +16,7 @@ assert.equal(await page.locator('#cards h3').count(),1);
 assert.match(await page.locator('#cards h3').innerText(),/left/);
 await page.locator('#cards select').selectOption('pain');
 await page.locator('#cards button[type=submit]').click();
-assert.match(await page.locator('#cards').innerText(),/Paused due to reported symptoms/);
+assert.match(await page.locator('#cards').innerText(),/paused because of the symptoms you reported\. Get appropriate healthcare advice before trying it again/i);
 await page.reload();
 assert.match(await page.locator('#cards').innerText(),/Paused due to reported symptoms/);
 assert.equal(await page.locator('#setup select[name=movement]').inputValue(),'hip-in');
