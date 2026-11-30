@@ -17,6 +17,8 @@ for(const [path,html] of Object.entries(pages)){
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
 assert.ok(inquiryPage.includes('accepting individual coaching inquiries'), 'coaching page does not clarify inquiry availability');
+assert.ok(inquiryPage.includes('sample client records'), 'coaching examples must be identified as sample records');
+assert.ok(!inquiryPage.includes('The coaching examples below use fictional client records.'), 'outdated owner-identified coaching phrasing');
 assert.match(inquiryPage, /I’ll personally review your answers and follow up about the next steps\./, 'coaching inquiry must explain individual review and follow-up');
 assert.doesNotMatch(inquiryPage, /(?:guaranteed|automatic)\s+(?:enrollment|acceptance)|(?:you(?:’|')ll|you will)\s+(?:be\s+)?(?:automatically|immediately)\s+(?:enroll(?:ed)?|accept(?:ed)?)/i, 'coaching inquiry must not promise automatic enrollment');
 assert.doesNotMatch(inquiryPage, /submitting an inquiry doesn[’']t commit/i, 'avoid unsolicited inquiry disclaimer');
