@@ -76,6 +76,23 @@ try{
       await page.waitForFunction(()=>document.querySelector('[data-gf-save-status]')?.textContent.includes('Reader notes imported'));
       assert.ok(await monday.isChecked(),'Backup restore lost selected day');
       assert.deepEqual(errors,[]);
+      // Compare the downloaded text with the source prescription, including guidance outside the table.
+      for(const [chapter,slug,expected] of [
+        [12,'home-gym',[/3 total laps/,/rest 1–2 minutes/,/one or two circuit laps/]],
+        [13,'recreational-athlete',[/Complete four laps/,/40 seconds of work and 20 seconds/,/Start with two laps instead of four/]]
+      ]){
+        await page.goto(base+'/guides/gamer-fit/#book-iii-build-a-routine-that-lasts-'+chapter+'-'+slug+'-program',{waitUntil:'load'});
+        for(const selector of ['p:'+chapter+':2',chapter+':2']){
+          const button=page.locator('[data-workout-download="'+selector+'"]');
+          const pendingDownload=page.waitForEvent('download');
+          await button.click();
+          const download=await pendingDownload;
+          const body=fs.readFileSync(await download.path(),'utf8');
+          for(const expression of expected)assert.match(body,expression,'Missing circuit instructions in '+selector);
+          assert.doesNotMatch(body,/Tap the exercise name for instructions/,'Offline text should not imply interactive controls');
+          assert.match(body,/Workout C/i);
+        }
+      }
       const cdp=await context.newCDPSession(page);
       await cdp.send('Network.enable');
       await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
