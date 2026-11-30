@@ -126,10 +126,15 @@ try{
   await p.setViewportSize({width:320,height:700});
   await p.getByRole('link',{name:/See how I track workouts/}).click();
   await p.locator('#coaching-dashboard[open]').waitFor();
-  assert.equal(await p.locator('.training-week tbody tr').count(),3);
+  await p.locator('#coaching-dashboard [data-training-view=progress]').click();
+  assert.equal(await p.locator('#training-output tbody tr').count(),4);
+  assert.match(await p.locator('[data-training-attendance]').innerText(),/11 of 12/);
+  await p.locator('#coaching-dashboard [data-training-view=workout]').click();
+  assert.equal(await p.locator('#training-output tbody tr').count(),4);
   const nutrition=p.locator('#coaching-dashboard a[href="#nutrition-example"]');
   await nutrition.focus();
   await p.keyboard.press('Enter');
+  await p.locator('#nutrition-example[open]').waitFor();
   await p.goto(host+'/coaching/');
   await p.locator('details.coaching-compare > summary').focus();
   await p.keyboard.press('Enter');
