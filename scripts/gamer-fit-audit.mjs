@@ -76,6 +76,18 @@ try{
       await page.waitForFunction(()=>document.querySelector('[data-gf-save-status]')?.textContent.includes('Reader notes imported'));
       assert.ok(await monday.isChecked(),'Backup restore lost selected day');
       assert.deepEqual(errors,[]);
+      // The assessment should suggest a routine matching the number of available days.
+      const setup=page.locator('#starting-assessment-fields');
+      await setup.locator('label.quick-question').filter({hasText:'How active are you right now?'}).locator('select').selectOption('Exercise consistently');
+      await setup.locator('label.quick-question').filter({hasText:'What equipment can you use?'}).locator('select').selectOption('Full gym');
+      await page.locator('#primary-goal-branch label').filter({hasText:'Build muscle'}).locator('input').check();
+      assert.match(await page.locator('[data-gf-program-link]').innerText(),/Machines & Cardio/);
+      const wed=setup.locator('.day-chip-grid label').filter({hasText:'Wed'}).locator('input');
+      const fri=setup.locator('.day-chip-grid label').filter({hasText:'Fri'}).locator('input');
+      await wed.check();
+      assert.match(await page.locator('[data-gf-program-description]').innerText(),/both available days/);
+      await fri.check();
+      assert.match(await page.locator('[data-gf-program-link]').innerText(),/Muscle-Building/);
       // Compare the downloaded text with the source prescription, including guidance outside the table.
       for(const [chapter,slug,expected] of [
         [12,'home-gym',[/3 total laps/,/rest 1–2 minutes/,/one or two circuit laps/]],
