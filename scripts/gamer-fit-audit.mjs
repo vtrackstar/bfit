@@ -6,6 +6,22 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const file='guides/gamer-fit/index.html';
 const source=fs.readFileSync(file,'utf8');
+const catalog=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8'));
+const approvedIds=new Set(catalog.entries.map(e=>e.id));
+const exerciseTags=[...source.matchAll(/<div class="gloss-card keep exercise-card"[^>]*>/g)].map(m=>m[0]);
+assert.equal(exerciseTags.length,115,'Unexpected in-guide exercise card count');
+for(const tag of exerciseTags){
+ const ids=tag.match(/data-canonical-ids="([^"]+)"/)?.[1].split(',')||[];
+ assert.ok(ids.length&&ids.every(id=>approvedIds.has(id)),'Invalid in-guide catalog ID: '+tag.slice(0,180));
+ for(const id of ids)assert.ok(source.includes('href="https://vtrackstar.github.io/bfit/exercise-library/#'+id+'"'),'Missing standalone catalog destination '+id);
+}
+assert.ok(!exerciseTags.some(tag=>tag.includes('data-has-video="true"')),'Video metadata must not imply unvetted demos are available');
+assert.match(source,/<div class="gloss-card keep exercise-card"[^>]*data-difficulty="Intermediate"[^>]*id="glossary-90-90-hip-lift-off"/);
+assert.ok(source.includes('Do not improvise with a household towel, door handle or furniture anchor.'));
+assert.ok(!/coaching inquiries reopen|coaching inquiries are paused/i.test(source),'Stale intake wording');
+for(const slug of ['mobility','build-your-mobility','understanding-macros','conditioning','build-your-conditioning'])assert.ok(source.includes('href="https://vtrackstar.github.io/bfit/guides/'+slug+'/"'),'Missing optional related guide '+slug);
+console.log('PASS Gamer Fit canonical IDs, local exercise snapshots, equipment safety, and standalone external destinations');
+
 const inlineData=[...source.matchAll(/data:[^"'\s<>]+/g)].map(m=>m[0]);
 console.log(JSON.stringify({sourceBytes:Buffer.byteLength(source),gzipBytes:gzipSync(source).length,inlineDataCount:inlineData.length,inlineDataBytes:inlineData.reduce((n,x)=>n+Buffer.byteLength(x),0)},null,2));
 const port=8796,base='http://127.0.0.1:'+port;
@@ -38,6 +54,28 @@ try{
     await start.click();
     assert.match(await page.locator('#first-workout').innerText(),/one set/i);
     if(width===390){
+      // Test reader notes on a disposable browser context; never submit personal data.
+      await page.goto(base+'/guides/gamer-fit/#book-iii-build-a-routine-that-lasts-1-assess-your-starting-point');
+      const monday=page.locator('#starting-assessment-fields .day-chip-grid label').filter({hasText:'Mon'}).locator('input');
+      await monday.check();
+      assert.match(await page.locator('.gf-week-preview').innerText(),/Mon/);
+      await page.reload();
+      assert.ok(await monday.isChecked(),'Reader notes did not survive reload');
+      const pending=page.waitForEvent('download');
+      await page.locator('[data-gf-download-notes]').click();
+      const backup=await pending;
+      const exported=JSON.parse(fs.readFileSync(await backup.path(),'utf8'));
+      assert.equal(exported.format,'gamer-fit-reader-notes');
+      page.once('dialog',d=>d.accept());
+      await page.locator('[data-gf-clear-notes]').click();
+      assert.equal(await monday.isChecked(),false);
+      await page.reload();
+      assert.equal(await monday.isChecked(),false,'Clear reader notes did not persist');
+      page.once('dialog',d=>d.accept());
+      await page.locator('[data-gf-import-file]').setInputFiles(await backup.path());
+      await page.waitForFunction(()=>document.querySelector('[data-gf-save-status]')?.textContent.includes('Reader notes imported'));
+      assert.ok(await monday.isChecked(),'Backup restore lost selected day');
+      assert.deepEqual(errors,[]);
       const cdp=await context.newCDPSession(page);
       await cdp.send('Network.enable');
       await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});

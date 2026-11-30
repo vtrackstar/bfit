@@ -1,6 +1,6 @@
 # Understanding Macros release record
 
-Status: RELEASE CANDIDATE — final CI and publication pending.
+Status: Present on production main as of the ecosystem audit, November 29, 2026. Historical release checkpoints below are preserved; see latest status at end.
 Baseline main: 6f920d3b40ca32a9cd4b4539aef624675b3669a0. Hub index blob: 6b7610023e18177d8f40dea37974ce1e2054634b.
 Source manuscript: Understanding-Macros-Manuscript.md, Library version 1. Two independent audits and consolidated 90-item decision list in Jobs conversation. Preserve six chapters, approved voice changes, half-portion steps, food-first optional science, nontracking route, representative example day.
 
@@ -48,3 +48,6 @@ Manuscript committed c47505363ea24d4c726eb92b8f1401ed70ef8518 at docs/understand
 - Workbook: guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx; 17,847 bytes; Git blob 8c540e32d592e1d0b60ed64c6e7cd0fafb55c60c; SHA-256 6d35913dd6f3b933eadb9dafe1ff83c28779a26ec99e517a1b3764db172c42de. Verified upload to private Drive and exact binary transfer into Git. No public Drive permissions changed.
 - Guide-only Chromium and 18 logic checks passed on d45e27c (run 46271529626). Full site run 46271529733 failed because its HTML-only link inventory treated the existing XLSX asset as missing. Updated audit to require real nonempty XLSX download assets and added browser download filename and exact SHA-256 checks; latest full site and guide runs must pass before merge.
 - Recovery: PR #28, branch understanding-macros-release-20261129, unchanged main baseline 6f920d3b40ca32a9cd4b4539aef624675b3669a0. Merge only after both workflows succeed on the same final head. Verify Pages guide, hub and workbook URLs after merge. Roll back using a targeted revert of the release merge if necessary; do not reset main or revert unrelated work.
+
+## Ecosystem audit reconciliation — November 29, 2026
+Production main 7e8f41ac82c0ce348025666b6c0fdf0a89d91bfd contains the public guide, hub card and downloadable starter workbook; site smoke and Pages deployment succeeded at that revision. Audit branch tree f919d022809903cfd23b82d22485be0070e3974c confirms the same starter workbook blob 8c540e32d592e1d0b60ed64c6e7cd0fafb55c60c, 17,847 bytes, as the final candidate above. Earlier Understanding Macros workflow passed at 5954347bcbb9d5f300c222263a95c8ba1d8de1f2. Native Excel/Sheets formula execution and independent food provenance remain verification gaps; do not describe these as passed. The 125 excluded legacy restaurant entries are not a public-release blocker unless reintroduced. No workbook data changed in this audit. The current audit PR is #37, not historical PR #28. Live download has not been independently exercised in this audit.
