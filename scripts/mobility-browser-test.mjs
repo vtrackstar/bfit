@@ -32,7 +32,7 @@ await page.locator('#setup select[name=movement]').selectOption('hip-in');
 await page.locator('input[name=existing][value=hip-in]').check();
 await page.locator('#setup button[type=submit]').click();
 assert.equal(await page.locator('#cards h3').count(),0);
-assert.match(await page.locator('#archive').textContent(),/paused due to symptoms/);
+assert.match(await page.locator('#archive').textContent(),/paused because of symptoms/);
 await page.locator('header a[href="../mobility/"]').click();
 await page.waitForURL('**/guides/mobility/');
 assert.equal(await page.locator('#methods').count(),1);
@@ -40,7 +40,7 @@ await page.locator('a[href="../gamer-fit/"]').first().click();
 await page.waitForURL('**/guides/gamer-fit/');
 assert.equal(await page.locator('a[href="https://vtrackstar.github.io/bfit/guides/build-your-mobility/"]').count()>0,true);
 await page.goto(workout);
-assert.match(await page.locator('#archive').textContent(),/paused due to symptoms/);
+assert.match(await page.locator('#archive').textContent(),/paused because of symptoms/);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile horizontal overflow');
 assert.deepEqual(errors,[]);
 // Verify actual layout and first-time onboarding at three widths.
