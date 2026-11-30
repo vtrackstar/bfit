@@ -190,7 +190,7 @@ el('copy').onclick=async()=>{
   el('copyStatus').textContent='Log copied.';
  }catch{
   field.value=log; field.hidden=false; field.focus(); field.select();
-  el('copyStatus').textContent='Your log is selected. Choose Copy on your device.';
+  el('copyStatus').textContent='Your workout log is selected and ready to copy. Choose Copy on your device.';
  }
 };
 el('download').onclick=()=>{const link=document.createElement('a');const url=URL.createObjectURL(new Blob([historyText()],{type:'text/plain;charset=utf-8'}));link.href=url;link.download='Weekend-Warrior-log.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
