@@ -60,3 +60,7 @@ All new and revised BFit resources must follow [the visual navigation standard](
 ## Programming standards and monthly evidence review
 
 Before changing workout prescriptions or adaptive programming logic, follow the [BFit Programming Standards and Evidence Register](docs/BFIT-PROGRAMMING-EVIDENCE.md). Verify original research, record guide-specific Keep / Consider-Test / Change decisions, and obtain approval before implementing programming revisions. Use the register for monthly reviews and cross-chat handoffs.
+
+## Cross-guide information consistency
+
+Follow the [cross-guide information consistency standard](docs/BFIT-CROSS-GUIDE-INFORMATION.md) when teaching shared concepts, reconciling repeated nutrition data or adding educational references. Keep resources independently usable. Optional cross-guide educational links open separately; chapter, hub and intentional companion navigation retain normal behavior. Individualized program combinations remain outside this consistency audit.
