@@ -148,3 +148,38 @@ if(problems.length) {
   problems.forEach(e=>console.error('FAIL '+e));
   process.exitCode=1;
 } else console.log('PASS Athleticism: '+rowsChecked+' rows, '+weeksChecked+' program-weeks; workload sums and Starter contacts consistent.');
+
+// Cross-guide shared educational references (not a combined-program prescription).
+const coachingHtml=fs.readFileSync('coaching/index.html','utf8');
+const macrosHtml=fs.readFileSync('guides/understanding-macros/index.html','utf8');
+for(const [coachName,macroName] of [['Oats','Dry oats (example)'],['Greek Yogurt','Greek yogurt (example)'],['Banana','Medium banana']]){
+ const coach=coachingHtml.match(new RegExp("\\{name:'"+coachName+"',serving:([\\d.]+),kcal:([\\d.]+),fat:([\\d.]+),carbs:([\\d.]+),protein:([\\d.]+)\\}"));
+ const macro=[...macrosHtml.matchAll(/\["([^"]+)",([\d.]+),"([^"]+)",([\d.]+),([\d.]+),([\d.]+),([\d.]+),"/g)].find(m=>m[1]===macroName);
+ assert.ok(coach&&macro,'Missing shared example '+coachName);
+ assert.deepEqual(coach.slice(1).map(Number),[macro[2],...macro.slice(4,8)].map(Number),'Shared serving and nutrient values '+coachName);
+ assert.ok(macro[3].startsWith('g'),'Equivalent gram basis '+coachName);
+ if(coachName==='Banana')assert.equal(macro[3],'g edible','Banana edible serving');
+}
+const runningHtml=fs.readFileSync('guides/run-strong/index.html','utf8');
+const conditioningHtml=fs.readFileSync('guides/conditioning/index.html','utf8');
+const runningTable=runningHtml.match(/<table>[\s\S]*?<th scope="col">RPE, roughly<\/th>[\s\S]*?<\/table>/);
+const conditionChapter=conditioningHtml.slice(conditioningHtml.indexOf('id="chapter-4"'));
+const conditionTable=conditionChapter.match(/<table>[\s\S]*?<\/table>/);
+assert.ok(runningTable&&conditionTable,'Missing effort tables');
+const bands=['2–3','4–5','6–7','8','9–10'];
+const runningBands=[...runningTable[0].matchAll(/<td>([\d–]+) \/ 10<\/td>/g)].map(m=>m[1]);
+const conditioningBands=[...conditionTable[0].matchAll(/<tr><td>(?:Easy |Steady |Challenging |Hard )?([\d–]+)<\/td>/g)].map(m=>m[1]);
+assert.deepEqual(runningBands,bands,'Running general effort cues');
+assert.deepEqual(conditioningBands,bands,'Conditioning general effort cues');
+for(const [from,to,href,anchor] of [
+ [runningHtml,conditioningHtml,'../conditioning/#chapter-4','chapter-4'],
+ [conditioningHtml,runningHtml,'../run-strong/#effort','effort']
+]){
+ const link=[...from.matchAll(/<a\b[^>]*>[^<]*<\/a>/g)].map(m=>m[0]).find(t=>t.includes('href="'+href+'"'));
+ assert.ok(link,'Missing educational link '+href);
+ assert.match(link,/target="_blank"/);
+ assert.match(link,/rel="[^"]*\bnoopener\b[^"]*"/);
+ assert.match(link,/\(new tab\)/);
+ assert.ok(to.includes('id="'+anchor+'"'),'Missing linked section '+anchor);
+}
+console.log('PASS cross-guide shared food references, effort bands and reciprocal educational links.');
