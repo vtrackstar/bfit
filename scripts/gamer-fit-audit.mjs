@@ -19,7 +19,22 @@ assert.ok(!exerciseTags.some(tag=>tag.includes('data-has-video="true"')),'Video 
 assert.match(source,/<div class="gloss-card keep exercise-card"[^>]*data-difficulty="Intermediate"[^>]*id="glossary-90-90-hip-lift-off"/);
 assert.ok(source.includes('Do not improvise with a household towel, door handle or furniture anchor.'));
 assert.ok(!/coaching inquiries reopen|coaching inquiries are paused/i.test(source),'Stale intake wording');
-for(const slug of ['mobility','build-your-mobility','understanding-macros','conditioning','build-your-conditioning'])assert.ok(source.includes('href="https://vtrackstar.github.io/bfit/guides/'+slug+'/"'),'Missing optional related guide '+slug);
+// Educational references preserve the reader's current page; deliberate companion navigation stays same-tab.
+for(const [slug,anchor] of [['mobility','methods'],['understanding-macros','macros'],['conditioning','chapter-4']]){
+ const url='https://vtrackstar.github.io/bfit/guides/'+slug+'/#'+anchor;
+ const link=[...source.matchAll(/<a\b[^>]*>[^<]*<\/a>/g)].map(m=>m[0]).find(tag=>tag.includes('href="'+url+'"'));
+ assert.ok(link,'Missing educational reference '+slug);
+ assert.match(link,/target="_blank"/);
+ assert.match(link,/rel="[^"]*\bnoopener\b[^"]*"/);
+ assert.match(link,/\(new tab\)/);
+ assert.ok(fs.readFileSync('guides/'+slug+'/index.html','utf8').includes('id="'+anchor+'"'),'Missing destination section '+slug);
+}
+for(const slug of ['build-your-mobility','build-your-conditioning']){
+ const url='https://vtrackstar.github.io/bfit/guides/'+slug+'/';
+ const link=[...source.matchAll(/<a\b[^>]*>[^<]*<\/a>/g)].map(m=>m[0]).find(tag=>tag.includes('href="'+url+'"'));
+ assert.ok(link,'Missing companion destination '+slug);
+ assert.ok(!/target="_blank"/.test(link),'Companion should remain same-tab '+slug);
+}
 console.log('PASS Gamer Fit canonical IDs, local exercise snapshots, equipment safety, and standalone external destinations');
 
 const inlineData=[...source.matchAll(/data:[^"'\s<>]+/g)].map(m=>m[0]);
