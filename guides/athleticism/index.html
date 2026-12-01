@@ -209,7 +209,7 @@ function saveNotes(){safe(()=>localStorage.setItem('bfit-session-notes',JSON.str
 const FOUNDATION='https://vtrackstar.github.io/bfit/guides/foundation/';
 const FORM='https://vtrackstar.github.io/bfit/coaching/';
 const DEFS=[
- ['RPE','Gym training','Rating of perceived exertion: how hard an effort feels. For lifting, this guide uses a 1–10 estimate of set difficulty. For a familiar lift, RPE 7 often means about three controlled repetitions remain. This is not the same as the whole-body effort scale used in running and conditioning.'],
+ ['RPE','Gym training','Rating of perceived exertion: how hard an effort feels on a 1–10 scale. On a familiar lifting exercise, RPE 7 often means about three clean reps left. For a timed hold, rate how hard it feels to keep the position steady. For running or drills, rate the effort rather than counting spare reps.'],
  ['RIR','Gym training','Repetitions in reserve: how many more clean repetitions you could do before reaching your limit. Example: after 8 reps, if you could complete 3 more with sound form, you finished with 3 RIR (roughly RPE 7).'],
  ['Working set','Gym training','A planned training set using a meaningful load. Lighter warm-up or ramp-up sets prepare you for it.'],
  ['Ramp-up set','Gym training','A lighter practice set used to prepare for harder strength work. It builds confidence and control before a working set.'],
@@ -263,7 +263,21 @@ function stripProduction(s){return String(s||'').replace(/\(?BFIT-\d{5}\)?/g,'')
 function validAlternative(s){let x=stripProduction(s);if(!x||/https?:\/\/|chatgpt\.site|not a single library|workout retains|see original|exact movement definition|no substitute|record only|not a standalone|readiness note|no library movement link|published feed checked/i.test(x))return '';return x;}
 function doseText(s){return String(s||'').replace(/\s*[x×]\s*/g,' × ').replace(/\s{2,}/g,' ').trim()}
 function exerciseTitle(n){return String(n||'').split(/\b(DB|RDL|COD|CMJ)\b/gi).map(x=>{let key=x.toUpperCase();return lookup.has(key.toLowerCase())?termBtn(key):clean(x)}).join('')}
-function effortText(r){let s=String(r.effort||'').trim();if(!s||s==='—')return '';let m=s.match(/(?:RPE\s*~?\s*)(\d+)(?:\s*[–-]\s*(\d+))?/i);if(m)return `${s} · About ${Math.max(0,10-Number(m[1]))}–${Math.max(0,10-Number(m[2]||m[1]))} reps left at the stated RPE (approx.)`;if(/^\s*[5-9](?:\s*[–-]\s*[5-9])?\s*$/.test(s))return `RPE ${s} · Controlled, not maximal`;if(/technique|easy|rhythm/i.test(s))return s+' · Favor control';if(/\d+%/.test(s))return s+' · Percentage of running or drill intensity, not lifting load unless specified';return s}
+function effortText(r){
+ let s=String(r.effort||'').trim();if(!s||s==='—')return '';
+ let m=s.match(/(?:RPE\s*~?\s*)(\d+)(?:\s*[–-]\s*(\d+))?/i);
+ const lifting=(r.load?.lifting_sets||0)>0,holds=(r.load?.isometric_sets||0)>0;
+ if(m&&holds)return s+(lifting?' · For the hold, keep the position steady; for the raises, keep the repetitions controlled.':' · Judge how hard the hold feels while keeping the position steady.');
+ if(m&&lifting&&Number(m[1])<=10&&Number(m[2]||m[1])<=10){
+  const a=Math.max(0,10-Number(m[1])),b=Math.max(0,10-Number(m[2]||m[1]));
+  return s+' · About '+(a===b?String(a):Math.min(a,b)+'–'+Math.max(a,b))+' clean reps left (estimate for familiar lifts).';
+ }
+ if(m)return s+' · Judge the effort and quality of the movement.';
+ if(/^\s*[5-9](?:\s*[–-]\s*[5-9])?\s*$/.test(s))return 'RPE '+s+' · Controlled, not maximal';
+ if(/technique|easy|rhythm/i.test(s))return s+' · Favor control';
+ if(/\d+%/.test(s))return s+' · Percentage of running or drill intensity, not lifting load unless specified';
+ return s
+}
 const instructionGroups=[
  [/copenhagen/i,'Set up on your side with the support under the knee (short lever) or ankle (long lever) as prescribed. Lift the hips, hold a straight body line, breathe, and come down under control.','Do not force through groin pain or let the hips drop.','Use a shorter hold or a stable, supported short-lever version.'],
  [/kickstand|romanian deadlift|\brdl\b|hip hinge/i,'Stand with one leg doing most of the work, hinge back at the hips, keep the torso braced, and return by pushing through the front foot. Move within a range you can control.','Avoid rounding the lower back, twisting the pelvis or chasing the floor.','Use two-foot dumbbell RDLs or a shorter hinge range.'],
@@ -434,7 +448,7 @@ function workoutDose(r){
  if(match&&r.exercise==='Two-Foot Pogos')return 'Do '+match[2]+' small hops per set for '+match[1]+' sets.';
  return dose;
 }
-function cardTags(r){let effort=effortText(r),raw=String(r.effort||'');return `${recoveryLabel(r)?`<span class="tag">${clean(recoveryLabel(r))}</span>`:''}${effort?`<span class="tag">${/RPE/i.test(raw)?termBtn('RPE'):''}${clean(effort)}</span>`:''}${r.pair?`<span class="tag">Pair ${clean(r.pair)} · ${termBtn('Paired sets')}</span>`:''}${r._contact?`<span class="tag">${fmt(r._contact)} ${termBtn('Plyometric contact')}${r._contact===1?'':'s'}</span>`:''}`}
+function cardTags(r){let effort=effortText(r),raw=String(r.effort||'');return `${recoveryLabel(r)?`<span class="tag">${clean(recoveryLabel(r))}</span>`:''}${effort?`<span class="tag">${/RPE/i.test(raw)?termBtn('RPE'):''}${clean(effort)}</span>`:''}${/^straight set\b/i.test(String(r.pair||''))?'<span class="tag">Straight set · Complete separately</span>':r.pair?`<span class="tag">Pair ${clean(r.pair)} · ${termBtn('Paired sets')}</span>`:''}${r._contact?`<span class="tag">${fmt(r._contact)} ${termBtn('Plyometric contact')}${r._contact===1?'':'s'}</span>`:''}`}
 
 function searchTerms(name){
  const n=String(name||'').toLowerCase();
