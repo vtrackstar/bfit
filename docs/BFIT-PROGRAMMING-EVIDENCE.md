@@ -72,7 +72,7 @@ Baseline examined: `60549084bf81b2d3ebd45a513c4030196c1d87ae`. Source-level revi
 - Historical November 2 volume tracker: 46 metric series compared; 42 exact matches, four Field & Court/Jump strength-tagged series matched lifting-only rather than combined lifting/isometric values. Correct historical/current classification explicitly; preserve historical snapshot provenance. Four original coach workbooks were not retrieved, so no claim of original-workbook reconciliation.
 - Foundation: 12,800 synthetic combinations passed basic session count, positive sets and no-impact contact checks; not a duration or clinical validation.
 - Targeted engine checks: Conditioning 8/8, Mobility 6/6, 5K 11/11, Push-Up 4/4, Pull-Up 4/4. These were selected source-function checks, not full browser regression.
-- Evidence direction: retain concurrent programming and individualized dosage; clusters/rest redistribution and drop sets remain optional research candidates. No universal numerical changes approved. Original candidate DOI verification and effect/uncertainty extraction must be recorded before marking the evidence intake verified; do not treat previous chat citations as durable source records.
+- Evidence direction: retain concurrent programming and individualized dosage; clusters/rest redistribution and drop sets remain optional research candidates. No universal numerical changes approved. Original publication records and effect/uncertainty extraction are recorded in the later Pass 1 checkpoint; distinguish those results from the initial audit.
 - Remaining work: retrieve original workbooks if available; verify current live deployment and full browser/device regressions; test actual duration, workload and UI branches. Do not claim published changes until checked.
 - Pass 1: canonical standard (this entry), evidence decision records, workload-reference classification and verified low-risk effort/set labeling corrections; separate each actual code/data correction from this documentation checkpoint.
 - Pass 2: targeted guide refinements in priority order Athleticism, Foundation, Gamer Fit, Glutes, Weekend Warrior, Keep Moving 50+; independently test and obtain approval for substantive changes. Other guides retain working logic with applicable educational/substitution updates.
@@ -100,7 +100,7 @@ Exercise selection, order, dose, frequency, load, effort/RIR, rest and paired-se
 Verify catalog and guide status each month. Open separate chats only if complexity warrants; use one shared decision ledger. Avoid concurrent edits to the same files.
 
 ## Initial evidence intake — December 2026
-Status: pending independent verification and guide audit. These are questions from the monthly roundup, not approved new prescriptions. The cited candidate identifiers have not been independently verified in this setup.
+Status: original publication records checked and decisions recorded in the Pass 1 checkpoint below. The candidate table preserves the initial questions; no new numerical prescriptions are approved.
 
 | ID | Candidate source | Question | Provisional action |
 |---|---|---|---|
@@ -109,7 +109,74 @@ Status: pending independent verification and guide audit. These are questions fr
 | 2026-12-03 | https://pubmed.ncbi.nlm.nih.gov/42866183/ | How does heavy resistance training coexist with sport/endurance workloads? | Keep philosophy; verify evidence |
 | 2026-12-04 | https://doi.org/10.1186/s40798-026-01012-1 | Are drop sets time-efficient without superior chronic outcomes? | Consider-Test |
 
-Cross-cutting questions: distinguish hard-set volume from intensity and intended adaptation; audit competing fatigue in paired exercises; protect explosive output when power is the objective; match conditioning to goals; measure progression across exercise changes. No implementation decisions yet.
+Cross-cutting questions: distinguish hard-set volume from intensity and intended adaptation; audit competing fatigue in paired exercises; protect explosive output when power is the objective; match conditioning to goals; measure progression across exercise changes. Initial intake questions; see the subsequent decision and correction checkpoint for current status.
+
+## Pass 1 — shared correction and evidence checkpoint (2026-12-01)
+
+Scope approved: implement universal corrections without changing prescribed doses; stage public changes on `programming-framework-pass-1` until the later release decision. This is a partial source-level release candidate, not a deployment. No changes to exercise selection, prescribed effort values, rest, progression algorithms, saved data, pricing, or embedded workout JSON.
+
+### December evidence decisions (original records checked 2026-12-01)
+- **2026-12-01 — Pang & Li, Life, 31 Oct 2026**, https://doi.org/10.3390/life16111847 (publisher https://www.mdpi.com/2075-1729/16/11/1847). Umbrella review of healthy adult training, main chronic evidence at least 6 weeks. 33 reviews: 30 critically low and 3 low methodological confidence. Non-failure and alternate sets can reduce selected acute fatigue measures; chronic effects depend on prescription, and selected hypertrophy comparisons favored failure/higher velocity loss with important volume confounding. Acute–chronic correspondence was not established in the 13 selected comparisons. No single pooled universal effect. **Keep U04/U06; Consider-Test** fatigue-reducing changes only against achieved dose, actual performance and longer-term outcomes; low confidence in general chronic equivalence. Relevant to Foundation, Athleticism, Gamer Fit, Glutes, Weekend Warrior and coaching. Risk: insufficient stimulus if reducing work without tracking adaptation.
+- **2026-12-02 — Nagatani et al., Sports Medicine–Open, 22 Sep 2026**, https://doi.org/10.1186/s40798-026-01106-w. Bayesian network meta-analysis of 37 acute resistance-training studies. Mean velocity versus traditional sets: clusters SMD 0.60 (95% CrI 0.42–0.80), intra-set rest redistribution 0.41 (0.08–0.75), inter-set redistribution 0.42 (0.26–0.61). Direct contrasts between alternatives did not show clear meaningful differences. **Consider-Test** in experienced lifters/athletes when velocity quality matters; moderate confidence in direction of acute mean-velocity benefit, indirect evidence for chronic outcomes. No default clusters. Test achieved repetitions, load, rest/time and output, not merely feeling fresher. Risk: longer sessions or altered stimulus.
+- **2026-12-03 — Wang et al., PeerJ, 9 Oct 2026**, https://doi.org/10.7717/peerj.21807; https://pubmed.ncbi.nlm.nih.gov/42866183/. Narrative systematic review of 12 elite-athlete studies, 5–18 weeks, resistance loads defined as at least 75% 1RM. Most studies reported strength/power improvement; selected endurance outcomes also improved. All included concurrent programs; small samples, no formal GRADE, one COD study, no pooled effect for isolated lifting. **Keep** phase-prioritized concurrent philosophy (U01/U07); likely low-to-moderate certainty in studied context, indirect for beginners. No mandatory heavy-dose change. Test sport schedule, comparable performance, recovery and exposure separately. Risk: applying elite loads to unsuitable users.
+- **2026-12-04 — Havers et al., Sports Medicine–Open, 1 Apr 2026**, https://doi.org/10.1186/s40798-026-01012-1. Meta-analysis of 12 studies, 274 participants. Drop versus traditional sets: hypertrophy SMD 0.04 (95% CI −0.29 to 0.36), strength −0.04 (−0.34 to 0.26), endurance 0.53 (−0.20 to 1.26); perceived exertion 1.62 (0.33 to 2.91). No clear chronic superiority; intervals do not prove equivalence. **Consider-Test** optional time-saving hypertrophy method in suitable experienced users, not beginner default; uncertainty remains about outcome equivalence and endurance. Applicable Glutes/Foundation/Gamer Fit/Weekend Warrior and coaching. Compare adherence, time, achieved challenging sets, progression and recovery. Risk: higher exertion/fatigue.
+
+No new quantitative prescription is approved by these decisions. Confidence labels are practical judgments of directness, not formal GRADE assessments. Next review at the monthly evidence cycle or if a material new result emerges.
+
+### Current Athleticism workload reference — canonical units
+Source: the current embedded program-data JSON, unchanged from main during Pass 1. All numbers are prescribed sets, not actual completed sessions. Week 1 / 2 / 3 / 4 respectively. Combined is an accounting alias only; it does not imply equal stimulus or equal time.
+
+| Program | Days/week | Lifting sets | Isometric sets | Combined count |
+|---|---:|---|---|---|
+| sprint | 3 | 14 / 14 / 14 / 10 | 4 / 4 / 4 / 2 | 18 / 18 / 18 / 12 |
+| sprint | 4 | 19 / 19 / 19 / 14 | 4 / 4 / 4 / 3 | 23 / 23 / 23 / 17 |
+| field | 3 | 13 / 14 / 14 / 10 | 4 / 4 / 4 / 2 | 17 / 18 / 18 / 12 |
+| field | 4 | 21 / 21 / 21 / 13 | 4 / 4 / 4 / 2 | 25 / 25 / 25 / 15 |
+| jump | 3 | 24 / 24 / 24 / 14 | 4 / 4 / 4 / 2 | 28 / 28 / 28 / 16 |
+| jump | 4 | 24 / 24 / 24 / 14 | 4 / 4 / 4 / 2 | 28 / 28 / 28 / 16 |
+| multi | 3 | 16 / 17 / 17 / 9 | 2 / 2 / 2 / 1 | 18 / 19 / 19 / 10 |
+| multi | 4 | 23 / 24 / 25 / 13 | 4 / 4 / 4 / 2 | 27 / 28 / 29 / 15 |
+
+November 2 snapshot discrepancy: all four Field & Court and Jump schedule series labeled strength-tagged were actually lifting-only by comparison with current data. Keep the dated workbook as historical; use the normalized table above as the current reference instead of overwriting history. Of 46 metric series, 42 were exact matches, four differed only in this label/alias. Original coach source workbooks remain unavailable and were not reconciled. Running totals include build-ups and run-ins; warm-up pogos contribute contacts; braking, cuts and reactive trials are separate. Intensity-tier metadata and new dose choices remain Pass 2.
+
+### Verified corrections and regression
+- Athleticism display commit `d76d469476063e9006e2ce52600298d2d2065b1d`: modality-aware RPE explanation for 48 hold/mixed rows; correct ascending RIR range and single-value presentation for 188 dynamic lifting rows; distinguish 8 straight-set labels from 108 genuine pair entries. Non-lifting RPE never translated to spare repetitions. Glossary aligned. Embedded JSON confirmed byte-for-byte identical to main.
+- Regression commit `0f44888db9759eceb62c71046aeb7e474931bc9f`: extend existing `scripts/audit-program-data.mjs` to exercise actual pure display functions and all prescribed rows, including synthetic sprint/jump and RIR range/single-value cases. Executed the script body against the staged source using in-memory file/assert/console adapters: zero failures; 1,128 rows, 32 program-weeks and both Starter schedules passed. Inline script syntax also checked during candidate validation. No claim of executing Node/Playwright or testing actual browser rendering.
+- Universal U01–U08 and current-resource contract already cover substitutions, exposure accounting, session sequencing, recovery and overlap. Preserve functioning guide engines. Do not mechanically add new terms or rewrite every guide; apply remaining specific changes under Pass 2. No new shared generator or migrations needed for Pass 1.
+- Outstanding: retrieve original coach workbooks if possible, actual browser/device regression and live deployment verification; compare branch against latest main before release. Future numeric changes, new advanced methods and guide-specific progression remain separately approved and tested.
+
+## Pass 2 — guide-specific programming refinements (2026-12-01)
+
+Applied approved framework to current source on `programming-framework-pass-1`. Continue using this branch rather than starting from main and losing Pass 1. Source is directly retrieved from GitHub; a reference filename is not evidence of original workbook availability. GitHub default-branch code search returned no matches for the five named original/snapshot XLSX files. Direct checkout from this runtime failed DNS resolution. Current embedded workout data remain available and authoritative for auditing the public implementation. Do not block source-level corrections on historical workbook retrieval, but do not claim original-file reconciliation or alter athletic doses without substantiation.
+
+| Resource | Implemented / decision | Verification / limitations |
+|---|---|---|
+| Athleticism | `581a32ed`: express focus by selected program; calculate actual planned weekly exposure from adjusted rows; show pogo subset, other jumps, running metres, braking, cuts, reactions, lifting/holds, aerobic minutes and throws where relevant; clarify mixed running intensities and differing schedule demands | 32 standard and 8 Starter weekly display tests passed; embedded JSON unchanged; distinct high-speed zones/contact intensity still require further validated row classification, not inferred from names |
+| Foundation | `437e1fa4`: pair rest/quality, optional work/time priority, direct vs overlapping muscle work, movement/carry effort explanations | Generator script unchanged; five inline scripts parse. Prior 12,800 combination tests remain relevant; actual elapsed time not browser-measured |
+| Gamer Fit | `1bfae376`: correct two timed station adaptation labels; clarify nine-station 2/4 lap duration and 27-station experienced time; allow power rest based on quality and account for other training | 231 matched prescription table cells unchanged; three inline scripts parse; large guide browser/mobile validation outstanding |
+| Build Your Glutes | `1485c27c`: distinguish controlled reps from reserve; progression requires both, old missing-effort records hold dose until new feedback; skipped record excluded from prior selection; gaps in planned week numbering prompt reassessment; include effort in logs | Eight source-function cases passed; existing records retained without retroactively assigning effort. Planned week gap is not elapsed calendar time; no fixed injury threshold. Browser storage, new input, saved records and export still need interactive regression. No set/rep range changed |
+| Weekend Warrior | `7682840`: alternate with adequate rest or perform separately, first complete main work, progress with controlled reserve/recovery, avoid missed-session doubling | Inline syntax passed; no changes to timer or base prescriptions. Time-budget/browser checks remain |
+| Keep Moving 50+ | `b5a5098`: gradual individualized reps/duration/resistance, one change at a time, hold/regress on quality/recovery | Script parse passed; clinician-review branch unchanged; browser confidence-path checks remain |
+| Exercise Library | `c36a42d`: explain adaptation-aware replacement with close row vs practice-only example | All catalog/script blocks unchanged; exercise-by-exercise taxonomy overhaul deferred until validated |
+| Run Strong, Conditioning Training and companion, Mobility and companion, 5K, Push-Up/Pull-Up, Macros, Hub | Keep current programming; existing guidance and engines already substantially align. Optional educational refinements and extra branches not justified as mandatory changes by this evidence. | Prior targeted engine checks; full release suite required. No numerical prescription changes |
+| Coaching / planned and future guides | Internal framework applies; preserve price/scope and sample demonstration. Pistol Squat remains planned; use contract before building. | No changes to coaching offer or release status |
+
+Permanent regression commit `84add458`: extends existing `scripts/audit-program-data.mjs` with standard/Starter display and Glutes logic tests. Executed script body in-memory against staged source with file/assert/console adapters; all passed. This is not a Node checkout run or browser certification. Staged edits do not yet equal live deployment. Pass 2 targeted source implementation complete for the above scope; deeper dosage redesign, sprint-zone and intensity taxonomy, external-load changes, and advanced-method trials deferred pending specific evidence/approval. Pass 3 must verify integrated code, interactive storage (especially Glutes), full CI/browser suite, language/navigation, actual mobile rendering, then obtain release authorization and verify live deployment.
+
+## Pass 3 — release validation (2026-12-01)
+
+All four GitHub Actions workflows completed successfully on tested head `f84518c1cf5f48e5327e52025611c146c362d8ae`, PR [#46](https://github.com/vtrackstar/bfit/pull/46).
+
+| Workflow | Verified result |
+|---|---|
+| [Site smoke tests](https://github.com/vtrackstar/bfit/actions/runs/46763364638) | Success: static syntax/links/design, editorial, milestones, workload checks, desktop/mobile Chromium, accessibility/navigation, workout storage/downloads including new Glutes cases, Gamer Fit, 50+, public links and read-only coaching form; 5K browser job also passed |
+| [Coaching regression](https://github.com/vtrackstar/bfit/actions/runs/46763364662) | Success |
+| [Understanding Macros](https://github.com/vtrackstar/bfit/actions/runs/46763364653) | Success |
+| [Mobility development checks](https://github.com/vtrackstar/bfit/actions/runs/46763364769) | Success |
+
+Initial smoke run failed because a Macros-specific subtitle rule was inside the shared navigation CSS snapshot. Commit `6a136e31` restored exact snapshot parity and retained the subtitle styling locally. Commit `f84518c1` added browser tests for Glutes progression, reload, legacy logs and export. Retest passed. No change to prescribed Athleticism data or Foundation generation; no new universal dosage thresholds.
+
+Release status: automated validation passed at the above revision; publication not yet authorized or performed. This documentation-only checkpoint does not change the tested guide code. Confirm latest head/base and required checks before merging. Verify the Pages deployment and live resources after merge; record published revision as the next evidence-review baseline. Original coach XLSX workbooks and physical-device/manual first-reader checks remain unverified. Do not claim those checks passed.
 
 ## Population-specific review
 General population: adherence, challenging sets, RIR, strength progression, aerobic minutes and function.
@@ -136,5 +203,8 @@ For adaptive tools test applicable starting levels, equipment options, missed se
 Read docs/BFIT-PROGRAMMING-EVIDENCE.md (including Universal Programming Framework and current-resource applicability) and the latest README on main. Continue the monthly evidence-based programming review using the latest research roundup and independently verified original studies. Audit current programming logic, record Keep / Consider-Test / Change decisions by guide, consolidate shared changes, and propose the fewest safe implementation passes. Preserve BFit's coaching philosophy and beginner-friendly teaching standards. Do not change or publish programming until recommendations are discussed and approved. Update the evidence register with verified findings, decisions and checkpoints. If separate workstreams are needed, assign explicit scope and use this register for handoff.
 
 ## Change history
+- 2026-12-01: Pass 3 automated release validation passed all four workflows at tested head f84518c1; publication and physical-device checks outstanding.
+- 2026-12-01: Staged Pass 2 guide refinements and regression cases; current prescribed data preserved, source checks passed; browser and publication outstanding.
+- 2026-12-01: Pass 1 staged: source-level effort and set labels corrected, existing workload audit expanded, current set-classification reference and four verified evidence decisions recorded. No prescribed dose changes; browser/deployment verification pending.
 - 2026-12-01: Adopted Universal Programming Framework v1.0 and current/future resource applicability ledger; recorded source-level audit results and pending implementation checks. Documentation only; no public program logic or dosage changed.
 - 2026-12-01: Established review process and provisional December intake. No guide audit, scientific verification, workout changes or deployment checks performed as part of this documentation setup.

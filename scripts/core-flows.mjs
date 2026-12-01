@@ -49,6 +49,40 @@ try {
    await page.locator('button[data-action="nav"][data-to="workout"]').first().click();
    assert.equal((await page.locator('#app').innerText()).length>150,true);
  });
+ await test('Glutes effort, legacy records, reload and export',async page=>{
+   await page.goto(host+'/guides/build-your-glutes/',{waitUntil:'domcontentloaded'});
+   const card=page.locator('#cards article').first();
+   const inputs=card.locator('input[type="number"]');
+   await inputs.nth(0).fill('20');
+   await inputs.nth(1).fill('12');
+   await inputs.nth(2).fill('12');
+   await card.locator('input[type="checkbox"]').check();
+   assert.match(await card.locator('.tip').innerText(),/before adding/);
+   await card.locator('.set-effort').selectOption('hard');
+   assert.match(await card.locator('.tip').innerText(),/Rest longer/);
+   await card.locator('.set-effort').selectOption('room');
+   assert.match(await card.locator('.tip').innerText(),/smallest weight increase/);
+   await page.reload({waitUntil:'domcontentloaded'});
+   assert.equal(await card.locator('.set-effort').inputValue(),'room');
+   assert.equal(await inputs.nth(0).inputValue(),'20');
+   assert.equal(await inputs.nth(1).inputValue(),'12');
+   assert.match(await card.locator('.tip').innerText(),/smallest weight increase/);
+   const downloadPromise=page.waitForEvent('download',{timeout:15000});
+   await page.locator('#download').click();
+   const download=await downloadPromise;
+   assert.equal(download.suggestedFilename(),'Build-Your-Glutes-log.txt');
+   assert.match(await readFile(await download.path(),'utf8'),/A few good reps left/);
+   // Simulate a saved record from before the effort field was introduced.
+   await page.evaluate(()=>{
+     const key='bfit-glutes-v1',state=JSON.parse(localStorage.getItem(key));
+     delete state.records['1A'].moves.thrust.effort;
+     localStorage.setItem(key,JSON.stringify(state));
+   });
+   await page.reload({waitUntil:'domcontentloaded'});
+   assert.equal(await card.locator('.set-effort').inputValue(),'');
+   assert.equal(await inputs.nth(0).inputValue(),'20');
+   assert.match(await card.locator('.tip').innerText(),/before adding/);
+ });
  await test('Gamer Fit download first workout',async page=>{
    await page.goto(host+'/guides/gamer-fit/',{waitUntil:'domcontentloaded'});
    await page.locator('.gg-first-cta').first().click();
@@ -73,4 +107,4 @@ try {
 } catch(e){failures.push('Test runner: '+e.message);console.error('FAIL Test runner: '+e.message);}
 finally{if(browser)await browser.close();server.kill();}
 if(failures.length){console.error(failures.length+' core flow(s) failed.');process.exitCode=1;}
-else console.log('PASS: Foundation state/export, Athleticism navigation, Gamer Fit text export, Run Strong offline download.');
+else console.log('PASS: Foundation state/export, Athleticism navigation, Glutes effort/storage/export, Gamer Fit text export, Run Strong offline download.');

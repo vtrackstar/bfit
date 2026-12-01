@@ -74,6 +74,76 @@ for(const days of ['3','4']) {
 }
 if(!html.includes('contacts:getStarterCount(i,d)'))
   flag('Starter chart should use calculated contacts, not fixed counts');
+// Exercise-card display must respect the intended effort modality and set structure.
+// Evaluate the actual pure display functions from the guide; stubs stand in for HTML helpers.
+const effortSource=html.match(/function effortText\(r\)\{[\s\S]*?\n\}/)?.[0];
+const cardSource=html.match(/function cardTags\(r\)\{[^\n]+\}/)?.[0];
+assert.ok(effortSource && cardSource, 'Exercise-card display functions must be present');
+const effortText=Function(effortSource+'\nreturn effortText;')();
+const cardTags=Function('effortText','recoveryLabel','clean','termBtn','fmt',cardSource+'\nreturn cardTags;')(effortText,()=>'',String,String,String);
+let holdsChecked=0, straightChecked=0, pairsChecked=0, liftsChecked=0;
+for (const p of programs) for (const days of ['3','4']) for (const row of data.programs[p].schedules[days]) {
+ const effort=effortText(row), tags=cardTags(row);
+ if ((row.load?.isometric_sets||0)>0 && /RPE/i.test(row.effort)) {
+  holdsChecked++;
+  if (/reps left|repetitions left/i.test(effort) || !/position steady/i.test(effort)) flag(row.exercise+': hold must use position/effort language');
+ }
+ if ((row.load?.lifting_sets||0)>0 && !row.load?.isometric_sets && /RPE\s*~?\s*\d/i.test(row.effort)) {
+  liftsChecked++;
+  if (!/clean reps left/i.test(effort)) flag(row.exercise+': familiar lifting effort estimate missing');
+ }
+ if (/^straight set\b/i.test(row.pair)) {
+  straightChecked++;
+  if (!tags.includes('Complete separately') || tags.includes('Paired sets')) flag(row.exercise+': straight set mislabeled');
+ } else if (row.pair) {
+  pairsChecked++;
+  if (!tags.includes('Paired sets')) flag(row.exercise+': paired-set label missing');
+ }
+}
+assert.ok(holdsChecked && liftsChecked && straightChecked && pairsChecked, 'Exercise-card checks must exercise real data');
+assert.ok(effortText({effort:'RPE 6–7',load:{lifting_sets:1}}).includes('3–4 clean reps left'), 'RIR range ascending');
+assert.ok(effortText({effort:'RPE 7',load:{lifting_sets:1}}).includes('3 clean reps left'), 'Single RIR estimate');
+assert.ok(!/reps left/i.test(effortText({effort:'RPE 7',load:{running:20}})), 'Running effort is not RIR');
+assert.ok(!/reps left/i.test(effortText({effort:'RPE 7',load:{contacts:10}})), 'Jump effort is not RIR');
+console.log('Exercise cards checked: '+holdsChecked+' hold, '+liftsChecked+' lifting, '+straightChecked+' straight, '+pairsChecked+' paired rows.');
+
+
+// Pass 2: verify the weekly display against the same prescribed rows and actual Starter adjustment.
+const exposureSource=html.slice(html.indexOf('function weeklyExposure('),html.indexOf('function stats('));
+const adjustSource=html.slice(html.indexOf('function adjusted('),html.indexOf('function recoveryLabel('));
+const exposure=Function(exposureSource+'\nreturn weeklyExposure;')();
+for(const p of programs)for(const days of ['3','4'])for(let week=1;week<=4;week++){
+ const rows=data.programs[p].schedules[days].filter(row=>row.week===week);
+ const actual=exposure(rows,row=>row);
+ const expected=data.summary.find(x=>x.program===p&&String(x.days)===days&&x.week===week);
+ for(const k of Object.keys(actual).filter(k=>k!=='otherJumps'))assert.equal(actual[k],expected[k],p+'/'+days+'/W'+week+' display '+k);
+ assert.equal(actual.otherJumps,actual.contacts-actual.pogo,'Pogos included in total, not double-counted');
+ if(p==='jump'){
+  const adjust=Function('DATA','state',adjustSource+'\nreturn adjusted;')(data,{program:p,starter:true,week});
+  const starter=exposure(rows,row=>adjust(row,week));
+  assert.equal(starter.contacts,expectedStarter[week-1],'Starter display contacts');
+  assert.equal(starter.pogo,expected.pogo-data.jumpStarter[String(week)].pogoReductionPerDay*rows.filter(r=>r.exercise==='Two-Foot Pogos').length,'Starter display pogos');
+  assert.equal(starter.otherJumps,starter.contacts-starter.pogo,'Starter other jumps');
+  assert.equal(starter.lifting_sets,actual.lifting_sets,'Starter lifting dose preserved');
+  assert.equal(starter.isometric_sets,actual.isometric_sets,'Starter holds preserved');
+ }
+}
+// Pass 2: check the actual Glutes target and prior-record selection functions.
+const glutes=fs.readFileSync('guides/build-your-glutes/index.html','utf8');
+const glutesSource=glutes.slice(glutes.indexOf('function target('),glutes.indexOf('for(let n=1;n<=8;n++)'));
+const glutesState={week:4,day:'A',records:{'3A':{skipped:true,moves:{press:{reps:['10','10']}}},'2A':{moves:{press:{reps:['10','10']}}}}};
+const {target,prior}=Function('lifts','firstIncrease','state',glutesSource+'\nreturn {target,prior};')({press:['Leg press']},{press:'Try a little more weight.'},glutesState);
+const record={weight:'20',unit:'lb',reps:['10','10'],steady:true};
+assert.ok(target({...record,effort:'room'},8,10,'Today',false,'press').includes('smallest weight increase'),'Glutes progress on controlled work with reserve');
+assert.ok(target({...record,effort:'hard'},8,10,'Today',false,'press').includes('Rest longer'),'Glutes hold on hard effort');
+assert.ok(target(record,8,10,'Today',false,'press').includes('before adding'),'Legacy missing effort is unknown');
+assert.ok(target({...record,effort:'room'},8,10,'Today',false,'press',true).includes('earlier training week'),'Glutes planned-week gap holds progression');
+assert.ok(prior('press').w===2&&prior('press').gap,'Skip records do not supply progression baselines');
+assert.ok(target({...record,effort:'room',reps:['8','8']},8,10,'Next time',false,'press').includes('9 reps'),'Increase one repetition');
+assert.ok(target({...record,effort:'room',steady:false},8,10,'Today',false,'press').includes('go lighter'),'Movement quality gate');
+assert.ok(target({...record,reps:['8','']},8,10,'Today',false,'press').includes('one set'),'Partial work does not trigger increases');
+console.log('PASS programming framework: 32 standard / 8 Starter weekly display checks and 8 Glutes progression cases.');
+
 if(problems.length) {
   problems.forEach(e=>console.error('FAIL '+e));
   process.exitCode=1;

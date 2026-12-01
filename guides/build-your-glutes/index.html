@@ -94,7 +94,7 @@ html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center
 <li>Warm up with a few minutes of easy movement. Try the movement eight times with a light weight. Each time is one rep. If all eight feel easy, add a little. If you shorten the movement to finish, go lighter.</li>
 <li>When you find your weight, do your first set. A set is a group of reps. Enter the weight and how many reps you did. For two 15 lb dumbbells, enter 30 lb total. For bodyweight or an unloaded machine, enter 0. On a weight-stack machine, record the number shown on the stack and keep using the same machine for comparisons.</li>
 <li>Rest about two minutes, or longer if you need it. Do your second set and log it. Check “My reps felt controlled” if you could keep the same movement throughout. Then move to the second card. The third exercise is optional. Rest about a minute between optional sets.</li></ol>
-<p>At your next visit for the same lift, look for your target under the demo. If you did 8 and 8 with good control, try one more rep total. That could be 9 and 8.</p></details>
+<p>At your next visit for the same lift, look for your target under the demo. If you did 8 and 8 with good control, could have done a few more, and recovered normally, try one more rep total. That could be 9 and 8.</p></details>
 <details><summary>Why these exercises?</summary><p>Hip thrusts and bridges train your glutes as you straighten your hips. Squats, split squats and leg presses also work your glutes as you bend and straighten your hips and knees. Hip hinges, such as Romanian deadlifts, train you to move your hips backward and then stand tall again, with a slight bend in the knees. The optional abduction (moving your leg or knees outward) and kickback (moving a leg backward) exercises give you another way to work those muscles.</p><p>Two leg days give you time to practice the movements and recover between visits. Start with the listed sets and add reps before adding weight. If you already train your legs, use this plan to replace similar leg work in your routine. If you want help planning your upper-body workouts too, explore <a class="bfit-nav-chip" href="../foundation/">Foundation Training</a>.</p><p>Eight weeks is a period to practice and track progress. How much your glutes grow varies with training, nutrition, recovery and your starting point.</p><h3>Research behind this plan</h3><p>In a nine-week study, both squat and hip thrust training built glute muscle in people new to resistance training. That is one reason I give you both types of movement. <a href="https://pubmed.ncbi.nlm.nih.gov/37877099/">Plotkin et al. (2023), including Bret Contreras</a> (<a href="https://pubmed.ncbi.nlm.nih.gov/43017308/">published correction</a>).</p><p>A review found that training a muscle more often did not meaningfully change growth when the total weekly training volume was matched. Two days is a practical way to spread your work through the week. <a href="https://pubmed.ncbi.nlm.nih.gov/30558493/">Schoenfeld, Grgic and Krieger (2019)</a>.</p></details><details><summary>Soreness, pain, and returning to lifting</summary><p>Mild muscle soreness can show up a day or two after a new workout. Stop an exercise if you feel sharp pain during a rep. If pain is severe, gets worse, or persists, speak with a healthcare professional. <a href="https://my.clevelandclinic.org/health/diseases/delayed-onset-muscle-soreness">Cleveland Clinic on muscle soreness</a></p>
 <p>If you’re pregnant or returning after childbirth, ask your maternity care team how to adapt these lifts and when to build back up. <a href="https://www.acog.org/womens-health/faqs/exercise-during-pregnancy">ACOG on exercise during pregnancy</a> · <a href="https://www.acog.org/womens-health/faqs/exercise-after-pregnancy">ACOG on returning after birth</a></p></details>
 <div id="cards"></div><section class="box"><label>Workout notes<textarea id="note" placeholder="Machine, seat setting, or what you changed"></textarea></label><p id="finishHelp" hidden>Trained today? Choose Finish early to count the sets you did. Skip this visit moves you to your next workout.</p><button id="finish"></button><button class="secondary" id="short" hidden>Finish early</button><button class="secondary" id="skip">Skip this visit</button><button id="next" hidden></button> <span id="status" role="status"></span></section>
@@ -136,7 +136,7 @@ else Object.assign(state,visits.at(-1));
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{$('warning').textContent='Saving is unavailable here. Download your log before closing.'}};
 const id=()=>state.week+state.day;
 function record(){return state.records[id()]??={moves:{},selected:{},done:false,note:''}}
-function line(r,k){return r.moves[k]??={weight:'',unit:state.unit,reps:['',''],steady:false}}
+function line(r,k){return r.moves[k]??={weight:'',unit:state.unit,reps:['',''],steady:false,effort:''}}
 const firstIncrease={
  chair:'If you use the armrests, try a little less help. Standing smoothly with your hands free? Hold a light dumbbell at your chest.',
  bridge:'Hold a light, padded dumbbell across your hips and steady it with both hands.',
@@ -152,7 +152,8 @@ const firstIncrease={
  pullthrough:'Try the lightest setting on the cable stack that keeps the rope taut.',
  goblet:'Hold a light dumbbell at your chest for your next squat.'
 };
-function target(v,min,max,when,optional,k){
+function target(v,min,max,when,optional,k,gap=false){
+ if(gap&&when==='Today')return 'Your last recorded set is from an earlier training week. Recheck the weight and use an easier start if you have not trained recently; build back to your usual sets before increasing.';
  const count=v?.reps.filter(rep=>Number(rep)>0).length||0;
  if(count===1){
   if(when==='Today')return 'You logged one set last time. Start with that rep count if it felt controlled. Log each set you finish today.';
@@ -164,16 +165,18 @@ function target(v,min,max,when,optional,k){
   ? (k==='chair'?'Use the same chair':'Use the same setup for your '+lifts[k][0].toLowerCase())+' '+when.toLowerCase()+'.'
   : when+', use '+v.weight+' '+v.unit+' again.';
  if(!v.steady||Math.min(...v.reps.map(Number))<min)return repeat+' If you struggle to control the movement, go lighter or choose an easier version.';
+ if(v.effort==='hard')return repeat+' Rest longer or use a little less weight if you could barely finish the last reps.';
+ if(v.effort!=='room')return repeat+' Check how the last reps feel before adding reps or weight.';
  if(Number(v.weight)===0&&v.reps.every(x=>Number(x)>=max))return when+'. '+firstIncrease[k]+' Start with '+min+' reps per set.';
  if(v.reps.every(x=>Number(x)>=max))return when+', try the smallest weight increase. Aim for '+min+' reps in each set.';
  const reps=v.reps.map(Number), next=reps.indexOf(Math.min(...reps));reps[next]++;
  return repeat+' Try '+reps[0]+' reps in your first set and '+reps[1]+' in your second.';
 }
-function prior(k){for(let w=Number(state.week)-1;w>=1;w--){const v=state.records[w+state.day]?.moves[k];if(v?.reps.some(Boolean))return {w,v}}}
+function prior(k){for(let w=Number(state.week)-1;w>=1;w--){const record=state.records[w+state.day],v=record?.moves[k];if(!record?.skipped&&v?.reps.some(rep=>Number(rep)>0))return {w,v,gap:Number(state.week)-w>1}}}
 for(let n=1;n<=8;n++)$('week').add(new Option('Week '+n,n));
 function render(){
  const r=record(),plan=plans[state.day];$('route').value=state.route;$('week').value=state.week;$('day').value=state.day;
- $('routeTip').textContent=state.route==='integrate'?'Use Day A on one of your usual leg days and Day B on the other. Already doing leg press on Thursday? Open Day B and log those sets here. To try the dumbbell Romanian deadlift, swap it for your usual hip hinge that day. If you use just one card, choose Finish early after logging your sets.':'Start with Day A, then do Day B on your next leg day. If you miss a visit, pick up with the workout you missed.';
+ $('routeTip').textContent=state.route==='integrate'?'Use Day A on one of your usual leg days and Day B on the other. Already doing leg press on Thursday? Open Day B and log those sets here. To try the dumbbell Romanian deadlift, swap it for your usual hip hinge that day. If you use just one card, choose Finish early after logging your sets.':'Start with Day A, then do Day B on your next leg day. If you miss a visit, pick up with the workout you missed. If you have been away for a while, try a lighter starting set before using your previous target.';
  $('title').textContent='Week '+state.week+' · Day '+state.day+(r.skipped?' · Skipped':hasWork(r)&&!r.done?' · Resume workout':'');
  $('block').textContent='Repeat Days A and B each week. Once you’ve logged a lift, its card shows what to try on your next visit.';
  for(const option of $('day').options){
@@ -190,8 +193,8 @@ function render(){
  let k=r.selected[i];if(!k){for(let w=Number(state.week)-1;w>=1&&!k;w--)k=state.records[w+state.day]?.selected[i];r.selected[i]=k||choices[0];k=r.selected[i]}
  const v=line(r,k),ex=lifts[k],prev=prior(k),card=document.createElement('article');
  if(!hasSets(v)&&v.weight==='')v.unit=state.unit;
- card.innerHTML='<small>'+(i===2?'Optional · 1–2 sets':'Main lift · 2 sets')+'</small><h3>'+ex[0]+'</h3><label>Choose your exercise<select></select></label><p class="swap"></p><p class="cue"></p><p class="demo"></p><p class="last"></p><fieldset><legend>Log your sets</legend><div class="row"><label>Weight<input type="number" min="0" step="any"></label><label>Unit<select><option>lb</option><option>kg</option></select></label></div><div class="row"><label>Set 1 reps<input type="number" min="1" step="1"></label><label>Set 2 reps<input type="number" min="1" step="1"></label></div></fieldset><label class="check"><input type="checkbox">My reps felt controlled</label><p class="tip"></p>';
- const [sel,unit]=card.querySelectorAll('select');for(const choice of choices)sel.add(new Option(lifts[choice][0],choice));sel.value=k;sel.onchange=()=>{r.selected[i]=sel.value;r.done=false;r.shortened=false;render();save()};
+ card.innerHTML='<small>'+(i===2?'Optional · 1–2 sets':'Main lift · 2 sets')+'</small><h3>'+ex[0]+'</h3><label>Choose your exercise<select></select></label><p class="swap"></p><p class="cue"></p><p class="demo"></p><p class="last"></p><fieldset><legend>Log your sets</legend><div class="row"><label>Weight<input type="number" min="0" step="any"></label><label>Unit<select><option>lb</option><option>kg</option></select></label></div><div class="row"><label>Set 1 reps<input type="number" min="1" step="1"></label><label>Set 2 reps<input type="number" min="1" step="1"></label></div></fieldset><label class="check"><input type="checkbox">My reps felt controlled</label><label>How did the last reps feel?<select class="set-effort"><option value="">Choose if you know</option><option value="room">I could do a few more with good form</option><option value="hard">I could barely finish</option></select></label><p class="tip"></p>';
+ const [sel,unit,effort]=card.querySelectorAll('select');for(const choice of choices)sel.add(new Option(lifts[choice][0],choice));sel.value=k;sel.onchange=()=>{r.selected[i]=sel.value;r.done=false;r.shortened=false;render();save()};
  const swaps={thrust:'Machine taken? Choose Floor bridge.',split:'Balance getting in the way? Choose Chair stand.',reverse:'Want both feet on the ground? Choose Chair stand.',abduction:'Machine taken? Choose Side-lying leg raise.',press:'Leg press taken? Choose Goblet squat.',rdl:'Dumbbells in use? Choose Cable pull-through.',pullthrough:'Cable station taken? Choose Dumbbell Romanian deadlift.',kick:'Cable station taken? Choose Hands-and-knees hip extension.'};
  card.querySelector('.swap').textContent=swaps[k]||'';
  card.querySelector('legend').textContent='Log your sets · '+ex[0];
@@ -202,13 +205,13 @@ function render(){
   card.querySelector('.demo').append(link,document.createElement('br'));
  }
  if(ex[2]){const a=document.createElement('a');a.href=ex[2];a.target='_blank';a.rel='noopener';a.textContent=ex[3];card.querySelector('.demo').append(a)}
- card.querySelector('.last').textContent=prev?'Week '+prev.w+' · '+(prev.v.weight===''?'Weight wasn’t logged':prev.v.weight+' '+prev.v.unit)+' · '+prev.v.reps.map((rep,i)=>rep?'set '+(i+1)+': '+rep+' reps':'').filter(Boolean).join(', ')+'. '+target(prev.v,min,max,'Today',i===2,k):'';
+ card.querySelector('.last').textContent=prev?'Week '+prev.w+' · '+(prev.v.weight===''?'Weight wasn’t logged':prev.v.weight+' '+prev.v.unit)+' · '+prev.v.reps.map((rep,i)=>rep?'set '+(i+1)+': '+rep+' reps':'').filter(Boolean).join(', ')+'. '+target(prev.v,min,max,'Today',i===2,k,prev.gap):'';
  if(prev&&prev.v.weight!==''&&Number(prev.v.weight)>0&&prev.v.unit!==v.unit)card.querySelector('.last').textContent+=' Your log is set to '+v.unit+'. To repeat that weight as written, select '+prev.v.unit+' before entering it.';
- const [weight,one,two,check]=card.querySelectorAll('input');unit.value=v.unit;weight.value=v.weight;one.value=v.reps[0];two.value=v.reps[1];check.checked=v.steady;
+ const [weight,one,two,check]=card.querySelectorAll('input');unit.value=v.unit;weight.value=v.weight;one.value=v.reps[0];two.value=v.reps[1];check.checked=v.steady;effort.value=['room','hard'].includes(v.effort)?v.effort:'';
  const update=()=>{card.querySelector('.tip').textContent=v.reps.some(Boolean)?target(v,min,max,'Next time',i===2,k):''};
  for(const [field,label] of [[weight,'Weight'],[unit,'Unit'],[one,'Set 1 reps'],[two,'Set 2 reps'],[check,'My reps felt controlled'],[sel,'Choose your exercise']])field.setAttribute('aria-label',ex[0]+': '+label);
- const edit=()=>{if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();save()};
- for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;unit.onchange=()=>{state.unit=unit.value;edit();render();save()};update();$('cards').append(card);
+ const edit=()=>{if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked,effort:effort.value});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();save()};
+ for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{state.unit=unit.value;edit();render();save()};update();$('cards').append(card);
  });
  for(const field of $('cards').querySelectorAll('input,select'))field.disabled=!!r.skipped;
  $('note').readOnly=!!r.skipped;
@@ -259,7 +262,7 @@ function logText(){
   rows.push('',visitLabel(visit)+' · '+(r.skipped?'Skipped':r.done?(r.shortened?'Shortened':'Complete'):'In progress'));
   for(const [k,v] of Object.entries(r.moves)){
    if(!hasSets(v)&&v.weight==='')continue;
-   rows.push(lifts[k][0]+' · '+(v.weight===''?'Weight wasn’t logged':v.weight+' '+v.unit)+' · '+v.reps.map((rep,i)=>'Set '+(i+1)+': '+(rep||'—')).join(' · '));
+   rows.push(lifts[k][0]+' · '+(v.weight===''?'Weight wasn’t logged':v.weight+' '+v.unit)+' · '+v.reps.map((rep,i)=>'Set '+(i+1)+': '+(rep||'—')).join(' · ')+(v.effort==='room'?' · A few good reps left':v.effort==='hard'?' · Barely finished':''));
   }
   if(r.note)rows.push(r.note);
  }

@@ -102,7 +102,7 @@ function renderStrength(){
  }
  var s=strength[state.strengthStyle];
  el('strengthIntro').textContent=s.intro;
- el('strengthRoutine').innerHTML='<h3>Simple full-body starting session</h3><ol class="ex-list">'+s.items.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol><p class="hint">Try these exercises on your strength days. Add a supported goal-specific drill from your priorities when appropriate. Start easy, assess how you recover, and progress gradually.</p>';
+ el('strengthRoutine').innerHTML='<h3>Simple full-body starting session</h3><ol class="ex-list">'+s.items.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol><p class="hint">Try these exercises on your strength days. Add a supported goal-specific drill from your priorities when appropriate. Start with a manageable amount of work that lets you move steadily and breathe comfortably. When the same exercise feels easier and you recover normally, try a few more controlled repetitions or a slightly longer carry. Once you can repeat that comfortably, try a little more resistance if it fits your goal. Change one thing at a time. If balance, control or recovery worsens, repeat or use an easier version.</p>';
 }
 function timeFor(type){
  var m=Number(state.minutes);
