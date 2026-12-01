@@ -36,9 +36,16 @@ assert.match(await page.locator('#archive').textContent(),/paused because of sym
 await page.locator('header a[href="../mobility/"]').click();
 await page.waitForURL('**/guides/mobility/');
 assert.equal(await page.locator('#methods').count(),1);
-await page.locator('a[href="../gamer-fit/"]').first().click();
-await page.waitForURL('**/guides/gamer-fit/');
-assert.equal(await page.locator('a[href="https://vtrackstar.github.io/bfit/guides/build-your-mobility/"]').count()>0,true);
+// Contextual reading opens separately; keep the original lesson and saved plan available.
+const related=page.locator('a[href="../gamer-fit/"][target="_blank"]').first();
+assert.match(await related.innerText(),/new tab/i);
+assert.match(await related.getAttribute('rel'),/\bnoopener\b/);
+const lessonURL=page.url();
+const [gamer]=await Promise.all([page.waitForEvent('popup'),related.click()]);
+await gamer.waitForURL('**/guides/gamer-fit/',{waitUntil:'domcontentloaded'});
+assert.equal(await gamer.locator('a[href="https://vtrackstar.github.io/bfit/guides/build-your-mobility/"]').count()>0,true);
+assert.equal(page.url(),lessonURL,'Optional reading must preserve the original lesson');
+await gamer.close();
 await page.goto(workout);
 assert.match(await page.locator('#archive').textContent(),/paused because of symptoms/);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile horizontal overflow');
