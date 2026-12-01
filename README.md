@@ -56,3 +56,7 @@ Read [BFit design standard](BFIT_DESIGN_STANDARD.md) and the [design rollout led
 ## Required visual navigation standard
 
 All new and revised BFit resources must follow [the visual navigation standard](docs/BFIT-VISUAL-NAVIGATION.md). Use Foundation and Gamer Fit as reference implementations; use shared rounded navigation cards/chips for destinations, not ordinary underlined navigation links. Run design sync and browser checks before release.
+
+## Programming standards and monthly evidence review
+
+Before changing workout prescriptions or adaptive programming logic, follow the [BFit Programming Standards and Evidence Register](docs/BFIT-PROGRAMMING-EVIDENCE.md). Verify original research, record guide-specific Keep / Consider-Test / Change decisions, and obtain approval before implementing programming revisions. Use the register for monthly reviews and cross-chat handoffs.
