@@ -49,6 +49,17 @@ try{
     console.log('GAMER_FIT '+JSON.stringify(report));
     assert.ok(report.overflow<=2,'Page overflow at '+width+'px');
     assert.deepEqual(errors,[]);
+    // Validate actual rendered entry card geometry and text contrast, not only link navigation.
+    const entryCards=await page.locator('#guide-entry-choices .gg-entry-quick > a').evaluateAll(els=>{
+      const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);
+      const lum=s=>rgb(s).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((v,n,i)=>v+n*[.2126,.7152,.0722][i],0);
+      const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+      return els.map(el=>{const cs=getComputedStyle(el),rect=el.getBoundingClientRect();return {label:el.textContent.trim(),bg:cs.backgroundColor,border:parseFloat(cs.borderTopWidth),radius:parseFloat(cs.borderTopLeftRadius),padding:parseFloat(cs.paddingLeft),decoration:cs.textDecorationLine,height:rect.height,x:rect.x,y:rect.y,width:rect.width,contrast:[...el.querySelectorAll('strong,span')].map(child=>ratio(getComputedStyle(child).color,cs.backgroundColor))}});
+    });
+    assert.equal(entryCards.length,2);
+    for(const card of entryCards){assert.ok(card.height>=88&&card.padding>=16&&card.border>=1&&card.radius>=10,'Entry card missing visible surface or padding: '+JSON.stringify(card));assert.equal(card.decoration,'none');assert.ok(card.contrast.every(v=>v>=4.5),'Entry card contrast below WCAG AA: '+JSON.stringify(card));}
+    if(width<=600)assert.ok(entryCards[1].y>=entryCards[0].y+entryCards[0].height,'Mobile entry cards must stack');
+    else assert.ok(Math.abs(entryCards[0].y-entryCards[1].y)<2&&Math.abs(entryCards[0].height-entryCards[1].height)<2,'Desktop entry cards must align');
     const start=page.locator('#guide-entry-choices a[href="#first-workout"]');
     assert.equal(await start.count(),1);
     await start.click();
