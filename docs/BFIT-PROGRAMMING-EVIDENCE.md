@@ -163,6 +163,21 @@ Applied approved framework to current source on `programming-framework-pass-1`. 
 
 Permanent regression commit `84add458`: extends existing `scripts/audit-program-data.mjs` with standard/Starter display and Glutes logic tests. Executed script body in-memory against staged source with file/assert/console adapters; all passed. This is not a Node checkout run or browser certification. Staged edits do not yet equal live deployment. Pass 2 targeted source implementation complete for the above scope; deeper dosage redesign, sprint-zone and intensity taxonomy, external-load changes, and advanced-method trials deferred pending specific evidence/approval. Pass 3 must verify integrated code, interactive storage (especially Glutes), full CI/browser suite, language/navigation, actual mobile rendering, then obtain release authorization and verify live deployment.
 
+## Pass 3 — release validation (2026-12-01)
+
+All four GitHub Actions workflows completed successfully on tested head `f84518c1cf5f48e5327e52025611c146c362d8ae`, PR [#46](https://github.com/vtrackstar/bfit/pull/46).
+
+| Workflow | Verified result |
+|---|---|
+| [Site smoke tests](https://github.com/vtrackstar/bfit/actions/runs/46763364638) | Success: static syntax/links/design, editorial, milestones, workload checks, desktop/mobile Chromium, accessibility/navigation, workout storage/downloads including new Glutes cases, Gamer Fit, 50+, public links and read-only coaching form; 5K browser job also passed |
+| [Coaching regression](https://github.com/vtrackstar/bfit/actions/runs/46763364662) | Success |
+| [Understanding Macros](https://github.com/vtrackstar/bfit/actions/runs/46763364653) | Success |
+| [Mobility development checks](https://github.com/vtrackstar/bfit/actions/runs/46763364769) | Success |
+
+Initial smoke run failed because a Macros-specific subtitle rule was inside the shared navigation CSS snapshot. Commit `6a136e31` restored exact snapshot parity and retained the subtitle styling locally. Commit `f84518c1` added browser tests for Glutes progression, reload, legacy logs and export. Retest passed. No change to prescribed Athleticism data or Foundation generation; no new universal dosage thresholds.
+
+Release status: automated validation passed at the above revision; publication not yet authorized or performed. This documentation-only checkpoint does not change the tested guide code. Confirm latest head/base and required checks before merging. Verify the Pages deployment and live resources after merge; record published revision as the next evidence-review baseline. Original coach XLSX workbooks and physical-device/manual first-reader checks remain unverified. Do not claim those checks passed.
+
 ## Population-specific review
 General population: adherence, challenging sets, RIR, strength progression, aerobic minutes and function.
 Competitive field/court: sprint splits, jump output, braking/COD quality, sport workload, repeat-effort performance.
@@ -188,6 +203,7 @@ For adaptive tools test applicable starting levels, equipment options, missed se
 Read docs/BFIT-PROGRAMMING-EVIDENCE.md (including Universal Programming Framework and current-resource applicability) and the latest README on main. Continue the monthly evidence-based programming review using the latest research roundup and independently verified original studies. Audit current programming logic, record Keep / Consider-Test / Change decisions by guide, consolidate shared changes, and propose the fewest safe implementation passes. Preserve BFit's coaching philosophy and beginner-friendly teaching standards. Do not change or publish programming until recommendations are discussed and approved. Update the evidence register with verified findings, decisions and checkpoints. If separate workstreams are needed, assign explicit scope and use this register for handoff.
 
 ## Change history
+- 2026-12-01: Pass 3 automated release validation passed all four workflows at tested head f84518c1; publication and physical-device checks outstanding.
 - 2026-12-01: Staged Pass 2 guide refinements and regression cases; current prescribed data preserved, source checks passed; browser and publication outstanding.
 - 2026-12-01: Pass 1 staged: source-level effort and set labels corrected, existing workload audit expanded, current set-classification reference and four verified evidence decisions recorded. No prescribed dose changes; browser/deployment verification pending.
 - 2026-12-01: Adopted Universal Programming Framework v1.0 and current/future resource applicability ledger; recorded source-level audit results and pending implementation checks. Documentation only; no public program logic or dosage changed.
