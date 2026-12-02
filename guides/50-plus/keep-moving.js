@@ -2,6 +2,23 @@
 (function(){
 'use strict';
 var key='bfit-50plus-v1';
+var mobilityNames={none:'Usual warm-up or activity',seated:'Seated mobility',supported:'Supported mobility',whole:'Whole-body mobility'};
+var mobilityMoves={
+ seated:['Sit tall, feet flat, in a sturdy nonrolling chair. Slowly raise and lower your arms only as high as comfortable.','Open your arms gently to the sides, then return them to your lap. Keep your shoulders relaxed.','Lift one knee a little, lower it, and repeat on the other side.','With your heel resting on the floor, lift and lower your toes; repeat on the other side.'],
+ supported:['Stand facing a sturdy counter with both hands supported. Move one foot into a small split stance, keeping your feet apart for stability. Return and switch feet.','With hands on the counter, gently bend and straighten your knees, keeping your heels down.','Sit in a sturdy chair and gently open your chest by drawing your shoulders back, then relax.'],
+ whole:['Stand near a sturdy counter, feet comfortably apart. Reach both arms up as far as comfortable and lower them slowly.','Open your arms gently to the sides and bring them back.','Take a short step forward with support available, return to your starting position, then switch sides.','Stand tall and slowly raise and lower your heels using the counter if needed.']
+};
+function mobilityChoice(){if(state.confidence==='review')return 'none';return state.confidence==='support'&&state.mobilityStyle==='whole'?'supported':state.mobilityStyle;}
+function mobilityInstructions(){
+ var choice=mobilityChoice();
+ if(choice==='none')return '<p>Keep your usual warm-up or activity. If you want to try a gentle routine later, choose one above.</p>';
+ return '<h3>'+mobilityNames[choice]+'</h3><p>Start with one or two movements during your usual warm-up, about 3–5 minutes including easy movement and rests. Try up to 5 comfortable repetitions of each chosen movement; alternate sides where appropriate. Keep the range small if needed. Breathe normally and do not force a stretch.</p><ol class="ex-list">'+mobilityMoves[choice].map(function(m){return '<li>'+m+'</li>';}).join('')+'</ol><p>If the same movement feels comfortable, gradually explore a little more range or repeat the routine on another day. Keeping your current ability is a useful goal. Skip a movement that causes sharp or worsening pain. If you have osteoporosis, recent surgery or a condition that affects movement, follow your healthcare professional’s exercise advice.</p>';
+}
+function renderMobility(){
+ var e=el('mobilityRoutine');if(!e)return;
+ if(state.confidence==='review'){e.innerHTML='<div class="notice warn">Discuss a suitable starting routine with a healthcare professional before trying new movements. If you feel dizzy now, stop exercising and seek medical guidance.</div>';return;}
+ e.innerHTML=(state.confidence==='support'&&state.mobilityStyle==='whole'?'<p class="notice">Your answers indicate you sometimes need support. Start with the supported option; keep both hands supported for standing practice.</p>':'')+mobilityInstructions();
+}
 var allowedGoals=['balance','floor','reach','stairs','carry','stamina'];
 var allowedTry=['walking','cycling','swimming','dance','golf','pickleball','group','pilates','tai-chi'];
 var names={walking:'Walking',cycling:'Cycling',swimming:'Swimming or water walking',dance:'Dancing or low-impact aerobics',golf:'Golf',pickleball:'Pickleball',group:'Group fitness',pilates:'Reformer Pilates','tai-chi':'Tai chi or gentle yoga'};
@@ -29,7 +46,7 @@ var schedule={
 function el(id){return document.getElementById(id);}
 function choose(selector){return Array.from(document.querySelectorAll(selector+':checked')).map(function(e){return e.value;});}
 function validValue(value,values,fallback){return values.indexOf(String(value))!==-1?String(value):fallback;}
-function defaultState(){return {level:'new',ageGroup:'50-64',days:'4',minutes:'20',confidence:'steady',mainCardio:'walking',strengthStyle:'machines',activities:['walking'],goals:[],tries:[],reviews:{}};}
+function defaultState(){return {level:'new',ageGroup:'50-64',days:'4',minutes:'20',confidence:'steady',mobilityStyle:'none',mainCardio:'walking',strengthStyle:'machines',activities:['walking'],goals:[],tries:[],reviews:{}};}
 var state=defaultState();
 try{var old=JSON.parse(localStorage.getItem(key)||'null');if(old && typeof old==='object') state=normalize(old);}catch(e){}
 function cardioOptions(selected){return selected.filter(function(id){return ['walking','cycling','swimming','dance'].includes(id);});}
@@ -43,10 +60,10 @@ function normalize(s){
  selected=selected.filter(function(x,i,a){return allowedTry.indexOf(x)!==-1&&a.indexOf(x)===i;}).slice(0,3);
  if(!selected.length)selected=['walking'];
  var cardio=preferredCardio(selected,s.mainCardio);
- return {level:validValue(s.level,['new','returning','active'],d.level),ageGroup:validValue(s.ageGroup,['50-64','65-plus'],d.ageGroup),days:validValue(s.days,['2','3','4','5','6','7'],d.days),minutes:validValue(s.minutes,['10','20','30','45'],d.minutes),confidence:validValue(s.confidence,['steady','support','review'],d.confidence),mainCardio:cardio,strengthStyle:validValue(s.strengthStyle,['machines','dumbbells','home'],d.strengthStyle),activities:selected,goals:Array.isArray(s.goals)?s.goals.filter(function(g,i,a){return allowedGoals.indexOf(g)!==-1 && a.indexOf(g)===i;}).slice(0,3):d.goals,tries:selected.filter(function(x){return x!==cardio;}),reviews:s.reviews&&typeof s.reviews==='object'&&!Array.isArray(s.reviews)?s.reviews:{}};
+ return {level:validValue(s.level,['new','returning','active'],d.level),ageGroup:validValue(s.ageGroup,['50-64','65-plus'],d.ageGroup),days:validValue(s.days,['2','3','4','5','6','7'],d.days),minutes:validValue(s.minutes,['10','20','30','45'],d.minutes),confidence:validValue(s.confidence,['steady','support','review'],d.confidence),mobilityStyle:validValue(s.mobilityStyle,['none','seated','supported','whole'],'none'),mainCardio:cardio,strengthStyle:validValue(s.strengthStyle,['machines','dumbbells','home'],d.strengthStyle),activities:selected,goals:Array.isArray(s.goals)?s.goals.filter(function(g,i,a){return allowedGoals.indexOf(g)!==-1 && a.indexOf(g)===i;}).slice(0,3):d.goals,tries:selected.filter(function(x){return x!==cardio;}),reviews:s.reviews&&typeof s.reviews==='object'&&!Array.isArray(s.reviews)?s.reviews:{}};
 }
 function apply(){
- ['level','ageGroup','days','minutes','confidence','strengthStyle'].forEach(function(k){if(el(k))el(k).value=state[k];});
+ ['level','ageGroup','days','minutes','confidence','strengthStyle','mobilityStyle'].forEach(function(k){if(el(k))el(k).value=state[k];});
  document.querySelectorAll('[data-goal]').forEach(function(x){x.checked=state.goals.indexOf(x.value)!==-1;});
  document.querySelectorAll('[data-activity]').forEach(function(x){x.checked=state.activities.indexOf(x.value)!==-1;});
 }
@@ -55,7 +72,7 @@ function persist(){
  catch(e){if(el('saveStatus'))el('saveStatus').textContent='Your browser could not save these choices. Download a backup if you want to keep them.';}
 }
 function update(){
- ['level','ageGroup','days','minutes','confidence','strengthStyle'].forEach(function(k){if(el(k))state[k]=el(k).value;});
+ ['level','ageGroup','days','minutes','confidence','strengthStyle','mobilityStyle'].forEach(function(k){if(el(k))state[k]=el(k).value;});
  if(document.querySelector('[data-goal]'))state.goals=choose('[data-goal]');
  if(document.querySelector('[data-activity]')){
    state.activities=state.activities.filter(function(x){return !!document.querySelector('[data-activity][value="'+x+'"]:checked');});
@@ -76,7 +93,7 @@ function update(){
  if(el('movementSafety'))el('movementSafety').hidden=state.confidence!=='review';
  if(el('goalMessage'))el('goalMessage').textContent=state.goals.length+' of 3 priorities selected.';
  if(el('selectionSummary'))el('selectionSummary').textContent='Activity: '+(names[state.mainCardio]||'Walking')+' · Priorities: '+(state.goals.length?state.goals.map(function(x){return goals[x].name;}).join(', '):'None chosen yet')+'. Change these on page 2 if you want.';
- renderGoals();renderStrength();renderPlan();persist();
+ renderGoals();renderStrength();renderMobility();renderPlan();persist();
 }
 function renderGoals(){
  if(!el('goalResults'))return;
@@ -137,6 +154,7 @@ function renderPlan(){
  if(kind==='balance'){title='Gentle movement + balance';desc='Try supported steps, ankle movement, or a relaxed walk. '+timeFor(kind)+'.';}
  if(kind==='explore'){title=state.tries.length?'Try '+secondary:'Enjoy '+main.toLowerCase();desc=state.tries.length?'Choose a beginner or supported version. Start with a short session and learn the movements first. '+timeFor(kind)+'.':'Repeat an enjoyable activity, or try a new one when you feel ready. '+timeFor(kind)+'.';if(state.confidence==='support'&&state.tries[0]==='pickleball'){title='Explore pickleball safely';desc='Ask about a beginner lesson and discuss quick stops and turns before playing. Choose supported or lower-impact movement today if you feel unsteady.';}}
  if(kind==='recovery'){title='Recovery movement';desc='An easy walk, gentle mobility, or rest depending on how you feel. '+timeFor(kind)+'.';}
+ if((kind==='strength'||kind==='combo')&&mobilityChoice()!=='none')desc+=' Use one or two movements from '+mobilityNames[mobilityChoice()]+' during your usual warm-up, within this time.';
  var priorityTip='';
  if((kind==='strength'||kind==='combo') && state.goals.length){
    var choices=state.goals.filter(function(id,i){return i%count===strengthDay;});
@@ -150,11 +168,11 @@ function renderPlan(){
  var caution=state.confidence==='support'?'Use stable support for balance work. Consider seated or supported versions first and ask for professional advice if you are unsure about falling.':'Keep balance practice controlled, with stable support nearby.';
 
  var note='Your starting schedule includes '+count+' strength sessions and '+state.days+' planned activity days. Build cardio time gradually as your comfort and recovery allow.';
- el('planSummary').innerHTML='<h3>Your starting week</h3><p><strong>'+(cardioChosen?'Cardio you selected:':'Suggested cardio:')+'</strong> '+main+' · <strong>Strength:</strong> '+(state.strengthStyle==='home'?'At home':state.strengthStyle==='machines'?'Gym machines':'Dumbbells or kettlebells')+' · <strong>Time:</strong> '+state.minutes+' minutes available per session.</p><p>'+note+'</p><p><strong>Safety:</strong> '+caution+'</p>';
+ el('planSummary').innerHTML='<h3>Your starting week</h3><p><strong>'+(cardioChosen?'Cardio you selected:':'Suggested cardio:')+'</strong> '+main+' · <strong>Strength:</strong> '+(state.strengthStyle==='home'?'At home':state.strengthStyle==='machines'?'Gym machines':'Dumbbells or kettlebells')+' · <strong>Time:</strong> '+state.minutes+' minutes available per session.</p><p>'+note+'</p><p><strong>Mobility:</strong> '+mobilityNames[mobilityChoice()]+'; keep it within your selected time. Gentle movement is not automatically moderate cardio.</p><p><strong>Safety:</strong> '+caution+'</p>';
  el('weekPlan').innerHTML=html;
  var list=strength[state.strengthStyle].items.map(function(x){return '<li>'+x+'</li>';}).join('');
  var priority=state.goals.length?'<p><strong>Your everyday priorities:</strong> '+state.goals.map(function(x){return goals[x].name;}).join(', ')+'</p>':'';
- el('planExerciseDetails').innerHTML='<h3>What to do on strength days</h3><p>Warm up with 3–5 minutes of comfortable marching, shoulder rolls, or ankle movement. Then try one set of 6–10 comfortable reps for each suitable movement. Leave about 2–3 more good reps in reserve. Rest as needed.</p><ol class="ex-list">'+list+'</ol>'+priority+'<p class="hint">For the six basic movement walkthroughs, see <a href="#first-workout">Your first strength session</a> above. Use stable support for balance practice.</p>';
+ el('planExerciseDetails').innerHTML='<h3>What to do on strength days</h3><p>Warm up with 3–5 minutes of comfortable marching, shoulder rolls, or ankle movement. Then try one set of 6–10 comfortable reps for each suitable movement. Leave about 2–3 more good reps in reserve. Rest as needed.</p><ol class="ex-list">'+list+'</ol>'+priority+'<p class="hint">For the six basic movement walkthroughs, see <a href="#first-workout">Your first strength session</a> above. Use stable support for balance practice.</p>'+(mobilityChoice()!=='none'?mobilityInstructions():'');
 }
 function fileDownload(name,content,type){
  var blob=new Blob([content],{type:type}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -174,12 +192,13 @@ function updateReview(){
  var r=state.reviews[w]||{};
  document.querySelectorAll('#reviewChecks input').forEach(function(e){e.checked=Array.isArray(r.checks)&&r.checks.indexOf(e.value)!==-1;});
  el('confidenceRating').value=validValue(r.rating,['1','2','3','4','5'],'');
+ if(el('movementRating'))el('movementRating').value=validValue(r.movement,['easier','same','harder','not-tried'],'');
  el('reviewStatus').textContent=r.checks||r.sessions?'Previously saved for week '+w+'.':'';
  document.querySelectorAll('#sessionChecks input').forEach(function(e){e.checked=Array.isArray(r.sessions)&&r.sessions.indexOf(e.value)!==-1;});
 }
 document.querySelectorAll('select').forEach(function(e){
  if(e.id==='preferredCardio')e.addEventListener('change',function(){state.mainCardio=e.value;update();});
- else if(['weekReview','confidenceRating'].indexOf(e.id)===-1)e.addEventListener('change',update);
+ else if(['weekReview','confidenceRating','movementRating'].indexOf(e.id)===-1)e.addEventListener('change',update);
 });
 document.querySelectorAll('[data-goal]').forEach(function(x){x.addEventListener('change',function(){
  if(choose('[data-goal]').length>3){x.checked=false;el('goalMessage').textContent='Choose no more than three priorities.';return;}update();
@@ -204,7 +223,7 @@ if(el('restore'))el('restore').addEventListener('change',function(e){
 if(el('weekReview'))el('weekReview').addEventListener('change',updateReview);
 if(el('saveReview'))el('saveReview').addEventListener('click',function(){
  var w=el('weekReview').value,checks=choose('#reviewChecks input'),rating=el('confidenceRating').value,sessions=choose('#sessionChecks input');
- state.reviews[w]={checks:checks,rating:rating,sessions:sessions};persist();
+ state.reviews[w]={checks:checks,rating:rating,sessions:sessions,movement:el('movementRating')?el('movementRating').value:''};persist();
  el('reviewStatus').textContent='Week '+w+' saved in this browser. Download a backup if you want to transfer it.';
 });
 if(el('printProgress'))el('printProgress').addEventListener('click',function(){window.print();});
@@ -212,7 +231,7 @@ if(el('downloadProgress'))el('downloadProgress').addEventListener('click',functi
  var lines=['BFit Keep Moving | My four-week activity notes'];
  for(var i=1;i<=4;i++){
    var r=state.reviews[i]||{};
-   lines.push('Week '+i+': '+(r.sessions||[]).join(', ')+' | Highlights: '+(r.checks||[]).join(', ')+' | Confidence: '+(r.rating||'not rated'));
+   lines.push('Week '+i+': '+(r.sessions||[]).join(', ')+' | Highlights: '+(r.checks||[]).join(', ')+' | Confidence: '+(r.rating||'not rated')+' | Everyday movement: '+(r.movement||'not rated'));
  }
  fileDownload('BFit-50plus-progress.txt',lines.join('\n'),'text/plain;charset=utf-8');
 });
