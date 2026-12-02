@@ -84,6 +84,7 @@ function update(){
  if(localReviewRequired()&&(el('confidence')||el('weekPlan')))preserveReview();
  var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=!foreignConcern(health);el('sharedSafetyNote').textContent=health.ok?'Another BFit guide has a safety concern. Stop training and follow professional advice. Confirm an appropriate return in the guide where you reported it.':'Safety records cannot be checked. Reload with browser storage available before starting a personalized routine.';}
  if(el('returnSafety'))el('returnSafety').hidden=foreignConcern(health)||conflict||!localReviewRequired()&&!health.blocked;
+ var note=el('sharedSafetyNote'),originPanel=el('keepMovingOriginReturn');if(!originPanel&&note?.ownerDocument){originPanel=document.createElement('div');originPanel.id='keepMovingOriginReturn';note.after(originPanel);}if(originPanel){originPanel.replaceChildren();globalThis.BFitSafetyLedger?.mountOriginReturn?.(originPanel,ledger,ledgerSource,function(){update();});}
  if(document.querySelector('[data-goal]'))state.goals=choose('[data-goal]');
  if(document.querySelector('[data-activity]')){
    state.activities=state.activities.filter(function(x){return !!document.querySelector('[data-activity][value="'+x+'"]:checked');});
@@ -256,6 +257,6 @@ if(el('confirmSafetyReturn'))el('confirmSafetyReturn').addEventListener('click',
  for(var h of health.active){var result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){el('returnSafetyStatus').textContent='Keep training stopped today. Confirm an appropriate return on a later day.';return;}}
  state.reviewRequired=false;el('professionalAdvice').checked=false;el('currentSafe').checked=false;update();el('returnSafetyStatus').textContent='Return status recorded. Follow your professional’s activity and support recommendations.';
 });
-window.addEventListener?.('storage',function(e){if(e.key===key||e.key===null){conflict=true;}if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:')){var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=health.ok&&!health.blocked&&!conflict;el('sharedSafetyNote').textContent='Safety or saved choices changed. Reload to review your current routine.';}if(el('returnSafety'))el('returnSafety').hidden=true;renderGoals();renderStrength();renderMobility();renderPlan();}});
+window.addEventListener?.('storage',function(e){if(e.key===key||e.key===null){conflict=true;}if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:')){var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=health.ok&&!health.blocked&&!conflict;el('sharedSafetyNote').textContent='Safety or saved choices changed. Reload to review your current routine.';}if(el('returnSafety'))el('returnSafety').hidden=true;var originPanel=el('keepMovingOriginReturn');if(originPanel){originPanel.replaceChildren();globalThis.BFitSafetyLedger?.mountOriginReturn?.(originPanel,ledger,ledgerSource,function(){update();});}renderGoals();renderStrength();renderMobility();renderPlan();}});
 apply();update();updateReview();
 })();
