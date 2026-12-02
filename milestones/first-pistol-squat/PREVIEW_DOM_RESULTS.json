@@ -19,8 +19,16 @@
     {
       "name": "one reported symptom takes priority over unanswered unrelated fields",
       "pass": true
+    },
+    {
+      "name": "intake exposes verified wedge and balance options on separate legs",
+      "pass": true
+    },
+    {
+      "name": "intake re-assessment records symptom before requiring other setup fields",
+      "pass": true
     }
   ],
-  "passed": 5,
+  "passed": 7,
   "scope": "Minimal simulated DOM only; not Chromium, layout, assistive technology, native downloads or real browser lock validation."
 }

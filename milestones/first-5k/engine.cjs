@@ -34,7 +34,7 @@ const createEngine = function createEngine(){
     return "success";
   };
   function validRecord(r){
-    return !!r&&Number.isInteger(r.day)&&[r.runSec,r.mainSec,r.totalSec,r.longestBout,r.fasterSec].every(num)&&r.longestBout<=r.runSec&&r.runSec<=r.mainSec&&r.mainSec<=r.totalSec&&r.fasterSec<=r.runSec&&[r.mainDistanceM,r.runningDistanceM,r.continuousDistanceM].every(x=>x==null||num(x))&&(r.runningDistanceM==null||r.mainDistanceM==null||r.runningDistanceM<=r.mainDistanceM)&&(r.continuousDistanceM==null||r.runningDistanceM==null||r.continuousDistanceM<=r.runningDistanceM)&&(r.runSec>0||!r.runningDistanceM&&!r.continuousDistanceM)&&["walk","runwalk","continuous"].includes(r.strategy);
+    return !!r&&Number.isInteger(r.day)&&[r.runSec,r.mainSec,r.totalSec,r.longestBout,r.fasterSec].every(num)&&r.longestBout<=r.runSec&&r.runSec<=r.mainSec&&r.mainSec<=r.totalSec&&r.fasterSec<=r.runSec&&[r.mainDistanceM,r.runningDistanceM,r.continuousDistanceM].every(x=>x==null||num(x))&&(r.runningDistanceM==null||r.mainDistanceM==null||r.runningDistanceM<=r.mainDistanceM)&&(r.continuousDistanceM==null||r.runningDistanceM==null||r.continuousDistanceM<=r.runningDistanceM)&&(r.runSec>0||!r.runningDistanceM&&!r.continuousDistanceM)&&["walk","runwalk","continuous"].includes(r.strategy)&&(![r.mainDistanceM,r.runningDistanceM,r.continuousDistanceM].some(pos)||r.mainSec>0)&&(r.strategy==="walk"?r.runSec===0&&r.longestBout===0:r.strategy==="continuous"?r.runSec>0&&Math.abs(r.runSec-r.mainSec)<.001&&Math.abs(r.longestBout-r.runSec)<.001:r.runSec>0&&r.longestBout>0&&r.runSec<r.mainSec);
   }
   const recent=(h,d,n=30)=>h.filter(r=>validRecord(r)&&r.day<=d&&r.day>d-n);
   const good=(h,d,n=30)=>recent(h,d,n).filter(r=>r.completed===true&&check(r.check)==="success"&&!r.unresolved);
@@ -266,7 +266,7 @@ const createEngine = function createEngine(){
     return {ready:true,expected,cap,reason:"Optional 5K attempt replaces the longer outing; stop early if symptoms or effort require it."};
   }
   function achievement(r){
-    if(!validRecord(r)||r.mainDistanceM<5000)return {distance:false,runwalk:false,continuous:false,walk:false};
+    if(!validRecord(r)||!pos(r.mainDistanceM)||r.mainDistanceM<5000||r.mainDistanceM/r.mainSec*3.6>40||r.completed!==true||check(r.check)!=="success"||r.unresolved)return {distance:false,runwalk:false,continuous:false,walk:false};
     return {distance:true,runwalk:r.runSec>0&&["runwalk","continuous"].includes(r.strategy),continuous:r.strategy==="continuous"&&r.continuousDistanceM>=5000&&r.longestBout===r.mainSec,walk:r.strategy==="walk"&&r.runSec===0};
   }
   // Only redistribute an existing dose; extra warm-up/cooldown walking is
