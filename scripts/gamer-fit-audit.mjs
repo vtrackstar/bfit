@@ -35,6 +35,8 @@ for(const slug of ['build-your-mobility','build-your-conditioning']){
  assert.ok(link,'Missing companion destination '+slug);
  assert.ok(!/target="_blank"/.test(link),'Companion should remain same-tab '+slug);
 }
+assert.ok(source.includes('id="gamer-fit-local-exercises"'));
+assert.ok(source.includes('Open the BFit Exercise Library (new tab)'));
 console.log('PASS Gamer Fit canonical IDs, local exercise snapshots, equipment safety, and standalone external destinations');
 
 const inlineData=[...source.matchAll(/data:[^"'\s<>]+/g)].map(m=>m[0]);
@@ -64,6 +66,30 @@ try{
     console.log('GAMER_FIT '+JSON.stringify(report));
     assert.ok(report.overflow<=2,'Page overflow at '+width+'px');
     assert.deepEqual(errors,[]);
+    // The shorter Contents keeps every historical section and the central library is the primary online reference.
+    const groups=await page.evaluate(()=>window.GamerFitPrimaryChapters);
+    assert.equal(groups.filter(g=>g.number>0).length,22);
+    assert.equal(new Set(groups.flatMap(g=>g.keys)).size,43);
+    assert.equal(await page.locator('#toc-generated-books .gf-primary-chapter').count(),22);
+    assert.equal(await page.locator('#toc-generated-books .toc-chapter').count(),43);
+    const libraryTarget='#book-iii-build-a-routine-that-lasts-23-exercise-library';
+    await page.goto(base+'/guides/gamer-fit/'+libraryTarget);
+    const offline=page.locator('#gamer-fit-local-exercises');
+    assert.equal(await offline.evaluate(el=>el.open),false,'Offline reference should be optional on library entry');
+    const central=page.locator('article[data-nav-key="book3-23"] a[href="https://vtrackstar.github.io/bfit/exercise-library/"]');
+    assert.equal(await central.getAttribute('target'),'_blank');
+    await offline.locator(':scope > summary').click();
+    assert.equal(await offline.evaluate(el=>el.open),true);
+    assert.equal(await page.locator('#exercise-library-results .exercise-card').count(),115);
+    await page.locator('#exercise-library-search').fill('90/90 hip lift-off');
+    await page.waitForTimeout(150);
+    assert.ok(await page.locator('#glossary-90-90-hip-lift-off').isVisible());
+    await page.goto(base+'/guides/gamer-fit/#glossary-90-90-hip-lift-off-how');
+    assert.equal(await offline.evaluate(el=>el.open),true);
+    assert.ok(await page.locator('#glossary-90-90-hip-lift-off-how').isVisible());
+    assert.equal(await page.locator('#glossary-90-90-hip-lift-off-how').evaluate(el=>el.open),true);
+    assert.deepEqual(errors,[]);
+    await page.goto(base+'/guides/gamer-fit/',{waitUntil:'load'});
     // Explore cards and the expandable books/topics card share a consistent grid.
     const explore=page.locator('#guide-entry-choices .guide-entry-grid[data-generated-from="path-meta"]');
     const topCards=explore.locator(':scope > a.guide-entry-card');
