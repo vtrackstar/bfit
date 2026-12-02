@@ -105,6 +105,18 @@ try{
     assert.equal(await page.locator('#glossary-90-90-hip-lift-off-how').count(),1);
     assert.ok(await page.locator('#glossary-90-90-hip-lift-off').isVisible());
     assert.ok((await page.locator('#glossary-90-90-hip-lift-off [data-gf-offline]').getAttribute('href')).endsWith('#glossary-90-90-hip-lift-off-how'));
+    // Learning path must begin with education, not the personal assessment.
+    await page.evaluate(()=>window.GamerGuideNavigation.startPath('walkthrough',0));
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActiveChapter()),'book1-1');
+    assert.equal(await page.locator('#starting-assessment-fields').isVisible(),false);
+    assert.ok(await page.evaluate(()=>!window.GamerGuideNavigation.getPath('walkthrough').includes('book3-1')));
+    await page.evaluate(()=>window.GamerGuideNavigation.startPath('skilltree',0));
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActiveChapter()),'book3-1');
+    assert.ok(await page.locator('#starting-assessment-fields').isVisible());
+    await page.evaluate(()=>{sessionStorage.setItem('gamerGuidePathSessionV1',JSON.stringify({path:'walkthrough',index:0,chapter:'book3-1'}));history.replaceState(null,'',location.pathname);});
+    await page.reload();
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getResumeChapter()),'book1-1');
+    assert.deepEqual(errors,[]);
     // Primary book paths advance by condensed chapter, while historical topics remain deep-linkable.
     const paths=await page.evaluate(()=>['book1','book2','book3'].map(k=>window.GamerGuideNavigation.getPath(k).length));
     assert.deepEqual(paths,[7,6,9]);
