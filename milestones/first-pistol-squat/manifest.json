@@ -4,7 +4,7 @@
   "title": "Your First Pistol Squat",
   "kind": "strength-skill",
   "state": "planning",
-  "ownerDecisionStatus": "framework-accepted-in-chat; implementation-and-release-gates-pending",
+  "ownerDecisionStatus": "framework-accepted-in-chat; pass1-design-specified; production-and-library-approval-pending",
   "successfulCompletionCriteria": "Self-recorded controlled unassisted full-depth pistol squat on either leg, level ground, whole working foot planted, free leg forward and clear, return upright and balanced; see PREBUILD.md for depth and assistance standards.",
   "delivery": {
     "format": "interactive-guide",
@@ -84,10 +84,9 @@
     }
   },
   "unresolved": [
-    "Review and approve central Exercise Library candidate records against current editorial master, allocate stable IDs and synchronize catalog snapshots",
-    "Exact demonstration playback and setup review; create original demonstrations for unmatched core variations",
-    "Implement production engine, full plan generation and regression tests, including actual replacement-set count and readiness consistency",
-    "Rendered editorial, accessibility, device, save/restore and beginner testing; release checks"
+    "Central written review and approval of staged Source Intake PS-001–PS-018; allocate canonical IDs and synchronize approved catalogs; exact media playback/permission or separately authorized written-only release",
+    "Implement production generator, per-day/per-side replacement-set ledger, exact duration estimator, complete state transitions and automated acceptance tests using PASS1_SPEC.md",
+    "Reconcile latest main and purpose standard; rendered editorial, accessibility, device, save/restore, beginner and release tests"
   ],
-  "notes": "Owner accepted consolidated framework in chat; proposed numerical rules are coaching defaults. Planning PR only. Reference matrix and longitudinal traces are not production gate evidence. All quality gates remain pending."
+  "notes": "Pass 1 coaching and intended experience specification consolidated in PASS1_SPEC.md; journey and visual contracts and independent test oracle documented. Reference schedule/route matrices and assertions executed; library drafts staged in central editorial intake. Planning only; all 11 release gates remain pending. No public site or canonical catalog update."
 }
