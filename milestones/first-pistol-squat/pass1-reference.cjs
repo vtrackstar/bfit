@@ -2,7 +2,7 @@
 function pass1(){
 const fail=m=>{throw Error(m)}, A=(x,m)=>{if(!x)fail(m)}, sides=["left","right"],dayList=mask=>Array.from({length:7},(_,i)=>i).filter(i=>mask&(1<<i)),dist=(a,b)=>Math.min(Math.abs(a-b),7-Math.abs(a-b)),int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const fresh=(s,d)=>s.readyDay!==null&&!s.paused&&!s.needsCheck&&!s.achieved&&d>=s.readyDay&&d-s.readyDay<=14&&s.lastExposure!==null&&d-s.lastExposure<14;
-const init=(setup="partial")=>({setup,targets:[3,3],streak:0,top:0,readyDay:null,lastExposure:null,paused:false,needsCheck:false,achieved:false,noGain:0,exposures:0});
+const init=(setup="partial",normalSlots=2)=>({setup,normalSlots,returnReduced:false,targets:Array(normalSlots).fill(3),streak:0,top:0,readyDay:null,lastExposure:null,paused:false,needsCheck:false,achieved:false,noGain:0,exposures:0});
 function select(e,s){
  if(s.pain||s.unsure)return {route:"pause",control:null};
  if(s.alreadyVerified)return {route:"independent",control:null};
@@ -79,15 +79,16 @@ function feedback(s,f,d){
  if(s.lastExposure!==null&&d<=s.lastExposure)return {...s,action:"duplicate-or-old"};
  if(f.setup!==s.setup||s.paused||s.needsCheck||(s.lastExposure!==null&&d-s.lastExposure>=14)){
    let x={...invalidate(s,"recheck"),setup:f.setup,paused:false,action:"recheck"};
-   if(f.safeCheck&&f.reducedDone&&f.recovery==="normal")x={...x,needsCheck:false,targets:[3],lastExposure:d,exposures:s.exposures+1,action:"reduced-return"};
+   if(f.safeCheck&&f.reducedDone&&f.recovery==="normal")x={...x,needsCheck:false,targets:[3],returnReduced:true,lastExposure:d,exposures:s.exposures+1,action:"reduced-return"};
    return x;
  }
  if(f.recovery!=="normal")return {...invalidate(s,"recovery"),action:"postpone"};
  if(f.missing||f.contradiction||!f.complete||!["easy","controlled","early","late","unable"].includes(f.quality))return {...invalidate(s,"incomplete"),action:"recheck"};
  if(!f.met||["early","late","unable"].includes(f.quality))return {...invalidate(s,"quality"),targets:s.targets.map(x=>Math.max(1,x-1)),lastExposure:d,noGain:s.noGain+1,action:s.noGain+1>=3?"reassess":"reduce"};
  let x={...s,lastExposure:d,exposures:s.exposures+1,noGain:f.comparableImprovement?0:s.noGain+1};
+ if(s.normalSlots===0){return {...s,action:"no-demanding-slots"};}
  if(s.achieved){return {...x,streak:0,readyDay:null,action:"maintain-or-optional-next"};}
- if(s.targets.length===1){return {...x,targets:[3,3],streak:0,readyDay:null,action:"resume-normal"};}
+ if(s.returnReduced){return {...x,targets:Array(s.normalSlots).fill(3),returnReduced:false,streak:0,readyDay:null,action:"resume-normal"};}
  const valid=f.full===true&&f.minimal===true&&f.flat===true&&f.clear===true&&f.up===true&&["controlled","easy"].includes(f.quality);
  x.streak=valid?s.streak+1:0;x.readyDay=x.streak>=2?d:null;
  if(Math.min(...s.targets)<5){const t=s.targets.slice();t[t.indexOf(Math.min(...t))]++;x.targets=t;x.top=0;x.action="add-one";}
@@ -101,7 +102,7 @@ function attempt(s,d,ctx,criteria){
  if(!allowed)return {allowed:false,s,ctx};
  const next={...ctx,checks:ctx.checks+1,sideChecks:ctx.sideChecks+1,slots:ctx.slots-1};
  const success=criteria===true;
- return {allowed:true,success,s:success?{...s,achieved:true,readyDay:null,streak:0,top:0,targets:[1,1]}:s,ctx:next};
+ return {allowed:true,success,s:success?{...s,achieved:true,readyDay:null,streak:0,top:0,targets:Array(s.normalSlots).fill(1)}:s,ctx:next};
 }
 function qualifies(x){
  if(!x.primary||!x.saved||x.duplicate||x.partial||x.active.length===0)return false;
@@ -164,6 +165,8 @@ check("no unsupported light fallback for achieved leg",()=>{let q=plan({...base,
 check("both sides paused yields no scheduled exercise",()=>A(plan(base,equip,{left:{pain:true},right:{pain:true}}).sessions.length===0,"both paused"));
 check("invalid performance quality holds for review",()=>A(feedback(twice(),{...good,quality:"unknown"},6).action==="recheck","quality invalid"));
 check("negative or excess completed set counts rejected",()=>A(!qualifies({primary:true,saved:true,active:[{skillRequired:2,skillDone:-1,attemptSlots:3,strengthDone:0,strengthRequired:0}]}),"invalid log"));
+check("one replacement slot never expands to two",()=>{let s=init("full",1);s=feedback(s,good,0);A(s.targets.join(",")==="4","one slot");s=feedback(s,{...good,safeCheck:true,reducedDone:true},14);s=feedback(s,good,17);A(s.targets.length===1&&s.targets[0]===3,"one-slot return");});
+check("one-slot milestone preserves slot count",()=>{let s=feedback(feedback(init("full",1),good,0),good,3);let t=attempt(s,4,{checks:0,sideChecks:0,slots:1,recovery:"normal"},true);A(t.success&&t.s.targets.length===1,"one-slot achievement");});
 const focused=plan(base,equip,{left:neutral,right:neutral}).sessions[0];
 const complementary=plan({...base,mode:"complementary"},equip,{left:neutral,right:neutral}).sessions[0];
 return {scheduleCases:matrix,routeCases:routeMatrix,assertions:checks,illustrativeDurationMinutes:{focused:duration(focused),complementary:duration(complementary)},scope:"Pure reference model, not deployed; day masks, known 0/1/2 replacement patterns, route safety and selected state transitions. Timing modeled from assumptions, not observed sessions."};
