@@ -114,7 +114,7 @@ try{
   assert.equal(await p.locator('.guide-entry-grid > a[data-start-path]:visible').count(),2);
   const topics=p.locator('.bfit-topic-browser');
   assert.equal(await topics.locator('[data-start-path="book1"]').isVisible(),false);
-  await topics.locator('summary').click();
+  await topics.locator(':scope > summary').click();
   for(const book of ['book1','book2','book3'])assert.equal(await topics.locator('[data-start-path="'+book+'"]').isVisible(),true);
   await topics.locator('[data-start-path="book1"]').click();
   assert.equal(await p.locator('body').getAttribute('data-focus-path'),'book1');
