@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const file=process.argv[2]||path.join(__dirname,'index.html');
 const html=fs.readFileSync(file,'utf8');let source=html.match(/<script>([\s\S]*)<\/script>/)[1];source=source.replace(/window.addEventListener\('hashchange',[\s\S]*$/, '');
-const handlers={};const node={addEventListener(name,fn){handlers[name]=fn},textContent:'',innerHTML:''};const ctx={document:{getElementById(){return node}},localStorage:{getItem(){return null},setItem(){}},location:{hash:''},window:{},console,Date,Blob,TextEncoder,setTimeout,clearInterval,setInterval};vm.createContext(ctx);vm.runInContext(source,ctx);let count=0;
+const handlers={};const node={addEventListener(name,fn){handlers[name]=fn},textContent:'',innerHTML:''};const map=new Map();let seq=0;const storage={get length(){return map.size},key:i=>[...map.keys()][i]??null,getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};const win={crypto:{randomUUID:()=>('pull_test_'+String(++seq).padStart(16,'0'))}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../shared/safety-ledger.js'),'utf8'),win);const ctx={document:{getElementById(){return node}},localStorage:storage,location:{hash:''},window:win,console,Date,Blob,TextEncoder,setTimeout,clearInterval,setInterval};vm.createContext(ctx);vm.runInContext(source,ctx);let count=0;
 function test(name,body){vm.runInContext(body,ctx);count++;console.log('PASS '+name)}
 ctx.assert=assert;ctx.handlers=handlers;ctx.FormData=class{constructor(form){return Object.entries(form.values)}};
 test('Fresh record round trips',`assert.ok(valid(JSON.parse(JSON.stringify(fresh()))))`);
