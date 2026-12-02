@@ -22,7 +22,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwri
         page.on('pageerror',lambda exc:errors.append(str(exc)))
         page.goto(guide)
         assert page.title()=='Understanding Macros | BFit'
-        assert page.locator('h2').count()==7
+        assert page.locator('#content > section > h2').count()==7
+        assert page.locator('#guide-chapters > h2').inner_text()=='Contents'
+        assert page.locator('#guide-chapters a[data-contents-role="chapter"]').count()==6
         assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth'), f'page overflow {width}'
         picker=page.locator('#chapterSelect')
         if width >= 768:
