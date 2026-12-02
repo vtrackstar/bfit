@@ -77,7 +77,23 @@ function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay
  }
  return Object.freeze({inspect,report,resolve,resolveOwn});
 }
-const api=Object.freeze({PREFIX,SOURCES,createStore});
+// This panel records only an originating concern's return, never clears a guide's
+// local interruption or grants permission to train.
+function mountOriginReturn(host,store,source,onChange=()=>{}){
+ if(!host||!store)return false;
+ const q=store.inspect(source);
+ if(!q.ok||!q.active.some(h=>h.source===source)||!q.active.some(h=>h.source!==source))return false;
+ const doc=host.ownerDocument;if(!doc?.createElement)return false;
+ const make=(tag,copy)=>{const n=doc.createElement(tag);if(copy)n.textContent=copy;return n;};
+ const panel=make('fieldset'),heading=make('legend','Review the concern reported in this guide');
+ const advice=make('input'),safe=make('input');advice.type=safe.type='checkbox';
+ const a=make('label',' I consulted a qualified healthcare professional and returning is consistent with their advice.');
+ const b=make('label',' I have no concerning symptoms now.');a.prepend(advice);b.prepend(safe);a.style.display=b.style.display='block';
+ const button=make('button','Confirm this concern’s return'),status=make('p');button.type='button';status.setAttribute('role','status');
+ button.onclick=()=>{const r=store.resolveOwn(source,{advice:advice.checked,safeNow:safe.checked});if(!r.ok){status.textContent='Keep training paused. Confirm both statements and return on a later day consistent with professional advice. If records cannot be saved, reload before proceeding.';return;}onChange(r);};
+ panel.append(heading,make('p','This records a return for this guide only. Other active concerns and this guide’s own return checks still apply.'),a,b,button,status);host.append(panel);return true;
+}
+const api=Object.freeze({PREFIX,SOURCES,createStore,mountOriginReturn});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.BFitSafetyLedger=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
