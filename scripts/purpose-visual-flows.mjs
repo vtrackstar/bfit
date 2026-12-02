@@ -38,6 +38,7 @@ try{
        const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
        await page.goto(host+'/'+group.path,{waitUntil:'load'});
        const diagnostic=group.type==='observe';
+       if(group.id==='mobility-builder-entry'){assert.equal(await page.locator('#saved-routine-link').isVisible(),false,'Fresh user sees saved routine action');}
        const before=group.verifyCancel?await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())):null;
        for(const selector of group.setup||[])await page.locator(selector).click();
        const selectors=diagnostic?group.selectors:group.type==='peers'?group.peers:[group.primary,...(group.secondary||[])];

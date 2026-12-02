@@ -294,7 +294,9 @@
             "stateBoundary": "reference/search preference only",
             "expected": "Open intended definition or exercise and return",
             "negative": "No new setup",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/browser-smoke.mjs: shared glossary preference, close/restore focus and cross-guide setting (partial; Foundation-specific lookup still open)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1598,7 +1600,9 @@
             "stateBoundary": "no personal workout writes",
             "expected": "Open any chapter, retain optionality of checks",
             "negative": "No mandatory assessment",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "tests/understanding-macros-browser.py: chapter navigation, heading focus, previous/next and direct 90/90 link"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1637,7 +1641,9 @@
             "stateBoundary": "no personal workout writes from reading",
             "expected": "Reach standalone builder",
             "negative": "No required lesson completion",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "tests/understanding-macros-browser.py: companion opens Build Your Mobility; scripts/mobility-browser-test.mjs: direct builder access"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1675,7 +1681,9 @@
             "stateBoundary": "reference only",
             "expected": "Open requested help and return",
             "negative": "No forced routine creation",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/mobility-browser-test.mjs: contextual reference opens separately, original URL retained; 18 workout references"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -1723,7 +1731,9 @@
             "stateBoundary": "no personal records",
             "expected": "Six chapters readable without entry",
             "negative": "No calorie estimator gate",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "tests/understanding-macros-browser.py: six contents chapters, direct chapter links, focus and pager"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1763,7 +1773,9 @@
             "stateBoundary": "sample state only",
             "expected": "Food example totals reflect selection",
             "negative": "No real intake inferred",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "tests/understanding-macros-browser.py: portion changes, totals, reset and retained example state"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1802,7 +1814,9 @@
             "stateBoundary": "isolated estimator/example state",
             "expected": "Apply timing/amount ideas; optional personal estimate",
             "negative": "No prescribed intake or required calorie target",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "tests/understanding-macros-browser.py: day/meal estimate and individual food entries, CSV export"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1839,7 +1853,9 @@
             "stateBoundary": "local downloaded workbook only",
             "expected": "Download actual starter estimator file",
             "negative": "No account or online coaching gate",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "tests/understanding-macros-browser.py: actual XLSX download and expected SHA256; native calculation pending"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -2795,7 +2811,9 @@
             "stateBoundary": "explicit routine choices; preserve practice history",
             "expected": "Suitable exercise selection",
             "negative": "No mandatory optional four-week block",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/mobility-browser-test.mjs: default setup, targeted left hip movement, optional controls, fresh vs returning CTA"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2835,7 +2853,9 @@
             "stateBoundary": "intentional practice records",
             "expected": "Appropriate exercises, modifications and pauses",
             "negative": "No recording unperformed practice",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/mobility-browser-test.mjs: first exercise, pain pause, repeated reload and no unsafe resumption"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2875,7 +2895,9 @@
             "stateBoundary": "preserve historical entries",
             "expected": "Display archived and paused movements",
             "negative": "No loss after setup changes",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/mobility-browser-test.mjs: archived paused movements retained across routine changes"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2914,7 +2936,9 @@
             "stateBoundary": "reference only",
             "expected": "Reach precise mobility explanation",
             "negative": "No plan gate",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/mobility-browser-test.mjs: link back to Mobility and preservation of archived records"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -3572,7 +3596,9 @@
             "stateBoundary": "reference context only",
             "expected": "Open exact definition",
             "negative": "No unrelated setup",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/browser-smoke.mjs: term deep link, definition search, no exercise filter changes"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -3622,7 +3648,9 @@
             "stateBoundary": "no enrollment or payment",
             "expected": "Read service scope and examples",
             "negative": "No required form",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "tests/coaching-redesign.spec.mjs: pricing, roles, anchors, keyboard and viewport"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -4036,7 +4064,7 @@
     "rule": "Evaluate visible action groups in context; establish intended priority independently of existing CSS. No universal prominence score or inferred click-through rate. Preserve guide-specific styling and shared design tokens."
   },
   "visualGroups": {
-    "status": "25 source-defined contextual groups across all 24 pages; 7 focused hard gates and 18 diagnostic groups; generated states and human review pending",
+    "status": "25 contextual groups; 8 hard-gated and 17 diagnostic. Initial 72 diagnostic records triaged at prior exact head; new candidate checks pending.",
     "groups": [
       {
         "id": "conditioning-hero",
@@ -4151,14 +4179,14 @@
         "id": "athleticism-entry",
         "path": "guides/athleticism/index.html",
         "state": "fresh training route",
-        "type": "observe",
-        "selectors": [
-          ".home-three button[data-to='build']",
+        "type": "priority",
+        "rationale": "Program selection is primary for training-focused resource; learning and readiness alternative must remain clear.",
+        "gate": "hard; primary and readiness card surface, relative order, fill, geometry",
+        "primary": ".home-three button[data-to='build']",
+        "secondary": [
           ".home-three button[data-to='learn']",
           ".home-three a"
-        ],
-        "rationale": "Program selection is primary for training-focused resource; learning and readiness alternative must remain clear.",
-        "gate": "diagnostic; contextual triage required"
+        ]
       },
       {
         "id": "run-strong-entry",
@@ -4256,11 +4284,10 @@
         "state": "fresh setup and workout",
         "type": "observe",
         "selectors": [
-          "a.bfit-nav-chip[href='#setup']:has-text('Build my routine')",
-          "a.bfit-nav-chip[href='#workout']:has-text('Return to my saved workout')",
+          "#build-routine-link",
           "#setup button[type='submit']"
         ],
-        "rationale": "Fresh and returning affordances should be distinguishable; optional explanation stays optional.",
+        "rationale": "Fresh users see Build my routine; saved routine link is hidden until routine exists. Returning and empty saved result tested by mobility-browser-test.",
         "gate": "diagnostic; contextual triage required"
       },
       {
@@ -4355,6 +4382,15 @@
       "checks": "5/5 successful",
       "auditRun": "46860942711",
       "scope": "six original visual groups at four widths and independent Gamer Fit Learn flow"
+    },
+    "diagnosticTriage": {
+      "revision": "9772c56e3f98236e111515221af89c21d5776968",
+      "jobId": 143397354446,
+      "hardCasesPassed": 28,
+      "diagnosticRecords": 72,
+      "flaggedCases": 4,
+      "uniqueFlaggedIssue": "Athleticism readiness card underlined at all four widths; corrected",
+      "scope": "Computed measurements and candidate flags reviewed; no human screenshot or first-click review claimed. Other groups' measured entry roles were reasonable; fresh Mobility misleading resume action identified in source and corrected. Full generated-state review outstanding."
     }
   },
   "sourceScan": {
@@ -4371,9 +4407,9 @@
     }
   },
   "evidenceMap": {
-    "revision": "a7c21a90dbf17130a74548a523cbd1689dacd1a0",
+    "revision": "9772c56e3f98236e111515221af89c21d5776968",
     "journeys": 87,
-    "withNamedExistingOrNewTest": 44,
+    "withNamedExistingOrNewTest": 58,
     "rule": "Named tests cover specific assertions only, not whole journeys. No test mapped means coverage gap, not necessarily absence of other existing tests."
   }
 }
