@@ -83,7 +83,7 @@
     {
       "id": "I.3",
       "title": "Use Caffeine Without Borrowing From Tomorrow",
-      "quickRead": "Decide whether you need caffeine, how much you will have, and when you will stop. Check milligrams per serving and servings per container. Add coffee, tea, energy drinks, soda and pre-workout together. FDA identifies 400 mg per day as an amount not generally associated with negative effects for most adults; it is not a goal, and some people need much less or none. Late caffeine can affect sleep even when you fall asleep. Choose a smaller amount or an earlier cutoff if sleep suffers. Avoid energy drinks if you are under 18. Stop adding caffeine if you feel unwell.",
+      "quickRead": "Decide whether you need caffeine, how much you will have, and when you will stop. Check milligrams per serving and servings per container. Add coffee, tea, energy drinks, soda and pre-workout together. FDA identifies 400 mg per day as an amount not generally associated with negative effects for most adults; it is not a goal, and some people need much less or none. Late caffeine can affect sleep even when you fall asleep. Choose a smaller amount or an earlier cutoff if sleep suffers. Avoid energy drinks if you are under 18. If caffeine makes you jittery or unwell, stop adding more and review your intake. Severe symptoms need urgent help.",
       "retentionContract": "Retain dose/timing evidence card (23 adult men, tested single doses), total-source examples, medication/pregnancy cautions, emergency and poison-control wording. No universal cutoff or dose challenge.",
       "sourceKeys": [
         "book1-6"
@@ -102,7 +102,7 @@
       "id": "I.4",
       "title": "Stay Hydrated",
       "quickRead": "Have a drink with your meal and keep water nearby. Refill during a normal break. Fruit, vegetables, yogurt and soup also contribute water. If you have been training or sweating heavily, pay extra attention to food and fluid afterward. A salty meal or a sports drink can be useful after substantial sweating, depending on your needs. Drink normally rather than forcing large amounts for a stream challenge. If a clinician has given you a fluid restriction, follow it.",
-      "retentionContract": "Keep high-water food examples and activity/heat table. Preserve mixed cognition evidence with both meta-analyses; do not claim a reaction-time benefit or universal 2% threshold.",
+      "retentionContract": "Keep high-water food examples and activity/heat table. Preserve mixed cognition evidence with both meta-analyses; do not claim a reaction-time benefit or universal 2% threshold. Give the 2019 review its own clickable reference, not just an unlinked mention.",
       "sourceKeys": [
         "book1-7",
         "book1-8"
@@ -127,7 +127,7 @@
     {
       "id": "I.5",
       "title": "Sleep and Recovery",
-      "quickRead": "Choose a realistic last game and give yourself time to get ready for bed. Most adults need at least seven hours of sleep regularly. Keep your sleep times reasonably consistent and move caffeine earlier if it interferes. After your last match, close the game, stand up, put away your food, lower the lights and begin your normal bedtime routine. On a busy night, the two-minute version is enough to get started. A short nap can help occasional sleepiness, but it does not replace adequate sleep.",
+      "quickRead": "Choose a realistic last game and give yourself time to get ready for bed. Most adults need at least seven hours of sleep regularly; teens generally need eight to ten. Keep your sleep times reasonably consistent and move caffeine earlier if it interferes. After your last match, close the game, stand up, put away your food, lower the lights and begin your normal bedtime routine. On a busy night, the two-minute version is enough to get started. A short nap can help occasional sleepiness, but it does not replace adequate sleep.",
       "retentionContract": "Retain existing ten-minute shutdown example, sleep habits and optional sleep-stage and nap explanations. Distinguish adult benchmark from teen sleep needs. Refer ongoing sleep difficulty appropriately.",
       "sourceKeys": [
         "book1-10",
@@ -189,7 +189,7 @@
     {
       "id": "II.1",
       "title": "Movement Between Matches",
-      "quickRead": "Think about the whole day: working at a desk, driving home and then gaming may mean many hours in similar positions. Change position regularly. During a short pause, put the controls down, relax your hands and look away. For a longer break, stand or walk if comfortable, or move while seated. Use the five-minute reset below when you have room. Movement breaks help you move more; a regular exercise routine helps build fitness over time.",
+      "quickRead": "Think about the whole day: working at a desk, driving home and then gaming may mean many hours in similar positions. Change position regularly. During a short pause, put the controls down, relax your hands and look away. For a longer break, stand or walk if comfortable, or move while seated. Use the five-minute reset below when you have room. Movement breaks help you move more; a regular exercise routine helps build fitness over time. If you want to build more activity into your day, start with a short walk you can repeat; add time gradually as it becomes manageable. A comfortable movement break may be light activity.",
       "retentionContract": "Keep exact existing 60-second, three-minute and five-minute reset instructions, seated alternative, position-change strategy and brief safe-listening advice. Add whole-day example and redirect to the routine builder. No claim of pain prevention or substitution for training.",
       "sourceKeys": [
         "book2-1",
@@ -216,7 +216,7 @@
       "id": "II.2",
       "title": "Choose Your Mobility Routine",
       "quickRead": "Mobility is how well you can move through a range you can control. A short reset helps you change positions; a mobility workout gives you time to practice movements. Pick the option that fits your goal and available time. If you already have a mobility routine that works for you, use it rather than adding another one automatically.",
-      "retentionContract": "Retain all six exact routine tables, doses, instructions, progression/effort and safety. Dynamic before activity; static holds optional after activity or in separate flexibility practice, not required. Link Mobility and Build Your Mobility as optional resources.",
+      "retentionContract": "Retain all six exact routine tables, doses, instructions, progression/effort and safety. Dynamic before activity; static holds optional after activity or in separate flexibility practice, not required. Link Mobility and Build Your Mobility as optional resources. Move the age-14 sex-prevalence statistic to optional research context or omit it from the main lesson; it does not establish adult mobility programming. Keep the usable guidance about control instead of chasing extra range.",
       "sourceKeys": [
         "book2-3"
       ],
@@ -251,7 +251,7 @@
     {
       "id": "II.4",
       "title": "Protect Your Hands, Wrists and Forearms",
-      "quickRead": "Pressing buttons, holding a controller and moving a mouse all ask your hands and forearms to do small amounts of work repeatedly. Relax your grip in menus, support your arms and avoid resting them against a hard edge for long periods. Put the controls down and open and close your hands comfortably. Rows and carrying weights can develop grip strength—the force your hands can produce when holding something—as part of regular training. If you have been away from gaming for a while and are otherwise healthy, start with a shorter session and increase it only when it feels manageable. Stop if pain, numbness, tingling or weakness develops; get recurring or persistent symptoms assessed.",
+      "quickRead": "Pressing buttons, holding a controller and moving a mouse all ask your hands and forearms to do small amounts of work repeatedly. Relax your grip in menus, support your arms and avoid resting them against a hard edge for long periods. Put the controls down and open and close your hands comfortably. Rows and carrying weights can develop grip strength—the force your hands can produce when holding something—as part of regular training. If you have been away from gaming for a while and are otherwise healthy, start with a shorter session and increase it only when it feels manageable. If you develop sharp or worsening pain, numbness, tingling or unusual weakness, stop the affected activity and get recurring or persistent symptoms assessed.",
       "retentionContract": "Keep existing one-minute reset and warning signs; no dedicated rehabilitation exercises, guaranteed injury prevention, or fixed gaming-return schedule. General strength examples only; use existing program doses.",
       "sourceKeys": [
         "book2-5"
@@ -383,7 +383,7 @@
     {
       "id": "III.4",
       "title": "Make Progress Without Forcing It",
-      "quickRead": "Repeat a workout until you can complete it with good control and recover normally. If you reach the top of the prescribed repetitions on two appropriate sessions and the program allows it, make one small change: increase repetitions within the range, then load or difficulty as appropriate. Keep other changes steady. If the minimum feels too difficult, reduce the load, sets or difficulty. A difficult day after poor sleep or sport is a reason to adjust, not to punish yourself.",
+      "quickRead": "Repeat a workout until you can complete it with good control and recover normally. For exercises with a repetition range, first work toward its upper end. If you reach the top with controlled form in two workouts, increase the weight slightly or choose a harder variation next time when the program allows it. If you cannot complete the minimum, keep the level or make it easier. Change one thing at a time. After illness or time away, repeat a manageable dose rather than catching up. For jumps, speed and conditioning, follow the rules in that program.",
       "retentionContract": "Retain original progression table, volume and recovery rules, safe equipment substitutions and program-specific exceptions. Keep exact rep-first eligibility and do not override power/conditioning prescriptions.",
       "sourceKeys": [
         "book3-7"
@@ -401,7 +401,7 @@
     {
       "id": "III.5",
       "title": "Choose Your Training Program",
-      "quickRead": "Start with a program that matches the equipment you can use, your experience and the days you have available. Choose Bodyweight for an accessible starting point, Machines & Cardio for a simple gym option, Traditional Strength for free weights, Muscle-Building for muscle growth, Home-Gym for your available equipment or Recreational Athlete if you already train and want to support sport. You can start with the short first workout today.",
+      "quickRead": "Start with a program that matches the equipment you can use, your experience and the days you have available. Choose Bodyweight for an accessible starting point, Machines & Cardio for a simple gym option, Traditional Strength or Muscle-Building if you are familiar with their listed lifts, Home-Gym if its equipment and movement demands fit you, or Recreational Athlete if you already have experience with strength work and controlled jumps and landings. You can start with the short first workout today.",
       "retentionContract": "Keep all six full programs as separately addressable child destinations, exact workout tables and download actions, first-session workout, readiness and pulling-equipment cautions, optional athlete stations and program-specific progression. No prescription edits in condensation.",
       "sourceKeys": [
         "book3-8",
@@ -573,7 +573,7 @@
     {
       "id": "Reference: Research",
       "title": "The Science Behind This Guide",
-      "quickRead": "The guide uses evidence from physical activity, exercise, nutrition, sleep and esports research. Study findings help guide choices; individual responses and the limitations of the research matter. Regular exercise and good recovery habits support fitness and readiness. Gaming skills still develop through practice.",
+      "quickRead": "The guide uses evidence from physical activity, exercise, nutrition, sleep and esports research. Study findings help guide choices; individual responses and the limitations of the research matter. Regular exercise and good recovery habits support fitness and readiness. Gaming skills still develop through practice. Research on competitive esports does not necessarily describe everyone who plays games for fun. Studies differ in participant groups, exercise methods and outcomes.",
       "retentionContract": "Keep original six study cards and citations pending final reference-by-reference validation; add esports prevalence reviews as rationale not causal proof. Update evidence ledger and citation backlinks.",
       "sourceKeys": [
         "book3-22"
@@ -863,5 +863,14 @@
     "Quick read is the new chapter lead. Render retained sections beneath it, not as additional full chapters. Remove empty old summary chrome and regenerate navigation labels in implementation; IDs and functional blocks stay intact.",
     "The original article body (including exact program prescriptions) is preserved in this assembly except selected duplicated intro/display elements. Any later deletion of citation, tool field or prescription requires explicit review.",
     "Exercise library is the only removed article body here; complete original source remains on main and the migration ledger retains field comparisons. No production removal before parity."
+  ],
+  "editorialDecisions": [
+    "Quick read replaces repeated unlinked lead, summary and situation blocks. Do not render raw assembly chrome or duplicate headings; keep unique paragraphs, tables, existing citations and tool inputs. Use optional reading for extra examples.",
+    "Source exercise cards: 115; card IDs: 129 distinct. Additional standalone short-lever reference BFIT-00193 makes total 130. All 130 central records exist. Keep BFIT-00193 even if not listed in embedded cards.",
+    "Central library single source: do not remove or overwrite nonidentical fields until the migration ledger is resolved. Preserve current program context and exact workout prescriptions. Offline export may include generated snapshot; do not maintain a second hand-edited catalog.",
+    "Sleep: adults generally at least seven hours, teens 8–10, optional cycles and naps, no perfect 90-minute rule.",
+    "General fitness advice only: do not imply correction of posture, pain prevention, injury treatment, rank improvement, forced return schedule or diagnosis.",
+    "Progression: exact two-workout top-of-range rule, different power/conditioning rules; no change to training table doses.",
+    "Current source links to Macros, Mobility, Build Your Mobility, Foundation, Conditioning, Build Your Conditioning and Run Strong. Reuse links; optional Athleticism and Weekend Warrior if appropriate; avoid blanket reciprocal links."
   ]
 }
