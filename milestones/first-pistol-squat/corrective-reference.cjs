@@ -122,6 +122,34 @@ function qualifies(x){
 }
 
 
+
+// Reference ledger: a physical set has one unique ID, even when both legs work.
+// Candidate records require actual removal permission; unused opposite-leg capacity must be acknowledged.
+function ledger(records,day,need){
+ if(!int(day,0,6)||!Array.isArray(records)||!sides.every(s=>int(need?.[s],0,2)))return {valid:false,removed:[],allocated:{left:0,right:0}};
+ const seen=new Set();
+ for(const r of records){if(!r||typeof r.id!=="string"||!r.id.trim()||seen.has(r.id)||!int(r.day,0,6)||!["left","right","both"].includes(r.side)||typeof r.removable!=="boolean")return {valid:false,removed:[],allocated:{left:0,right:0}};seen.add(r.id);}
+ const pool=records.filter(r=>r.day===day&&r.removable),used=new Set(),allocated={left:0,right:0},removed=[];
+ const take=(r,ls)=>{used.add(r.id);for(const s of ls)allocated[s]++;removed.push({id:r.id,physicalSide:r.side,allocated:ls,unused:sides.filter(s=>r.side==="both"&&!ls.includes(s))});};
+ // Pair bilateral when both sides need a slot; then unilateral; then explicitly accepted unused opposite-side capacity.
+ for(const r of pool.filter(x=>x.side==="both"))if(sides.every(s=>allocated[s]<need[s]))take(r,sides.slice());
+ for(const s of sides)for(const r of pool.filter(x=>x.side===s))if(allocated[s]<need[s])take(r,[s]);
+ for(const s of sides)for(const r of pool.filter(x=>x.side==="both"&&!used.has(x.id)&&x.allowUnusedOpposite===true))if(allocated[s]<need[s]&&!used.has(r.id))take(r,[s]);
+ return {valid:true,removed,allocated,unfilled:Object.fromEntries(sides.map(s=>[s,need[s]-allocated[s]]))};
+}
+function microPractice(p,planResult,day,status,issues,equipment){
+ if(p.microRequested!==true||!int(day,0,6)||!int(p.available,0,127)||!(p.available&(1<<day))||p.existingMask&(1<<day)||planResult.sessions.some(x=>x.day===day)||status?.recovery!=="normal"||status.pain!==false||status.unsure!==false)return null;
+ if(sides.some(s=>issues[s]?.pain||issues[s]?.unsure))return null;
+ const route=equipment.support&&sides.some(s=>issues[s]?.easySupportedVerified===true)?"supported-partial":sides.every(s=>issues[s]?.easyBilateralVerified===true)?"two-foot":null;
+ return route?{kind:"micro-practice",day,route,minutes:[2,5],challengingSets:0,qualifies:false,attempts:0}:null;
+}
+function reviewStatus(history){
+ if(!Array.isArray(history))return {valid:false};
+ const dates={primary:new Set(),foundation:new Set(),light:new Set()},ids=new Set();
+ for(const h of history){if(!h||!Number.isInteger(h.day)||h.day<0||typeof h.id!=="string"||!h.id||ids.has(h.id)||!Object.hasOwn(dates,h.kind)||typeof h.complete!=="boolean")return {valid:false};ids.add(h.id);if(h.complete===true&&(h.kind!=="primary"||h.qualified===true))dates[h.kind].add(h.day);}
+ return {valid:true,primary:dates.primary.size,foundation:dates.foundation.size,light:dates.light.size,primaryReview:dates.primary.size>=8,foundationalReview:dates.foundation.size>=3||dates.light.size>=3};
+}
+
 const base={available:127,existingMask:0,frequency:2,load:"none",mode:"focused"};
 const e={support:true,seat:true,wedge:true,weight:true,wall:true};
 const neutral={easySupportedVerified:true,easyBilateralVerified:true};
@@ -170,6 +198,18 @@ check("duplicate/partial excluded",()=>!qual([log(1,1,0)],{duplicate:true})&&!qu
 check("invalid counts rejected",()=>!qual([log(2,-1,3)]));
 check("global cap enforced",()=>!attempt(ready(),4,{...ctx,checks:3},criteria).allowed);
 check("unknown load no extra demanding",()=>plan({...base,load:"unknown"},e,{left:neutral,right:neutral}).sessions.every(x=>x.kind==="light"));
+
+check("bilateral removal counted once for both legs",()=>{let q=ledger([{id:"squat-1",day:0,side:"both",removable:true}],0,{left:1,right:1});return q.valid&&q.removed.length===1&&q.allocated.left===1&&q.allocated.right===1;});
+check("duplicate physical set identity rejected",()=>!ledger([{id:"squat-1",day:0,side:"both",removable:true},{id:"squat-1",day:2,side:"left",removable:true}],0,{left:1,right:1}).valid);
+check("unused opposite capacity needs explicit permission",()=>{let q=ledger([{id:"squat-1",day:0,side:"both",removable:true}],0,{left:0,right:1});return q.removed.length===0&&q.unfilled.right===1;});
+check("accepted bilateral collateral visible",()=>{let q=ledger([{id:"squat-1",day:0,side:"both",removable:true,allowUnusedOpposite:true}],0,{left:0,right:1});return q.removed.length===1&&q.removed[0].unused.join()==="left"&&q.allocated.left===0&&q.allocated.right===1;});
+check("unilateral day and removal permissions enforced",()=>{let q=ledger([{id:"l1",day:0,side:"left",removable:true},{id:"r1",day:1,side:"right",removable:true},{id:"r2",day:0,side:"right",removable:false}],0,{left:1,right:1});return q.removed.length===1&&q.allocated.left===1&&q.allocated.right===0;});
+check("micro practice optional and no challenging work",()=>{let p={...base,microRequested:true};let pl=plan(p,e,{left:neutral,right:neutral});let q=microPractice(p,pl,1,{recovery:"normal",pain:false,unsure:false},{left:neutral,right:neutral},e);return q&&q.challengingSets===0&&q.qualifies===false&&q.attempts===0&&!microPractice({...p,microRequested:false},pl,1,{recovery:"normal",pain:false,unsure:false},{left:neutral,right:neutral},e);});
+check("micro practice blocked by fatigue and existing day",()=>{let p={...base,microRequested:true,existingMask:2},pl={sessions:[]};return !microPractice(p,pl,1,{recovery:"normal",pain:false,unsure:false},{left:neutral,right:neutral},e)&&!microPractice(p,pl,2,{recovery:"poor",pain:false,unsure:false},{left:neutral,right:neutral},e);});
+check("foundation review available without fake skill progress",()=>{let q=reviewStatus([0,3,6].map(day=>({id:"f"+day,day,kind:"foundation",complete:true})));return q.valid&&q.foundationalReview&&!q.primaryReview&&q.primary===0;});
+check("light review separate and duplicate date not counted",()=>{let q=reviewStatus([0,0,3].map((day,i)=>({id:"l"+i,day,kind:"light",complete:true})));return q.valid&&q.light===2&&!q.foundationalReview&&q.primary===0;});
+check("eight distinct qualifying primary dates only",()=>{let q=reviewStatus([...Array.from({length:8},(_,day)=>({id:"p"+day,day,kind:"primary",complete:true,qualified:true})),{id:"p8",day:7,kind:"primary",complete:true,qualified:true},{id:"p9",day:8,kind:"primary",complete:true,qualified:false}]);return q.valid&&q.primary===8&&q.primaryReview;});
+
 let scheduleCases=0,routeCases=0;
 for(let avail=0;avail<128;avail++)for(let existing=0;existing<128;existing++)for(const frequency of [1,2,3]){
  const replacement=Object.fromEntries(dayList(existing).map(d=>[d,{left:d%3,right:(d+1)%3}]));
@@ -187,7 +227,7 @@ for(let mask=0;mask<32;mask++)for(let bits=0;bits<128;bits++){
  const s={pain:!!(bits&1),lowerUnsafe:!!(bits&2),cannotStand:!!(bits&4),safeBottom:!!(bits&8),heel:!!(bits&16),freeLeg:!!(bits&32),balance:!!(bits&64),wedgeHelps:true,counterbalanceHelps:true,safeWithoutSupport:false,depth:true};
  const x=select(eq,s);if(s.pain)A(x.route==="pause","pain priority");if(!s.pain&&!eq.support)A(x.route==="two-foot","support prerequisite");if(x.route==="bottom-stand")A(eq.support&&s.safeBottom&&!s.lowerUnsafe,"bottom exit");if(x.route==="single-leg-box")A(eq.support&&eq.seat,"seat");if(x.route==="heel-elevated")A(eq.support&&eq.wedge,"wedge");A(x.route!=="counterbalance","unsafe weight");routeCases++;
 }
-return {scheduleCases,routeCases,results,scope:"Corrective reference only; physical ledger IDs, real date/attempt persistence, UI, exact duration and library gates are production work."};
+return {scheduleCases,routeCases,results,scope:"Corrective reference; standalone physical replacement ledger, optional micro-practice and review counting examples tested. Integrating ledger with actual schedule/plan and persistent records, real date/attempt persistence, UI, exact duration and library gates are production work."};
 
 }
 if(typeof module!=="undefined")module.exports={run};
