@@ -21,3 +21,5 @@ Owner requested shape and size be included because styling can steer clicks. All
 - Offline reference: 115 unique exercise article IDs all occur in Gamer Fit source; 129 distinct linked central catalog IDs all present. This does not establish instruction equivalence or offline behavior.
 - J08 source-confirmed hierarchy mismatch: educational Conditioning hero privileged companion workout CTA over reading. Candidate gives Start learning primary styling and preserves secondary Browse lessons and Find my first workout. No change to programming or safety.
 - Contextual rendered role checks and remaining dynamic states are still required. Real novice click behavior has not been measured.
+
+- Recovered Conditioning correction onto branch after previous GitHub update error. Six initial visual action groups registered (Conditioning, companion, Mobility, Gamer Fit, Macros and Coaching), with explicit roles/selectors and geometry/style comparisons across four widths plus screenshots and measurement JSON. New tests pending exact-head CI. Remaining groups and generated states still require review.
