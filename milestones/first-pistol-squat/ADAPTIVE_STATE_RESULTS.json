@@ -159,8 +159,56 @@
     {
       "name": "pending standalone check blocks workout start and duplicate recording",
       "pass": true
+    },
+    {
+      "name": "progression preview does not write state",
+      "pass": true
+    },
+    {
+      "name": "rep change needs explicit exact preview confirmation",
+      "pass": true
+    },
+    {
+      "name": "rep proposal expires after gap, and cannot override referral",
+      "pass": true
+    },
+    {
+      "name": "control loss offers confirmed easier route while preserving physical workload",
+      "pass": true
+    },
+    {
+      "name": "harder physical setup cannot be applied without comparison",
+      "pass": true
+    },
+    {
+      "name": "review acknowledgment resets only selected window and preserves history",
+      "pass": true
+    },
+    {
+      "name": "voluntary pause is distinct from HCP referral and requires explicit return",
+      "pass": true
+    },
+    {
+      "name": "voluntary return cannot bypass HCP referral",
+      "pass": true
+    },
+    {
+      "name": "schedule confirmation bound to exact requested days and replacements",
+      "pass": true
+    },
+    {
+      "name": "schedule revision cannot reset week demanding date budget",
+      "pass": true
+    },
+    {
+      "name": "schedule revision cannot alter symptoms or equipment through extra profile keys",
+      "pass": true
+    },
+    {
+      "name": "schedule revision retains confirmed repetition targets",
+      "pass": true
     }
   ],
-  "passed": 40,
-  "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. No validated restore or browser persistence; no complete progression application or UI/release validation."
+  "passed": 52,
+  "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. Confirmed rep/easier and schedule changes, review rollover and voluntary return tested. No validated restore, browser persistence, full physical transition graph, or UI/release validation."
 }
