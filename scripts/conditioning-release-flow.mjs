@@ -57,11 +57,40 @@ try{
  const before=JSON.stringify(await read(page));
  const edu=await ctx.newPage();edu.on('pageerror',e=>errors.push(e.message));await edu.goto(educationUrl);
  assert.equal(await edu.locator('section[id^=chapter-]').count(),10);
+ assert.equal(await edu.locator('section[id^=chapter-]:visible').count(),0);
+ assert.equal(await edu.locator('#guide-chapters a:visible').count(),11);
  assert.equal(await edu.locator('#setup,#feedback,#start-workout').count(),0);
+ await edu.locator('#guide-chapters a[href="#chapter-5"]').click();
+ await edu.locator('#chapter-5').waitFor({state:'visible'});
+ assert.equal(await edu.locator('section[id^=chapter-]:visible').count(),1);
+ assert.equal(await edu.locator('#chapterSelect').inputValue(),'chapter-5');
  for(const [v,expected] of [['90','8 min main block · 25%'],['60','6 min main block · 33%'],['30','4 min main block · 50%']]){
  await edu.locator('#compare-rest').selectOption(v);assert((await edu.locator('#density-result').textContent()).includes(expected));assert.equal(await edu.locator('#density-b span').count(),8);}
  assert.equal(JSON.stringify(await read(edu)),before,'education must not modify plan');
  for(const id of ['oxygen-figure','pacing-figure','lag-figure','repeatability-figure'])assert.equal(await edu.locator('#'+id+' svg[role=img]').count(),1);
+ await edu.locator('[data-guide-pager] a[href="#chapter-6"]').click();
+ await edu.locator('#chapter-6').waitFor({state:'visible'});
+ assert.equal(await edu.locator('#chapter-5').isVisible(),false);
+ await edu.goBack();await edu.locator('#chapter-5').waitFor({state:'visible'});
+ assert.equal(await edu.locator('#compare-rest').inputValue(),'30','chapter routing must retain the educational example');
+ await edu.locator('#chapterSelect').selectOption('references');
+ await edu.locator('#references').waitFor({state:'visible'});
+ assert.equal(await edu.locator('section[id^=chapter-]:visible').count(),0);
+ await edu.locator('[data-guide-pager] a[href="#learn"]').click();
+ await edu.locator('#guide-chapters').waitFor({state:'visible'});
+ assert.equal(await edu.locator('#references').isVisible(),false);
+ await edu.goto(educationUrl+'#movement-help');
+ await edu.locator('#movement-help').waitFor({state:'visible'});
+ assert.equal(await edu.locator('#movement-help').evaluate(el=>el.open),true);
+ assert.equal(await edu.locator('section[id^=chapter-]:visible').count(),1);
+ await edu.reload();await edu.locator('#movement-help').waitFor({state:'visible'});
+ assert.equal(await edu.locator('#movement-help').evaluate(el=>el.open),true);
+ await edu.locator('header a[href="#top"]').click();
+ assert.equal(new URL(edu.url()).hash,'#movement-help','back to top stays in the lesson');
+ assert.equal(await edu.locator('section[id^=chapter-]:visible').count(),1);
+ await edu.goto(educationUrl+'#progress');await edu.locator('#progress').waitFor({state:'visible'});
+ assert.equal(await edu.locator('section[id^=chapter-]:visible').count(),0);
+ assert.equal(JSON.stringify(await read(edu)),before,'chapter navigation must not touch saved workouts');
  await edu.close();
  console.log('PASS educational comparison arithmetic, accessible figure markup and saved-plan isolation');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'mobile horizontal overflow');
@@ -125,10 +154,31 @@ try{
  }
  // Fresh education-only context, no dependency on companion or stored plan.
  const isolated=await browser.newContext({viewport:{width:320,height:700},timezoneId:'UTC'});const reader=await isolated.newPage();reader.on('pageerror',e=>errors.push(e.message));
- await reader.goto(educationUrl);assert.equal(await read(reader),null);assert.equal(await reader.locator('section[id^=chapter-]').count(),10);await reader.locator('#compare-rest').selectOption('60');assert.equal(await read(reader),null);assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await reader.goto(educationUrl);assert.equal(await read(reader),null);assert.equal(await reader.locator('section[id^=chapter-]').count(),10);
+ for(const width of [320,390,768,1366]){
+  await reader.setViewportSize({width,height:844});
+  await reader.locator('#chapterSelect').selectOption('chapter-5');await reader.locator('#chapter-5').waitFor({state:'visible'});
+  assert.equal(await reader.locator('section[id^=chapter-]:visible').count(),1);
+  await reader.locator('#compare-rest').selectOption('60');
+  assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'chapter overflow at '+width);
+  await reader.locator('#chapterSelect').selectOption('learn');await reader.locator('#guide-chapters').waitFor({state:'visible'});
+  const cards=await reader.locator('#guide-chapters a').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {height:r.height,left:r.left,right:r.right,radius:parseFloat(s.borderTopLeftRadius),underline:s.textDecorationLine.includes('underline')};}));
+  assert.equal(cards.length,11);assert(cards.every(c=>c.height>=44&&c.left>=-2&&c.right<=width+2&&c.radius>=8&&!c.underline),'chapter card geometry at '+width);
+  assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'contents overflow at '+width);
+ }
+ assert.equal(await read(reader),null);
+ await reader.setViewportSize({width:320,height:700});
  // Follow real relative cross-page links in the same origin; do not intercept navigation.
  await reader.locator('a[href="../build-your-conditioning/"]').first().click();await reader.waitForURL('**/guides/build-your-conditioning/');await reader.locator('#setup').waitFor();assert.equal(await read(reader),null);
  await reader.locator('header a[href="../conditioning/"]').click();await reader.waitForURL('**/guides/conditioning/');assert.equal(await reader.locator('section[id^=chapter-]').count(),10);assert.equal(await read(reader),null);
- await isolated.close();console.log('PASS education-only and optional transition to companion');
+ await isolated.close();console.log('PASS education chapter navigation, all four widths, history, deep links, optional transition to companion and no saved-plan mutations');
+ const fallback=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ const plain=await fallback.newPage();await plain.goto(educationUrl);
+ assert.equal(await plain.locator('section[id^=chapter-]:visible').count(),10);
+ assert.equal(await plain.locator('#chapterSelect').isVisible(),false);
+ assert.equal(await plain.locator('#guide-chapters a:visible').count(),11);
+ await plain.locator('#guide-chapters a[href="#chapter-4"]').click();
+ assert.equal(new URL(plain.url()).hash,'#chapter-4');
+ await fallback.close();console.log('PASS no-JavaScript educational fallback');
  assert.deepEqual(errors,[]);await ctx.close();
 }finally{await browser.close();await new Promise(r=>server.close(r));}
