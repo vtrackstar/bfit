@@ -34,7 +34,7 @@ const dateValid=(d,today)=>S.dateNumber(d)!==null&&S.dateNumber(today)!==null&&S
 const methods={
  begin:{n:4,date:0,valid:a=>typeof a[1]==="string"&&both(a[2])&&only(a[3],["confirmReduced"])&&(!own(a[3],"confirmReduced")||typeof a[3].confirmReduced==="boolean")},
  logSet:{n:1,valid:a=>only(a[0],["setId","attempted","controlled","quality","pain","unsure","urgent","emergency","setup","readiness"])&&["pain","unsure","urgent","emergency"].every(k=>!own(a[0],k)||typeof a[0][k]==="boolean")&&(!own(a[0],"setup")||setup(a[0].setup))&&(!own(a[0],"readiness")||read(a[0].readiness))},
- finish:{n:2,valid:a=>both(a[0])&&only(a[1],["savePartial"])&&(!own(a[1],"savePartial")||typeof a[1].savePartial==="boolean")},
+ finish:{n:2,valid:a=>both(a[0])&&only(a[1],["savePartial","forceIncomplete"])&&["savePartial","forceIncomplete"].every(k=>!own(a[1],k)||typeof a[1][k]==="boolean")},
  reportSafety:{n:3,date:0,valid:a=>Array.isArray(a[1])&&status(a[2])},
  resumeAfterReferral:{n:4,date:0,valid:a=>sides.includes(a[1])&&only(a[2],["consultedProfessional","returnConsistentWithAdvice","explicitChoice"])&&status(a[3])},
  startAttempt:{n:4,date:0,valid:a=>sides.includes(a[1])&&both(a[2])&&only(a[3],["explicitChoice","prepared","fixedSupportNearby","mode","slotId","setup","early","currentIndependentControl"])&&(!own(a[3],"setup")||setup(a[3].setup))},

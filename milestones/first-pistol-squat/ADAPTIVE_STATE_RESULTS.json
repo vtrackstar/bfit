@@ -239,8 +239,32 @@
     {
       "name": "comparison cannot apply after a later referral or after expiry",
       "pass": true
+    },
+    {
+      "name": "old fully logged workout forced incomplete cannot qualify or advance",
+      "pass": true
+    },
+    {
+      "name": "reassessment keeps history and cannot clear referral",
+      "pass": true
+    },
+    {
+      "name": "initial reported pain requires HCP return before profile reassessment",
+      "pass": true
+    },
+    {
+      "name": "unfinished standalone check may be closed without false award or erased reservation",
+      "pass": true
+    },
+    {
+      "name": "easy extra practice is separate and capped once per week",
+      "pass": true
+    },
+    {
+      "name": "support strength changes require two comparable actual sets and preserve weekly workload",
+      "pass": true
     }
   ],
-  "passed": 60,
+  "passed": 66,
   "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. Confirmed rep/easier and schedule changes, review rollover and voluntary return tested. No validated restore, browser persistence, all physical transition edges, or UI/release validation."
 }

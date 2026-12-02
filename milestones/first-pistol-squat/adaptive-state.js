@@ -144,15 +144,15 @@ function logSet(st,input){
 }
 function completedRow(row,r){return r?.formalAttempt===true?r.safeRecorded===true:clean(r)&&r.controlled===row.target;}
 function eligibleAssisted(row,r){return row.kind==="skill"&&row.exercise==="assisted-full"&&completedRow(row,r)&&r.setup.support==="light-touch"&&r.setup.wedgeCm===null&&r.setup.weightKg===null&&r.setup.seatCm===null&&r.setup.freeLeg==="near-straight"&&["full","minimal","flat","clear","up","freeKneeStraight","safeExit"].every(k=>r.readiness?.[k]===true);}
-function finish(st,recovery,{savePartial=false}={}){
+function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
  const a=st.activeSession;if(!a)return err("No active workout.");
  if(!obj(recovery)||!sides.every(s=>observed(recovery[s])))return err("Report actual recovery and safety.");
  const n=clone(st), rec=Object.fromEntries(a.records.map(r=>[r.setId,r]));
  const required=a.sets.filter(E.demand), applicable=required.length?required:a.sets.filter(r=>r.kind==="light");
  const postSymptoms=sides.filter(s=>symptom(recovery[s]));
  if(postSymptoms.length){const level=postSymptoms.some(s=>recovery[s].emergency)?"emergency":postSymptoms.some(s=>recovery[s].urgent)?"urgent":"referral";safetyEvent(n,a.date,postSymptoms,level,"post-workout");}
- const complete=!a.interrupted&&!postSymptoms.length&&applicable.length>0&&applicable.every(row=>completedRow(row,rec[row.id]))&&sides.filter(s=>applicable.some(r=>involves(r,s))).every(s=>safe(recovery[s]));
- if(!complete&&!savePartial&&!a.interrupted&&!postSymptoms.length)return err("Workout incomplete or recovery uncertain. Save as incomplete.");
+ const complete=!forceIncomplete&&!a.interrupted&&!postSymptoms.length&&applicable.length>0&&applicable.every(row=>completedRow(row,rec[row.id]))&&sides.filter(s=>applicable.some(r=>involves(r,s))).every(s=>safe(recovery[s]));
+ if(!complete&&!savePartial&&!forceIncomplete&&!a.interrupted&&!postSymptoms.length)return err("Workout incomplete or recovery uncertain. Save as incomplete.");
  // A complete workout is distinct from a qualifying primary date and readiness.
  for(const c of n.dailyChecks.filter(c=>c.sessionId===a.id&&c.status==="pending")){
   c.status=c.mode==="reduced-return"&&complete&&completedRow(a.sets.find(r=>r.id===c.slotId),rec[c.slotId])?"recorded":"abandoned";
