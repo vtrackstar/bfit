@@ -66,7 +66,16 @@ function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay
    return inspect(source);
   }catch{return err('return-not-saved');}
  }
- return Object.freeze({inspect,report,resolve});
+ function resolveOwn(source,confirmation){
+  const q=inspect(source);if(!q.ok)return q;
+  if(confirmation?.advice!==true||confirmation?.safeNow!==true)return err('explicit-return-required');
+  const own=q.active.filter(h=>h.source===source);
+  if(!own.length)return err('no-originating-concern');
+  const day=today();if(!dayOK(day)||own.some(h=>day<=h.day))return err('same-day-stop');
+  for(const h of own){const r=resolve(source,h.id,confirmation);if(!r.ok)return r;}
+  return inspect(source);
+ }
+ return Object.freeze({inspect,report,resolve,resolveOwn});
 }
 const api=Object.freeze({PREFIX,SOURCES,createStore});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
