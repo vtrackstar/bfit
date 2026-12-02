@@ -331,4 +331,12 @@ function render(){const openCards=new Set(Array.from(document.querySelectorAll('
  const label=document.createElement('label');label.textContent='Your session log';const note=document.createElement('textarea');note.placeholder=['Floor push-ups, 8 and 7. Split squats, 6 per leg. 14 min.','Activity, minutes, or reps and backpack contents','Weights, reps, seat settings, and time','Activity and minutes'][i];note.value=e.note;note.oninput=()=>{e.note=note.value;save();if(el('history').open)el('historyText').textContent=historyText()};label.append(note);d.append(label);if(i<3){const l=document.createElement('label');const box=document.createElement('input');box.type='checkbox';box.checked=e.done;box.onchange=()=>{e.done=box.checked;save();progress()};l.append(box,' I finished this session');d.append(l)}
  });showSpacing();progress()}
 render();
-</script></body></html>
+</script><script id="bfit-task-contents-navigation">
+// These shortcuts expose existing sections, without changing workout or saved state.
+document.querySelector('[data-bfit-task-contents]')?.addEventListener('click',event=>{
+ const link=event.target.closest('a[href^="#"]');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const target=document.getElementById(link.hash.slice(1));if(!target)return;
+ for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
+});
+</script>
+</body></html>
