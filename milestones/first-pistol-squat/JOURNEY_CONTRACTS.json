@@ -3,7 +3,7 @@
   "resource": "first-pistol-squat",
   "sourceStandard": {
     "pr": 55,
-    "revision": "9772c56e3f98236e111515221af89c21d5776968",
+    "revision": "93249c81912064ae34b94abebb1bd91655a475c9",
     "status": "draft; reconcile before release"
   },
   "chapters": [
@@ -153,7 +153,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "None: no UI yet",
+        "explicitGap": "Visible Learn entry with saved data, traverse chapters, reference return, storage diff",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "assess-build",
@@ -207,7 +212,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference route and schedule matrices only",
+        "explicitGap": "Visible intake, required field necessity, optional skip, preview/confirm, safe alternative, unchanged history",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "sample",
@@ -246,7 +256,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "None: no UI yet",
+        "explicitGap": "Complete sample via CTA, no training-key mutation or assessment",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "workout",
@@ -291,7 +306,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference schedule, gap and setup assertions only",
+        "explicitGap": "Visible My Workout, empty/returning/incomplete, resume, actual set entry and safety",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "troubleshoot",
@@ -330,7 +350,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference pain/priority and unsafe comparison assertions only",
+        "explicitGap": "Explore/keep/apply, data diff, explicit safety report and optional reference",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "reference",
@@ -367,7 +392,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Canonical master read and draft mapping only",
+        "explicitGap": "Exact approved ID destination, conflicting saved search, invalid link, offline, return focus",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "log",
@@ -414,7 +444,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference qualifying, negative counts, duplicate and incomplete assertions only",
+        "explicitGap": "Actual log via UI, partial/safety/light/attempt, day count, refresh and storage diff",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "review",
@@ -454,7 +489,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference plateau and progression assertions only",
+        "explicitGap": "Eight complete dates, separate leg progress, review preview/apply/keep, history intact",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "milestone",
@@ -504,7 +544,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference two-session readiness, attempt cap, success and one-slot assertions only",
+        "explicitGap": "Criteria read-only; safe actual attempt; fail/success/unsure, per-side certificate, state diff",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "after",
@@ -541,7 +586,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference achievement targets and historical longitudinal optional continuation only",
+        "explicitGap": "Visible next-goal choice, no forced plan, unchanged achievement/history",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "backup",
@@ -581,7 +631,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "None: no UI or schema validator yet",
+        "explicitGap": "Actual valid round trip, invalid/legacy, cancel/reset, denied storage, export consistency",
+        "productionStatus": "pending"
+      }
     },
     {
       "id": "return",
@@ -624,7 +679,12 @@
         "selectorStatus": "proposed stable ID; verify against rendered UI",
         "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
       },
-      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+      "verification": "specification only; public CTA-to-exit and storage diffs pending",
+      "evidence": {
+        "planning": "Reference 14-day, setup, quality and one-slot assertions only",
+        "explicitGap": "Actual returning UI, reduced check, safe pause, no stale eligibility or double work",
+        "productionStatus": "pending"
+      }
     }
   ]
 }
