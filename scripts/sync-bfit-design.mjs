@@ -15,3 +15,17 @@ const visual=fs.readFileSync('assets/bfit-visual-navigation.css','utf8');
 const visualBlock='<style id="bfit-visual-navigation">\n'+visual+'</style>';
 for(const p of Object.keys(pages)){const html=fs.readFileSync(p,'utf8');const pattern=/<style id="bfit-visual-navigation">[\s\S]*?<\/style>/g;const matches=[...html.matchAll(pattern)];if(!matches.length){if(['index.html','guides/foundation/index.html','guides/athleticism/index.html','guides/gamer-fit/index.html','guides/50-plus/index.html','guides/50-plus/activities/index.html','guides/50-plus/plan/index.html','guides/50-plus/progress/index.html','milestones/first-push-up/index.html','milestones/first-pull-up/index.html'].includes(p))continue;throw Error('Missing required visual navigation snapshot: '+p);}if(matches.length!==1)throw Error('Duplicate visual navigation snapshot: '+p);if(matches[0][0]!==visualBlock){if(process.argv.includes('--check'))throw Error('Stale visual navigation snapshot: '+p);fs.writeFileSync(p,html.replace(pattern,()=>visualBlock));}}
 console.log('PASS visual navigation snapshots');
+
+
+const contents=fs.readFileSync('assets/bfit-contents.css','utf8');
+const contentsBlock='<style id="bfit-contents-standard">'+contents+'</style>';
+for(const p of Object.keys(pages)){
+ const html=fs.readFileSync(p,'utf8');
+ const pattern=/<style id="bfit-contents-standard">[\s\S]*?<\/style>/g;
+ const matches=[...html.matchAll(pattern)];
+ const usesContents=html.includes('data-bfit-contents="chapters"');
+ if(!usesContents&&!matches.length)continue;
+ if(!usesContents||matches.length!==1)throw Error('Incorrect contents registration: '+p);
+ if(matches[0][0]!==contentsBlock){if(process.argv.includes('--check'))throw Error('Stale contents snapshot: '+p);fs.writeFileSync(p,html.replace(pattern,()=>contentsBlock));}
+}
+console.log('PASS shared chapter contents snapshots');

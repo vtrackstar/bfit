@@ -64,6 +64,46 @@ try{
     console.log('GAMER_FIT '+JSON.stringify(report));
     assert.ok(report.overflow<=2,'Page overflow at '+width+'px');
     assert.deepEqual(errors,[]);
+    // Explore cards and the expandable books/topics card share a consistent grid.
+    const explore=page.locator('#guide-entry-choices .guide-entry-grid[data-generated-from="path-meta"]');
+    const topCards=explore.locator(':scope > a.guide-entry-card');
+    const topics=explore.locator(':scope > details.bfit-topic-browser');
+    const summary=topics.locator(':scope > summary');
+    assert.equal(await topCards.count(),2);
+    assert.equal(await topics.count(),1);
+    assert.equal(await topics.evaluate(el=>el.open),false);
+    const geometry=await explore.evaluate(el=>{
+      const box=n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {x:r.x,y:r.y,w:r.width,h:r.height,margin:parseFloat(s.marginLeft),radius:parseFloat(s.borderTopLeftRadius),border:parseFloat(s.borderTopWidth),align:s.textAlign}};
+      return {grid:box(el),cards:[...el.querySelectorAll(':scope > a.guide-entry-card')].map(box),topics:box(el.querySelector(':scope > details'))};
+    });
+    const {grid,cards,topics:disclosure}=geometry;
+    assert.ok(Math.abs(disclosure.x-grid.x)<2&&Math.abs(disclosure.w-grid.w)<2&&disclosure.margin===0,'Explore disclosure must align to both grid edges');
+    assert.ok(disclosure.radius>=10&&disclosure.border>=1,'Explore disclosure needs a visible card surface');
+    for(const card of cards)assert.equal(card.align,'center','Explore card text must be centered');
+    if(width<=600){assert.ok(cards[1].y>=cards[0].y+cards[0].h-1);for(const card of cards)assert.ok(Math.abs(card.w-grid.w)<2,'Mobile Explore cards must fill the column');}
+    else assert.ok(Math.abs(cards[0].y-cards[1].y)<2&&Math.abs(cards[0].w-cards[1].w)<2,'Desktop Explore cards must align');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await topics.evaluate(el=>el.open),true,'Topic disclosure must open using keyboard');
+    const subCards=topics.locator('.guide-entry-grid > a.guide-entry-card');
+    assert.equal(await subCards.count(),4);
+    assert.ok(await subCards.last().isVisible());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Expanded topics overflow');
+    await summary.click();
+    assert.equal(await topics.evaluate(el=>el.open),false);
+    console.log('PASS Gamer Fit Explore navigation card geometry and disclosure at '+width+'px');
+    // Screenshot-reported quick-start cards: test rendered surfaces and WCAG contrast.
+    const entryCards=await page.locator('#guide-entry-choices .gg-entry-quick > a').evaluateAll(els=>{
+      const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
+      const lum=s=>rgb(s).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((v,n,i)=>v+n*[.2126,.7152,.0722][i],0);
+      const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+      return els.map(el=>{const cs=getComputedStyle(el),r=el.getBoundingClientRect();return {label:el.textContent.trim(),bg:cs.backgroundColor,border:parseFloat(cs.borderTopWidth),radius:parseFloat(cs.borderTopLeftRadius),padding:parseFloat(cs.paddingLeft),decoration:cs.textDecorationLine,align:cs.textAlign,height:r.height,x:r.x,y:r.y,width:r.width,children:[...el.querySelectorAll('strong,span')].map(child=>({contrast:ratio(getComputedStyle(child).color,cs.backgroundColor),decoration:getComputedStyle(child).textDecorationLine}))}});
+    });
+    assert.equal(entryCards.length,2);
+    for(const card of entryCards){assert.ok(card.height>=88&&card.padding>=16&&card.border>=1&&card.radius>=10,'Entry card missing visible surface or padding: '+JSON.stringify(card));assert.equal(card.align,'center');assert.equal(card.decoration,'none');assert.ok(card.children.every(v=>v.contrast>=4.5&&v.decoration==='none'),'Entry card contrast or decoration invalid: '+JSON.stringify(card));}
+    if(width<=600)assert.ok(entryCards[1].y>=entryCards[0].y+entryCards[0].height,'Mobile entry cards must stack');
+    else assert.ok(Math.abs(entryCards[0].y-entryCards[1].y)<2&&Math.abs(entryCards[0].height-entryCards[1].height)<2,'Desktop entry cards must align');
+    console.log('PASS Gamer Fit quick-start card geometry and contrast at '+width+'px');
     const start=page.locator('#guide-entry-choices a[href="#first-workout"]');
     assert.equal(await start.count(),1);
     await start.click();

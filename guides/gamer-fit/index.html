@@ -714,6 +714,35 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 @media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
 </style>
 <style id="bfit-centered-native-nav">@media screen {.exercise-route-chips,.chapter-nav-utilities,.bfit-quick-nav,.hero-actions,.gg-workout-actions,.exercise-section[id$="-programs"]>p{justify-content:center;flex-wrap:wrap}.exercise-route-link,.exercise-program-link{justify-content:center;text-align:center}.bfit-canonical-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px}.bfit-canonical-links br{display:none}.bfit-canonical-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--bfit-line);border-radius:var(--bfit-control-radius);text-align:center;text-decoration:none;overflow-wrap:anywhere}}</style>
+<style id="gamer-fit-entry-card-fix">
+@media screen {
+#guide-entry-choices .gg-entry-quick.bfit-start-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch;margin:22px 0 30px}
+#guide-entry-choices .gg-entry-quick > a{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;min-width:0;max-width:none;min-height:104px;box-sizing:border-box;padding:18px 20px;margin:0;border:1px solid #a9bdc9;border-radius:14px;background:#fff;color:#153247;text-decoration:none;white-space:normal;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(24,33,43,.05)}
+#guide-entry-choices .gg-entry-quick > a.primary{background:#184a35;border-color:#184a35;color:#fff}
+#guide-entry-choices .gg-entry-quick > a > strong{font-size:1.05rem;line-height:1.3;color:inherit;text-decoration:none}
+#guide-entry-choices .gg-entry-quick > a > span{font-size:.9rem;line-height:1.5;color:#435b6b;max-width:none;text-decoration:none}
+#guide-entry-choices .gg-entry-quick > a.primary > span{color:#e7f3eb}
+#guide-entry-choices .gg-entry-quick > a:hover{border-color:#184a35;box-shadow:0 5px 15px rgba(24,33,43,.12);text-decoration:none}
+#guide-entry-choices .gg-entry-quick > a.primary:hover{background:#123c2b}
+#guide-entry-choices .gg-entry-quick > a:focus-visible{outline:3px solid #005fcc;outline-offset:3px}
+@media(max-width:600px){#guide-entry-choices .gg-entry-quick.bfit-start-options{grid-template-columns:1fr}#guide-entry-choices .gg-entry-quick > a{min-height:90px;padding:16px}}
+}
+</style>
+<style id="gamer-fit-explore-card-fix">
+@media screen {
+#guide-entry-choices .guide-entry-grid[data-generated-from="path-meta"],#guide-entry-choices .bfit-topic-browser > .guide-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#guide-entry-choices .guide-entry-card{min-width:0;max-width:100%;box-sizing:border-box;align-items:center;text-align:center;overflow-wrap:anywhere;text-decoration:none}
+#guide-entry-choices .bfit-topic-browser{grid-column:1/-1;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 6px 18px rgba(24,33,43,.05)}
+#guide-entry-choices .bfit-topic-browser > summary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;box-sizing:border-box;padding:14px 16px;list-style:none;text-align:center;color:var(--ink);overflow-wrap:anywhere}
+#guide-entry-choices .bfit-topic-browser > summary::-webkit-details-marker{display:none}
+#guide-entry-choices .bfit-topic-browser > summary::after{content:'+';font-size:1.2em;line-height:1}
+#guide-entry-choices .bfit-topic-browser[open] > summary::after{content:'−'}
+#guide-entry-choices .bfit-topic-browser[open] > summary{border-bottom:1px solid var(--line)}
+#guide-entry-choices .bfit-topic-browser > .guide-entry-grid{margin:0;padding:14px;box-sizing:border-box}
+#guide-entry-choices .bfit-topic-browser > summary:focus-visible,#guide-entry-choices .guide-entry-card:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+@media(max-width:600px){#guide-entry-choices .guide-entry-grid[data-generated-from="path-meta"],#guide-entry-choices .bfit-topic-browser > .guide-entry-grid{grid-template-columns:minmax(0,1fr)}#guide-entry-choices .bfit-topic-browser > .guide-entry-grid{padding:10px}}
+}
+</style>
 </head><body class="gg-landing-mode"><a class="skip-link" href="#main-content">Skip to main content</a><div class="site"><div class="topbar"><div class="topbar-inner"><a class="bfit-hub-link bfit-common-hub" href="https://vtrackstar.github.io/bfit/" aria-label="Go to BFit Hub">BFit Hub</a><button aria-controls="sidebar" aria-expanded="false" class="menu-toggle" type="button">☰ <span>Contents</span></button><div class="topbar-title">Gamer Fit</div><a class="topbar-home" href="#guide-entry-choices" aria-label="Choose a break or workout">Choose a break or workout</a></div><nav class="bfit-quick-nav" aria-label="Quick guide navigation"><a href="#before-you-start">Learn</a><a data-guide-first-workout="" href="#first-workout">Workout</a><a href="#book-iii-build-a-routine-that-lasts-23-exercise-library">In-guide exercises</a></nav></div><header class="hero">
 <div class="hero-inner">
 <div class="eyebrow">THE GAMER’S HEALTH &amp; PERFORMANCE GUIDE</div>
