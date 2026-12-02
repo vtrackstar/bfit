@@ -34,7 +34,9 @@
     "no unsupported light fallback for achieved leg",
     "both sides paused yields no scheduled exercise",
     "invalid performance quality holds for review",
-    "negative or excess completed set counts rejected"
+    "negative or excess completed set counts rejected",
+    "one replacement slot never expands to two",
+    "one-slot milestone preserves slot count"
   ],
   "illustrativeDurationMinutes": {
     "focused": {
@@ -48,8 +50,9 @@
   },
   "scope": "Pure reference model, not deployed; day masks, known 0/1/2 replacement patterns, route safety and selected state transitions. Timing modeled from assumptions, not observed sessions.",
   "fixes": [
-    "No-support achieved-side light fallback must use two-foot movement",
+    "No-support achieved-side light fallback uses two-foot movement",
     "Both sides paused yields no exercise",
-    "Unrecognized quality and invalid set counts reject progression or completion"
+    "Unrecognized quality and invalid set counts reject progression or completion",
+    "Single-slot progression and return cannot expand beyond actual replacement budget"
   ]
 }
