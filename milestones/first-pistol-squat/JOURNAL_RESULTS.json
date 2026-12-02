@@ -75,8 +75,12 @@
     {
       "name": "missing lock, quota failure and corrupt storage do not claim save",
       "pass": true
+    },
+    {
+      "name": "comparison reservation and actual result replay without derived award",
+      "pass": true
     }
   ],
-  "passed": 19,
+  "passed": 20,
   "scope": "Pure replay and simulated storage/lock adapter; real browser concurrency, reset semantics, user interface and clinical safety not verified."
 }
