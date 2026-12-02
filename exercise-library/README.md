@@ -12,3 +12,5 @@ For release checks, verify searching, category and difficulty filters, reset, co
 
 ## Unreleased pistol squat candidate integration
 This PR stages 11 research-reviewed distinct written references (BFIT-00234–BFIT-00244), bringing the branch candidate to 242 records. The existing supported split squat ID is reused for the depth cue rather than duplicated. These candidate IDs were checked against the latest Living Master canonical and source-intake ID columns and repository catalog; final promotion and collision recheck remain necessary before merge. No new demo approvals. Six unassigned optional variations are deferred. See milestones/first-pistol-squat/TECHNICAL_REFERENCE_REVIEW_2026-12-02.md. The previous 231-record release remains live.
+
+The Living Master now reserves those IDs as Draft records; the existing public approved feed remains unchanged. Final approval and release verification are required before merging this branch.
