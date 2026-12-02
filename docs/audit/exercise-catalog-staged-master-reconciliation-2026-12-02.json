@@ -1,0 +1,1756 @@
+{
+  "status": "draft catalog applied; Living Master remains unchanged; owner/qualified review and reconciliation required before merge",
+  "baseline": "77f6fd44acaadd5ecb219752a092b4fbd0633ca1",
+  "draftCatalog": "d3c677f6de4fb7a4dd0b21b098280a15ea628a7f",
+  "records": 242,
+  "changes": [
+    {
+      "id": "BFIT-00009",
+      "name": "Pike Push-Up",
+      "before": {
+        "safety": "If you are new to this movement, start with an easier version. Lower yourself slowly and avoid dropping headfirst."
+      },
+      "after": {
+        "safety": "If you are new to this movement, start with an easier version. Lower yourself slowly and avoid dropping headfirst. Safe exit: To finish, lower both knees to the floor under control and rest in a supported position. Do not drop onto your head or neck."
+      }
+    },
+    {
+      "id": "BFIT-00014",
+      "name": "A-Skip",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00015",
+      "name": "High Knees",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00016",
+      "name": "Ankle Circles and Rocks",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00019",
+      "name": "Machine-Assisted Pull-Up",
+      "before": {
+        "safety": "Use enough assistance to control your movement. Keep clear of moving parts and stop if pulling or hanging hurts."
+      },
+      "after": {
+        "safety": "Use enough assistance to control your movement. Keep clear of moving parts and stop if pulling or hanging hurts. Safe exit: Use the machine’s specified entry and exit sequence. Return the moving platform to its safe position and step onto the designated stationary support before releasing the handles; ask gym staff to demonstrate for your model."
+      }
+    },
+    {
+      "id": "BFIT-00021",
+      "name": "Barbell Back Squat",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control. Safe exit: Before loading, ask a competent coach to show the rack, correctly set safeties, and failed-repetition procedure for that setup. Finish by reracking securely on both hooks before stepping away. Do not attempt a load you cannot manage without a suitable safety setup."
+      }
+    },
+    {
+      "id": "BFIT-00022",
+      "name": "Barbell Bent-Over Row",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00023",
+      "name": "Dumbbell Bent-Over Row",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00024",
+      "name": "Bear Crawl",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00025",
+      "name": "Barbell Bench Press",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control. Safe exit: Set rack safeties for your body and bench, and obtain competent spotting as appropriate. Learn the failed-repetition procedure before loading; finish by confirming the bar is supported on both hooks before releasing it."
+      }
+    },
+    {
+      "id": "BFIT-00026",
+      "name": "Dumbbell Bench Press",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00027",
+      "name": "Dumbbell Reverse Fly",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00028",
+      "name": "Bodyweight Hip Hinge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00029",
+      "name": "Bodyweight Squat",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00030",
+      "name": "Squat Jump",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00031",
+      "name": "Standing Broad Jump",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00032",
+      "name": "Burpees",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00033",
+      "name": "Cable Rotation",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00034",
+      "name": "Cable Triceps Pressdown",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00035",
+      "name": "Standing Calf Raise Machine",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00036",
+      "name": "Cat-Cow Flow",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00037",
+      "name": "Chest Press Machine",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00038",
+      "name": "Child’s Pose with Reach-Through",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00039",
+      "name": "Chin-Up",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00040",
+      "name": "Clamshell",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00042",
+      "name": "Dumbbell Curl to Press",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00043",
+      "name": "Dumbbell Hip Thrust",
+      "before": {
+        "safety": "Use a bench that cannot slide or tip. Hold the weight securely and ask for help with setup if needed."
+      },
+      "after": {
+        "safety": "Use a bench that cannot slide or tip. Hold the weight securely and ask for help with setup if needed. Safe exit: At the end, lower the hips to a stable supported position, keep both hands on the dumbbell and unload it with assistance if needed before getting off the bench."
+      }
+    },
+    {
+      "id": "BFIT-00044",
+      "name": "Dumbbell Reverse Lunge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00045",
+      "name": "Supported One-Arm Dumbbell Row",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00046",
+      "name": "Dumbbell Overhead Press",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00047",
+      "name": "Conventional Barbell Deadlift",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00048",
+      "name": "Trap-Bar Deadlift",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00049",
+      "name": "Deep Squat Rock",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00050",
+      "name": "Easy Walk Reset",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00051",
+      "name": "Elbow and Forearm CARs",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00052",
+      "name": "Farmer Carry",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00053",
+      "name": "Fast Feet",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00054",
+      "name": "Fire Hydrant",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00055",
+      "name": "Floor or Seated Breathing Reset",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00056",
+      "name": "Foam Roller Reset",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00057",
+      "name": "Full-Body Integration Flow",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00058",
+      "name": "Glute Bridge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00059",
+      "name": "Glute Bridge Marching",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00060",
+      "name": "Sliding Leg Curl",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00061",
+      "name": "Nordic Hamstring Curl",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control. Safe exit: Use a purpose-built restraint or a competent supervised setup. Establish a supported return and safe release before starting. End with your weight supported on your hands or assistance, then release the restraint only once stable."
+      }
+    },
+    {
+      "id": "BFIT-00062",
+      "name": "Hand Open-and-Close",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00063",
+      "name": "Hanging Knee Raise",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control. Safe exit: Use a secure bar and a stable designated step if needed to reach it. Stop before grip fails; return to a still hang and place your feet on the step or floor before releasing the bar. Do not jump down from an uncontrolled swing."
+      }
+    },
+    {
+      "id": "BFIT-00064",
+      "name": "Hip Abduction Machine",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00065",
+      "name": "Hip Adduction Machine",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00066",
+      "name": "Standing Hip CAR",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00067",
+      "name": "Quadruped Hip CAR",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00068",
+      "name": "Inchworm",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00069",
+      "name": "Two-Foot Jump Rope Bounce",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00070",
+      "name": "Seated Knee CAR",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00071",
+      "name": "Lat Pulldown",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00072",
+      "name": "Lateral Bound",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00073",
+      "name": "Supported Lateral Lunge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00074",
+      "name": "Dumbbell Lateral Lunge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00075",
+      "name": "Lateral Shuffle",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00076",
+      "name": "Leg Extension",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00078",
+      "name": "Med Ball Rotational Throw",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00079",
+      "name": "Mountain Climbers",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00080",
+      "name": "Gentle Neck Rotation",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00081",
+      "name": "Chin Tuck",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00082",
+      "name": "Gentle Neck Half-Circle",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00083",
+      "name": "Barbell Overhead Press",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00085",
+      "name": "Pelvic Tilt",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00086",
+      "name": "Forearm Plank",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00087",
+      "name": "Plank Shoulder Taps",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00089",
+      "name": "Pulse Squat to Frog Squat",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00090",
+      "name": "Punches to Squat Combo",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00091",
+      "name": "Plank Jack",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00092",
+      "name": "Push-Up",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00093",
+      "name": "Wide-Grip Push-Up",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00094",
+      "name": "Pull-Up",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00096",
+      "name": "Renegade Row",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00097",
+      "name": "Repeat Sprint Intervals",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00098",
+      "name": "Reverse Snow Angel",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00099",
+      "name": "Dumbbell Romanian Deadlift",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00100",
+      "name": "Barbell Romanian Deadlift",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00101",
+      "name": "Russian Twists",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00102",
+      "name": "Scapular Circle",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00103",
+      "name": "Seated Leg Curl",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00104",
+      "name": "Seated Row Machine",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00105",
+      "name": "Shadowboxing",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00106",
+      "name": "Shoulder Press Machine",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00107",
+      "name": "Single-Leg Glute Bridge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00108",
+      "name": "Single-Leg Romanian Deadlift",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00109",
+      "name": "Split Squat",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00110",
+      "name": "Squat Thrust",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00111",
+      "name": "Squat to Alternating Reverse Lunge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00112",
+      "name": "Squat to Press",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00113",
+      "name": "Squat-to-Reach",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00114",
+      "name": "Squat to Upright Row",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00115",
+      "name": "Steady-State Cardio",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00116",
+      "name": "Step-Up",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00117",
+      "name": "Sumo Squat",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00118",
+      "name": "Superman",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00121",
+      "name": "Side-Lying Open Book",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00122",
+      "name": "Toe Flexion and Extension",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00123",
+      "name": "Bench Dip",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00124",
+      "name": "Walking Hamstring Sweep",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00125",
+      "name": "Walking Lunge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00126",
+      "name": "Knee-to-Wall Ankle Rock",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00128",
+      "name": "Wall Slide",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00129",
+      "name": "Wrist Circles and Flexion/Extension Flow",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00130",
+      "name": "Supported Split Squat",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Fixed rail or sturdy support; clear nonslip floor.",
+        "mistakes": "Putting both feet on one narrow line, lifting the front heel, or pulling hard on the support.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00131",
+      "name": "Dumbbell Glute Bridge",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00132",
+      "name": "Lying Leg Curl",
+      "before": {
+        "equipment": "See setup instructions",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Lying leg-curl machine with adjustable ankle pad.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00133",
+      "name": "Low-Incline Dumbbell Press",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Using an unstable bench, letting wrists fold back, or lowering beyond a controllable range.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00134",
+      "name": "Chest-Supported Dumbbell Row",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Lifting the chest off the bench to swing the weights or dropping them on the return.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00135",
+      "name": "Seated Cable Row",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Rocking far backward to pull or letting the cable pull you forward suddenly.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00136",
+      "name": "Neutral-Grip Lat Pulldown",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Lat pulldown machine with thigh pad and parallel-grip handle.",
+        "mistakes": "Pulling behind the neck, swinging backward, or letting the weight stack drop.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00137",
+      "name": "Chest-Supported Reverse Fly",
+      "before": {
+        "equipment": "See setup instructions",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Stable incline bench and two light dumbbells.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00138",
+      "name": "Seated Bent-Knee Calf Raise",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Stable chair or bench and a manageable padded dumbbell; seated calf machine for the separate bilateral option.",
+        "mistakes": "Bouncing the heel, straightening the knee during the lift, or allowing the dumbbell to shift.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00139",
+      "name": "Band Rotation",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00140",
+      "name": "Half-Kneeling Hip-Flexor Stretch",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Knee pad or mat; clear floor and stable support if needed.",
+        "mistakes": "Arching the lower back to create more stretch or forcing the front of the hip.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00141",
+      "name": "Supported Seated Hip Rotation",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Moving the entire thigh sideways instead of turning it, or forcing the foot farther.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00142",
+      "name": "Stationary Bike",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Stationary bike with adjustable seat and accessible stop controls.",
+        "mistakes": "Starting with high resistance, using a seat position that forces reaching, or dismounting before the pedals stop.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00143",
+      "name": "Rowing Machine",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Pulling with the arms before the leg drive, rushing the return, or letting the handle snap back.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00144",
+      "name": "Brisk Marching in Place",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear level nonslip floor; stable support if needed.",
+        "mistakes": "Leaning backward to lift the knees or stomping the feet.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00145",
+      "name": "Low Alternating Step-Up",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Stable low step and clear nonslip floor; fixed support if needed.",
+        "mistakes": "Placing only the toes on the step, rushing the descent, or using a step that moves.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00146",
+      "name": "Battle Ropes",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Battle ropes and a rated secure anchor; clear space along the ropes.",
+        "mistakes": "Using an unsecured anchor, making waves too large to control, or leaving loose ropes where someone could trip.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00147",
+      "name": "Elevated Plank Shoulder Taps",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Fixed counter or firmly secured raised surface; nonslip floor.",
+        "mistakes": "Using a surface that slides, twisting the hips sharply, or rushing the hand changes.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00148",
+      "name": "Farmer March",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00149",
+      "name": "Lateral Step-Touch",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear level nonslip floor; stable support if needed.",
+        "mistakes": "Crossing the feet, bouncing unnecessarily, or stepping farther than you can balance.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00150",
+      "name": "Sit-to-Stand",
+      "before": {
+        "equipment": "See setup instructions",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Stable chair that cannot slide; clear floor.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00151",
+      "name": "Supported Single-Leg Romanian Deadlift",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "One manageable dumbbell and fixed hand support; clear nonslip floor.",
+        "mistakes": "Twisting the pelvis open, reaching the weight toward the floor at the expense of balance, or losing hand support.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00152",
+      "name": "Wall Push-Up",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Sturdy wall and nonslip floor.",
+        "mistakes": "Letting the hips sag, placing hands on a slippery surface, or rushing the lowering phase.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00153",
+      "name": "Anchored Band Row",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Using a loose anchor, jerking the band, or letting tension pull the hands forward suddenly.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00154",
+      "name": "Anchored Band Pulldown",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Using an insecure overhead anchor, leaning back to jerk the band, or releasing it under tension.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00155",
+      "name": "Heel Walkout",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Comfortable firm floor or mat.",
+        "mistakes": "Letting the hips drop abruptly or taking steps too long to return under control.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00156",
+      "name": "Anchored Band Leg Curl",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Using an unsecured cuff or anchor, lifting the thigh to create movement, or letting the band snap back.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00157",
+      "name": "Supported Bent-Knee Standing Calf Raise",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Fixed rail or sturdy counter; level nonslip floor.",
+        "mistakes": "Straightening the knees during the raise, bouncing the heels, or losing stable hand support.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00158",
+      "name": "Band Pull-Apart",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Using a band that is damaged or too strong, shrugging the shoulders, or allowing the band to snap back.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00159",
+      "name": "Prone T Raise",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Mat or comfortable firm floor; small head support if needed.",
+        "mistakes": "Lifting the head to chase range, shrugging, or swinging the arms upward.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00160",
+      "name": "Bent-Knee Side Plank",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Mat or comfortable firm floor.",
+        "mistakes": "Placing the elbow far from the shoulder, rolling the chest downward, or dropping the hips suddenly.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00161",
+      "name": "Unloaded Pivot-and-Turn",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear level nonslip floor; shoes that allow a comfortable pivot.",
+        "mistakes": "Keeping the feet fixed while forcing the turn, or rotating beyond comfortable balance.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00162",
+      "name": "Dumbbell Lateral Raise",
+      "before": {
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "mistakes": "Swinging the weights, shrugging the shoulders, or forcing the arms higher than you can control.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00163",
+      "name": "Band Triceps Pressdown",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00164",
+      "name": "Athletic Stance Snap-Down",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear level nonslip floor.",
+        "mistakes": "Adding an unintended jump, dropping too deep, or failing to settle in balance.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00165",
+      "name": "Small Two-Foot Jump-and-Stick",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear level nonslip landing area.",
+        "mistakes": "Jumping higher than you can land safely, landing stiffly, or starting another jump before balance returns.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00166",
+      "name": "Run–Walk Intervals",
+      "before": {
+        "equipment": "See setup instructions",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear suitable walking/running route or track; appropriate footwear and a timer.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00167",
+      "name": "Quadruped Shoulder Tap",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Comfortable mat or firm nonslip floor.",
+        "mistakes": "Rocking the trunk excessively or lifting a hand before establishing stable support.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00168",
+      "name": "Quadruped Weight Shift",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Comfortable mat or firm nonslip floor.",
+        "mistakes": "Lifting a supporting hand or knee, or shifting beyond a comfortable supported range.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00169",
+      "name": "Two-Foot Pogos",
+      "before": {
+        "equipment": "See setup instructions",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear level nonslip floor and suitable footwear.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00170",
+      "name": "Step-Pattern Coordination",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Clear level floor; optional flat floor markers and stable support.",
+        "mistakes": "Crossing the feet unintentionally, rushing the pattern, or using raised markers that create trip hazards.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00171",
+      "name": "Supported Calf Stretch",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Sturdy wall or fixed hand support; nonslip floor.",
+        "mistakes": "Lifting the rear heel, bouncing, or pushing into pain rather than a mild stretch.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00172",
+      "name": "Suitcase March",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "One manageable dumbbell and clear level floor.",
+        "mistakes": "Leaning toward or away from the weight, lifting the knees too high for balance, or switching hands while moving.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00173",
+      "name": "Standing Hip-Flexor Stretch",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Fixed hand support and clear level floor.",
+        "mistakes": "Arching the lower back, taking an excessively long stance, or forcing the stretch.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00174",
+      "name": "Standing Controlled March",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Fixed hand support and clear level floor.",
+        "mistakes": "Leaning back, rushing the foot placement, or lifting the knee beyond a balanced range.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00175",
+      "name": "Standing Supported Hamstring Curl",
+      "before": {
+        "equipment": "See setup instructions",
+        "mistakes": "",
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "equipment": "Fixed hand support and clear level floor.",
+        "mistakes": "Arching the back, swinging the thigh forward, or releasing support before balance is established.",
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00176",
+      "name": "Easy Run",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00177",
+      "name": "Recovery Run",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00178",
+      "name": "Long Run",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00179",
+      "name": "Steady Run",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00182",
+      "name": "Progression Run",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00183",
+      "name": "Fartlek Run",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00184",
+      "name": "Running Intervals",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00186",
+      "name": "Strides",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    },
+    {
+      "id": "BFIT-00192",
+      "name": "Speed-Endurance Running",
+      "before": {
+        "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
+      },
+      "after": {
+        "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
+      }
+    }
+  ]
+}
