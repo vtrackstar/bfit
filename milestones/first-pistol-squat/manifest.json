@@ -4,7 +4,7 @@
   "title": "Your First Pistol Squat",
   "kind": "strength-skill",
   "state": "planning",
-  "ownerDecisionStatus": "framework-accepted-in-chat; skeptical-corrective-spec-and-reference-tests-complete; library-and-production-pending",
+  "ownerDecisionStatus": "framework-accepted-in-chat; private-plan-generator-implemented-and-tested; adaptive-state-and-library-pending",
   "successfulCompletionCriteria": "Self-recorded controlled unassisted full-depth pistol squat on either leg, level ground, whole working foot planted, free leg forward and clear, return upright and balanced; see PREBUILD.md for depth and assistance standards.",
   "delivery": {
     "format": "interactive-guide",
@@ -84,9 +84,9 @@
     }
   },
   "unresolved": [
-    "Central written approval of staged PS-001–PS-018, canonical IDs, synchronized catalog, exact media verification or separately authorized written-only release",
-    "Implement and independently test production generator and actual per-day/per-side physical set ledger, duration, state transitions, persistent attempt ledger, review window, safe route transitions, backup validation against CORRECTIVE_SPEC.md and ACCEPTANCE_TESTS.md",
-    "Reconcile latest main and any other Your First skeptical audit findings; run full rendered editorial, journey, accessibility, device, beginner and release checks"
+    "Approve central written exercise records PS-001–PS-018, allocate canonical IDs and synchronize library; verify media or explicitly authorize written-only release",
+    "Complete generator setup specificity, route transitions and optional micro-practice; implement actual adaptive per-side state, unique global attempt ledger, review windows, log validation, backups and restoration; independently test integration",
+    "Build guide and interface against latest purpose, visual and editorial standards; reconcile other milestone audit findings and run actual browser, human and release tests"
   ],
-  "notes": "Historical Pass 1 reference results retained; skeptical audit exposed 14 probes, addressed by corrective specification and reference tests; 46 named corrective assertions, schedule and route matrices executed. Standalone ledger, micro-practice and foundational counting examples not yet integrated with actual production engine. All 11 release gates pending, no public guide/catalog or release edits."
+  "notes": "Private implementation candidate engine.js generates physical prescription rows, per-day/side replacement allocations, paired-round time estimates and distinct primary/foundation/light sessions. test-engine.cjs: 31 named fixtures, 49,152 actual schedule cases, 4,096 actual equipment/limitation cases. No production state transitions or public UI yet. Historical reference and adversarial results preserved; all 11 release gates pending."
 }
