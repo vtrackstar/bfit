@@ -37,6 +37,33 @@ try {
      assert.equal(await page.locator('body').getAttribute('data-focus-path'),'skilltree');
      assert.ok(await page.locator('#starting-assessment-fields').isVisible());
      assert.deepEqual(errors,[]);
+     // A real saved note must survive a subsequent read-only walkthrough.
+     const monday=page.locator('#starting-assessment-fields .day-chip-grid label').filter({hasText:'Mon'}).locator('input');
+     await monday.check();
+     await page.goto(host+'/guides/gamer-fit/',{waitUntil:'load'});
+     const savedBeforeReading=await snapshot();
+     assert.ok(savedBeforeReading.gamerFitReaderNotesV1,'No saved reader note');
+     await start.click();
+     for(let i=0;i<learn.length;i++)await page.locator('.chapter-nav-bar [data-chapter-nav="next"]').click();
+     assert.deepEqual(await snapshot(),savedBeforeReading,'Learn changed populated personal records');
+     await home.locator('a[data-start-path="skilltree"]').click();
+     assert.ok(await monday.isChecked(),'Saved day lost when returning from Learn');
+     assert.deepEqual(errors,[]);
+     // Reference must reach the requested exercise without destroying a user's search filters.
+     await page.goto(host+'/exercise-library/',{waitUntil:'load'});
+     const query=page.locator('#search');
+     await query.fill('zz-purpose-no-matching-exercise');
+     const savedFilters=await page.evaluate(()=>sessionStorage.getItem('bfit-library-filters-v1'));
+     await page.goto(host+'/exercise-library/#BFIT-00150',{waitUntil:'load'});
+     const chair=page.locator('#BFIT-00150');
+     await chair.waitFor({state:'visible'});
+     assert.match(await chair.innerText(),/Sit-to-Stand/i);
+     assert.equal(await query.inputValue(),'zz-purpose-no-matching-exercise');
+     assert.equal(await page.evaluate(()=>sessionStorage.getItem('bfit-library-filters-v1')),savedFilters);
+     await page.goto(host+'/exercise-library/#BFIT-99999',{waitUntil:'load'});
+     await page.locator('#feed-status').filter({hasText:/couldn.t find this exercise/i}).waitFor();
+     assert.deepEqual(errors,[]);
+     console.log('PASS saved Gamer Fit note isolation and Exercise Library exact deep-link with conflicting saved search at '+width+'px');
      console.log('PASS Gamer Fit visible Learn CTA through all 12 topics and finish; storage isolation and separate Build entry at '+width+'px');
    } finally {await context.close();}
  }

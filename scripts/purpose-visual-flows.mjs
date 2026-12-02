@@ -69,6 +69,8 @@ try{
        const status=diagnostic?'REVIEW: contextual triage required':'measured pass';
        report.push({id:group.id,width,items,status,rationale:group.rationale});
        console.log((diagnostic?'REVIEW':'PASS')+' visual purpose '+group.id+' '+width);
+       // Include machine-readable findings in logs as well as artifacts for follow-up triage.
+       if(diagnostic)console.log('PURPOSE_VISUAL_DIAGNOSTIC '+JSON.stringify({id:group.id,width,items}));
      }finally{await context.close();}
    }
  }

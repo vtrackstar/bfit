@@ -7,6 +7,7 @@ const inventory=JSON.parse(read('config/bfit-journeys.json'));
 for(const r of inventory.resources) for(const j of r.journeys){
  assert.ok(j.contract?.inputPolicy&&j.contract?.writes&&j.contract?.exit,r.id+'/'+j.id+' missing purpose policy');
  assert.ok(j.forbidden.length,r.id+'/'+j.id+' missing negative expectation');
+ assert.ok(j.acceptance?.inputs&&j.acceptance?.stateBoundary&&j.acceptance?.expected&&j.acceptance?.negative&&Array.isArray(j.acceptance.existingEvidence),r.id+'/'+j.id+' missing resource-specific acceptance');
  assert.ok(j.visualContract?.intendedEntry&&j.visualContract?.expectedExit&&j.visualContract?.review,r.id+'/'+j.id+' missing visual-purpose contract');
 }
 assert.ok(inventory.visualGroups.groups.length>0,'No contextual visual groups');

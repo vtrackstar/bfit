@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "Pass 1 in progress; targeted source corrections and first independent tests staged",
+  "status": "Pass 1 in progress; resource-specific acceptance draft mapped; visual diagnostic and independent verification pending",
   "originalAuditRevision": "6cbdaa407f795c18d1892a4ff6305e76e786308b",
   "preparedAgainst": "576b108329ea758ccf995403482f9246104c6ed5",
   "types": [
@@ -71,6 +71,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "hub-entry"
+          },
+          "acceptance": {
+            "inputs": "none; optional interest-based choice",
+            "stateBoundary": "no training records",
+            "expected": "Guide card reaches its named destination; unavailable milestone is not actionable",
+            "negative": "No intake or coaching gate",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Hub shows established guide choices"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -103,6 +113,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "hub-entry"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no intake or payment",
+            "expected": "Reach coaching information and see plan comparison before deciding",
+            "negative": "No enrollment or forced inquiry",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Coaching comparison opens without hiding the training example"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -146,6 +166,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "foundation-entry"
+          },
+          "acceptance": {
+            "inputs": "goal, training days, equipment; floor ability when relevant",
+            "stateBoundary": "foundation-prototype-v1; choices only on intended setup",
+            "expected": "Generate appropriate workout for selected equipment",
+            "negative": "Preview must not overwrite real setup",
+            "existingEvidence": [
+              "core-flows.mjs: Foundation create, save and export workout"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -176,6 +206,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "foundation-entry"
+          },
+          "acceptance": {
+            "inputs": "none for explanation; readiness before actual training",
+            "stateBoundary": "reading context only, not completed session",
+            "expected": "Understand first exercise and effort without unrelated choices",
+            "negative": "No requirement to create plan to read explanation",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -209,6 +247,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "foundation-entry"
+          },
+          "acceptance": {
+            "inputs": "appropriate setup or labeled example",
+            "stateBoundary": "foundation-prototype-v1; explicit setup/notes, not example data",
+            "expected": "Usable session and portable HTML export",
+            "negative": "Preview is not a completed workout",
+            "existingEvidence": [
+              "core-flows.mjs: Foundation create, save and export workout"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -240,6 +288,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "foundation-entry"
+          },
+          "acceptance": {
+            "inputs": "search/term optional",
+            "stateBoundary": "reference/search preference only",
+            "expected": "Open intended definition or exercise and return",
+            "negative": "No new setup",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -271,6 +327,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "foundation-entry"
+          },
+          "acceptance": {
+            "inputs": "actual experience if reviewing; optional example",
+            "stateBoundary": "explicit personal notes/choices only",
+            "expected": "Choose keep or adjust next week based on experience",
+            "negative": "Opening review not proof of training",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -300,6 +364,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "foundation-entry"
+          },
+          "acceptance": {
+            "inputs": "none for education; optional personal estimator only when appropriate",
+            "stateBoundary": "example/estimator inputs isolated from training record",
+            "expected": "Read food habits or voluntarily estimate maintenance",
+            "negative": "No calorie estimation prerequisite",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Foundation opens the coaching spreadsheet on a narrow screen"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -340,6 +414,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "athleticism-entry"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "route preference only; no workout result writes",
+            "expected": "Open lesson from Learn without program selection",
+            "negative": "No mandatory build",
+            "existingEvidence": [
+              "guide-layout-flows.mjs: Athleticism navigation keeps lessons and workouts accessible"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -372,6 +456,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "athleticism-entry"
+          },
+          "acceptance": {
+            "inputs": "training focus, schedule; readiness limitations when relevant",
+            "stateBoundary": "explicit program selection; preserve prior notes",
+            "expected": "Suitable program or appropriate readiness alternative",
+            "negative": "No advanced workout offered as automatic beginner progression",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Athleticism advises new athletes before the schedule choices"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -404,6 +498,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "athleticism-entry"
+          },
+          "acceptance": {
+            "inputs": "appropriate program/day; readiness when necessary",
+            "stateBoundary": "explicit selected session and recorded results",
+            "expected": "Open session or meaningful starting instruction",
+            "negative": "Opening view does not complete it",
+            "existingEvidence": [
+              "core-flows.mjs: Athleticism choose training view"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -435,6 +539,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "athleticism-entry"
+          },
+          "acceptance": {
+            "inputs": "actual exercise results",
+            "stateBoundary": "actual session notes only",
+            "expected": "Record and restore completed work",
+            "negative": "No attendance inferred from navigation",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -466,6 +578,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "athleticism-entry"
+          },
+          "acceptance": {
+            "inputs": "exercise/term choice",
+            "stateBoundary": "navigation only",
+            "expected": "Open intended help and return",
+            "negative": "No change to active program",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -520,6 +640,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "gamer-fit-entry"
+          },
+          "acceptance": {
+            "inputs": "none; optional reading choices",
+            "stateBoundary": "session navigation only; no localStorage writes",
+            "expected": "All 12 topics via visible CTA and Next, then return to choices",
+            "negative": "No assessment fields or personal record changes",
+            "existingEvidence": [
+              "purpose-journey-flows.mjs: Gamer Fit visible Learn CTA through all 12 topics and finish"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -564,6 +694,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "gamer-fit-entry"
+          },
+          "acceptance": {
+            "inputs": "relevant goals, time, readiness and constraints; optional answers skippable when supported",
+            "stateBoundary": "explicit plan choices; keep notes and program history",
+            "expected": "14 planning steps reach usable routine",
+            "negative": "No reading prerequisite or silent overwrite",
+            "existingEvidence": [
+              "gamer-fit-audit.mjs: independent resume and separate assessment entry assertions"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -604,6 +744,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "book/chapter choice",
+            "stateBoundary": "route/session only unless explicit tool used",
+            "expected": "Reach correct grouped chapter; legacy aliases retained",
+            "negative": "No unintended redirect to saved plan",
+            "existingEvidence": [
+              "gamer-fit-audit.mjs: 22 chapters, 43 topics and grouped paths"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -637,6 +787,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "none beyond suitable activity readiness",
+            "stateBoundary": "no completion inferred",
+            "expected": "Reach five-minute movement break",
+            "negative": "No plan gate",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Gamer Fit separates a movement break from a training session"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -675,6 +835,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "none for instructions; suitable exercise readiness",
+            "stateBoundary": "actual records only when intentionally entered",
+            "expected": "One-set starter session and optional download",
+            "negative": "No mandatory assessment",
+            "existingEvidence": [
+              "core-flows.mjs: Gamer Fit download first workout"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -708,6 +878,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "goal, appropriate readiness/equipment as needed",
+            "stateBoundary": "explicit program choice and actual records",
+            "expected": "All six programs reach their own workout and instructions",
+            "negative": "No silent program-history reset",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -748,6 +926,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "actual reader notes, confirmation for clear/import",
+            "stateBoundary": "gamerFitReaderNotesV1; intentional save/import/clear",
+            "expected": "Notes survive reload and valid backup restore",
+            "negative": "Learn must not rewrite notes",
+            "existingEvidence": [
+              "gamer-fit-audit.mjs: notes backup, confirmed clear and restore"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -780,6 +968,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "actual experience and recovery or educational example",
+            "stateBoundary": "explicit review choices only",
+            "expected": "Choose safe adjustment or keep routine",
+            "negative": "No automatic progression for reading",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -819,6 +1015,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "movement choice; optional search",
+            "stateBoundary": "reference preferences and route context only",
+            "expected": "Exact exercise in central/local/offline library",
+            "negative": "No plan/setup gate",
+            "existingEvidence": [
+              "gamer-fit-audit.mjs: local search, central link and legacy deep link"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -856,6 +1062,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "only answers relevant to starting point or safety",
+            "stateBoundary": "explicit assessment choices",
+            "expected": "Suitable starting decision with clear explanation",
+            "negative": "Not a prerequisite to Learn",
+            "existingEvidence": [
+              "gamer-fit-audit.mjs: assessment visibility and legacy reading migration"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -893,6 +1109,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "search text",
+            "stateBoundary": "route context only",
+            "expected": "Relevant section or exercise; return to saved route",
+            "negative": "No unexpected mode switch",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -931,6 +1155,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "only changed choices",
+            "stateBoundary": "intentional updates to plan; preserve training records",
+            "expected": "Revised plan and previous progress retained",
+            "negative": "No forced reassessment",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -969,6 +1201,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "none beyond navigation",
+            "expected": "Relevant support explanation and next action",
+            "negative": "No prerequisite",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1010,6 +1250,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "run-strong-entry"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no training writes",
+            "expected": "Read pace, effort, zone or workout type",
+            "negative": "No intake gate",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1040,6 +1288,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "run-strong-entry"
+          },
+          "acceptance": {
+            "inputs": "current running experience and safe starting suitability",
+            "stateBoundary": "no completed workout inferred",
+            "expected": "Run-walk or appropriate ten-minute example",
+            "negative": "No automatic advanced session",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Run Strong starting routes lead to existing sessions"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1071,6 +1329,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "run-strong-entry"
+          },
+          "acceptance": {
+            "inputs": "time, experience, other training as applicable",
+            "stateBoundary": "explicit plan/example only",
+            "expected": "Choose suitable distribution of sessions",
+            "negative": "No implied required race target",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1101,6 +1367,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "run-strong-entry"
+          },
+          "acceptance": {
+            "inputs": "actual recovery and progress",
+            "stateBoundary": "no completion inferred",
+            "expected": "Use current recovery to decide progression",
+            "negative": "No increase purely because week elapsed",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1131,6 +1405,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "run-strong-entry"
+          },
+          "acceptance": {
+            "inputs": "none to export instructions",
+            "stateBoundary": "no automatic log entry",
+            "expected": "Download self-contained guide; distinguish from workout log",
+            "negative": "No claim that offline guide contains saved log",
+            "existingEvidence": [
+              "core-flows.mjs: Run Strong download offline guide"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1174,6 +1458,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "conditioning-hero"
+          },
+          "acceptance": {
+            "inputs": "none; optional arithmetic/example interaction",
+            "stateBoundary": "no saved-plan mutations",
+            "expected": "Read any chapter; primary CTA opens first lesson",
+            "negative": "No forced builder",
+            "existingEvidence": [
+              "conditioning-release-flow.mjs: education chapter navigation and saved-plan isolation"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1206,6 +1500,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "conditioning-hero"
+          },
+          "acceptance": {
+            "inputs": "none to open; choices only in builder",
+            "stateBoundary": "education does not write plan",
+            "expected": "Explicit link reaches builder",
+            "negative": "No prerequisite reading",
+            "existingEvidence": [
+              "conditioning-release-flow.mjs: optional transition to companion"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1236,6 +1540,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "movement selection",
+            "stateBoundary": "reference only",
+            "expected": "Chair stand opens BFIT-00150 in library",
+            "negative": "No detour through glute plan",
+            "existingEvidence": [
+              "audit-journey-contracts.mjs: exact movement links"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1278,6 +1592,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "mobility-entry"
+          },
+          "acceptance": {
+            "inputs": "none; optional comfortable movement exploration",
+            "stateBoundary": "no personal workout writes",
+            "expected": "Open any chapter, retain optionality of checks",
+            "negative": "No mandatory assessment",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1309,6 +1631,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "mobility-entry"
+          },
+          "acceptance": {
+            "inputs": "none to open",
+            "stateBoundary": "no personal workout writes from reading",
+            "expected": "Reach standalone builder",
+            "negative": "No required lesson completion",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1339,6 +1669,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "movement or term",
+            "stateBoundary": "reference only",
+            "expected": "Open requested help and return",
+            "negative": "No forced routine creation",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1379,6 +1717,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "macros-chapters"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no personal records",
+            "expected": "Six chapters readable without entry",
+            "negative": "No calorie estimator gate",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1411,6 +1757,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "optional sample food/portion choices",
+            "stateBoundary": "sample state only",
+            "expected": "Food example totals reflect selection",
+            "negative": "No real intake inferred",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1442,6 +1796,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "optional choices; personal estimates only if appropriate",
+            "stateBoundary": "isolated estimator/example state",
+            "expected": "Apply timing/amount ideas; optional personal estimate",
+            "negative": "No prescribed intake or required calorie target",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1471,6 +1833,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "none to download; optional workbook inputs",
+            "stateBoundary": "local downloaded workbook only",
+            "expected": "Download actual starter estimator file",
+            "negative": "No account or online coaching gate",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1512,6 +1882,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "keep-moving-entry"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no activity completed from reading",
+            "expected": "Learn daily-task benefits",
+            "negative": "No compulsory planner",
+            "existingEvidence": [
+              "50plus-flows.mjs: Science introduction has four supported themes"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1543,6 +1923,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "keep-moving-entry"
+          },
+          "acceptance": {
+            "inputs": "none to open",
+            "stateBoundary": "no activity completed from navigation",
+            "expected": "Reach activity choices or plan directly",
+            "negative": "No forced reading",
+            "existingEvidence": [
+              "50plus-flows.mjs: All four pages navigate without overflow"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1587,6 +1977,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "keep-moving-activities"
+          },
+          "acceptance": {
+            "inputs": "activity preference; goals optional within cap",
+            "stateBoundary": "bfit-50plus-v1 choices",
+            "expected": "Default walk or chosen activity carried to plan",
+            "negative": "No unwanted reset on page switch",
+            "existingEvidence": [
+              "50plus-flows.mjs: Activities save across pages"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1632,6 +2032,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "keep-moving-plan"
+          },
+          "acceptance": {
+            "inputs": "age band, support, time and strength/readiness where applicable",
+            "stateBoundary": "bfit-50plus-v1 explicit plan",
+            "expected": "Generate suitable week or safety-directed next step",
+            "negative": "No unsupervised week after risk response",
+            "existingEvidence": [
+              "50plus-flows.mjs: 108 combinations; Risk check prevents an unsupervised week"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1664,6 +2074,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "keep-moving-plan"
+          },
+          "acceptance": {
+            "inputs": "suitable activity and support; readiness",
+            "stateBoundary": "no completion inferred",
+            "expected": "Reach safe first strength exercise and references",
+            "negative": "No unrelated reading",
+            "existingEvidence": [
+              "50plus-flows.mjs: Starting workout, day selector and demonstration references"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1694,6 +2114,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "keep-moving-plan"
+          },
+          "acceptance": {
+            "inputs": "none beyond available plan",
+            "stateBoundary": "export only; import only intentional",
+            "expected": "Print/download and restore valid choices",
+            "negative": "No unconfirmed destructive import",
+            "existingEvidence": [
+              "50plus-flows.mjs: Download, print and JSON backup restore"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1739,6 +2169,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "keep-moving-review"
+          },
+          "acceptance": {
+            "inputs": "actual week feedback; incomplete allowed per implementation",
+            "stateBoundary": "bfit-50plus-v1 actual check-in",
+            "expected": "Four-week check-in saved and exported",
+            "negative": "No fabricated activity completion",
+            "existingEvidence": [
+              "50plus-flows.mjs: Four-week check-in persists and exports"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1781,6 +2221,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "weekend-warrior-tasks"
+          },
+          "acceptance": {
+            "inputs": "two home days, gym day, available time; defaults supported",
+            "stateBoundary": "explicit schedule choices",
+            "expected": "Suitable four-week schedule",
+            "negative": "No loss of completed sessions after date change",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1814,6 +2262,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "weekend-warrior-tasks"
+          },
+          "acceptance": {
+            "inputs": "session choice; appropriate readiness",
+            "stateBoundary": "actual session inputs only",
+            "expected": "15–20 minute home or gym/home alternative",
+            "negative": "No mandatory optional day",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1846,6 +2302,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "weekend-warrior-tasks"
+          },
+          "acceptance": {
+            "inputs": "actual sessions and notes",
+            "stateBoundary": "actual records only",
+            "expected": "Log/export without marking skipped sessions complete",
+            "negative": "No automatic completion",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1878,6 +2342,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "weekend-warrior-tasks"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "reference only",
+            "expected": "Open first gym and exercise instructions",
+            "negative": "No required setup to read",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -1920,6 +2392,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "glutes-tasks"
+          },
+          "acceptance": {
+            "inputs": "plan vs integrate, week, day; spacing guidance",
+            "stateBoundary": "explicit selection; preserve bfit-glutes-v1 logs",
+            "expected": "Two suitable visits or integration route",
+            "negative": "No forced extra volume",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1953,6 +2433,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "glutes-tasks"
+          },
+          "acceptance": {
+            "inputs": "equipment/variation, actual effort; safe readiness",
+            "stateBoundary": "intentional session records",
+            "expected": "Appropriate exercise, sets and alternative",
+            "negative": "No automatic load increase despite hard effort",
+            "existingEvidence": [
+              "core-flows.mjs: Glutes effort, legacy records, reload and export"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -1986,6 +2476,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "glutes-tasks"
+          },
+          "acceptance": {
+            "inputs": "actual weight/reps/control and effort",
+            "stateBoundary": "bfit-glutes-v1 actual set records",
+            "expected": "Persist and export recorded results",
+            "negative": "Missing effort remains missing, not a success",
+            "existingEvidence": [
+              "core-flows.mjs: Glutes effort, legacy records, reload and export"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2018,6 +2518,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "glutes-tasks"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no record writes",
+            "expected": "Read first workout instructions",
+            "negative": "No mandatory log before instructions",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -2062,6 +2570,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "conditioning-builder-entry"
+          },
+          "acceptance": {
+            "inputs": "activity, baseline/time and safety/readiness",
+            "stateBoundary": "bfit.conditioning.public.v1 explicit setup",
+            "expected": "Suitable first dose or safety guidance",
+            "negative": "No unsupported plan on safety block",
+            "existingEvidence": [
+              "conditioning-release-flow.mjs: browser profiles and safety gate"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2093,6 +2611,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "selected plan and days",
+            "stateBoundary": "bfit.conditioning.public.v1 intentional schedule",
+            "expected": "Save and reschedule without losing history",
+            "negative": "No completion inferred",
+            "existingEvidence": [
+              "conditioning-release-flow.mjs: mobile setup and reschedule"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2125,6 +2653,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "actual readiness/recovery, manual or timer choice",
+            "stateBoundary": "bfit.conditioning.public.v1 active ticket/results",
+            "expected": "Start/resume valid workout or safety stop",
+            "negative": "No workout ticket under warning",
+            "existingEvidence": [
+              "conditioning-release-flow.mjs: timer and pre-start warning"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2158,6 +2696,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "actual completion and recovery",
+            "stateBoundary": "bfit.conditioning.public.v1 logs",
+            "expected": "Preserve completed history and choose next action",
+            "negative": "No unsafe automatic progression",
+            "existingEvidence": [
+              "conditioning-release-flow.mjs: manual workout and next-day recovery"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2189,6 +2737,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "none except exercise choice",
+            "stateBoundary": "reference only",
+            "expected": "Exact exercise help and return",
+            "negative": "No change to active ticket",
+            "existingEvidence": [
+              "audit-journey-contracts.mjs: exact movement links"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -2231,6 +2789,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "mobility-builder-entry"
+          },
+          "acceptance": {
+            "inputs": "mode/time; area and movement where relevant; optional structure",
+            "stateBoundary": "explicit routine choices; preserve practice history",
+            "expected": "Suitable exercise selection",
+            "negative": "No mandatory optional four-week block",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2263,6 +2829,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "mobility-builder-entry"
+          },
+          "acceptance": {
+            "inputs": "actual practice and feedback",
+            "stateBoundary": "intentional practice records",
+            "expected": "Appropriate exercises, modifications and pauses",
+            "negative": "No recording unperformed practice",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2295,6 +2869,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "mobility-builder-entry"
+          },
+          "acceptance": {
+            "inputs": "actual practice history or pause status",
+            "stateBoundary": "preserve historical entries",
+            "expected": "Display archived and paused movements",
+            "negative": "No loss after setup changes",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2326,6 +2908,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "mobility-builder-entry"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "reference only",
+            "expected": "Reach precise mobility explanation",
+            "negative": "No plan gate",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -2370,6 +2960,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "push-up-start"
+          },
+          "acceptance": {
+            "inputs": "safe surface, readiness and movement check",
+            "stateBoundary": "explicit starting level",
+            "expected": "Appropriate variation or safety pause",
+            "negative": "No milestone from setup alone",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2403,6 +3001,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "push-up-start"
+          },
+          "acceptance": {
+            "inputs": "appropriate level; actual reps, pain and effort",
+            "stateBoundary": "actual practice and pause state",
+            "expected": "Session at current variation",
+            "negative": "No progression through pain",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2436,6 +3042,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "push-up-start"
+          },
+          "acceptance": {
+            "inputs": "actual sessions/checks",
+            "stateBoundary": "actual history only",
+            "expected": "View saved progress",
+            "negative": "No attendance implied by reading",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2467,6 +3081,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "push-up-start"
+          },
+          "acceptance": {
+            "inputs": "actual floor push-up confirmation",
+            "stateBoundary": "intentional milestone confirmation",
+            "expected": "Recognize first floor rep and certificate options",
+            "negative": "No certification from assisted rep",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -2510,6 +3132,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "pull-up-start"
+          },
+          "acceptance": {
+            "inputs": "available equipment, support, movement check",
+            "stateBoundary": "explicit assistance profile",
+            "expected": "Suitable assistance or safe alternative",
+            "negative": "No forced unsupported hang",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2543,6 +3173,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "pull-up-start"
+          },
+          "acceptance": {
+            "inputs": "actual reps, assistance, pain/recovery",
+            "stateBoundary": "actual practice and pause",
+            "expected": "Appropriate session or safe return",
+            "negative": "No progression through pain",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2576,6 +3214,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "pull-up-start"
+          },
+          "acceptance": {
+            "inputs": "actual logs or valid backup",
+            "stateBoundary": "actual history",
+            "expected": "Persist completed practice",
+            "negative": "No fabricated records",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2606,6 +3252,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "pull-up-start"
+          },
+          "acceptance": {
+            "inputs": "actual dead-hang pull-up confirmation",
+            "stateBoundary": "intentional milestone confirmation",
+            "expected": "Celebrate qualifying first pull-up",
+            "negative": "No assisted milestone",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -2649,6 +3303,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "first-5k-start"
+          },
+          "acceptance": {
+            "inputs": "readiness, current ability and chosen goal",
+            "stateBoundary": "explicit intake/plan",
+            "expected": "Appropriate starting plan",
+            "negative": "Required readiness cannot be skipped",
+            "existingEvidence": [
+              "first-5k-flows.mjs: Native required fields and accessibility"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2683,6 +3347,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "first-5k-start"
+          },
+          "acceptance": {
+            "inputs": "valid plan, readiness and actual session completion",
+            "stateBoundary": "active session and actual history",
+            "expected": "Start/resume/cancel workout with timer",
+            "negative": "No completion from starting timer",
+            "existingEvidence": [
+              "first-5k-flows.mjs: Timer, native reload, cancellation and recovery"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2715,6 +3389,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "first-5k-start"
+          },
+          "acceptance": {
+            "inputs": "actual recovery and symptoms",
+            "stateBoundary": "explicit recovery response",
+            "expected": "Appropriate next action or pause",
+            "negative": "No advancement through warning",
+            "existingEvidence": [
+              "first-5k-flows.mjs: Timer, native reload, cancellation and recovery"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2748,6 +3432,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "first-5k-start"
+          },
+          "acceptance": {
+            "inputs": "actual session or intentional import",
+            "stateBoundary": "actual history and valid backup",
+            "expected": "Download and restore valid history",
+            "negative": "No false completed session",
+            "existingEvidence": [
+              "first-5k-flows.mjs: Actual JSON download and file import"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2778,6 +3472,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "first-5k-start"
+          },
+          "acceptance": {
+            "inputs": "qualifying distance/goal achievement",
+            "stateBoundary": "explicit completion record",
+            "expected": "Correct milestone/certificate",
+            "negative": "No certificate from opening view",
+            "existingEvidence": [
+              "first-5k-flows.mjs: Certificate popup and real PDF rendering"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -2820,6 +3524,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "library-entry"
+          },
+          "acceptance": {
+            "inputs": "optional query/filter or canonical ID",
+            "stateBoundary": "session filter preference, catalog cache only",
+            "expected": "Exact exercise visible even when saved filters exclude it",
+            "negative": "No filter reset or workout writes",
+            "existingEvidence": [
+              "purpose-journey-flows.mjs: new saved-filter deep-link check"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2852,6 +3566,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "library-entry"
+          },
+          "acceptance": {
+            "inputs": "term query optional",
+            "stateBoundary": "reference context only",
+            "expected": "Open exact definition",
+            "negative": "No unrelated setup",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -2894,6 +3616,14 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no enrollment or payment",
+            "expected": "Read service scope and examples",
+            "negative": "No required form",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2924,6 +3654,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "optional fictional outcome or food edits",
+            "stateBoundary": "sample state only; reload clears edits",
+            "expected": "Explore sample calculations",
+            "negative": "No actual client records or coaching submission",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Foundation opens the coaching spreadsheet"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2956,6 +3696,16 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "group": "coaching-entry"
+          },
+          "acceptance": {
+            "inputs": "none to open; actual fields only in external form",
+            "stateBoundary": "no submission in automation",
+            "expected": "Current owner-approved form destination",
+            "negative": "No outdated CTA or auto-enrollment",
+            "existingEvidence": [
+              "audit-journey-contracts.mjs: inquiry consistency"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
         {
@@ -2986,6 +3736,16 @@
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no enrollment",
+            "expected": "Premium $199 and Elite $499; compare benefits",
+            "negative": "No payment on browsing",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: Coaching comparison opens without hiding the training example"
+            ],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -3025,6 +3785,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "workout-record"
+          },
+          "acceptance": {
+            "inputs": "none to print; actual entries optional by hand",
+            "stateBoundary": "no browser submission",
+            "expected": "Blank printable record",
+            "negative": "No account or saved workout claim",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -3068,6 +3836,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "offline-reference"
+          },
+          "acceptance": {
+            "inputs": "exercise anchor or Find in Page",
+            "stateBoundary": "no record writes",
+            "expected": "Exact local instructions and optional current library link",
+            "negative": "No network required for text",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -3109,6 +3885,14 @@
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
             "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
             "entryGroup": "not-found-recovery"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no writes",
+            "expected": "Clear return to hub",
+            "negative": "No forced inquiry",
+            "existingEvidence": [],
+            "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
       ],
@@ -3139,7 +3923,7 @@
     {
       "id": "macros-estimator",
       "path": "guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx",
-      "status": "native execution pending"
+      "status": "HTML link and repository path confirmed; native workbook execution pending"
     }
   ],
   "reconciledAgainst": "497c6b59b5bc76f870ae85d76164221e51c60c6b",
@@ -3585,5 +4369,11 @@
       "unknownCanonicalIds": 0,
       "status": "anchor/ID evidence only; technique content, actual offline operation and complete equivalence pending"
     }
+  },
+  "evidenceMap": {
+    "revision": "a7c21a90dbf17130a74548a523cbd1689dacd1a0",
+    "journeys": 87,
+    "withNamedExistingOrNewTest": 44,
+    "rule": "Named tests cover specific assertions only, not whole journeys. No test mapped means coverage gap, not necessarily absence of other existing tests."
   }
 }
