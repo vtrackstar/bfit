@@ -48,6 +48,44 @@ const findings=await p.evaluate(()=>{
  return {lowContrast:low.slice(0,25),unnamedCandidates:unlabeled.slice(0,25),lowContrastTotal:low.length,unnamedTotal:unlabeled.length};
 });
 console.log('ACCESSIBILITY TRIAGE '+file+' '+JSON.stringify(findings));
+
+ // Purpose-specific contents contract: exercise real links, not only shared styles.
+ if(await p.locator('#bfit-contents-standard').count()){
+  const cards=p.locator('#guide-chapters a[data-contents-role="chapter"]');
+  const hashes=await cards.evaluateAll(els=>els.map(el=>el.hash));
+  assert.ok(hashes.length>=6,file+' lesson directory missing');
+  const numbers=await cards.locator('.chapter-number').allTextContents();
+  assert.deepEqual(numbers,hashes.map((_,i)=>String(i+1).padStart(2,'0')),file+' chapter sequence');
+  const picker=p.locator('#chapterSelect');
+  for(const width of [320,390,768,1366]){
+   await p.setViewportSize({width,height:844});
+   const geometry=await cards.evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
+   assert.ok(geometry.every(g=>g.h>=44&&g.x>=-2&&g.x+g.w<=width+2),file+' contents target size '+width);
+   if(width<=760)assert.ok(geometry.every(g=>Math.abs(g.x-geometry[0].x)<2),file+' phone contents should stack');
+   else assert.ok(Math.abs(geometry[0].y-geometry[1].y)<2,file+' desktop chapter columns');
+  }
+  await p.setViewportSize({width:390,height:844});
+  await cards.first().click();
+  await p.waitForFunction(id=>!document.getElementById(id)?.hidden&&document.getElementById(id)?.getBoundingClientRect().height>0,hashes[0].slice(1));
+  assert.equal(await picker.inputValue(),hashes[0].slice(1),file+' current lesson');
+  await p.locator('[data-guide-pager] a').filter({hasText:/^Next:/}).click();
+  await p.waitForFunction(id=>!document.getElementById(id)?.hidden&&document.getElementById(id)?.getBoundingClientRect().height>0,hashes[1].slice(1));
+  assert.equal(await p.locator(hashes[0]).isVisible(),false,file+' other chapters should stay closed');
+  await p.locator('[data-guide-pager] a').filter({hasText:/^Contents$/}).click();
+  await cards.first().waitFor({state:'visible'});
+ }
+ const tasks=p.locator('[data-bfit-task-contents] a[href^="#"]');
+ if(await tasks.count()){
+  for(const link of await tasks.all()){
+   const hash=await link.getAttribute('href');
+   const target=p.locator(hash);
+   assert.equal(await target.count(),1,file+' missing task '+hash);
+   await link.click();
+   assert.equal(await p.evaluate(h=>location.hash===h,hash),true,file+' task shortcut');
+   if(await target.evaluate(el=>el.tagName==='DETAILS'))assert.equal(await target.evaluate(el=>el.open),true,file+' task disclosure');
+  }
+ }
+
 // Inspect rendered chapter views too; initial-page checks cannot see hidden lessons.
 const chapterHashes=await p.locator('#guide-chapters a[href^="#"]').evaluateAll(links=>[...new Set(links.map(link=>link.hash))].filter(hash=>document.getElementById(hash.slice(1))?.matches('section')));
 if(chapterHashes.length&&await p.locator('#chapterSelect').count()){
