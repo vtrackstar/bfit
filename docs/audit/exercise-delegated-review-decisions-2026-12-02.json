@@ -1,6 +1,6 @@
 {
   "status": "assistant technical/coaching recommendation under delegated review; not human qualified signoff; no publication",
-  "baseline": "d3c677f6de4fb7a4dd0b21b098280a15ea628a7f",
+  "baseline": "8cb059a48d1f5b4bf4a2f64ab3d96f31880993bc",
   "fields": [
     {
       "id": "BFIT-00009",
@@ -804,8 +804,8 @@
       "id": "BFIT-00134",
       "name": "Chest-Supported Dumbbell Row",
       "field": "mistakes",
-      "decision": "Revise before approval",
-      "reason": "Avoid ambiguous dropping, pivot footwear, or rigid landing language; align with exact execution."
+      "decision": "Approve for implementation",
+      "reason": "Revised against existing canonical movement, setup and easier options; preserves intended exercise and dosage."
     },
     {
       "id": "BFIT-00134",
@@ -867,8 +867,8 @@
       "id": "BFIT-00138",
       "name": "Seated Bent-Knee Calf Raise",
       "field": "equipment",
-      "decision": "Hold — specific review",
-      "reason": "Verify whether machine option is actually included in the canonical movement."
+      "decision": "Approve for implementation",
+      "reason": "Revised against existing canonical movement, setup and easier options; preserves intended exercise and dosage."
     },
     {
       "id": "BFIT-00138",
@@ -1091,8 +1091,8 @@
       "id": "BFIT-00151",
       "name": "Supported Single-Leg Romanian Deadlift",
       "field": "equipment",
-      "decision": "Hold — specific review",
-      "reason": "Check unloaded option; equipment wording may narrow existing setup."
+      "decision": "Approve for implementation",
+      "reason": "Revised against existing canonical movement, setup and easier options; preserves intended exercise and dosage."
     },
     {
       "id": "BFIT-00151",
@@ -1280,8 +1280,8 @@
       "id": "BFIT-00161",
       "name": "Unloaded Pivot-and-Turn",
       "field": "mistakes",
-      "decision": "Revise before approval",
-      "reason": "Avoid ambiguous dropping, pivot footwear, or rigid landing language; align with exact execution."
+      "decision": "Approve for implementation",
+      "reason": "Revised against existing canonical movement, setup and easier options; preserves intended exercise and dosage."
     },
     {
       "id": "BFIT-00161",
@@ -1343,8 +1343,8 @@
       "id": "BFIT-00165",
       "name": "Small Two-Foot Jump-and-Stick",
       "field": "mistakes",
-      "decision": "Revise before approval",
-      "reason": "Avoid ambiguous dropping, pivot footwear, or rigid landing language; align with exact execution."
+      "decision": "Approve for implementation",
+      "reason": "Revised against existing canonical movement, setup and easier options; preserves intended exercise and dosage."
     },
     {
       "id": "BFIT-00165",
