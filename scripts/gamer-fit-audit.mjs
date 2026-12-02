@@ -37,6 +37,22 @@ for(const slug of ['build-your-mobility','build-your-conditioning']){
 }
 assert.ok(source.includes('id="gamer-fit-local-exercises"'));
 assert.ok(source.includes('Open the BFit Exercise Library (new tab)'));
+const offline=fs.readFileSync('resources/gamer-fit-exercise-reference.html','utf8');
+const offlineIds=new Set([...offline.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+const directory=[...source.matchAll(/<div class="gloss-card keep exercise-card"[^>]*>[\s\S]*?<\/div>/g)].map(m=>m[0]);
+assert.equal(directory.length,115);
+assert.equal([...offline.matchAll(/<article id="glossary-/g)].length,115);
+const defaultSuffixes='how,cues,mistakes,easier,harder,equipment,similar,programs';
+for(const card of directory){
+ const slug=card.match(/ id="([^"]+)"/)[1];
+ assert.ok(offlineIds.has(slug),'Offline movement missing: '+slug);
+ const suffixes=(card.match(/data-legacy-suffixes="([^"]*)"/)?.[1]??defaultSuffixes).split(',').filter(Boolean);
+ for(const suffix of suffixes)assert.ok(offlineIds.has(slug+'-'+suffix),'Offline legacy instruction missing: '+slug+'-'+suffix);
+}
+assert.ok(source.length<=1131503*.60,'Default guide exceeds approved 40% reduction target');
+assert.ok(offline.includes('Do not improvise with a household towel, door handle or furniture anchor.'));
+assert.ok(!source.includes('<section id="glossary-90-90-hip-lift-off-how">'),'Full exercise instructions should be separate from default guide');
+
 console.log('PASS Gamer Fit canonical IDs, local exercise snapshots, equipment safety, and standalone external destinations');
 
 const inlineData=[...source.matchAll(/data:[^"'\s<>]+/g)].map(m=>m[0]);
@@ -86,8 +102,22 @@ try{
     assert.ok(await page.locator('#glossary-90-90-hip-lift-off').isVisible());
     await page.goto(base+'/guides/gamer-fit/#glossary-90-90-hip-lift-off-how');
     assert.equal(await offline.evaluate(el=>el.open),true);
-    assert.ok(await page.locator('#glossary-90-90-hip-lift-off-how').isVisible());
-    assert.equal(await page.locator('#glossary-90-90-hip-lift-off-how').evaluate(el=>el.open),true);
+    assert.equal(await page.locator('#glossary-90-90-hip-lift-off-how').count(),1);
+    assert.ok(await page.locator('#glossary-90-90-hip-lift-off').isVisible());
+    assert.ok((await page.locator('#glossary-90-90-hip-lift-off [data-gf-offline]').getAttribute('href')).endsWith('#glossary-90-90-hip-lift-off-how'));
+    // Primary book paths advance by condensed chapter, while historical topics remain deep-linkable.
+    const paths=await page.evaluate(()=>['book1','book2','book3'].map(k=>window.GamerGuideNavigation.getPath(k).length));
+    assert.deepEqual(paths,[7,6,9]);
+    const grouped=await page.evaluate(()=>window.GamerFitPrimaryChapters.find(g=>g.number>0&&g.keys.length>1));
+    await page.evaluate(g=>window.GamerGuideNavigation.startPath(g.book,g.number-1),grouped);
+    const shown=await page.locator('article.chapter:not(.gg-hidden-by-focus)').evaluateAll(els=>els.map(el=>el.dataset.navKey));
+    assert.deepEqual(shown,grouped.keys);
+    const heading=page.locator('.gf-primary-reading-title:visible');
+    assert.equal(await heading.count(),1);
+    assert.match(await heading.innerText(),new RegExp('Chapter '+grouped.number+':'));
+    await page.evaluate(g=>{sessionStorage.setItem('gamerGuidePathSessionV1',JSON.stringify({path:g.book,index:99,chapter:g.keys[1]}));history.replaceState(null,'',location.pathname);},grouped);
+    await page.reload();
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getResumePathIndex()),grouped.number-1);
     assert.deepEqual(errors,[]);
     await page.goto(base+'/guides/gamer-fit/',{waitUntil:'load'});
     // Explore cards and the expandable books/topics card share a consistent grid.
