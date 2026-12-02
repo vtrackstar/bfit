@@ -133,7 +133,7 @@ const glutes=fs.readFileSync('guides/build-your-glutes/index.html','utf8');
 const glutesSource=glutes.slice(glutes.indexOf('function target('),glutes.indexOf('for(let n=1;n<=8;n++)'));
 const glutesState={week:4,day:'A',records:{'3A':{skipped:true,moves:{press:{reps:['10','10']}}},'2A':{moves:{press:{reps:['10','10']}}}}};
 const {target,prior}=Function('lifts','firstIncrease','state',glutesSource+'\nreturn {target,prior};')({press:['Leg press']},{press:'Try a little more weight.'},glutesState);
-const record={weight:'20',unit:'lb',reps:['10','10'],steady:true};
+const record={weight:'20',unit:'lb',reps:['10','10'],steady:true,safetyOutcome:'normal'};
 assert.ok(target({...record,effort:'room'},8,10,'Today',false,'press').includes('smallest weight increase'),'Glutes progress on controlled work with reserve');
 assert.ok(target({...record,effort:'hard'},8,10,'Today',false,'press').includes('Rest longer'),'Glutes hold on hard effort');
 assert.ok(target(record,8,10,'Today',false,'press').includes('before adding'),'Legacy missing effort is unknown');
@@ -142,7 +142,12 @@ assert.ok(prior('press').w===2&&prior('press').gap,'Skip records do not supply p
 assert.ok(target({...record,effort:'room',reps:['8','8']},8,10,'Next time',false,'press').includes('9 reps'),'Increase one repetition');
 assert.ok(target({...record,effort:'room',steady:false},8,10,'Today',false,'press').includes('go lighter'),'Movement quality gate');
 assert.ok(target({...record,reps:['8','']},8,10,'Today',false,'press').includes('one set'),'Partial work does not trigger increases');
-console.log('PASS programming framework: 32 standard / 8 Starter weekly display checks and 8 Glutes progression cases.');
+for(const safetyOutcome of [undefined,'unknown','extra','pain','unsure','urgent','shared-safety']){
+ const result=target({...record,effort:'room',safetyOutcome},8,10,'Today',false,'press');
+ assert.ok(result.includes('Confirm recovery')&&!result.includes('smallest weight increase'),'No progression without normal recovery: '+safetyOutcome);
+}
+assert.equal(prior('press').v.safetyOutcome,'unknown','Legacy history cannot imply normal recovery');
+console.log('PASS programming framework: 32 standard / 8 Starter weekly display checks and 16 Glutes progression/safety cases.');
 
 if(problems.length) {
   problems.forEach(e=>console.error('FAIL '+e));
