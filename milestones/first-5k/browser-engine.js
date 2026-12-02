@@ -543,7 +543,7 @@ const reference=function reference(E){
  const result=(action,workout,reason,extra={})=>{
  if(!workout)return {action,workout,state:s,reason,...extra};
  const fit=fitBudget(s,h,d,workout);
- if(fit.changed&&!extra.recoveryTrigger&&s.recoveryRemaining<=0||fit.changed&&!extra.recoveryTrigger&&s.recoveryRemaining===undefined){for(let offset=1;offset<=2;offset++){const later=loadReview(s,h,d+offset,workout);if(later.allowed)return {action:"rest",workout:null,state:s,nextEligibleDay:d+offset,reason:"Your recent training budget is full. Check again on the next eligible day.",load:fit.review};}}
+ if(fit.changed&&!extra.recoveryTrigger&&(s.recoveryRemaining??0)<=0){for(let offset=1;offset<=2;offset++){const later=loadReview(s,h,d+offset,workout);if(later.allowed)return {action:"rest",workout:null,state:s,nextEligibleDay:d+offset,reason:"Your recent training budget is full. Check again on the next eligible day.",load:fit.review};}}
  if(!fit.workout)return {action:"rest",workout:null,state:s,reason:"Your recent training budget is full. Check again after a rest day.",load:fit.review};
  return {action:fit.changed?"budget-bridge":action,workout:fit.workout,state:s,reason:fit.changed?"Keep the workout within recent training exposure.":reason,load:fit.review,...extra};
  };
