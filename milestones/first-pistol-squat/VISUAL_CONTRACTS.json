@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "standardRevision": "9772c56e3f98236e111515221af89c21d5776968",
+  "standardRevision": "93249c81912064ae34b94abebb1bd91655a475c9",
   "status": "pre-build contracts; selectors proposed, not measured",
   "rules": {
     "accent": "Your First lime",
