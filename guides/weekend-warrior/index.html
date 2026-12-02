@@ -199,7 +199,7 @@ function progress(){el('historyText').textContent=historyText();const total=[0,1
  ? 'Download your log and compare it with week one. If these days worked for you, repeat the plan with your latest reps and weights. If you kept missing a session, move it to a day that fits. Track the next four weeks in a fresh note.'
  : weeks[data.w-1];el('status').textContent=total===3?'Week '+data.w+' complete!':total+' of 3 planned sessions complete';el('finishHub').hidden=!(data.w==='4' && total===3);const next=sessionOrder().find(i=>i<3&&!entry(i).done);el('start').textContent=next===undefined?(data.w==='4'?'Review my four weeks':'See week '+(+data.w+1)):'Open '+names()[next];el('start').disabled=!canTrain();el('start').onclick=()=>{if(!canTrain())return;if(next===undefined&&+data.w<4){resetClock();data.w=String(+data.w+1);el('w').value=data.w;save();render();return}const panel=next===undefined?el('history'):el('card'+next);if(next===undefined)panel.open=true;else setCardOpen(panel,true);panel.scrollIntoView()}}
 const lapMs=9*60000;
-let elapsedMs=0, startedAt=null, ticker=null;
+let elapsedMs=0, startedAt=null, ticker=null,lastShownSeconds=0;
 let audioContext, wakeLock, wakePending=false, previousPhase=null;
 async function enableAudio(){
  try{
@@ -245,15 +245,15 @@ function stopClock(){
 function resetClock(){
  stopClock();
  previousPhase=null;
- elapsedMs=0;
+ elapsedMs=0;lastShownSeconds=0;
 }
-function interruptClock(){if(startedAt===null&&!elapsedMs)return;const active=entry(1);if(!active.done){active.interrupted=true;active.interruptedSeconds=Math.min(540,Math.floor(Math.max(0,elapsedMs)/1000));active.note=(active.note?active.note+'\n':'')+'Circuit stopped for safety. Last confirmed timer time: '+active.interruptedSeconds+' seconds.';save();}resetClock();}
+function interruptClock(){if(startedAt===null&&!elapsedMs)return;const active=entry(1);if(!active.done){active.interrupted=true;active.interruptedSeconds=lastShownSeconds;active.note=(active.note?active.note+'\n':'')+'Circuit stopped for safety. Last confirmed timer time: '+active.interruptedSeconds+' seconds.';save();}resetClock();}
 function paintClock(){
  if(!canTrain()){interruptClock();const b=el('timerButton');if(b){b.disabled=true;b.textContent='Training paused';}return;}
  const button=el('timerButton');
  if(!button)return;
  const elapsed=elapsedMs+(startedAt===null?0:Date.now()-startedAt);
- const seconds=Math.min(540,Math.floor(Math.max(0,elapsed)/1000));
+ const seconds=Math.min(540,Math.floor(Math.max(0,elapsed)/1000));lastShownSeconds=seconds;
  const index=Math.floor(seconds/60);
  const inMinute=seconds%60;
  const stations=el('stations').children;
@@ -278,7 +278,7 @@ function paintClock(){
  const left=finished?0:(resting?60:40)-inMinute;
  el('clock').textContent='0:'+String(left).padStart(2,'0');
  if(finished){ stopClock(); elapsedMs=lapMs; }
- button.textContent=finished?'Restart circuit':startedAt!==null?'Pause':elapsedMs?'Resume':'Start circuit';
+ button.disabled=!!entry(1).interrupted;button.textContent=finished?'Restart circuit':startedAt!==null?'Pause':elapsedMs?'Resume':'Start circuit';
  button.onclick=()=>{
   if(!canTrain()||entry(1).interrupted){interruptClock();return;}
   if(startedAt!==null){
