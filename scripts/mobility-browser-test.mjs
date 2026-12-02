@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const expectedLibraryCount=JSON.parse(fs.readFileSync(new URL('../exercise-library/catalog.json',import.meta.url),'utf8')).entries.length;
 const browser=await chromium.launch({headless:true});
 try {
 const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -101,7 +103,7 @@ for(const width of [320,390,1366]){
 }
 await integrated.goto(base+'/exercise-library/#BFIT-00229');
 await integrated.waitForFunction(()=>document.querySelector('#feed-status').textContent.startsWith('Exercise list checked'));
-assert.equal(await integrated.locator('#cards article').count(),231);
+assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 // Multiword search and equipment-free filter must not mistake a floor or bench for absence of required weights.
 await integrated.locator('#search').fill('goblet chest');
 assert.ok(await integrated.locator('#BFIT-00001').isVisible());
@@ -111,7 +113,7 @@ assert.equal(await integrated.locator('#BFIT-00001').count(),0);
 assert.equal(await integrated.locator('#BFIT-00008').count(),0);
 assert.ok(await integrated.locator('#BFIT-00002').isVisible());
 await integrated.locator('#reset').click();
-assert.equal(await integrated.locator('#cards article').count(),231);
+assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 
 // Retain every filter on deep links, reload and Back.
 const selectors=['#domain','#equipment-filter','#area-filter','#level'];
@@ -139,13 +141,13 @@ await integrated.locator('#BFIT-00229').waitFor();
 await integrated.route('**/exercise-library/catalog.json',route=>route.abort());
 await integrated.reload();
 await integrated.locator('#BFIT-00229').waitFor();
-assert.equal(await integrated.locator('#cards article').count(),231);
+assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 await integrated.waitForFunction(()=>document.querySelector('#feed-status').textContent.includes('Live updates are unavailable'));
 assert.ok(await integrated.locator('#BFIT-00229').isVisible());
 await integrated.locator('#search').fill('nonexistent-exercise-zzzz');
 assert.ok(await integrated.locator('#empty').isVisible());
 await integrated.locator('#reset').click();
-assert.equal(await integrated.locator('#cards article').count(),231);
+assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 await integrated.locator('#search').fill('Seated Chest Rotation');
 assert.equal(await integrated.locator('#cards article').count(),1);
 assert.equal(await integrated.locator('#cards article').getAttribute('id'),'BFIT-00230');
