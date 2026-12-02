@@ -1,13 +1,17 @@
 {
-  "status": "assistant technical/coaching recommendation under delegated review; not human qualified signoff; no publication",
+  "status": "Delegated technical recommendations complete; conditional machine use is not exact model verification. Existing E02 qualified coach review and independent beginner review remain release gates.",
   "baseline": "8cb059a48d1f5b4bf4a2f64ab3d96f31880993bc",
   "fields": [
     {
       "id": "BFIT-00009",
       "name": "Pike Push-Up",
       "field": "safety",
-      "decision": "Hold — specific review",
-      "reason": "New safe-exit procedure requires exact setup verification; generic stop wording can be separated."
+      "decision": "Approve conditional written guidance",
+      "reason": "Retain existing exercise and conservative exit instructions; require competent in-person setup demonstration where unfamiliar. No universal failed-rep or machine release procedure claimed.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "id": "BFIT-00014",
@@ -34,15 +38,24 @@
       "id": "BFIT-00019",
       "name": "Machine-Assisted Pull-Up",
       "field": "safety",
-      "decision": "Hold — specific review",
-      "reason": "New safe-exit procedure requires exact setup verification; generic stop wording can be separated."
+      "decision": "Approve conditional written guidance",
+      "reason": "Retain existing exercise and conservative exit instructions; require competent in-person setup demonstration where unfamiliar. No universal failed-rep or machine release procedure claimed.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "id": "BFIT-00021",
       "name": "Barbell Back Squat",
       "field": "safety",
-      "decision": "Hold — specific review",
-      "reason": "New safe-exit procedure requires exact setup verification; generic stop wording can be separated."
+      "decision": "Approve conditional written guidance",
+      "reason": "Retain existing exercise and conservative exit instructions; require competent in-person setup demonstration where unfamiliar. No universal failed-rep or machine release procedure claimed.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/",
+        "https://read.nxtbook.com/special_olympics/guide_books/powerlifting_coaching_guide_2/preparing_for_competition.html"
+      ]
     },
     {
       "id": "BFIT-00022",
@@ -69,8 +82,13 @@
       "id": "BFIT-00025",
       "name": "Barbell Bench Press",
       "field": "safety",
-      "decision": "Hold — specific review",
-      "reason": "New safe-exit procedure requires exact setup verification; generic stop wording can be separated."
+      "decision": "Approve conditional written guidance",
+      "reason": "Retain existing exercise and conservative exit instructions; require competent in-person setup demonstration where unfamiliar. No universal failed-rep or machine release procedure claimed.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/",
+        "https://read.nxtbook.com/special_olympics/guide_books/powerlifting_coaching_guide_2/preparing_for_competition.html"
+      ]
     },
     {
       "id": "BFIT-00026",
@@ -188,8 +206,12 @@
       "id": "BFIT-00043",
       "name": "Dumbbell Hip Thrust",
       "field": "safety",
-      "decision": "Hold — specific review",
-      "reason": "New safe-exit procedure requires exact setup verification; generic stop wording can be separated."
+      "decision": "Approve conditional written guidance",
+      "reason": "Retain existing exercise and conservative exit instructions; require competent in-person setup demonstration where unfamiliar. No universal failed-rep or machine release procedure claimed.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "id": "BFIT-00044",
@@ -314,8 +336,12 @@
       "id": "BFIT-00061",
       "name": "Nordic Hamstring Curl",
       "field": "safety",
-      "decision": "Hold — specific review",
-      "reason": "New safe-exit procedure requires exact setup verification; generic stop wording can be separated."
+      "decision": "Approve conditional written guidance",
+      "reason": "Retain existing exercise and conservative exit instructions; require competent in-person setup demonstration where unfamiliar. No universal failed-rep or machine release procedure claimed.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "id": "BFIT-00062",
@@ -328,8 +354,12 @@
       "id": "BFIT-00063",
       "name": "Hanging Knee Raise",
       "field": "safety",
-      "decision": "Hold — specific review",
-      "reason": "New safe-exit procedure requires exact setup verification; generic stop wording can be separated."
+      "decision": "Approve conditional written guidance",
+      "reason": "Retain existing exercise and conservative exit instructions; require competent in-person setup demonstration where unfamiliar. No universal failed-rep or machine release procedure claimed.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "id": "BFIT-00064",
@@ -1619,154 +1649,242 @@
       "key": "seated-2",
       "name": "Seated arm opening",
       "decision": "Approve draft for implementation",
-      "reason": "Low-complexity written movement with clear stable setup and exit; existing guide dose retained."
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "50-plus",
       "key": "seated-4",
       "name": "Seated toe raise",
       "decision": "Approve draft for implementation",
-      "reason": "Low-complexity written movement with clear stable setup and exit; existing guide dose retained."
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "50-plus",
       "key": "supported-1",
       "name": "Counter-supported split-stance step",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "50-plus",
       "key": "supported-3",
       "name": "Seated shoulder-blade squeeze",
       "decision": "Approve draft for implementation",
-      "reason": "Low-complexity written movement with clear stable setup and exit; existing guide dose retained."
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "50-plus",
       "key": "whole-2",
       "name": "Standing arm opening",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "50-plus",
       "key": "whole-3",
       "name": "Supported forward step and return",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "build-glutes",
       "key": "thrust",
       "name": "Hip-thrust machine",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve conditional written guidance",
+      "reason": "Written reference only for familiar equipment after staff demonstrates exact model setup and exit. Use existing alternative when unfamiliar; no model-specific media approved.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "build-glutes",
       "key": "reverse",
       "name": "Supported bodyweight reverse lunge",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "build-glutes",
       "key": "side",
       "name": "Side-lying straight-leg hip abduction",
       "decision": "Approve draft for implementation",
-      "reason": "Low-complexity written movement with clear stable setup and exit; existing guide dose retained."
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "build-glutes",
       "key": "pullthrough",
       "name": "Cable pull-through",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve conditional written guidance",
+      "reason": "Written reference only for familiar equipment after staff demonstrates exact model setup and exit. Use existing alternative when unfamiliar; no model-specific media approved.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "build-glutes",
       "key": "kick",
       "name": "Cable hip extension",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve conditional written guidance",
+      "reason": "Written reference only for familiar equipment after staff demonstrates exact model setup and exit. Use existing alternative when unfamiliar; no model-specific media approved.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "build-glutes",
       "key": "quad",
       "name": "Hands-and-knees bent-knee hip extension",
       "decision": "Approve draft for implementation",
-      "reason": "Low-complexity written movement with clear stable setup and exit; existing guide dose retained."
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "weekend-warrior",
       "key": "elevated-push-up",
       "name": "Feet-elevated push-up",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "weekend-warrior",
       "key": "backpack-split-squat",
       "name": "Backpack-loaded split squat",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "weekend-warrior",
       "key": "offset-bridge",
       "name": "Offset-stance glute bridge",
       "decision": "Approve draft for implementation",
-      "reason": "Low-complexity written movement with clear stable setup and exit; existing guide dose retained."
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "weekend-warrior",
       "key": "backpack-row",
       "name": "Supported one-arm backpack row",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "weekend-warrior",
       "key": "chest-supported-row",
       "name": "Chest-supported row machine",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve conditional written guidance",
+      "reason": "Written reference only for familiar equipment after staff demonstrates exact model setup and exit. Use existing alternative when unfamiliar; no model-specific media approved.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "weekend-warrior",
       "key": "wall-hinge",
       "name": "Wall-touch bodyweight hinge",
       "decision": "Approve draft for implementation",
-      "reason": "Low-complexity written movement with clear stable setup and exit; existing guide dose retained."
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "conditioning",
       "key": "elliptical",
       "name": "Elliptical machine",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve conditional written guidance",
+      "reason": "Written reference only for familiar equipment after staff demonstrates exact model setup and exit. Use existing alternative when unfamiliar; no model-specific media approved.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "conditioning",
       "key": "stairs",
       "name": "Stair-climbing machine",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve conditional written guidance",
+      "reason": "Written reference only for familiar equipment after staff demonstrates exact model setup and exit. Use existing alternative when unfamiliar; no model-specific media approved.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     },
     {
       "guide": "conditioning / weekend-warrior",
       "key": "swimming",
       "name": "Easy recreational swimming",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Retain optional familiar swimming for water-competent participants in lifeguarded setting with buddy; no automated swim mode.",
+      "sources": [
+        "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/water-safety/swim-safety.html"
+      ]
     },
     {
       "guide": "weekend-warrior",
       "key": "straight-side-plank",
       "name": "Staggered-foot straight-leg side plank",
-      "decision": "Hold — specific review",
-      "reason": "Verify balance prerequisites, equipment-specific entry/exit, or exact variant equivalence before canonical release."
+      "decision": "Approve draft for implementation",
+      "reason": "Existing guide movement retained with stable setup, easier alternative and controlled exit; no new exercise dose.",
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library",
+        "https://www.acefitness.org/resources/everyone/exercise-library/"
+      ]
     }
-  ]
+  ],
+  "sources_note": "General exercise libraries support movement families, not every custom variation or exact dismount. Conditional written guidance explicitly avoids unsupported model-specific claims."
 }
