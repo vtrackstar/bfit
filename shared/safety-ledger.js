@@ -19,15 +19,20 @@ function validReturn(v,hold){return exact(v,['version','id','day','advice','safe
 function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay}={}){
  function read(){
   try{
-   const holds=new Map(),returns=new Map();
+   const holds=new Map(),returns=new Map(),observed=new Map();
    const size=storage.length;if(!Number.isSafeInteger(size)||size<0||size>100000)return err('storage-unavailable');
    for(let i=0;i<size;i++){
     const key=storage.key(i);if(typeof key!=='string'||!key.startsWith(PREFIX))continue;
     const m=/^bfit-safety-v1:(hold|return):([A-Za-z0-9_-]{16,100})$/.exec(key);if(!m)return err('safety-record-invalid');
-    const raw=storage.getItem(key);if(typeof raw!=='string'||raw.length>2000)return err('safety-record-invalid');
+    const raw=storage.getItem(key);if(observed.has(key))return err('safety-record-changed');observed.set(key,raw);if(typeof raw!=='string'||raw.length>2000)return err('safety-record-invalid');
     const v=JSON.parse(raw);if(m[1]==='hold'){if(!validHold(v,m[2]))return err('safety-record-invalid');holds.set(m[2],v);}
     else returns.set(m[2],v);
    }
+   // Check for concurrent insertions, removals or changes while scanning. This is
+   // a conservative consistency check, not a cross-guide transaction lock.
+   if(storage.length!==size)return err('safety-record-changed');
+   const verified=new Set();for(let i=0;i<size;i++){const key=storage.key(i);if(typeof key==='string'&&key.startsWith(PREFIX)){if(verified.has(key)||!observed.has(key)||storage.getItem(key)!==observed.get(key))return err('safety-record-changed');verified.add(key);}}
+   if(storage.length!==size||verified.size!==observed.size)return err('safety-record-changed');
    for(const [id,v] of returns){const h=holds.get(id);if(!h||!validReturn(v,h))return err('safety-record-invalid');}
    return {ok:true,holds,returns};
   }catch{return err('storage-unavailable-or-invalid');}

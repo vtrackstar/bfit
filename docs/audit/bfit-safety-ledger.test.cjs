@@ -35,6 +35,11 @@ function test(api){
  keys.delete(api.PREFIX+'hold:invalid_record_123456');
  keys.set(api.PREFIX+'return:orphan_record_123456','{}');
  assert(!a.inspect('first-5k').ok&&a.inspect('first-5k').blocked,'orphan return blocks');
+ keys.delete(api.PREFIX+'return:orphan_record_123456');
+ let calls=0;const changing={get length(){return ++calls===1?0:1},key(){return null},getItem(){return null},setItem(){}};
+ assert(api.createStore(changing,opts).inspect('first-5k').blocked,'concurrent record insertion fails closed');
+ const single=new Map([[api.PREFIX+'hold:event_race_1234567890',JSON.stringify({version:1,id:'event_race_1234567890',source:'first-5k',scope:'broad',day:'2026-12-02'})]]);let reads=0;const changingValue={get length(){return single.size},key:i=>[...single.keys()][i],getItem:k=>++reads===1?single.get(k):'{}',setItem(){}};
+ assert(!api.createStore(changingValue,opts).inspect('first-5k').ok,'concurrent value changes fail closed');
  return n;
 }
 if(typeof module!=='undefined')module.exports=test;
