@@ -206,11 +206,25 @@ try {
     for (const guide of [...expected, ...['weekend-warrior','build-your-glutes','build-your-conditioning','build-your-mobility'].map(slug=>({slug, section:'#more-training-plans'})), ...['first-push-up','first-pull-up','first-5k'].map(slug=>({slug,section:'#your-first'}))]) {
       const page=await browser.newPage({viewport:{width:390,height:844}});
       try {
-        await page.goto(host+'/');
+        // Isolate first-party navigation from third-party video/font loading.
+        // Still click the actual card and require the named local destination and HTTP success.
+        await page.route('**/*',route=>route.request().url().startsWith(host+'/')||route.request().url().startsWith('data:')?route.continue():route.abort());
+        await page.goto(host+'/',{waitUntil:'domcontentloaded'});
         const section=guide.section || '#guides';
         const href=(section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
-        await page.locator(section+' > .cards > a[href="'+href+'"]').click();
-        await page.waitForURL('**/'+href);
+        const card=page.locator(section+' > .cards > a[href="'+href+'"]');
+        assert.equal(await card.count(),1,'Missing or duplicated guide card '+href);
+        try {
+          const [response]=await Promise.all([
+            page.waitForResponse(res=>res.url()===host+'/'+href&&res.request().isNavigationRequest()),
+            page.waitForURL(url=>url.origin===host&&url.pathname==='/'+href,{waitUntil:'domcontentloaded'}),
+            card.click()
+          ]);
+          assert.equal(response.status(),200,'Guide destination HTTP status '+href);
+        } catch(error) {
+          await page.screenshot({path:path.join(folder,'guide-entry-failure-'+guide.slug+'.png')}).catch(()=>{});
+          throw Error(href+' clicked; current URL '+page.url()+': '+error.message);
+        }
         assert.ok((await page.title()).length>0);
         assert.ok(await page.locator('a[href="https://vtrackstar.github.io/bfit/"]').count() > 0,
           'Guide lacks a hub return link: '+guide.name);

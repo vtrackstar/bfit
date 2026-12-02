@@ -5,6 +5,8 @@ on:
       - 'guides/understanding-macros/**'
       - 'tests/understanding-macros-*'
       - 'index.html'
+      - 'config/bfit-journeys.json'
+      - 'scripts/purpose-journey-flows.mjs'
       - '.github/workflows/understanding-macros-check.yml'
 permissions:
   contents: read
