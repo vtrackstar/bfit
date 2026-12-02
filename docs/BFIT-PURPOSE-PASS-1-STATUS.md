@@ -14,3 +14,10 @@ Complete resource-specific required/optional fields, exact selectors, expected o
 
 ## Added scope — visual hierarchy (J08)
 Owner requested shape and size be included because styling can steer clicks. All 87 journeys now have a draft visual contract and must be checked for role, priority, geometry, position, responsive states, and misleading affordances, using BFIT_DESIGN_STANDARD.md and docs/BFIT-VISUAL-NAVIGATION.md. Existing design tests remain; extend with independent contextual role expectations and rendered screenshots. No style defects claimed or CSS changed in this scope update; actual audit and first-click review remain pending. Include in all three passes, not a fourth pass.
+
+## Pass 1 continuation — source and visual hierarchy
+- Previous candidate ddbf84f8d69f04aded01f6df83c0aa9894f2621b: all five reported checks successful (site audit, 5K, coaching, Conditioning Chromium and WebKit); new changes require fresh exact-head checks.
+- Narrow literal anchor scan completed in four batches, all 24 pages: no additional candidates matching previous specific movement detour / obsolete form patterns. Generated controls and broader semantic issues remain pending.
+- Offline reference: 115 unique exercise article IDs all occur in Gamer Fit source; 129 distinct linked central catalog IDs all present. This does not establish instruction equivalence or offline behavior.
+- J08 source-confirmed hierarchy mismatch: educational Conditioning hero privileged companion workout CTA over reading. Candidate gives Start learning primary styling and preserves secondary Browse lessons and Find my first workout. No change to programming or safety.
+- Contextual rendered role checks and remaining dynamic states are still required. Real novice click behavior has not been measured.
