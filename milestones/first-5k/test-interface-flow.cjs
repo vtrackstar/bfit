@@ -64,7 +64,7 @@ const harness=async function harness(html,js,bundle,calc){
  
 // Verify new return workflow after the existing import safety checks.
 set("returnWalk",30);submit("returnForm");check("Return without medical advice stays paused",()=>state().state.paused);
-set("cleared",true);set("symptomFree",true);submit("returnForm");
+set("cleared",true);set("symptomFree",true);submit("returnForm");check("Acknowledgement required even with return answers",()=>state().state.paused);click("ackPain");check("Acknowledgement keeps training paused",()=>state().state.paused&&state().state.safetyAcknowledged===true&&!env.elements.returnPanel.hidden);submit("returnForm");
 check("Cleared return restarts conservatively",()=>!state().state.paused&&state().state.level===0&&state().state.clearanceSelfReported===true&&state().state.history.length===pausedBackup.state.history.length);
 env=boot();check("Return checkpoint survives restore",()=>state().state.returnEpoch===Math.floor(date/86400000)&&!env.elements.checkin.hidden);
 set("recovery","normal");set("symptoms","none");submit("pre");
@@ -137,6 +137,7 @@ check("Impossible distance/time cannot enter pending recovery",()=>!!state().act
 set("postSymptoms","urgent");submit("logForm");
 check("Urgent symptoms saved despite invalid optional measurement",()=>state().state.paused&&state().state.pauseReason==="urgent"&&!state().active);
 env=boot();check("Urgent hold survives reload",()=>state().state.paused&&env.elements.checkin.hidden);
+check("Urgent screen shows emergency instruction",()=>!env.elements.painConfirm.hidden&&!env.elements.painEmergency.hidden&&env.elements.returnPanel.hidden);click("ackPain");env=boot();check("Acknowledgement survives reload without unlocking training",()=>state().state.paused&&state().state.safetyAcknowledged===true&&env.elements.checkin.hidden&&!env.elements.returnPanel.hidden);store={};env=boot();set("ready",true);submit("intake");set("symptoms","unsure");env.elements.symptoms.listeners.change();check("Selecting uncertainty immediately persists hold without submitting",()=>state().state.paused&&!env.elements.painConfirm.hidden&&!state().active);
 return {environment:"Simulated DOM, clock and localStorage; actual controller and engine. Not real-browser or device execution.",tests,passed:tests.filter(x=>x.pass).length,total:tests.length};
 };
 harness(read("index.html"),read("workout.js"),read("browser-engine.js"),read("../../shared/running-calculator.js")).then(result=>{console.log(JSON.stringify(result,null,2));if(result.passed!==result.total)process.exitCode=1;});
