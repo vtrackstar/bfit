@@ -88,6 +88,9 @@ try{
    await open(p,base+'#progress');await text(p,'#view',/1 session/i);await open(p,base+'#milestone');await click(p,'#milestone button.primary');assert.equal(Boolean((await getState(p,'bfit-first-pullup-v1')).milestone),false);await p.locator('#milestone input[type=checkbox]').check();await click(p,'#milestone button.primary');saved=await getState(p,'bfit-first-pullup-v1');assert.equal(saved.milestone,true);assert.equal(saved.history.length,1);await shown(p,'#certificate');
  });
 
+ await test('Push-Up lower-rep starting flow renders and saves',width,async p=>{
+   const base='/milestones/first-push-up/',key='bfit-first-pushup-v1';await open(p,base+'#setup');await p.locator('#pain').selectOption('no');await p.locator('#height').selectOption('Wall');await p.getByRole('button',{name:'Continue to movement check'}).click();await p.locator('#checkReps').fill('2');await p.locator('#checkResult').selectOption('manageable');await click(p,'#recordCheck');await p.getByRole('button',{name:'Use this surface'}).click();await shown(p,'#logForm');assert.equal(await p.locator('#negative').inputValue(),'skipped');assert.deepEqual((await getState(p,key)).plan.targets,[2,2]);await p.reload();await shown(p,'#logForm');assert.equal(await p.locator('#rep0').inputValue(),'2');
+ });
  await test('Push-Up pain acknowledgement and safe return',width,async p=>{
    const base='/milestones/first-push-up/',key='bfit-first-pushup-v1';await open(p,base+'#setup');await p.locator('#pain').selectOption('yes');await shown(p,'#painConfirmHeading');assert.equal((await getState(p,key)).plan.paused,true);await text(p,'#view',/previous achievements|healthcare professional/i);await p.reload();await shown(p,'#painConfirmHeading');await p.getByRole('button',{name:'I understand — keep practice paused'}).click();let saved=await getState(p,key);assert.equal(saved.safetyAcknowledged,true);assert.equal(saved.plan.paused,true);await open(p,base+'#setup');await p.locator('#pain').selectOption('no');await p.getByRole('button',{name:'Continue to movement check'}).click();assert.equal((await getState(p,key)).plan.paused,true);await p.locator('#returnAdvice').check();await p.getByRole('button',{name:'Continue to movement check'}).click();await shown(p,'#checkReps');assert.equal((await getState(p,key)).plan.paused,false);assert.equal((await getState(p,key)).plan.recheck,true);
  });
@@ -105,4 +108,4 @@ try{
  });
  }
 }finally{if(browser)await browser.close();server.kill();fs.writeFileSync(folder+'/results.json',JSON.stringify(results,null,2));}
-assert.ok(results.length===26&&results.every(x=>x.pass),'Closeout failures: '+results.filter(x=>!x.pass).map(x=>x.name+' '+x.width+' '+x.error).join(' | '));
+assert.ok(results.length===28&&results.every(x=>x.pass),'Closeout failures: '+results.filter(x=>!x.pass).map(x=>x.name+' '+x.width+' '+x.error).join(' | '));
