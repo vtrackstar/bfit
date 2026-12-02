@@ -97,10 +97,10 @@ html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center
 <p>At your next visit for the same lift, look for your target under the demo. If you did 8 and 8 with good control, could have done a few more, and recovered normally, try one more rep total. That could be 9 and 8.</p></details>
 <details><summary>Why these exercises?</summary><p>Hip thrusts and bridges train your glutes as you straighten your hips. Squats, split squats and leg presses also work your glutes as you bend and straighten your hips and knees. Hip hinges, such as Romanian deadlifts, train you to move your hips backward and then stand tall again, with a slight bend in the knees. The optional abduction (moving your leg or knees outward) and kickback (moving a leg backward) exercises give you another way to work those muscles.</p><p>Two leg days give you time to practice the movements and recover between visits. Start with the listed sets and add reps before adding weight. If you already train your legs, use this plan to replace similar leg work in your routine. If you want help planning your upper-body workouts too, explore <a class="bfit-nav-chip" href="../foundation/">Foundation Training</a>.</p><p>Eight weeks is a period to practice and track progress. How much your glutes grow varies with training, nutrition, recovery and your starting point.</p><h3>Research behind this plan</h3><p>In a nine-week study, both squat and hip thrust training built glute muscle in people new to resistance training. That is one reason I give you both types of movement. <a href="https://pubmed.ncbi.nlm.nih.gov/37877099/">Plotkin et al. (2023), including Bret Contreras</a> (<a href="https://pubmed.ncbi.nlm.nih.gov/43017308/">published correction</a>).</p><p>A review found that training a muscle more often did not meaningfully change growth when the total weekly training volume was matched. Two days is a practical way to spread your work through the week. <a href="https://pubmed.ncbi.nlm.nih.gov/30558493/">Schoenfeld, Grgic and Krieger (2019)</a>.</p></details><details><summary>Soreness, pain, and returning to lifting</summary><p>Mild muscle soreness can show up a day or two after a new workout. Stop an exercise if you feel sharp pain during a rep. If pain is severe, gets worse, or persists, speak with a healthcare professional. <a href="https://my.clevelandclinic.org/health/diseases/delayed-onset-muscle-soreness">Cleveland Clinic on muscle soreness</a></p>
 <p>If you’re pregnant or returning after childbirth, ask your maternity care team how to adapt these lifts and when to build back up. <a href="https://www.acog.org/womens-health/faqs/exercise-during-pregnancy">ACOG on exercise during pregnancy</a> · <a href="https://www.acog.org/womens-health/faqs/exercise-after-pregnancy">ACOG on returning after birth</a></p></details>
-<section class="box" id="gluteSafety"><h3>How did your workout feel?</h3><p>Muscle effort and familiar soreness can be normal. Stop this workout for pain or uncertainty. Contact a healthcare professional before returning to affected exercise. Seek emergency care for emergency symptoms.</p><label for="sessionOutcome">Recovery and symptoms</label><select id="sessionOutcome"><option value="">Choose when ready</option><option value="normal">No pain or unusual symptoms; usual effort or recovery</option><option value="extra">Unusually tired or sore — reduce or rest</option><option value="unknown">Unsure about recovery, without concerning symptoms</option><option value="pain">Pain or unsure about symptoms — stop workout</option></select><div id="gluteReturn" hidden><p role="status">Training paused. Your actual sets remain saved; this workout does not count toward progression. Follow your healthcare professional’s advice.</p><label><input id="gluteAdvice" type="checkbox"> I consulted a qualified healthcare professional and returning is consistent with their advice.</label><label><input id="gluteSafeNow" type="checkbox"> No concerning symptoms now.</label><button id="gluteResume" type="button">Confirm return on a later visit</button></div></section><div id="cards"></div><section class="box"><label>Workout notes<textarea id="note" placeholder="Machine, seat setting, or what you changed"></textarea></label><p id="finishHelp" hidden>Trained today? Choose Finish early to count the sets you did. Skip this visit moves you to your next workout.</p><button id="finish"></button><button class="secondary" id="short" hidden>Finish early</button><button class="secondary" id="skip">Skip this visit</button><button id="next" hidden></button> <span id="status" role="status"></span></section>
+<section class="box" id="gluteSafety"><h3>How did your workout feel?</h3><p>Muscle effort and familiar soreness can be normal. Stop this workout for pain or uncertainty. Contact a healthcare professional before returning to affected exercise. Seek emergency care for emergency symptoms.</p><label for="sessionOutcome">Recovery and symptoms</label><select id="sessionOutcome"><option value="">Choose when ready</option><option value="normal">No pain or unusual symptoms; usual effort or recovery</option><option value="extra">Unusually tired or sore — reduce or rest</option><option value="unknown">Unsure about recovery, without concerning symptoms</option><option value="pain">Pain during movement — stop workout</option><option value="unsure">Unsure about symptoms — stop workout</option><option value="urgent">Emergency or severe symptoms — stop and seek help</option></select><p id="gluteSharedStatus" hidden role="status"></p><div id="gluteReturn" hidden><p role="status">Training paused. Your actual sets remain saved; this workout does not count toward progression. Follow your healthcare professional’s advice.</p><label><input id="gluteAdvice" type="checkbox"> I consulted a qualified healthcare professional and returning is consistent with their advice.</label><label><input id="gluteSafeNow" type="checkbox"> No concerning symptoms now.</label><button id="gluteResume" type="button">Confirm return on a later visit</button></div></section><div id="cards"></div><section class="box"><label>Workout notes<textarea id="note" placeholder="Machine, seat setting, or what you changed"></textarea></label><p id="finishHelp" hidden>Trained today? Choose Finish early to count the sets you did. Skip this visit moves you to your next workout.</p><button id="finish"></button><button class="secondary" id="short" hidden>Finish early</button><button class="secondary" id="skip">Skip this visit</button><button id="next" hidden></button> <span id="status" role="status"></span></section>
 <section id="review" class="box" hidden><h2 tabindex="-1" id="reviewTitle"></h2><p id="reviewStats"></p><label id="reviewLabel" for="reviewNote"></label><textarea id="reviewNote"></textarea></section>
 <details id="history"><summary>My workout history</summary><pre id="entries"></pre></details><button id="copy">Copy my log</button><button id="download">Download my log</button><p><small>Entries save in this browser on this device. Copy or download your log to keep it.</small></p><label id="manual" hidden>Select and copy your log<textarea readonly></textarea></label><p id="warning" role="status"></p><p><a class="bfit-common-top bfit-nav-chip" href="#bfit-page-top">↑ Back to top</a></p></main>
-<script>
+<script src="../../shared/safety-ledger.js"></script><script>
 const $=id=>document.getElementById(id);
 const key='bfit-glutes-v1';
 const plans={A:[['Hip thrust',['thrust','bridge'],8,12],['Split squat',['split','reverse','chair'],8,10],['Hip abduction',['abduction','side'],12,20]],B:[['Squat',['press','goblet'],8,12],['Hip hinge',['rdl','pullthrough'],8,10],['Kickback',['kick','quad'],12,15]]};
@@ -119,7 +119,13 @@ const lifts={
  kick:['Cable kickback','Use a low pulley and ankle strap. Hold the frame, keep your torso steady, and move one leg back a short distance. Lower slowly and switch legs.','https://www.youtube.com/watch?v=SqO-VUEak2M','Cable kickback · PureGym'],
  quad:['Hands-and-knees hip extension','Start on hands and knees. Keep one knee bent and lift that thigh behind you while keeping your back steady. Lower, then switch legs.','https://www.youtube.com/watch?v=Ys4HUqiH5oQ','Hands-and-knees hip extension · InstaCare Physical Therapy']};
 let state={route:'plan',week:1,day:'A',records:{},reviews:{}};
-try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+let ledger=null,storageConflict=false,storedRaw=null;try{ledger=globalThis.BFitSafetyLedger.createStore(localStorage);}catch{}
+const ledgerSource='build-glutes',safetyStatus=()=>ledger?ledger.inspect(ledgerSource):{ok:false,blocked:true};
+const foreignHold=q=>!q.ok||q.active.some(h=>h.source!==ledgerSource);
+function currentRecord(){if(storageConflict)return false;try{if(localStorage.getItem(key)!==storedRaw){storageConflict=true;return false;}return true;}catch{storageConflict=true;return false;}}
+function recordConcern(scope){const q=safetyStatus();if(q.ok&&q.active.some(h=>h.source===ledgerSource&&h.scope===scope))return true;return ledger?.report(ledgerSource,scope)?.ok===true;}
+function resolveConcerns(){const q=safetyStatus();if(foreignHold(q))return false;for(const h of q.active)if(!ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true}).ok)return false;return true;}
+try{storedRaw=localStorage.getItem(key);Object.assign(state,JSON.parse(storedRaw||'{}'))}catch{storageConflict=true;}
 // Existing logs retain the units recorded with each exercise.
 function hasSets(move){return move?.reps.some(rep=>Number(rep)>0)}
 function hasWork(r){return !!r && (r.note || Object.values(r.moves).some(v=>hasSets(v)||v.weight!==''))}
@@ -133,7 +139,7 @@ const lastViewed=state.records[state.week+state.day];
 const pending=(!lastViewed?.done&&!lastViewed?.skipped&&hasWork(lastViewed))?{week:state.week,day:state.day}:nextVisit();
 if(pending) Object.assign(state,pending);
 else Object.assign(state,visits.at(-1));
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{$('warning').textContent='Saving is unavailable here. Download your log before closing.'}};
+const save=()=>{if(!currentRecord()){$('warning').textContent='Saved progress changed. Reload before continuing.';return false;}try{const raw=JSON.stringify(state);localStorage.setItem(key,raw);storedRaw=raw;return true;}catch{storageConflict=true;$('warning').textContent='Saving is unavailable here. Download your log before closing.';return false;}};
 const id=()=>state.week+state.day;
 function record(){return state.records[id()]??={moves:{},selected:{},done:false,note:''}}
 function line(r,k){return r.moves[k]??={weight:'',unit:state.unit,reps:['',''],steady:false,effort:''}}
@@ -175,8 +181,10 @@ function target(v,min,max,when,optional,k,gap=false){
 }
 function prior(k){for(let w=Number(state.week)-1;w>=1;w--){const record=state.records[w+state.day],v=record?.moves[k];if(!record?.skipped&&v?.reps.some(rep=>Number(rep)>0))return {w,v:{...v,safetyOutcome:record.interrupted?'pain':record.outcome||'unknown'},gap:Number(state.week)-w>1}}}
 for(let n=1;n<=8;n++)$('week').add(new Option('Week '+n,n));
+function applyLedgerStop(){const q=safetyStatus();if(!q.ok||!q.blocked||state.safetyHold||!currentRecord())return;const r=state.records[id()];if(r&&!r.done&&!r.skipped&&hasWork(r)){r.interrupted=true;r.outcome='shared-safety';r.shortened=false;}state.safetyHold={date:new Date().toISOString(),visit:id(),shared:true};save();}
+function blockedTraining(){return !currentRecord()||safetyStatus().blocked||!!state.safetyHold;}
 function render(){
- const r=record(),plan=plans[state.day];$('sessionOutcome').value=r.outcome||'';$('sessionOutcome').disabled=!!r.interrupted||!!state.safetyHold;$('gluteReturn').hidden=!state.safetyHold;$('route').value=state.route;$('week').value=state.week;$('day').value=state.day;
+ applyLedgerStop();const r=record(),plan=plans[state.day],health=safetyStatus(),blocked=blockedTraining();$('gluteSharedStatus').hidden=!blocked;$('gluteSharedStatus').textContent=foreignHold(health)?'Training paused. Resolve the recorded concern in the guide where you reported it, or reload if records cannot be checked. Seek emergency care for emergency symptoms.':'Training paused. Your actual entries remain recorded. Follow healthcare advice before returning.';$('sessionOutcome').value=r.outcome||'';$('sessionOutcome').disabled=!!r.interrupted||blocked;$('gluteReturn').hidden=!state.safetyHold||foreignHold(health)||storageConflict;$('route').value=state.route;$('week').value=state.week;$('day').value=state.day;
  $('routeTip').textContent=state.route==='integrate'?'Use Day A on one of your usual leg days and Day B on the other. Already doing leg press on Thursday? Open Day B and log those sets here. To try the dumbbell Romanian deadlift, swap it for your usual hip hinge that day. If you use just one card, choose Finish early after logging your sets.':'Start with Day A, then do Day B on your next leg day. If you miss a visit, pick up with the workout you missed. If you have been away for a while, try a lighter starting set before using your previous target.';
  $('title').textContent='Week '+state.week+' · Day '+state.day+(r.skipped?' · Skipped':hasWork(r)&&!r.done?' · Resume workout':'');
  $('block').textContent='Repeat Days A and B each week. Once you’ve logged a lift, its card shows what to try on your next visit.';
@@ -195,7 +203,7 @@ function render(){
  const v=line(r,k),ex=lifts[k],prev=prior(k),card=document.createElement('article');
  if(!hasSets(v)&&v.weight==='')v.unit=state.unit;
  card.innerHTML='<small>'+(i===2?'Optional · 1–2 sets':'Main lift · 2 sets')+'</small><h3>'+ex[0]+'</h3><label>Choose your exercise<select></select></label><p class="swap"></p><p class="cue"></p><p class="demo"></p><p class="last"></p><fieldset><legend>Log your sets</legend><div class="row"><label>Weight<input type="number" min="0" step="any"></label><label>Unit<select><option>lb</option><option>kg</option></select></label></div><div class="row"><label>Set 1 reps<input type="number" min="1" step="1"></label><label>Set 2 reps<input type="number" min="1" step="1"></label></div></fieldset><label class="check"><input type="checkbox">My reps felt controlled</label><label>How did the last reps feel?<select class="set-effort"><option value="">Choose if you know</option><option value="room">I could do a few more with good form</option><option value="hard">I could barely finish</option></select></label><p class="tip"></p>';
- const [sel,unit,effort]=card.querySelectorAll('select');for(const choice of choices)sel.add(new Option(lifts[choice][0],choice));sel.value=k;sel.onchange=()=>{r.selected[i]=sel.value;r.done=false;r.shortened=false;render();save()};
+ const [sel,unit,effort]=card.querySelectorAll('select');for(const choice of choices)sel.add(new Option(lifts[choice][0],choice));sel.value=k;sel.onchange=()=>{if(blockedTraining())return;r.selected[i]=sel.value;r.done=false;r.shortened=false;render();save()};
  const swaps={thrust:'Machine taken? Choose Floor bridge.',split:'Balance getting in the way? Choose Chair stand.',reverse:'Want both feet on the ground? Choose Chair stand.',abduction:'Machine taken? Choose Side-lying leg raise.',press:'Leg press taken? Choose Goblet squat.',rdl:'Dumbbells in use? Choose Cable pull-through.',pullthrough:'Cable station taken? Choose Dumbbell Romanian deadlift.',kick:'Cable station taken? Choose Hands-and-knees hip extension.'};
  card.querySelector('.swap').textContent=swaps[k]||'';
  card.querySelector('legend').textContent='Log your sets · '+ex[0];
@@ -207,14 +215,15 @@ function render(){
  }
  if(ex[2]){const a=document.createElement('a');a.href=ex[2];a.target='_blank';a.rel='noopener';a.textContent=ex[3];card.querySelector('.demo').append(a)}
  card.querySelector('.last').textContent=prev?'Week '+prev.w+' · '+(prev.v.weight===''?'Weight wasn’t logged':prev.v.weight+' '+prev.v.unit)+' · '+prev.v.reps.map((rep,i)=>rep?'set '+(i+1)+': '+rep+' reps':'').filter(Boolean).join(', ')+'. '+target(prev.v,min,max,'Today',i===2,k,prev.gap):'';
- if(prev&&prev.v.weight!==''&&Number(prev.v.weight)>0&&prev.v.unit!==v.unit)card.querySelector('.last').textContent+=' Your log is set to '+v.unit+'. To repeat that weight as written, select '+prev.v.unit+' before entering it.';
+ if(blocked)card.querySelector('.last').textContent='Training paused. Review your return before choosing a new target.';
+ if(prev&&!blocked&&prev.v.weight!==''&&Number(prev.v.weight)>0&&prev.v.unit!==v.unit)card.querySelector('.last').textContent+=' Your log is set to '+v.unit+'. To repeat that weight as written, select '+prev.v.unit+' before entering it.';
  const [weight,one,two,check]=card.querySelectorAll('input');unit.value=v.unit;weight.value=v.weight;one.value=v.reps[0];two.value=v.reps[1];check.checked=v.steady;effort.value=['room','hard'].includes(v.effort)?v.effort:'';
- const update=()=>{card.querySelector('.tip').textContent=v.reps.some(Boolean)?target({...v,safetyOutcome:r.interrupted?'pain':r.outcome||'unknown'},min,max,'Next time',i===2,k):''};
+ const update=()=>{card.querySelector('.tip').textContent=blocked?'':v.reps.some(Boolean)?target({...v,safetyOutcome:r.interrupted?'pain':r.outcome||'unknown'},min,max,'Next time',i===2,k):''};
  for(const [field,label] of [[weight,'Weight'],[unit,'Unit'],[one,'Set 1 reps'],[two,'Set 2 reps'],[check,'My reps felt controlled'],[sel,'Choose your exercise']])field.setAttribute('aria-label',ex[0]+': '+label);
- const edit=()=>{if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked,effort:effort.value});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();save()};
- for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{state.unit=unit.value;edit();render();save()};update();$('cards').append(card);
+ const edit=()=>{if(blockedTraining())return;if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked,effort:effort.value});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();save()};
+ for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{if(blockedTraining())return;state.unit=unit.value;edit();render();save()};update();$('cards').append(card);
  });
- for(const field of $('cards').querySelectorAll('input,select'))field.disabled=!!r.skipped||!!r.interrupted||!!state.safetyHold;
+ for(const field of $('cards').querySelectorAll('input,select'))field.disabled=!!r.skipped||!!r.interrupted||blocked;
  $('note').readOnly=!!r.skipped;
  $('note').value=r.note;$('status').textContent='';status();review();
 }
@@ -223,12 +232,12 @@ function go(v){Object.assign(state,v);render();save();$('title').scrollIntoView(
 function status(){
  const r=record(),upcoming=nextVisit();
  $('skip').textContent=r.skipped?'Undo skip':'Skip this visit';
- $('skip').hidden=!!r.done||!!r.interrupted||!!state.safetyHold;
- $('finish').hidden=!!r.skipped||!!r.interrupted||!!state.safetyHold;
+ $('skip').hidden=!!r.done||!!r.interrupted||blockedTraining();
+ $('finish').hidden=!!r.skipped||!!r.interrupted||blockedTraining();
  $('finish').textContent=r.done?'Reopen workout':'Finish workout';
- $('short').hidden=!!state.safetyHold||!!r.interrupted||r.skipped||r.done||!Object.values(r.moves).some(hasSets)||mainFinished(r);
+ $('short').hidden=blockedTraining()||!!r.interrupted||r.skipped||r.done||!Object.values(r.moves).some(hasSets)||mainFinished(r);
  $('finishHelp').hidden=$('short').hidden||$('skip').hidden;
- $('next').hidden=!!state.safetyHold||(!r.done&&!r.skipped&&!r.interrupted);
+ $('next').hidden=blockedTraining()||(!r.done&&!r.skipped&&!r.interrupted);
  const final=state.week===8&&state.day==='B';
  $('next').textContent=(final||!upcoming)?'Open my final check-in':'Next workout · '+visitLabel(upcoming);
  $('next').onclick=()=>{if(final||!upcoming){go(visits.at(-1));$('reviewTitle').scrollIntoView();$('reviewTitle').focus()}else go(upcoming)};
@@ -245,7 +254,7 @@ function review(){
 }
 function finish(shortened){
  const r=record();
- if(state.safetyHold||r.interrupted)return;
+ if(blockedTraining()||r.interrupted)return;
  if(!r.done&&!r.outcome){$('status').textContent='Choose how your workout felt before finishing.';return;}
  if(!r.done&&!shortened&&!mainFinished(r)){
   $('status').textContent='Log a weight and both sets for each main lift to finish the full workout. If you’re done for today, choose Finish early after logging a set.';return;
@@ -253,9 +262,9 @@ function finish(shortened){
  r.done=!r.done;r.shortened=r.done&&shortened;save();status();review();
  $('status').textContent=r.done?(shortened?'Shortened workout saved.':'Workout complete.'):'Workout reopened.';
 }
-$('skip').onclick=()=>{const r=record();if(state.safetyHold||r.interrupted)return;r.skipped=!r.skipped;render();save();$('status').textContent=r.skipped?'Visit skipped. Your entries are saved.':'Visit reopened.';$('skip').focus()};
-$('sessionOutcome').onchange=()=>{const r=record();if(state.safetyHold||r.interrupted)return;const answer=$('sessionOutcome').value;r.outcome=answer;if(answer==='pain'){r.interrupted=true;r.done=false;r.shortened=false;state.safetyHold={date:new Date().toISOString(),visit:id()};}save();render();if(answer==='pain')$('status').textContent='Workout stopped. Your entries are saved. Contact a qualified healthcare professional before returning.';};
-$('gluteResume').onclick=()=>{if(!state.safetyHold||!$('gluteAdvice').checked||!$('gluteSafeNow').checked){$('status').textContent='Confirm professional advice and current safe status.';return;}if(new Date(state.safetyHold.date).toDateString()===new Date().toDateString()){$('status').textContent='Keep this workout stopped today. Return on a later visit if consistent with professional advice.';return;}state.safetyReturns=state.safetyReturns||[];state.safetyReturns.push({...state.safetyHold,returned:new Date().toISOString()});delete state.safetyHold;$('gluteAdvice').checked=false;$('gluteSafeNow').checked=false;save();render();$('status').textContent='Return recorded. Use an easier starting set consistent with your professional’s advice.';};
+$('skip').onclick=()=>{const r=record();if(blockedTraining()||r.interrupted)return;r.skipped=!r.skipped;render();save();$('status').textContent=r.skipped?'Visit skipped. Your entries are saved.':'Visit reopened.';$('skip').focus()};
+$('sessionOutcome').onchange=()=>{const r=record(),answer=$('sessionOutcome').value,symptom=['pain','unsure','urgent'].includes(answer);if(symptom)recordConcern(answer==='pain'?'local':'broad');if(!currentRecord()||!symptom&&blockedTraining()||r.interrupted)return;r.outcome=answer;if(symptom){r.interrupted=true;r.done=false;r.shortened=false;state.safetyHold={date:new Date().toISOString(),visit:id()};}save();render();if(symptom)$('status').textContent='Workout stopped. Your entries are saved. Contact a qualified healthcare professional before returning.';};
+$('gluteResume').onclick=()=>{if(!currentRecord()||foreignHold(safetyStatus())||!state.safetyHold||!$('gluteAdvice').checked||!$('gluteSafeNow').checked){$('status').textContent='Confirm professional advice and current safe status.';return;}if(new Date(state.safetyHold.date).toDateString()===new Date().toDateString()){$('status').textContent='Keep this workout stopped today. Return on a later visit if consistent with professional advice.';return;}if(!resolveConcerns()){$('status').textContent='Keep training stopped until an appropriate later return is recorded.';return;}state.safetyReturns=state.safetyReturns||[];state.safetyReturns.push({...state.safetyHold,returned:new Date().toISOString()});delete state.safetyHold;$('gluteAdvice').checked=false;$('gluteSafeNow').checked=false;save();render();$('status').textContent='Return recorded. Use an easier starting set consistent with your professional’s advice.';};
 $('finish').onclick=()=>finish(false);
 $('short').onclick=()=>finish(true);
 for(const field of ['week','day','route'])$(field).onchange=()=>{state[field]=field==='week'?Number($(field).value):$(field).value;render();save()};
@@ -286,7 +295,7 @@ $('download').onclick=()=>{
  link.href=url;link.download='Build-Your-Glutes-log.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 $('basics').open=state.basicsOpen??(!Object.values(state.records).some(hasWork));
-$('basics').ontoggle=()=>{state.basicsOpen=$('basics').open;save()};
+$('basics').ontoggle=()=>{state.basicsOpen=$('basics').open;save()};window.addEventListener('storage',e=>{if(e.key===key||e.key===null)currentRecord();if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:'))render();});
 render();
 </script><script src="../../exercise-library/glossary.js" defer></script>
 <script id="bfit-task-contents-navigation">
