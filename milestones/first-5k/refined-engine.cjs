@@ -193,6 +193,7 @@ const reference=function reference(E){
  return result("reduce",recoveryDose(p,h,d),"Return to a reduced familiar dose.",{recoveryTrigger:true});
  }
  if(s.recoveryRemaining>0)return result("recovery",recoveryDose(p,h.filter(r=>r.day<(s.recoveryStartDay??d)),d,.85),"Rebuild familiar training across the week.");
+ if(context.recovery==="mild"){if(!g.length)return result("hold",null,"Wait until you feel back to normal before your first session.");return result("repeat",recoveryDose(p,h,d,1),"Keep this workout familiar while mild soreness settles. Rest instead if movement feels limited.",{mildRecovery:true});}
  if(last&&E.check(last.check)==="repeat"){
  return result("repeat",recoveryDose(p,h,d,.9),"Use a manageable familiar workout.",{recoveryTrigger:true});
  }
@@ -215,6 +216,8 @@ const reference=function reference(E){
  // after repeated recovery, but large observed-distance jumps need a bridge.
  const distCap=proj&&distanceRef&&proj>distanceRef*1.30&&proj-distanceRef>200?Math.floor(distanceRef*1.30*latest.runSec/latest.runningDistanceM):Infinity;
  let dose=Math.min(p.runSec,limitRun,distCap),bout=Math.min(p.longestBout,limitBout,dose),main=Math.min(p.mainSec,limitMain);
+ // When both independent reference increases exceed their current bridge limits, keep the familiar bout first.
+ if(p.runSec>limitRun&&p.longestBout>limitBout&&maxBout>0)bout=Math.min(bout,maxBout);
  if(dose<p.runSec||bout<p.longestBout||main<p.mainSec){
  const rest=p.pattern?.walk??90;const runs=[],rests=[];let left=dose;
  while(left>0){let n=Math.min(left,bout);runs.push(n);left-=n;if(left)rests.push(rest);}
@@ -223,7 +226,7 @@ const reference=function reference(E){
  const q=E.strategy(p)==="continuous"&&dose===bout?E.continuous("bridge-"+p.id+"-"+dose,dose,{distanceGoal:5000}):E.workout("bridge-"+p.id+"-"+dose+"-"+bout,runs,rests,Math.max(0,Math.max(base,main)-base),{pattern:rest?{run:bout,walk:rest}:null,distanceGoal:5000});
  return result("bridge",{...q,lane:p.lane},"Use a smaller step toward the reference workout.",{flag,target:p});
  }
- return result("train",p,"Follow the current reference workout.",{flag});
+ return result("train",p,s.level===14&&p.lane==="long"&&!g.some(r=>r.lane==="long"&&r.mainDistanceM>0&&r.mainDistanceM<5000&&r.mainSec>=p.mainSec-1)?"Repeat this comfortable duration. If you can, measure a familiar route or use a track to see how close you are to 5 km.":"Follow the current reference workout.",{flag});
  }
  return result("train",p,s.level===14&&p.lane==="long"&&!g.some(r=>r.lane==="long"&&r.mainDistanceM>0&&r.mainDistanceM<5000&&r.mainSec>=p.mainSec-1)?"Repeat this comfortable duration. If you can, measure a familiar route or use a track to see how close you are to 5 km.":"Follow the current reference workout.");
  }
@@ -235,7 +238,7 @@ const reference=function reference(E){
  const c=E.check(record.check);if(c==="hold")throw Error("Confirm effort, symptoms and recovery before saving.");let next={...s,lastDay:record.day,history:[...s.history,record]};
  if(c==="urgent"||c==="pause")return {...next,paused:true,pauseReason:c==="urgent"?"urgent":"symptoms"};
  if(c!=="success"||!record.completed)return {...next,recoveryRemaining:c==="reduce"||!record.completed?s.days:next.recoveryRemaining??0};
- const recovering=!!decision.recoveryTrigger||s.recoveryRemaining>0;
+ const recovering=!!decision.recoveryTrigger||s.recoveryRemaining>0||decision.mildRecovery===true;
  if(decision.recoveryTrigger){next.recoveryRemaining=Math.max(0,s.days-1);next.recoveryStartDay=record.day;}
  else if(s.recoveryRemaining>0)next.recoveryRemaining=s.recoveryRemaining-1;
 
