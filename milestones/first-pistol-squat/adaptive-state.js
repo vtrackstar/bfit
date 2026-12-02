@@ -191,8 +191,14 @@ function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
   else if(rows.every(r=>r.unit==="reps")&&rows.some(r=>r.target<5)&&rows.every(r=>r.exercise!=="pistol")){const r=rows.slice().sort((x,y)=>x.target-y.target)[0];proposal={type:"offer-rep",exercise:r.exercise,round:r.round,target:r.target+1,setupKey:keys[0],reason:"Offer one more controlled rep, or keep the current target."};}
   n.legProgress[s]={...l,needsCheck:false,lastExposure:a.date,setupKey:keys[0],best,noGain,streak,readyDate:streak>=2?a.date:null,earlyDate:eligible?a.date:null,proposal};
  }
- if(complete)for(const c of n.dailyChecks.filter(c=>c.sessionId===a.id&&c.mode==="training-attempt"&&c.status==="recorded"&&c.outcome==="met")){
-  if(!n.achievements[c.side]&&safe(recovery[c.side])&&!n.legProgress[c.side].referralRequired)n.achievements[c.side]={date:a.date,checkId:c.id,source:"training-attempt",selfRecorded:true};
+ // Owner-approved milestone policy: an actual successful repetition can earn
+ // recognition even when the rest of the workout is incomplete for unrelated
+ // reasons. Require actual reserved-slot evidence and safe final status.
+ // Stale/forced incomplete, interrupted, symptomatic or uncertain sessions
+ // cannot generate a fresh achievement. Qualification remains independent.
+ if(!forceIncomplete&&!a.interrupted&&!postSymptoms.length&&!symptomToday(n,a.date)&&sides.every(x=>safe(recovery[x])))for(const c of n.dailyChecks.filter(c=>c.sessionId===a.id&&c.mode==="training-attempt"&&c.status==="recorded"&&c.outcome==="met")){
+  const actual=rec[c.slotId];
+  if(!n.achievements[c.side]&&!n.legProgress[c.side].referralRequired&&actual?.formalAttempt===true&&actual.checkId===c.id&&actual.controlled===1&&actual.safeRecorded===true&&MILESTONE_FIELDS.every(k=>c.criteria?.[k]===true)&&sides.every(x=>safe(c.recovery?.[x])))n.achievements[c.side]={date:a.date,checkId:c.id,source:"training-attempt",selfRecorded:true};
  }
  n.history.push(history);n.activeSession=null;
  return ok(n,{record:history,review:reviewStatus(n)});

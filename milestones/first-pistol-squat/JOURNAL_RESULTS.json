@@ -87,8 +87,12 @@
     {
       "name": "symptoms reported during adjustment and optional micro-practice persist referral rather than a transient rejection",
       "pass": true
+    },
+    {
+      "name": "replay preserves actual achievement from unrelated incomplete workout, but not from symptomatic finish",
+      "pass": true
     }
   ],
-  "passed": 22,
+  "passed": 23,
   "scope": "Pure replay and simulated storage/lock adapter; real browser concurrency, reset semantics, user interface and clinical safety not verified."
 }

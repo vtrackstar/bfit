@@ -141,7 +141,19 @@
       "pass": true
     },
     {
-      "name": "successful attempt in incomplete workout is recorded but not automatically awarded",
+      "name": "owner-approved successful attempt earns milestone in unrelated incomplete workout without qualifying the workout",
+      "pass": true
+    },
+    {
+      "name": "later symptoms after successful attempt prevent fresh award",
+      "pass": true
+    },
+    {
+      "name": "uncertain final recovery after successful attempt prevents award",
+      "pass": true
+    },
+    {
+      "name": "stale forced incomplete record cannot generate new award",
       "pass": true
     },
     {
@@ -265,6 +277,6 @@
       "pass": true
     }
   ],
-  "passed": 66,
+  "passed": 69,
   "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. Confirmed rep/easier and schedule changes, review rollover and voluntary return tested. No validated restore, browser persistence, all physical transition edges, or UI/release validation."
 }
