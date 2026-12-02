@@ -1,0 +1,214 @@
+{
+  "status": "targeted reference implementation and unresolved variant register; not qualified approval or full browser verification",
+  "catalogBlob": "77f6fd44acaadd5ecb219752a092b4fbd0633ca1",
+  "glutes": {
+    "matches": {
+      "bridge": [
+        [
+          58,
+          "Bodyweight glute bridge"
+        ],
+        [
+          131,
+          "Dumbbell glute bridge"
+        ]
+      ],
+      "chair": [
+        [
+          150,
+          "Sit-to-stand"
+        ]
+      ],
+      "split": [
+        [
+          130,
+          "Supported split squat"
+        ]
+      ],
+      "abduction": [
+        [
+          64,
+          "Hip abduction machine"
+        ]
+      ],
+      "press": [
+        [
+          77,
+          "Leg press"
+        ]
+      ],
+      "goblet": [
+        [
+          1,
+          "Goblet squat"
+        ]
+      ],
+      "rdl": [
+        [
+          99,
+          "Dumbbell Romanian deadlift"
+        ]
+      ]
+    },
+    "missing": [
+      "Hip-thrust machine",
+      "Supported reverse lunge (unloaded)",
+      "Side-lying straight-leg raise",
+      "Cable pull-through",
+      "Cable kickback",
+      "Hands-and-knees hip extension"
+    ]
+  },
+  "weekend": {
+    "missing": [
+      "Feet-elevated push-up",
+      "Backpack-loaded split squat",
+      "Offset-stance glute bridge",
+      "Backpack row",
+      "Chest-supported row machine (exact setup)",
+      "Wall-touch hinge",
+      "Swimming"
+    ],
+    "matches": [
+      {
+        "label": "Push-up · 6–10.",
+        "ids": [
+          "BFIT-00092",
+          "BFIT-00002",
+          "BFIT-00152"
+        ]
+      },
+      {
+        "label": "Split squat · 6–8 per leg.",
+        "ids": [
+          "BFIT-00130"
+        ]
+      },
+      {
+        "label": "Chair stand option.",
+        "ids": [
+          "BFIT-00150"
+        ]
+      },
+      {
+        "label": "Glute bridge · 8–12.",
+        "ids": [
+          "BFIT-00058"
+        ]
+      },
+      {
+        "label": "Bodyweight option.",
+        "ids": [
+          "BFIT-00160"
+        ]
+      },
+      {
+        "label": "Seated cable row.",
+        "ids": [
+          "BFIT-00135"
+        ]
+      },
+      {
+        "label": "Goblet squat.",
+        "ids": [
+          "BFIT-00001"
+        ]
+      },
+      {
+        "label": "Machine chest press.",
+        "ids": [
+          "BFIT-00037"
+        ]
+      },
+      {
+        "label": "Dumbbell Romanian deadlift.",
+        "ids": [
+          "BFIT-00099"
+        ]
+      },
+      {
+        "label": "Ankle mobility.",
+        "ids": [
+          "BFIT-00126",
+          "BFIT-00171"
+        ]
+      },
+      {
+        "label": "Cardio.",
+        "ids": [
+          "BFIT-00050",
+          "BFIT-00142"
+        ]
+      }
+    ]
+  },
+  "conditioning": {
+    "missing": [
+      "Elliptical",
+      "Stair machine",
+      "Swimming (not a public automated mode)"
+    ],
+    "matches": {
+      "walk": [
+        [
+          50,
+          "Easy walk"
+        ]
+      ],
+      "march": [
+        [
+          144,
+          "Marching in place"
+        ]
+      ],
+      "bike": [
+        [
+          142,
+          "Stationary bike"
+        ]
+      ],
+      "row": [
+        [
+          143,
+          "Rowing machine"
+        ]
+      ],
+      "run": [
+        [
+          166,
+          "Run–walk intervals"
+        ],
+        [
+          176,
+          "Easy run"
+        ]
+      ],
+      "circuit": [
+        [
+          150,
+          "Sit-to-stand"
+        ],
+        [
+          174,
+          "Standing march"
+        ],
+        [
+          2,
+          "Incline push-up"
+        ],
+        [
+          145,
+          "Low alternating step-up"
+        ]
+      ]
+    }
+  },
+  "athleticism": {
+    "alternativeIds": [
+      "BFIT-00099",
+      "BFIT-00199",
+      "BFIT-00108"
+    ],
+    "note": "Links added in exercise help; preserve workout records and prescriptions."
+  }
+}
