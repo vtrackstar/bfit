@@ -15,7 +15,7 @@ function run(read){
  const validate=new Function('F','C',w.slice(start,end)+';return validateSnapshot')(F,C);
  const results=[];const test=(id,fn)=>{try{results.push({id,pass:fn()===true})}catch(e){results.push({id,pass:false,error:String(e)})}};
  const rejects=fn=>{try{fn();return false}catch{return true}};
- const pRec={reps:[5,5,5],pain:'no',effort:'manageable',negative:'all',changed:false};
+ const pRec={reps:[5,5,5],pain:'no',effort:'manageable',negative:'all',changed:false,recovery:'ready'};
  test('PU-normal',()=>P.decide(P.fresh().plan,pRec).targets.join()==='6,5,5');
  test('PU-missing-pain',()=>P.decide(P.fresh().plan,{...pRec,pain:undefined}).targets.join()==='5,5,5');
  test('PU-unknown-pain',()=>P.decide(P.fresh().plan,{...pRec,pain:'unsure'}).paused);
@@ -26,7 +26,7 @@ function run(read){
  test('PU-milestone-no-date',()=>{let s=P.fresh();s.plan.milestone=true;return !P.validState(s)});
  test('PU-valid-fresh',()=>P.validState(P.fresh()));
  test('PU-lowering-stale',()=>{let s=P.fresh();s.plan.loweringStreak=2;return P.decide(s.plan,{...pRec,reps:[0,0,0],negative:'skipped'}).loweringStreak===0});
- const lRec={reps:[3,3],pain:'no',effort:'steady',lowerings:2,bridge:'controlled'};
+ const lRec={reps:[3,3],pain:'no',effort:'steady',lowerings:2,bridge:'controlled',recovery:'ready'};
  test('PL-normal',()=>{let s=L.fresh();L.advance(s,lRec);return s.targets.join()==='4,3'});
  test('PL-empty-reps',()=>{let s=L.fresh();L.advance(s,{...lRec,reps:[]});return s.targets.join()==='3,3'});
  test('PL-invalid-reps',()=>{let s=L.fresh();L.advance(s,{...lRec,reps:[1000,3]});return s.targets.join()==='3,3'});
