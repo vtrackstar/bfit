@@ -1,20 +1,21 @@
 /* Synthetic longitudinal pre-build reference; run with node. */
 function simulate(){
  const assert=(x,m)=>{if(!x)throw Error(m)};
- const init=()=>({targets:[3,3],topStreak:0,readyDay:null,paused:false,needsCheck:false,achieved:false,setup:"partial-two-hands",completed:0,lastPrimary:null});
+ const init=()=>({targets:[3,3],topStreak:0,fullStreak:0,readyDay:null,paused:false,needsCheck:false,achieved:false,setup:"partial-two-hands",completed:0,lastPrimary:null});
  const fresh=(s,d)=>s.readyDay!==null&&d-s.readyDay<=14&&!s.paused&&!s.needsCheck&&(s.lastPrimary!==null&&d-s.lastPrimary<14);
  function step(s,f,d){
   const t=JSON.parse(JSON.stringify(s));let action="hold";let complete=false;
-  if(f.pain||f.unsure){t.paused=true;t.readyDay=null;t.topStreak=0;return {state:t,action:"pause",complete};}
+  if(f.pain||f.unsure){t.paused=true;t.readyDay=null;t.topStreak=0;t.fullStreak=0;return {state:t,action:"pause",complete};}
   if(t.paused){if(!f.resume)return {state:t,action:"paused",complete};t.paused=false;t.needsCheck=true;}
+  if(f.skip||!f.primary)return {state:t,action:"no-primary",complete};
+  if(t.lastPrimary===d)return {state:t,action:"duplicate",complete};
   if(t.lastPrimary!==null&&d-t.lastPrimary>=14)t.needsCheck=true;
   if(f.changeSetup){t.setup=f.changeSetup;t.needsCheck=true;}
-  if(f.recovery==="poor"){t.topStreak=0;t.readyDay=null;return {state:t,action:"postpone",complete};}
-  if(t.needsCheck){t.readyDay=null;t.topStreak=0;if(!f.safeCheck)return {state:t,action:"recheck",complete};t.needsCheck=false;t.targets=[3,3];action="reduced-return";complete=f.reducedDone===true;if(complete){t.completed++;t.lastPrimary=d;}return {state:t,action,complete};}
-  if(f.skip||!f.primary)return {state:t,action:"no-primary",complete};
-  if(f.missing||f.contradiction){t.readyDay=null;t.topStreak=0;return {state:t,action:"recheck",complete};}
-  if(f.quality==="early"||f.quality==="late"||f.quality==="unable"||!f.met){t.topStreak=0;t.readyDay=null;t.targets=t.targets.map(x=>Math.max(1,x-1));t.lastPrimary=d;return {state:t,action:"reduce",complete};}
-  if(!f.done)return {state:t,action:"partial",complete};
+  if(f.recovery==="poor"){t.topStreak=0;t.readyDay=null;t.fullStreak=0;return {state:t,action:"postpone",complete};}
+  if(t.needsCheck){t.readyDay=null;t.topStreak=0;t.fullStreak=0;if(!f.safeCheck)return {state:t,action:"recheck",complete};t.needsCheck=false;t.targets=[3,3];action="reduced-return";complete=f.reducedDone===true;if(complete){t.completed++;t.lastPrimary=d;}return {state:t,action,complete};}
+  if(f.missing||f.contradiction){t.readyDay=null;t.topStreak=0;t.fullStreak=0;return {state:t,action:"recheck",complete};}
+  if(f.quality==="early"||f.quality==="late"||f.quality==="unable"||!f.met){t.topStreak=0;t.readyDay=null;t.fullStreak=0;t.targets=t.targets.map(x=>Math.max(1,x-1));t.lastPrimary=d;return {state:t,action:"reduce",complete};}
+  if(!f.done){t.readyDay=null;t.fullStreak=0;t.topStreak=0;return {state:t,action:"partial",complete};}
   complete=true;t.completed++;t.lastPrimary=d;
   if(t.achieved){if(f.continue){t.targets=t.targets.map(x=>Math.min(3,x));const i=t.targets.indexOf(Math.min(...t.targets));t.targets[i]=Math.min(3,t.targets[i]+1);}return {state:t,action:"maintain-or-practice",complete};}
   if(Math.min(...t.targets)<5){const i=t.targets.indexOf(Math.min(...t.targets));t.targets[i]++;t.topStreak=0;action="add-one";}
@@ -25,7 +26,7 @@ function simulate(){
   t.readyDay=t.fullStreak>=2?t.lastPrimary:null;
   return {state:t,action,complete};
  }
- function trial(s,ctx,d,criteria){if(!fresh(s,d)||ctx.checks>=3||ctx.sideChecks>=2||ctx.slots<1||ctx.recovery!=="normal")return {state:s,allowed:false,ctx};const t={...s};if(criteria===true){t.achieved=true;t.targets=[1,1];t.readyDay=null;t.topStreak=0;t.fullStreak=0;}return {state:t,allowed:true,ctx:{...ctx,checks:ctx.checks+1,sideChecks:ctx.sideChecks+1,slots:ctx.slots-1}};}
+ function trial(s,ctx,d,criteria){if(!fresh(s,d)||ctx.checks>=3||ctx.sideChecks>=2||ctx.slots<1||ctx.recovery!=="normal")return {state:s,allowed:false,ctx};const t={...s};if(criteria===true){t.achieved=true;t.targets=[1,1];t.readyDay=null;t.topStreak=0;t.fullStreak=0;t.fullStreak=0;}return {state:t,allowed:true,ctx:{...ctx,checks:ctx.checks+1,sideChecks:ctx.sideChecks+1,slots:ctx.slots-1}};}
  const good={primary:true,done:true,met:true,quality:"controlled",recovery:"normal"},full={...good,full:true,minimal:true,flat:true,clear:true,up:true};
  const res=[];function journey(name,fn){const trace=[];fn(trace);res.push({name,trace});}
  function play(events,start=init()){let s=start,trace=[];for(const [d,f] of events){let r=step(s,f,d);s=r.state;trace.push({day:d,action:r.action,targets:s.targets,completed:s.completed,ready:fresh(s,d),paused:s.paused});}return {s,trace};}
@@ -47,6 +48,8 @@ function simulate(){
  // Deliberate edge cases revealed by review: stale fullStreak on return / pause / setup change. These must be reset in every invalidation branch.
  const extra=play([[0,full],[3,full],[20,{...full,safeCheck:true,reducedDone:true}],[23,full]]);
  assert(!extra.trace[3].ready,"stale full-depth streak after return");
+ journey("Stale readiness invalidated on long return, change or pain",tr=>{let x=play([[0,full],[3,full],[6,{...full,changeSetup:"new",safeCheck:true,reducedDone:true}],[9,full]]);assert(!x.trace[3].ready,"setup streak");let y=play([[0,full],[3,full],[6,{...full,pain:true}],[9,{...full,resume:true,safeCheck:true,reducedDone:true}],[12,full]]);assert(!y.trace[4].ready,"pain streak");tr.push({return:extra.trace,setup:x.trace,pain:y.trace});});
+ journey("Duplicate and partial records do not advance",tr=>{let x=play([[0,full],[0,full],[3,{...full,done:false}],[6,full]]);assert(x.s.completed===2&&!x.trace[3].ready&&x.trace[1].action==="duplicate","duplicate/partial");tr.push(...x.trace);});
  return {journeys:res,checks:res.length,events:res.reduce((n,r)=>n+r.trace.length,0),scope:"Synthetic longitudinal reference trajectories with scripted performance; not production or predicted success."}
 }
 console.log(JSON.stringify(simulate(),null,2));
