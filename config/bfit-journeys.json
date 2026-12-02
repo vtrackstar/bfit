@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "draft-preparation-only",
+  "status": "framework-reconciled; Pass 1 implementation pending",
   "originalAuditRevision": "6cbdaa407f795c18d1892a4ff6305e76e786308b",
   "preparedAgainst": "576b108329ea758ccf995403482f9246104c6ed5",
   "types": [
@@ -251,152 +251,332 @@
       "id": "gamer-fit",
       "path": "guides/gamer-fit/index.html",
       "audience": "Gamers and people with prolonged screen time",
-      "status": "source-inventoried; runtime verification pending",
+      "status": "post-navigation source reviewed; exact-main existing CI passed; independent purpose verification pending",
       "journeys": [
         {
           "id": "walkthrough",
           "purpose": "learn",
-          "entry": "Three-Book Walkthrough",
-          "outcome": "Complete educational reading across all three books",
+          "entry": "Three-Book Walkthrough home card / Resume reading",
+          "outcome": "Read 12 curated topics from Book I through Book III, with review and optional next actions; no assessment or worksheet inputs",
           "states": [
             "new",
             "returning",
-            "skip",
             "direct",
             "back",
             "legacy",
-            "change"
+            "change",
+            "keyboard",
+            "mobile"
           ],
           "forbidden": [
             "starting assessment as reading step",
-            "mandatory personal inputs",
-            "implicit training-plan writes"
+            "visible personal worksheet controls",
+            "mandatory setup",
+            "implicit training-plan or workout-record writes"
           ],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "anchors": [
+            "book1-1",
+            "book3-19"
+          ],
+          "covered": "Existing CI visits each step by internal API and checks visible inputs; legacy assessment resume; selected Previous/Next and resume controls",
+          "remaining": "Click actual home CTA; traverse all 12 steps via visible controls with independently reviewed ordering and meaningful completion; compare real plan/notes storage before and after; examine wording and optional links"
         },
         {
           "id": "skill-tree",
           "purpose": "build",
-          "entry": "Build My Skill Tree",
-          "outcome": "Choose relevant goals and generate personal routine",
+          "entry": "Build My Skill Tree home card / Continue building my plan",
+          "outcome": "Complete appropriate assessment and plan decisions across 14 steps; review and use routine",
           "states": [
             "new",
             "incomplete",
             "returning",
             "change",
             "legacy",
-            "import"
+            "import",
+            "back",
+            "safety",
+            "mobile"
           ],
-          "forbidden": [],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "forbidden": [
+            "reading completion prerequisite",
+            "overwriting existing records on route switch",
+            "silent loss of required safety inputs"
+          ],
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "anchors": [
+            "book3-1",
+            "book3-19"
+          ],
+          "covered": "Existing CI verifies assessment visibility and independent resume position",
+          "remaining": "Public CTA to completion, skip/incomplete, safety checks, saved choices, all plan outputs, back/forward and review"
         },
         {
           "id": "books",
           "purpose": "learn",
-          "entry": "Browse individual books or all topics",
-          "outcome": "Reach requested lesson; clearly distinguish optional tools",
+          "entry": "Table of Contents / Book I, II or III",
+          "outcome": "Access the selected book's grouped chapter and underlying topics; distinguish educational topics from optional planning tools",
           "states": [
             "new",
             "direct",
             "returning",
-            "back"
+            "back",
+            "legacy",
+            "keyboard",
+            "mobile"
           ],
-          "forbidden": [],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "forbidden": [
+            "contents selection redirects to saved Skill Tree",
+            "missing historical topic or alias"
+          ],
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "anchors": [
+            "#toc-generated-books",
+            ".gf-entry-contents"
+          ],
+          "covered": "Existing CI checks 22 chapters, 43 topics, 7/6/9 groups, Book II selection, grouped title and legacy index",
+          "remaining": "Compare home/sidebar selections for all chapters; inspect tool labeling and input necessity; verify explicit browse versus ambiguous raw hash with saved paths"
         },
         {
           "id": "break",
           "purpose": "train",
-          "entry": "Movement break",
-          "outcome": "Immediate usable movement break",
+          "entry": "Movement break quick-start card",
+          "outcome": "Immediate usable break with appropriate limitations",
           "states": [
             "new",
-            "returning"
+            "returning",
+            "direct",
+            "mobile"
           ],
           "forbidden": [
-            "mandatory planning"
+            "mandatory planning",
+            "forced walkthrough"
           ],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "covered": "Entry geometry in existing CI",
+          "remaining": "Click from fresh and saved sessions; read and perform sample without unrelated setup; return to previous path"
         },
         {
           "id": "first-workout",
           "purpose": "train",
-          "entry": "First workout",
-          "outcome": "Usable short workout",
+          "entry": "First workout quick-start card",
+          "outcome": "Usable short workout and instructions",
           "states": [
             "new",
             "returning",
-            "export"
+            "direct",
+            "export",
+            "safety",
+            "mobile"
           ],
           "forbidden": [
-            "mandatory reading"
+            "mandatory reading",
+            "mandatory unrelated assessment"
           ],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "anchors": [
+            "#first-workout"
+          ],
+          "covered": "Existing CI clicks quick-start and verifies one-set instruction",
+          "remaining": "Verify complete session, references, safety and saved-state isolation"
         },
         {
           "id": "programs",
           "purpose": "train",
-          "entry": "Six program links",
-          "outcome": "Chosen program and its instructions",
+          "entry": "Six program links and program comparison",
+          "outcome": "Choose and use intended existing program with suitable instructions",
           "states": [
             "new",
             "direct",
-            "returning"
+            "returning",
+            "change",
+            "safety"
           ],
-          "forbidden": [],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "forbidden": [
+            "silent reset of existing training records"
+          ],
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "covered": "Navigation release requires six programs retained; no full program journey claim",
+          "remaining": "Walk each program from selection to session, substitution and review; compare prescriptions with baseline"
         },
         {
           "id": "notes",
           "purpose": "track",
-          "entry": "My notes / progress",
-          "outcome": "Save actual notes and records",
+          "entry": "My notes / progress / download, clear, import",
+          "outcome": "Record and restore actual choices and records; clear only with confirmation",
           "states": [
             "returning",
             "refresh",
             "export",
-            "import"
+            "import",
+            "legacy",
+            "change"
           ],
-          "forbidden": [],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "forbidden": [
+            "reading rewrites real records",
+            "unconfirmed destructive clear"
+          ],
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "anchors": [
+            "[data-gf-download-notes]",
+            "[data-gf-clear-notes]",
+            "[data-gf-import-file]"
+          ],
+          "covered": "Existing 390px browser test checks selected day persists, notes backup, confirmed clear and restore",
+          "remaining": "Test populated diverse records, malformed/old backups and route switches; ensure no false completion"
         },
         {
           "id": "review",
           "purpose": "review",
-          "entry": "End-of-month review",
-          "outcome": "Decide next actions",
+          "entry": "End-of-month review / update plan",
+          "outcome": "Use actual progress to choose appropriate next actions; educational review separate from personal review",
           "states": [
             "returning",
-            "skip"
+            "skip",
+            "change",
+            "safety"
           ],
-          "forbidden": [],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "forbidden": [
+            "automatic progression merely for reading"
+          ],
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "covered": "Learn step book3-19 input visibility checked",
+          "remaining": "Personal review with incomplete logs and safety pauses, changes preserve history; evaluate next-step wording"
         },
         {
           "id": "exercise",
           "purpose": "reference",
-          "entry": "Exercise links and offline reference",
-          "outcome": "Exact exercise and return",
+          "entry": "Central Exercise Library / local lookup / offline exercise reference",
+          "outcome": "Exact movement instructions and preserved return context",
           "states": [
             "new",
             "direct",
             "reference-return",
-            "legacy"
+            "legacy",
+            "offline",
+            "returning"
           ],
-          "forbidden": [],
-          "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "forbidden": [
+            "unnecessary workout setup",
+            "lost plan or reading location"
+          ],
+          "verification": "partial existing regression evidence; independent acceptance pending",
+          "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
+          "anchors": [
+            "#gamer-fit-local-exercises",
+            "#exercise-library-search"
+          ],
+          "covered": "Existing CI checks central link target blank, 115 local entries, lookup and deep link",
+          "remaining": "Open actual external destination and return, check canonical and offline equivalence, invalid IDs, keyboard access"
+        },
+        {
+          "id": "assessment",
+          "purpose": "assess",
+          "entry": "Assessment entry within Book III or first Skill Tree step",
+          "outcome": "Collect only relevant personal starting information; clearly distinguish from learning",
+          "states": [
+            "new",
+            "incomplete",
+            "direct",
+            "returning",
+            "safety"
+          ],
+          "forbidden": [
+            "assessment gate on Learn",
+            "unnecessary required answers"
+          ],
+          "anchors": [
+            "#starting-assessment-fields"
+          ],
+          "covered": "Existing CI sees assessment in Skill Tree and not Learn",
+          "remaining": "Audit field necessity, defaults, validation, consent and outcomes",
+          "verification": "source inventoried; independent acceptance pending",
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
+        },
+        {
+          "id": "search",
+          "purpose": "reference",
+          "entry": "Navigate > Search the guide",
+          "outcome": "Find intended section or movement; preserve current path and offer explicit return",
+          "states": [
+            "new",
+            "returning",
+            "reference-return",
+            "keyboard",
+            "back"
+          ],
+          "forbidden": [
+            "unintended switch to assessment or plan",
+            "lost resume position"
+          ],
+          "anchors": [
+            "[data-gg-search]"
+          ],
+          "covered": "Search first in source; full search journey not established by reviewed assertions",
+          "remaining": "Search educational, planner and exercise terms with fresh and saved state; empty and no results; keyboard and return",
+          "verification": "source inventoried; independent acceptance pending",
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
+        },
+        {
+          "id": "edit-plan",
+          "purpose": "build",
+          "entry": "Navigate > My Skill Tree / My plan",
+          "outcome": "Review and intentionally edit saved plan, preserving completed work",
+          "states": [
+            "returning",
+            "incomplete",
+            "change",
+            "refresh",
+            "back"
+          ],
+          "forbidden": [
+            "mandatory re-assessment without reason",
+            "lost completed history"
+          ],
+          "anchors": [
+            "#interactive-tree-plan",
+            "#my-plan-panel"
+          ],
+          "covered": "Direct targets in source; independent resume tests",
+          "remaining": "Change one answer and compare expected output and storage; verify plan review and returning user paths",
+          "verification": "source inventoried; independent acceptance pending",
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
+        },
+        {
+          "id": "support",
+          "purpose": "reference",
+          "entry": "References & Support / How This Guide Works / Before You Start",
+          "outcome": "Understand guide scope and relevant next action; return to reading or training",
+          "states": [
+            "new",
+            "direct",
+            "returning",
+            "reference-return",
+            "keyboard"
+          ],
+          "forbidden": [
+            "required plan before reference"
+          ],
+          "anchors": [
+            "#reference-and-support",
+            "#how-this-guide-works",
+            "#before-you-start"
+          ],
+          "covered": "Standalone target handling in source",
+          "remaining": "Review human-language, appropriate scope, valid links, mobile usability and return",
+          "verification": "source inventoried; independent acceptance pending",
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
         }
       ],
-      "notes": "Navigation project is independent. PR #52 removed book3-1 from walkthrough; broader verification pending. Rebase after owner navigation work."
+      "notes": "PRs #52 and #53 merged. 12-topic Learn, 14-step Build, 22 primary book chapters (7/6/9), 43 legacy topics. Use independent purpose checks; preserve separate session resumes, existing data, six programs, 115 references and guide-specific navigation."
     },
     {
       "id": "run-strong",
@@ -1492,5 +1672,68 @@
       "path": "guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx",
       "status": "native execution pending"
     }
-  ]
+  ],
+  "reconciledAgainst": "497c6b59b5bc76f870ae85d76164221e51c60c6b",
+  "gamerFitEvidence": {
+    "mainRevision": "497c6b59b5bc76f870ae85d76164221e51c60c6b",
+    "mergedPR": 53,
+    "existingCI": {
+      "status": "success",
+      "site": "46798769448",
+      "pages": "46798767594",
+      "mobility": "46798769376",
+      "coaching": "46798769510",
+      "viewportWidths": [
+        320,
+        390,
+        1366
+      ],
+      "limitation": "existing CI success, no new independent browser runs or physical-device/human review; Pages workflow success is not independent live inspection"
+    },
+    "routeExpectations": {
+      "learnTopics": 12,
+      "buildSteps": 14,
+      "primaryBookChapters": [
+        7,
+        6,
+        9
+      ],
+      "legacyTopics": 43,
+      "programs": 6,
+      "exerciseReferences": 115
+    },
+    "sourceObservations": {
+      "walkthrough": [
+        "book1-1",
+        "book1-3",
+        "book1-10",
+        "book1-12",
+        "book2-1",
+        "book2-3",
+        "book3-3",
+        "book3-5",
+        "book3-7",
+        "book3-15",
+        "book3-17",
+        "book3-19"
+      ],
+      "skilltree": [
+        "book3-1",
+        "book3-2",
+        "book2-3",
+        "book2-1",
+        "book1-3",
+        "book1-10",
+        "book3-4",
+        "book3-7",
+        "book3-15",
+        "book3-16",
+        "book3-14",
+        "book3-17",
+        "book3-18",
+        "book3-19"
+      ]
+    },
+    "remainingRisk": "localPathForChapter falls back to active/resume route for unqualified hashes; test saved-state direct links and searches against explicit intent before calling this a defect."
+  }
 }

@@ -22,3 +22,6 @@ Integrate with existing BFIT_EDITORIAL_STANDARD.md, BFIT_DESIGN_STANDARD.md, doc
 
 ## Release
 After owner resumes: re-read current main and Gamer Fit changes; compare with this baseline, retire already-corrected findings and retest. Add independently approved journey tests (start with failing reproduction where appropriate); wire into site-smoke-tests only after approval. Run exact candidate checks including path-filtered Conditioning and Macros suites; document manual reviews, missing evidence and exceptions. Verify deployed critical paths separately. No merge or deployment during preparation. External inquiry checks read-only unless owner separately approves test submission; transient failures must be distinguished from confirmed blockers.
+
+## Gamer Fit reconciliation
+The guide-specific docs/GAMER-FIT-NAVIGATION-STANDARD.md documents its separate Learn, Build, Browse, Train and Reference experiences. Treat PR #53 navigation as current baseline, not an instruction to impose its structure on other resources. Existing regression checks are evidence for specific assertions only; independent visible CTA-to-exit, state isolation and human comprehension checks remain mandatory.

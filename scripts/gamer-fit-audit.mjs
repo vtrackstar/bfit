@@ -117,6 +117,41 @@ try{
     await page.reload();
     assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getResumeChapter()),'book1-1');
     assert.deepEqual(errors,[]);
+    // Verify the entire Learn path, not just its entry point.
+    const learnLength=await page.evaluate(()=>window.GamerGuideNavigation.getPath('walkthrough').length);
+    for(let i=0;i<learnLength;i++){
+      await page.evaluate(i=>window.GamerGuideNavigation.startPath('walkthrough',i),i);
+      assert.equal(await page.locator('article.chapter:visible input:visible, article.chapter:visible select:visible, article.chapter:visible textarea:visible').count(),0,'Learning route exposed worksheet controls at step '+i);
+      assert.equal(await page.locator('#starting-assessment-fields').isVisible(),false);
+      assert.ok(await page.locator('.gf-primary-reading-title:visible').count()===1);
+    }
+    // Separate resume positions survive switching paths and reloading.
+    await page.evaluate(()=>{const n=window.GamerGuideNavigation;n.startPath('walkthrough',3);n.startPath('skilltree',1);});
+    await page.reload();
+    await page.evaluate(()=>window.GamerGuideNavigation.openNavigate());
+    assert.ok(await page.locator('[data-gf-resume][data-return-path="walkthrough"]').isVisible());
+    assert.ok(await page.locator('[data-gf-resume][data-return-path="skilltree"]').isVisible());
+    await page.locator('[data-gf-resume][data-return-path="walkthrough"]').click();
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActivePathIndex()),3);
+    await page.locator('.chapter-nav-bar [data-chapter-nav="back"]').click();
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActivePathIndex()),2);
+    await page.locator('.chapter-nav-bar [data-chapter-nav="next"]').click();
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActivePathIndex()),3);
+    await page.locator('.chapter-nav-bar [data-gf-contents]').click();
+    assert.ok(await page.locator('.bfit-topic-browser').evaluate(el=>el.open));
+    const homeToc=page.locator('.gf-entry-contents');
+    assert.equal(await homeToc.locator('.gf-primary-chapter').count(),22);
+    assert.equal(await homeToc.locator('.toc-book').count(),3);
+    await homeToc.locator('.toc-book[data-generated-book="book2"] > summary').click();
+    assert.ok(await homeToc.locator('.toc-book[data-generated-book="book2"]').evaluate(el=>el.open));
+    assert.equal(await homeToc.locator('.toc-book[data-generated-book="book1"]').evaluate(el=>el.open),false);
+    await homeToc.locator('.toc-book[data-generated-book="book2"] .gf-primary-chapter').first().click();
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActivePath()),'book2');
+    await page.evaluate(()=>window.GamerGuideNavigation.openNavigate());
+    await page.locator('[data-gf-resume][data-return-path="skilltree"]').click();
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActivePath()),'skilltree');
+    assert.equal(await page.evaluate(()=>window.GamerGuideNavigation.getActivePathIndex()),1);
+    assert.deepEqual(errors,[]);
     // Primary book paths advance by condensed chapter, while historical topics remain deep-linkable.
     const paths=await page.evaluate(()=>['book1','book2','book3'].map(k=>window.GamerGuideNavigation.getPath(k).length));
     assert.deepEqual(paths,[7,6,9]);
