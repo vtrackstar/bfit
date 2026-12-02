@@ -416,7 +416,7 @@ function startComparison(st,date,side,status,request){
  if(a.interrupted||a.reduced.length||symptomToday(st,date)||!sides.every(s=>safe(status[s])&&!st.legProgress[s].paused&&!st.legProgress[s].referralRequired&&!st.legProgress[s].voluntaryPause&&!st.legProgress[s].needsCheck)||!checkAllowed(st,date,side)||a.records.length||st.dailyChecks.some(c=>c.date===date&&c.status==="pending")||st.dailyChecks.some(c=>c.date===date&&c.side===side&&c.outcome!=="met"&&c.outcome!=="comparison-completed"))return err("A fresh comparison before demanding work is required.");
  if(!obj(request)||request.explicitChoice!==true||request.prepared!==true)return err("Choose and prepare for the optional comparison.");
  const row=a.sets.find(r=>r.id===request.slotId&&r.kind==="skill"&&r.side===side);
- if(!row||st.dailyChecks.some(c=>c.sessionId===a.id&&c.slotId===row.id))return err("Choose an unused assigned skill set.");
+ if(status[side].safeSupported!==true||!row||st.dailyChecks.some(c=>c.sessionId===a.id&&c.slotId===row.id))return err("Choose an unused assigned skill set.");
  const candidate=comparisonOption(st,side,row,request);if(!candidate)return err("Use a smaller supported change with a verified safe setup.");
  const n=clone(st),c=reserve(n,date,side,"comparison",row.id);
  c.baseline=candidate.baseline;c.candidate=clone(candidate.row.confirmedSetup);c.target=candidate.row.target;c.originalExercise=row.exercise;c.planVersion=st.planChanges.length;
@@ -428,6 +428,7 @@ function recordComparison(st,checkId,input,status){
  const c=st.dailyChecks.find(x=>x.id===checkId),a=st.activeSession;
  if(!c||c.mode!=="comparison"||c.status!=="pending"||!a||a.id!==c.sessionId||!obj(status)||!sides.every(s=>observed(status[s])))return err("No open comparison or current status.");
  const affected=sides.filter(s=>symptom(status[s]));if(affected.length)return reportSafety(st,c.date,affected,{pain:affected.some(s=>status[s].pain),unsure:affected.some(s=>status[s].unsure),urgent:affected.some(s=>status[s].urgent),emergency:affected.some(s=>status[s].emergency)});
+ if(symptom(input))return reportSafety(st,c.date,[c.side],input);
  if(a.interrupted||!sides.every(s=>safe(status[s])))return err("Stop the comparison and save an incomplete workout if recovery is uncertain.");
  const row=a.sets.find(r=>r.id===c.slotId);
  if(!row||!obj(input)||input.setId!==row.id||!obj(input.setup)||key(input.setup)!==key(c.candidate))return err("Record the actual comparison using its confirmed setup.");
@@ -441,7 +442,7 @@ function recordComparison(st,checkId,input,status){
  return ok(q.state,{recorded:true,comparisonCompleted:saved.outcome==="comparison-completed"});
 }
 function previewTransition(st,date,side,checkId,status){
- if(!canEdit(st,date)||!sides.includes(side)||!safe(status)||symptomToday(st,date)||st.legProgress[side].paused||st.legProgress[side].referralRequired||st.legProgress[side].voluntaryPause)return err("Resolve current safety and recovery before changing the routine.");
+ if(!canEdit(st,date)||!sides.includes(side)||!safe(status)||symptomToday(st,date)||st.legProgress[side].paused||st.legProgress[side].referralRequired||st.legProgress[side].voluntaryPause||st.legProgress[side].needsCheck)return err("Resolve current safety and recovery before changing the routine.");
  const c=st.dailyChecks.find(x=>x.id===checkId&&x.mode==="comparison"&&x.side===side&&x.status==="recorded"&&x.outcome==="comparison-completed");
  const h=c&&st.history.find(x=>x.id===c.sessionId&&x.complete&&x.qualified&&!x.safetyEvent);
  if(!c||!h||c.planVersion!==st.planChanges.length||dateNumber(date)-dateNumber(c.date)>=14||st.history.at(-1)?.id!==h.id)return err("Use a recent completed comparison from your current routine.");
