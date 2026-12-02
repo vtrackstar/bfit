@@ -1,0 +1,94 @@
+{
+  "named": [
+    {
+      "name": "start does not mutate profile, plan or history",
+      "pass": true
+    },
+    {
+      "name": "calendar opening is not attendance or progression",
+      "pass": true
+    },
+    {
+      "name": "invalid dates and off-day start rejected",
+      "pass": true
+    },
+    {
+      "name": "duplicate or unknown set record rejected",
+      "pass": true
+    },
+    {
+      "name": "contradictory controlled or negative counts rejected",
+      "pass": true
+    },
+    {
+      "name": "setup must correspond to actual prescribed exercise",
+      "pass": true
+    },
+    {
+      "name": "incomplete session cannot silently finish or qualify",
+      "pass": true
+    },
+    {
+      "name": "pain stops immediately even if rep data missing",
+      "pass": true
+    },
+    {
+      "name": "unknown recovery prevents complete and readiness",
+      "pass": true
+    },
+    {
+      "name": "post-session pain prevents achievement and completion",
+      "pass": true
+    },
+    {
+      "name": "one complete actual day counts once; no automatic award",
+      "pass": true
+    },
+    {
+      "name": "early readiness explicit and normal readiness after two comparable days",
+      "pass": true
+    },
+    {
+      "name": "bent free leg cannot create readiness",
+      "pass": true
+    },
+    {
+      "name": "nonminimal assistance not eligible even if self report says minimal",
+      "pass": true
+    },
+    {
+      "name": "current pain, uncertainty, changed setup and expiry block readiness",
+      "pass": true
+    },
+    {
+      "name": "setup change resets streak instead of comparing unlike attempts",
+      "pass": true
+    },
+    {
+      "name": "gap requires reduced confirmation and at most one slot per side",
+      "pass": true
+    },
+    {
+      "name": "explicitly safe opposite leg only; no unilateral collateral removal without consent",
+      "pass": true
+    },
+    {
+      "name": "light or foundational records not primary",
+      "pass": true
+    },
+    {
+      "name": "review after eight actual primary dates; not before",
+      "pass": true
+    },
+    {
+      "name": "stagnation proposes review not automatic harder plan or lost readiness",
+      "pass": true
+    },
+    {
+      "name": "one easier rep suggestion never silently modifies plan",
+      "pass": true
+    }
+  ],
+  "passed": 22,
+  "scope": "Actual generated plans and state transactions. In-memory only; no import, persistent attempt ledger, confirmed adjustment, UI or release validation."
+}
