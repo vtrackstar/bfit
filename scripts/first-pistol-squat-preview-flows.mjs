@@ -59,5 +59,20 @@ try{
   await status(p);await p.getByRole('button',{name:'Record result',exact:true}).click();await waitActions(p,2);assert.ok((await derived(p)).achievements.left);await go(p,'milestone');await p.getByLabel('Name on certificate (optional)',{exact:true}).fill('Test Participant');
   const d=p.waitForEvent('download');await p.getByRole('button',{name:'Download PDF certificate',exact:true}).click();const download=await d;assert.equal(download.suggestedFilename(),'BFit-First-Pistol-Squat-Certificate.pdf');await download.saveAs(out+'/certificate-test.pdf');const bytes=await fs.readFile(out+'/certificate-test.pdf');assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(bytes.length>10000);
  }));
+
+ await test('Symptom submission does not require unrelated recovery answers',()=>pageFor(390,async p=>{
+  await intake(p);await go(p,'workout');const g=p.getByRole('group',{name:'Left side',exact:true});await g.getByLabel('How does this side feel?',{exact:true}).selectOption('pain');await p.getByText('If you report pain or uncertainty, stop training now.',{exact:false}).first().waitFor({state:'visible'});await p.getByRole('button',{name:"Start today's workout",exact:true}).click();await waitActions(p,1);const s=await derived(p);assert.ok(s.legProgress.left.referralRequired);assert.equal(s.activeSession,null);assert.equal(s.history.length,0);
+ }));
+ await test('Actual backup download, fresh restore and rollback rejection',()=>pageFor(390,async(p,c)=>{
+  await intake(p);await go(p,'backup');const before=await raw(p),old=Buffer.from(before);
+  const dl=p.waitForEvent('download');await p.getByRole('button',{name:'Download JSON backup',exact:true}).click();const d=await dl;await d.saveAs(out+'/backup-test.json');assert.deepEqual(JSON.parse(await fs.readFile(out+'/backup-test.json','utf8')),JSON.parse(before));
+  await go(p,'workout');await p.getByLabel('Affected side',{exact:true}).selectOption('left');await p.getByLabel('Symptoms',{exact:true}).selectOption('pain');await p.getByRole('button',{name:'Stop and record safety concern',exact:true}).click();await waitActions(p,1);const latest=await raw(p);
+  await go(p,'backup');await p.getByLabel('Choose a JSON backup',{exact:true}).setInputFiles({name:'older.json',mimeType:'application/json',buffer:old});await p.getByRole('button',{name:'Preview backup',exact:true}).click();await p.getByText('This backup would replace or roll back existing records.',{exact:false}).waitFor();assert.equal(await raw(p),latest);
+  const fresh=await browser.newContext({viewport:{width:390,height:900}});try{const q=await fresh.newPage();await go(q,'backup');await q.getByLabel('Choose a JSON backup',{exact:true}).setInputFiles({name:'current.json',mimeType:'application/json',buffer:Buffer.from(latest)});await q.getByRole('button',{name:'Preview backup',exact:true}).click();await q.getByRole('button',{name:'Confirm restore',exact:true}).waitFor();assert.equal(await raw(q),null);await q.getByRole('button',{name:'Confirm restore',exact:true}).click();await waitActions(q,1);assert.equal(await raw(q),latest);assert.ok((await derived(q)).legProgress.left.referralRequired);}finally{await fresh.close();}
+ }));
+ await test('Two real browser tabs cannot overwrite newer safety records',()=>pageFor(390,async(p,c)=>{
+  await intake(p);const other=await c.newPage();await go(other,'workout');await go(p,'workout');await p.getByLabel('Affected side',{exact:true}).selectOption('left');await p.getByRole('button',{name:'Stop and record safety concern',exact:true}).click();await waitActions(p,1);const latest=await raw(p);await other.getByText('Saved records changed in another tab.',{exact:false}).first().waitFor();await other.getByRole('button',{name:'Stop and record safety concern',exact:true}).click();assert.equal(await raw(p),latest);assert.ok((await derived(p)).legProgress.left.referralRequired);await other.reload();assert.ok((await derived(other)).legProgress.left.referralRequired);
+ }));
+
 }finally{await browser?.close();server.kill();await fs.writeFile(out+'/results.json',JSON.stringify(results,null,2));}
 if(results.some(r=>!r.pass))process.exitCode=1;

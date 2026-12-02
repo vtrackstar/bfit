@@ -15,8 +15,12 @@
     {
       "name": "scheduled workout opens actual rows without attendance, then safety stops it",
       "pass": true
+    },
+    {
+      "name": "one reported symptom takes priority over unanswered unrelated fields",
+      "pass": true
     }
   ],
-  "passed": 4,
+  "passed": 5,
   "scope": "Minimal simulated DOM only; not Chromium, layout, assistive technology, native downloads or real browser lock validation."
 }
