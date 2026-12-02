@@ -3989,7 +3989,7 @@
       "id": "first-pistol-squat",
       "path": "milestones/first-pistol-squat/index.html",
       "audience": "Generally healthy adults learning their first independent pistol squat",
-      "status": "unreleased development candidate; actual browser and human verification pending",
+      "status": "owner-authorized public release; automated verification and deferred human review tracked in release record",
       "journeys": [
         {
           "id": "learn",
@@ -4026,12 +4026,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Learn the Movement",
             "expectedExit": "Start My Training or Try a Workout, or return to hub",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4071,12 +4071,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Start My Training",
             "expectedExit": "Review preview, edit, or leave; confirm to commit",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4113,12 +4113,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Try a Workout",
             "expectedExit": "Finish example or opt into assessment",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4156,12 +4156,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "My Workout",
             "expectedExit": "Record performance or pause; preserve plan on leaving",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4198,12 +4198,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Help with My Movement",
             "expectedExit": "Use This Adjustment explicitly, or Keep My Current Routine",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4239,12 +4239,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Exercise instructions",
             "expectedExit": "Return to prior exercise/lesson with draft intact",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4281,12 +4281,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Save Workout",
             "expectedExit": "View summary and next workout",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4324,12 +4324,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "My Progress",
             "expectedExit": "Review recommendations; explicit apply or keep",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4367,12 +4367,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Check My First Pistol Squat",
             "expectedExit": "Certificate if earned, otherwise safe practice",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4407,12 +4407,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Continue After Success",
             "expectedExit": "Apply optional next goal only on confirmation",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4450,12 +4450,12 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Save or Restore Progress",
             "expectedExit": "Return with data unchanged on cancel/error",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         },
         {
@@ -4491,16 +4491,16 @@
               "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
               "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
             ],
-            "status": "candidate; not release verified"
+            "status": "implemented; automated evidence in release record; human review deferred"
           },
           "visualContract": {
             "intendedEntry": "Return After a Break",
             "expectedExit": "Use reduced session or pause",
-            "review": "Inspect actual route and current context at 320, 390, 768 and 1366 px; real browser and human review pending"
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
           }
         }
       ],
-      "notes": "Draft only; do not infer publication or approval from inventory registration."
+      "notes": "Independent human usability deferred by owner 2026-12-02; do not infer human or full acceptance pass."
     }
   ],
   "planned": [],

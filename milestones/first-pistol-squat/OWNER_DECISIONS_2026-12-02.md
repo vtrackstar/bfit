@@ -29,3 +29,6 @@ Only these two directions are recorded as approved in this turn; detailed safety
 8. Reduced reassessment after 14 days away from demanding practice.
 9. Review after eight qualifying workouts or earlier after repeated stagnation; retain separate foundational/easy practice review windows per corrective specification.
 These are coaching defaults, not research-validated pistol-specific cutoffs. No explicit new approval of technical movement instructions, human usability testing, or release-gate exceptions. Existing referral and certificate approvals remain in force; detailed reentry wording and any material deviations still require appropriate review. Owner approval of the nine defaults is now complete; do not request it again.
+
+## Public release authorization — 2026-12-02
+Owner answered Yes to explicit question authorizing publication after final automated checks pass, with independent human usability testing deferred to the upcoming BFit reviewer phase. This is not a human-test pass and does not waive failed automated checks or safety requirements. Release only following exact-head green workflows and canonical written reference synchronization. Preserve outstanding verification in manifest.

@@ -1,7 +1,7 @@
-/* Research-reviewed reference candidates. Master promotion and release pending. */
+/* BFit written movement reference mapping. No vetted media implied. */
 (function(root){root.BFitPistolReferences={
   "schemaVersion": 1,
-  "status": "Unreleased candidate; 11 proposed new stable IDs, one existing supported split squat mapping, six deferred optional movements. Master promotion and independent human usability review pending.",
+  "status": "Owner-authorized written-only release; human usability review deferred; six optional movements excluded.",
   "safetyPolicy": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
   "entries": [
     {
@@ -25,13 +25,13 @@
         "match": "Related assisted pistol section; partial range is our adaptation.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Put the free foot down before you release your hand support.",
       "searchQuery": "supported single leg squat partial range holding fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20squat%20partial%20range%20holding%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00234",
       "sourceUrls": [
         "https://www.rnoh.nhs.uk/patients-and-visitors/patient-information-guides/functional-fitness-exercise-pack",
@@ -59,13 +59,13 @@
         "match": "Box pistol section; fixed support is BFit adaptation.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "If you cannot stand smoothly, sit on the stable seat, place both feet down and stand with support.",
       "searchQuery": "supported single leg box squat stable seat hand support",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20box%20squat%20stable%20seat%20hand%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00235",
       "sourceUrls": [
         "https://www.rnoh.nhs.uk/patients-and-visitors/patient-information-guides/functional-fitness-exercise-pack",
@@ -93,13 +93,13 @@
         "match": "Assisted pistol section; verify full depth and hand setup.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "If the rise is too difficult, put the other foot down and use both legs and the support to stand.",
       "searchQuery": "assisted pistol squat holding fixed rail full depth",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20holding%20fixed%20rail%20full%20depth",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00236",
       "sourceUrls": [
         "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130",
@@ -127,13 +127,13 @@
         "match": "Eccentric one down two up section; BFit requires stable hand support.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Put the free foot down before you lose control, then stand on two feet using your hands. Aim for about three seconds down; allow additional time to reset.",
       "searchQuery": "supported pistol squat eccentric one leg down two legs up",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20pistol%20squat%20eccentric%20one%20leg%20down%20two%20legs%20up",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00237",
       "sourceUrls": [
         "https://www.rnoh.nhs.uk/patients-and-visitors/patient-information-guides/functional-fitness-exercise-pack",
@@ -161,13 +161,13 @@
         "match": "Bottom-up concept only; exact hold needs original demonstration.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Keep both hands on the fixed support; bring the free foot back to the floor before standing with both legs.",
       "searchQuery": "assisted pistol squat bottom position hold fixed support two foot exit",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20bottom%20position%20hold%20fixed%20support%20two%20foot%20exit",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00238",
       "sourceUrls": [
         "https://gmb.io/pistol/",
@@ -195,13 +195,13 @@
         "match": "Bottom-up concept; rolling version is not an exact BFit demo.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "If you cannot rise, place both feet down immediately and use the support to stand; do not stay trapped in the bottom position.",
       "searchQuery": "assisted pistol squat stand up from bottom fixed support two foot reset",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20stand%20up%20from%20bottom%20fixed%20support%20two%20foot%20reset",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00239",
       "sourceUrls": [
         "https://gmb.io/pistol/",
@@ -229,13 +229,13 @@
         "match": "Full pistol instructions; verify side-view depth against BFit standard.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Keep a sturdy fixed support within reach. If control is lost, put the free foot down and take support; record the attempt as practice, not a successful repetition.",
       "searchQuery": "bodyweight full depth pistol squat level floor side view",
       "searchUrl": "https://www.youtube.com/results?search_query=bodyweight%20full%20depth%20pistol%20squat%20level%20floor%20side%20view",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00240",
       "sourceUrls": [
         "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130",
@@ -263,13 +263,13 @@
         "match": "Heel-elevated section; exact fixed-support setup requires review.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Return the other foot to the floor and hold the rail before stepping off the wedge; use a stable, nonslip wedge, not stacked objects.",
       "searchQuery": "heel elevated assisted pistol squat secure wedge fixed support",
       "searchUrl": "https://www.youtube.com/results?search_query=heel%20elevated%20assisted%20pistol%20squat%20secure%20wedge%20fixed%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00241",
       "sourceUrls": [
         "https://pubmed.ncbi.nlm.nih.gov/33713896/",
@@ -297,13 +297,13 @@
         "match": "Counterbalance section; do not assign if unsupported depth unsafe.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Only use a small load you can safely control. Put the free foot down and stand on both feet before lowering the weight. Skip if you cannot safely recover without hand help.",
       "searchQuery": "counterbalance pistol squat light weight held in front",
       "searchUrl": "https://www.youtube.com/results?search_query=counterbalance%20pistol%20squat%20light%20weight%20held%20in%20front",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00242",
       "sourceUrls": [
         "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130",
@@ -331,13 +331,13 @@
         "match": "Adaptation of supported squat; exact demonstration needed.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Put the free foot down and use the support to stand before releasing it.",
       "searchQuery": "supported single leg squat bent free knee foot clear",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20squat%20bent%20free%20knee%20foot%20clear",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00243",
       "sourceUrls": [
         "https://pubmed.ncbi.nlm.nih.gov/27104053/",
@@ -365,12 +365,12 @@
         "match": "Modified lunge discussion; exact deep split squat demonstration needed.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Use hand support, straighten both legs, and step back to a balanced stance.",
       "searchQuery": "supported deep split squat fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20deep%20split%20squat%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Existing canonical record, guide-specific range cue",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
       "reviewDisposition": "reuse-exact-supported-split-squat",
       "id": "BFIT-00130"
     },
@@ -395,13 +395,13 @@
         "match": "Related leg elevation, not exact standing version.",
         "playbackVerified": false
       },
-      "status": "draft-written-review-required",
+      "status": "canonical-written",
       "exit": "Lower the lifted foot and regain two-foot balance before releasing support.",
       "searchQuery": "supported standing straight leg raise forward",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20standing%20straight%20leg%20raise%20forward",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
-      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
+      "reviewDisposition": "research-reviewed-written-release",
       "id": "BFIT-00244",
       "sourceUrls": [
         "https://pubmed.ncbi.nlm.nih.gov/27104053/",
@@ -603,9 +603,10 @@
       "last_reviewed": "2026-11-27",
       "key": "BFIT-00029",
       "searchQuery": "bodyweight squat controlled comfortable range",
-      "writtenStatus": "existing canonical record",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
       "exit": "Return to a balanced resting position before releasing support.",
-      "searchUrl": "https://www.youtube.com/results?search_query=bodyweight%20squat%20controlled%20comfortable%20range"
+      "searchUrl": "https://www.youtube.com/results?search_query=bodyweight%20squat%20controlled%20comfortable%20range",
+      "status": "canonical-written"
     },
     {
       "id": "BFIT-00126",
@@ -629,9 +630,10 @@
       "last_reviewed": "2026-10-24",
       "key": "BFIT-00126",
       "searchQuery": "knee to wall ankle mobility rock",
-      "writtenStatus": "existing canonical record",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
       "exit": "Return to a balanced resting position before releasing support.",
-      "searchUrl": "https://www.youtube.com/results?search_query=knee%20to%20wall%20ankle%20mobility%20rock"
+      "searchUrl": "https://www.youtube.com/results?search_query=knee%20to%20wall%20ankle%20mobility%20rock",
+      "status": "canonical-written"
     },
     {
       "id": "BFIT-00130",
@@ -654,9 +656,10 @@
       "last_reviewed": "2026-10-24",
       "key": "BFIT-00130",
       "searchQuery": "supported split squat fixed hand support",
-      "writtenStatus": "existing canonical record",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
       "exit": "Return to a balanced resting position before releasing support.",
-      "searchUrl": "https://www.youtube.com/results?search_query=supported%20split%20squat%20fixed%20hand%20support"
+      "searchUrl": "https://www.youtube.com/results?search_query=supported%20split%20squat%20fixed%20hand%20support",
+      "status": "canonical-written"
     },
     {
       "id": "BFIT-00150",
@@ -679,9 +682,10 @@
       "last_reviewed": "2026-10-24",
       "key": "BFIT-00150",
       "searchQuery": "two foot sit to stand stable chair",
-      "writtenStatus": "existing canonical record",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
       "exit": "Return to a balanced resting position before releasing support.",
-      "searchUrl": "https://www.youtube.com/results?search_query=two%20foot%20sit%20to%20stand%20stable%20chair"
+      "searchUrl": "https://www.youtube.com/results?search_query=two%20foot%20sit%20to%20stand%20stable%20chair",
+      "status": "canonical-written"
     },
     {
       "id": "BFIT-00231",
@@ -705,9 +709,10 @@
       "last_reviewed": "2026-11-27",
       "key": "BFIT-00231",
       "searchQuery": "seated knee lift upright chair",
-      "writtenStatus": "existing canonical record",
+      "writtenStatus": "Research-reviewed written instructions; optional searches are not vetted demonstrations.",
       "exit": "Return to a balanced resting position before releasing support.",
-      "searchUrl": "https://www.youtube.com/results?search_query=seated%20knee%20lift%20upright%20chair"
+      "searchUrl": "https://www.youtube.com/results?search_query=seated%20knee%20lift%20upright%20chair",
+      "status": "canonical-written"
     }
   ]
 };})(globalThis);
