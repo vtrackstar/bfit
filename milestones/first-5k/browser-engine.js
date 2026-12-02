@@ -437,7 +437,7 @@ const reference=function reference(E){
  const row=plan(s.goal,s.days)[Math.min(s.level,14)];
  if(s.level<14)return row;
  // Extend the last long outing only after two recent recovered exposures at
- // the current duration. A time ceiling works even when distance is unknown.
+ // the current duration and a measured outing below the goal. Unknown distance holds the familiar dose.
  const g=E.good(h,d,28).filter(r=>r.lane==="long"&&r.runSec>0&&(s.goal!=="continuous"||r.strategy==="continuous")).sort((a,b)=>b.day-a.day);
  const last=row.at(-1),ext=s.extensionSec??0,base=last.mainSec+ext;
  if(!ext&&g.filter(r=>r.mainSec>=last.mainSec-1).length<2)return row;
@@ -604,7 +604,7 @@ const reference=function reference(E){
  }
  return result("train",p,"Follow the current reference workout.",{flag});
  }
- return result("train",p,"Follow the current reference workout.");
+ return result("train",p,s.level===14&&p.lane==="long"&&!g.some(r=>r.lane==="long"&&r.mainDistanceM>0&&r.mainDistanceM<5000&&r.mainSec>=p.mainSec-1)?"Repeat this comfortable duration. If you can, measure a familiar route or use a track to see how close you are to 5 km.":"Follow the current reference workout.");
  }
  function log(s,record,decision){
  if(!E.validRecord(record))throw Error("Invalid record");
@@ -625,7 +625,7 @@ const reference=function reference(E){
  const records=[...s.cycleRecords,{...record,recovering,adjusted:recovering||["reduce","repeat","bridge","budget-bridge","recovery"].includes(decision.action)}];let idx=s.index+1;
  if(idx>=s.days){
  const target=currentRow(s,next.history,record.day);
- const referenceReady=target.every(p=>records.some(r=>r.lane===p.lane&&r.runSec>=p.runSec*.95&&r.longestBout>=p.longestBout*.95&&r.mainSec>=p.mainSec*.90&&!r.recovering));
+ const referenceReady=target.every(p=>records.some(r=>r.lane===p.lane&&r.runSec>=p.runSec*.95&&r.longestBout>=p.longestBout*.95&&r.mainSec>=p.mainSec*.90&&!r.recovering&&r.check.recovery==="normal"));
  let days=s.days,level=referenceReady?Math.min(14,s.level+1):s.level,transitionRow=s.transitionRow??null,extensionSec=s.extensionSec??0;
  const recent=E.good(next.history,record.day,14).filter(r=>r.runSec>0&&r.check.recovery==="normal");
  if(referenceReady&&s.days===2&&s.requestedDays===3&&s.level>=1&&[recent.filter(r=>r.day>record.day-7),recent.filter(r=>r.day<=record.day-7)].every(w=>new Set(w.map(r=>r.day)).size>=2)){
@@ -636,9 +636,9 @@ const reference=function reference(E){
  if(referenceReady&&s.level===14&&!s.transitionRow){
  const base=plan(s.goal,s.days)[14].at(-1).mainSec+extensionSec;
  const recovered=E.good(next.history,record.day,28).filter(r=>r.lane==="long"&&r.mainSec>=base-1&&r.check.recovery==="normal"&&(s.goal!=="continuous"||r.strategy==="continuous"));
- if(new Set(recovered.map(r=>r.day)).size>=2)extensionSec+=Math.min(180,Math.max(60,Math.floor(base*.08/30)*30));
+ if(new Set(recovered.map(r=>r.day)).size>=2&&recovered.some(r=>Number.isFinite(r.mainDistanceM)&&r.mainDistanceM>0&&r.mainDistanceM<5000))extensionSec+=Math.min(180,Math.max(60,Math.floor(base*.08/30)*30));
  }
- return {...next,days,level,transitionRow,extensionSec,index:0,cycleRecords:[],week:s.week+1};
+ const stalled=referenceReady?0:records.every(r=>!r.recovering&&r.check.recovery==="normal")?(s.stalledCycles??0)+1:0;return {...next,days,level,transitionRow,extensionSec,stalledCycles:stalled,index:0,cycleRecords:[],week:s.week+1};
  }
  return {...next,index:idx,cycleRecords:records};
  }
