@@ -74,5 +74,14 @@ try{
   await intake(p);const other=await c.newPage();await go(other,'workout');await go(p,'workout');await p.getByLabel('Affected side',{exact:true}).selectOption('left');await p.getByRole('button',{name:'Stop and record safety concern',exact:true}).click();await waitActions(p,1);const latest=await raw(p);await other.getByText('Saved records changed in another tab.',{exact:false}).first().waitFor();await other.getByRole('button',{name:'Stop and record safety concern',exact:true}).click();assert.equal(await raw(p),latest);assert.ok((await derived(p)).legProgress.left.referralRequired);await other.reload();assert.ok((await derived(other)).legProgress.left.referralRequired);
  }));
 
+
+ await test('Routine and log downloads match actual confirmed records',()=>pageFor(390,async p=>{
+  await intake(p);await go(p,'backup');const before=await raw(p);
+  for(const [button,file,content] of [['Download training routine','routine-test.txt','Weekly challenging sets:'],['Download training log','log-test.txt','No finalized workouts.']]){
+   const promise=p.waitForEvent('download');await p.getByRole('button',{name:button,exact:true}).click();const d=await promise;await d.saveAs(out+'/'+file);assert.ok((await fs.readFile(out+'/'+file,'utf8')).includes(content));
+  }
+  assert.equal(await raw(p),before,'Download must not change journal');
+ }));
+
 }finally{await browser?.close();server.kill();await fs.writeFile(out+'/results.json',JSON.stringify(results,null,2));}
 if(results.some(r=>!r.pass))process.exitCode=1;
