@@ -207,8 +207,40 @@
     {
       "name": "schedule revision retains confirmed repetition targets",
       "pass": true
+    },
+    {
+      "name": "comparison reserves existing set and never adds challenging slots",
+      "pass": true
+    },
+    {
+      "name": "comparison disallows simultaneous physical changes",
+      "pass": true
+    },
+    {
+      "name": "comparison cannot prescribe independent pistol",
+      "pass": true
+    },
+    {
+      "name": "comparison requires actual matching candidate result",
+      "pass": true
+    },
+    {
+      "name": "completed comparison needs separate exact confirmation and preserves workload",
+      "pass": true
+    },
+    {
+      "name": "failed comparison cannot change routine",
+      "pass": true
+    },
+    {
+      "name": "comparison symptom stops even before rep details",
+      "pass": true
+    },
+    {
+      "name": "comparison cannot apply after a later referral or after expiry",
+      "pass": true
     }
   ],
-  "passed": 52,
-  "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. Confirmed rep/easier and schedule changes, review rollover and voluntary return tested. No validated restore, browser persistence, full physical transition graph, or UI/release validation."
+  "passed": 60,
+  "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. Confirmed rep/easier and schedule changes, review rollover and voluntary return tested. No validated restore, browser persistence, all physical transition edges, or UI/release validation."
 }
