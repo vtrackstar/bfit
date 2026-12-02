@@ -147,7 +147,7 @@ env=boot();check("Shared hold survives reload and hides workout",()=>!env.elemen
 set("ready",true);submit("intake");check("New intake cannot bypass shared hold",()=>state().state.reentryNeeded&&!state().active);
 date+=86400000;check("Other guide cannot clear originating hold",()=>!otherLedger.resolve("first-5k",otherHold.hold.id,{advice:true,safeNow:true}).ok);
 check("Originating guide can record appropriate later return",()=>otherLedger.resolve("first-pistol-squat",otherHold.hold.id,{advice:true,safeNow:true}).ok);
-env=boot();check("After shared return conservative reentry remains required",()=>!env.elements.reentryPanel.hidden&&env.elements.sharedSafety.hidden);
+env=boot();check("After shared return conservative reentry remains required",()=>!env.elements.reentryPanel.hidden&&env.elements.sharedSafety.hidden);set("reentryReady",true);set("reentryWalk",30);submit("reentryForm");check("Reentry preserves interrupted elapsed work without qualification",()=>state().state.symptomUnfinished.active.actual[0]===7&&state().state.history.length===0&&!state().state.reentryNeeded);
 store={};env=boot();set("ready",true);submit("intake");set("symptoms","urgent");env.elements.symptoms.listeners.change();
 check("Urgent 5K report blocks another guide through actual ledger",()=>env.g.BFitSafetyLedger.createStore(env.localStorage).inspect("build-mobility").blocked);
 click("ackPain");set("cleared",true);set("symptomFree",true);set("returnWalk",30);submit("returnForm");
