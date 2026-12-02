@@ -118,16 +118,22 @@ function buildPlan(p){
  const sessions=[], id=(day,n)=>p.id+"-d"+day+"-s"+n;
  function session(day,candidate){
   const sets=[];let n=0;
-  function add(exercise,side,kind,amount,replacementIds=[],forWorkingSide=null){
+  function add(exercise,side,kind,amount,replacementIds=[],forWorkingSide=null,round=0){
    const ex=EX[exercise];const unit=ex.hold?"seconds":"reps";
-   sets.push({id:id(day,++n),exercise,side,kind,unit,target:amount,tempoSeconds:exercise==="slow-lowering"?5:3,restAfterSeconds:kind==="light"||kind==="control"?30:90,replacementIds:[...new Set(replacementIds.filter(x=>x!==null))],forWorkingSide,reason:ex.reason,referenceStatus:ex.draft?"draft-unapproved":"canonical-written"});
+   sets.push({id:id(day,++n),exercise,side,kind,unit,target:amount,tempoSeconds:exercise==="slow-lowering"?5:3,restAfterSeconds:kind==="light"||kind==="control"?30:90,replacementIds:[...new Set(replacementIds.filter(x=>x!==null))],forWorkingSide,round,reason:ex.reason,referenceStatus:ex.draft?"draft-unapproved":"canonical-written"});
   }
   if(candidate&&foundation){
-   for(let i=0;i<Math.min(candidate.slots.left.length,candidate.slots.right.length);i++)add("BFIT-00029","both","foundation",6,[candidate.slots.left[i],candidate.slots.right[i]]);
+   for(let i=0;i<Math.min(candidate.slots.left.length,candidate.slots.right.length);i++)add("BFIT-00029","both","foundation",6,[candidate.slots.left[i],candidate.slots.right[i]],null,i+1);
   }else if(candidate){
-   for(const s of SIDES){const ex=routes[s],slot=candidate.slots[s];if(!ex||!slot.length)continue;
-    for(const r of slot)add(ex,s,"skill",ex==="pistol"?1:EX[ex].hold?10:3,[r]);
-    if(p.load==="none"&&p.mode==="focused"&&!L[s].skillOnly&&ex!=="pistol"&&!affected&&e.support&&L[s].safeExit===true)for(let i=0;i<2;i++)add("BFIT-00130",s,"strength",6);
+   // Skill first on both legs. Paired rounds only where both sides can
+   // safely perform their prescribed work; different routes remain separate setups.
+   for(let i=0;i<2;i++)for(const s of SIDES){
+    const ex=routes[s],slot=candidate.slots[s];if(!ex||i>=slot.length)continue;
+    add(ex,s,"skill",ex==="pistol"?1:EX[ex].hold?10:3,[slot[i]],null,i+1);
+   }
+   for(let i=0;i<2;i++)for(const s of SIDES){
+    const ex=routes[s],slot=candidate.slots[s];
+    if(ex&&slot.length&&p.load==="none"&&p.mode==="focused"&&!L[s].skillOnly&&ex!=="pistol"&&!affected&&e.support&&L[s].safeExit===true)add("BFIT-00130",s,"strength",6,[],null,i+1);
    }
   }
   // Optional light on non-demanding side, never bilateral when one side is doing demanding work.
@@ -147,6 +153,8 @@ function buildPlan(p){
   const used=new Set(sets.flatMap(s=>s.replacementIds));const removed=(candidate?.removed||[]).filter(r=>used.has(r.id));
   if(!sets.length)return null;
   const result={id:p.id+"-d"+day,day,kind,sets,removed};
+  // Setup is immutable in a plan revision; rep targets are separate.
+  for(const s of sets){s.setup={exercise:s.exercise,side:s.side,support:!!EX[s.exercise].support,seat:!!EX[s.exercise].seat,wedge:!!EX[s.exercise].wedge,weight:!!EX[s.exercise].weight,depth:"comfortable controlled range",freeLeg:s.exercise==="modified-free"?"bent":"as instructed",tempoSeconds:s.tempoSeconds};}
   result.duration=estimate(result);return result;
  }
  for(const c of choices[0]){const q=session(c.day,c);if(q)sessions.push(q);}
@@ -158,20 +166,18 @@ function buildPlan(p){
  return {ok:true,plan};
 }
 function estimate(session){
- // Count physical rows once, not twice for bilateral movements. Grouping is explicit:
- // adjacent unilateral rows on the same exercise can form a paired round only if
- // each is the opposite leg. Our generator currently uses straight sets; rest
- // after each challenging set except the final one; optional control rests separately.
  if(!session.sets.length)return {minMinutes:0,maxMinutes:0};
- let low=180,high=300,prev=null;
+ let low=180,high=300;const seen=new Set();
  for(let i=0;i<session.sets.length;i++){
   const s=session.sets[i],k=s.exercise+"|"+s.kind;
-  if(k!==prev){low+=30;high+=90;prev=k;}
+  if(!seen.has(k)){low+=30;high+=90;seen.add(k);}
   low+=s.unit==="seconds"?s.target:s.target*s.tempoSeconds;
   high+=s.unit==="seconds"?s.target:s.target*Math.max(5,s.tempoSeconds);
-  if(i<session.sets.length-1){low+=s.restAfterSeconds;high+=demand(s)?180:60;}
+  const next=session.sets[i+1];if(!next)continue;
+  const paired=demand(s)&&demand(next)&&s.kind===next.kind&&s.round>0&&s.round===next.round&&s.side!=="both"&&next.side!=="both"&&s.side!==next.side;
+  if(paired){high+=60;}else{low+=s.restAfterSeconds;high+=demand(s)?180:60;}
  }
- return {minMinutes:Math.ceil(low/60),maxMinutes:Math.ceil(high/60),method:"straight-set estimate; both legs performed when prescribed, bilateral once; actual rest may be longer"};
+ return {minMinutes:Math.ceil(low/60),maxMinutes:Math.ceil(high/60),method:"physical sets, paired-round and inter-side rest, prep and setup; actual rest may be longer"};
 }
 return Object.freeze({VERSION,EX,validateProfile,route,easy,allocate,buildPlan,estimate,demand});
 });
