@@ -46,7 +46,11 @@ const methods={
  applySchedule:{n:3,date:0,valid:a=>schedule(a[1])&&confirmation(a[2])},
  startComparison:{n:4,date:0,valid:a=>sides.includes(a[1])&&both(a[2])&&only(a[3],["slotId","explicitChoice","prepared","smallChange","safeEntryExit","safeCandidate","safeFixedSupport","safeTwoFootExit","fullRangeControlled","safeWithoutSupport","secureWedge","stableSeat","setup","target"])&&setup(a[3].setup)},
  recordComparison:{n:3,valid:a=>typeof a[0]==="string"&&only(a[1],["setId","attempted","controlled","quality","pain","unsure","urgent","emergency","setup","readiness"])&&(!own(a[1],"setup")||setup(a[1].setup))&&(!own(a[1],"readiness")||read(a[1].readiness))&&both(a[2])},
- applyTransition:{n:5,date:0,valid:a=>sides.includes(a[1])&&typeof a[2]==="string"&&status(a[3])&&confirmation(a[4])}
+ applyTransition:{n:5,date:0,valid:a=>sides.includes(a[1])&&typeof a[2]==="string"&&status(a[3])&&confirmation(a[4])},
+ abandonCheck:{n:3,date:0,valid:a=>typeof a[1]==="string"&&a[2]===true},
+ applyReassessment:{n:4,date:0,valid:a=>profileValid(a[1])&&both(a[2])&&confirmation(a[3])},
+ startMicro:{n:3,date:0,valid:a=>both(a[1])&&a[2]===true},
+ applySupportDose:{n:5,date:0,valid:a=>sides.includes(a[1])&&only(a[2],["kind","exercise","round","target"])&&status(a[3])&&confirmation(a[4])}
 };
 function invoke(st,ev,today){
  if(!only(ev,["method","args"])||!own(methods,ev.method)||!Array.isArray(ev.args))return error("Unknown recorded action.");

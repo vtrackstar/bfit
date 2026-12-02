@@ -462,5 +462,64 @@ function applyTransition(st,date,side,checkId,status,confirm){
  return ok(n);
 }
 
-return Object.freeze({create,begin,logSet,finish,reviewStatus,readiness,dateNumber,validSetup,reportSafety,resumeAfterReferral,SAFETY_COPY,startAttempt,recordAttempt,chooseEasierAfterAttempt,checkCount,MILESTONE_FIELDS,previewAdjustment,applyAdjustment,acknowledgeReview,resumeVoluntary,previewSchedule,applySchedule,startComparison,recordComparison,previewTransition,applyTransition});
+
+function abandonCheck(st,date,checkId,confirmed){
+ if(!currentDate(st,date)||confirmed!==true)return err("Confirm the date and leave the check without a result.");
+ const c=st.dailyChecks.find(x=>x.id===checkId&&x.status==="pending");
+ if(!c)return err("No open check.");
+ const n=clone(st),q=n.dailyChecks.find(x=>x.id===checkId);
+ q.status="abandoned";q.outcome="incomplete";
+ n.legProgress[c.side]=invalidate(n.legProgress[c.side],"unfinished-check");
+ if(n.activeSession&&n.activeSession.id===q.sessionId)n.activeSession.interrupted=true;
+ n.planChanges.push({id:date+"|change|"+(n.planChanges.length+1),date,kind:"abandoned-check",checkId});
+ return ok(n);
+}
+function previewReassessment(st,date,profile,status){
+ if(!canEdit(st,date)||!obj(profile)||profile.id!==st.profile.id||!obj(status)||!sides.every(x=>safe(status[x]))||symptomToday(st,date)||sides.some(x=>st.legProgress[x].paused||st.legProgress[x].referralRequired||st.legProgress[x].voluntaryPause))return err("Resolve any pause and confirm current recovery before updating your starting point.");
+ if(!obj(profile.legs)||!sides.every(x=>profile.legs[x]?.pain===false&&profile.legs[x]?.unsure===false))return err("Report pain or uncertainty using the safety pathway.");
+ const result=E.buildPlan(profile);if(!result.ok)return err(result.errors.join("; "));
+ const p=result.plan;refreshPlan(p);
+ const token=JSON.stringify([date,st.planChanges.length,st.history.length,st.safetyEvents.length,st.reviewEvents.length,profile,planSummary(p)]);
+ return {ok:true,token,before:planSummary(st.plan),after:planSummary(p),candidate:p,profile:clone(profile)};
+}
+function applyReassessment(st,date,profile,status,confirm){
+ const p=previewReassessment(st,date,profile,status);if(!p.ok||!obj(confirm)||confirm.explicitChoice!==true||confirm.token!==p.token)return err("Review and confirm the updated starting point.");
+ const n=clone(st);n.profile=p.profile;n.plan=p.candidate;
+ for(const x of sides)n.legProgress[x]={...invalidate(n.legProgress[x],"reassessment"),best:null,noGain:0,setupKey:null};
+ n.planChanges.push({id:date+"|change|"+(n.planChanges.length+1),date,kind:"reassessment",before:p.before,after:p.after});return ok(n);
+}
+function startMicro(st,date,status,confirmed){
+ if(!canEdit(st,date)||confirmed!==true||!obj(status)||!sides.every(x=>safe(status[x])&&!st.legProgress[x].paused&&!st.legProgress[x].referralRequired&&!st.legProgress[x].voluntaryPause&&!st.legProgress[x].needsCheck)||symptomToday(st,date)||st.profile.load==="unknown"||!st.profile.availableDays.includes(weekday(date))||st.profile.existingDays.includes(weekday(date))||st.plan.sessions.some(q=>q.day===weekday(date))||st.history.some(h=>h.date===date)||st.dailyChecks.some(c=>c.date===date))return err("Choose a separate available easy-practice day with normal recovery.");
+ const mon=dateNumber(date)-weekday(date);
+ if(st.history.some(h=>h.kind==="micro"&&dateNumber(h.date)>=mon&&dateNumber(h.date)<mon+7))return err("One extra easy practice per week is available.");
+ const n=clone(st),sets=[];
+ for(const x of sides){if(n.profile.equipment.support&&n.profile.legs[x].easySupportedVerified===true&&status[x].safeSupported===true)sets.push({id:"micro-"+x,exercise:"supported-partial",side:x,kind:"light",unit:"reps",target:3,tempoSeconds:3,restAfterSeconds:30,replacementIds:[],forWorkingSide:null,round:0,reason:"Easy shallow practice with hand support.",referenceStatus:"draft-unapproved"});}
+ if(!sets.length&&sides.every(x=>n.profile.legs[x].easyBilateralVerified===true&&n.profile.legs[x].safeBilateral===true))sets.push({id:"micro-both",exercise:"BFIT-00029",side:"both",kind:"light",unit:"reps",target:3,tempoSeconds:3,restAfterSeconds:30,replacementIds:[],forWorkingSide:null,round:0,reason:"Easy shallow two-foot practice.",referenceStatus:"canonical-written"});
+ if(!sets.length)return err("No verified easy movement is available.");
+ n.activeSession={id:date+"|micro",date,templateId:null,kind:"micro",sets,removed:[],records:[],status:clone(status),reduced:[],interrupted:false};
+ return ok(n,{started:true});
+}
+function previewSupportDose(st,date,side,request,status){
+ if(!canEdit(st,date)||!sides.includes(side)||!safe(status)||symptomToday(st,date)||st.legProgress[side].paused||st.legProgress[side].referralRequired||st.legProgress[side].voluntaryPause||st.legProgress[side].needsCheck||!obj(request)||!["strength","hold"].includes(request.kind))return err("Current recovered training and a recent comparable performance are required.");
+ const plan=clone(st.plan),match=r=>r.side===side&&(request.kind==="strength"?r.kind==="strength"&&r.unit==="reps":r.kind==="skill"&&r.unit==="seconds")&&r.exercise===request.exercise&&r.round===request.round;
+ const rows=plan.sessions.flatMap(q=>q.sets).filter(match);
+ if(!rows.length||!rows.every(r=>r.target===rows[0].target))return err("Choose a matching assigned set.");
+ const old=rows[0].target,increment=request.kind==="strength"?1:5,max=request.kind==="strength"?8:20;
+ if(request.target!==old+increment||request.target>max)return err("Choose the next small target within this practice range.");
+ const prior=st.history.filter(h=>h.kind==="primary"&&h.complete&&h.qualified).slice(-2);
+ if(prior.length!==2||dateNumber(date)-dateNumber(prior[1].date)>=14)return err("Two recent comparable complete workouts are required.");
+ const actual=prior.map(h=>{const r=h.sets.find(match);return r&&r.target===old?h.records.find(x=>x.setId===r.id):null;});
+ if(actual.some(r=>!clean(r)||r.controlled!==old||!r.setup)||key(actual[0].setup)!==key(actual[1].setup))return err("Keep the same target until two comparable sets are controlled.");
+ for(const r of rows)r.target=request.target;
+ refreshPlan(plan);
+ const token=JSON.stringify([date,side,request,st.history.length,st.planChanges.length,st.safetyEvents.length,planSummary(plan)]);
+ return {ok:true,token,before:planSummary(st.plan),after:planSummary(plan),candidate:plan};
+}
+function applySupportDose(st,date,side,request,status,confirm){
+ const p=previewSupportDose(st,date,side,request,status);
+ if(!p.ok||confirm?.explicitChoice!==true||confirm.token!==p.token)return err("Review and confirm this exact target change.");
+ const n=clone(st);n.plan=p.candidate;n.planChanges.push({id:date+"|change|"+(n.planChanges.length+1),date,kind:"support-dose",side,request:clone(request)});return ok(n);
+}
+
+return Object.freeze({create,begin,logSet,finish,reviewStatus,readiness,dateNumber,validSetup,reportSafety,resumeAfterReferral,SAFETY_COPY,startAttempt,recordAttempt,chooseEasierAfterAttempt,checkCount,MILESTONE_FIELDS,previewAdjustment,applyAdjustment,acknowledgeReview,resumeVoluntary,previewSchedule,applySchedule,startComparison,recordComparison,previewTransition,applyTransition,abandonCheck,previewReassessment,applyReassessment,startMicro,previewSupportDose,applySupportDose});
 });

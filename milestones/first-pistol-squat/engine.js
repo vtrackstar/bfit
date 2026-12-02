@@ -52,7 +52,7 @@ function validateProfile(p){
 }
 function route(e,l){
  if(l.pain||l.unsure)return null;
- if(l.currentIndependentControl===true&&l.safeExit===true&&e.support&&!l.lowerUnsafe&&!l.cannotStand&&!l.heel&&!l.freeLeg&&!l.balance)return "pistol";
+ if(l.currentIndependentControl===true&&l.safeExit===true&&e.support&&l.safeSupported&&!l.lowerUnsafe&&!l.cannotStand&&!l.heel&&!l.freeLeg&&!l.balance)return "assisted-full";
  if(!e.support||!l.safeSupported)return l.safeBilateral?"BFIT-00029":null;
  if(l.lowerUnsafe)return "supported-partial";
  if(l.cannotStand)return l.safeBottom&&l.safeExit?"bottom-stand":"supported-partial";
