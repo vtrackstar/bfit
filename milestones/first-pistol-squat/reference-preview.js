@@ -1,7 +1,7 @@
-/* Unreleased written reference candidates; canonical approval pending. */
+/* Research-reviewed reference candidates. Master promotion and release pending. */
 (function(root){root.BFitPistolReferences={
   "schemaVersion": 1,
-  "status": "Unreleased candidate; 18 written records editorially revised, not canonical approved.",
+  "status": "Unreleased candidate; 11 proposed new stable IDs, one existing supported split squat mapping, six deferred optional movements. Master promotion and independent human usability review pending.",
   "safetyPolicy": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
   "entries": [
     {
@@ -19,7 +19,7 @@
       "easier": "Use both feet or shorten the movement.",
       "harder": "Lower a little farther or use slightly less help.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Use enough fixed hand support to keep the movement controlled. Safe exit: Put the free foot down before you release your hand support.",
       "reference": {
         "url": "https://performanceplusprogramming.com/get-your-first-pistol-squat/",
         "match": "Related assisted pistol section; partial range is our adaptation.",
@@ -30,8 +30,13 @@
       "searchQuery": "supported single leg squat partial range holding fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20squat%20partial%20range%20holding%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "ready-for-coach-review"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00234",
+      "sourceUrls": [
+        "https://www.rnoh.nhs.uk/patients-and-visitors/patient-information-guides/functional-fitness-exercise-pack",
+        "https://pubmed.ncbi.nlm.nih.gov/27104053/"
+      ]
     },
     {
       "key": "single-leg-box",
@@ -48,7 +53,7 @@
       "easier": "Higher stable seat or two-foot sit-to-stand.",
       "harder": "Slightly lower stable seat or less hand help.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Use a firm, stable, nonrolling seat that cannot tip or slide. Start high enough to stand with hand help. Safe exit: If you cannot stand smoothly, sit on the stable seat, place both feet down and stand with support.",
       "reference": {
         "url": "https://performanceplusprogramming.com/get-your-first-pistol-squat/",
         "match": "Box pistol section; fixed support is BFit adaptation.",
@@ -59,8 +64,13 @@
       "searchQuery": "supported single leg box squat stable seat hand support",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20box%20squat%20stable%20seat%20hand%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "ready-for-coach-review"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00235",
+      "sourceUrls": [
+        "https://www.rnoh.nhs.uk/patients-and-visitors/patient-information-guides/functional-fitness-exercise-pack",
+        "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130"
+      ]
     },
     {
       "key": "assisted-full",
@@ -77,7 +87,7 @@
       "easier": "Shorter range or more hand support.",
       "harder": "Reduce hand help in small steps after repeatable clean sets.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Use only if shallow supported control and safe entry and exit are established. If full range is not controlled, return to the shallow version. Safe exit: If the rise is too difficult, put the other foot down and use both legs and the support to stand.",
       "reference": {
         "url": "https://performanceplusprogramming.com/get-your-first-pistol-squat/",
         "match": "Assisted pistol section; verify full depth and hand setup.",
@@ -88,8 +98,13 @@
       "searchQuery": "assisted pistol squat holding fixed rail full depth",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20holding%20fixed%20rail%20full%20depth",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "ready-for-coach-review"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00236",
+      "sourceUrls": [
+        "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130",
+        "https://pubmed.ncbi.nlm.nih.gov/27104053/"
+      ]
     },
     {
       "key": "slow-lowering",
@@ -106,7 +121,7 @@
       "easier": "Shorten depth and use more hand help.",
       "harder": "Increase depth or reduce help, one at a time.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Three seconds of controlled descent is a coaching cue; the five-second engine estimate includes the assisted reset. Safe exit: Put the free foot down before you lose control, then stand on two feet using your hands. Aim for about three seconds down; allow additional time to reset.",
       "reference": {
         "url": "https://movementenhanced.com.au/4-steps-to-your-first-pistol-squat/",
         "match": "Eccentric one down two up section; BFit requires stable hand support.",
@@ -117,8 +132,13 @@
       "searchQuery": "supported pistol squat eccentric one leg down two legs up",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20pistol%20squat%20eccentric%20one%20leg%20down%20two%20legs%20up",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "ready-for-coach-review"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00237",
+      "sourceUrls": [
+        "https://www.rnoh.nhs.uk/patients-and-visitors/patient-information-guides/functional-fitness-exercise-pack",
+        "https://pubmed.ncbi.nlm.nih.gov/41843416/"
+      ]
     },
     {
       "key": "bottom-hold",
@@ -135,7 +155,7 @@
       "easier": "Hold a higher two-foot squat.",
       "harder": "Add a little single-leg weight shift or practice assisted standing.",
       "units": "seconds, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Only if already able to lower and rise safely on both feet with fixed support, and shift onto the working leg under control. Skip if you cannot demonstrate a safe two-foot exit. No unsupported deep hold. Safe exit: Keep both hands on the fixed support; bring the free foot back to the floor before standing with both legs.",
       "reference": {
         "url": "https://gmb.io/pistol/",
         "match": "Bottom-up concept only; exact hold needs original demonstration.",
@@ -146,8 +166,13 @@
       "searchQuery": "assisted pistol squat bottom position hold fixed support two foot exit",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20bottom%20position%20hold%20fixed%20support%20two%20foot%20exit",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "needs-coach-demonstration-of-safe-entry-exit"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00238",
+      "sourceUrls": [
+        "https://gmb.io/pistol/",
+        "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130"
+      ]
     },
     {
       "key": "bottom-stand",
@@ -164,7 +189,7 @@
       "easier": "Start higher or use more help.",
       "harder": "Reduce hand help without changing depth.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Only if already able to enter and leave the position safely using both feet and fixed hand support. Use enough hand help to rise; return to two-foot support immediately if needed. Safe exit: If you cannot rise, place both feet down immediately and use the support to stand; do not stay trapped in the bottom position.",
       "reference": {
         "url": "https://gmb.io/pistol/",
         "match": "Bottom-up concept; rolling version is not an exact BFit demo.",
@@ -175,8 +200,13 @@
       "searchQuery": "assisted pistol squat stand up from bottom fixed support two foot reset",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20stand%20up%20from%20bottom%20fixed%20support%20two%20foot%20reset",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "needs-coach-demonstration-of-safe-entry-exit"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00239",
+      "sourceUrls": [
+        "https://gmb.io/pistol/",
+        "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130"
+      ]
     },
     {
       "key": "pistol",
@@ -193,7 +223,7 @@
       "easier": "Use the assisted variation.",
       "harder": "Build repeatable reps before adding load.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Attempt only through the guide's fresh readiness or known independent ability path. No wedge, weight, seat, bounce or hand help for the final repetition. Safe exit: Keep a sturdy fixed support within reach. If control is lost, put the free foot down and take support; record the attempt as practice, not a successful repetition.",
       "reference": {
         "url": "https://barbend.com/pistol-squat/",
         "match": "Full pistol instructions; verify side-view depth against BFit standard.",
@@ -204,8 +234,13 @@
       "searchQuery": "bodyweight full depth pistol squat level floor side view",
       "searchUrl": "https://www.youtube.com/results?search_query=bodyweight%20full%20depth%20pistol%20squat%20level%20floor%20side%20view",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "needs-coach-review-of-final-depth-and-safe-exit"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00240",
+      "sourceUrls": [
+        "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130",
+        "https://pubmed.ncbi.nlm.nih.gov/27104053/"
+      ]
     },
     {
       "key": "heel-elevated",
@@ -222,7 +257,7 @@
       "easier": "Shorter range or more support.",
       "harder": "Compare a smaller secure wedge or flat ground with support.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Use a purpose-built, stable nonslip squat wedge that fully supports the working foot. Use fixed hand support and a manageable range. Heel elevation changes knee and ankle demands; it is not inherently safer. Safe exit: Return the other foot to the floor and hold the rail before stepping off the wedge; use a stable, nonslip wedge, not stacked objects.",
       "reference": {
         "url": "https://www.redemptionphysicaltherapy.com/post/pistol-squat-progressions",
         "match": "Heel-elevated section; exact fixed-support setup requires review.",
@@ -233,8 +268,13 @@
       "searchQuery": "heel elevated assisted pistol squat secure wedge fixed support",
       "searchUrl": "https://www.youtube.com/results?search_query=heel%20elevated%20assisted%20pistol%20squat%20secure%20wedge%20fixed%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "needs-coach-review-of-wedge-setup"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00241",
+      "sourceUrls": [
+        "https://pubmed.ncbi.nlm.nih.gov/33713896/",
+        "https://pubmed.ncbi.nlm.nih.gov/18833310/"
+      ]
     },
     {
       "key": "counterbalance",
@@ -251,7 +291,7 @@
       "easier": "Return to fixed hand support without a weight.",
       "harder": "Compare a slightly lighter weight at the same depth.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Only for someone who already controls the same depth without hand help and can safely return to two feet. Use the smallest readily controlled weight, not a load that forces depth. Keep fixed support nearby. Safe exit: Only use a small load you can safely control. Put the free foot down and stand on both feet before lowering the weight. Skip if you cannot safely recover without hand help.",
       "reference": {
         "url": "https://www.redemptionphysicaltherapy.com/post/pistol-squat-progressions",
         "match": "Counterbalance section; do not assign if unsupported depth unsafe.",
@@ -262,8 +302,13 @@
       "searchQuery": "counterbalance pistol squat light weight held in front",
       "searchUrl": "https://www.youtube.com/results?search_query=counterbalance%20pistol%20squat%20light%20weight%20held%20in%20front",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "needs-coach-review-of-load-and-safe-exit"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00242",
+      "sourceUrls": [
+        "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats?topicId=article.20221005064406130",
+        "https://pubmed.ncbi.nlm.nih.gov/27104053/"
+      ]
     },
     {
       "key": "modified-free",
@@ -280,7 +325,7 @@
       "easier": "Use a shallower depth or both feet.",
       "harder": "Gradually straighten the free knee while keeping depth and help the same.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Do not equate a bent free knee with the final milestone; it is a different practice setup. Safe exit: Put the free foot down and use the support to stand before releasing it.",
       "reference": {
         "url": "https://performanceplusprogramming.com/get-your-first-pistol-squat/",
         "match": "Adaptation of supported squat; exact demonstration needed.",
@@ -291,20 +336,25 @@
       "searchQuery": "supported single leg squat bent free knee foot clear",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20squat%20bent%20free%20knee%20foot%20clear",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "ready-for-coach-review"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00243",
+      "sourceUrls": [
+        "https://pubmed.ncbi.nlm.nih.gov/27104053/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8876880/"
+      ]
     },
     {
       "key": "deep-split",
-      "name": "Supported Deep Split Squat",
+      "name": "Supported Split Squat",
       "role": "core",
       "domain": "Strength & resistance",
       "family": "Squat",
       "equipment": "Fixed hand support; nonslip floor",
       "readiness": "Intermediate",
       "purpose": "Strengthen the front leg through greater comfortable depth.",
-      "steps": "Use a staggered stance with a fixed hand support, front foot flat and back heel raised. Bend both knees through a comfortable controlled range, then stand. Do not force additional depth.",
-      "cues": "Front knee may move forward comfortably; maintain balance and keep the front foot planted.",
+      "steps": "Stand beside a sturdy support and hold it lightly. Step one foot back, keeping your feet about hip-width apart rather than on one tightrope. Keep the front foot flat and the rear heel lifted. Bend both knees to lower a comfortable distance, then stand back up without moving your feet. Finish the listed reps, then switch sides.",
+      "cues": "Start without a weight. Use the support for balance and keep the movement slow enough to control. Let the front knee follow the direction of the toes; it can travel forward. You do not need to touch the rear knee to the floor. For this guide, gradually use a comfortable controlled depth without forcing range.",
       "mistakes": "Forcing front knee travel, lifting front heel, dropping into depth.",
       "easier": "Shorter-range supported split squat.",
       "harder": "Increase comfortable depth before adding load.",
@@ -320,8 +370,9 @@
       "searchQuery": "supported deep split squat fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20deep%20split%20squat%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "possible-alias-or-specific-cue-BFIT-00130"
+      "writtenStatus": "Existing canonical record, guide-specific range cue",
+      "reviewDisposition": "reuse-exact-supported-split-squat",
+      "id": "BFIT-00130"
     },
     {
       "key": "straight-leg-standing",
@@ -338,7 +389,7 @@
       "easier": "Seated knee lift.",
       "harder": "Increase controlled height or brief hold.",
       "units": "reps, sets",
-      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
+      "safety": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms. Raise the free leg only to a controlled comfortable height; keep fixed support and the standing foot planted. Safe exit: Lower the lifted foot and regain two-foot balance before releasing support.",
       "reference": {
         "url": "https://www.youtube.com/watch?v=DykkfmZW7VI",
         "match": "Related leg elevation, not exact standing version.",
@@ -349,8 +400,13 @@
       "searchQuery": "supported standing straight leg raise forward",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20standing%20straight%20leg%20raise%20forward",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
-      "reviewDisposition": "ready-for-coach-review"
+      "writtenStatus": "Research-reviewed written candidate; staged central identity pending master promotion and release",
+      "reviewDisposition": "research-reviewed-for-conditional-candidate-integration",
+      "id": "BFIT-00244",
+      "sourceUrls": [
+        "https://pubmed.ncbi.nlm.nih.gov/27104053/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8876880/"
+      ]
     },
     {
       "key": "straight-leg-seated",
@@ -378,7 +434,7 @@
       "searchQuery": "seated straight leg lift floor",
       "searchUrl": "https://www.youtube.com/results?search_query=seated%20straight%20leg%20lift%20floor",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "writtenStatus": "Deferred optional movement; not assigned in first release",
       "reviewDisposition": "optional-not-assigned"
     },
     {
@@ -407,7 +463,7 @@
       "searchQuery": "supported two foot deep squat hold fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20two%20foot%20deep%20squat%20hold%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "writtenStatus": "Deferred optional movement; not assigned in first release",
       "reviewDisposition": "optional-not-assigned"
     },
     {
@@ -436,7 +492,7 @@
       "searchQuery": "rear foot elevated split squat stable low bench",
       "searchUrl": "https://www.youtube.com/results?search_query=rear%20foot%20elevated%20split%20squat%20stable%20low%20bench",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "writtenStatus": "Deferred optional movement; not assigned in first release",
       "reviewDisposition": "optional-not-assigned"
     },
     {
@@ -465,7 +521,7 @@
       "searchQuery": "front foot elevated split squat fixed support stable step",
       "searchUrl": "https://www.youtube.com/results?search_query=front%20foot%20elevated%20split%20squat%20fixed%20support%20stable%20step",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "writtenStatus": "Deferred optional movement; not assigned in first release",
       "reviewDisposition": "optional-not-assigned"
     },
     {
@@ -494,7 +550,7 @@
       "searchQuery": "supported skater squat rear knee toward pad",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20skater%20squat%20rear%20knee%20toward%20pad",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "writtenStatus": "Deferred optional movement; not assigned in first release",
       "reviewDisposition": "optional-not-assigned"
     },
     {
@@ -523,7 +579,7 @@
       "searchQuery": "controlled step down low step holding support",
       "searchUrl": "https://www.youtube.com/results?search_query=controlled%20step%20down%20low%20step%20holding%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "writtenStatus": "Deferred optional movement; not assigned in first release",
       "reviewDisposition": "optional-not-assigned"
     },
     {
