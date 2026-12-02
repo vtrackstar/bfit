@@ -59,7 +59,22 @@ for(let av=0;av<128;av++)for(let ex=0;ex<128;ex++)for(const frequency of [1,2,3]
  }
  matrix++;
 }
-return {named:results,passed:results.filter(x=>x.pass).length,scheduleCases:matrix,scope:"Actual private plan generator, not reference. State transitions, persistence, canonical approvals and UI not yet tested."};
+let routeCases=0;
+for(let mask=0;mask<32;mask++)for(let bits=0;bits<128;bits++){
+ const equipment={support:!!(mask&1),seat:!!(mask&2),wedge:!!(mask&4),weight:!!(mask&8),wall:!!(mask&16)};
+ const l={pain:!!(bits&1),lowerUnsafe:!!(bits&2),cannotStand:!!(bits&4),safeBottom:!!(bits&8),heel:!!(bits&16),freeLeg:!!(bits&32),balance:!!(bits&64),wedgeHelps:true,counterbalanceHelps:true,safeWithoutSupport:false,depth:true};
+ const q=get(p({equipment,frequency:3},l,{}));
+ for(const ses of q.sessions)for(const row of ses.sets){
+  const ex=E.EX[row.exercise];A(!!ex,"known movement");for(const k of ["support","seat","wedge","weight","wall"])if(ex[k])A(equipment[k],"required equipment");
+  if(l.pain)A(row.side!=="left"&&row.side!=="both","paused left");
+  if(row.exercise==="bottom-stand"&&row.side==="left")A(l.safeBottom&&!l.lowerUnsafe&&equipment.support,"safe bottom");
+  A(row.exercise!=="counterbalance","no unsupported control");
+  if(row.kind==="light")A(["supported-partial","BFIT-00029"].includes(row.exercise),"light movement");
+ }
+ routeCases++;
+}
+
+return {named:results,passed:results.filter(x=>x.pass).length,scheduleCases:matrix,routeCases,scope:"Actual private plan generator, not reference. State transitions, persistence, canonical approvals and UI not yet tested."};
 }
 if(typeof module!=="undefined")module.exports={test};
 if(typeof require!=="undefined"&&require.main===module){const r=test(require("./engine.js"));console.log(JSON.stringify(r,null,2));if(r.named.some(x=>!x.pass))process.exitCode=1;}
