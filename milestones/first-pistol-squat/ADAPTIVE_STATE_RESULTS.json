@@ -87,8 +87,80 @@
     {
       "name": "one easier rep suggestion never silently modifies plan",
       "pass": true
+    },
+    {
+      "name": "ordinary unusual fatigue postpones but does not trigger HCP lock",
+      "pass": true
+    },
+    {
+      "name": "new pre-workout pain stops entire workout and gives HCP referral",
+      "pass": true
+    },
+    {
+      "name": "uncertainty without pain locks referral; time cannot unlock",
+      "pass": true
+    },
+    {
+      "name": "urgent and emergency guidance distinct",
+      "pass": true
+    },
+    {
+      "name": "HCP return must be explicit and consistent with advice, with safe current status",
+      "pass": true
+    },
+    {
+      "name": "same day pain prevents workout even after explicit return confirmation",
+      "pass": true
+    },
+    {
+      "name": "post-workout opposite-side symptoms prevent all review and readiness",
+      "pass": true
+    },
+    {
+      "name": "new symptoms preserve already recorded sets even on duplicate report",
+      "pass": true
+    },
+    {
+      "name": "reduced return reserves formal check per affected side",
+      "pass": true
+    },
+    {
+      "name": "readiness does not reserve or award; explicit training check consumes assigned slot",
+      "pass": true
+    },
+    {
+      "name": "false or missing success criteria cannot award",
+      "pass": true
+    },
+    {
+      "name": "failed independent attempt consumes check and blocks repetition and hard remainder",
+      "pass": true
+    },
+    {
+      "name": "symptoms during attempt stop and cannot award",
+      "pass": true
+    },
+    {
+      "name": "successful attempt in incomplete workout is recorded but not automatically awarded",
+      "pass": true
+    },
+    {
+      "name": "standalone current ability can award without fabricated training",
+      "pass": true
+    },
+    {
+      "name": "standalone requires actual current control, not historical achievement or prior pause",
+      "pass": true
+    },
+    {
+      "name": "standalone unknown recovery never awards, failed attempts cannot reopen same day",
+      "pass": true
+    },
+    {
+      "name": "pending standalone check blocks workout start and duplicate recording",
+      "pass": true
     }
   ],
-  "passed": 22,
-  "scope": "Actual generated plans and state transactions. In-memory only; no import, persistent attempt ledger, confirmed adjustment, UI or release validation."
+  "passed": 40,
+  "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. No validated restore or browser persistence; no complete progression application or UI/release validation."
 }
