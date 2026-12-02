@@ -36,7 +36,7 @@ const features=function features(R,E,C){
  function log(s,record,decision,details={}){
  let r={...record};
  if(details.measurement){
- const n=C.normalize(details.measurement);r.measurement=n;
+ const n=C.normalize(details.measurement);if(n.entered.distanceM!==null&&n.timeSec!==null&&n.entered.distanceM>=5000&&n.entered.distanceM/n.timeSec*3.6>40)throw Error("Check the distance, elapsed time and units.");r.measurement=n;
  const mainScope=n.scope==="running-only"&&r.strategy==="continuous"||n.scope==="runwalk"&&r.strategy==="runwalk";
  if(mainScope&&n.timeBasis==="elapsed"&&n.entered.distanceM!==null&&n.timeSec!==null&&Math.abs(n.timeSec-r.mainSec)<=Math.max(2,r.mainSec*.03)){
  r.mainDistanceM=n.entered.distanceM;
