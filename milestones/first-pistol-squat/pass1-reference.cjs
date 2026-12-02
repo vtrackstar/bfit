@@ -45,12 +45,12 @@ function plan(p,e,issues){
  const build=(d,light=false)=>({day:d.day,kind:light?"light":"primary",legs:Object.fromEntries(sides.map((s,i)=>{
   let r=routes[s],existing=p.load!=="none"||p.existingMask!==0,slot=d.slots?.[i]??0;
   if(r.route==="pause")return [s,{...r,skill:0,strength:0,light:0,replace:0,control:null}];
-  if(light||existing&&slot===0)return [s,{...r,route:r.route==="independent"?"supported-partial":r.route,skill:0,strength:0,light:1,replace:0,control:null}];
+  if(light||existing&&slot===0)return [s,{...r,route:r.route==="independent"?(e.support?"supported-partial":"two-foot"):r.route,skill:0,strength:0,light:1,replace:0,control:null}];
   if(r.route==="two-foot"){const strength=existing?Math.min(2,slot):2;return [s,{...r,skill:0,strength,light:0,replace:existing?strength:0,control:null}];}
   const skill=existing?Math.min(2,slot):2, strength=!existing&&p.mode==="focused"&&r.route!=="independent"?2:0;
   return [s,{...r,skill,strength,light:0,replace:existing?skill:0}];
  }))});
- const sessions=[...sched.primary.map(d=>build(d)),...sched.light.map(day=>build({day},true))].sort((a,b)=>a.day-b.day);
+ const sessions=[...sched.primary.map(d=>build(d)),...sched.light.map(day=>build({day},true))].filter(x=>sides.some(s=>x.legs[s].skill+x.legs[s].strength+x.legs[s].light>0)).sort((a,b)=>a.day-b.day);
  return {sessions,routes,schedule:sched};
 }
 function duration(session){
@@ -83,12 +83,12 @@ function feedback(s,f,d){
    return x;
  }
  if(f.recovery!=="normal")return {...invalidate(s,"recovery"),action:"postpone"};
- if(f.missing||f.contradiction||!f.complete)return {...invalidate(s,"incomplete"),action:"recheck"};
+ if(f.missing||f.contradiction||!f.complete||!["easy","controlled","early","late","unable"].includes(f.quality))return {...invalidate(s,"incomplete"),action:"recheck"};
  if(!f.met||["early","late","unable"].includes(f.quality))return {...invalidate(s,"quality"),targets:s.targets.map(x=>Math.max(1,x-1)),lastExposure:d,noGain:s.noGain+1,action:s.noGain+1>=3?"reassess":"reduce"};
  let x={...s,lastExposure:d,exposures:s.exposures+1,noGain:f.comparableImprovement?0:s.noGain+1};
  if(s.achieved){return {...x,streak:0,readyDay:null,action:"maintain-or-optional-next"};}
  if(s.targets.length===1){return {...x,targets:[3,3],streak:0,readyDay:null,action:"resume-normal"};}
- const valid=f.full&&f.minimal&&f.flat&&f.clear&&f.up&&f.quality==="controlled"||f.full&&f.minimal&&f.flat&&f.clear&&f.up&&f.quality==="easy";
+ const valid=f.full===true&&f.minimal===true&&f.flat===true&&f.clear===true&&f.up===true&&["controlled","easy"].includes(f.quality);
  x.streak=valid?s.streak+1:0;x.readyDay=x.streak>=2?d:null;
  if(Math.min(...s.targets)<5){const t=s.targets.slice();t[t.indexOf(Math.min(...t))]++;x.targets=t;x.top=0;x.action="add-one";}
  else {x.top=s.top+1;x.action=x.top>=2?"offer-one-change":"hold";}
@@ -106,7 +106,7 @@ function attempt(s,d,ctx,criteria){
 function qualifies(x){
  if(!x.primary||!x.saved||x.duplicate||x.partial||x.active.length===0)return false;
  // All required slots, including supporting work, must be accounted for; paused-before explicitly excluded.
- return x.active.every(s=>s.skillRequired>0&&s.skillDone+s.attemptSlots===s.skillRequired&&s.strengthDone===s.strengthRequired&&s.attemptSlots<=s.skillRequired&&!s.painDuring);
+ return x.active.every(s=>[s.skillRequired,s.skillDone,s.attemptSlots,s.strengthDone,s.strengthRequired].every(n=>int(n,0,4))&&s.skillRequired>0&&s.skillDone+s.attemptSlots===s.skillRequired&&s.strengthDone===s.strengthRequired&&s.attemptSlots<=s.skillRequired&&!s.painDuring);
 }
 let matrix=0,routeMatrix=0,checks=[];
 const check=(n,fn)=>{fn();checks.push(n)};
@@ -160,6 +160,10 @@ check("missed day no increment",()=>A(feedback(twice(),{...good,skip:true},6).ex
 check("duplicate day no increment",()=>A(feedback(twice(),good,3).exposures===2,"duplicate"));
 check("different sides choose different skill",()=>{let x=plan(base,equip,{left:{depth:true},right:{cannotStand:true,safeBottom:true}});A(x.routes.left.route==="single-leg-box"&&x.routes.right.route==="bottom-stand","per leg");});
 check("known workload adjacent existing days not expanded",()=>A(schedule({...base,load:"known",existingMask:3,replacement:{0:{left:2,right:2},1:{left:2,right:2}}}).primary.length===0,"adjacency"));
+check("no unsupported light fallback for achieved leg",()=>{let q=plan({...base,load:"unknown"},{support:false},{left:{alreadyVerified:true},right:{alreadyVerified:true}});A(q.sessions.every(x=>sides.every(s=>x.legs[s].route==="two-foot")),"no support light");});
+check("both sides paused yields no scheduled exercise",()=>A(plan(base,equip,{left:{pain:true},right:{pain:true}}).sessions.length===0,"both paused"));
+check("invalid performance quality holds for review",()=>A(feedback(twice(),{...good,quality:"unknown"},6).action==="recheck","quality invalid"));
+check("negative or excess completed set counts rejected",()=>A(!qualifies({primary:true,saved:true,active:[{skillRequired:2,skillDone:-1,attemptSlots:3,strengthDone:0,strengthRequired:0}]}),"invalid log"));
 const focused=plan(base,equip,{left:neutral,right:neutral}).sessions[0];
 const complementary=plan({...base,mode:"complementary"},equip,{left:neutral,right:neutral}).sessions[0];
 return {scheduleCases:matrix,routeCases:routeMatrix,assertions:checks,illustrativeDurationMinutes:{focused:duration(focused),complementary:duration(complementary)},scope:"Pure reference model, not deployed; day masks, known 0/1/2 replacement patterns, route safety and selected state transitions. Timing modeled from assumptions, not observed sessions."};
