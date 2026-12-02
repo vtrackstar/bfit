@@ -68,10 +68,17 @@ console.log('ACCESSIBILITY TRIAGE '+file+' '+JSON.stringify(findings));
   await cards.first().click();
   await p.waitForFunction(id=>!document.getElementById(id)?.hidden&&document.getElementById(id)?.getBoundingClientRect().height>0,hashes[0].slice(1));
   assert.equal(await picker.inputValue(),hashes[0].slice(1),file+' current lesson');
-  await p.locator('[data-guide-pager] a').filter({hasText:/^Next:/}).click();
+  for(const width of [390,1366]){
+   await p.setViewportSize({width,height:844});
+   await p.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+   const box=await picker.boundingBox();
+   assert.ok(box&&box.y>=-2&&box.y+box.height<=180,file+' Contents must remain accessible while reading at '+width);
+  }
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('[data-guide-pager]:visible a, .chapter-links:visible a').filter({hasText:/^Next:/}).click();
   await p.waitForFunction(id=>!document.getElementById(id)?.hidden&&document.getElementById(id)?.getBoundingClientRect().height>0,hashes[1].slice(1));
   assert.equal(await p.locator(hashes[0]).isVisible(),false,file+' other chapters should stay closed');
-  await p.locator('[data-guide-pager] a').filter({hasText:/^Contents$/}).click();
+  await p.locator('[data-guide-pager]:visible a, .chapter-links:visible a').filter({hasText:/^Contents$/}).click();
   await cards.first().waitFor({state:'visible'});
  }
  const tasks=p.locator('[data-bfit-task-contents] a[href^="#"]');
