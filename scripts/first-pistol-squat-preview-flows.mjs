@@ -83,5 +83,8 @@ try{
   assert.equal(await raw(p),before,'Download must not change journal');
  }));
 
+ await test('Visible heel-lift help and cancelling backup preview preserve actual journal',()=>pageFor(390,async p=>{
+  await intake(p);const before=await raw(p);await p.getByRole('link',{name:'Help with My Movement',exact:true}).first().click();await p.getByText('My heel lifts',{exact:true}).click();await p.getByText('Use a shallower range where the whole foot stays planted',{exact:false}).waitFor();assert.equal(await raw(p),before);await go(p,'backup');await p.getByLabel('Choose a JSON backup',{exact:true}).setInputFiles({name:'current.json',mimeType:'application/json',buffer:Buffer.from(before)});await p.getByRole('button',{name:'Preview backup',exact:true}).click();await p.getByRole('button',{name:'Cancel restore',exact:true}).click();assert.equal(await raw(p),before);assert.equal(await p.getByRole('button',{name:'Confirm restore',exact:true}).count(),0);
+ }));
 }finally{await browser?.close();server.kill();await fs.writeFile(out+'/results.json',JSON.stringify(results,null,2));}
 if(results.some(r=>!r.pass))process.exitCode=1;

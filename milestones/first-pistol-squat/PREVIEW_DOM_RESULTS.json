@@ -27,8 +27,12 @@
     {
       "name": "intake re-assessment records symptom before requiring other setup fields",
       "pass": true
+    },
+    {
+      "name": "specific movement help preserves personal training records",
+      "pass": true
     }
   ],
-  "passed": 7,
+  "passed": 8,
   "scope": "Minimal simulated DOM only; not Chromium, layout, assistive technology, native downloads or real browser lock validation."
 }
