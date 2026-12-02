@@ -1,7 +1,12 @@
 
 (function(){
 'use strict';
-var key='bfit-50plus-v1';
+var key='bfit-50plus-v1',ledgerSource='keep-moving',ledger=null,storedRaw=null,conflict=false;
+try{ledger=window.BFitSafetyLedger.createStore(localStorage);}catch(e){}
+function safetyStatus(){return ledger?ledger.inspect(ledgerSource):{ok:false,blocked:true};}
+function foreignConcern(q){return !q.ok||q.active.some(function(h){return h.source!==ledgerSource;});}
+function localReviewRequired(){return state.reviewRequired===true||state.confidence==='review';}
+function preserveReview(){var q=safetyStatus();if(q.ok&&q.active.some(function(h){return h.source===ledgerSource;}))return true;var result=ledger&&ledger.report(ledgerSource,'broad');return !!(result&&result.ok);}
 var mobilityNames={none:'Usual warm-up or activity',seated:'Seated mobility',supported:'Supported mobility',whole:'Whole-body mobility'};
 var mobilityMoves={
  seated:['Sit tall, feet flat, in a sturdy nonrolling chair. Slowly raise one arm forward and up only as high as comfortable, lower it, then switch arms. Avoid leaning back.','Open your arms gently to the sides, then return them to your lap. Keep your shoulders relaxed.','Sit upright and lift one knee a little, lower it under control, and repeat on the other side. Support your thigh with your hands if needed.','With your heel resting on the floor, lift and lower your toes; repeat on the other side.'],
@@ -9,7 +14,7 @@ var mobilityMoves={
  whole:['Stand near a sturdy counter, feet comfortably apart. Reach one arm forward and up as far as comfortable, lower it slowly, then switch arms. Avoid leaning back.','Open your arms gently to the sides and bring them back.','Take a short step forward with support available, return to your starting position, then switch sides.','Stand tall and slowly raise and lower both heels using the counter for support if needed.']
 };
 var mobilityRefs={seated:[['BFIT-00229','Active Overhead Reach'],null,['BFIT-00231','Seated Knee Lift'],null],supported:[null,['BFIT-00016','Ankle Circles and Rocks'],null],whole:[['BFIT-00229','Active Overhead Reach'],null,null,['BFIT-00003','Standing Calf Raise']]};
-function reviewRequired(){return state.reviewRequired===true||state.confidence==='review';}
+function reviewRequired(){return conflict||localReviewRequired()||safetyStatus().blocked;}
 function mobilityChoice(){if(reviewRequired())return 'none';return state.confidence==='support'&&state.mobilityStyle==='whole'?'supported':state.mobilityStyle;}
 function mobilityInstructions(){
  var choice=mobilityChoice();
@@ -50,7 +55,7 @@ function choose(selector){return Array.from(document.querySelectorAll(selector+'
 function validValue(value,values,fallback){return values.indexOf(String(value))!==-1?String(value):fallback;}
 function defaultState(){return {level:'new',ageGroup:'50-64',days:'4',minutes:'20',confidence:'steady',reviewRequired:false,mobilityStyle:'none',mainCardio:'walking',strengthStyle:'machines',activities:['walking'],goals:[],tries:[],reviews:{}};}
 var state=defaultState();
-try{var old=JSON.parse(localStorage.getItem(key)||'null');if(old && typeof old==='object') state=normalize(old);}catch(e){}
+try{storedRaw=localStorage.getItem(key);var old=JSON.parse(storedRaw||'null');if(old && typeof old==='object') state=normalize(old);}catch(e){}
 function cardioOptions(selected){return selected.filter(function(id){return ['walking','cycling','swimming','dance'].includes(id);});}
 function preferredCardio(selected,preferred){
  var options=cardioOptions(selected);
@@ -70,13 +75,15 @@ function apply(){
  document.querySelectorAll('[data-activity]').forEach(function(x){x.checked=state.activities.indexOf(x.value)!==-1;});
 }
 function persist(){
- try{localStorage.setItem(key,JSON.stringify(state));}
+ try{if(localStorage.getItem(key)!==storedRaw){conflict=true;if(el('saveStatus'))el('saveStatus').textContent='Your choices changed in another tab. Reload before continuing.';return false;}var raw=JSON.stringify(state);localStorage.setItem(key,raw);storedRaw=raw;return true;}
  catch(e){if(el('saveStatus'))el('saveStatus').textContent='Your browser could not save these choices. Download a backup if you want to keep them.';}
 }
 function update(){
  ['level','ageGroup','days','minutes','confidence','strengthStyle','mobilityStyle'].forEach(function(k){if(el(k))state[k]=el(k).value;});
  if(state.confidence==='review')state.reviewRequired=true;
- if(el('returnSafety'))el('returnSafety').hidden=!reviewRequired();
+ if(localReviewRequired()&&(el('confidence')||el('weekPlan')))preserveReview();
+ var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=!foreignConcern(health);el('sharedSafetyNote').textContent=health.ok?'Another BFit guide has a safety concern. Stop training and follow professional advice. Confirm an appropriate return in the guide where you reported it.':'Safety records cannot be checked. Reload with browser storage available before starting a personalized routine.';}
+ if(el('returnSafety'))el('returnSafety').hidden=foreignConcern(health)||conflict||!localReviewRequired()&&!health.blocked;
  if(document.querySelector('[data-goal]'))state.goals=choose('[data-goal]');
  if(document.querySelector('[data-activity]')){
    state.activities=state.activities.filter(function(x){return !!document.querySelector('[data-activity][value="'+x+'"]:checked');});
@@ -97,7 +104,7 @@ function update(){
  if(el('movementSafety'))el('movementSafety').hidden=!reviewRequired();
  if(el('goalMessage'))el('goalMessage').textContent=state.goals.length+' of 3 priorities selected.';
  if(el('selectionSummary'))el('selectionSummary').textContent='Activity: '+(names[state.mainCardio]||'Walking')+' · Priorities: '+(state.goals.length?state.goals.map(function(x){return goals[x].name;}).join(', '):'None chosen yet')+'. Change these on page 2 if you want.';
- renderGoals();renderStrength();renderMobility();renderPlan();persist();
+ persist();renderGoals();renderStrength();renderMobility();renderPlan();
 }
 function renderGoals(){
  if(!el('goalResults'))return;
@@ -141,6 +148,7 @@ function renderPlan(){
  var main=names[state.mainCardio];
  var secondary=state.tries.length?names[state.tries[0]]:main;
  if(reviewRequired()){
+   var health=safetyStatus();if(foreignConcern(health)||conflict){el('planSummary').innerHTML='<h3>Training paused for safety</h3><p>Stop your workout and follow healthcare advice. Resolve the recorded safety concern in the guide where you reported it, or reload if saved records changed.</p>';el('weekPlan').innerHTML='<article class="day"><strong>Review safety before returning</strong><p>Seek emergency care for emergency symptoms. You can still read the guide.</p></article>';el('planExerciseDetails').innerHTML='<h3>Wait for a suitable return</h3><p>Choose a starting routine only after appropriate advice.</p>';return;}
    var requested=state.activities.map(function(x){return names[x];}).join(', ');
    el('planSummary').innerHTML='<h3>Your next step: discuss a safe starting plan</h3><p>You reported recent or repeated falls or unexplained dizziness. Start with a healthcare professional or physical therapist who can help you choose safe activity. If you feel dizzy now, stop exercising and seek medical guidance.</p><p><strong>Activities you might enjoy later:</strong> '+requested+'.</p>';
    el('weekPlan').innerHTML='<article class="day"><span class="day-name">First</span><strong>Ask about your falls or dizziness</strong><p>Bring up any recent falls, faintness, medications, and activities that feel unsafe. A professional can advise whether an evaluation or supervision is needed.</p></article><article class="day"><span class="day-name">After guidance</span><strong>Ask about seated or supported options</strong><p>Examples to discuss: seated marching, ankle movements, gentle sit-to-stands with help, or supported weight shifts. Follow the specific recommendations you receive.</p></article>';
@@ -243,8 +251,11 @@ if(el('downloadProgress'))el('downloadProgress').addEventListener('click',functi
 });
 if(el('confirmSafetyReturn'))el('confirmSafetyReturn').addEventListener('click',function(){
  if(!reviewRequired())return;
+ var health=safetyStatus();if(conflict||foreignConcern(health)){el('returnSafetyStatus').textContent='Resolve the other safety concern in the guide where it was reported or reload your saved choices.';return;}
  if(!el('professionalAdvice').checked||!el('currentSafe').checked||state.confidence==='review'){el('returnSafetyStatus').textContent='Confirm both statements and update your current steadiness answer first. If the concern remains, follow your healthcare professional’s advice.';return;}
+ for(var h of health.active){var result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){el('returnSafetyStatus').textContent='Keep training stopped today. Confirm an appropriate return on a later day.';return;}}
  state.reviewRequired=false;el('professionalAdvice').checked=false;el('currentSafe').checked=false;update();el('returnSafetyStatus').textContent='Return status recorded. Follow your professional’s activity and support recommendations.';
 });
+window.addEventListener?.('storage',function(e){if(e.key===key||e.key===null){conflict=true;}if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:')){var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=health.ok&&!health.blocked&&!conflict;el('sharedSafetyNote').textContent='Safety or saved choices changed. Reload to review your current routine.';}if(el('returnSafety'))el('returnSafety').hidden=true;renderGoals();renderStrength();renderMobility();renderPlan();}});
 apply();update();updateReview();
 })();
