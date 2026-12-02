@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 1,
+  "resource": "first-pistol-squat",
+  "sourceStandard": {
+    "pr": 55,
+    "revision": "9772c56e3f98236e111515221af89c21d5776968",
+    "status": "draft; reconcile before release"
+  },
+  "chapters": [
+    "Understanding the Pistol Squat",
+    "What You Need to Work On",
+    "Find Your Starting Point",
+    "Your Training Routine",
+    "Track Your Progress",
+    "Your First Pistol Squat and Beyond"
+  ],
+  "fields": {
+    "pain": {
+      "required": "training setup / affected side",
+      "reason": "Pause painful or uncertain movement; no diagnosis."
+    },
+    "ability": {
+      "required": "training setup, per side; check only if safe",
+      "reason": "Select skill depth, assistance and route."
+    },
+    "equipment": {
+      "required": "training setup; yes/no/unsure each",
+      "reason": "Prevent unsafe or unavailable variations."
+    },
+    "schedule": {
+      "required": "training setup; available weekdays and existing demanding days, or unknown",
+      "reason": "Space demanding sessions, no automatic back-to-back training."
+    },
+    "existingLoad": {
+      "required": "training setup; none/known/unknown and actually removable set slots per day/side",
+      "reason": "Cap additions and avoid doubling existing work."
+    },
+    "mode": {
+      "required": "training setup, default suggested",
+      "reason": "Choose focused or complementary budget."
+    },
+    "preSessionStatus": {
+      "required": "before demanding personal work",
+      "reason": "Pain, unusual fatigue, return gap or changed setup changes plan."
+    },
+    "actualPerformance": {
+      "required": "to log complete workout",
+      "reason": "Actual attempts, controlled reps, quality and completed slots determine history/review."
+    },
+    "milestoneCriteria": {
+      "required": "only to award achievement",
+      "reason": "Explicitly confirm every success criterion for each side."
+    },
+    "comparison": {
+      "required": false,
+      "reason": "Optional condition comparison informs exercise choice, never diagnoses."
+    },
+    "certificateName": {
+      "required": false,
+      "reason": "Personalize certificate locally; not needed for achievement."
+    }
+  },
+  "storage": {
+    "trainingKey": "bfit-first-pistol-squat-v1",
+    "readingKey": "bfit-first-pistol-squat-reading-v1",
+    "draftKey": "bfit-first-pistol-squat-draft-v1",
+    "trainingPaths": [
+      "profile",
+      "plan",
+      "activeSession",
+      "history",
+      "legProgress",
+      "review",
+      "dailyChecks",
+      "achievements"
+    ],
+    "explicitTransitions": {
+      "useRoutine": [
+        "profile",
+        "plan",
+        "legProgress"
+      ],
+      "useAdjustment": [
+        "plan",
+        "legProgress"
+      ],
+      "useReview": [
+        "plan",
+        "legProgress",
+        "review"
+      ],
+      "useNextGoal": [
+        "plan",
+        "legProgress"
+      ],
+      "useReducedSession": [
+        "plan",
+        "legProgress",
+        "activeSession"
+      ],
+      "confirmImport": [
+        "all validated training fields"
+      ],
+      "confirmReset": [
+        "all training fields"
+      ],
+      "certificate": [
+        "achievements.certificateName"
+      ]
+    },
+    "exceptions": "Safety report immediately clears eligibility and pauses affected side; explicit safety report is a state write, even in personal troubleshooting. Reading/sample safety guidance never mutates training. Drafts separate; completing intake does not replace plan. Existing history and achievements immutable during routine edits."
+  },
+  "journeys": [
+    {
+      "id": "learn",
+      "purpose": "learn",
+      "entry": "Learn the Movement",
+      "route": "#learn",
+      "selector": "#journey-learn",
+      "audience": "Anyone who wants to understand the skill",
+      "inputs": {
+        "required": [],
+        "optional": []
+      },
+      "allowedWrites": [
+        "reading.chapter"
+      ],
+      "outcome": "Read both educational chapters and milestone criteria freely",
+      "exit": "Start My Training or Try a Workout, or return to hub",
+      "forbidden": [
+        "assessment shown or required",
+        "personal training writes",
+        "saved-plan redirect"
+      ],
+      "states": [
+        "new",
+        "returning",
+        "direct",
+        "back",
+        "refresh",
+        "reference-return"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Continue reading",
+        "secondary": [
+          "Start My Training",
+          "Try a Workout",
+          "Contents",
+          "BFit Hub"
+        ],
+        "role": "peer entry on fresh landing; contextual primary within route",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "assess-build",
+      "purpose": "build",
+      "entry": "Start My Training",
+      "route": "#assessment",
+      "selector": "#journey-assess-build",
+      "audience": "Wants a routine",
+      "inputs": {
+        "required": [
+          "pain",
+          "ability",
+          "equipment",
+          "schedule",
+          "existingLoad",
+          "mode"
+        ],
+        "optional": [
+          "comparison"
+        ]
+      },
+      "allowedWrites": [
+        "draft"
+      ],
+      "outcome": "Preview a suitable plan, or a clear safe alternative; save only on Use This Routine",
+      "exit": "Review preview, edit, or leave; confirm to commit",
+      "forbidden": [
+        "required education",
+        "unsafe test",
+        "silent replacement of saved plan",
+        "optional comparison required"
+      ],
+      "states": [
+        "new",
+        "returning",
+        "skip",
+        "incomplete",
+        "safety",
+        "back",
+        "change"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Next relevant question",
+        "secondary": [
+          "Back",
+          "Skip optional check",
+          "Learn more"
+        ],
+        "role": "peer entry on fresh landing; contextual primary within route",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "sample",
+      "purpose": "train",
+      "entry": "Try a Workout",
+      "route": "#sample",
+      "selector": "#journey-sample",
+      "audience": "Wants a sample session",
+      "inputs": {
+        "required": [],
+        "optional": []
+      },
+      "allowedWrites": [],
+      "outcome": "Complete written sample with suitability, safe setup, rest, stop and two-foot alternative",
+      "exit": "Finish example or opt into assessment",
+      "forbidden": [
+        "personal assessment required",
+        "personal session or review count changes",
+        "unqualified deep attempt"
+      ],
+      "states": [
+        "new",
+        "returning",
+        "skip",
+        "direct",
+        "offline"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "View example workout",
+        "secondary": [
+          "Learn the Movement",
+          "Start My Training"
+        ],
+        "role": "peer entry on fresh landing; contextual primary within route",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "workout",
+      "purpose": "train",
+      "entry": "My Workout",
+      "route": "#workout",
+      "selector": "#journey-workout",
+      "audience": "Wants next saved session",
+      "inputs": {
+        "required": [
+          "preSessionStatus"
+        ],
+        "optional": []
+      },
+      "allowedWrites": [
+        "activeSession"
+      ],
+      "outcome": "Show next scheduled session or resume incomplete session; if no plan, explain and offer start/example",
+      "exit": "Record performance or pause; preserve plan on leaving",
+      "forbidden": [
+        "silent reset",
+        "automatic attendance",
+        "stale readiness after break"
+      ],
+      "states": [
+        "new",
+        "returning",
+        "incomplete",
+        "refresh",
+        "safety",
+        "change"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Record My Set",
+        "secondary": [
+          "Help with My Movement",
+          "Exercise instructions",
+          "Back"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "troubleshoot",
+      "purpose": "reference",
+      "entry": "Help with My Movement",
+      "route": "#help",
+      "selector": "#journey-troubleshoot",
+      "audience": "Wants help with an exercise",
+      "inputs": {
+        "required": [],
+        "optional": []
+      },
+      "allowedWrites": [],
+      "outcome": "Show suitable suggestion or safety stop without changing plan during exploration",
+      "exit": "Use This Adjustment explicitly, or Keep My Current Routine",
+      "forbidden": [
+        "automatic adjustment",
+        "extra sets added automatically",
+        "pain overridden"
+      ],
+      "states": [
+        "new",
+        "returning",
+        "safety",
+        "change",
+        "reference-return"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "View suggested adjustment",
+        "secondary": [
+          "Keep My Current Routine",
+          "Back"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "reference",
+      "purpose": "reference",
+      "entry": "Exercise instructions",
+      "route": "#reference",
+      "selector": "#journey-reference",
+      "audience": "Wants exact movement or definition",
+      "inputs": {
+        "required": [],
+        "optional": []
+      },
+      "allowedWrites": [],
+      "outcome": "Open exact central BFIT record when approved; standalone written cue always available",
+      "exit": "Return to prior exercise/lesson with draft intact",
+      "forbidden": [
+        "related exercise presented as exact",
+        "unapproved media shown",
+        "unrelated redirect"
+      ],
+      "states": [
+        "direct",
+        "reference-return",
+        "offline",
+        "back"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Read instructions",
+        "secondary": [
+          "Return to workout"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "log",
+      "purpose": "track",
+      "entry": "Save Workout",
+      "route": "#log",
+      "selector": "#journey-log",
+      "audience": "Wants to record actual work",
+      "inputs": {
+        "required": [
+          "actualPerformance"
+        ],
+        "optional": []
+      },
+      "allowedWrites": [
+        "activeSession",
+        "history",
+        "legProgress",
+        "review",
+        "dailyChecks"
+      ],
+      "outcome": "Store actual controlled and attempted reps separately; qualify only when criteria satisfied",
+      "exit": "View summary and next workout",
+      "forbidden": [
+        "fabricated reps",
+        "duplicate date count",
+        "light counted as primary",
+        "unfinished counted complete"
+      ],
+      "states": [
+        "returning",
+        "incomplete",
+        "refresh",
+        "safety"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Save Workout",
+        "secondary": [
+          "Edit actual results",
+          "Save as incomplete"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "review",
+      "purpose": "review",
+      "entry": "My Progress",
+      "route": "#progress",
+      "selector": "#journey-review",
+      "audience": "Wants to understand progress",
+      "inputs": {
+        "required": [],
+        "optional": []
+      },
+      "allowedWrites": [],
+      "outcome": "Show independent leg changes and review decision; empty state if no logs",
+      "exit": "Review recommendations; explicit apply or keep",
+      "forbidden": [
+        "attendance alone advances",
+        "arbitrary percent to first rep",
+        "forced reassessment",
+        "history deletion"
+      ],
+      "states": [
+        "new",
+        "returning",
+        "direct",
+        "change",
+        "refresh"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Review recommended changes",
+        "secondary": [
+          "View history",
+          "Keep current routine"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "milestone",
+      "purpose": "assess",
+      "entry": "Check My First Pistol Squat",
+      "route": "#milestone",
+      "selector": "#journey-milestone",
+      "audience": "Wants to test or record an achievement",
+      "inputs": {
+        "required": [
+          "preSessionStatus",
+          "milestoneCriteria"
+        ],
+        "optional": [
+          "certificateName"
+        ]
+      },
+      "allowedWrites": [
+        "activeSession",
+        "dailyChecks",
+        "achievements",
+        "legProgress"
+      ],
+      "outcome": "Read criteria freely; explicit fresh attempt only when eligible or existing ability check; record verified-by-self success only",
+      "exit": "Certificate if earned, otherwise safe practice",
+      "forbidden": [
+        "readiness equals success",
+        "both legs awarded from one",
+        "attempt cap bypass",
+        "unbudgeted attempts"
+      ],
+      "states": [
+        "new",
+        "returning",
+        "safety",
+        "direct",
+        "change"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Record successful repetition",
+        "secondary": [
+          "View criteria",
+          "Return to workout"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "after",
+      "purpose": "review",
+      "entry": "Continue After Success",
+      "route": "#after",
+      "selector": "#journey-after",
+      "audience": "Has an achievement",
+      "inputs": {
+        "required": [],
+        "optional": []
+      },
+      "allowedWrites": [],
+      "outcome": "Choose maintain, improve consistency, other leg or stop",
+      "exit": "Apply optional next goal only on confirmation",
+      "forbidden": [
+        "forced new goal",
+        "achievement erased",
+        "automatic increased dose"
+      ],
+      "states": [
+        "returning",
+        "change",
+        "direct"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Choose next goal",
+        "secondary": [
+          "Keep practicing",
+          "Finish for now"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "backup",
+      "purpose": "track",
+      "entry": "Save or Restore Progress",
+      "route": "#backup",
+      "selector": "#journey-backup",
+      "audience": "Wants portable data",
+      "inputs": {
+        "required": [],
+        "optional": []
+      },
+      "allowedWrites": [],
+      "outcome": "Download valid backup or preview validated import and replace only on explicit consent",
+      "exit": "Return with data unchanged on cancel/error",
+      "forbidden": [
+        "silent overwrite",
+        "invalid import accepted",
+        "unverified success message"
+      ],
+      "states": [
+        "import",
+        "export",
+        "legacy",
+        "reset",
+        "offline",
+        "returning"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Download backup / Preview import",
+        "secondary": [
+          "Cancel",
+          "Keep My Progress"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    },
+    {
+      "id": "return",
+      "purpose": "assess",
+      "entry": "Return After a Break",
+      "route": "#return-check",
+      "selector": "#journey-return",
+      "audience": "Returning after 14+ days or changed setup",
+      "inputs": {
+        "required": [
+          "preSessionStatus",
+          "ability"
+        ],
+        "optional": []
+      },
+      "allowedWrites": [
+        "draft"
+      ],
+      "outcome": "Show reduced fresh check; no outdated readiness; no forced max attempt",
+      "exit": "Use reduced session or pause",
+      "forbidden": [
+        "stale readiness",
+        "double missed work",
+        "forced unsupported attempt"
+      ],
+      "states": [
+        "returning",
+        "safety",
+        "change",
+        "incomplete"
+      ],
+      "referenceReturn": "Preserve explicit route, focus, scroll and uncommitted draft when appropriate; direct URLs override resume; browser Back returns to prior task.",
+      "visual": {
+        "primary": "Recheck My Movement",
+        "secondary": [
+          "View previous workouts",
+          "Pause training"
+        ],
+        "role": "contextual primary",
+        "selectorStatus": "proposed stable ID; verify against rendered UI",
+        "safetyOverride": "Stop/pause wins on unsafe state; no prominent continue override"
+      },
+      "verification": "specification only; public CTA-to-exit and storage diffs pending"
+    }
+  ]
+}
