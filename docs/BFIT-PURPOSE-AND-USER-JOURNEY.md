@@ -1,5 +1,5 @@
 # BFit Purpose and User Journey Standard — draft v1
-Status: preparation only; not a production release or authorization to implement fixes. Owner asked to prepare while Gamer Fit navigation is completed independently.
+Status: draft under owner-authorized Pass 1; no production release authorization.
 
 ## Principles
 1. Each named experience has one primary purpose (Learn, Assess, Build, Train, Reference, Track, Review, Coaching inquiry). A resource may offer several; these are internal classifications, not mandatory public nav categories.
@@ -25,3 +25,13 @@ After owner resumes: re-read current main and Gamer Fit changes; compare with th
 
 ## Gamer Fit reconciliation
 The guide-specific docs/GAMER-FIT-NAVIGATION-STANDARD.md documents its separate Learn, Build, Browse, Train and Reference experiences. Treat PR #53 navigation as current baseline, not an instruction to impose its structure on other resources. Existing regression checks are evidence for specific assertions only; independent visible CTA-to-exit, state isolation and human comprehension checks remain mandatory.
+
+## Visual hierarchy and click intent (mandatory)
+A journey's visual promise must agree with its semantic promise. Evaluate actual rendered actions together in context, not just CSS token compliance. Shape, size, touch area, padding, fill/border, contrast, type weight, iconography, position, ordering, whitespace and grouping affect perceived importance. Use the shared design and navigation standards as the baseline; retain individual resource accents and layouts.
+- Primary next action: clear, prominent and appropriate to the current task; necessary safety action takes precedence when relevant. Multiple genuinely equivalent entry paths may use peer cards with comparable visual weight. Do not force one global primary action across a multi-purpose hub or guide.
+- Secondary and optional actions: discoverable and comfortably usable, but do not imply a prerequisite or compete unnecessarily with the current next step. Reference destinations may be cards/chips when standalone actions, inline links when contextual. Static labels/status must not appear clickable.
+- Destructive actions: distinguish from routine navigation, label consequences and preserve confirmation. Disabled/unavailable, selected/current, focus and progress states must communicate meaning without color alone. Back/return remains easy to find without stealing emphasis from intended progression.
+- Keep existing shared radii, resource accents, 44px preferred standalone touch target (minimum where existing standard requires it), contrast, centered standalone navigation groups and responsive wrapping. No blanket resizing, restyling all links as cards, or uniformizing guide-specific menus.
+- Audit entry screen, each meaningful generated state, optional branch, saved/returning state, safety stop, reference return and completion. At 320/390/768/1366px and supported themes, compare visual priority with intended role, measure targets and overflow, inspect focus, labeling, contrast, clipping, alignment and disabled affordance; inspect actual screenshots and keyboard behavior. Equivalent component states may share evidence with documented scope.
+- Record intended role, expected prominence, actual selectors, visual measurements, screenshot/state reference, finding, correction and exception rationale per action group. Automated geometry/contrast/visibility checks are measurable evidence; human first-click/comprehension review (ask what would you click next and why) is separate. Do not infer actual user click rates from style metrics or call heuristic checks user testing.
+- Pass 1: define roles and detect verified hierarchy mismatches, fix narrowly and add measurable regressions. Pass 2: review rendered flows including dynamic states, keyboard, mobile and independent novice first-click tasks where available. Pass 3: run design and purpose regression, review exceptions and confirm no unintended promotion of assessment, coaching, reset or other optional actions. Apply to future guides and monthly audits when journey appearance changes.

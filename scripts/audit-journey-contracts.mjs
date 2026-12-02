@@ -7,6 +7,7 @@ const inventory=JSON.parse(read('config/bfit-journeys.json'));
 for(const r of inventory.resources) for(const j of r.journeys){
  assert.ok(j.contract?.inputPolicy&&j.contract?.writes&&j.contract?.exit,r.id+'/'+j.id+' missing purpose policy');
  assert.ok(j.forbidden.length,r.id+'/'+j.id+' missing negative expectation');
+ assert.ok(j.visualContract?.intendedEntry&&j.visualContract?.expectedExit&&j.visualContract?.review,r.id+'/'+j.id+' missing visual-purpose contract');
 }
 const catalog=JSON.parse(read('exercise-library/catalog.json')).entries;
 assert.equal(catalog.find(x=>x.id==='BFIT-00150')?.name,'Sit-to-Stand');

@@ -63,6 +63,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Hub guide and collection cards",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -87,6 +94,13 @@
             "writes": "No submission in tests; no enrollment or payment from informational browsing.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Coaching links",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -121,6 +135,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Goals / schedule / equipment",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -143,6 +164,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Your first workout",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -168,6 +196,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Your workout plan",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -191,6 +226,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Training terms / exercise help",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -214,6 +256,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Review your week",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -235,6 +284,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Food and recovery / optional calorie estimate",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -266,6 +322,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Explore lessons / Learn",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -290,6 +353,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Choose program",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -314,6 +384,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Open my workout",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -337,6 +414,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Workout notes / results",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -360,6 +444,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Terms / exercise help",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -405,6 +496,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Three-Book Walkthrough home card / Resume reading",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -441,6 +539,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Build My Skill Tree home card / Continue building my plan",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -474,6 +579,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Table of Contents / Book I, II or III",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -500,6 +612,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Movement break quick-start card",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -531,6 +650,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "First workout quick-start card",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -557,6 +683,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Six program links and program comparison",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -590,6 +723,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My notes / progress / download, clear, import",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -615,6 +755,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "End-of-month review / update plan",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -647,6 +794,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Central Exercise Library / local lookup / offline exercise reference",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -677,6 +831,13 @@
             "writes": "Assessment choices and results after intentional input; preserve prior history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Assessment entry within Book III or first Skill Tree step",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -707,6 +868,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Navigate > Search the guide",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -738,6 +906,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Navigate > My Skill Tree / My plan",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -769,6 +944,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "References & Support / How This Guide Works / Before You Start",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -802,6 +984,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Learn / guide sections",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -824,6 +1013,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Workout / first run",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -847,6 +1043,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Build a week",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -869,6 +1072,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Progress & adjust",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -891,6 +1101,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Print / save checklist",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -925,6 +1142,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Contents and chapters",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -949,6 +1173,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Build your plan / My workouts",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -972,6 +1203,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Movement instructions",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1006,6 +1244,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Contents",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1029,6 +1274,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Build your mobility routine",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1052,6 +1304,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Terms and movements",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1084,6 +1343,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Contents and six chapters",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1109,6 +1375,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Build a plate / portions / sample workday",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1133,6 +1406,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Fit this around your life",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1155,6 +1435,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Download starter estimator",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1188,6 +1475,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Why it matters",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1211,6 +1505,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Choose my activities",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1246,6 +1547,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Choose activities",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1282,6 +1590,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Build your week",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1306,6 +1621,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "First strength session",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1328,6 +1650,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Print / download choices",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1364,6 +1693,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My check-ins",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1397,6 +1733,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My setup",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1422,6 +1765,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My workouts",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1446,6 +1796,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My progress",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1470,6 +1827,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Instructions",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1503,6 +1867,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My setup",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1528,6 +1899,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My workout",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1553,6 +1931,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My progress",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1577,6 +1962,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "First workout instructions",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1612,6 +2004,13 @@
             "writes": "Assessment choices and results after intentional input; preserve prior history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Find first workout",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1636,6 +2035,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Save my plan",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1661,6 +2067,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Today's workout",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1687,6 +2100,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My progress",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1711,6 +2131,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Movement instructions",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1745,6 +2172,13 @@
             "writes": "Intentional plan choices and generated plans; no destructive history changes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Choose starting point",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1769,6 +2203,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My workout",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1793,6 +2234,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My progress",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1816,6 +2264,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Learn about mobility / exercise links",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1851,6 +2306,13 @@
             "writes": "Assessment choices and results after intentional input; preserve prior history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Starting check",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1876,6 +2338,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Workout / resume",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1901,6 +2370,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Progress",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1924,6 +2400,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Record first floor push-up",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -1958,6 +2441,13 @@
             "writes": "Assessment choices and results after intentional input; preserve prior history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Find starting assistance",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -1983,6 +2473,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Practice / workout",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2008,6 +2505,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Progress",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2030,6 +2534,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Celebrate first pull-up",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -2064,6 +2575,13 @@
             "writes": "Assessment choices and results after intentional input; preserve prior history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Find starting point",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2090,6 +2608,13 @@
             "writes": "Actual intentional session and feedback records; do not count opening as completion.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "My training / start or resume",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2114,6 +2639,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "How did you recover?",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2139,6 +2671,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Progress / backup",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2161,6 +2700,13 @@
             "writes": "Intentional review and resulting plan choices; preserve completed history.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "5K completion",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -2194,6 +2740,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Exercise ID / search / filters",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2218,6 +2771,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Glossary term links",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -2252,6 +2812,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "How coaching works / training / nutrition",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2275,6 +2842,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Sample training or food records",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2299,6 +2873,13 @@
             "writes": "No submission in tests; no enrollment or payment from informational browsing.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Interested in individual coaching",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         },
         {
@@ -2322,6 +2903,13 @@
             "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Premium / Elite",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -2353,6 +2941,13 @@
             "writes": "Intentional records, export/import and confirmed deletion only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Direct link / print",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -2387,6 +2982,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "Download / exercise anchors",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -2419,6 +3021,13 @@
             "writes": "Reference preferences and return context only.",
             "exit": "Provide a clear completion or return action consistent with the stated outcome.",
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          },
+          "visualContract": {
+            "status": "pending rendered review",
+            "intendedEntry": "404",
+            "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
           }
         }
       ],
@@ -2523,5 +3132,41 @@
     ],
     "testStatus": "candidate tests written; exact-head CI pending",
     "remaining": "Full resource-specific input/state contracts, equivalent-pattern audit and all independent browser journeys remain open."
+  },
+  "visualPurposePolicy": {
+    "status": "owner-requested audit scope; actual rendered review pending",
+    "roles": [
+      "primary-next-action",
+      "peer-choice",
+      "secondary-action",
+      "navigation",
+      "inline-reference",
+      "safety-action",
+      "destructive-action",
+      "status-only"
+    ],
+    "dimensions": [
+      "shape",
+      "size",
+      "touch-target",
+      "padding",
+      "font-weight",
+      "contrast",
+      "fill-border",
+      "position",
+      "ordering",
+      "spacing",
+      "grouping",
+      "icon",
+      "current-focus-disabled-state",
+      "responsive-visibility"
+    ],
+    "widths": [
+      320,
+      390,
+      768,
+      1366
+    ],
+    "rule": "Evaluate visible action groups in context; establish intended priority independently of existing CSS. No universal prominence score or inferred click-through rate. Preserve guide-specific styling and shared design tokens."
   }
 }
