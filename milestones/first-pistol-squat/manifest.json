@@ -4,7 +4,7 @@
   "title": "Your First Pistol Squat",
   "kind": "strength-skill",
   "state": "planning",
-  "ownerDecisionStatus": "framework-accepted-in-chat; private-plan-generator-implemented-and-tested; adaptive-state-and-library-pending",
+  "ownerDecisionStatus": "framework-accepted-in-chat; private-generator-and-adaptive-state-increment-tested; material-threshold-owner-review-and-release-pending",
   "successfulCompletionCriteria": "Self-recorded controlled unassisted full-depth pistol squat on either leg, level ground, whole working foot planted, free leg forward and clear, return upright and balanced; see PREBUILD.md for depth and assistance standards.",
   "delivery": {
     "format": "interactive-guide",
@@ -85,8 +85,9 @@
   },
   "unresolved": [
     "Approve central written exercise records PS-001–PS-018, allocate canonical IDs and synchronize library; verify media or explicitly authorize written-only release",
-    "Complete generator setup specificity, route transitions and optional micro-practice; implement actual adaptive per-side state, unique global attempt ledger, review windows, log validation, backups and restoration; independently test integration",
-    "Build guide and interface against latest purpose, visual and editorial standards; reconcile other milestone audit findings and run actual browser, human and release tests"
+    "Complete adaptive transitions: apply confirmed progression or regressions, per-side actual setup and safe resume, route changes, optional micro-practice, persistent globally unique formal check/attempt ledger and explicit milestone evidence, review rollover, immutable validated import/export, state replay and complete production tests",
+    "Review material coaching thresholds and safety decisions with owner under proposed Coaching Decision and Evidence Standard before release; reconcile latest approved shared standards and other milestone audit findings",
+    "Build actual guide and test visible journeys, browser storage, accessibility, novice/experienced reviews, release and live deployment"
   ],
-  "notes": "Private implementation candidate engine.js generates physical prescription rows, per-day/side replacement allocations, paired-round time estimates and distinct primary/foundation/light sessions. test-engine.cjs: 31 named fixtures, 49,152 actual schedule cases, 4,096 actual equipment/limitation cases. No production state transitions or public UI yet. Historical reference and adversarial results preserved; all 11 release gates pending."
+  "notes": "Private generator and actual-workout adaptive state transactions implemented. Generator: 31 fixtures, 49,152 schedules, 4,096 equipment/limitation profiles. Adaptive state: 22 named fixtures on actual generated plans, no persisted state or achievement award path yet. Separate practice, completion, review, readiness, proposal; no automatic progression. Prior corrective evidence retained. All 11 release gates pending; no public guide changes."
 }
