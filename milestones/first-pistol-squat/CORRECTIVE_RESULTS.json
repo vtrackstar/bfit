@@ -145,7 +145,47 @@
     {
       "id": "unknown load no extra demanding",
       "pass": true
+    },
+    {
+      "id": "bilateral removal counted once for both legs",
+      "pass": true
+    },
+    {
+      "id": "duplicate physical set identity rejected",
+      "pass": true
+    },
+    {
+      "id": "unused opposite capacity needs explicit permission",
+      "pass": true
+    },
+    {
+      "id": "accepted bilateral collateral visible",
+      "pass": true
+    },
+    {
+      "id": "unilateral day and removal permissions enforced",
+      "pass": true
+    },
+    {
+      "id": "micro practice optional and no challenging work",
+      "pass": true
+    },
+    {
+      "id": "micro practice blocked by fatigue and existing day",
+      "pass": true
+    },
+    {
+      "id": "foundation review available without fake skill progress",
+      "pass": true
+    },
+    {
+      "id": "light review separate and duplicate date not counted",
+      "pass": true
+    },
+    {
+      "id": "eight distinct qualifying primary dates only",
+      "pass": true
     }
   ],
-  "scope": "Corrective reference only; physical ledger IDs, real date/attempt persistence, UI, exact duration and library gates are production work."
+  "scope": "Corrective reference; standalone physical replacement ledger, optional micro-practice and review counting examples tested. Integrating ledger with actual schedule/plan and persistent records, real date/attempt persistence, UI, exact duration and library gates are production work."
 }
