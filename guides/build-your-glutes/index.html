@@ -284,4 +284,12 @@ $('basics').open=state.basicsOpen??(!Object.values(state.records).some(hasWork))
 $('basics').ontoggle=()=>{state.basicsOpen=$('basics').open;save()};
 render();
 </script><script src="../../exercise-library/glossary.js" defer></script>
+<script id="bfit-task-contents-navigation">
+// These shortcuts expose existing sections, without changing workout or saved state.
+document.querySelector('[data-bfit-task-contents]')?.addEventListener('click',event=>{
+ const link=event.target.closest('a[href^="#"]');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const target=document.getElementById(link.hash.slice(1));if(!target)return;
+ for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
+});
+</script>
 </body></html>
