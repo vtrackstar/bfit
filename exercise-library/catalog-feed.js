@@ -1,6 +1,8 @@
 (function(root){
 'use strict';
 const fields='id name aliases domain family equipment readiness purpose steps cues mistakes easier harder units safety last_reviewed'.split(' ');
+function httpsURL(value){return typeof value==='string'&&value.length<=2000&&/^https:\/\/[A-Za-z0-9.-]+(?:\/[^\s\\<>"]*)?$/.test(value);}
+function searchURL(value){if(!httpsURL(value))return false;const prefix='https://www.youtube.com/results?search_query=';if(!value.startsWith(prefix)||/[&#]/.test(value.slice(prefix.length)))return false;try{return !!decodeURIComponent(value.slice(prefix.length)).trim();}catch{return false;}}
 function validate(data){
  if(!data||data.schema_version!=='1.1'||!Array.isArray(data.entries)||data.entries.length>5000||!Number.isFinite(Date.parse(data.published_at)))throw Error('Unsupported catalog');
  const ids=new Set();
@@ -12,6 +14,10 @@ function validate(data){
    else {if(typeof e[k]!=='string'||e[k].length>20000)throw Error('Invalid field');clean[k]=e[k];}
   }
   for(const k of ['name','domain','readiness','steps'])if(!clean[k].trim())throw Error('Missing required field');
+  if(e.search_url!==undefined){if(!searchURL(e.search_url))throw Error('Invalid external search URL');clean.search_url=e.search_url;}
+  if(e.source_urls!==undefined){if(!Array.isArray(e.source_urls)||e.source_urls.length>50||!e.source_urls.every(httpsURL))throw Error('Invalid source URLs');clean.source_urls=e.source_urls.slice();}
+  if(e.demo_status!==undefined){if(!['Verified','No vetted demo yet','Unverified'].includes(e.demo_status))throw Error('Invalid demonstration status');clean.demo_status=e.demo_status;}
+  if(e.demo_url!==undefined){if(!httpsURL(e.demo_url))throw Error('Invalid demonstration URL');clean.demo_url=e.demo_url;}
   return clean;
  });return {schema_version:'1.1',published_at:data.published_at,entries};
 }
