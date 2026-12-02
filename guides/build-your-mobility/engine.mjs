@@ -192,6 +192,11 @@ export function sessionFeedback(plan,hold,index,result,recovered=false,goalMet=f
  });
  return {plan:next,hold:{date,key:item.key,side:item.side,reason:result},accepted:true};
 }
+export function interruptSession(plan,hold,date=new Date().toISOString()){
+ if(hold)return {plan,hold,accepted:false};
+ const day=date.slice(0,10);
+ return {plan:plan.map(p=>{const first=p.history.find(h=>h.date.slice(0,10)===day);return {...p,streak:0,recheck:true,...(first?{level:first.level,reps:first.reps,maintain:false}:{}),history:p.history.map(h=>h.date.slice(0,10)===day?{...h,interrupted:true}:h)};}),hold:{date,reason:'shared-safety'},accepted:true};
+}
 export function resumeSession(plan,hold,confirmation,date=new Date().toISOString()){
  if(!hold||confirmation?.advice!==true||confirmation?.safeNow!==true||date.slice(0,10)<=hold.date.slice(0,10))return {plan,hold,accepted:false};
  return {plan:plan.map(p=>({...p,paused:false,streak:0,recheck:true,level:Math.max(0,p.level-1),reps:Math.max(2,Math.min(p.reps,4))})),hold:null,accepted:true};
