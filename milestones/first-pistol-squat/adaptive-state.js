@@ -105,7 +105,7 @@ function begin(st,date,sessionId,status,{confirmReduced=false}={}){
   // A fresh reduced check uses one existing skill slot, not extra work.
   const used=new Set();
   setRows=rows.flatMap(r=>{if(!reduced.some(s=>involves(r,s)))return [r];if(r.kind!=="skill"||r.side==="both"||used.has(r.side)||!n.profile.equipment.support||status[r.side].safeSupported!==true)return [];used.add(r.side);
-    return [{...r,exercise:"supported-partial",unit:"reps",target:Math.min(3,r.target),tempoSeconds:3,referenceStatus:"draft-unapproved",reason:"Recheck comfortable control with hand support.",setup:{...r.setup,exercise:"supported-partial",support:true,seat:false,wedge:false,weight:false,depth:"comfortable controlled range",tempoSeconds:3}}];});
+    const reset={...r};delete reset.confirmedSetup;return [{...reset,exercise:"supported-partial",unit:"reps",target:Math.min(3,r.target),tempoSeconds:3,referenceStatus:"draft-unapproved",reason:"Recheck comfortable control with hand support.",setup:{...r.setup,exercise:"supported-partial",support:true,seat:false,wedge:false,weight:false,depth:"comfortable controlled range",tempoSeconds:3}}];});
  }
  if(!setRows.length)return ok(n,{started:false,reason:"No safe prescribed work today."});
  // Removed slots shown are only those actually retained. Bilateral unused capacity
@@ -132,9 +132,10 @@ function logSet(st,input){
  if(symptom(input)){const n=clone(st),level=input.emergency===true?"emergency":input.urgent===true?"urgent":"referral";safetyEvent(n,a.date,sides.filter(s=>involves(row,s)),level,"during-workout");n.activeSession.safetyEvent.setId=row.id;return ok(n,{stopped:true,referralRequired:true,guidance:SAFETY_COPY[level]});}
  if(a.interrupted)return err("Workout stopped. Save the work already recorded.");
  if(a.records.some(r=>r.setId===row.id))return err("Set already recorded.");
- if(st.dailyChecks.some(c=>c.sessionId===a.id&&c.status==="pending"&&c.mode==="training-attempt"))return err("Record the result of your open check first.");
+ if(st.dailyChecks.some(c=>c.sessionId===a.id&&c.status==="pending"&&["training-attempt","comparison"].includes(c.mode)))return err("Record the result of your open check first.");
  if(sides.some(s=>involves(row,s)&&st.legProgress[s].paused))return err("Affected leg is paused.");
  if(st.dailyChecks.some(c=>c.date===a.date&&c.mode==="training-attempt"&&c.side===row.side&&c.status==="recorded"&&c.outcome!=="met")&&E.demand(row)&&!row.afterFailedCheck)return err("Use the confirmed easier option or save the remaining work as incomplete.");
+ if(row.confirmedSetup&&(!obj(input.setup)||key(input.setup)!==key(row.confirmedSetup)))return err("Record the confirmed setup, or stop and review the changed movement.");
  if(!int(input.attempted,0,row.target)||!int(input.controlled,0,input.attempted)||!["easy","controlled","early-loss","late-loss","unable"].includes(input.quality)||!validSetup(input.setup,row))return err("Enter actual performance and the setup used.");
  if(["easy","controlled"].includes(input.quality)&&input.controlled!==input.attempted||input.quality==="unable"&&input.controlled!==0)return err("Conflicting rep and technique report.");
  const flags=["full","minimal","flat","clear","up","freeKneeStraight","safeExit"];
@@ -171,6 +172,7 @@ function finish(st,recovery,{savePartial=false}={}){
   }
   if(rows.some(r=>rec[r.id]?.formalAttempt)){n.legProgress[s]={...invalidate(l,"attempt-recorded"),needsCheck:false,lastExposure:a.date,best:null,noGain:0,setupKey:null};continue;}
   if(a.reduced.includes(s)){n.legProgress[s]={...invalidate(l,"reduced-return"),needsCheck:false,lastExposure:a.date,best:null,noGain:0,setupKey:null};continue;}
+  if(rows.some(r=>r.comparisonCheckId)){n.legProgress[s]={...invalidate(l,"comparison-recorded"),needsCheck:false,lastExposure:a.date,best:null,noGain:0,setupKey:null};continue;}
   const keys=rows.map(r=>key(rec[r.id].setup));
   const comparable=keys.every(k=>k===keys[0]);
   if(!comparable){n.legProgress[s]={...invalidate(l,"mixed-setups"),lastExposure:a.date};continue;}
@@ -255,7 +257,7 @@ function chooseEasierAfterAttempt(st,side,slotId,status,confirmed){
  const row=a.sets.find(r=>r.id===slotId&&r.side===side&&r.kind==="skill");
  if(!row||a.records.some(r=>r.setId===slotId)||st.dailyChecks.some(c=>c.sessionId===a.id&&c.slotId===slotId))return err("Choose a remaining unused skill slot.");
  const n=clone(st),r=n.activeSession.sets.find(r=>r.id===slotId);
- Object.assign(r,{exercise:"supported-partial",unit:"reps",target:Math.min(3,r.target),tempoSeconds:3,afterFailedCheck:true,referenceStatus:"draft-unapproved",reason:"Use a comfortable smaller movement with hand help.",setup:{...r.setup,exercise:"supported-partial",support:true,seat:false,wedge:false,weight:false,depth:"comfortable controlled range",tempoSeconds:3}});
+ delete r.confirmedSetup;Object.assign(r,{exercise:"supported-partial",unit:"reps",target:Math.min(3,r.target),tempoSeconds:3,afterFailedCheck:true,referenceStatus:"draft-unapproved",reason:"Use a comfortable smaller movement with hand help.",setup:{...r.setup,exercise:"supported-partial",support:true,seat:false,wedge:false,weight:false,depth:"comfortable controlled range",tempoSeconds:3}});
  return ok(n);
 }
 
@@ -285,7 +287,7 @@ function previewAdjustment(st,date,side,request,status){
   for(const r of rows){
    const target=Math.max(1,Math.min(3,r.unit==="reps"?r.target-1:3));
    changes.push({id:r.id,from:r.exercise,to:"supported-partial",previousTarget:r.target,target});
-   Object.assign(r,{exercise:"supported-partial",unit:"reps",target,tempoSeconds:3,referenceStatus:"draft-unapproved",reason:"Use a smaller controlled movement with sturdy hand support.",setup:{exercise:"supported-partial",side,support:true,seat:false,wedge:false,weight:false,depth:"comfortable controlled range",freeLeg:"as instructed",tempoSeconds:3}});
+   delete r.confirmedSetup;Object.assign(r,{exercise:"supported-partial",unit:"reps",target,tempoSeconds:3,referenceStatus:"draft-unapproved",reason:"Use a smaller controlled movement with sturdy hand support.",setup:{exercise:"supported-partial",side,support:true,seat:false,wedge:false,weight:false,depth:"comfortable controlled range",freeLeg:"as instructed",tempoSeconds:3}});
   }
   q.routes[side]="supported-partial";
  }else return err("Choose a supported recommendation; harder physical changes require a separately verified comparison.");
@@ -335,7 +337,7 @@ function previewSchedule(st,date,request){
   const previous=st.plan.sessions.flatMap(x=>x.sets).filter(r=>r.kind==="skill"&&r.side===s);
   for(const r of q.sessions.flatMap(x=>x.sets).filter(r=>r.kind==="skill"&&r.side===s)){
    const prior=previous.find(x=>x.round===r.round)||previous[0];
-   if(prior){for(const k of ["exercise","unit","target","tempoSeconds","referenceStatus","reason","setup"])r[k]=clone(prior[k]);q.routes[s]=prior.exercise;}
+   if(prior){for(const k of ["exercise","unit","target","tempoSeconds","referenceStatus","reason","setup"])r[k]=clone(prior[k]);if(prior.confirmedSetup)r.confirmedSetup=clone(prior.confirmedSetup);q.routes[s]=prior.exercise;}
   }
  }
  refreshPlan(q);
@@ -351,5 +353,113 @@ function applySchedule(st,date,request,confirmation){
  return ok(n);
 }
 
-return Object.freeze({create,begin,logSet,finish,reviewStatus,readiness,dateNumber,validSetup,reportSafety,resumeAfterReferral,SAFETY_COPY,startAttempt,recordAttempt,chooseEasierAfterAttempt,checkCount,MILESTONE_FIELDS,previewAdjustment,applyAdjustment,acknowledgeReview,resumeVoluntary,previewSchedule,applySchedule});
+
+const SUPPORT_ORDER=["two-hands","one-hand","light-touch","none"];
+const EDGES=Object.freeze({
+ "supported-partial":["supported-partial","single-leg-box","assisted-full","modified-free","heel-elevated","slow-lowering","bottom-hold"],
+ "single-leg-box":["single-leg-box","supported-partial"],
+ "bottom-hold":["bottom-hold","bottom-stand","supported-partial"],
+ "bottom-stand":["bottom-stand","assisted-full","supported-partial"],
+ "slow-lowering":["slow-lowering","assisted-full","supported-partial"],
+ "modified-free":["modified-free","supported-partial","assisted-full"],
+ "heel-elevated":["heel-elevated","supported-partial"],
+ "counterbalance":["counterbalance","supported-partial"],
+ "assisted-full":["assisted-full","supported-partial"],
+ "pistol":["supported-partial"]
+});
+function changeKeys(a,b){return ["exercise","support","depth","seatCm","wedgeCm","weightKg","freeLeg","tempoSeconds"].filter(k=>a[k]!==b[k]);}
+function candidateRow(row,setup,target){
+ const ex=E.EX[setup.exercise];
+ if(!ex||ex.kind!=="skill"||setup.exercise==="pistol")return null;
+ const unit=ex.hold?"seconds":"reps",tempo=setup.exercise==="slow-lowering"?5:3;
+ if(!int(target,1,unit==="seconds"?10:3)||unit==="seconds"&&target<5)return null;
+ const r={...row,exercise:setup.exercise,unit,target,tempoSeconds:tempo,reason:ex.reason,referenceStatus:"draft-unapproved",setup:clone(setup),confirmedSetup:clone(setup)};
+ return validSetup(setup,r)?r:null;
+}
+function comparisonOption(st,side,row,request){
+ const l=st.legProgress[side],a=st.activeSession;
+ if(!obj(request)||request.smallChange!==true||request.safeEntryExit!==true||request.safeCandidate!==true||!obj(request.setup)||request.setup.side!==side||!Array.isArray(EDGES[row.exercise])||!EDGES[row.exercise].includes(request.setup.exercise))return null;
+ const prior=st.history.flatMap(h=>h.complete&&h.qualified?h.records:[]).filter(r=>r.setup?.side===side&&r.setup.exercise===row.exercise&&clean(r)).at(-1);
+ if(!prior||l.setupKey!==key(prior.setup)||l.lastExposure===null||dateNumber(a.date)-dateNumber(l.lastExposure)>=14)return null;
+ const c=candidateRow(row,request.setup,request.target);if(!c)return null;
+ const ex=E.EX[c.exercise];
+ if(["support","seat","wedge","weight","wall"].some(k=>ex[k]&&!st.profile.equipment[k]))return null;
+ const diff=changeKeys(prior.setup,request.setup);
+ if(!diff.length)return null;
+ // One physical variable at a time within the same exercise.
+ if(prior.setup.exercise===request.setup.exercise){
+  if(diff.length!==1||!["support","depth","seatCm","wedgeCm","weightKg","freeLeg"].includes(diff[0]))return null;
+  if(diff[0]==="support"&&Math.abs(SUPPORT_ORDER.indexOf(prior.setup.support)-SUPPORT_ORDER.indexOf(request.setup.support))!==1)return null;
+ }else{
+  // A named route substitution changes the movement as one coaching choice.
+  // Keep depth and assistance unchanged unless intrinsic to that route.
+  const allowed=["exercise","seatCm","wedgeCm","weightKg","tempoSeconds"];
+  if(c.exercise==="modified-free"||row.exercise==="modified-free")allowed.push("freeLeg");
+  if(c.exercise==="supported-partial"||c.exercise==="assisted-full"||c.exercise==="bottom-hold"||c.exercise==="bottom-stand")allowed.push("depth");
+  if(row.exercise==="counterbalance"&&c.exercise==="supported-partial")allowed.push("support");
+  if(diff.some(k=>!allowed.includes(k)))return null;
+ }
+ // All comparison routes retain a safe support available nearby. Special
+ // positions require explicitly demonstrated safe entry, exit and setup.
+ if(!st.profile.equipment.support||request.safeFixedSupport!==true)return null;
+ if(["bottom-hold","bottom-stand","slow-lowering"].includes(c.exercise)&&request.safeTwoFootExit!==true)return null;
+ if(c.exercise==="assisted-full"&&request.fullRangeControlled!==true)return null;
+ if(c.exercise==="counterbalance"&&request.safeWithoutSupport!==true)return null;
+ if(c.exercise==="heel-elevated"&&request.secureWedge!==true)return null;
+ if(c.exercise==="single-leg-box"&&request.stableSeat!==true)return null;
+ return {row:c,baseline:clone(prior.setup)};
+}
+function startComparison(st,date,side,status,request){
+ const a=st.activeSession;
+ if(!sides.includes(side)||!a||a.date!==date||!currentDate(st,date)||!obj(status)||!sides.every(s=>observed(status[s])))return err("Start an assigned workout and confirm current status.");
+ const affected=sides.filter(s=>symptom(status[s]));if(affected.length)return reportSafety(st,date,affected,{pain:affected.some(s=>status[s].pain),unsure:affected.some(s=>status[s].unsure),urgent:affected.some(s=>status[s].urgent),emergency:affected.some(s=>status[s].emergency)});
+ if(a.interrupted||a.reduced.length||symptomToday(st,date)||!sides.every(s=>safe(status[s])&&!st.legProgress[s].paused&&!st.legProgress[s].referralRequired&&!st.legProgress[s].voluntaryPause&&!st.legProgress[s].needsCheck)||!checkAllowed(st,date,side)||a.records.length||st.dailyChecks.some(c=>c.date===date&&c.status==="pending")||st.dailyChecks.some(c=>c.date===date&&c.side===side&&c.outcome!=="met"&&c.outcome!=="comparison-completed"))return err("A fresh comparison before demanding work is required.");
+ if(!obj(request)||request.explicitChoice!==true||request.prepared!==true)return err("Choose and prepare for the optional comparison.");
+ const row=a.sets.find(r=>r.id===request.slotId&&r.kind==="skill"&&r.side===side);
+ if(!row||st.dailyChecks.some(c=>c.sessionId===a.id&&c.slotId===row.id))return err("Choose an unused assigned skill set.");
+ const candidate=comparisonOption(st,side,row,request);if(!candidate)return err("Use a smaller supported change with a verified safe setup.");
+ const n=clone(st),c=reserve(n,date,side,"comparison",row.id);
+ c.baseline=candidate.baseline;c.candidate=clone(candidate.row.confirmedSetup);c.target=candidate.row.target;c.originalExercise=row.exercise;c.planVersion=st.planChanges.length;
+ const i=n.activeSession.sets.findIndex(r=>r.id===row.id);
+ n.activeSession.sets[i]={...candidate.row,comparisonCheckId:c.id};
+ return ok(n,{started:true,check:clone(c)});
+}
+function recordComparison(st,checkId,input,status){
+ const c=st.dailyChecks.find(x=>x.id===checkId),a=st.activeSession;
+ if(!c||c.mode!=="comparison"||c.status!=="pending"||!a||a.id!==c.sessionId||!obj(status)||!sides.every(s=>observed(status[s])))return err("No open comparison or current status.");
+ const affected=sides.filter(s=>symptom(status[s]));if(affected.length)return reportSafety(st,c.date,affected,{pain:affected.some(s=>status[s].pain),unsure:affected.some(s=>status[s].unsure),urgent:affected.some(s=>status[s].urgent),emergency:affected.some(s=>status[s].emergency)});
+ if(a.interrupted||!sides.every(s=>safe(status[s])))return err("Stop the comparison and save an incomplete workout if recovery is uncertain.");
+ const row=a.sets.find(r=>r.id===c.slotId);
+ if(!row||!obj(input)||input.setId!==row.id||!obj(input.setup)||key(input.setup)!==key(c.candidate))return err("Record the actual comparison using its confirmed setup.");
+ const n=clone(st),check=n.dailyChecks.find(x=>x.id===checkId);
+ // Closing the pending entry lets the normal actual-set validator run.
+ check.status="recorded";check.outcome="comparison-incomplete";
+ const q=logSet(n,input);if(!q.ok)return q;
+ const record=q.state.activeSession.records.find(x=>x.setId===row.id),saved=q.state.dailyChecks.find(x=>x.id===checkId);
+ if(q.stopped){saved.outcome="stopped";return q;}
+ saved.outcome=completedRow(row,record)?"comparison-completed":"comparison-incomplete";
+ return ok(q.state,{recorded:true,comparisonCompleted:saved.outcome==="comparison-completed"});
+}
+function previewTransition(st,date,side,checkId,status){
+ if(!canEdit(st,date)||!sides.includes(side)||!safe(status)||symptomToday(st,date)||st.legProgress[side].paused||st.legProgress[side].referralRequired||st.legProgress[side].voluntaryPause)return err("Resolve current safety and recovery before changing the routine.");
+ const c=st.dailyChecks.find(x=>x.id===checkId&&x.mode==="comparison"&&x.side===side&&x.status==="recorded"&&x.outcome==="comparison-completed");
+ const h=c&&st.history.find(x=>x.id===c.sessionId&&x.complete&&x.qualified&&!x.safetyEvent);
+ if(!c||!h||c.planVersion!==st.planChanges.length||dateNumber(date)-dateNumber(c.date)>=14||st.history.at(-1)?.id!==h.id)return err("Use a recent completed comparison from your current routine.");
+ const plan=clone(st.plan),rows=plan.sessions.flatMap(s=>s.sets).filter(r=>r.kind==="skill"&&r.side===side&&r.exercise===c.originalExercise);
+ if(!rows.length)return err("No matching assigned sets.");
+ const changes=[];
+ for(const r of rows){const candidate=candidateRow(r,c.candidate,c.target);if(!candidate)return err("Comparison setup no longer matches.");changes.push({id:r.id,from:r.exercise,to:candidate.exercise,target:candidate.target,setup:candidate.confirmedSetup});Object.assign(r,candidate);}
+ plan.routes[side]=c.candidate.exercise;refreshPlan(plan);
+ if(!sides.every(s=>plan.weekly[s]===st.plan.weekly[s]))return err("No extra sets may be added.");
+ const token=JSON.stringify([date,side,checkId,st.planChanges.length,st.history.length,st.safetyEvents.length,changes]);
+ return {ok:true,token,before:planSummary(st.plan),after:planSummary(plan),changes,candidate:plan};
+}
+function applyTransition(st,date,side,checkId,status,confirm){
+ const p=previewTransition(st,date,side,checkId,status);if(!p.ok||!obj(confirm)||confirm.explicitChoice!==true||confirm.token!==p.token)return err("Review and confirm the exact comparison change.");
+ const n=clone(st);n.plan=p.candidate;n.planChanges.push({id:date+"|change|"+(n.planChanges.length+1),date,kind:"comparison-transition",side,checkId,changes:p.changes});
+ n.legProgress[side]={...invalidate(n.legProgress[side],"comparison-transition"),needsCheck:false,best:null,noGain:0,setupKey:null};
+ return ok(n);
+}
+
+return Object.freeze({create,begin,logSet,finish,reviewStatus,readiness,dateNumber,validSetup,reportSafety,resumeAfterReferral,SAFETY_COPY,startAttempt,recordAttempt,chooseEasierAfterAttempt,checkCount,MILESTONE_FIELDS,previewAdjustment,applyAdjustment,acknowledgeReview,resumeVoluntary,previewSchedule,applySchedule,startComparison,recordComparison,previewTransition,applyTransition});
 });
