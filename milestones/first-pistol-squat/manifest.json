@@ -4,18 +4,19 @@
   "title": "Your First Pistol Squat",
   "kind": "strength-skill",
   "state": "planning",
-  "ownerDecisionStatus": "programming-to-be-designed",
-  "successfulCompletionCriteria": null,
+  "ownerDecisionStatus": "framework-accepted-in-chat; implementation-and-release-gates-pending",
+  "successfulCompletionCriteria": "Self-recorded controlled unassisted full-depth pistol squat on either leg, level ground, whole working foot planted, free leg forward and clear, return upright and balanced; see PREBUILD.md for depth and assistance standards.",
   "delivery": {
     "format": "interactive-guide",
     "primaryMode": "adaptive-milestones",
     "standaloneWorkoutShortcut": true,
-    "cycleWeeks": 4,
+    "cycleWeeks": null,
     "hardCompletionDeadline": false,
     "localBrowserSave": true,
     "jsonExport": true,
     "jsonImport": true,
-    "portableCode": "proposed-not-final"
+    "portableCode": "json-backup",
+    "reviewEveryCompletedSessions": 8
   },
   "requiredIntakeDomains": [
     "startingAbility",
@@ -83,11 +84,10 @@
     }
   },
   "unresolved": [
-    "Depth and balance standards for the first rep",
-    "Mobility and strength screens",
-    "Assisted variations and substitutions",
-    "Dose and frequency by schedule",
-    "Post-success progression"
+    "Review and approve central Exercise Library candidate records against current editorial master, allocate stable IDs and synchronize catalog snapshots",
+    "Exact demonstration playback and setup review; create original demonstrations for unmatched core variations",
+    "Implement production engine, full plan generation and regression tests, including actual replacement-set count and readiness consistency",
+    "Rendered editorial, accessibility, device, save/restore and beginner testing; release checks"
   ],
-  "notes": "Planning manifest only. No exercise prescriptions, outcomes, or tested sample workouts have been approved."
+  "notes": "Owner accepted consolidated framework in chat; proposed numerical rules are coaching defaults. Planning PR only. Reference matrix and longitudinal traces are not production gate evidence. All quality gates remain pending."
 }
