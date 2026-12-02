@@ -32,9 +32,9 @@ const confirmation=x=>only(x,["explicitChoice","token"])&&typeof x.token==="stri
 const schedule=x=>only(x,["availableDays","frequency","existingDays","existingSets","load","mode"])&&(!own(x,"existingSets")||Array.isArray(x.existingSets)&&x.existingSets.length<=500&&x.existingSets.every(r=>only(r,["id","exercise","day","side","removable","overlaps","allowUnusedOpposite"])));
 const dateValid=(d,today)=>S.dateNumber(d)!==null&&S.dateNumber(today)!==null&&S.dateNumber(d)>=0&&S.dateNumber(d)<=S.dateNumber(today);
 const methods={
- begin:{n:4,date:0,valid:a=>typeof a[1]==="string"&&both(a[2])&&only(a[3],["confirmReduced"])},
- logSet:{n:1,valid:a=>only(a[0],["setId","attempted","controlled","quality","pain","unsure","urgent","emergency","setup","readiness"])&&(!own(a[0],"setup")||setup(a[0].setup))&&(!own(a[0],"readiness")||read(a[0].readiness))},
- finish:{n:2,valid:a=>both(a[0])&&only(a[1],["savePartial"])},
+ begin:{n:4,date:0,valid:a=>typeof a[1]==="string"&&both(a[2])&&only(a[3],["confirmReduced"])&&(!own(a[3],"confirmReduced")||typeof a[3].confirmReduced==="boolean")},
+ logSet:{n:1,valid:a=>only(a[0],["setId","attempted","controlled","quality","pain","unsure","urgent","emergency","setup","readiness"])&&["pain","unsure","urgent","emergency"].every(k=>!own(a[0],k)||typeof a[0][k]==="boolean")&&(!own(a[0],"setup")||setup(a[0].setup))&&(!own(a[0],"readiness")||read(a[0].readiness))},
+ finish:{n:2,valid:a=>both(a[0])&&only(a[1],["savePartial"])&&(!own(a[1],"savePartial")||typeof a[1].savePartial==="boolean")},
  reportSafety:{n:3,date:0,valid:a=>Array.isArray(a[1])&&status(a[2])},
  resumeAfterReferral:{n:4,date:0,valid:a=>sides.includes(a[1])&&only(a[2],["consultedProfessional","returnConsistentWithAdvice","explicitChoice"])&&status(a[3])},
  startAttempt:{n:4,date:0,valid:a=>sides.includes(a[1])&&both(a[2])&&only(a[3],["explicitChoice","prepared","fixedSupportNearby","mode","slotId","setup","early","currentIndependentControl"])&&(!own(a[3],"setup")||setup(a[3].setup))},
@@ -72,7 +72,7 @@ function dispatch(j,method,args,today){
  if(next.actions.length>MAX||JSON.stringify(next).length>MAX_BYTES)return error("Local record limit reached; export your existing record before continuing.");
  return {...q,journal:next};
 }
-function encode(j,today){const q=replay(j,today);return q.ok?{ok:true,text:JSON.stringify(q.journal,null,2)}:q;}
+function encode(j,today){const q=replay(j,today);return q.ok?{ok:true,text:JSON.stringify(q.journal)}:q;}
 function decode(raw,today){
  if(typeof raw!=="string"||raw.length>MAX_BYTES)return error("Invalid backup size.");
  try{return replay(JSON.parse(raw),today);}catch(e){return error("Could not read backup JSON.");}
