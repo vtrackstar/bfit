@@ -1,0 +1,131 @@
+{
+  "named": [
+    {
+      "name": "focused beginner: 2 primary days, four challenging exposures per leg/day, skill first",
+      "pass": true
+    },
+    {
+      "name": "one weekly day has four max challenging slots/leg",
+      "pass": true
+    },
+    {
+      "name": "three days gives two demanding days plus easy practice",
+      "pass": true
+    },
+    {
+      "name": "Sunday/Monday cannot both be demanding",
+      "pass": true
+    },
+    {
+      "name": "complementary with no current work does not add strength",
+      "pass": true
+    },
+    {
+      "name": "experienced user can choose skill-only per leg",
+      "pass": true
+    },
+    {
+      "name": "both paused: no actual scheduled or phantom days",
+      "pass": true
+    },
+    {
+      "name": "one paused, safe opposite exit not verified: no bilateral or independent fallback",
+      "pass": true
+    },
+    {
+      "name": "opposite side verified supported safe exit: no paused-side prescription",
+      "pass": true
+    },
+    {
+      "name": "no fixed support: one physical bilateral set per round",
+      "pass": true
+    },
+    {
+      "name": "no safe two-foot alternative: no workout",
+      "pass": true
+    },
+    {
+      "name": "bottom-up and box routes independent",
+      "pass": true
+    },
+    {
+      "name": "unsafe bottom entry regresses",
+      "pass": true
+    },
+    {
+      "name": "lowering instability overrides past control",
+      "pass": true
+    },
+    {
+      "name": "no weight counterbalance not selected",
+      "pass": true
+    },
+    {
+      "name": "counterbalance requires prior independent control of chosen depth",
+      "pass": true
+    },
+    {
+      "name": "light day cannot retain weighted or deep demanding route",
+      "pass": true
+    },
+    {
+      "name": "unknown existing workload means no demanding work",
+      "pass": true
+    },
+    {
+      "name": "unverified easy practice is omitted",
+      "pass": true
+    },
+    {
+      "name": "one bilateral removal creates two side-specific practice sets, not two removals",
+      "pass": true
+    },
+    {
+      "name": "mixed 0/1 slots and light opposite side",
+      "pass": true
+    },
+    {
+      "name": "no opposite collateral without explicit consent",
+      "pass": true
+    },
+    {
+      "name": "accepted unused bilateral capacity recorded",
+      "pass": true
+    },
+    {
+      "name": "wrong day and non-overlap or nonremovable cannot be consumed",
+      "pass": true
+    },
+    {
+      "name": "duplicate physical ID rejected before schedule",
+      "pass": true
+    },
+    {
+      "name": "no known replacements on adjacent existing days",
+      "pass": true
+    },
+    {
+      "name": "bilateral fallback requires both sides allocated; no unneeded removal",
+      "pass": true
+    },
+    {
+      "name": "target free-leg drill goes on opposite leg only",
+      "pass": true
+    },
+    {
+      "name": "generated estimate includes actual plan, bilateral physical set once",
+      "pass": true
+    },
+    {
+      "name": "profile malformed input not coerced",
+      "pass": true
+    },
+    {
+      "name": "no public catalog approval implied",
+      "pass": true
+    }
+  ],
+  "passed": 31,
+  "scheduleCases": 49152,
+  "scope": "Actual private plan generator, not reference. State transitions, persistence, canonical approvals and UI not yet tested."
+}
