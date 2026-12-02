@@ -216,8 +216,6 @@ const reference=function reference(E){
  // after repeated recovery, but large observed-distance jumps need a bridge.
  const distCap=proj&&distanceRef&&proj>distanceRef*1.30&&proj-distanceRef>200?Math.floor(distanceRef*1.30*latest.runSec/latest.runningDistanceM):Infinity;
  let dose=Math.min(p.runSec,limitRun,distCap),bout=Math.min(p.longestBout,limitBout,dose),main=Math.min(p.mainSec,limitMain);
- // When both independent reference increases exceed their current bridge limits, keep the familiar bout first.
- if(p.runSec>limitRun&&p.longestBout>limitBout&&maxBout>0)bout=Math.min(bout,maxBout);
  if(dose<p.runSec||bout<p.longestBout||main<p.mainSec){
  const rest=p.pattern?.walk??90;const runs=[],rests=[];let left=dose;
  while(left>0){let n=Math.min(left,bout);runs.push(n);left-=n;if(left)rests.push(rest);}
