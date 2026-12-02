@@ -61,7 +61,14 @@ try {
      assert.equal(await query.inputValue(),'zz-purpose-no-matching-exercise');
      assert.equal(await page.evaluate(()=>sessionStorage.getItem('bfit-library-filters-v1')),savedFilters);
      await page.goto(host+'/exercise-library/#BFIT-99999',{waitUntil:'load'});
-     await page.locator('#feed-status').filter({hasText:/couldn.t find this exercise/i}).waitFor();
+     const missing=page.locator('#route-status');
+     await missing.filter({hasText:/couldn.t find this exercise/i}).waitFor({state:'visible'});
+     await page.locator('#retry:enabled').waitFor();
+     await page.locator('#retry').click();
+     await page.locator('#retry:enabled').waitFor();
+     assert.match(await missing.innerText(),/couldn.t find this exercise/i,'Catalog refresh erased reference recovery');
+     await query.fill('chair');
+     assert.equal(await missing.isVisible(),false,'Recovery message persisted after new search');
      assert.deepEqual(errors,[]);
      console.log('PASS saved Gamer Fit note isolation and Exercise Library exact deep-link with conflicting saved search at '+width+'px');
      console.log('PASS Gamer Fit visible Learn CTA through all 12 topics and finish; storage isolation and separate Build entry at '+width+'px');

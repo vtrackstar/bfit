@@ -55,10 +55,6 @@ jobs:
         run: node scripts/beginner-entry-flows.mjs
       - name: Audit Gamer Fit source size, first workout and local mobile performance
         run: node scripts/gamer-fit-audit.mjs
-      - name: Verify independent public user journeys
-        run: |
-          node scripts/purpose-journey-flows.mjs
-          node scripts/purpose-visual-flows.mjs
       - name: Test 50+ activity builder, storage and mobile flows
         run: node scripts/50plus-flows.mjs
       - name: Check public guide, exercise library and inquiry URLs
@@ -74,6 +70,32 @@ jobs:
             qa-screenshots/
             artifacts/bfit-visual-audit.json
           if-no-files-found: ignore
+
+  purpose-journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install headless browser
+        id: browser_install
+        run: |
+          npm install --no-save playwright @axe-core/playwright
+          npx playwright install --with-deps chromium
+      - name: Verify independent public user journeys
+        run: node scripts/purpose-journey-flows.mjs
+      - name: Measure contextual visual priorities
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: node scripts/purpose-visual-flows.mjs
+      - name: Save purpose audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-purpose-qa
+          path: qa-screenshots/purpose-visual/
+          if-no-files-found: warn
 
   first-5k-browser:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/first-5k-programming-review' || github.event_name == 'pull_request'
