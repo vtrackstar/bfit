@@ -1,0 +1,39 @@
+name: BFit pistol squat preview checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'milestones/first-pistol-squat/**'
+      - 'scripts/first-pistol-squat-preview-flows.mjs'
+      - '.github/workflows/pistol-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test actual generator, adaptive state, replay and simulated UI
+        run: |
+          node milestones/first-pistol-squat/test-engine.cjs
+          node milestones/first-pistol-squat/test-adaptive-state.cjs
+          node milestones/first-pistol-squat/test-journal.cjs
+          node milestones/first-pistol-squat/test-preview-dom.cjs
+      - name: Install Chromium and accessibility tools
+        run: |
+          npm install --no-save playwright @axe-core/playwright
+          npx playwright install --with-deps chromium
+      - name: Verify actual preview in Chromium
+        run: node scripts/first-pistol-squat-preview-flows.mjs
+      - name: Save actual candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-pistol-preview-qa
+          path: qa-screenshots/first-pistol-squat/
+          if-no-files-found: warn
