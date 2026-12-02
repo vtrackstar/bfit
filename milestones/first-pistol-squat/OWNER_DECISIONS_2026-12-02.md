@@ -16,3 +16,16 @@ Only these two directions are recorded as approved in this turn; detailed safety
 
 ## PS-MILESTONE-01 — Owner-approved certificate eligibility
 2026-12-02: Owner responded "Sounds good" to the recommendation that a successful symptom-free first pistol squat earns a certificate even if the remaining workout is incomplete for unrelated reasons. Record the actual attempt and finalize recovery; preserve the incomplete workout, do not count it toward programming review or readiness. Require actual reserved-slot check, all technique criteria, normal recovery at check and final save, no new pain/uncertainty or interrupted/stale session. This conservative final-safety verification is an implementation choice consistent with the referral policy; existing achievements are not revoked by later unrelated training. Standalone check remains separate. This approval is for certificate policy; do not infer approval of the remaining nine numerical defaults or technical exercise records.
+
+## PS-COACH-01–09 — Consolidated coaching defaults approved
+2026-12-02. Owner responded "Sounds good" to the explicit question "Can you approve all nine coaching defaults together?" Record approval of the following defaults as presented, read with the previously reviewed CORRECTIVE_SPEC.md and separate approved safety/media/certificate decisions.
+1. Two demanding days weekly by default; fewer if necessary, optional easy practice.
+2. Starting skill dosage 2 x 3 controlled repetitions per leg; 1–2 x 6–8 supporting strength repetitions where needed.
+3. Flexible progression; change one difficulty variable at a time, confirmed rather than automatic.
+4. Replace overlapping work, rather than automatically adding demanding sets.
+5. Two qualifying assisted sessions by default, optional earlier eligible check; separate existing-ability path.
+6. Maximum three formal checks daily, maximum two per leg; discontinue further independent attempts on that leg after a failed independent check that day.
+7. First controlled full-depth independent repetition on either leg earns milestone; both legs tracked separately.
+8. Reduced reassessment after 14 days away from demanding practice.
+9. Review after eight qualifying workouts or earlier after repeated stagnation; retain separate foundational/easy practice review windows per corrective specification.
+These are coaching defaults, not research-validated pistol-specific cutoffs. No explicit new approval of technical movement instructions, human usability testing, or release-gate exceptions. Existing referral and certificate approvals remain in force; detailed reentry wording and any material deviations still require appropriate review. Owner approval of the nine defaults is now complete; do not request it again.

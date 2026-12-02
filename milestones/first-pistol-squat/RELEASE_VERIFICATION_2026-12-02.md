@@ -13,3 +13,6 @@ Independent human beginner/coach test and actual movement reference approval, ca
 
 ## Certificate policy update
 Previous head 55ca47a8fb47bfd97aa0e0a97744b75187082f45 dedicated Chromium workflow 46894801162 passed, including actual PDF, symptom precedence, fresh restore/rollback and two-tab checks. Owner approved certificate for actual successful symptom-free rep even if remaining workout incomplete for unrelated reason. New tests separate award and workout qualification and prevent award if later symptoms, unknown recovery or stale forced-incomplete record; replay preserves that distinction. No change to other pending approvals or gates. New exact-head CI required.
+
+## Consolidated coaching approval
+Owner explicitly approved all nine presented coaching defaults on 2026-12-02; see owner decision addendum. All five CI workflows passed on certificate head 28a244ac726813e42d30bf9edd68ab3a8d149779. Download/voucher head b72c1fe2e89b74663fa5d5efcb607f98714445c6 dedicated browser 46895708328 and coaching regression 46895708326 succeeded at check; remaining workflow results must be rechecked. No technical written approval or human usability sign-off inferred. No merge/publication.
