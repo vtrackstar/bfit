@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "Pass 1 in progress; resource-specific acceptance draft mapped; visual diagnostic and independent verification pending",
+  "status": "All 87 journeys have scoped acceptance and mapped tests; closeout candidate awaits CI and remaining manual review",
   "originalAuditRevision": "6cbdaa407f795c18d1892a4ff6305e76e786308b",
   "preparedAgainst": "576b108329ea758ccf995403482f9246104c6ed5",
   "types": [
@@ -212,7 +212,9 @@
             "stateBoundary": "reading context only, not completed session",
             "expected": "Understand first exercise and effort without unrelated choices",
             "negative": "No requirement to create plan to read explanation",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Foundation learning and weekly review (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -335,7 +337,9 @@
             "stateBoundary": "explicit personal notes/choices only",
             "expected": "Choose keep or adjust next week based on experience",
             "negative": "Opening review not proof of training",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Foundation learning and weekly review (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -547,7 +551,9 @@
             "stateBoundary": "actual session notes only",
             "expected": "Record and restore completed work",
             "negative": "No attendance inferred from navigation",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Athleticism workout record and contextual exercise return (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -586,7 +592,9 @@
             "stateBoundary": "navigation only",
             "expected": "Open intended help and return",
             "negative": "No change to active program",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Athleticism workout record and contextual exercise return (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -886,7 +894,9 @@
             "stateBoundary": "explicit program choice and actual records",
             "expected": "All six programs reach their own workout and instructions",
             "negative": "No silent program-history reset",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Gamer Fit six program destinations, review, search and plan edit (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -976,7 +986,9 @@
             "stateBoundary": "explicit review choices only",
             "expected": "Choose safe adjustment or keep routine",
             "negative": "No automatic progression for reading",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Gamer Fit six program destinations, review, search and plan edit (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1117,7 +1129,9 @@
             "stateBoundary": "route context only",
             "expected": "Relevant section or exercise; return to saved route",
             "negative": "No unexpected mode switch",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Gamer Fit six program destinations, review, search and plan edit (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1163,7 +1177,9 @@
             "stateBoundary": "intentional updates to plan; preserve training records",
             "expected": "Revised plan and previous progress retained",
             "negative": "No forced reassessment",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Gamer Fit six program destinations, review, search and plan edit (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1209,7 +1225,9 @@
             "stateBoundary": "none beyond navigation",
             "expected": "Relevant support explanation and next action",
             "negative": "No prerequisite",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Gamer Fit six program destinations, review, search and plan edit (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -1258,7 +1276,9 @@
             "stateBoundary": "no training writes",
             "expected": "Read pace, effort, zone or workout type",
             "negative": "No intake gate",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Run Strong independent reading, week and review (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1337,7 +1357,9 @@
             "stateBoundary": "explicit plan/example only",
             "expected": "Choose suitable distribution of sessions",
             "negative": "No implied required race target",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Run Strong independent reading, week and review (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -1375,7 +1397,9 @@
             "stateBoundary": "no completion inferred",
             "expected": "Use current recovery to decide progression",
             "negative": "No increase purely because week elapsed",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Run Strong independent reading, week and review (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2243,7 +2267,9 @@
             "stateBoundary": "explicit schedule choices",
             "expected": "Suitable four-week schedule",
             "negative": "No loss of completed sessions after date change",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Weekend Warrior schedule change, independent instructions and real log (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2284,7 +2310,9 @@
             "stateBoundary": "actual session inputs only",
             "expected": "15–20 minute home or gym/home alternative",
             "negative": "No mandatory optional day",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Weekend Warrior schedule change, independent instructions and real log (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2324,7 +2352,9 @@
             "stateBoundary": "actual records only",
             "expected": "Log/export without marking skipped sessions complete",
             "negative": "No automatic completion",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Weekend Warrior schedule change, independent instructions and real log (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2364,7 +2394,9 @@
             "stateBoundary": "reference only",
             "expected": "Open first gym and exercise instructions",
             "negative": "No required setup to read",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Weekend Warrior schedule change, independent instructions and real log (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -2414,7 +2446,9 @@
             "stateBoundary": "explicit selection; preserve bfit-glutes-v1 logs",
             "expected": "Two suitable visits or integration route",
             "negative": "No forced extra volume",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Glutes integration and independent first-workout instructions (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -2540,7 +2574,9 @@
             "stateBoundary": "no record writes",
             "expected": "Read first workout instructions",
             "negative": "No mandatory log before instructions",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Glutes integration and independent first-workout instructions (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -2990,7 +3026,9 @@
             "stateBoundary": "explicit starting level",
             "expected": "Appropriate variation or safety pause",
             "negative": "No milestone from setup alone",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Push-Up starting check, session record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -3031,7 +3069,9 @@
             "stateBoundary": "actual practice and pause state",
             "expected": "Session at current variation",
             "negative": "No progression through pain",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Push-Up starting check, session record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -3072,7 +3112,9 @@
             "stateBoundary": "actual history only",
             "expected": "View saved progress",
             "negative": "No attendance implied by reading",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Push-Up starting check, session record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -3111,7 +3153,9 @@
             "stateBoundary": "intentional milestone confirmation",
             "expected": "Recognize first floor rep and certificate options",
             "negative": "No certification from assisted rep",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Push-Up starting check, session record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -3162,7 +3206,9 @@
             "stateBoundary": "explicit assistance profile",
             "expected": "Suitable assistance or safe alternative",
             "negative": "No forced unsupported hang",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Pull-Up equipment, practice, record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -3203,7 +3249,9 @@
             "stateBoundary": "actual practice and pause",
             "expected": "Appropriate session or safe return",
             "negative": "No progression through pain",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Pull-Up equipment, practice, record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -3244,7 +3292,9 @@
             "stateBoundary": "actual history",
             "expected": "Persist completed practice",
             "negative": "No fabricated records",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Pull-Up equipment, practice, record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         },
@@ -3282,7 +3332,9 @@
             "stateBoundary": "intentional milestone confirmation",
             "expected": "Celebrate qualifying first pull-up",
             "negative": "No assisted milestone",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Pull-Up equipment, practice, record and milestone confirmation (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -3819,7 +3871,9 @@
             "stateBoundary": "no browser submission",
             "expected": "Blank printable record",
             "negative": "No account or saved workout claim",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Printable workout record (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -3870,7 +3924,9 @@
             "stateBoundary": "no record writes",
             "expected": "Exact local instructions and optional current library link",
             "negative": "No network required for text",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: Offline exercise text and canonical destinations (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -3919,7 +3975,9 @@
             "stateBoundary": "no writes",
             "expected": "Clear return to hub",
             "negative": "No forced inquiry",
-            "existingEvidence": [],
+            "existingEvidence": [
+              "scripts/purpose-closeout-flows.mjs: 404 recovery (new candidate; execution pending)"
+            ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
         }
@@ -4407,9 +4465,9 @@
     }
   },
   "evidenceMap": {
-    "revision": "9772c56e3f98236e111515221af89c21d5776968",
+    "revision": "b4d156bcf2067bc1c2b8727d22abf3589e01e285",
     "journeys": 87,
-    "withNamedExistingOrNewTest": 58,
-    "rule": "Named tests cover specific assertions only, not whole journeys. No test mapped means coverage gap, not necessarily absence of other existing tests."
+    "withNamedExistingOrNewTest": 87,
+    "rule": "Named tests are specific assertions, not complete journey certification. New closeout assertions require exact-head verification."
   }
 }

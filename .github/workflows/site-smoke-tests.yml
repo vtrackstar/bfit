@@ -89,12 +89,17 @@ jobs:
       - name: Measure contextual visual priorities
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
         run: node scripts/purpose-visual-flows.mjs
+      - name: Verify remaining resource-specific journeys
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: node scripts/purpose-closeout-flows.mjs
       - name: Save purpose audit evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bfit-purpose-qa
-          path: qa-screenshots/purpose-visual/
+          path: |
+            qa-screenshots/purpose-visual/
+            qa-screenshots/purpose-closeout/
           if-no-files-found: warn
 
   first-5k-browser:
