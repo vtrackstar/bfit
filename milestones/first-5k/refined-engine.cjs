@@ -67,6 +67,7 @@ const reference=function reference(E){
  return [...row.slice(0,-1),{...q,lane:"long"}];
  }
  function start(intake,h=[],day=0){
+ if(intake.goalTimeSec!=null&&(!Number.isFinite(intake.goalTimeSec)||intake.goalTimeSec<600||intake.goalTimeSec>10800))throw Error("Invalid goal time");
  const base=E.initial(intake,h,day);if(base.action!=="start")return base;
  const days=intake.days;const rows=plan(intake.goal,days),g=E.good(h,day,14),run=g.filter(r=>r.runSec>0);
  // New runner initially uses 2 days; third day is an explicit later transition.
@@ -76,7 +77,7 @@ const reference=function reference(E){
  return {action:"start",goal:intake.goal,days:n,requestedDays:days,level,index:0,week:1,walkMin:intake.walkMin<30&&!run.length?Math.max(5,Math.floor(intake.walkMin/5)*5):null,goalTimeSec:intake.goalTimeSec??null,goalRevision:0,ack:null,history:E.recent(h,day,30),cycleRecords:[],lastDay:E.recent(h,day,30).sort((a,b)=>b.day-a.day)[0]?.day??null,paused:false,returnHold:false};
  }
  function reassessGoal(s,goal,time=null,h=s.history??[],day=s.lastDay??0){
- if(!["runwalk","continuous"].includes(goal)||time!==null&&(!Number.isFinite(time)||time<=0)||!Number.isInteger(day))throw Error("Invalid goal");
+ if(!["runwalk","continuous"].includes(goal)||time!==null&&(!Number.isFinite(time)||time<600||time>10800)||!Number.isInteger(day))throw Error("Invalid goal");
  const rows=E.recent(h,day,30).sort((a,b)=>b.day-a.day),g=E.good(h,day,14).filter(r=>r.runSec>0&&!r.fasterSec);
  const pause=s.paused||rows.some(r=>r.unresolved)||rows[0]&&["pause","urgent"].includes(E.check(rows[0].check));
  const bouts=max(g,"longestBout"),run=max(g,"runSec"),main=max(g,"mainSec");
@@ -110,7 +111,7 @@ const reference=function reference(E){
  const gap=latest.length?d-latest[0].day:0;
  const returning=gap>=8||s.recoveryRemaining>0||latest.slice(0,2).some(r=>E.check(r.check)!=="success"||!r.completed);
  const completedCycle=latest.slice(0,s.days);
- const cycleOK=!returning&&completedCycle.length===s.days&&completedCycle.every(r=>r.completed&&E.check(r.check)==="success"&&r.check.recovery==="normal")&&completedCycle[0].day-completedCycle.at(-1).day<=6&&gap<=5;
+ const cycleOK=!returning&&completedCycle.length===s.days&&completedCycle.every(r=>r.completed&&E.check(r.check)==="success"&&r.check.recovery==="normal")&&completedCycle[0].day-completedCycle.at(-1).day<=7&&gap<=7;
  const recentWindows=returning?[]:windows;
  const baselineRun=Math.max(sum(previous,"runSec"),sum(last14,"runSec")/2,...recentWindows.map(w=>sum(w,"runSec")),cycleOK?sum(completedCycle,"runSec"):0);
  const baselineTotal=Math.max(sum(previous,"totalSec"),sum(last14,"totalSec")/2,...recentWindows.map(w=>sum(w,"totalSec")),cycleOK?sum(completedCycle,"totalSec"):0);
@@ -163,18 +164,21 @@ const reference=function reference(E){
  const result=(action,workout,reason,extra={})=>{
  if(!workout)return {action,workout,state:s,reason,...extra};
  const fit=fitBudget(s,h,d,workout);
- if(!fit.workout)return {action:"rest",workout:null,state:s,reason:"Allow more recovery before the next running session.",load:fit.review};
+ if(fit.changed&&!extra.recoveryTrigger&&s.recoveryRemaining<=0||fit.changed&&!extra.recoveryTrigger&&s.recoveryRemaining===undefined){for(let offset=1;offset<=2;offset++){const later=loadReview(s,h,d+offset,workout);if(later.allowed)return {action:"rest",workout:null,state:s,nextEligibleDay:d+offset,reason:"Your recent training budget is full. Check again on the next eligible day.",load:fit.review};}}
+ if(!fit.workout)return {action:"rest",workout:null,state:s,reason:"Your recent training budget is full. Check again after a rest day.",load:fit.review};
  return {action:fit.changed?"budget-bridge":action,workout:fit.workout,state:s,reason:fit.changed?"Keep the workout within recent training exposure.":reason,load:fit.review,...extra};
  };
  // Current symptoms take priority over scheduling and completion; the caller must persist returned state.
  if(context.symptoms==="urgent")return {action:"urgent",workout:null,state:{...s,paused:true,pauseReason:"urgent"},reason:"Seek urgent medical assessment."};
  if(context.symptoms&&context.symptoms!=="none"||context.recovery==="limited")return {action:"pause",workout:null,state:{...s,paused:true,pauseReason:"symptoms"},reason:"Address symptoms before running."};
  if(s.paused)return result(s.pauseReason==="urgent"?"urgent":"pause",null,"Resolve health or symptom concerns.");
+ if(context.symptoms!=="none"||!["normal","mild","heavy","limited","unknown"].includes(context.recovery))return result("hold",null,"Confirm current symptoms and recovery.");
  if(s.completed)return result("complete",null,"Your selected 5K milestone is complete.");
  if(s.action!=="start")return result("pause",null,"Resolve health or symptom concerns.");
  const all=E.recent(h,d,90).sort((a,b)=>b.day-a.day),last=all[0];
  if(all.some(r=>r.unresolved)||last&&["pause","urgent"].includes(E.check(last.check)))return result("pause",null,"Pause and assess symptoms.");
- if(last&&d-last.day<2)return result("rest",null,"Rest between workouts.");
+ if(last&&d-last.day<2)return {...result("rest",null,"Rest between workouts."),nextEligibleDay:last.day+2};
+ if(E.recent(h,d-1,6).length>=s.days){let nextDay=d+1;while(E.recent(h,nextDay-1,6).length>=s.days)nextDay++;return {...result("rest",null,"Your planned training days are complete for this rolling week."),nextEligibleDay:nextDay};}
  
  if(context.recovery==="unknown")return result("hold",null,"Confirm recovery.");
  if(context.hardActivityYesterday||context.hardActivityToday||context.recovery==="heavy")return result("rest",null,"Allow recovery from other activity before running.");
@@ -189,7 +193,7 @@ const reference=function reference(E){
  return result("reduce",recoveryDose(p,h,d),"Return to a reduced familiar dose.",{recoveryTrigger:true});
  }
  if(s.recoveryRemaining>0)return result("recovery",recoveryDose(p,h.filter(r=>r.day<(s.recoveryStartDay??d)),d,.85),"Rebuild familiar training across the week.");
- if(last&&(d-last.day>=6||E.check(last.check)==="repeat")){
+ if(last&&E.check(last.check)==="repeat"){
  return result("repeat",recoveryDose(p,h,d,.9),"Use a manageable familiar workout.",{recoveryTrigger:true});
  }
  // Late specific preparation: 5K only after two consistent recent weeks and
@@ -228,7 +232,7 @@ const reference=function reference(E){
  if(s.history.some(r=>r.day===record.day)||s.lastDay!==null&&record.day<=s.lastDay)throw Error("Duplicate or out-of-order workout");
  if(record.strategy==="continuous"&&(record.runSec!==record.mainSec||record.longestBout!==record.runSec)||record.strategy==="walk"&&record.runSec!==0)throw Error("Inconsistent running strategy");
  if(!decision.workout||record.prescriptionId!==decision.workout.id||record.lane!==decision.workout.lane)throw Error("Record does not match prescribed session");
- const c=E.check(record.check);let next={...s,lastDay:record.day,history:[...s.history,record]};
+ const c=E.check(record.check);if(c==="hold")throw Error("Confirm effort, symptoms and recovery before saving.");let next={...s,lastDay:record.day,history:[...s.history,record]};
  if(c==="urgent"||c==="pause")return {...next,paused:true,pauseReason:c==="urgent"?"urgent":"symptoms"};
  if(c!=="success"||!record.completed)return {...next,recoveryRemaining:c==="reduce"||!record.completed?s.days:next.recoveryRemaining??0};
  const recovering=!!decision.recoveryTrigger||s.recoveryRemaining>0;
