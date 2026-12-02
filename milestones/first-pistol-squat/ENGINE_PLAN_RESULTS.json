@@ -127,5 +127,6 @@
   ],
   "passed": 31,
   "scheduleCases": 49152,
+  "routeCases": 4096,
   "scope": "Actual private plan generator, not reference. State transitions, persistence, canonical approvals and UI not yet tested."
 }
