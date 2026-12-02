@@ -2,7 +2,8 @@
 // Does not fill in answers, sign in, submit responses, or trigger any automations.
 // Intended to reveal whether visitors can see both plans and their details.
 import { chromium } from 'playwright';
-const FORM_URL = 'https://forms.gle/LXbaWcNQ5RuFjdWQ7';
+import { INQUIRY_URL as FORM_URL, classifyInquiry } from './coaching-inquiry-contract.mjs';
+let outcome = 'review';
 let browser;
 try {
   browser = await chromium.launch({headless:true});
@@ -27,9 +28,10 @@ try {
   };
   console.log('COACHING FORM READ-ONLY FINDINGS (publicly visible text; no submission)');
   console.log(JSON.stringify(observed,null,2));
-  if(/no longer accepting responses/i.test(text)) {
-    console.log('BLOCKER: The public inquiry form is closed. Verify owner settings before release.');
-  }else if(observed.premiumVisible && observed.eliteVisible && !observed.signInObstacle){
+  outcome = classifyInquiry({ text, finalUrl, status: response?.status(), premiumVisible: observed.premiumVisible, eliteVisible: observed.eliteVisible, signInObstacle: observed.signInObstacle });
+  if(outcome === 'blocked') {
+    console.log('BLOCKER: Google Forms reports that the public inquiry is closed or unavailable. Verify owner settings before release.');
+  }else if(outcome === 'open'){
     console.log('Form appears open and both plan names are visible. Test submission and notification delivery separately.');
   }else{
     console.warn('REVIEW: Form status or both plan names could not be confirmed in a signed-out browser.');
@@ -40,4 +42,5 @@ try {
 } finally {
   if(browser) await browser.close();
 }
+if(outcome === 'blocked') process.exitCode = 1;
 console.log('Not tested: response submission, Zapier branching, notification emails, payment, or client enrollment.');
