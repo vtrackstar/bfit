@@ -25,7 +25,7 @@ for(const p of pages)assert.ok(!/bfit-exercise-movement-library\.[\w-]+\.chatgpt
 console.log('PASS Exercise Library: '+snapshot.entries.length+' unique IDs, snapshot integrity, scripts, hub and guide links');
 
 const workout=fs.readFileSync('guides/build-your-mobility/index.html','utf8');
-const refs=JSON.parse(workout.match(/const exerciseReferences=(.*);\nfunction render\(/)[1]);
+const refMatch=workout.match(/^const exerciseReferences=(\{[^\n]*\});$/m);assert.ok(refMatch,'Missing exact Mobility reference map');const refs=JSON.parse(refMatch[1]);
 assert.equal(Object.keys(refs).length,18);
 for(const [key,ref] of Object.entries(refs))assert.ok(snapshot.entries.some(e=>e.id===ref[0]),'Missing catalog reference '+key);
 assert.ok(!snapshot.entries.some(e=>['BFIT-00194','BFIT-00202'].includes(e.id)),'Unapproved legacy record');
