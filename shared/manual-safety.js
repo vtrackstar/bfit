@@ -17,8 +17,8 @@ function create(source,storage,options={}){
   return result??{ok:false,blocked:true};
  }
  function resolve(advice,safeNow){
-  const q=status();if(!q.ok||!q.blocked||q.active.some(h=>h.source!==source)||!advice||!safeNow)return {ok:false,blocked:q.blocked};
-  for(const h of q.active){const result=ledger.resolve(source,h.id,{advice:true,safeNow:true});if(!result.ok)return result;}
+  const q=status();if(!q.ok||!q.blocked||!q.active.some(h=>h.source===source)||!advice||!safeNow)return {ok:false,blocked:q.blocked};
+  for(const h of q.active.filter(h=>h.source===source)){const result=ledger.resolve(source,h.id,{advice:true,safeNow:true});if(!result.ok)return result;}
   return status();
  }
  function mount(host,{onStop=()=>{},onReturn=()=>{}}={}){
@@ -28,12 +28,13 @@ function create(source,storage,options={}){
   const q=status(),h=make("h3",q.blocked?"Training paused for safety":"Before and during your workout");
   host.append(h,make("p",COPY));
   if(q.blocked){
-   const own=q.ok&&q.active.every(e=>e.source===source);
+   const own=q.ok&&q.active.some(e=>e.source===source),foreign=q.ok&&q.active.some(e=>e.source!==source);
    host.append(make("p",!q.ok?"Safety records could not be checked or saved. Stop training; your browser must be able to save and check records before you use this plan.":own?"Your safety report remains active. You can read, review your old records and record what you actually did. Do not continue the affected workout.":"A safety concern from another BFit guide is still active. Confirm an appropriate return in that guide. Reading and previous records remain available."));
+   if(own&&foreign)host.append(make("p","Another guide also has an active safety concern. Confirming your return here will not remove that restriction."));
    if(own){
     const advice=make("input"),safe=make("input");advice.type=safe.type="checkbox";
     const a=make("label"," I consulted a qualified healthcare professional and returning is consistent with their advice."),b=make("label"," I have no concerning symptoms now.");a.prepend(advice);b.prepend(safe);a.style.display=b.style.display="block";
-    const btn=make("button","Confirm appropriate return"),message=make("p");btn.type="button";message.setAttribute("role","status");btn.onclick=()=>{const result=resolve(advice.checked,safe.checked);if(!result.ok||result.blocked){message.textContent="Keep training paused. Confirm both statements and return on a later day consistent with professional advice.";return;}onReturn();};
+    const btn=make("button","Confirm appropriate return"),message=make("p");btn.type="button";message.setAttribute("role","status");btn.onclick=()=>{const result=resolve(advice.checked,safe.checked);if(result.ok&&result.blocked){mount(host,{onStop,onReturn});return;}if(!result.ok){message.textContent="Keep training paused. Confirm both statements and return on a later day consistent with professional advice.";return;}onReturn();};
     host.append(a,b,btn,message);
    }
    return;
