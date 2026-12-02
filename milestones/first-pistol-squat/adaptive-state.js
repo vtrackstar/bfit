@@ -67,6 +67,7 @@ function reserve(n,date,side,mode,slotId=null){
 }
 function begin(st,date,sessionId,status,{confirmReduced=false}={}){
  if(st.activeSession)return err("Finish or leave the current workout first.");
+ if(st.dailyChecks.some(c=>c.status==="pending"))return err("Resolve the open formal check before starting a workout.");
  if(!currentDate(st,date))return err("Invalid or earlier local date.");
  if(st.history.some(h=>h.date===date&&h.kind!=="light"))return err("A personal workout is already recorded for this date.");
  const template=st.plan.sessions.find(x=>x.id===sessionId);
@@ -106,20 +107,22 @@ function begin(st,date,sessionId,status,{confirmReduced=false}={}){
  const removed=template.removed.flatMap(r=>{const allocated=sides.filter(s=>setRows.some(x=>x.replacementIds.includes(r.id)&&involves(x,s)));return allocated.length?[{...r,allocated,unused:r.side==="both"?sides.filter(s=>!allocated.includes(s)):[]}]:[];});
  const kind=setRows.some(r=>r.kind==="skill")?"primary":setRows.some(r=>r.kind==="foundation")?"foundation":"light";
  n.activeSession={id:date+"|"+template.id,date,templateId:template.id,kind,sets:clone(setRows),removed,records:[],status:clone(status),reduced:reduced.filter(s=>setRows.some(r=>r.kind==="skill"&&r.side===s)),interrupted:false};
- for(const s of n.activeSession.reduced){if(!checkAllowed(n,date,s)){n.activeSession=null;return ok(n,{started:false,reason:"Daily check limit reached; choose another day."});}const row=n.activeSession.sets.find(r=>r.kind==="skill"&&r.side===s);reserve(n,date,s,"reduced-return",row.id);}
+ if(n.activeSession.reduced.some(s=>!checkAllowed(n,date,s))||checkCount(n,date,"left").total+n.activeSession.reduced.length>3){n.activeSession=null;return ok(n,{started:false,reason:"Daily check limit reached; choose another day."});}
+ for(const s of n.activeSession.reduced){const row=n.activeSession.sets.find(r=>r.kind==="skill"&&r.side===s);reserve(n,date,s,"reduced-return",row.id);}
  return ok(n,{started:true});
 }
 function logSet(st,input){
  const a=st.activeSession;
  if(!a||!obj(input))return err("No active workout or invalid set.");
  const row=a.sets.find(r=>r.id===input.setId);
- if(!row||a.records.some(r=>r.setId===row.id))return err("Unknown or already recorded set.");
- if(a.interrupted)return err("Workout stopped. Save the work already recorded.");
- if(st.dailyChecks.some(c=>c.sessionId===a.id&&c.status==="pending"&&c.mode==="training-attempt"))return err("Record the result of your open check first.");
- if(sides.some(s=>involves(row,s)&&st.legProgress[s].paused))return err("Affected leg is paused.");
+ if(!row)return err("Unknown set.");
  if(typeof input.pain!=="boolean"||typeof input.unsure!=="boolean")return err("Report current pain or uncertainty.");
  // Safety feedback is immediate even if other fields are missing.
  if(symptom(input)){const n=clone(st),level=input.emergency===true?"emergency":input.urgent===true?"urgent":"referral";safetyEvent(n,a.date,sides.filter(s=>involves(row,s)),level,"during-workout");n.activeSession.safetyEvent.setId=row.id;return ok(n,{stopped:true,referralRequired:true,guidance:SAFETY_COPY[level]});}
+ if(a.interrupted)return err("Workout stopped. Save the work already recorded.");
+ if(a.records.some(r=>r.setId===row.id))return err("Set already recorded.");
+ if(st.dailyChecks.some(c=>c.sessionId===a.id&&c.status==="pending"&&c.mode==="training-attempt"))return err("Record the result of your open check first.");
+ if(sides.some(s=>involves(row,s)&&st.legProgress[s].paused))return err("Affected leg is paused.");
  if(st.dailyChecks.some(c=>c.date===a.date&&c.mode==="training-attempt"&&c.side===row.side&&c.status==="recorded"&&c.outcome!=="met")&&E.demand(row)&&!row.afterFailedCheck)return err("Use the confirmed easier option or save the remaining work as incomplete.");
  if(!int(input.attempted,0,row.target)||!int(input.controlled,0,input.attempted)||!["easy","controlled","early-loss","late-loss","unable"].includes(input.quality)||!validSetup(input.setup,row))return err("Enter actual performance and the setup used.");
  if(["easy","controlled"].includes(input.quality)&&input.controlled!==input.attempted||input.quality==="unable"&&input.controlled!==0)return err("Conflicting rep and technique report.");
@@ -210,7 +213,7 @@ function startAttempt(st,date,side,status,options={}){
 }
 function recordAttempt(st,checkId,input){
  const c=st.dailyChecks.find(x=>x.id===checkId);
- if(!c||c.status!=="pending"||!["training-attempt","existing-ability"].includes(c.mode)||!obj(input)||!obj(input.status)||!sides.every(s=>observed(input.status[s])))return err("No matching open independent check or current status.");
+ if(!c||c.status!=="pending"||!currentDate(st,c.date)||!["training-attempt","existing-ability"].includes(c.mode)||!obj(input)||!obj(input.status)||!sides.every(s=>observed(input.status[s])))return err("No matching open independent check or current status.");
  const n=clone(st),check=n.dailyChecks.find(x=>x.id===checkId),affected=sides.filter(s=>symptom(input.status[s]));
  if(affected.length){const level=affected.some(s=>input.status[s].emergency)?"emergency":affected.some(s=>input.status[s].urgent)?"urgent":"referral";safetyEvent(n,c.date,affected,level,"during-check");check.status="recorded";check.outcome="stopped";return ok(n,{stopped:true,guidance:SAFETY_COPY[level]});}
  if(symptomToday(n,c.date)||n.legProgress[c.side].paused||n.activeSession?.interrupted){check.status="abandoned";check.outcome="stopped";return ok(n,{award:false});}
