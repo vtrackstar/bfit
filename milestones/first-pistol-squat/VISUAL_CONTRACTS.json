@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 1,
+  "standardRevision": "93249c81912064ae34b94abebb1bd91655a475c9",
+  "status": "pre-build contracts; selectors proposed, not measured",
+  "rules": {
+    "accent": "Your First lime",
+    "controlRadiusPx": 10,
+    "componentRadiusPx": 12,
+    "standaloneTargetPreferredPx": 44,
+    "widths": [
+      320,
+      390,
+      768,
+      1366
+    ],
+    "themes": "all supported themes; do not introduce unsupported theme toggle",
+    "geometry": "No clipping, overlap, ambiguous focus or hidden required action; equivalent peer appearance, wrapping allowed.",
+    "roles": "Primary role by current purpose, peer for equivalent choices, secondary for optional, ordinary inline contextual link, static text noninteractive. Center standalone nav groups; no forced equal layout.",
+    "measure": [
+      "bounds",
+      "touch area",
+      "radius",
+      "fill",
+      "border",
+      "contrast",
+      "font weight",
+      "font size",
+      "padding",
+      "position",
+      "ordering",
+      "whitespace",
+      "grouping",
+      "focus",
+      "selected/disabled semantics",
+      "screenshot"
+    ],
+    "human": "Ask uncoached novice what to click next, why and what they expect. Separate from automated measurement; actual physical devices and assistive tech separately recorded."
+  },
+  "groups": [
+    {
+      "id": "landing-new",
+      "context": "Fresh entry",
+      "setup": [],
+      "type": "peers",
+      "primary": [
+        "#journey-learn",
+        "#journey-assess-build",
+        "#journey-sample"
+      ],
+      "secondary": [
+        "#journey-workout",
+        "#journey-review",
+        "#hub-return"
+      ],
+      "rationale": "All three intents equally valid; returning shortcuts secondary; no global assessment hero.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "landing-returning",
+      "context": "Existing plan",
+      "setup": [
+        "saved-plan"
+      ],
+      "type": "priority",
+      "primary": [
+        "#resume-workout"
+      ],
+      "secondary": [
+        "#journey-learn",
+        "#journey-assess-build",
+        "#journey-sample",
+        "#journey-review",
+        "#hub-return"
+      ],
+      "rationale": "Resume is convenient; all explicit choices still visible and reachable. No forced redirect.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "lesson",
+      "context": "Reading lesson",
+      "setup": [
+        "learn"
+      ],
+      "type": "priority",
+      "primary": [
+        "#next-lesson"
+      ],
+      "secondary": [
+        "#previous-lesson",
+        "#chapter-contents",
+        "#start-training-inline"
+      ],
+      "rationale": "Reading progression primary; training invitation inline or secondary. Final lesson offers peer next choices.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "lesson-end",
+      "context": "End of lesson",
+      "setup": [
+        "learn",
+        "last-lesson"
+      ],
+      "type": "peers",
+      "primary": [
+        "#next-learn",
+        "#journey-sample",
+        "#journey-assess-build"
+      ],
+      "secondary": [
+        "#chapter-contents",
+        "#hub-return"
+      ],
+      "rationale": "Offer optional choices, not forced assessment; hide unavailable next lesson rather than dead end.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "assess",
+      "context": "Assessment step",
+      "setup": [
+        "assess-build"
+      ],
+      "type": "priority",
+      "primary": [
+        "#assessment-next"
+      ],
+      "secondary": [
+        "#assessment-back",
+        "#skip-optional",
+        "#assessment-help"
+      ],
+      "rationale": "Only show skip on genuinely optional check; safety pause supersedes next; no dark pattern.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "plan-preview",
+      "context": "Personal plan preview",
+      "setup": [
+        "assess-build",
+        "preview"
+      ],
+      "type": "priority",
+      "primary": [
+        "#use-routine"
+      ],
+      "secondary": [
+        "#edit-choices",
+        "#cancel-draft"
+      ],
+      "rationale": "Explicit commit; if a plan exists, distinguish update and preserve history.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "sample",
+      "context": "Example workout",
+      "setup": [
+        "sample"
+      ],
+      "type": "priority",
+      "primary": [
+        "#sample-next"
+      ],
+      "secondary": [
+        "#sample-help",
+        "#start-training-inline"
+      ],
+      "rationale": "Sample progression primary; never display personal Save Workout action or completion claim.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "workout",
+      "context": "Active personal workout",
+      "setup": [
+        "workout",
+        "active"
+      ],
+      "type": "priority",
+      "primary": [
+        "#record-set"
+      ],
+      "secondary": [
+        "#movement-help",
+        "#exercise-reference",
+        "#leave-workout"
+      ],
+      "rationale": "Actual performance first; help visible but not mandatory.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "workout-empty",
+      "context": "No saved plan",
+      "setup": [
+        "workout",
+        "empty"
+      ],
+      "type": "peers",
+      "primary": [
+        "#journey-assess-build",
+        "#journey-sample"
+      ],
+      "secondary": [
+        "#journey-learn",
+        "#hub-return"
+      ],
+      "rationale": "Offer usable options rather than automatically redirecting.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "help",
+      "context": "Suggestion preview",
+      "setup": [
+        "troubleshoot",
+        "suggestion"
+      ],
+      "type": "priority",
+      "primary": [
+        "#use-adjustment"
+      ],
+      "secondary": [
+        "#keep-routine",
+        "#exercise-reference"
+      ],
+      "rationale": "Show exactly what changes before commit; keeping plan readily discoverable.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "reference",
+      "context": "Movement reference",
+      "setup": [
+        "reference"
+      ],
+      "type": "priority",
+      "primary": [
+        "#return-to-task"
+      ],
+      "secondary": [],
+      "rationale": "Exact movement instructions are content, not a fake button; return is clear.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "log",
+      "context": "Workout log review",
+      "setup": [
+        "log"
+      ],
+      "type": "priority",
+      "primary": [
+        "#save-workout"
+      ],
+      "secondary": [
+        "#edit-results",
+        "#save-incomplete"
+      ],
+      "rationale": "Save only actual results; unfinished work cannot masquerade as complete.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "progress",
+      "context": "Progress review",
+      "setup": [
+        "review",
+        "history"
+      ],
+      "type": "priority",
+      "primary": [
+        "#review-recommendations"
+      ],
+      "secondary": [
+        "#view-history",
+        "#export-log"
+      ],
+      "rationale": "Contextual review primary; no arbitrary percentage toward the first rep.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "progress-empty",
+      "context": "No history",
+      "setup": [
+        "review",
+        "empty"
+      ],
+      "type": "peers",
+      "primary": [
+        "#journey-assess-build",
+        "#journey-sample"
+      ],
+      "secondary": [
+        "#journey-learn"
+      ],
+      "rationale": "No empty fabricated progress or compulsory questionnaire.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "review-preview",
+      "context": "Training review",
+      "setup": [
+        "review",
+        "preview"
+      ],
+      "type": "priority",
+      "primary": [
+        "#use-review"
+      ],
+      "secondary": [
+        "#keep-routine",
+        "#view-history"
+      ],
+      "rationale": "Changes affect future work only; past records remain intact.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "milestone-info",
+      "context": "Read success criteria",
+      "setup": [
+        "milestone",
+        "info"
+      ],
+      "type": "priority",
+      "primary": [
+        "#return-to-task"
+      ],
+      "secondary": [
+        "#check-readiness"
+      ],
+      "rationale": "Reading criteria is not testing; readiness check is optional.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "milestone-test",
+      "context": "Eligible attempt",
+      "setup": [
+        "milestone",
+        "eligible"
+      ],
+      "type": "priority",
+      "primary": [
+        "#record-attempt"
+      ],
+      "secondary": [
+        "#return-to-task",
+        "#view-criteria"
+      ],
+      "rationale": "Do not highlight success over failure; actual result choices are peers; success requires criteria.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "milestone-result",
+      "context": "Report attempt",
+      "setup": [
+        "milestone",
+        "result"
+      ],
+      "type": "peers",
+      "primary": [
+        "#result-met",
+        "#result-not-met",
+        "#result-unsure"
+      ],
+      "secondary": [
+        "#view-criteria"
+      ],
+      "rationale": "Equal treatment for honest reporting; explicit success confirmation separate.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "after",
+      "context": "Achievement recorded",
+      "setup": [
+        "after"
+      ],
+      "type": "peers",
+      "primary": [
+        "#continue-other-leg",
+        "#build-consistency",
+        "#maintain",
+        "#finish-for-now"
+      ],
+      "secondary": [
+        "#certificate",
+        "#voucher-info",
+        "#hub-return"
+      ],
+      "rationale": "No forced follow-on; certificate action available only after achieved.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "return",
+      "context": "Return after break",
+      "setup": [
+        "return",
+        "needs-check"
+      ],
+      "type": "priority",
+      "primary": [
+        "#recheck-movement"
+      ],
+      "secondary": [
+        "#view-history",
+        "#pause-training"
+      ],
+      "rationale": "No stale readiness; reduced check is next if choosing to resume.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "pause",
+      "context": "Pain or unsafe movement",
+      "setup": [
+        "workout",
+        "safety"
+      ],
+      "type": "priority",
+      "primary": [
+        "#record-paused"
+      ],
+      "secondary": [
+        "#review-workout",
+        "#safety-info"
+      ],
+      "rationale": "Stop affected exercise; no continue or make harder CTA. Essential stop action prominent.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "backup",
+      "context": "Backup actions",
+      "setup": [
+        "backup"
+      ],
+      "type": "peers",
+      "primary": [
+        "#download-backup",
+        "#preview-import"
+      ],
+      "secondary": [
+        "#return-to-task",
+        "#reset-training"
+      ],
+      "rationale": "Reset visually distinct and secondary, not peer with backup actions.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "import-confirm",
+      "context": "Validated import preview",
+      "setup": [
+        "backup",
+        "import-valid"
+      ],
+      "type": "priority",
+      "primary": [
+        "#keep-my-progress"
+      ],
+      "secondary": [
+        "#confirm-import"
+      ],
+      "rationale": "Keep current records primary; replace explicitly with clear consequences.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "import-invalid",
+      "context": "Invalid import",
+      "setup": [
+        "backup",
+        "import-invalid"
+      ],
+      "type": "priority",
+      "primary": [
+        "#keep-my-progress"
+      ],
+      "secondary": [
+        "#choose-another-file"
+      ],
+      "rationale": "Existing records unchanged; no success message.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "reset-confirm",
+      "context": "Reset confirmation",
+      "setup": [
+        "backup",
+        "reset"
+      ],
+      "type": "priority",
+      "primary": [
+        "#keep-my-progress"
+      ],
+      "secondary": [
+        "#confirm-reset"
+      ],
+      "rationale": "Safe cancel first, focus default; destructive action distinct, clear consequences.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    },
+    {
+      "id": "storage-error",
+      "context": "Storage unavailable",
+      "setup": [
+        "storage-error"
+      ],
+      "type": "priority",
+      "primary": [
+        "#download-backup"
+      ],
+      "secondary": [
+        "#retry-save",
+        "#continue-unsaved"
+      ],
+      "rationale": "Explicit unsaved status; backup from in-memory state; never claim save succeeded.",
+      "selectorStatus": "proposed",
+      "evidence": "pending rendered UI",
+      "exception": "none approved; document any actual exception with reason"
+    }
+  ]
+}

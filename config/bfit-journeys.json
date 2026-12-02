@@ -3984,23 +3984,526 @@
       ],
       "notes": "",
       "visualEntryGroup": "not-found-recovery"
-    }
-  ],
-  "planned": [
+    },
     {
       "id": "first-pistol-squat",
-      "path": "milestones/first-pistol-squat/manifest.json",
-      "status": "planning; not published",
-      "journeyPurposes": [
-        "assess",
-        "build",
-        "train",
-        "track",
-        "review"
+      "path": "milestones/first-pistol-squat/index.html",
+      "audience": "Generally healthy adults learning their first independent pistol squat",
+      "status": "owner-authorized public release; automated verification and deferred human review tracked in release record",
+      "journeys": [
+        {
+          "id": "learn",
+          "purpose": "learn",
+          "entry": "Learn the Movement",
+          "outcome": "Read both educational chapters and milestone criteria freely",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "refresh",
+            "reference-return"
+          ],
+          "forbidden": [
+            "assessment shown or required",
+            "personal training writes",
+            "saved-plan redirect"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #learn; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: none; optional: none",
+            "writes": "reading.chapter only through confirmed actions; immediate symptom report exception",
+            "exit": "Start My Training or Try a Workout, or return to hub"
+          },
+          "acceptance": {
+            "inputs": "No personal inputs for exploration",
+            "stateBoundary": "reading.chapter",
+            "expected": "Read both educational chapters and milestone criteria freely",
+            "negative": "assessment shown or required; personal training writes; saved-plan redirect",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Learn the Movement",
+            "expectedExit": "Start My Training or Try a Workout, or return to hub",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "assess-build",
+          "purpose": "build",
+          "entry": "Start My Training",
+          "outcome": "Preview a suitable plan, or a clear safe alternative; save only on Use This Routine",
+          "states": [
+            "new",
+            "returning",
+            "skip",
+            "incomplete",
+            "safety",
+            "back",
+            "change"
+          ],
+          "forbidden": [
+            "required education",
+            "unsafe test",
+            "silent replacement of saved plan",
+            "optional comparison required"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #assessment; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: pain, ability, equipment, schedule, existingLoad, mode; optional: comparison",
+            "writes": "draft only through confirmed actions; immediate symptom report exception",
+            "exit": "Review preview, edit, or leave; confirm to commit"
+          },
+          "acceptance": {
+            "inputs": "pain, ability, equipment, schedule, existingLoad, mode",
+            "stateBoundary": "draft",
+            "expected": "Preview a suitable plan, or a clear safe alternative; save only on Use This Routine",
+            "negative": "required education; unsafe test; silent replacement of saved plan; optional comparison required",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Start My Training",
+            "expectedExit": "Review preview, edit, or leave; confirm to commit",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "sample",
+          "purpose": "train",
+          "entry": "Try a Workout",
+          "outcome": "Complete written sample with suitability, safe setup, rest, stop and two-foot alternative",
+          "states": [
+            "new",
+            "returning",
+            "skip",
+            "direct",
+            "offline"
+          ],
+          "forbidden": [
+            "personal assessment required",
+            "personal session or review count changes",
+            "unqualified deep attempt"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #sample; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: none; optional: none",
+            "writes": "Read-only exploration; explicit later actions only",
+            "exit": "Finish example or opt into assessment"
+          },
+          "acceptance": {
+            "inputs": "No personal inputs for exploration",
+            "stateBoundary": "No personal training writes",
+            "expected": "Complete written sample with suitability, safe setup, rest, stop and two-foot alternative",
+            "negative": "personal assessment required; personal session or review count changes; unqualified deep attempt",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Try a Workout",
+            "expectedExit": "Finish example or opt into assessment",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "workout",
+          "purpose": "train",
+          "entry": "My Workout",
+          "outcome": "Show next scheduled session or resume incomplete session; if no plan, explain and offer start/example",
+          "states": [
+            "new",
+            "returning",
+            "incomplete",
+            "refresh",
+            "safety",
+            "change"
+          ],
+          "forbidden": [
+            "silent reset",
+            "automatic attendance",
+            "stale readiness after break"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #workout; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: preSessionStatus; optional: none",
+            "writes": "activeSession only through confirmed actions; immediate symptom report exception",
+            "exit": "Record performance or pause; preserve plan on leaving"
+          },
+          "acceptance": {
+            "inputs": "preSessionStatus",
+            "stateBoundary": "activeSession",
+            "expected": "Show next scheduled session or resume incomplete session; if no plan, explain and offer start/example",
+            "negative": "silent reset; automatic attendance; stale readiness after break",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "My Workout",
+            "expectedExit": "Record performance or pause; preserve plan on leaving",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "troubleshoot",
+          "purpose": "reference",
+          "entry": "Help with My Movement",
+          "outcome": "Show suitable suggestion or safety stop without changing plan during exploration",
+          "states": [
+            "new",
+            "returning",
+            "safety",
+            "change",
+            "reference-return"
+          ],
+          "forbidden": [
+            "automatic adjustment",
+            "extra sets added automatically",
+            "pain overridden"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #help; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: none; optional: none",
+            "writes": "Read-only exploration; explicit later actions only",
+            "exit": "Use This Adjustment explicitly, or Keep My Current Routine"
+          },
+          "acceptance": {
+            "inputs": "No personal inputs for exploration",
+            "stateBoundary": "No personal training writes",
+            "expected": "Show suitable suggestion or safety stop without changing plan during exploration",
+            "negative": "automatic adjustment; extra sets added automatically; pain overridden",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Help with My Movement",
+            "expectedExit": "Use This Adjustment explicitly, or Keep My Current Routine",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "reference",
+          "purpose": "reference",
+          "entry": "Exercise instructions",
+          "outcome": "Open exact central BFIT record when approved; standalone written cue always available",
+          "states": [
+            "direct",
+            "reference-return",
+            "offline",
+            "back"
+          ],
+          "forbidden": [
+            "related exercise presented as exact",
+            "unapproved media shown",
+            "unrelated redirect"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #reference; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: none; optional: none",
+            "writes": "Read-only exploration; explicit later actions only",
+            "exit": "Return to prior exercise/lesson with draft intact"
+          },
+          "acceptance": {
+            "inputs": "No personal inputs for exploration",
+            "stateBoundary": "No personal training writes",
+            "expected": "Open exact central BFIT record when approved; standalone written cue always available",
+            "negative": "related exercise presented as exact; unapproved media shown; unrelated redirect",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Exercise instructions",
+            "expectedExit": "Return to prior exercise/lesson with draft intact",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "log",
+          "purpose": "track",
+          "entry": "Save Workout",
+          "outcome": "Store actual controlled and attempted reps separately; qualify only when criteria satisfied",
+          "states": [
+            "returning",
+            "incomplete",
+            "refresh",
+            "safety"
+          ],
+          "forbidden": [
+            "fabricated reps",
+            "duplicate date count",
+            "light counted as primary",
+            "unfinished counted complete"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #log; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: actualPerformance; optional: none",
+            "writes": "activeSession, history, legProgress, review, dailyChecks only through confirmed actions; immediate symptom report exception",
+            "exit": "View summary and next workout"
+          },
+          "acceptance": {
+            "inputs": "actualPerformance",
+            "stateBoundary": "activeSession, history, legProgress, review, dailyChecks",
+            "expected": "Store actual controlled and attempted reps separately; qualify only when criteria satisfied",
+            "negative": "fabricated reps; duplicate date count; light counted as primary; unfinished counted complete",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Save Workout",
+            "expectedExit": "View summary and next workout",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "review",
+          "purpose": "review",
+          "entry": "My Progress",
+          "outcome": "Show independent leg changes and review decision; empty state if no logs",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "change",
+            "refresh"
+          ],
+          "forbidden": [
+            "attendance alone advances",
+            "arbitrary percent to first rep",
+            "forced reassessment",
+            "history deletion"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #progress; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: none; optional: none",
+            "writes": "Read-only exploration; explicit later actions only",
+            "exit": "Review recommendations; explicit apply or keep"
+          },
+          "acceptance": {
+            "inputs": "No personal inputs for exploration",
+            "stateBoundary": "No personal training writes",
+            "expected": "Show independent leg changes and review decision; empty state if no logs",
+            "negative": "attendance alone advances; arbitrary percent to first rep; forced reassessment; history deletion",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "My Progress",
+            "expectedExit": "Review recommendations; explicit apply or keep",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "milestone",
+          "purpose": "assess",
+          "entry": "Check My First Pistol Squat",
+          "outcome": "Read criteria freely; explicit fresh attempt only when eligible or existing ability check; record verified-by-self success only",
+          "states": [
+            "new",
+            "returning",
+            "safety",
+            "direct",
+            "change"
+          ],
+          "forbidden": [
+            "readiness equals success",
+            "both legs awarded from one",
+            "attempt cap bypass",
+            "unbudgeted attempts"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #milestone; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: preSessionStatus, milestoneCriteria; optional: certificateName",
+            "writes": "activeSession, dailyChecks, achievements, legProgress only through confirmed actions; immediate symptom report exception",
+            "exit": "Certificate if earned, otherwise safe practice"
+          },
+          "acceptance": {
+            "inputs": "preSessionStatus, milestoneCriteria",
+            "stateBoundary": "activeSession, dailyChecks, achievements, legProgress",
+            "expected": "Read criteria freely; explicit fresh attempt only when eligible or existing ability check; record verified-by-self success only",
+            "negative": "readiness equals success; both legs awarded from one; attempt cap bypass; unbudgeted attempts",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Check My First Pistol Squat",
+            "expectedExit": "Certificate if earned, otherwise safe practice",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "after",
+          "purpose": "review",
+          "entry": "Continue After Success",
+          "outcome": "Choose maintain, improve consistency, other leg or stop",
+          "states": [
+            "returning",
+            "change",
+            "direct"
+          ],
+          "forbidden": [
+            "forced new goal",
+            "achievement erased",
+            "automatic increased dose"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #after; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: none; optional: none",
+            "writes": "Read-only exploration; explicit later actions only",
+            "exit": "Apply optional next goal only on confirmation"
+          },
+          "acceptance": {
+            "inputs": "No personal inputs for exploration",
+            "stateBoundary": "No personal training writes",
+            "expected": "Choose maintain, improve consistency, other leg or stop",
+            "negative": "forced new goal; achievement erased; automatic increased dose",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Continue After Success",
+            "expectedExit": "Apply optional next goal only on confirmation",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "backup",
+          "purpose": "track",
+          "entry": "Save or Restore Progress",
+          "outcome": "Download valid backup or preview validated import and replace only on explicit consent",
+          "states": [
+            "import",
+            "export",
+            "legacy",
+            "reset",
+            "offline",
+            "returning"
+          ],
+          "forbidden": [
+            "silent overwrite",
+            "invalid import accepted",
+            "unverified success message"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #backup; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: none; optional: none",
+            "writes": "Read-only exploration; explicit later actions only",
+            "exit": "Return with data unchanged on cancel/error"
+          },
+          "acceptance": {
+            "inputs": "No personal inputs for exploration",
+            "stateBoundary": "No personal training writes",
+            "expected": "Download valid backup or preview validated import and replace only on explicit consent",
+            "negative": "silent overwrite; invalid import accepted; unverified success message",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Save or Restore Progress",
+            "expectedExit": "Return with data unchanged on cancel/error",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        },
+        {
+          "id": "return",
+          "purpose": "assess",
+          "entry": "Return After a Break",
+          "outcome": "Show reduced fresh check; no outdated readiness; no forced max attempt",
+          "states": [
+            "returning",
+            "safety",
+            "change",
+            "incomplete"
+          ],
+          "forbidden": [
+            "stale readiness",
+            "double missed work",
+            "forced unsupported attempt"
+          ],
+          "verification": "pending",
+          "selectorStatus": "actual route #return-check; remaining controls pending audit",
+          "contract": {
+            "inputPolicy": "Required: preSessionStatus, ability; optional: none",
+            "writes": "draft only through confirmed actions; immediate symptom report exception",
+            "exit": "Use reduced session or pause"
+          },
+          "acceptance": {
+            "inputs": "preSessionStatus, ability",
+            "stateBoundary": "draft",
+            "expected": "Show reduced fresh check; no outdated readiness; no forced max attempt",
+            "negative": "stale readiness; double missed work; forced unsupported attempt",
+            "existingEvidence": [
+              "milestones/first-pistol-squat/PREVIEW_DOM_RESULTS.json",
+              "milestones/first-pistol-squat/ADAPTIVE_STATE_RESULTS.json",
+              "milestones/first-pistol-squat/JOURNAL_RESULTS.json"
+            ],
+            "status": "implemented; automated evidence in release record; human review deferred"
+          },
+          "visualContract": {
+            "intendedEntry": "Return After a Break",
+            "expectedExit": "Use reduced session or pause",
+            "review": "Chromium viewport checks at 320, 390, 768, 1366px; physical device and human verification remain open."
+          }
+        }
       ],
-      "note": "Resolve success criteria, intake necessity, safe progression and direct learning route before build."
+      "notes": "Independent human usability deferred by owner 2026-12-02; do not infer human or full acceptance pass."
     }
   ],
+  "planned": [],
   "external": [
     {
       "id": "coaching-inquiry",

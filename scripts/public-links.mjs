@@ -20,6 +20,7 @@ const urls = [
   ['Build Your Glutes', 'https://vtrackstar.github.io/bfit/guides/build-your-glutes/'],
   ['Your First Push-Up', 'https://vtrackstar.github.io/bfit/milestones/first-push-up/'],
   ['Your First Pull-Up', 'https://vtrackstar.github.io/bfit/milestones/first-pull-up/'],
+  ['Your First Pistol Squat', 'https://vtrackstar.github.io/bfit/milestones/first-pistol-squat/'],
   ['Your First 5K', 'https://vtrackstar.github.io/bfit/milestones/first-5k/'],
   ['Exercise library', 'https://vtrackstar.github.io/bfit/exercise-library/'],
   ['Coaching availability', 'https://vtrackstar.github.io/bfit/coaching/'],

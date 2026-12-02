@@ -1,0 +1,191 @@
+{
+  "scheduleCases": 49152,
+  "routeCases": 4096,
+  "results": [
+    {
+      "id": "S1 bottom-up light route regressed",
+      "pass": true
+    },
+    {
+      "id": "S2 counterbalance light route unloaded",
+      "pass": true
+    },
+    {
+      "id": "S3 zero slots return cannot create target",
+      "pass": true
+    },
+    {
+      "id": "S4 contradictory return rejected",
+      "pass": true
+    },
+    {
+      "id": "S5 mixed light and primary record qualifies",
+      "pass": true
+    },
+    {
+      "id": "S6 exceeding challenging budget rejected",
+      "pass": true
+    },
+    {
+      "id": "S7 invalid counters cannot award",
+      "pass": true
+    },
+    {
+      "id": "S8 historical ability cannot override loss of control",
+      "pass": true
+    },
+    {
+      "id": "S9 paused days not advertised",
+      "pass": true
+    },
+    {
+      "id": "S10 no bilateral fallback when opposite paused",
+      "pass": true
+    },
+    {
+      "id": "S11 uncertain safety blocks attempt",
+      "pass": true
+    },
+    {
+      "id": "S12 physical setup identity independent of rep target",
+      "pass": true
+    },
+    {
+      "id": "S13 actual rep gain not plateau",
+      "pass": true
+    },
+    {
+      "id": "S14 bent free knee not full readiness",
+      "pass": true
+    },
+    {
+      "id": "normal two-session readiness",
+      "pass": true
+    },
+    {
+      "id": "early explicit choice only",
+      "pass": true
+    },
+    {
+      "id": "early no wedge/load",
+      "pass": true
+    },
+    {
+      "id": "failed attempt blocks repeat",
+      "pass": true
+    },
+    {
+      "id": "all criteria mandatory",
+      "pass": true
+    },
+    {
+      "id": "pain prior history overrides",
+      "pass": true
+    },
+    {
+      "id": "changed setup current attempt blocked",
+      "pass": true
+    },
+    {
+      "id": "gap return reduces and clears readiness",
+      "pass": true
+    },
+    {
+      "id": "one slot return stays one",
+      "pass": true
+    },
+    {
+      "id": "one slot success stays one",
+      "pass": true
+    },
+    {
+      "id": "duplicate no progression",
+      "pass": true
+    },
+    {
+      "id": "missing actual feedback holds",
+      "pass": true
+    },
+    {
+      "id": "no gain review retains eligible readiness",
+      "pass": true
+    },
+    {
+      "id": "control regression reduces",
+      "pass": true
+    },
+    {
+      "id": "light practice requires verified easy setup",
+      "pass": true
+    },
+    {
+      "id": "skill-only experienced option",
+      "pass": true
+    },
+    {
+      "id": "fallback does not qualify",
+      "pass": true
+    },
+    {
+      "id": "partial support not complete",
+      "pass": true
+    },
+    {
+      "id": "duplicate/partial excluded",
+      "pass": true
+    },
+    {
+      "id": "invalid counts rejected",
+      "pass": true
+    },
+    {
+      "id": "global cap enforced",
+      "pass": true
+    },
+    {
+      "id": "unknown load no extra demanding",
+      "pass": true
+    },
+    {
+      "id": "bilateral removal counted once for both legs",
+      "pass": true
+    },
+    {
+      "id": "duplicate physical set identity rejected",
+      "pass": true
+    },
+    {
+      "id": "unused opposite capacity needs explicit permission",
+      "pass": true
+    },
+    {
+      "id": "accepted bilateral collateral visible",
+      "pass": true
+    },
+    {
+      "id": "unilateral day and removal permissions enforced",
+      "pass": true
+    },
+    {
+      "id": "micro practice optional and no challenging work",
+      "pass": true
+    },
+    {
+      "id": "micro practice blocked by fatigue and existing day",
+      "pass": true
+    },
+    {
+      "id": "foundation review available without fake skill progress",
+      "pass": true
+    },
+    {
+      "id": "light review separate and duplicate date not counted",
+      "pass": true
+    },
+    {
+      "id": "eight distinct qualifying primary dates only",
+      "pass": true
+    }
+  ],
+  "scope": "Corrective reference; standalone physical replacement ledger, optional micro-practice and review counting examples tested. Integrating ledger with actual schedule/plan and persistent records, real date/attempt persistence, UI, exact duration and library gates are production work."
+}

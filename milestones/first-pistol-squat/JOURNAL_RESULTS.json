@@ -1,0 +1,102 @@
+{
+  "named": [
+    {
+      "name": "round trip derives identical state from actual actions",
+      "pass": true
+    },
+    {
+      "name": "interrupted active workout survives export and restore",
+      "pass": true
+    },
+    {
+      "name": "referral cannot be rolled back by earlier backup",
+      "pass": true
+    },
+    {
+      "name": "fresh receiver preserves recorded referral and attempts",
+      "pass": true
+    },
+    {
+      "name": "divergent history rejected, even same action count",
+      "pass": true
+    },
+    {
+      "name": "extension accepted only with exact preview and explicit confirmation",
+      "pass": true
+    },
+    {
+      "name": "newer local record invalidates restore preview",
+      "pass": true
+    },
+    {
+      "name": "derived state injection is rejected",
+      "pass": true
+    },
+    {
+      "name": "forged check result without reservation rejected",
+      "pass": true
+    },
+    {
+      "name": "partial workout and unknown recovery remain nonqualifying",
+      "pass": true
+    },
+    {
+      "name": "standalone award requires actual replayed check criteria",
+      "pass": true
+    },
+    {
+      "name": "pending reservation remains pending and cannot be repeated",
+      "pass": true
+    },
+    {
+      "name": "referral cannot be cleared by unconfirmed return",
+      "pass": true
+    },
+    {
+      "name": "future dates and invalid options rejected",
+      "pass": true
+    },
+    {
+      "name": "unknown method, extra fields, dangerous keys and version rejected",
+      "pass": true
+    },
+    {
+      "name": "replayed accepted adjustment stays bound to prior preview",
+      "pass": true
+    },
+    {
+      "name": "storage verifies writes and rejects stale revision",
+      "pass": true
+    },
+    {
+      "name": "storage refuses rollback even with current expected revision",
+      "pass": true
+    },
+    {
+      "name": "missing lock, quota failure and corrupt storage do not claim save",
+      "pass": true
+    },
+    {
+      "name": "comparison reservation and actual result replay without derived award",
+      "pass": true
+    },
+    {
+      "name": "forced incomplete replay preserves actual logged work without advancement",
+      "pass": true
+    },
+    {
+      "name": "symptoms reported during adjustment and optional micro-practice persist referral rather than a transient rejection",
+      "pass": true
+    },
+    {
+      "name": "replay preserves actual achievement from unrelated incomplete workout, but not from symptomatic finish",
+      "pass": true
+    },
+    {
+      "name": "reduced return replay records reassessment without advancing normal review",
+      "pass": true
+    }
+  ],
+  "passed": 24,
+  "scope": "Pure replay and simulated storage/lock adapter; real browser concurrency, reset semantics, user interface and clinical safety not verified."
+}
