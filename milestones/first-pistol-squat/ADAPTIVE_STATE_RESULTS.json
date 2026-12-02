@@ -275,8 +275,12 @@
     {
       "name": "support strength changes require two comparable actual sets and preserve weekly workload",
       "pass": true
+    },
+    {
+      "name": "challenging effort during optional micro practice is retained but cannot count as completed easy work",
+      "pass": true
     }
   ],
-  "passed": 69,
+  "passed": 70,
   "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. Confirmed rep/easier and schedule changes, review rollover and voluntary return tested. No validated restore, browser persistence, all physical transition edges, or UI/release validation."
 }

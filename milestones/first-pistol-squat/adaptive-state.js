@@ -142,7 +142,7 @@ function logSet(st,input){
  if(input.readiness!==undefined&&(!obj(input.readiness)||!flags.every(k=>typeof input.readiness[k]==="boolean")))return err("Readiness observations are incomplete.");
  const n=clone(st);n.activeSession.records.push({setId:row.id,attempted:input.attempted,controlled:input.controlled,quality:input.quality,pain:false,unsure:false,setup:clone(input.setup),readiness:input.readiness?clone(input.readiness):null});return ok(n);
 }
-function completedRow(row,r){return r?.formalAttempt===true?r.safeRecorded===true:clean(r)&&r.controlled===row.target;}
+function completedRow(row,r){return r?.formalAttempt===true?r.safeRecorded===true:clean(r)&&r.controlled===row.target&&(row.kind!=="light"||r.quality==="easy");}
 function eligibleAssisted(row,r){return row.kind==="skill"&&row.exercise==="assisted-full"&&completedRow(row,r)&&r.setup.support==="light-touch"&&r.setup.wedgeCm===null&&r.setup.weightKg===null&&r.setup.seatCm===null&&r.setup.freeLeg==="near-straight"&&["full","minimal","flat","clear","up","freeKneeStraight","safeExit"].every(k=>r.readiness?.[k]===true);}
 function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
  const a=st.activeSession;if(!a)return err("No active workout.");
@@ -158,7 +158,7 @@ function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
   c.status=c.mode==="reduced-return"&&complete&&completedRow(a.sets.find(r=>r.id===c.slotId),rec[c.slotId])?"recorded":"abandoned";
   c.outcome=c.status==="recorded"?"recheck-completed":"incomplete";
  }
- const qualifies=complete&&a.kind==="primary"&&required.some(r=>r.kind==="skill")&&!n.history.some(h=>h.date===a.date&&h.qualified);
+ const qualifies=complete&&a.kind==="primary"&&a.reduced.length===0&&required.some(r=>r.kind==="skill")&&!n.history.some(h=>h.date===a.date&&h.qualified);
  const history={id:a.id,date:a.date,kind:a.kind,complete,qualified:qualifies,sets:clone(a.sets),removed:clone(a.removed),records:clone(a.records),recovery:clone(recovery),reduced:clone(a.reduced),safetyEvent:n.activeSession.safetyEvent||null,checkIds:n.dailyChecks.filter(c=>c.sessionId===a.id).map(c=>c.id)};
  for(const s of sides){
   let l=n.legProgress[s], rows=required.filter(r=>r.kind==="skill"&&r.side===s);

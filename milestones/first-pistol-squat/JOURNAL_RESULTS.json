@@ -91,8 +91,12 @@
     {
       "name": "replay preserves actual achievement from unrelated incomplete workout, but not from symptomatic finish",
       "pass": true
+    },
+    {
+      "name": "reduced return replay records reassessment without advancing normal review",
+      "pass": true
     }
   ],
-  "passed": 23,
+  "passed": 24,
   "scope": "Pure replay and simulated storage/lock adapter; real browser concurrency, reset semantics, user interface and clinical safety not verified."
 }
