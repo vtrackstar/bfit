@@ -1,0 +1,1496 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-preparation-only",
+  "originalAuditRevision": "6cbdaa407f795c18d1892a4ff6305e76e786308b",
+  "preparedAgainst": "576b108329ea758ccf995403482f9246104c6ed5",
+  "types": [
+    "learn",
+    "assess",
+    "build",
+    "train",
+    "reference",
+    "track",
+    "review",
+    "coaching-inquiry"
+  ],
+  "states": [
+    "new",
+    "returning",
+    "skip",
+    "incomplete",
+    "direct",
+    "back",
+    "change",
+    "reference-return",
+    "refresh",
+    "legacy",
+    "import",
+    "export",
+    "safety",
+    "keyboard",
+    "mobile",
+    "reset",
+    "external",
+    "offline"
+  ],
+  "resources": [
+    {
+      "id": "hub",
+      "path": "index.html",
+      "audience": "Visitors choosing a suitable resource",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "choose-guide",
+          "purpose": "reference",
+          "entry": "Hub guide and collection cards",
+          "outcome": "Reach promised resource or explain setup",
+          "states": [
+            "new",
+            "keyboard",
+            "mobile",
+            "back"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "coaching-discovery",
+          "purpose": "coaching-inquiry",
+          "entry": "Coaching links",
+          "outcome": "Read service details before inquiry",
+          "states": [
+            "new",
+            "mobile",
+            "back"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "foundation",
+      "path": "guides/foundation/index.html",
+      "audience": "New or returning strength trainees",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "build",
+          "purpose": "build",
+          "entry": "Goals / schedule / equipment",
+          "outcome": "Personalized or labeled example workout",
+          "states": [
+            "new",
+            "skip",
+            "incomplete",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "first-workout",
+          "purpose": "learn",
+          "entry": "Your first workout",
+          "outcome": "Understand first exercise and effort",
+          "states": [
+            "new",
+            "returning",
+            "reference-return"
+          ],
+          "forbidden": [
+            "mandatory unrelated setup"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "plan",
+          "purpose": "train",
+          "entry": "Your workout plan",
+          "outcome": "Usable session and export",
+          "states": [
+            "new",
+            "incomplete",
+            "returning",
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "terms",
+          "purpose": "reference",
+          "entry": "Training terms / exercise help",
+          "outcome": "Specific definition or instruction then return",
+          "states": [
+            "new",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "week",
+          "purpose": "review",
+          "entry": "Review your week",
+          "outcome": "Decide next step",
+          "states": [
+            "returning",
+            "skip"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "nutrition",
+          "purpose": "learn",
+          "entry": "Food and recovery / optional calorie estimate",
+          "outcome": "Understand practical habits",
+          "states": [
+            "new",
+            "skip"
+          ],
+          "forbidden": [
+            "required calorie estimate"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "athleticism",
+      "path": "guides/athleticism/index.html",
+      "audience": "People with basic lifting, jogging and landing readiness",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "lessons",
+          "purpose": "learn",
+          "entry": "Explore lessons / Learn",
+          "outcome": "Relevant lessons without selecting program",
+          "states": [
+            "new",
+            "returning",
+            "back"
+          ],
+          "forbidden": [
+            "mandatory program selection"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "program",
+          "purpose": "build",
+          "entry": "Choose program",
+          "outcome": "Appropriate training focus and days",
+          "states": [
+            "new",
+            "returning",
+            "change"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "workout",
+          "purpose": "train",
+          "entry": "Open my workout",
+          "outcome": "Selected session or clear setup/readiness action",
+          "states": [
+            "new",
+            "returning",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "record",
+          "purpose": "track",
+          "entry": "Workout notes / results",
+          "outcome": "Record actual session",
+          "states": [
+            "returning",
+            "refresh"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "reference",
+          "purpose": "reference",
+          "entry": "Terms / exercise help",
+          "outcome": "Find exact instruction and return",
+          "states": [
+            "new",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "gamer-fit",
+      "path": "guides/gamer-fit/index.html",
+      "audience": "Gamers and people with prolonged screen time",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "walkthrough",
+          "purpose": "learn",
+          "entry": "Three-Book Walkthrough",
+          "outcome": "Complete educational reading across all three books",
+          "states": [
+            "new",
+            "returning",
+            "skip",
+            "direct",
+            "back",
+            "legacy",
+            "change"
+          ],
+          "forbidden": [
+            "starting assessment as reading step",
+            "mandatory personal inputs",
+            "implicit training-plan writes"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "skill-tree",
+          "purpose": "build",
+          "entry": "Build My Skill Tree",
+          "outcome": "Choose relevant goals and generate personal routine",
+          "states": [
+            "new",
+            "incomplete",
+            "returning",
+            "change",
+            "legacy",
+            "import"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "books",
+          "purpose": "learn",
+          "entry": "Browse individual books or all topics",
+          "outcome": "Reach requested lesson; clearly distinguish optional tools",
+          "states": [
+            "new",
+            "direct",
+            "returning",
+            "back"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "break",
+          "purpose": "train",
+          "entry": "Movement break",
+          "outcome": "Immediate usable movement break",
+          "states": [
+            "new",
+            "returning"
+          ],
+          "forbidden": [
+            "mandatory planning"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "first-workout",
+          "purpose": "train",
+          "entry": "First workout",
+          "outcome": "Usable short workout",
+          "states": [
+            "new",
+            "returning",
+            "export"
+          ],
+          "forbidden": [
+            "mandatory reading"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "programs",
+          "purpose": "train",
+          "entry": "Six program links",
+          "outcome": "Chosen program and its instructions",
+          "states": [
+            "new",
+            "direct",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "notes",
+          "purpose": "track",
+          "entry": "My notes / progress",
+          "outcome": "Save actual notes and records",
+          "states": [
+            "returning",
+            "refresh",
+            "export",
+            "import"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "review",
+          "purpose": "review",
+          "entry": "End-of-month review",
+          "outcome": "Decide next actions",
+          "states": [
+            "returning",
+            "skip"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "exercise",
+          "purpose": "reference",
+          "entry": "Exercise links and offline reference",
+          "outcome": "Exact exercise and return",
+          "states": [
+            "new",
+            "direct",
+            "reference-return",
+            "legacy"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": "Navigation project is independent. PR #52 removed book3-1 from walkthrough; broader verification pending. Rebase after owner navigation work."
+    },
+    {
+      "id": "run-strong",
+      "path": "guides/run-strong/index.html",
+      "audience": "New and experienced recreational runners",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "learn",
+          "purpose": "learn",
+          "entry": "Learn / guide sections",
+          "outcome": "Understand pace, zones and session types",
+          "states": [
+            "new",
+            "direct",
+            "back"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "session",
+          "purpose": "train",
+          "entry": "Workout / first run",
+          "outcome": "Relevant run or run-walk sample",
+          "states": [
+            "new",
+            "direct",
+            "returning"
+          ],
+          "forbidden": [
+            "mandatory unrelated reading"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "week",
+          "purpose": "build",
+          "entry": "Build a week",
+          "outcome": "Choose suitable session arrangement",
+          "states": [
+            "new",
+            "skip"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "review",
+          "purpose": "review",
+          "entry": "Progress & adjust",
+          "outcome": "Choose appropriate progression",
+          "states": [
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "record",
+          "purpose": "track",
+          "entry": "Print / save checklist",
+          "outcome": "Portable record",
+          "states": [
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "conditioning",
+      "path": "guides/conditioning/index.html",
+      "audience": "People learning stamina and repeated-effort training",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "education",
+          "purpose": "learn",
+          "entry": "Contents and chapters",
+          "outcome": "Understand conditioning independently",
+          "states": [
+            "new",
+            "direct",
+            "returning",
+            "skip",
+            "back"
+          ],
+          "forbidden": [
+            "required personal plan",
+            "saved training mutations"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "companion",
+          "purpose": "build",
+          "entry": "Build your plan / My workouts",
+          "outcome": "Reach companion with appropriate setup or resume",
+          "states": [
+            "new",
+            "returning",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "exercise",
+          "purpose": "reference",
+          "entry": "Movement instructions",
+          "outcome": "Specific movement and return",
+          "states": [
+            "new",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "mobility",
+      "path": "guides/mobility/index.html",
+      "audience": "People learning flexibility, strength and control",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "education",
+          "purpose": "learn",
+          "entry": "Contents",
+          "outcome": "Read any movement topic independently",
+          "states": [
+            "new",
+            "direct",
+            "returning",
+            "skip",
+            "back"
+          ],
+          "forbidden": [
+            "required assessment",
+            "required companion setup"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "companion",
+          "purpose": "build",
+          "entry": "Build your mobility routine",
+          "outcome": "Reach standalone practice builder",
+          "states": [
+            "new",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "reference",
+          "purpose": "reference",
+          "entry": "Terms and movements",
+          "outcome": "Find exact reference and return",
+          "states": [
+            "new",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "macros",
+      "path": "guides/understanding-macros/index.html",
+      "audience": "Nutrition beginners",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "read",
+          "purpose": "learn",
+          "entry": "Contents and six chapters",
+          "outcome": "Understand macros at own pace",
+          "states": [
+            "new",
+            "direct",
+            "skip",
+            "back"
+          ],
+          "forbidden": [
+            "required personal food log"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "plate",
+          "purpose": "learn",
+          "entry": "Build a plate / portions / sample workday",
+          "outcome": "Experiment with examples and see correct totals",
+          "states": [
+            "new",
+            "skip",
+            "change",
+            "reset"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "routine",
+          "purpose": "learn",
+          "entry": "Fit this around your life",
+          "outcome": "Apply example or optionally estimate own meals",
+          "states": [
+            "new",
+            "direct",
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "workbook",
+          "purpose": "reference",
+          "entry": "Download starter estimator",
+          "outcome": "Open portable workbook with appropriate instructions",
+          "states": [
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": "Workbook native execution requires separate verification."
+    },
+    {
+      "id": "keep-moving",
+      "path": "guides/50-plus/index.html",
+      "audience": "Adults 50+ seeking everyday movement",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "learn",
+          "purpose": "learn",
+          "entry": "Why it matters",
+          "outcome": "Understand benefits and choose next step",
+          "states": [
+            "new",
+            "direct",
+            "back"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "quick",
+          "purpose": "build",
+          "entry": "Choose my activities",
+          "outcome": "Reach activity choices without reading prerequisite",
+          "states": [
+            "new",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "keep-moving-activities",
+      "path": "guides/50-plus/activities/index.html",
+      "audience": "Adults 50+ choosing activities",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "activities",
+          "purpose": "build",
+          "entry": "Choose activities",
+          "outcome": "Choose interests and priorities or use appropriate default",
+          "states": [
+            "new",
+            "direct",
+            "skip",
+            "change",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "keep-moving-plan",
+      "path": "guides/50-plus/plan/index.html",
+      "audience": "Adults 50+ building routine",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "plan",
+          "purpose": "build",
+          "entry": "Build your week",
+          "outcome": "Suitable schedule with safety checks",
+          "states": [
+            "new",
+            "direct",
+            "incomplete",
+            "returning",
+            "safety",
+            "import"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "practice",
+          "purpose": "train",
+          "entry": "First strength session",
+          "outcome": "Clear safe exercises",
+          "states": [
+            "new",
+            "returning",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "copy",
+          "purpose": "track",
+          "entry": "Print / download choices",
+          "outcome": "Portable plan",
+          "states": [
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "keep-moving-progress",
+      "path": "guides/50-plus/progress/index.html",
+      "audience": "Adults 50+ reviewing habits",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "review",
+          "purpose": "review",
+          "entry": "My check-ins",
+          "outcome": "Save meaningful four-week reviews",
+          "states": [
+            "new",
+            "direct",
+            "returning",
+            "refresh",
+            "export",
+            "import"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "weekend-warrior",
+      "path": "guides/weekend-warrior/index.html",
+      "audience": "Busy adults with short weekday training windows",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "setup",
+          "purpose": "build",
+          "entry": "My setup",
+          "outcome": "Schedule four-week plan",
+          "states": [
+            "new",
+            "returning",
+            "change"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "workouts",
+          "purpose": "train",
+          "entry": "My workouts",
+          "outcome": "Short home sessions and longer gym visit",
+          "states": [
+            "new",
+            "returning",
+            "skip",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "progress",
+          "purpose": "track",
+          "entry": "My progress",
+          "outcome": "Record actual activity; export",
+          "states": [
+            "returning",
+            "refresh",
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "instructions",
+          "purpose": "reference",
+          "entry": "Instructions",
+          "outcome": "Relevant exercise instructions",
+          "states": [
+            "new",
+            "direct",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "glutes",
+      "path": "guides/build-your-glutes/index.html",
+      "audience": "People pursuing glute hypertrophy; guide addresses women",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "setup",
+          "purpose": "build",
+          "entry": "My setup",
+          "outcome": "Two suitable weekly visits",
+          "states": [
+            "new",
+            "change",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "workout",
+          "purpose": "train",
+          "entry": "My workout",
+          "outcome": "Eight-week plan, exercise alternatives",
+          "states": [
+            "new",
+            "returning",
+            "skip",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "log",
+          "purpose": "track",
+          "entry": "My progress",
+          "outcome": "Record sets and actual completion",
+          "states": [
+            "returning",
+            "refresh",
+            "legacy",
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "instructions",
+          "purpose": "reference",
+          "entry": "First workout instructions",
+          "outcome": "Appropriate movement help",
+          "states": [
+            "new",
+            "direct",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "build-conditioning",
+      "path": "guides/build-your-conditioning/index.html",
+      "audience": "People building adaptive land-based conditioning",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "setup",
+          "purpose": "assess",
+          "entry": "Find first workout",
+          "outcome": "Suitable starting dose or safety action",
+          "states": [
+            "new",
+            "incomplete",
+            "skip",
+            "safety",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "schedule",
+          "purpose": "build",
+          "entry": "Save my plan",
+          "outcome": "Preview and schedule workouts",
+          "states": [
+            "new",
+            "change",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "workout",
+          "purpose": "train",
+          "entry": "Today's workout",
+          "outcome": "Start/resume session or actionable setup prompt",
+          "states": [
+            "new",
+            "direct",
+            "returning",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "progress",
+          "purpose": "review",
+          "entry": "My progress",
+          "outcome": "Record recovery and make suitable decisions",
+          "states": [
+            "returning",
+            "refresh",
+            "import",
+            "export",
+            "legacy"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "movement",
+          "purpose": "reference",
+          "entry": "Movement instructions",
+          "outcome": "Precise movement help",
+          "states": [
+            "new",
+            "direct",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "build-mobility",
+      "path": "guides/build-your-mobility/index.html",
+      "audience": "People practicing general or specific movement control",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "setup",
+          "purpose": "build",
+          "entry": "Choose starting point",
+          "outcome": "Personalized practice routine",
+          "states": [
+            "new",
+            "incomplete",
+            "returning",
+            "change"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "workout",
+          "purpose": "train",
+          "entry": "My workout",
+          "outcome": "Appropriate exercises and feedback",
+          "states": [
+            "new",
+            "returning",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "progress",
+          "purpose": "review",
+          "entry": "My progress",
+          "outcome": "Preserve practice history and paused movements",
+          "states": [
+            "returning",
+            "refresh",
+            "legacy"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "learn",
+          "purpose": "reference",
+          "entry": "Learn about mobility / exercise links",
+          "outcome": "Find specific explanation and return",
+          "states": [
+            "new",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "push-up",
+      "path": "milestones/first-push-up/index.html",
+      "audience": "Beginners working toward floor push-up",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "setup",
+          "purpose": "assess",
+          "entry": "Starting check",
+          "outcome": "Safe surface and appropriate starting variation",
+          "states": [
+            "new",
+            "incomplete",
+            "skip",
+            "safety",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "workout",
+          "purpose": "train",
+          "entry": "Workout / resume",
+          "outcome": "Practice at appropriate level",
+          "states": [
+            "new",
+            "returning",
+            "safety",
+            "change"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "progress",
+          "purpose": "track",
+          "entry": "Progress",
+          "outcome": "Actual sessions and history",
+          "states": [
+            "returning",
+            "refresh",
+            "import",
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "milestone",
+          "purpose": "review",
+          "entry": "Record first floor push-up",
+          "outcome": "Correct milestone and completion options",
+          "states": [
+            "returning",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pull-up",
+      "path": "milestones/first-pull-up/index.html",
+      "audience": "Beginners pursuing dead-hang pull-up",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "setup",
+          "purpose": "assess",
+          "entry": "Find starting assistance",
+          "outcome": "Safe equipment and assistance or alternative",
+          "states": [
+            "new",
+            "incomplete",
+            "safety",
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "practice",
+          "purpose": "train",
+          "entry": "Practice / workout",
+          "outcome": "Suitable session; change assistance safely",
+          "states": [
+            "new",
+            "returning",
+            "change",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "record",
+          "purpose": "track",
+          "entry": "Progress",
+          "outcome": "Actual sessions and restored records",
+          "states": [
+            "returning",
+            "refresh",
+            "import",
+            "export"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "milestone",
+          "purpose": "review",
+          "entry": "Celebrate first pull-up",
+          "outcome": "Recognize actual dead-hang completion",
+          "states": [
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "first-5k",
+      "path": "milestones/first-5k/index.html",
+      "audience": "People pursuing first run-walk or continuous 5K",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "intake",
+          "purpose": "assess",
+          "entry": "Find starting point",
+          "outcome": "Appropriate starting plan and goal",
+          "states": [
+            "new",
+            "incomplete",
+            "change",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "train",
+          "purpose": "train",
+          "entry": "My training / start or resume",
+          "outcome": "Adaptive workout and timer",
+          "states": [
+            "new",
+            "returning",
+            "refresh",
+            "skip",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "recovery",
+          "purpose": "review",
+          "entry": "How did you recover?",
+          "outcome": "Recovery-gated next action",
+          "states": [
+            "returning",
+            "change",
+            "safety"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "record",
+          "purpose": "track",
+          "entry": "Progress / backup",
+          "outcome": "Accurate workout history and portability",
+          "states": [
+            "returning",
+            "export",
+            "import",
+            "legacy"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "completion",
+          "purpose": "review",
+          "entry": "5K completion",
+          "outcome": "Correct milestone and certificate",
+          "states": [
+            "returning"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "library",
+      "path": "exercise-library/index.html",
+      "audience": "Anyone looking up fitness terms or movements",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "movement",
+          "purpose": "reference",
+          "entry": "Exercise ID / search / filters",
+          "outcome": "Specific movement even with incompatible saved filters",
+          "states": [
+            "new",
+            "direct",
+            "returning",
+            "reference-return",
+            "legacy"
+          ],
+          "forbidden": [
+            "required workout setup"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "term",
+          "purpose": "reference",
+          "entry": "Glossary term links",
+          "outcome": "Specific definition without losing original task",
+          "states": [
+            "new",
+            "direct",
+            "reference-return"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "coaching",
+      "path": "coaching/index.html",
+      "audience": "Prospective remote coaching clients",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "learn",
+          "purpose": "learn",
+          "entry": "How coaching works / training / nutrition",
+          "outcome": "Understand services and scope",
+          "states": [
+            "new",
+            "direct",
+            "skip",
+            "back"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "demo",
+          "purpose": "learn",
+          "entry": "Sample training or food records",
+          "outcome": "Explore labeled sample data",
+          "states": [
+            "new",
+            "reset",
+            "change"
+          ],
+          "forbidden": [
+            "real client record mutations",
+            "required inquiry"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "inquiry",
+          "purpose": "coaching-inquiry",
+          "entry": "Interested in individual coaching",
+          "outcome": "Current correct inquiry form and clear next action",
+          "states": [
+            "new",
+            "returning",
+            "external"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        },
+        {
+          "id": "compare",
+          "purpose": "learn",
+          "entry": "Premium / Elite",
+          "outcome": "Understand options and prices",
+          "states": [
+            "new",
+            "direct"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "workout-record",
+      "path": "resources/workout-record.html",
+      "audience": "People keeping a printable workout log",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "record",
+          "purpose": "track",
+          "entry": "Direct link / print",
+          "outcome": "Usable blank record",
+          "states": [
+            "new",
+            "direct",
+            "export"
+          ],
+          "forbidden": [
+            "required setup"
+          ],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "gamer-offline",
+      "path": "resources/gamer-fit-exercise-reference.html",
+      "audience": "Gamer Fit readers needing offline exercise instructions",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "lookup",
+          "purpose": "reference",
+          "entry": "Download / exercise anchors",
+          "outcome": "Exact instructions offline",
+          "states": [
+            "new",
+            "direct",
+            "legacy",
+            "offline"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "not-found",
+      "path": "404.html",
+      "audience": "Visitors with obsolete or invalid link",
+      "status": "source-inventoried; runtime verification pending",
+      "journeys": [
+        {
+          "id": "recover",
+          "purpose": "reference",
+          "entry": "404",
+          "outcome": "Return to hub",
+          "states": [
+            "new",
+            "direct"
+          ],
+          "forbidden": [],
+          "verification": "pending",
+          "selectorStatus": "resolve against rebased source"
+        }
+      ],
+      "notes": ""
+    }
+  ],
+  "planned": [
+    {
+      "id": "first-pistol-squat",
+      "path": "milestones/first-pistol-squat/manifest.json",
+      "status": "planning; not published",
+      "journeyPurposes": [
+        "assess",
+        "build",
+        "train",
+        "track",
+        "review"
+      ],
+      "note": "Resolve success criteria, intake necessity, safe progression and direct learning route before build."
+    }
+  ],
+  "external": [
+    {
+      "id": "coaching-inquiry",
+      "status": "verify current CTA after rebase; no submission authorized"
+    },
+    {
+      "id": "macros-estimator",
+      "path": "guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx",
+      "status": "native execution pending"
+    }
+  ]
+}
