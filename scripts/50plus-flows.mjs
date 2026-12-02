@@ -36,9 +36,12 @@ try{
    }
   },width);
  }
- await check('Science introduction has four supported themes and honest illustrated evidence',async p=>{
+ await check('Science introduction has five supported themes and honest illustrated evidence',async p=>{
   assert.match(await p.locator('#why').innerText(),/body to keep doing for you/i);
-  assert.equal(await p.locator('.evidence').count(),4);
+  assert.equal(await p.locator('.evidence').count(),5);
+  assert.deepEqual(await p.locator('.evidence h3').allInnerTexts(),['Muscle: strength can improve','Bones: the type of movement matters','Mobility: moving through the range you need','Balance: practicing makes a difference','Heart, mood, and company']);
+  const mobility=p.locator('.evidence').filter({has:p.getByRole('heading',{name:'Mobility: moving through the range you need'})});
+  for(const id of ['36913687','23209904','41005344'])assert.equal(await mobility.locator('a[href*="'+id+'"]').count(),1);
   assert.equal(await p.locator('.evidence svg[role="img"]').count(),2);
   const captions=await p.locator('.evidence figcaption').allInnerTexts();
   assert.equal(captions.length,2);
