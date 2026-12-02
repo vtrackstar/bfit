@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import { INQUIRY_URL } from './coaching-inquiry-contract.mjs';
 // Lightweight, non-blocking check of public destinations.
 // An HTTP error or bot challenge does not necessarily prove a link is broken.
 // Run: node scripts/public-links.mjs
@@ -22,7 +23,7 @@ const urls = [
   ['Your First 5K', 'https://vtrackstar.github.io/bfit/milestones/first-5k/'],
   ['Exercise library', 'https://vtrackstar.github.io/bfit/exercise-library/'],
   ['Coaching availability', 'https://vtrackstar.github.io/bfit/coaching/'],
-  ['Coaching form, currently paused (owner-side check)', 'https://forms.gle/f11PGA7PCUKaxrgq9'],
+  ['Coaching inquiry form (read-only)', INQUIRY_URL],
   ['Instagram', 'https://www.instagram.com/_trainwithbfit/'],
   ['TikTok', 'https://www.tiktok.com/@_trainwithbfit'],
   ['BFit Lounge Discord', 'https://discord.gg/9yfqjvZPg']

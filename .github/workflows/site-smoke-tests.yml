@@ -25,6 +25,10 @@ jobs:
           node scripts/audit-site.mjs
           node scripts/audit-exercise-library.mjs
           node scripts/sync-bfit-design.mjs --check
+      - name: Check purpose inventory and targeted independent contracts
+        run: |
+          node scripts/check-purpose-journey-inventory.mjs
+          node scripts/audit-journey-contracts.mjs
       - name: Check editorial copy, guide summaries and coaching intake message
         run: node scripts/editorial-smoke.mjs
       - name: Check Your First milestone contracts and release gates
@@ -51,6 +55,8 @@ jobs:
         run: node scripts/beginner-entry-flows.mjs
       - name: Audit Gamer Fit source size, first workout and local mobile performance
         run: node scripts/gamer-fit-audit.mjs
+      - name: Verify independent public user journeys
+        run: node scripts/purpose-journey-flows.mjs
       - name: Test 50+ activity builder, storage and mobile flows
         run: node scripts/50plus-flows.mjs
       - name: Check public guide, exercise library and inquiry URLs

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "framework-reconciled; Pass 1 implementation pending",
+  "status": "Pass 1 in progress; targeted source corrections and first independent tests staged",
   "originalAuditRevision": "6cbdaa407f795c18d1892a4ff6305e76e786308b",
   "preparedAgainst": "576b108329ea758ccf995403482f9246104c6ed5",
   "types": [
@@ -51,9 +51,19 @@
             "mobile",
             "back"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "coaching-discovery",
@@ -65,9 +75,19 @@
             "mobile",
             "back"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only owner-approved intake fields after the visitor intentionally opens the form.",
+            "writes": "No submission in tests; no enrollment or payment from informational browsing.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -89,9 +109,19 @@
             "incomplete",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "first-workout",
@@ -107,7 +137,13 @@
             "mandatory unrelated setup"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "plan",
@@ -120,9 +156,19 @@
             "returning",
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "terms",
@@ -133,9 +179,19 @@
             "new",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "week",
@@ -146,9 +202,19 @@
             "returning",
             "skip"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "nutrition",
@@ -163,7 +229,13 @@
             "required calorie estimate"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -188,7 +260,13 @@
             "mandatory program selection"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "program",
@@ -200,9 +278,19 @@
             "returning",
             "change"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "workout",
@@ -214,9 +302,19 @@
             "returning",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "record",
@@ -227,9 +325,19 @@
             "returning",
             "refresh"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "reference",
@@ -240,9 +348,19 @@
             "new",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -281,7 +399,13 @@
             "book3-19"
           ],
           "covered": "Existing CI visits each step by internal API and checks visible inputs; legacy assessment resume; selected Previous/Next and resume controls",
-          "remaining": "Click actual home CTA; traverse all 12 steps via visible controls with independently reviewed ordering and meaningful completion; compare real plan/notes storage before and after; examine wording and optional links"
+          "remaining": "Click actual home CTA; traverse all 12 steps via visible controls with independently reviewed ordering and meaningful completion; compare real plan/notes storage before and after; examine wording and optional links",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "skill-tree",
@@ -311,7 +435,13 @@
             "book3-19"
           ],
           "covered": "Existing CI verifies assessment visibility and independent resume position",
-          "remaining": "Public CTA to completion, skip/incomplete, safety checks, saved choices, all plan outputs, back/forward and review"
+          "remaining": "Public CTA to completion, skip/incomplete, safety checks, saved choices, all plan outputs, back/forward and review",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "books",
@@ -338,7 +468,13 @@
             ".gf-entry-contents"
           ],
           "covered": "Existing CI checks 22 chapters, 43 topics, 7/6/9 groups, Book II selection, grouped title and legacy index",
-          "remaining": "Compare home/sidebar selections for all chapters; inspect tool labeling and input necessity; verify explicit browse versus ambiguous raw hash with saved paths"
+          "remaining": "Compare home/sidebar selections for all chapters; inspect tool labeling and input necessity; verify explicit browse versus ambiguous raw hash with saved paths",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "break",
@@ -358,7 +494,13 @@
           "verification": "partial existing regression evidence; independent acceptance pending",
           "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
           "covered": "Entry geometry in existing CI",
-          "remaining": "Click from fresh and saved sessions; read and perform sample without unrelated setup; return to previous path"
+          "remaining": "Click from fresh and saved sessions; read and perform sample without unrelated setup; return to previous path",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "first-workout",
@@ -383,7 +525,13 @@
             "#first-workout"
           ],
           "covered": "Existing CI clicks quick-start and verifies one-set instruction",
-          "remaining": "Verify complete session, references, safety and saved-state isolation"
+          "remaining": "Verify complete session, references, safety and saved-state isolation",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "programs",
@@ -403,7 +551,13 @@
           "verification": "partial existing regression evidence; independent acceptance pending",
           "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
           "covered": "Navigation release requires six programs retained; no full program journey claim",
-          "remaining": "Walk each program from selection to session, substitution and review; compare prescriptions with baseline"
+          "remaining": "Walk each program from selection to session, substitution and review; compare prescriptions with baseline",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "notes",
@@ -430,7 +584,13 @@
             "[data-gf-import-file]"
           ],
           "covered": "Existing 390px browser test checks selected day persists, notes backup, confirmed clear and restore",
-          "remaining": "Test populated diverse records, malformed/old backups and route switches; ensure no false completion"
+          "remaining": "Test populated diverse records, malformed/old backups and route switches; ensure no false completion",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "review",
@@ -449,7 +609,13 @@
           "verification": "partial existing regression evidence; independent acceptance pending",
           "selectorStatus": "source anchors identified where listed; resolve public action selectors in Pass 1",
           "covered": "Learn step book3-19 input visibility checked",
-          "remaining": "Personal review with incomplete logs and safety pauses, changes preserve history; evaluate next-step wording"
+          "remaining": "Personal review with incomplete logs and safety pauses, changes preserve history; evaluate next-step wording",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "exercise",
@@ -475,7 +641,13 @@
             "#exercise-library-search"
           ],
           "covered": "Existing CI checks central link target blank, 115 local entries, lookup and deep link",
-          "remaining": "Open actual external destination and return, check canonical and offline equivalence, invalid IDs, keyboard access"
+          "remaining": "Open actual external destination and return, check canonical and offline equivalence, invalid IDs, keyboard access",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "assessment",
@@ -499,7 +671,13 @@
           "covered": "Existing CI sees assessment in Skill Tree and not Learn",
           "remaining": "Audit field necessity, defaults, validation, consent and outcomes",
           "verification": "source inventoried; independent acceptance pending",
-          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1",
+          "contract": {
+            "inputPolicy": "Require only information that changes safety, readiness or starting selection; otherwise explain or offer skip.",
+            "writes": "Assessment choices and results after intentional input; preserve prior history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "search",
@@ -523,7 +701,13 @@
           "covered": "Search first in source; full search journey not established by reviewed assertions",
           "remaining": "Search educational, planner and exercise terms with fresh and saved state; empty and no results; keyboard and return",
           "verification": "source inventoried; independent acceptance pending",
-          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "edit-plan",
@@ -548,7 +732,13 @@
           "covered": "Direct targets in source; independent resume tests",
           "remaining": "Change one answer and compare expected output and storage; verify plan review and returning user paths",
           "verification": "source inventoried; independent acceptance pending",
-          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "support",
@@ -573,7 +763,13 @@
           "covered": "Standalone target handling in source",
           "remaining": "Review human-language, appropriate scope, valid links, mobile usability and return",
           "verification": "source inventoried; independent acceptance pending",
-          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1"
+          "selectorStatus": "source anchors identified; resolve public action selectors in Pass 1",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": "PRs #52 and #53 merged. 12-topic Learn, 14-step Build, 22 primary book chapters (7/6/9), 43 legacy topics. Use independent purpose checks; preserve separate session resumes, existing data, six programs, 115 references and guide-specific navigation."
@@ -594,9 +790,19 @@
             "direct",
             "back"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "session",
@@ -612,7 +818,13 @@
             "mandatory unrelated reading"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "week",
@@ -623,9 +835,19 @@
             "new",
             "skip"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "review",
@@ -635,9 +857,19 @@
           "states": [
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "record",
@@ -647,9 +879,19 @@
           "states": [
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -677,7 +919,13 @@
             "saved training mutations"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "companion",
@@ -689,9 +937,19 @@
             "returning",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "exercise",
@@ -702,9 +960,19 @@
             "new",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -732,7 +1000,13 @@
             "required companion setup"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "companion",
@@ -743,9 +1017,19 @@
             "new",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "reference",
@@ -756,9 +1040,19 @@
             "new",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -784,7 +1078,13 @@
             "required personal food log"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "plate",
@@ -797,9 +1097,19 @@
             "change",
             "reset"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "routine",
@@ -811,9 +1121,19 @@
             "direct",
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "workbook",
@@ -823,9 +1143,19 @@
           "states": [
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": "Workbook native execution requires separate verification."
@@ -846,9 +1176,19 @@
             "direct",
             "back"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "quick",
@@ -859,9 +1199,19 @@
             "new",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -884,9 +1234,19 @@
             "change",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -910,9 +1270,19 @@
             "safety",
             "import"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "practice",
@@ -924,9 +1294,19 @@
             "returning",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "copy",
@@ -936,9 +1316,19 @@
           "states": [
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -962,9 +1352,19 @@
             "export",
             "import"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -985,9 +1385,19 @@
             "returning",
             "change"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "workouts",
@@ -1000,9 +1410,19 @@
             "skip",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "progress",
@@ -1014,9 +1434,19 @@
             "refresh",
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "instructions",
@@ -1028,9 +1458,19 @@
             "direct",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1051,9 +1491,19 @@
             "change",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "workout",
@@ -1066,9 +1516,19 @@
             "skip",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "log",
@@ -1081,9 +1541,19 @@
             "legacy",
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "instructions",
@@ -1095,9 +1565,19 @@
             "direct",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1120,9 +1600,19 @@
             "safety",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only information that changes safety, readiness or starting selection; otherwise explain or offer skip.",
+            "writes": "Assessment choices and results after intentional input; preserve prior history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "schedule",
@@ -1134,9 +1624,19 @@
             "change",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "workout",
@@ -1149,9 +1649,19 @@
             "returning",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "progress",
@@ -1165,9 +1675,19 @@
             "export",
             "legacy"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "movement",
@@ -1179,9 +1699,19 @@
             "direct",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1203,9 +1733,19 @@
             "returning",
             "change"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only choices needed to construct a suitable plan; safe defaults where applicable.",
+            "writes": "Intentional plan choices and generated plans; no destructive history changes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "workout",
@@ -1217,9 +1757,19 @@
             "returning",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "progress",
@@ -1231,9 +1781,19 @@
             "refresh",
             "legacy"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "learn",
@@ -1244,9 +1804,19 @@
             "new",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1269,9 +1839,19 @@
             "safety",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only information that changes safety, readiness or starting selection; otherwise explain or offer skip.",
+            "writes": "Assessment choices and results after intentional input; preserve prior history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "workout",
@@ -1284,9 +1864,19 @@
             "safety",
             "change"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "progress",
@@ -1299,9 +1889,19 @@
             "import",
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "milestone",
@@ -1312,9 +1912,19 @@
             "returning",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1336,9 +1946,19 @@
             "safety",
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only information that changes safety, readiness or starting selection; otherwise explain or offer skip.",
+            "writes": "Assessment choices and results after intentional input; preserve prior history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "practice",
@@ -1351,9 +1971,19 @@
             "change",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "record",
@@ -1366,9 +1996,19 @@
             "import",
             "export"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "milestone",
@@ -1378,9 +2018,19 @@
           "states": [
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1402,9 +2052,19 @@
             "change",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only information that changes safety, readiness or starting selection; otherwise explain or offer skip.",
+            "writes": "Assessment choices and results after intentional input; preserve prior history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "train",
@@ -1418,9 +2078,19 @@
             "skip",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Only exercise-specific safety/readiness and necessary setup; honor supported standalone sessions.",
+            "writes": "Actual intentional session and feedback records; do not count opening as completion.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "recovery",
@@ -1432,9 +2102,19 @@
             "change",
             "safety"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "record",
@@ -1447,9 +2127,19 @@
             "import",
             "legacy"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "completion",
@@ -1459,9 +2149,19 @@
           "states": [
             "returning"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Relevant actual progress and recovery; label missing information.",
+            "writes": "Intentional review and resulting plan choices; preserve completed history.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1488,7 +2188,13 @@
             "required workout setup"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "term",
@@ -1500,9 +2206,19 @@
             "direct",
             "reference-return"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1524,9 +2240,19 @@
             "skip",
             "back"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "demo",
@@ -1543,7 +2269,13 @@
             "required inquiry"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "inquiry",
@@ -1555,9 +2287,19 @@
             "returning",
             "external"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Require only owner-approved intake fields after the visitor intentionally opens the form.",
+            "writes": "No submission in tests; no enrollment or payment from informational browsing.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         },
         {
           "id": "compare",
@@ -1568,9 +2310,19 @@
             "new",
             "direct"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No personal answers required for educational content; optional examples and explicitly chosen practice allowed.",
+            "writes": "Navigation preferences/resume or isolated example state only; no personal training or intake writes.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1595,7 +2347,13 @@
             "required setup"
           ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "Actual activity or notes; distinguish missing values and incomplete records.",
+            "writes": "Intentional records, export/import and confirmed deletion only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1617,9 +2375,19 @@
             "legacy",
             "offline"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1639,9 +2407,19 @@
             "new",
             "direct"
           ],
-          "forbidden": [],
+          "forbidden": [
+            "unrelated mandatory setup",
+            "unintended loss of existing records",
+            "completion claimed without required outcome"
+          ],
           "verification": "pending",
-          "selectorStatus": "resolve against rebased source"
+          "selectorStatus": "resolve against rebased source",
+          "contract": {
+            "inputPolicy": "No unrelated prerequisites; search or filters optional.",
+            "writes": "Reference preferences and return context only.",
+            "exit": "Provide a clear completion or return action consistent with the stated outcome.",
+            "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
+          }
         }
       ],
       "notes": ""
@@ -1735,5 +2513,15 @@
       ]
     },
     "remainingRisk": "localPathForChapter falls back to active/resume route for unqualified hashes; test saved-state direct links and searches against explicit intent before calling this a defect."
+  },
+  "contractRevision": 1,
+  "implementationEvidence": {
+    "confirmedFixes": [
+      "J03 exact Sit-to-Stand BFIT-00150 links in both conditioning guides",
+      "J04 shared approved current inquiry expectation",
+      "J05 confirmed Google Forms closure fails read-only check; ambiguous provider outcomes require manual review"
+    ],
+    "testStatus": "candidate tests written; exact-head CI pending",
+    "remaining": "Full resource-specific input/state contracts, equivalent-pattern audit and all independent browser journeys remain open."
   }
 }
