@@ -1,7 +1,7 @@
 {
   "status": "draft catalog applied; Living Master remains unchanged; owner/qualified review and reconciliation required before merge",
   "baseline": "77f6fd44acaadd5ecb219752a092b4fbd0633ca1",
-  "draftCatalog": "d3c677f6de4fb7a4dd0b21b098280a15ea628a7f",
+  "draftCatalog": "8cb059a48d1f5b4bf4a2f64ab3d96f31880993bc",
   "records": 242,
   "changes": [
     {
@@ -1120,7 +1120,7 @@
         "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
       },
       "after": {
-        "mistakes": "Lifting the chest off the bench to swing the weights or dropping them on the return.",
+        "mistakes": "Lifting your chest from the bench to swing the weights or lowering them faster than you can control.",
         "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
       }
     },
@@ -1171,7 +1171,7 @@
         "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
       },
       "after": {
-        "equipment": "Stable chair or bench and a manageable padded dumbbell; seated calf machine for the separate bilateral option.",
+        "equipment": "Stable chair or bench; optional manageable padded dumbbell for one leg at a time. A seated calf-raise machine is a separate two-leg setup.",
         "mistakes": "Bouncing the heel, straightening the knee during the lift, or allowing the dumbbell to shift.",
         "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
       }
@@ -1339,7 +1339,7 @@
         "safety": "Use the setup and dosage specified in your guide. Stop if pain or loss of control changes the movement."
       },
       "after": {
-        "equipment": "One manageable dumbbell and fixed hand support; clear nonslip floor.",
+        "equipment": "Fixed hand support and clear nonslip floor; one manageable dumbbell if using added resistance.",
         "mistakes": "Twisting the pelvis open, reaching the weight toward the floor at the expense of balance, or losing hand support.",
         "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
       }
@@ -1472,7 +1472,7 @@
       },
       "after": {
         "equipment": "Clear level nonslip floor; shoes that allow a comfortable pivot.",
-        "mistakes": "Keeping the feet fixed while forcing the turn, or rotating beyond comfortable balance.",
+        "mistakes": "Forcing a turn while the feet stay fixed, or turning farther than you can comfortably balance.",
         "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
       }
     },
@@ -1522,7 +1522,7 @@
       },
       "after": {
         "equipment": "Clear level nonslip landing area.",
-        "mistakes": "Jumping higher than you can land safely, landing stiffly, or starting another jump before balance returns.",
+        "mistakes": "Jumping higher than you can control, landing without a comfortable bend at the hips and knees, or starting again before regaining balance.",
         "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control."
       }
     },
