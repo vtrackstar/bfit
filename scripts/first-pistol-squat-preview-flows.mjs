@@ -50,5 +50,14 @@ try{
   await status(p);await p.getByRole('button',{name:'Save Workout',exact:true}).click();await waitActions(p,4);await p.reload();s=await derived(p);assert.equal(s.history[0].qualified,false);assert.equal(s.history[0].complete,false);assert.equal(s.legProgress.left.referralRequired,true);
  }));
  await test('Axe accessibility for read-only and intake journeys',()=>pageFor(390,async p=>{for(const id of ['learn','sample','assessment','backup']){await go(p,id);const a=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();await fs.writeFile(out+'/axe-'+id+'.json',JSON.stringify(a.violations,null,2));assert.equal(a.violations.length,0,a.violations.map(v=>v.id).join(', '));}}));
+ await test('Actual standalone achievement and local PDF download',()=>pageFor(390,async p=>{
+  await intake(p);await go(p,'milestone');const g=p.getByRole('group',{name:'Left independent check',exact:true});
+  for(const side of ['Left','Right']){const t=g.getByRole('group',{name:side+' side',exact:true});await t.getByLabel('How does this side feel?',{exact:true}).selectOption('normal');await t.getByLabel('Recovery',{exact:true}).selectOption('normal');await t.getByLabel('Can you enter and leave the movement safely?',{exact:true}).selectOption('yes');await t.getByLabel('I can safely use a sturdy fixed hand support.',{exact:true}).check();}
+  for(const label of ['I have prepared and have a sturdy fixed support nearby.','I choose to perform this check now.','I already know I can control the independent movement.'])await g.getByLabel(label,{exact:true}).check();
+  await g.getByRole('button',{name:'Reserve one independent check',exact:true}).click();await waitActions(p,1);
+  await p.getByLabel('Actual result',{exact:true}).selectOption('met');const criteria=p.getByRole('group',{name:'Actual independent repetition criteria',exact:true});for(const t of await criteria.getByRole('checkbox').all())await t.check();
+  await status(p);await p.getByRole('button',{name:'Record result',exact:true}).click();await waitActions(p,2);assert.ok((await derived(p)).achievements.left);await go(p,'milestone');await p.getByLabel('Name on certificate (optional)',{exact:true}).fill('Test Participant');
+  const d=p.waitForEvent('download');await p.getByRole('button',{name:'Download PDF certificate',exact:true}).click();const download=await d;assert.equal(download.suggestedFilename(),'BFit-First-Pistol-Squat-Certificate.pdf');await download.saveAs(out+'/certificate-test.pdf');const bytes=await fs.readFile(out+'/certificate-test.pdf');assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(bytes.length>10000);
+ }));
 }finally{await browser?.close();server.kill();await fs.writeFile(out+'/results.json',JSON.stringify(results,null,2));}
 if(results.some(r=>!r.pass))process.exitCode=1;

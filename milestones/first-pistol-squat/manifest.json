@@ -3,8 +3,8 @@
   "id": "first-pistol-squat",
   "title": "Your First Pistol Squat",
   "kind": "strength-skill",
-  "state": "building",
-  "ownerDecisionStatus": "framework-accepted-in-chat; unreleased-interactive-candidate-and-engine-tested; canonical-approval-and-final-release-pending",
+  "state": "review",
+  "ownerDecisionStatus": "owner-ready-to-publish-subject-to-release; final-specific-policy-and-canonical-approval-pending",
   "successfulCompletionCriteria": "Self-recorded controlled unassisted full-depth pistol squat on either leg, level ground, whole working foot planted, free leg forward and clear, return upright and balanced; see PREBUILD.md for depth and assistance standards.",
   "delivery": {
     "format": "interactive-guide",
@@ -39,40 +39,40 @@
   ],
   "qualityGates": {
     "programming": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "evidence": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "exerciseLibrary": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "loadTotals": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "progression": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "editorial": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "accessibility": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "deviceAndNavigation": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "saveAndRestore": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/RELEASE_VERIFICATION_2026-12-02.md"
     },
     "beginnerTest": {
       "status": "pending",
@@ -84,10 +84,10 @@
     }
   },
   "unresolved": [
-    "Review central written exercise records PS-001–PS-018, allocate canonical IDs and synchronize library; owner permits sufficient reviewed written-only instruction with optional clearly labeled YouTube searches; hold any route whose instructions are insufficient; only selected exact media require verification",
-    "Complete independent adversarial coverage of all transition edges and exercise-specific dose, actual micro-practice, pending-check and re-entry workflows; verify browser storage/locks, cross-tab behavior, restore, performance and UI integration; confirm final owner policies.",
-    "Record remaining material owner approvals (pain referral and sufficient written-only approach approved; detailed return rules and other numerical defaults not newly approved); reconcile latest shared standards and other milestone findings",
-    "Interactive guide candidate exists. Complete actual browser, accessibility, human beginner/experienced, design/purpose, canonical reference, downloadable certificate and final release/live verification; reconcile latest main before merge."
+    "Living Master source intake PS-001–PS-018 remain Under editorial review. Revised written candidates, precise external queries and exact movement/alias review in WRITTEN_REFERENCE_REVIEW.json; require coach approval of safe execution (particularly bottom positions, wedge/load and final depth), allocate canonical IDs and synchronize central catalog before release; hold inadequately instructed routes.",
+    "Independent exact-head CI and remaining route/hold/strength, symptom, workload, long-history and actual UI path coverage; PDF download and browser restore/concurrency tests; finish post-achievement and voucher policy, real human usability review.",
+    "Record material owner decisions from earlier ten-decision shortlist (nine working defaults, healthcare referral already approved; certificate eligibility and detailed return constraints). Ready-to-publish request is recorded, but no specific new threshold approval inferred.",
+    "No public hub card, release links, deployment or final human review yet. Reconcile latest main and approved universal standards before merge."
   ],
-  "notes": "Private generator and actual-workout adaptive state transactions implemented. Generator: 31 fixtures, 49,152 schedules, 4,096 equipment/limitation profiles. Adaptive state: 22 named fixtures on actual generated plans, no persisted state or achievement award path yet. Separate practice, completion, review, readiness, proposal; no automatic progression. Prior corrective evidence retained. All 11 release gates pending; no public guide changes. Owner decisions on pain referral and written-only with optional YouTube query documented; implementation and written approval pending. Increment 3 implements current HCP referral pause, participant-confirmed return with reduced recheck, symptom stop, formal reduced-return and independent-attempt ledger, actual self-recorded criteria and conservative award after completed training or eligible standalone check. 40 adaptive assertions passed. In-memory only; persistent import and UI not yet tested. Increment 4 adds confirmed repetition/easier adjustments, exact schedule preview/confirmation, review rollover, voluntary pause/return and runtime actual-workload bounds across schedule revisions. 52 adaptive assertions pass. Full physical transition graph and persistence still pending. Consolidated engine pass adds allocated comparison checks, confirmed physical change and replay-derived backups with exact append-only restore and exclusive-lock storage adapter. Latest rerun: 60 adaptive, 20 journal, 31 generator fixtures, 49,152 schedules and 4,096 route combinations. Not full coverage or release sign-off. No public page. Unreleased six-chapter interactive candidate created; 18 draft and five existing canonical reference previews with optional precise searches. New adaptive 66/66 and journal 21/21 tests; real-browser checks still pending."
+  "notes": "Private generator and actual-workout adaptive state transactions implemented. Generator: 31 fixtures, 49,152 schedules, 4,096 equipment/limitation profiles. Adaptive state: 22 named fixtures on actual generated plans, no persisted state or achievement award path yet. Separate practice, completion, review, readiness, proposal; no automatic progression. Prior corrective evidence retained. All 11 release gates pending; no public guide changes. Owner decisions on pain referral and written-only with optional YouTube query documented; implementation and written approval pending. Increment 3 implements current HCP referral pause, participant-confirmed return with reduced recheck, symptom stop, formal reduced-return and independent-attempt ledger, actual self-recorded criteria and conservative award after completed training or eligible standalone check. 40 adaptive assertions passed. In-memory only; persistent import and UI not yet tested. Increment 4 adds confirmed repetition/easier adjustments, exact schedule preview/confirmation, review rollover, voluntary pause/return and runtime actual-workload bounds across schedule revisions. 52 adaptive assertions pass. Full physical transition graph and persistence still pending. Consolidated engine pass adds allocated comparison checks, confirmed physical change and replay-derived backups with exact append-only restore and exclusive-lock storage adapter. Latest rerun: 60 adaptive, 20 journal, 31 generator fixtures, 49,152 schedules and 4,096 route combinations. Not full coverage or release sign-off. No public page. Unreleased six-chapter interactive candidate created; 18 draft and five existing canonical reference previews with optional precise searches. New adaptive 66/66 and journal 21/21 tests; real-browser checks still pending. Final integration review: old CI failed inventory registration and accessible label tests; fixed, reconciled main with two-parent merge (preserving all other source), Chromium 8/8 passed on 287c0e234460d18eebe723a1e329df540fe0e294. Later candidate adds revised reference copy, direct PDF and personal safety-report precedence with new replay fixture; exact final-head CI pending. Not release-ready."
 }

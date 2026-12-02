@@ -56,6 +56,12 @@ function invoke(st,ev,today){
  if(!only(ev,["method","args"])||!own(methods,ev.method)||!Array.isArray(ev.args))return error("Unknown recorded action.");
  const m=methods[ev.method],a=ev.args;
  if(a.length!==m.n||!m.valid(a)||m.date!==undefined&&!dateValid(a[m.date],today))return error("Invalid action fields or local date.");
+ const pairIndices={resumeAfterReferral:3,chooseEasierAfterAttempt:2,applyAdjustment:3,applyTransition:3,applySupportDose:3};
+ const bothIndices={applyReassessment:2,resumeVoluntary:1,startMicro:1};
+ let reports=null,day=null;
+ if(own(pairIndices,ev.method)){const side=ev.method==="chooseEasierAfterAttempt"?a[0]:a[1];reports={[side]:a[pairIndices[ev.method]]};day=ev.method==="chooseEasierAfterAttempt"?st.activeSession?.date:a[0];}
+ if(own(bothIndices,ev.method)){reports=a[bothIndices[ev.method]];day=a[0];}
+ if(reports&&day){const affected=sides.filter(s=>reports[s]&&["pain","unsure","urgent","emergency"].some(k=>reports[s][k]===true));if(affected.length){const feedback=Object.fromEntries(["pain","unsure","urgent","emergency"].map(k=>[k,affected.some(s=>reports[s][k]===true)]));return S.reportSafety(st,day,affected,feedback);}}
  const q=S[ev.method](st,...a);
  return q&&q.ok&&q.state?q:error(q?.error||"Action did not produce valid state.");
 }
