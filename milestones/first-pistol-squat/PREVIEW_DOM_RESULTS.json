@@ -1,0 +1,22 @@
+{
+  "named": [
+    {
+      "name": "learning, sample, help and references are readable without training writes",
+      "pass": true
+    },
+    {
+      "name": "explicit routine confirmation saves actual journal, read-only routes preserve it",
+      "pass": true
+    },
+    {
+      "name": "intake pain gives referral before routine, confirmed pause remains locked",
+      "pass": true
+    },
+    {
+      "name": "scheduled workout opens actual rows without attendance, then safety stops it",
+      "pass": true
+    }
+  ],
+  "passed": 4,
+  "scope": "Minimal simulated DOM only; not Chromium, layout, assistive technology, native downloads or real browser lock validation."
+}
