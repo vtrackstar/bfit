@@ -40,6 +40,19 @@ function test(api){
  assert(api.createStore(changing,opts).inspect('first-5k').blocked,'concurrent record insertion fails closed');
  const single=new Map([[api.PREFIX+'hold:event_race_1234567890',JSON.stringify({version:1,id:'event_race_1234567890',source:'first-5k',scope:'broad',day:'2026-12-02'})]]);let reads=0;const changingValue={get length(){return single.size},key:i=>[...single.keys()][i],getItem:k=>++reads===1?single.get(k):'{}',setItem(){}};
  assert(!api.createStore(changingValue,opts).inspect('first-5k').ok,'concurrent value changes fail closed');
+ // Every adaptive source can independently return while another broad restriction remains.
+ const adaptive=['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving'];
+ for(const source of adaptive){
+  day='2026-12-05';const first=a.report(source,'broad'),foreign=b.report('foundation','broad');
+  assert(first.ok&&foreign.ok,'two concerns '+source);
+  assert(!a.resolveOwn(source,{advice:true,safeNow:true}).ok,'same day rejected '+source);
+  day='2026-12-06';assert(!a.resolveOwn(source,{advice:false,safeNow:true}).ok,'advice required '+source);
+  const result=a.resolveOwn(source,{advice:true,safeNow:true});assert(result.ok&&result.blocked,'independent return preserves foreign hold '+source);
+  assert(result.active.every(h=>h.source!==source),'only own concerns resolved '+source);
+  assert(b.resolveOwn('foundation',{advice:true,safeNow:true}).ok&&!a.inspect(source).blocked,'foreign return releases ledger '+source);
+ }
+ day='2026-12-07';a.report('first-5k','local');day='2026-12-08';a.report('first-5k','broad');
+ assert(!a.resolveOwn('first-5k',{advice:true,safeNow:true}).ok&&a.inspect('first-5k').active.length===2,'preflight prevents partial same-day resolution');
  return n;
 }
 if(typeof module!=='undefined')module.exports=test;
