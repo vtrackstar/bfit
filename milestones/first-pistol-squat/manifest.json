@@ -4,7 +4,7 @@
   "title": "Your First Pistol Squat",
   "kind": "strength-skill",
   "state": "planning",
-  "ownerDecisionStatus": "framework-accepted-in-chat; pass1-design-specified; production-and-library-approval-pending",
+  "ownerDecisionStatus": "framework-accepted-in-chat; skeptical-corrective-spec-and-reference-tests-complete; library-and-production-pending",
   "successfulCompletionCriteria": "Self-recorded controlled unassisted full-depth pistol squat on either leg, level ground, whole working foot planted, free leg forward and clear, return upright and balanced; see PREBUILD.md for depth and assistance standards.",
   "delivery": {
     "format": "interactive-guide",
@@ -84,9 +84,9 @@
     }
   },
   "unresolved": [
-    "Central written review and approval of staged Source Intake PS-001–PS-018; allocate canonical IDs and synchronize approved catalogs; exact media playback/permission or separately authorized written-only release",
-    "Implement production generator, per-day/per-side replacement-set ledger, exact duration estimator, complete state transitions and automated acceptance tests using PASS1_SPEC.md",
-    "Reconcile latest main and purpose standard; rendered editorial, accessibility, device, save/restore, beginner and release tests"
+    "Central written approval of staged PS-001–PS-018, canonical IDs, synchronized catalog, exact media verification or separately authorized written-only release",
+    "Implement and independently test production generator and actual per-day/per-side physical set ledger, duration, state transitions, persistent attempt ledger, review window, safe route transitions, backup validation against CORRECTIVE_SPEC.md and ACCEPTANCE_TESTS.md",
+    "Reconcile latest main and any other Your First skeptical audit findings; run full rendered editorial, journey, accessibility, device, beginner and release checks"
   ],
-  "notes": "Pass 1 coaching and intended experience specification consolidated in PASS1_SPEC.md; journey and visual contracts and independent test oracle documented. Reference schedule/route matrices and assertions executed; library drafts staged in central editorial intake. Planning only; all 11 release gates remain pending. No public site or canonical catalog update."
+  "notes": "Historical Pass 1 reference results retained; skeptical audit exposed 14 probes, addressed by corrective specification and reference tests; 46 named corrective assertions, schedule and route matrices executed. Standalone ledger, micro-practice and foundational counting examples not yet integrated with actual production engine. All 11 release gates pending, no public guide/catalog or release edits."
 }
