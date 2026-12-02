@@ -2443,8 +2443,8 @@
           },
           "acceptance": {
             "inputs": "plan vs integrate, week, day; spacing guidance",
-            "stateBoundary": "explicit selection; preserve bfit-glutes-v1 logs",
-            "expected": "Two suitable visits or integration route",
+            "stateBoundary": "Persist explicit integration route and selected day; resume actual unfinished work on reload; mere browsing returns to the next unfinished scheduled visit. Preserve bfit-glutes-v1 logs.",
+            "expected": "Two suitable visits or integration route, with correct next-unfinished or in-progress resume and no inferred completion.",
             "negative": "No forced extra volume",
             "existingEvidence": [
               "scripts/purpose-closeout-flows.mjs: Glutes integration and independent first-workout instructions (new candidate; execution pending)"
@@ -4469,5 +4469,18 @@
     "journeys": 87,
     "withNamedExistingOrNewTest": 87,
     "rule": "Named tests are specific assertions, not complete journey certification. New closeout assertions require exact-head verification."
+  },
+  "closeoutEvidence": {
+    "revision": "93249c81912064ae34b94abebb1bd91655a475c9",
+    "jobsPassed": 8,
+    "jobsTotal": 9,
+    "closeoutCasesPassed": 16,
+    "closeoutCasesTotal": 22,
+    "failedScenarios": [
+      "Athleticism duplicate valid return controls (test ambiguity)",
+      "Glutes unstarted browse reload (intentional next-visit behavior, test expected selected day)",
+      "Push-Up hidden backing select (test should use generated visible radio controls)"
+    ],
+    "resolution": "Revised tests cover both return controls, next-visit versus genuinely in-progress resume, and visible input controls including backing value synchronization. Exact-head execution pending."
   }
 }

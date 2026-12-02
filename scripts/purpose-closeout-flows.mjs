@@ -33,7 +33,7 @@ try{
  await test('Athleticism workout record and contextual exercise return',width,async p=>{
    await open(p,'/guides/athleticism/');const nav=p.locator('header nav > button[data-to="workout"]');if(await nav.isVisible())await nav.click();else{await click(p,'.nav-more summary');await click(p,'.nav-more-links button[data-to="workout"]');}
    await shown(p,'#session-notes');await p.locator('#session-notes').fill('Synthetic note for regression');const before=await getState(p,'bfit-session-notes');assert.ok(Object.values(before).includes('Synthetic note for regression'));
-   const first=p.locator('article.set').first();await first.locator('[data-action="help-row"]').click();await first.locator('[data-action="exercise-detail"]').click();await text(p,'#app',/Exercise Help/i);await click(p,'[data-action="return-workout"]');assert.equal(await p.locator('#session-notes').inputValue(),'Synthetic note for regression');assert.deepEqual(await getState(p,'bfit-session-notes'),before);
+   const first=p.locator('article.set').first();await first.locator('[data-action="help-row"]').click();await first.locator('[data-action="exercise-detail"]').click();await text(p,'#app',/Exercise Help/i);assert.equal(await p.locator('[data-action="return-workout"]:visible').count(),2,'Both contextual return actions should be available');await click(p,width===390?'button.btn.small[data-action="return-workout"]':'button.btn.primary[data-action="return-workout"]');assert.equal(await p.locator('#session-notes').inputValue(),'Synthetic note for regression');assert.deepEqual(await getState(p,'bfit-session-notes'),before);
    await p.reload({waitUntil:'domcontentloaded'});assert.equal(await p.locator('#session-notes').inputValue(),'Synthetic note for regression');
  });
  await test('Gamer Fit six program destinations, review, search and plan edit',width,async p=>{
@@ -64,12 +64,21 @@ try{
  await test('Glutes integration and independent first-workout instructions',width,async p=>{
    await open(p,'/guides/build-your-glutes/');await click(p,'[data-bfit-task-contents] a[href="#basics"]');assert.ok(await p.locator('#basics').evaluate(el=>el.open));await text(p,'#basics',/hip-thrust machine/i);
    await p.locator('#route').selectOption('integrate');await text(p,'#routeTip',/usual leg days/i);await p.locator('#day').selectOption('B');await text(p,'#title',/Day B/i);
+   // Unstarted browsing does not skip the next unfinished visit. Once work is entered, resume it instead.
+   assert.equal((await getState(p,'bfit-glutes-v1')).day,'B');
+   await p.reload({waitUntil:'domcontentloaded'});assert.equal(await p.locator('#route').inputValue(),'integrate');assert.equal(await p.locator('#day').inputValue(),'A');
+   await p.locator('#day').selectOption('B');
+   await p.locator('#cards article').first().getByRole('spinbutton',{name:/Set 1 reps/i}).fill('8');
+   const inProgress=await getState(p,'bfit-glutes-v1');
+   assert.equal(inProgress.day,'B');assert.ok(Object.values(inProgress.records['1B'].moves).some(m=>m.reps[0]==='8'));assert.equal(inProgress.records['1B'].done,false);
    await p.reload({waitUntil:'domcontentloaded'});assert.equal(await p.locator('#route').inputValue(),'integrate');assert.equal(await p.locator('#day').inputValue(),'B');
+   assert.equal(await p.locator('#cards article').first().getByRole('spinbutton',{name:/Set 1 reps/i}).inputValue(),'8');
+   assert.equal((await getState(p,'bfit-glutes-v1')).records['1B'].done,false);
  });
  await test('Push-Up starting check, session record and milestone confirmation',width,async p=>{
    const base='/milestones/first-push-up/';await open(p,base);await p.getByRole('button',{name:'Find my starting point',exact:true}).click();await p.getByRole('button',{name:'Continue to movement check'}).click();await text(p,'#setupFeedback',/Choose an answer/);
    await p.locator('#pain').selectOption('no');await p.locator('#height').selectOption('Wall');await p.getByRole('button',{name:'Continue to movement check'}).click();await p.locator('#checkReps').fill('5');await p.locator('#checkResult').selectOption('manageable');await click(p,'#recordCheck');await p.getByRole('button',{name:'Use this surface'}).click();await shown(p,'#logForm');assert.equal(await p.locator('#rep0').inputValue(),'5');
-   for(const el of await p.locator('#logForm input[id^="rep"]').all())await el.fill('5');if(await p.locator('#negative').count())await p.locator('#negative').selectOption('all');await p.locator('#effort').selectOption('manageable');await p.locator('#logPain').selectOption('no');await p.getByRole('button',{name:'Save session',exact:true}).click();let saved=await getState(p,'bfit-first-pushup-v1');assert.equal(saved.history.length,1);assert.equal(Boolean(saved.plan.milestone),false);
+   for(const el of await p.locator('#logForm input[id^="rep"]').all())await el.fill('5');await p.locator('input[name="negativeChoice"][value="all"]').check();await p.locator('input[name="effortChoice"][value="manageable"]').check();await p.locator('input[name="logPainChoice"][value="no"]').check();assert.equal(await p.locator('#negative').inputValue(),'all');assert.equal(await p.locator('#effort').inputValue(),'manageable');assert.equal(await p.locator('#logPain').inputValue(),'no');await p.getByRole('button',{name:'Save session',exact:true}).click();let saved=await getState(p,'bfit-first-pushup-v1');assert.equal(saved.history.length,1);assert.equal(Boolean(saved.plan.milestone),false);
    await open(p,base+'#progress');await text(p,'#view',/completed sessions/i);await open(p,base+'#workout');await p.getByText('Ready for a floor attempt?',{exact:true}).click();await p.getByRole('button',{name:'I completed my first floor push-up'}).click();assert.equal(Boolean((await getState(p,'bfit-first-pushup-v1')).plan.milestone),false);await p.getByRole('button',{name:'Yes, record my first rep'}).click();saved=await getState(p,'bfit-first-pushup-v1');assert.equal(saved.plan.milestone,true);assert.equal(saved.history.length,1);await text(p,'#view',/first|certificate/i);
  });
  await test('Pull-Up equipment, practice, record and milestone confirmation',width,async p=>{
