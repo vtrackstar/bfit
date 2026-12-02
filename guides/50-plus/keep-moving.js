@@ -9,15 +9,16 @@ var mobilityMoves={
  whole:['Stand near a sturdy counter, feet comfortably apart. Reach one arm forward and up as far as comfortable, lower it slowly, then switch arms. Avoid leaning back.','Open your arms gently to the sides and bring them back.','Take a short step forward with support available, return to your starting position, then switch sides.','Stand tall and slowly raise and lower both heels using the counter for support if needed.']
 };
 var mobilityRefs={seated:[['BFIT-00229','Active Overhead Reach'],null,['BFIT-00231','Seated Knee Lift'],null],supported:[null,['BFIT-00016','Ankle Circles and Rocks'],null],whole:[['BFIT-00229','Active Overhead Reach'],null,null,['BFIT-00003','Standing Calf Raise']]};
-function mobilityChoice(){if(state.confidence==='review')return 'none';return state.confidence==='support'&&state.mobilityStyle==='whole'?'supported':state.mobilityStyle;}
+function reviewRequired(){return state.reviewRequired===true||state.confidence==='review';}
+function mobilityChoice(){if(reviewRequired())return 'none';return state.confidence==='support'&&state.mobilityStyle==='whole'?'supported':state.mobilityStyle;}
 function mobilityInstructions(){
  var choice=mobilityChoice();
  if(choice==='none')return '<p>Keep your usual warm-up or activity. If you want to try a gentle routine later, choose one above.</p>';
- return '<h3>'+mobilityNames[choice]+'</h3><p>Start with one or two movements during your usual warm-up, about 3–5 minutes including easy movement and rests. Try up to 5 comfortable repetitions of each chosen movement; alternate sides where appropriate. On an already planned gentle-movement day, you can try the movements in order for about 5–10 minutes, or stop sooner. Keep your separate balance practice and stay within your available time. Keep the range small if needed. Breathe normally and do not force a stretch.</p><ol class="ex-list">'+mobilityMoves[choice].map(function(m,i){var ref=mobilityRefs[choice][i];return '<li>'+m+(ref?' <a href="../../../exercise-library/#'+ref[0]+'" target="_blank" rel="noopener noreferrer">'+ref[1]+' (exercise library)</a>':'')+'</li>';}).join('')+'</ol><p>If the same movement feels comfortable, gradually explore a little more range or repeat the routine on another day. Keeping your current ability is a useful goal. Skip a movement that causes sharp or worsening pain. If you have osteoporosis, recent surgery or a condition that affects movement, follow your healthcare professional’s exercise advice.</p>';
+ return '<h3>'+mobilityNames[choice]+'</h3><p>Start with one or two movements during your usual warm-up, about 3–5 minutes including easy movement and rests. Try up to 5 comfortable repetitions of each chosen movement; alternate sides where appropriate. On an already planned gentle-movement day, you can try the movements in order for about 5–10 minutes, or stop sooner. Keep your separate balance practice and stay within your available time. Keep the range small if needed. Breathe normally and do not force a stretch.</p><ol class="ex-list">'+mobilityMoves[choice].map(function(m,i){var ref=mobilityRefs[choice][i];return '<li>'+m+(ref?' <a href="../../../exercise-library/#'+ref[0]+'" target="_blank" rel="noopener noreferrer">'+ref[1]+' (exercise library)</a>':'')+'</li>';}).join('')+'</ol><p>If the same movement feels comfortable, gradually explore a little more range or repeat the routine on another day. Keeping your current ability is a useful goal. Stop your workout if a movement hurts or you are unsure about symptoms. Contact a healthcare professional before returning to affected exercise. If you have osteoporosis, recent surgery or a condition that affects movement, follow your healthcare professional’s exercise advice.</p>';
 }
 function renderMobility(){
  var e=el('mobilityRoutine');if(!e)return;
- if(state.confidence==='review'){e.innerHTML='<div class="notice warn">Discuss a suitable starting routine with a healthcare professional before trying new movements. If you feel dizzy now, stop exercising and seek medical guidance.</div>';return;}
+ if(reviewRequired()){e.innerHTML='<div class="notice warn">Discuss a suitable starting routine with a healthcare professional before trying new movements. If you feel dizzy now, stop exercising and seek medical guidance.</div>';return;}
  e.innerHTML=(state.confidence==='support'&&state.mobilityStyle==='whole'?'<p class="notice">Your answers indicate you sometimes need support. Start with the supported option; keep both hands supported for standing practice.</p>':'')+mobilityInstructions();
 }
 var allowedGoals=['balance','floor','reach','stairs','carry','stamina'];
@@ -47,7 +48,7 @@ var schedule={
 function el(id){return document.getElementById(id);}
 function choose(selector){return Array.from(document.querySelectorAll(selector+':checked')).map(function(e){return e.value;});}
 function validValue(value,values,fallback){return values.indexOf(String(value))!==-1?String(value):fallback;}
-function defaultState(){return {level:'new',ageGroup:'50-64',days:'4',minutes:'20',confidence:'steady',mobilityStyle:'none',mainCardio:'walking',strengthStyle:'machines',activities:['walking'],goals:[],tries:[],reviews:{}};}
+function defaultState(){return {level:'new',ageGroup:'50-64',days:'4',minutes:'20',confidence:'steady',reviewRequired:false,mobilityStyle:'none',mainCardio:'walking',strengthStyle:'machines',activities:['walking'],goals:[],tries:[],reviews:{}};}
 var state=defaultState();
 try{var old=JSON.parse(localStorage.getItem(key)||'null');if(old && typeof old==='object') state=normalize(old);}catch(e){}
 function cardioOptions(selected){return selected.filter(function(id){return ['walking','cycling','swimming','dance'].includes(id);});}
@@ -61,7 +62,7 @@ function normalize(s){
  selected=selected.filter(function(x,i,a){return allowedTry.indexOf(x)!==-1&&a.indexOf(x)===i;}).slice(0,3);
  if(!selected.length)selected=['walking'];
  var cardio=preferredCardio(selected,s.mainCardio);
- return {level:validValue(s.level,['new','returning','active'],d.level),ageGroup:validValue(s.ageGroup,['50-64','65-plus'],d.ageGroup),days:validValue(s.days,['2','3','4','5','6','7'],d.days),minutes:validValue(s.minutes,['10','20','30','45'],d.minutes),confidence:validValue(s.confidence,['steady','support','review'],d.confidence),mobilityStyle:validValue(s.mobilityStyle,['none','seated','supported','whole'],'none'),mainCardio:cardio,strengthStyle:validValue(s.strengthStyle,['machines','dumbbells','home'],d.strengthStyle),activities:selected,goals:Array.isArray(s.goals)?s.goals.filter(function(g,i,a){return allowedGoals.indexOf(g)!==-1 && a.indexOf(g)===i;}).slice(0,3):d.goals,tries:selected.filter(function(x){return x!==cardio;}),reviews:s.reviews&&typeof s.reviews==='object'&&!Array.isArray(s.reviews)?s.reviews:{}};
+ return {level:validValue(s.level,['new','returning','active'],d.level),ageGroup:validValue(s.ageGroup,['50-64','65-plus'],d.ageGroup),days:validValue(s.days,['2','3','4','5','6','7'],d.days),minutes:validValue(s.minutes,['10','20','30','45'],d.minutes),confidence:validValue(s.confidence,['steady','support','review'],d.confidence),reviewRequired:s.reviewRequired===true||s.confidence==='review',mobilityStyle:validValue(s.mobilityStyle,['none','seated','supported','whole'],'none'),mainCardio:cardio,strengthStyle:validValue(s.strengthStyle,['machines','dumbbells','home'],d.strengthStyle),activities:selected,goals:Array.isArray(s.goals)?s.goals.filter(function(g,i,a){return allowedGoals.indexOf(g)!==-1 && a.indexOf(g)===i;}).slice(0,3):d.goals,tries:selected.filter(function(x){return x!==cardio;}),reviews:s.reviews&&typeof s.reviews==='object'&&!Array.isArray(s.reviews)?s.reviews:{}};
 }
 function apply(){
  ['level','ageGroup','days','minutes','confidence','strengthStyle','mobilityStyle'].forEach(function(k){if(el(k))el(k).value=state[k];});
@@ -74,6 +75,8 @@ function persist(){
 }
 function update(){
  ['level','ageGroup','days','minutes','confidence','strengthStyle','mobilityStyle'].forEach(function(k){if(el(k))state[k]=el(k).value;});
+ if(state.confidence==='review')state.reviewRequired=true;
+ if(el('returnSafety'))el('returnSafety').hidden=!reviewRequired();
  if(document.querySelector('[data-goal]'))state.goals=choose('[data-goal]');
  if(document.querySelector('[data-activity]')){
    state.activities=state.activities.filter(function(x){return !!document.querySelector('[data-activity][value="'+x+'"]:checked');});
@@ -90,15 +93,15 @@ function update(){
    if(el('activityMessage'))el('activityMessage').textContent=state.activities.length+' of 3 activities selected. '+(!options.length?'Walking will be suggested for cardio.':'You can change your main cardio choice above when you select more than one.');
  }
  if(el('ageAdvice'))el('ageAdvice').textContent=state.ageGroup==='65-plus'?'For adults 65 and older, CDC guidance includes aerobic activity, strength, and balance practice each week. Start at a level that fits you.':'For adults 50–64, regular aerobic activity and strength training are recommended. Balance work can help at any age.';
- if(el('safetyNote'))el('safetyNote').hidden=state.confidence!=='review';
- if(el('movementSafety'))el('movementSafety').hidden=state.confidence!=='review';
+ if(el('safetyNote'))el('safetyNote').hidden=!reviewRequired();
+ if(el('movementSafety'))el('movementSafety').hidden=!reviewRequired();
  if(el('goalMessage'))el('goalMessage').textContent=state.goals.length+' of 3 priorities selected.';
  if(el('selectionSummary'))el('selectionSummary').textContent='Activity: '+(names[state.mainCardio]||'Walking')+' · Priorities: '+(state.goals.length?state.goals.map(function(x){return goals[x].name;}).join(', '):'None chosen yet')+'. Change these on page 2 if you want.';
  renderGoals();renderStrength();renderMobility();renderPlan();persist();
 }
 function renderGoals(){
  if(!el('goalResults'))return;
- var clinicianFirst=state.confidence==='review';
+ var clinicianFirst=reviewRequired();
  el('goalResults').innerHTML=state.goals.map(function(id){var g=goals[id];
   if(clinicianFirst)return '<article class="goal-result"><h3>'+g.name+'</h3><p>'+g.why+'</p><p class="tip"><strong>Talk through this first:</strong> Ask a healthcare professional which supported movements are safe for you before starting.</p></article>';
   return '<article class="goal-result"><h3>'+g.name+'</h3><p>'+g.why+'</p><p><strong>Try first:</strong> '+g.start+'</p><p class="tip"><strong>When ready:</strong> '+g.next+'</p></article>';
@@ -107,13 +110,13 @@ function renderGoals(){
 function renderStrength(){
  if(!el('strengthRoutine'))return;
  var suggestion=el('firstMovementSuggestion');
- if(state.confidence==='review'){
+ if(reviewRequired()){
   suggestion.textContent='Check with your clinician about which movements and support to use for your first session.';
  } else {
   var third=state.goals.includes('reach')?'a comfortable overhead reach':state.goals.includes('stairs')&&state.confidence==='steady'?'a low step-up with a secure railing':'a heel raise holding a sturdy counter';
   suggestion.textContent='Unsure what to pick? Start with standing up from a sturdy chair and a wall push-up. If you have time and the support you need, try '+third+'. You can swap any of these for a movement below that suits you.';
  }
- if(state.confidence==='review'){
+ if(reviewRequired()){
   el('strengthIntro').textContent='With recent or repeated falls, or unexplained dizziness, your first step is a healthcare review before starting a new exercise program.';
   el('strengthRoutine').innerHTML='<div class="notice warn"><strong>Discuss a supported starting point first.</strong> Ask which seated or supported movements fit your situation. Examples to discuss are seated marching, ankle movements, and sitting down and standing up with help. Follow that guidance before trying standing balance or floor drills.</div>';
   return;
@@ -137,7 +140,7 @@ function renderPlan(){
  var cardioChosen=state.activities.some(function(x){return ['walking','cycling','swimming','dance'].indexOf(x)!==-1;});
  var main=names[state.mainCardio];
  var secondary=state.tries.length?names[state.tries[0]]:main;
- if(state.confidence==='review'){
+ if(reviewRequired()){
    var requested=state.activities.map(function(x){return names[x];}).join(', ');
    el('planSummary').innerHTML='<h3>Your next step: discuss a safe starting plan</h3><p>You reported recent or repeated falls or unexplained dizziness. Start with a healthcare professional or physical therapist who can help you choose safe activity. If you feel dizzy now, stop exercising and seek medical guidance.</p><p><strong>Activities you might enjoy later:</strong> '+requested+'.</p>';
    el('weekPlan').innerHTML='<article class="day"><span class="day-name">First</span><strong>Ask about your falls or dizziness</strong><p>Bring up any recent falls, faintness, medications, and activities that feel unsafe. A professional can advise whether an evaluation or supervision is needed.</p></article><article class="day"><span class="day-name">After guidance</span><strong>Ask about seated or supported options</strong><p>Examples to discuss: seated marching, ankle movements, gentle sit-to-stands with help, or supported weight shifts. Follow the specific recommendations you receive.</p></article>';
@@ -185,7 +188,7 @@ function backup(){fileDownload('BFit-50plus-answers.json',JSON.stringify({versio
 function planText(){
  var summary=el('planSummary').innerText;
  var days=Array.from(el('weekPlan').querySelectorAll('.day')).map(function(e){return e.innerText.replace(/\n+/g,' — ');}).join('\n');
- var priorities=state.goals.map(function(x){return goals[x].name+': '+(state.confidence==='review'?'Discuss safe exercise options with a healthcare professional':goals[x].start);}).join('\n');
+ var priorities=state.goals.map(function(x){return goals[x].name+': '+(reviewRequired()?'Discuss safe exercise options with a healthcare professional':goals[x].start);}).join('\n');
  var exercise=el('planExerciseDetails').innerText;
  return 'BFit 50+ | Keep Moving\n\n'+summary+'\n\nYOUR WEEK\n'+days+'\n\nYOUR EXERCISES / NEXT STEPS\n'+exercise+'\n\nEVERYDAY PRIORITIES\n'+priorities+'\n\nFour-week discovery: Week 1 get comfortable; Week 2 try something new; Week 3 build a little if recovery is good; Week 4 review and keep favorites.\n\nSource: https://vtrackstar.github.io/bfit/guides/50-plus/\n';
 }
@@ -220,7 +223,7 @@ if(el('restore'))el('restore').addEventListener('change',function(e){
  var file=e.target.files&&e.target.files[0];if(!file)return;
  if(file.size>100000){el('saveStatus').textContent='This file is too large for a guide backup.';return;}
  var reader=new FileReader();
- reader.onload=function(){try{var o=JSON.parse(reader.result);if(!o||o.version!==1||!o.answers||typeof o.answers!=='object')throw Error('Invalid format');state=normalize(o.answers);apply();update();updateReview();el('saveStatus').textContent='Your choices and reviews are restored.';}catch(err){el('saveStatus').textContent='That backup did not work. Try a JSON file downloaded from this guide.';}};
+ reader.onload=function(){try{var o=JSON.parse(reader.result);if(!o||o.version!==1||!o.answers||typeof o.answers!=='object')throw Error('Invalid format');var required=reviewRequired();state=normalize(o.answers);if(required)state.reviewRequired=true;apply();update();updateReview();el('saveStatus').textContent='Your choices and reviews are restored.';}catch(err){el('saveStatus').textContent='That backup did not work. Try a JSON file downloaded from this guide.';}};
  reader.readAsText(file);e.target.value='';
 });
 if(el('weekReview'))el('weekReview').addEventListener('change',updateReview);
@@ -237,6 +240,11 @@ if(el('downloadProgress'))el('downloadProgress').addEventListener('click',functi
    lines.push('Week '+i+': '+(r.sessions||[]).join(', ')+' | Highlights: '+(r.checks||[]).join(', ')+' | Confidence: '+(r.rating||'not rated')+' | Everyday movement: '+(r.movement||'not rated'));
  }
  fileDownload('BFit-50plus-progress.txt',lines.join('\n'),'text/plain;charset=utf-8');
+});
+if(el('confirmSafetyReturn'))el('confirmSafetyReturn').addEventListener('click',function(){
+ if(!reviewRequired())return;
+ if(!el('professionalAdvice').checked||!el('currentSafe').checked||state.confidence==='review'){el('returnSafetyStatus').textContent='Confirm both statements and update your current steadiness answer first. If the concern remains, follow your healthcare professional’s advice.';return;}
+ state.reviewRequired=false;el('professionalAdvice').checked=false;el('currentSafe').checked=false;update();el('returnSafetyStatus').textContent='Return status recorded. Follow your professional’s activity and support recommendations.';
 });
 apply();update();updateReview();
 })();

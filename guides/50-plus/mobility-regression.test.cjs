@@ -34,6 +34,7 @@ for(const days of ['2','3','4','5','6','7'])for(const minutes of ['10','20','30'
 for(const bad of [undefined,null,'bogus']){
 const x=setup({...base,mobilityStyle:bad},'plan');assert(JSON.parse(x.storage.value).mobilityStyle==='none','legacy/malformed fallback');
 }
+const hold=setup({...base,confidence:'review',mobilityStyle:'whole'},'plan');hold.els.confidence.value='steady';hold.els.confidence.handlers.change();assert(!hold.els.mobilityRoutine.innerHTML.includes('<ol'),'changing confidence cannot erase concern');assert(JSON.parse(hold.storage.value).reviewRequired===true,'persistent review concern');const reloaded=setup(JSON.parse(hold.storage.value),'plan');assert(!reloaded.els.mobilityRoutine.innerHTML.includes('<ol'),'review concern survives reload');
 const r=setup({...base,reviews:{1:{rating:'4',checks:[],sessions:['strength']}}},'review');
 assert(r.els.confidenceRating.value==='4','legacy review rating');
 assert(r.els.movementRating.value==='','legacy review no invented outcome');
