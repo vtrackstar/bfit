@@ -9,17 +9,19 @@ const server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.
 const output='qa-screenshots/purpose-visual';
 const report=[];
 let browser;
-async function measure(page,selector,width){
+async function measure(page,selector,width,{diagnostic=false,utility=false}={}){
  const el=page.locator(selector);
  assert.equal(await el.count(),1,selector+' is ambiguous/missing');
  assert.ok(await el.isVisible(),selector+' hidden');
  const m=await el.evaluate(el=>{
    const r=el.getBoundingClientRect(),s=getComputedStyle(el);
-   return {label:el.innerText.trim(),href:el.getAttribute('href'),x:r.x,y:r.y,width:r.width,height:r.height,radius:s.borderTopLeftRadius,background:s.backgroundColor,color:s.color,border:s.borderTopColor,fontWeight:s.fontWeight,fontSize:s.fontSize,padding:s.padding,decoration:s.textDecorationLine};
+   return {label:(el.innerText||el.getAttribute('aria-label')||el.getAttribute('placeholder')||el.id||'').trim(),href:el.getAttribute('href'),x:r.x,y:r.y,width:r.width,height:r.height,radius:s.borderTopLeftRadius,background:s.backgroundColor,color:s.color,border:s.borderTopColor,fontWeight:s.fontWeight,fontSize:s.fontSize,padding:s.padding,decoration:s.textDecorationLine};
  });
- assert.ok(m.height>=43,selector+' target too small');
- assert.ok(m.x>=-2&&m.x+m.width<=width+2,selector+' clipped');
- assert.ok(!m.decoration.includes('underline'),selector+' navigation/action surface underlined');
+ m.candidates=[];
+ if(m.height<43&&!utility)m.candidates.push('target under 43px');
+ if(m.x< -2||m.x+m.width>width+2)m.candidates.push('horizontal clipping');
+ if(m.decoration.includes('underline')&&!utility)m.candidates.push('underlined action');
+ if(!diagnostic)assert.deepEqual(m.candidates,[],selector+' visual geometry');
  return m;
 }
 try{
@@ -35,9 +37,15 @@ try{
        await context.route('**/*',r=>r.request().url().startsWith(host)||r.request().url().startsWith('data:')?r.continue():r.abort());
        const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
        await page.goto(host+'/'+group.path,{waitUntil:'load'});
-       const selectors=group.type==='peers'?group.peers:[group.primary,...(group.secondary||[])];
+       const diagnostic=group.type==='observe';
+       const before=group.verifyCancel?await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())):null;
+       for(const selector of group.setup||[])await page.locator(selector).click();
+       const selectors=diagnostic?group.selectors:group.type==='peers'?group.peers:[group.primary,...(group.secondary||[])];
        const items=[];
-       for(const selector of selectors)items.push(await measure(page,selector,width));
+       for(const selector of selectors){
+         try{items.push(await measure(page,selector,width,{diagnostic,utility:!!group.utility}));}
+         catch(error){if(!diagnostic)throw error;items.push({selector,candidates:[error.message]});}
+       }
        if(group.type==='peers'){
          const first=items[0];
          for(const item of items.slice(1))for(const k of ['radius','background','color','border','fontWeight','fontSize','padding'])
@@ -54,16 +62,18 @@ try{
        }
        if(group.id==='conditioning-builder-entry')assert.equal(items[0].href,'#plan');
        if(group.id==='coaching-entry')assert.equal(items[0].href,'https://forms.gle/LXbaWcNQ5RuFjdWQ7');
-       await page.locator(selectors[0]).scrollIntoViewIfNeeded();
+       if(await page.locator(selectors[0]).count()===1&&await page.locator(selectors[0]).isVisible())await page.locator(selectors[0]).scrollIntoViewIfNeeded();
        await page.screenshot({path:output+'/'+group.id+'-'+width+'.png',animations:'disabled'});
+       if(group.verifyCancel){assert.equal(await page.evaluate(()=>document.activeElement.id),'keepChoices');await page.locator('#keepChoices').click();assert.equal(await page.locator('#resetPanel').isVisible(),false);assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before,'Cancel reset altered saved records');}
        assert.deepEqual(errors,[]);
-       report.push({id:group.id,width,items,status:'measured pass'});
-       console.log('PASS visual purpose '+group.id+' '+width);
+       const status=diagnostic?'REVIEW: contextual triage required':'measured pass';
+       report.push({id:group.id,width,items,status,rationale:group.rationale});
+       console.log((diagnostic?'REVIEW':'PASS')+' visual purpose '+group.id+' '+width);
      }finally{await context.close();}
    }
  }
 }finally{
  if(browser)await browser.close();server.kill();
  fs.mkdirSync(output,{recursive:true});
- fs.writeFileSync(output+'/measurements.json',JSON.stringify({scope:'Six entry-state groups only; human first-click and full dynamic states pending',report},null,2));
+ fs.writeFileSync(output+'/measurements.json',JSON.stringify({scope:'25 entry/confirmation groups covering 24 pages; diagnostic groups require triage; human first-click and full dynamic states pending',report},null,2));
 }

@@ -65,11 +65,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Hub guide and collection cards",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "hub-entry"
           }
         },
         {
@@ -96,15 +97,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Coaching links",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "hub-entry"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "hub-entry"
     },
     {
       "id": "foundation",
@@ -137,11 +140,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Goals / schedule / equipment",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "foundation-entry"
           }
         },
         {
@@ -166,11 +170,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Your first workout",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "foundation-entry"
           }
         },
         {
@@ -198,11 +203,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Your workout plan",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "foundation-entry"
           }
         },
         {
@@ -228,11 +234,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Training terms / exercise help",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "foundation-entry"
           }
         },
         {
@@ -258,11 +265,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Review your week",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "foundation-entry"
           }
         },
         {
@@ -286,15 +294,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Food and recovery / optional calorie estimate",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "foundation-entry"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "foundation-entry"
     },
     {
       "id": "athleticism",
@@ -324,11 +334,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Explore lessons / Learn",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "athleticism-entry"
           }
         },
         {
@@ -355,11 +366,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Choose program",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "athleticism-entry"
           }
         },
         {
@@ -386,11 +398,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Open my workout",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "athleticism-entry"
           }
         },
         {
@@ -416,11 +429,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Workout notes / results",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "athleticism-entry"
           }
         },
         {
@@ -446,15 +460,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Terms / exercise help",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "athleticism-entry"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "athleticism-entry"
     },
     {
       "id": "gamer-fit",
@@ -988,11 +1004,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Learn / guide sections",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "run-strong-entry"
           }
         },
         {
@@ -1017,11 +1034,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Workout / first run",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "run-strong-entry"
           }
         },
         {
@@ -1047,11 +1065,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Build a week",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "run-strong-entry"
           }
         },
         {
@@ -1076,11 +1095,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Progress & adjust",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "run-strong-entry"
           }
         },
         {
@@ -1105,15 +1125,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Print / save checklist",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "run-strong-entry"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "run-strong-entry"
     },
     {
       "id": "conditioning",
@@ -1484,11 +1506,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Why it matters",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "keep-moving-entry"
           }
         },
         {
@@ -1514,15 +1537,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Choose my activities",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "keep-moving-entry"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "keep-moving-entry"
     },
     {
       "id": "keep-moving-activities",
@@ -1556,15 +1581,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Choose activities",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "keep-moving-activities"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "keep-moving-activities"
     },
     {
       "id": "keep-moving-plan",
@@ -1599,11 +1626,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Build your week",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "keep-moving-plan"
           }
         },
         {
@@ -1630,11 +1658,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "First strength session",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "keep-moving-plan"
           }
         },
         {
@@ -1659,15 +1688,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Print / download choices",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "keep-moving-plan"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "keep-moving-plan"
     },
     {
       "id": "keep-moving-progress",
@@ -1702,15 +1733,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My check-ins",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "keep-moving-review"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "keep-moving-review"
     },
     {
       "id": "weekend-warrior",
@@ -1742,11 +1775,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My setup",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "weekend-warrior-tasks"
           }
         },
         {
@@ -1774,11 +1808,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My workouts",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "weekend-warrior-tasks"
           }
         },
         {
@@ -1805,11 +1840,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My progress",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "weekend-warrior-tasks"
           }
         },
         {
@@ -1836,15 +1872,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Instructions",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "weekend-warrior-tasks"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "weekend-warrior-tasks"
     },
     {
       "id": "glutes",
@@ -1876,11 +1914,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My setup",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "glutes-tasks"
           }
         },
         {
@@ -1908,11 +1947,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My workout",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "glutes-tasks"
           }
         },
         {
@@ -1940,11 +1980,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My progress",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "glutes-tasks"
           }
         },
         {
@@ -1971,15 +2012,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "First workout instructions",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "glutes-tasks"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "glutes-tasks"
     },
     {
       "id": "build-conditioning",
@@ -2182,11 +2225,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Choose starting point",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "mobility-builder-entry"
           }
         },
         {
@@ -2213,11 +2257,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My workout",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "mobility-builder-entry"
           }
         },
         {
@@ -2244,11 +2289,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My progress",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "mobility-builder-entry"
           }
         },
         {
@@ -2274,15 +2320,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Learn about mobility / exercise links",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "mobility-builder-entry"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "mobility-builder-entry"
     },
     {
       "id": "push-up",
@@ -2316,11 +2364,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Starting check",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "push-up-start"
           }
         },
         {
@@ -2348,11 +2397,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Workout / resume",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "push-up-start"
           }
         },
         {
@@ -2380,11 +2430,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Progress",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "push-up-start"
           }
         },
         {
@@ -2410,15 +2461,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Record first floor push-up",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "push-up-start"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "push-up-start"
     },
     {
       "id": "pull-up",
@@ -2451,11 +2504,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Find starting assistance",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "pull-up-start"
           }
         },
         {
@@ -2483,11 +2537,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Practice / workout",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "pull-up-start"
           }
         },
         {
@@ -2515,11 +2570,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Progress",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "pull-up-start"
           }
         },
         {
@@ -2544,15 +2600,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Celebrate first pull-up",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "pull-up-start"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "pull-up-start"
     },
     {
       "id": "first-5k",
@@ -2585,11 +2643,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Find starting point",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "first-5k-start"
           }
         },
         {
@@ -2618,11 +2677,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "My training / start or resume",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "first-5k-start"
           }
         },
         {
@@ -2649,11 +2709,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "How did you recover?",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "first-5k-start"
           }
         },
         {
@@ -2681,11 +2742,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Progress / backup",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "first-5k-start"
           }
         },
         {
@@ -2710,15 +2772,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "5K completion",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "first-5k-start"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "first-5k-start"
     },
     {
       "id": "library",
@@ -2750,11 +2814,12 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Exercise ID / search / filters",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "library-entry"
           }
         },
         {
@@ -2781,15 +2846,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Glossary term links",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "library-entry"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "library-entry"
     },
     {
       "id": "coaching",
@@ -2952,15 +3019,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Direct link / print",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "workout-record"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "workout-record"
     },
     {
       "id": "gamer-offline",
@@ -2993,15 +3062,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "Download / exercise anchors",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "offline-reference"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "offline-reference"
     },
     {
       "id": "not-found",
@@ -3032,15 +3103,17 @@
             "status": "proposed acceptance policy; resource-specific fields, allowed keys and outcomes still require review"
           },
           "visualContract": {
-            "status": "pending rendered review",
+            "status": "entry group scoped; full journey state still pending",
             "intendedEntry": "404",
             "expectedExit": "Provide a clear completion or return action consistent with the stated outcome.",
             "rule": "Primary/peer actions support explicit intent; optional, reference, destructive and competing actions use appropriate distinct roles. Equivalent choices receive comparable treatment unless a documented reason exists.",
-            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception."
+            "review": "Identify actual action group, selectors, priority, measured geometry and contextual visual evidence at relevant states; record corrective action or reasoned exception.",
+            "entryGroup": "not-found-recovery"
           }
         }
       ],
-      "notes": ""
+      "notes": "",
+      "visualEntryGroup": "not-found-recovery"
     }
   ],
   "planned": [
@@ -3179,7 +3252,7 @@
     "rule": "Evaluate visible action groups in context; establish intended priority independently of existing CSS. No universal prominence score or inferred click-through rate. Preserve guide-specific styling and shared design tokens."
   },
   "visualGroups": {
-    "status": "six initial independent rendered groups; additional dynamic and resource groups pending",
+    "status": "25 source-defined contextual groups across all 24 pages; 7 focused hard gates and 18 diagnostic groups; generated states and human review pending",
     "groups": [
       {
         "id": "conditioning-hero",
@@ -3246,8 +3319,259 @@
         "type": "primary",
         "primary": "header a.coaching-cta",
         "rationale": "Visitor intentionally chose coaching page; clear inquiry action while comparison and free guides remain visible. Do not submit form."
+      },
+      {
+        "id": "hub-entry",
+        "path": "index.html",
+        "state": "first resource choice",
+        "type": "observe",
+        "selectors": [
+          "a.card--featured[href='guides/foundation/']",
+          "a.card[href='guides/athleticism/']",
+          "a.card[href='guides/gamer-fit/']",
+          "a.library-cta"
+        ],
+        "rationale": "Foundation is a recommended strength starting point, not a gate; other interests remain discoverable.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "foundation-entry",
+        "path": "guides/foundation/index.html",
+        "state": "fresh goal selection",
+        "type": "observe",
+        "selectors": [
+          "#generalGoal",
+          "button[data-route='10']",
+          "#browseExample"
+        ],
+        "rationale": "Build primary; learning and example independent.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "foundation-reset",
+        "path": "guides/foundation/index.html",
+        "state": "explicit reset confirmation",
+        "type": "priority",
+        "primary": "#keepChoices",
+        "secondary": [
+          "#confirmReset"
+        ],
+        "setup": [
+          ".header-options summary",
+          "#reset"
+        ],
+        "rationale": "Keep existing choices is safe default; destructive action remains intentionally available, explicitly labeled and confirmed.",
+        "verifyCancel": true
+      },
+      {
+        "id": "athleticism-entry",
+        "path": "guides/athleticism/index.html",
+        "state": "fresh training route",
+        "type": "observe",
+        "selectors": [
+          ".home-three button[data-to='build']",
+          ".home-three button[data-to='learn']",
+          ".home-three a"
+        ],
+        "rationale": "Program selection is primary for training-focused resource; learning and readiness alternative must remain clear.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "run-strong-entry",
+        "path": "guides/run-strong/index.html",
+        "state": "choose starting running experience",
+        "type": "observe",
+        "selectors": [
+          ".bfit-running-start a[href='#first-run']",
+          ".bfit-running-start a[href='#ten-minute-runner']"
+        ],
+        "rationale": "Both starting experience options are legitimate; comparable priority.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "keep-moving-entry",
+        "path": "guides/50-plus/index.html",
+        "state": "education and quick paths",
+        "type": "observe",
+        "selectors": [
+          ".quick-path a[href='activities/']",
+          ".quick-path a[href='plan/']"
+        ],
+        "rationale": "Choose activities is suggested; direct plan remains available; no compulsory reading.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "keep-moving-activities",
+        "path": "guides/50-plus/activities/index.html",
+        "state": "continue after activity choices",
+        "type": "observe",
+        "selectors": [
+          ".page-moves a[href='../']",
+          ".page-moves a[href='../plan/']"
+        ],
+        "rationale": "Proceed to plan is next action; back remains easy.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "keep-moving-plan",
+        "path": "guides/50-plus/plan/index.html",
+        "state": "weekly plan",
+        "type": "observe",
+        "selectors": [
+          "#savePlan",
+          "a.btn.primary[href='../progress/']"
+        ],
+        "rationale": "Save plan is intentional; check-in is separate task.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "keep-moving-review",
+        "path": "guides/50-plus/progress/index.html",
+        "state": "weekly check-in",
+        "type": "observe",
+        "selectors": [
+          "#saveReview",
+          "#downloadProgress",
+          "#printProgress",
+          "a.btn.primary[href='../plan/']"
+        ],
+        "rationale": "Save actual review; exports and plan changes distinct.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "weekend-warrior-tasks",
+        "path": "guides/weekend-warrior/index.html",
+        "state": "task navigation",
+        "type": "observe",
+        "selectors": [
+          "[data-bfit-task-contents] a[href='#training-setup']",
+          "[data-bfit-task-contents] a[href='#cards']",
+          "[data-bfit-task-contents] a[href='#history']",
+          "[data-bfit-task-contents] a[href='#instructions']"
+        ],
+        "rationale": "Task shortcuts remain peers; instructions optional.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "glutes-tasks",
+        "path": "guides/build-your-glutes/index.html",
+        "state": "task navigation",
+        "type": "observe",
+        "selectors": [
+          "[data-bfit-task-contents] a[href='#training-setup']",
+          "[data-bfit-task-contents] a[href='#title']",
+          "[data-bfit-task-contents] a[href='#history']",
+          "[data-bfit-task-contents] a[href='#basics']"
+        ],
+        "rationale": "Setup/workout/progress/instructions are direct peers.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "mobility-builder-entry",
+        "path": "guides/build-your-mobility/index.html",
+        "state": "fresh setup and workout",
+        "type": "observe",
+        "selectors": [
+          "a.bfit-nav-chip[href='#setup']:has-text('Build my routine')",
+          "a.bfit-nav-chip[href='#workout']:has-text('Return to my saved workout')",
+          "#setup button[type='submit']"
+        ],
+        "rationale": "Fresh and returning affordances should be distinguishable; optional explanation stays optional.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "push-up-start",
+        "path": "milestones/first-push-up/index.html",
+        "state": "fresh milestone entry",
+        "type": "observe",
+        "selectors": [
+          "button.primary:has-text('Find my starting point'):visible"
+        ],
+        "rationale": "Starting check precedes personalized practice; no required unrelated reading.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "pull-up-start",
+        "path": "milestones/first-pull-up/index.html",
+        "state": "fresh milestone entry",
+        "type": "observe",
+        "selectors": [
+          "a.button.primary[href='#setup']:has-text('Find my starting point'):visible"
+        ],
+        "rationale": "Starting assistance is necessary for plan selection.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "first-5k-start",
+        "path": "milestones/first-5k/index.html",
+        "state": "fresh milestone entry",
+        "type": "observe",
+        "selectors": [
+          "a.cta[href='#startHere']"
+        ],
+        "rationale": "Start/resume leads to training choices without promise of completion.",
+        "gate": "diagnostic; contextual triage required"
+      },
+      {
+        "id": "library-entry",
+        "path": "exercise-library/index.html",
+        "state": "search or filter",
+        "type": "observe",
+        "selectors": [
+          "#search",
+          "#domain",
+          "#level",
+          "#reset"
+        ],
+        "rationale": "Search is a direct reference tool; filters optional, reset refers to filters only.",
+        "gate": "diagnostic; contextual triage required",
+        "utility": true
+      },
+      {
+        "id": "workout-record",
+        "path": "resources/workout-record.html",
+        "state": "printable record",
+        "type": "observe",
+        "selectors": [
+          "button[onclick='window.print()']"
+        ],
+        "rationale": "Print/save is actual action; no forced account.",
+        "gate": "diagnostic; contextual triage required",
+        "utility": true
+      },
+      {
+        "id": "offline-reference",
+        "path": "resources/gamer-fit-exercise-reference.html",
+        "state": "offline navigation",
+        "type": "observe",
+        "selectors": [
+          "nav a[href='https://vtrackstar.github.io/bfit/']",
+          "nav a[href='https://vtrackstar.github.io/bfit/guides/gamer-fit/']",
+          "nav a[href='https://vtrackstar.github.io/bfit/exercise-library/']"
+        ],
+        "rationale": "Inline links deliberately retained for printable/offline utility.",
+        "gate": "diagnostic; contextual triage required",
+        "utility": true
+      },
+      {
+        "id": "not-found-recovery",
+        "path": "404.html",
+        "state": "recover invalid destination",
+        "type": "observe",
+        "selectors": [
+          "main a[href='https://vtrackstar.github.io/bfit/']"
+        ],
+        "rationale": "Direct return to hub; utility page not forced into guide style.",
+        "gate": "diagnostic; contextual triage required",
+        "utility": true
       }
-    ]
+    ],
+    "previousEvidence": {
+      "revision": "8e58a2c9bd8e1962372586a6d1b0ba540e7653c0",
+      "checks": "5/5 successful",
+      "auditRun": "46860942711",
+      "scope": "six original visual groups at four widths and independent Gamer Fit Learn flow"
+    }
   },
   "sourceScan": {
     "revision": "eaac011df7bdba261ec12cbc1c23969b3596ca4f",
