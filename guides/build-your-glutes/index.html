@@ -104,6 +104,7 @@ html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center
 const $=id=>document.getElementById(id);
 const key='bfit-glutes-v1';
 const plans={A:[['Hip thrust',['thrust','bridge'],8,12],['Split squat',['split','reverse','chair'],8,10],['Hip abduction',['abduction','side'],12,20]],B:[['Squat',['press','goblet'],8,12],['Hip hinge',['rdl','pullthrough'],8,10],['Kickback',['kick','quad'],12,15]]};
+const liftReferences={"bridge":[["BFIT-00058","Bodyweight glute bridge"],["BFIT-00131","Dumbbell glute bridge"]],"chair":[["BFIT-00150","Sit-to-stand"]],"split":[["BFIT-00130","Supported split squat"]],"abduction":[["BFIT-00064","Hip abduction machine"]],"press":[["BFIT-00077","Leg press"]],"goblet":[["BFIT-00001","Goblet squat"]],"rdl":[["BFIT-00099","Dumbbell Romanian deadlift"]]};
 const lifts={
  thrust:['Hip-thrust machine','Check the instructions on your machine. Set the pad or belt across your hips, plant both feet, and try the unloaded movement. Lift until your hips and torso line up, pause, then lower. Ask gym staff to show you the release if it’s unfamiliar.','https://www.youtube.com/watch?v=nLx1GDWZLvI','Watch how to set up the hip-thrust machine (Nautilus model · Lift Your Life Coaching)'],
  bridge:['Floor bridge','Lie on your back, bend your knees, and plant both feet. Lift your hips, pause, and lower. Start with bodyweight. To add <a data-bfit-term="load" href="../../exercise-library/?term=load">load</a> (resistance), hold a padded dumbbell securely across your hips.','https://www.youtube.com/watch?v=R1OXPHRqehw','Floor bridge · Cleveland Clinic'],
@@ -214,6 +215,7 @@ function render(){
   card.querySelector('.demo').append(link,document.createElement('br'));
  }
  if(ex[2]){const a=document.createElement('a');a.href=ex[2];a.target='_blank';a.rel='noopener';a.textContent=ex[3];card.querySelector('.demo').append(a)}
+ if(liftReferences[k]){const p=document.createElement('p');p.append('Written instructions: ');liftReferences[k].forEach(([id,label],j)=>{if(j)p.append(' · ');const a=document.createElement('a');a.href='../../exercise-library/#'+id;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' (library)';p.append(a);});card.querySelector('.demo').append(p);}
  card.querySelector('.last').textContent=prev?'Week '+prev.w+' · '+(prev.v.weight===''?'Weight wasn’t logged':prev.v.weight+' '+prev.v.unit)+' · '+prev.v.reps.map((rep,i)=>rep?'set '+(i+1)+': '+rep+' reps':'').filter(Boolean).join(', ')+'. '+target(prev.v,min,max,'Today',i===2,k,prev.gap):'';
  if(blocked)card.querySelector('.last').textContent='Training paused. Review your return before choosing a new target.';
  if(prev&&!blocked&&prev.v.weight!==''&&Number(prev.v.weight)>0&&prev.v.unit!==v.unit)card.querySelector('.last').textContent+=' Your log is set to '+v.unit+'. To repeat that weight as written, select '+prev.v.unit+' before entering it.';
