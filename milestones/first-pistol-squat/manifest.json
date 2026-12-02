@@ -3,19 +3,20 @@
   "id": "first-pistol-squat",
   "title": "Your First Pistol Squat",
   "kind": "strength-skill",
-  "state": "planning",
-  "ownerDecisionStatus": "programming-to-be-designed",
-  "successfulCompletionCriteria": null,
+  "state": "published",
+  "ownerDecisionStatus": "public-release-authorized-with-outstanding-verification",
+  "successfulCompletionCriteria": "Self-recorded controlled unassisted full-depth pistol squat on either leg, level ground, whole working foot planted, free leg forward and clear, return upright and balanced; see PREBUILD.md for depth and assistance standards.",
   "delivery": {
     "format": "interactive-guide",
     "primaryMode": "adaptive-milestones",
     "standaloneWorkoutShortcut": true,
-    "cycleWeeks": 4,
+    "cycleWeeks": null,
     "hardCompletionDeadline": false,
     "localBrowserSave": true,
     "jsonExport": true,
     "jsonImport": true,
-    "portableCode": "proposed-not-final"
+    "portableCode": "json-backup",
+    "reviewEveryCompletedSessions": 8
   },
   "requiredIntakeDomains": [
     "startingAbility",
@@ -38,56 +39,56 @@
   ],
   "qualityGates": {
     "programming": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "evidence": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "exerciseLibrary": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "loadTotals": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "progression": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "editorial": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "accessibility": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "deviceAndNavigation": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "saveAndRestore": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md"
     },
     "beginnerTest": {
       "status": "pending",
-      "evidence": ""
+      "evidence": "",
+      "note": "Owner expressly deferred human usability testing to reviewer phase; not a pass."
     },
     "releaseLinks": {
-      "status": "pending",
-      "evidence": ""
+      "status": "partial",
+      "evidence": "milestones/first-pistol-squat/PUBLIC_RELEASE_2026-12-02.md",
+      "note": "Hub and discovery links staged, actual live deployment pending."
     }
   },
   "unresolved": [
-    "Depth and balance standards for the first rep",
-    "Mobility and strength screens",
-    "Assisted variations and substitutions",
-    "Dose and frequency by schedule",
-    "Post-success progression"
+    "Independent human beginner and experienced reviewer usability walkthrough explicitly deferred by owner to BFit reviewer phase; no human testing pass claimed.",
+    "Physical-device, assistive-technology, full visual and remaining route/hold/strength/long-history acceptance coverage remain partial; retain independent follow-up.",
+    "Final exact-head workflows, library sheet promotion and live deployment verification must succeed before reporting release complete."
   ],
-  "notes": "Planning manifest only. No exercise prescriptions, outcomes, or tested sample workouts have been approved."
+  "notes": "Owner authorized public release with human usability review deferred, conditional on automated checks passing. All nine coaching defaults, pain referral, written-only reference route and certificate policy approved. Exact-head CI and deployment must be verified; do not treat partial gates as passed. See public release record and earlier technical/acceptance evidence."
 }

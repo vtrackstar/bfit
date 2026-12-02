@@ -1,0 +1,38 @@
+{
+  "named": [
+    {
+      "name": "learning, sample, help and references are readable without training writes",
+      "pass": true
+    },
+    {
+      "name": "explicit routine confirmation saves actual journal, read-only routes preserve it",
+      "pass": true
+    },
+    {
+      "name": "intake pain gives referral before routine, confirmed pause remains locked",
+      "pass": true
+    },
+    {
+      "name": "scheduled workout opens actual rows without attendance, then safety stops it",
+      "pass": true
+    },
+    {
+      "name": "one reported symptom takes priority over unanswered unrelated fields",
+      "pass": true
+    },
+    {
+      "name": "intake exposes verified wedge and balance options on separate legs",
+      "pass": true
+    },
+    {
+      "name": "intake re-assessment records symptom before requiring other setup fields",
+      "pass": true
+    },
+    {
+      "name": "specific movement help preserves personal training records",
+      "pass": true
+    }
+  ],
+  "passed": 8,
+  "scope": "Minimal simulated DOM only; not Chromium, layout, assistive technology, native downloads or real browser lock validation."
+}

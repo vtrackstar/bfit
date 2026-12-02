@@ -11,7 +11,7 @@ assert.ok(embedded,'Missing embedded offline catalog');
 const inline=JSON.parse(embedded[1]);
 assert.deepEqual(inline,snapshot,'Embedded and machine-readable catalog snapshots differ');
 assert.equal(snapshot.schema_version,'1.1');
-assert.equal(snapshot.entries.length,231,'Unexpected reviewed library snapshot size');
+assert.equal(snapshot.entries.length,242,'Unexpected reviewed library snapshot size');
 assert.equal(new Set(snapshot.entries.map(x=>x.id)).size,snapshot.entries.length,'Duplicate BFIT IDs');
 assert.ok(snapshot.entries.every(x=>/^BFIT-\d{5}$/.test(x.id)&&x.name&&x.steps),'Invalid BFIT ID or missing instructions');
 for(const id of ['BFIT-00001','BFIT-00014','BFIT-00126','BFIT-00176','BFIT-00193','BFIT-00228','BFIT-00229','BFIT-00230','BFIT-00231','BFIT-00232','BFIT-00233'])assert.ok(snapshot.entries.some(x=>x.id===id),'Missing stable anchor '+id);

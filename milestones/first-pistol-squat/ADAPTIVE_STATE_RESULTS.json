@@ -1,0 +1,286 @@
+{
+  "named": [
+    {
+      "name": "start does not mutate profile, plan or history",
+      "pass": true
+    },
+    {
+      "name": "calendar opening is not attendance or progression",
+      "pass": true
+    },
+    {
+      "name": "invalid dates and off-day start rejected",
+      "pass": true
+    },
+    {
+      "name": "duplicate or unknown set record rejected",
+      "pass": true
+    },
+    {
+      "name": "contradictory controlled or negative counts rejected",
+      "pass": true
+    },
+    {
+      "name": "setup must correspond to actual prescribed exercise",
+      "pass": true
+    },
+    {
+      "name": "incomplete session cannot silently finish or qualify",
+      "pass": true
+    },
+    {
+      "name": "pain stops immediately even if rep data missing",
+      "pass": true
+    },
+    {
+      "name": "unknown recovery prevents complete and readiness",
+      "pass": true
+    },
+    {
+      "name": "post-session pain prevents achievement and completion",
+      "pass": true
+    },
+    {
+      "name": "one complete actual day counts once; no automatic award",
+      "pass": true
+    },
+    {
+      "name": "early readiness explicit and normal readiness after two comparable days",
+      "pass": true
+    },
+    {
+      "name": "bent free leg cannot create readiness",
+      "pass": true
+    },
+    {
+      "name": "nonminimal assistance not eligible even if self report says minimal",
+      "pass": true
+    },
+    {
+      "name": "current pain, uncertainty, changed setup and expiry block readiness",
+      "pass": true
+    },
+    {
+      "name": "setup change resets streak instead of comparing unlike attempts",
+      "pass": true
+    },
+    {
+      "name": "gap requires reduced confirmation and at most one slot per side",
+      "pass": true
+    },
+    {
+      "name": "explicitly safe opposite leg only; no unilateral collateral removal without consent",
+      "pass": true
+    },
+    {
+      "name": "light or foundational records not primary",
+      "pass": true
+    },
+    {
+      "name": "review after eight actual primary dates; not before",
+      "pass": true
+    },
+    {
+      "name": "stagnation proposes review not automatic harder plan or lost readiness",
+      "pass": true
+    },
+    {
+      "name": "one easier rep suggestion never silently modifies plan",
+      "pass": true
+    },
+    {
+      "name": "ordinary unusual fatigue postpones but does not trigger HCP lock",
+      "pass": true
+    },
+    {
+      "name": "new pre-workout pain stops entire workout and gives HCP referral",
+      "pass": true
+    },
+    {
+      "name": "uncertainty without pain locks referral; time cannot unlock",
+      "pass": true
+    },
+    {
+      "name": "urgent and emergency guidance distinct",
+      "pass": true
+    },
+    {
+      "name": "HCP return must be explicit and consistent with advice, with safe current status",
+      "pass": true
+    },
+    {
+      "name": "same day pain prevents workout even after explicit return confirmation",
+      "pass": true
+    },
+    {
+      "name": "post-workout opposite-side symptoms prevent all review and readiness",
+      "pass": true
+    },
+    {
+      "name": "new symptoms preserve already recorded sets even on duplicate report",
+      "pass": true
+    },
+    {
+      "name": "reduced return reserves formal check per affected side",
+      "pass": true
+    },
+    {
+      "name": "readiness does not reserve or award; explicit training check consumes assigned slot",
+      "pass": true
+    },
+    {
+      "name": "false or missing success criteria cannot award",
+      "pass": true
+    },
+    {
+      "name": "failed independent attempt consumes check and blocks repetition and hard remainder",
+      "pass": true
+    },
+    {
+      "name": "symptoms during attempt stop and cannot award",
+      "pass": true
+    },
+    {
+      "name": "owner-approved successful attempt earns milestone in unrelated incomplete workout without qualifying the workout",
+      "pass": true
+    },
+    {
+      "name": "later symptoms after successful attempt prevent fresh award",
+      "pass": true
+    },
+    {
+      "name": "uncertain final recovery after successful attempt prevents award",
+      "pass": true
+    },
+    {
+      "name": "stale forced incomplete record cannot generate new award",
+      "pass": true
+    },
+    {
+      "name": "standalone current ability can award without fabricated training",
+      "pass": true
+    },
+    {
+      "name": "standalone requires actual current control, not historical achievement or prior pause",
+      "pass": true
+    },
+    {
+      "name": "standalone unknown recovery never awards, failed attempts cannot reopen same day",
+      "pass": true
+    },
+    {
+      "name": "pending standalone check blocks workout start and duplicate recording",
+      "pass": true
+    },
+    {
+      "name": "progression preview does not write state",
+      "pass": true
+    },
+    {
+      "name": "rep change needs explicit exact preview confirmation",
+      "pass": true
+    },
+    {
+      "name": "rep proposal expires after gap, and cannot override referral",
+      "pass": true
+    },
+    {
+      "name": "control loss offers confirmed easier route while preserving physical workload",
+      "pass": true
+    },
+    {
+      "name": "harder physical setup cannot be applied without comparison",
+      "pass": true
+    },
+    {
+      "name": "review acknowledgment resets only selected window and preserves history",
+      "pass": true
+    },
+    {
+      "name": "voluntary pause is distinct from HCP referral and requires explicit return",
+      "pass": true
+    },
+    {
+      "name": "voluntary return cannot bypass HCP referral",
+      "pass": true
+    },
+    {
+      "name": "schedule confirmation bound to exact requested days and replacements",
+      "pass": true
+    },
+    {
+      "name": "schedule revision cannot reset week demanding date budget",
+      "pass": true
+    },
+    {
+      "name": "schedule revision cannot alter symptoms or equipment through extra profile keys",
+      "pass": true
+    },
+    {
+      "name": "schedule revision retains confirmed repetition targets",
+      "pass": true
+    },
+    {
+      "name": "comparison reserves existing set and never adds challenging slots",
+      "pass": true
+    },
+    {
+      "name": "comparison disallows simultaneous physical changes",
+      "pass": true
+    },
+    {
+      "name": "comparison cannot prescribe independent pistol",
+      "pass": true
+    },
+    {
+      "name": "comparison requires actual matching candidate result",
+      "pass": true
+    },
+    {
+      "name": "completed comparison needs separate exact confirmation and preserves workload",
+      "pass": true
+    },
+    {
+      "name": "failed comparison cannot change routine",
+      "pass": true
+    },
+    {
+      "name": "comparison symptom stops even before rep details",
+      "pass": true
+    },
+    {
+      "name": "comparison cannot apply after a later referral or after expiry",
+      "pass": true
+    },
+    {
+      "name": "old fully logged workout forced incomplete cannot qualify or advance",
+      "pass": true
+    },
+    {
+      "name": "reassessment keeps history and cannot clear referral",
+      "pass": true
+    },
+    {
+      "name": "initial reported pain requires HCP return before profile reassessment",
+      "pass": true
+    },
+    {
+      "name": "unfinished standalone check may be closed without false award or erased reservation",
+      "pass": true
+    },
+    {
+      "name": "easy extra practice is separate and capped once per week",
+      "pass": true
+    },
+    {
+      "name": "support strength changes require two comparable actual sets and preserve weekly workload",
+      "pass": true
+    },
+    {
+      "name": "challenging effort during optional micro practice is retained but cannot count as completed easy work",
+      "pass": true
+    }
+  ],
+  "passed": 70,
+  "scope": "Actual generated plans and state transactions. In-memory transaction state: referral events, reduced-return and independent check ledger tested. Confirmed rep/easier and schedule changes, review rollover and voluntary return tested. No validated restore, browser persistence, all physical transition edges, or UI/release validation."
+}
