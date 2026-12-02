@@ -1,14 +1,21 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {inspectVisualState} from './bfit-visual-state-audit.mjs';
 import {createServer} from 'node:http';
 import path from 'node:path';
 const pages=JSON.parse(fs.readFileSync('assets/bfit-design-manifest.json','utf8'));
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml'};
 const root=path.resolve('.');const server=createServer((req,res)=>{try{let file=path.resolve('.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!file.startsWith(root+path.sep)&&file!==root)throw Error('Invalid path');if(fs.statSync(file).isDirectory())file=path.join(file,'index.html');res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.statusCode=404;res.end('not found')}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({headless:true});
+const visualReports=[];
+async function auditState(page,file,state,width){
+ const report=await inspectVisualState(page,file,state,width);visualReports.push(report);
+ console.log('VISUAL_STATE '+JSON.stringify({...report,candidates:report.candidates.slice(0,15),candidateCount:report.candidates.length}));
+}
 try{for(const [file,[resource,surface,accent]] of Object.entries(pages)){const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});await p.route('**/*',r=>r.request().url().startsWith(base)||r.request().url().startsWith('data:')?r.continue():r.abort());await p.goto(base+'/'+file,{waitUntil:'domcontentloaded'});for(const width of [320,390,768,1366]){await p.setViewportSize({width,height:844});assert.equal(await p.locator('html').getAttribute('data-bfit-resource'),resource);assert.equal(await p.locator('html').getAttribute('data-bfit-surface'),surface);assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bfit-resource-accent').trim()),accent.toLowerCase());if(file!=='index.html'){const a=p.locator('a.bfit-common-hub').first();assert.equal(await a.textContent(),'BFit Hub',file);assert.equal(await a.getAttribute('href'),'https://vtrackstar.github.io/bfit/');assert.ok(await a.isVisible(),file+' Hub link hidden');assert.ok((await a.boundingBox()).height>=44,file+' short Hub target');const colors=await a.evaluate(el=>{const s=getComputedStyle(el);return [s.color,s.backgroundColor]});const rgb=v=>v.match(/[\d.]+/g).slice(0,3).map(Number);const lum=v=>rgb(v).map(x=>{x/=255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4}).reduce((n,x,i)=>n+x*[.2126,.7152,.0722][i],0);const ls=colors.map(lum).sort((a,b)=>b-a);assert.ok((ls[0]+.05)/(ls[1]+.05)>=4.5,file+' hub contrast');}assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),file+' overflow '+width);
 const navFindings=await p.locator('a.bfit-nav-chip:visible,a.bfit-nav-card:visible').evaluateAll(links=>links.map(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {label:el.textContent.trim(),height:r.height,radius:parseFloat(s.borderTopLeftRadius),underline:s.textDecorationLine.includes('underline'),overflow:r.right>innerWidth+2||r.left< -2}}).filter(x=>x.height<43||x.radius<8||x.underline||x.overflow));
 assert.deepEqual(navFindings,[],file+' visual navigation '+width);
+await auditState(p,file,'initial',width);
 if(file!=='guides/gamer-fit/index.html'){const groups=await p.locator('.bfit-nav-row:visible').evaluateAll(rows=>rows.map(el=>({text:el.textContent.trim().slice(0,90),justify:getComputedStyle(el).justifyContent,wrap:getComputedStyle(el).flexWrap})).filter(x=>x.justify!=='center'||x.wrap!=='wrap'));assert.deepEqual(groups,[],file+' standalone navigation alignment '+width);}
 
 }assert.equal(await p.locator('style#bfit-interaction-pass2').count(),1,file+' interaction snapshot missing');await p.setViewportSize({width:390,height:844});const sample=p.locator('form select:visible,form input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]):visible').first();if(await sample.count()){assert.ok(await sample.evaluate(el=>parseFloat(getComputedStyle(el).minHeight)>=44),file+' form control minimum');assert.ok(await sample.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),file+' form text size');}if(file==='index.html'){await p.setViewportSize({width:390,height:844});for(const id of ['more-training-plans','your-first']){const section=p.locator('#'+id);const button=section.locator('.bfit-view-all');await button.click();assert.equal(await button.getAttribute('aria-expanded'),'true');assert.ok(await section.evaluate(el=>el.classList.contains('bfit-expanded')));await button.click();assert.equal(await button.getAttribute('aria-expanded'),'false');}}
@@ -41,4 +48,20 @@ const findings=await p.evaluate(()=>{
  return {lowContrast:low.slice(0,25),unnamedCandidates:unlabeled.slice(0,25),lowContrastTotal:low.length,unnamedTotal:unlabeled.length};
 });
 console.log('ACCESSIBILITY TRIAGE '+file+' '+JSON.stringify(findings));
-await p.close();console.log('PASS design '+file);} }finally{await browser.close();await new Promise(r=>server.close(r));}
+// Inspect rendered chapter views too; initial-page checks cannot see hidden lessons.
+const chapterHashes=await p.locator('#guide-chapters a[href^="#"]').evaluateAll(links=>[...new Set(links.map(link=>link.hash))].filter(hash=>document.getElementById(hash.slice(1))?.matches('section')));
+if(chapterHashes.length&&await p.locator('#chapterSelect').count()){
+ for(const width of [390,1366]){
+  await p.setViewportSize({width,height:844});
+  for(const hash of chapterHashes){
+   await p.goto(base+'/'+file+hash,{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(id=>{const el=document.getElementById(id);return el&&!el.hidden&&el.getBoundingClientRect().height>0;},hash.slice(1));
+   await auditState(p,file,hash,width);
+  }
+ }
+}
+await p.close();console.log('PASS design '+file);} }finally{
+ fs.mkdirSync('artifacts',{recursive:true});fs.writeFileSync('artifacts/bfit-visual-audit.json',JSON.stringify(visualReports,null,2));
+ console.log('VISUAL_AUDIT_SUMMARY '+JSON.stringify({states:visualReports.length,files:new Set(visualReports.map(x=>x.file)).size,textChecked:visualReports.reduce((a,x)=>a+x.textChecked,0),complexText:visualReports.reduce((a,x)=>a+x.complexText,0),cardChecked:visualReports.reduce((a,x)=>a+x.cardChecked,0),candidates:visualReports.reduce((a,x)=>a+x.candidates.length,0)}));
+ await browser.close();await new Promise(r=>server.close(r));
+}
