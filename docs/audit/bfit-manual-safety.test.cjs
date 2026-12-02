@@ -9,6 +9,10 @@ function test(L,M){
  assert(z.report("unsure").ok,"broad uncertainty saved");for(const m of [x,y,z,g,r])assert(!m.canTrain(),"broad report restricts manual guides");
  assert(!z.resolve(true,true).ok,"no same-day return");assert(!y.resolve(true,true).ok,"foreign guide cannot resolve");assert(!z.resolve(false,true).ok,"professional advice required");
  day="2026-12-03";assert(z.resolve(true,true).ok,"later advised return");assert(y.canTrain()&&g.canTrain()&&r.canTrain(),"foreign restrictions resolved");assert(!x.canTrain(),"local hold preserved");assert(x.resolve(true,true).ok&&x.canTrain(),"local appropriate return");
+ // Concurrent independent reports can coexist; each origin must be able to resolve its own.
+ day="2026-12-04";assert(x.report("unsure").ok,"first broad concern");assert(y.report("unsure").ok,"second broad concern");
+ day="2026-12-05";const first=x.resolve(true,true);assert(first.ok&&first.blocked,"own return recorded despite foreign hold");assert(!x.canTrain()&&!y.canTrain(),"foreign concern still blocks both");
+ assert(y.resolve(true,true).ok&&x.canTrain()&&y.canTrain(),"second origin return releases both");
  const bad=M.create("foundation",{get length(){throw Error("denied")}});
  assert(!bad.canTrain(),"unavailable storage fails closed");assert(!bad.report("pain").ok,"failed report not claimed saved");assert(!bad.canTrain(),"unsaved concern stays blocked");
  return n;
