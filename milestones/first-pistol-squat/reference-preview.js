@@ -1,7 +1,7 @@
-/* Private preview references; canonical approval pending. */
+/* Unreleased written reference candidates; canonical approval pending. */
 (function(root){root.BFitPistolReferences={
   "schemaVersion": 1,
-  "status": "private preview only; do not treat draft entries as approved central library records",
+  "status": "Unreleased candidate; 18 written records editorially revised, not canonical approved.",
   "safetyPolicy": "Stop the workout for pain or uncertainty and contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical attention for severe symptoms or inability to bear weight; seek emergency care for emergency symptoms.",
   "entries": [
     {
@@ -13,8 +13,8 @@
       "equipment": "Fixed rail or counter; clear nonslip floor",
       "readiness": "Beginner",
       "purpose": "Practice lowering on one leg while your hands help you balance.",
-      "steps": "Hold a fixed support. Lift one foot slightly in front, bend the standing knee and hip, then stand. Start with a small comfortable depth.",
-      "cues": "Keep the standing foot planted and use enough hand help to move smoothly.",
+      "steps": "Hold a sturdy fixed rail or counter with both hands to start. Stand on one foot, lift the other foot slightly forward and lower a small distance by bending your hip and knee. Press through your planted foot and use hand help to stand smoothly.",
+      "cues": "Keep the whole working foot planted; use enough hand help and choose a depth you can control.",
       "mistakes": "Dropping too far; pulling on movable furniture.",
       "easier": "Use both feet or shorten the movement.",
       "harder": "Lower a little farther or use slightly less help.",
@@ -30,7 +30,8 @@
       "searchQuery": "supported single leg squat partial range holding fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20squat%20partial%20range%20holding%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "ready-for-coach-review"
     },
     {
       "key": "single-leg-box",
@@ -41,8 +42,8 @@
       "equipment": "Stable seat or purpose-built box against movement; fixed hand support",
       "readiness": "Beginner",
       "purpose": "Build control at a repeatable depth.",
-      "steps": "Stand in front of the seat holding the fixed support. Lift the other foot, lower until you lightly touch the seat, then stand with help as needed.",
-      "cues": "Use the same seat height; avoid dropping onto it.",
+      "steps": "Place a stable seat so it cannot slide and a fixed handhold within reach. Face away from the seat, hold the support and lift the other foot. Lower slowly until your hips lightly touch the seat, then use your leg and hand help to stand.",
+      "cues": "Do not fall onto the seat or use momentum; choose a high enough seat to stand smoothly.",
       "mistakes": "Seat sliding; rocking off the seat; forcing a lower box.",
       "easier": "Higher stable seat or two-foot sit-to-stand.",
       "harder": "Slightly lower stable seat or less hand help.",
@@ -58,7 +59,8 @@
       "searchQuery": "supported single leg box squat stable seat hand support",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20box%20squat%20stable%20seat%20hand%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "ready-for-coach-review"
     },
     {
       "key": "assisted-full",
@@ -69,8 +71,8 @@
       "equipment": "Fixed rail or sturdy rack; nonslip floor",
       "readiness": "Intermediate",
       "purpose": "Practice the full squat with manageable assistance.",
-      "steps": "Hold the support, lift the other leg forward, lower to a comfortable deep position and use your hands as needed to stand. Keep the working foot planted.",
-      "cues": "Use the same hand position and amount of help as consistently as possible.",
+      "steps": "Hold a fixed rail with both hands or less help only if already controlled. Stand on one foot, extend the other leg forward and lower slowly to your comfortable deepest controlled position. Use your hands as needed to stand; if you cannot control full depth, shorten the movement.",
+      "cues": "Keep the whole working foot planted and do not force contact with your calf. Use the same support, depth and hand help to compare sessions.",
       "mistakes": "Forcing depth, dropping suddenly, pulling on movable objects.",
       "easier": "Shorter range or more hand support.",
       "harder": "Reduce hand help in small steps after repeatable clean sets.",
@@ -86,7 +88,8 @@
       "searchQuery": "assisted pistol squat holding fixed rail full depth",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20holding%20fixed%20rail%20full%20depth",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "ready-for-coach-review"
     },
     {
       "key": "slow-lowering",
@@ -97,8 +100,8 @@
       "equipment": "Fixed support; clear floor and safe two-foot return",
       "readiness": "Intermediate",
       "purpose": "Practice controlling the lowering portion.",
-      "steps": "Hold the support. Lower on one leg for about three seconds to a depth you can control. Place the other foot down and use both legs and hands to stand.",
-      "cues": "Choose a depth where you can safely return to standing.",
+      "steps": "Hold a fixed support with both hands. Lower on one leg for about three seconds, only as far as you can control. Before losing control, put the other foot down and use both legs and hands to stand. Allow extra time for the reset.",
+      "cues": "Use enough support for a smooth descent. Do not attempt an independent rise from a position you cannot safely leave.",
       "mistakes": "Uncontrolled drop; trying to stand without enough help.",
       "easier": "Shorten depth and use more hand help.",
       "harder": "Increase depth or reduce help, one at a time.",
@@ -114,7 +117,8 @@
       "searchQuery": "supported pistol squat eccentric one leg down two legs up",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20pistol%20squat%20eccentric%20one%20leg%20down%20two%20legs%20up",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "ready-for-coach-review"
     },
     {
       "key": "bottom-hold",
@@ -125,8 +129,8 @@
       "equipment": "Fixed support; safe entry and exit on two feet",
       "readiness": "Intermediate",
       "purpose": "Become comfortable controlling the deepest usable position.",
-      "steps": "With both feet planted and hands supported, lower to a comfortable deep squat. Shift weight toward one leg and extend the other only as far as you can control. Hold briefly, put both feet down and stand using support.",
-      "cues": "Breathe; keep support and stop before losing control.",
+      "steps": "Use a fixed rail with both hands. Lower with both feet planted to a comfortable depth you can safely leave. Shift toward one leg, lift the other foot only while stable, and hold briefly. Put both feet down and stand using hand help.",
+      "cues": "Keep hand support throughout; do not force depth or hold until you lose control.",
       "mistakes": "Forcing the knee or hip; losing the safe return.",
       "easier": "Hold a higher two-foot squat.",
       "harder": "Add a little single-leg weight shift or practice assisted standing.",
@@ -142,7 +146,8 @@
       "searchQuery": "assisted pistol squat bottom position hold fixed support two foot exit",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20bottom%20position%20hold%20fixed%20support%20two%20foot%20exit",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "needs-coach-demonstration-of-safe-entry-exit"
     },
     {
       "key": "bottom-stand",
@@ -153,8 +158,8 @@
       "equipment": "Fixed support; safe two-foot entry and exit",
       "readiness": "Intermediate",
       "purpose": "Practice standing from a deep position.",
-      "steps": "With hands supported, enter a comfortable deep two-foot squat. Shift onto one leg, lift the other foot and use your hands to help stand. Reset on both feet.",
-      "cues": "Keep the working foot planted; use enough help to rise smoothly.",
+      "steps": "Hold a fixed support with both hands. Lower on both feet to a comfortable depth you can safely leave. Shift onto one leg and lift the other foot only when balanced. Use the working leg and hands to rise. Return both feet to the floor before resetting.",
+      "cues": "Use enough hand help to rise smoothly; do not bounce or force an unsupported rise.",
       "mistakes": "Trying to rise from a position you cannot exit safely; bouncing.",
       "easier": "Start higher or use more help.",
       "harder": "Reduce hand help without changing depth.",
@@ -170,7 +175,8 @@
       "searchQuery": "assisted pistol squat stand up from bottom fixed support two foot reset",
       "searchUrl": "https://www.youtube.com/results?search_query=assisted%20pistol%20squat%20stand%20up%20from%20bottom%20fixed%20support%20two%20foot%20reset",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "needs-coach-demonstration-of-safe-entry-exit"
     },
     {
       "key": "pistol",
@@ -181,8 +187,8 @@
       "equipment": "Level nonslip floor; fixed support nearby for safety",
       "readiness": "Advanced",
       "purpose": "Complete a controlled deep squat on one leg.",
-      "steps": "Stand on one foot. Extend the other leg forward off the floor. Lower under control until the hip crease is below the knee and the thigh approaches the calf, then return upright without help.",
-      "cues": "Keep the whole working foot planted; allow natural torso lean.",
+      "steps": "Stand on one foot on a level nonslip surface with sturdy support nearby. Extend the other leg forward and keep it clear. Lower under control until your hip crease is clearly below the top of your working knee at your deepest controlled full position, approaching the calf where your anatomy permits. Return upright without help. Do not force calf contact.",
+      "cues": "Keep the entire working foot planted and the free leg nearly straight, allowing a modest natural bend. Natural torso lean and arm position are fine.",
       "mistakes": "Bouncing, touching the free foot down, losing control or using external assistance.",
       "easier": "Use the assisted variation.",
       "harder": "Build repeatable reps before adding load.",
@@ -198,7 +204,8 @@
       "searchQuery": "bodyweight full depth pistol squat level floor side view",
       "searchUrl": "https://www.youtube.com/results?search_query=bodyweight%20full%20depth%20pistol%20squat%20level%20floor%20side%20view",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "needs-coach-review-of-final-depth-and-safe-exit"
     },
     {
       "key": "heel-elevated",
@@ -209,8 +216,8 @@
       "equipment": "Secure nonslip wedge and fixed support",
       "readiness": "Intermediate",
       "purpose": "Practice the squat with less forward ankle movement required.",
-      "steps": "Place the working foot on a secure wedge, hold the support and lift the other leg. Lower through comfortable depth and stand with help.",
-      "cues": "Use a wedge that cannot move; keep foot contact with its surface.",
+      "steps": "Use a stable nonslip wedge designed to support your whole foot and hold a fixed rail. Place the working foot securely on the wedge, lift the other foot, lower only through your controlled range, then stand with hand help.",
+      "cues": "Confirm the wedge cannot slide or tip; do not use loose stacked objects. Keep the working foot in contact with the wedge.",
       "mistakes": "Using loose plates or unstable objects; assuming wedge success proves limited mobility.",
       "easier": "Shorter range or more support.",
       "harder": "Compare a smaller secure wedge or flat ground with support.",
@@ -226,7 +233,8 @@
       "searchQuery": "heel elevated assisted pistol squat secure wedge fixed support",
       "searchUrl": "https://www.youtube.com/results?search_query=heel%20elevated%20assisted%20pistol%20squat%20secure%20wedge%20fixed%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "needs-coach-review-of-wedge-setup"
     },
     {
       "key": "counterbalance",
@@ -237,8 +245,8 @@
       "equipment": "Light securely held weight; nonslip floor; safe independent control",
       "readiness": "Intermediate",
       "purpose": "Explore whether holding weight forward helps positioning.",
-      "steps": "If you can safely control the chosen depth without hand support, hold a light weight in front with both hands. Lift the other leg, lower and stand smoothly.",
-      "cues": "Keep the weight manageable and within safe reach; stop if control is lost.",
+      "steps": "Only use this variation if you already control the chosen depth without hand support and can put the other foot down safely. Hold a small weight with both hands in front, stand on one leg, lower through your controlled range, and stand smoothly.",
+      "cues": "Keep the load light enough to handle safely. Do not use a weight to force deeper movement or try this setup if unsupported control is uncertain.",
       "mistakes": "Using a heavy weight to force depth; attempting without balance readiness.",
       "easier": "Return to fixed hand support without a weight.",
       "harder": "Compare a slightly lighter weight at the same depth.",
@@ -254,7 +262,8 @@
       "searchQuery": "counterbalance pistol squat light weight held in front",
       "searchUrl": "https://www.youtube.com/results?search_query=counterbalance%20pistol%20squat%20light%20weight%20held%20in%20front",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "needs-coach-review-of-load-and-safe-exit"
     },
     {
       "key": "modified-free",
@@ -265,8 +274,8 @@
       "equipment": "Fixed support; clear nonslip floor",
       "readiness": "Beginner",
       "purpose": "Practice the squat while making it easier to keep the other foot clear.",
-      "steps": "Hold a fixed support. Lift the other foot slightly forward with its knee comfortably bent. Lower a little and stand with help.",
-      "cues": "Keep free foot clear; avoid forcing the straight-leg position.",
+      "steps": "Hold a fixed support. Stand on one leg and lift your other foot forward with its knee comfortably bent. Lower through a small controlled range and stand with hand help as needed.",
+      "cues": "Keep the other foot clear and the working foot planted. Do not force a straighter free knee.",
       "mistakes": "Letting the free foot bear weight without recording the change.",
       "easier": "Use a shallower depth or both feet.",
       "harder": "Gradually straighten the free knee while keeping depth and help the same.",
@@ -282,7 +291,8 @@
       "searchQuery": "supported single leg squat bent free knee foot clear",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20single%20leg%20squat%20bent%20free%20knee%20foot%20clear",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "ready-for-coach-review"
     },
     {
       "key": "deep-split",
@@ -293,8 +303,8 @@
       "equipment": "Fixed hand support; nonslip floor",
       "readiness": "Intermediate",
       "purpose": "Strengthen the front leg through greater comfortable depth.",
-      "steps": "Take a split stance and hold the support. Keep the front foot planted, bend both knees and let the front knee move forward comfortably as you lower. Stand back up.",
-      "cues": "Move only as far as you can control; use hands for balance.",
+      "steps": "Use a staggered stance with a fixed hand support, front foot flat and back heel raised. Bend both knees through a comfortable controlled range, then stand. Do not force additional depth.",
+      "cues": "Front knee may move forward comfortably; maintain balance and keep the front foot planted.",
       "mistakes": "Forcing front knee travel, lifting front heel, dropping into depth.",
       "easier": "Shorter-range supported split squat.",
       "harder": "Increase comfortable depth before adding load.",
@@ -310,7 +320,8 @@
       "searchQuery": "supported deep split squat fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20deep%20split%20squat%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "possible-alias-or-specific-cue-BFIT-00130"
     },
     {
       "key": "straight-leg-standing",
@@ -321,8 +332,8 @@
       "equipment": "Fixed support; level floor",
       "readiness": "Beginner",
       "purpose": "Practice lifting the leg in front without leaning back.",
-      "steps": "Stand holding support. Lift one leg forward with knee comfortably straight, pause briefly, then lower. Keep the range manageable.",
-      "cues": "Stay tall and use a small range; breathe normally.",
+      "steps": "Stand on two feet holding a fixed rail. Lift one leg forward, keeping its knee comfortably straight. Pause briefly, lower it under control and return to two-foot balance.",
+      "cues": "Do not swing the leg or force height. Keep your trunk steady.",
       "mistakes": "Swinging the leg, forcing height or leaning back.",
       "easier": "Seated knee lift.",
       "harder": "Increase controlled height or brief hold.",
@@ -338,7 +349,8 @@
       "searchQuery": "supported standing straight leg raise forward",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20standing%20straight%20leg%20raise%20forward",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "ready-for-coach-review"
     },
     {
       "key": "straight-leg-seated",
@@ -349,8 +361,8 @@
       "equipment": "Clear floor; optional stable mat",
       "readiness": "Intermediate",
       "purpose": "Develop the ability to lift a straight leg from a seated position.",
-      "steps": "Sit with legs in front and hands on the floor beside you. Lift one heel a little with knee comfortably straight, then lower. Sit taller or bend the other knee if needed.",
-      "cues": "Lift only a small distance without swinging or straining.",
+      "steps": "Sit with legs in front and hands supported beside you. Lift one heel a little with the knee comfortably straight, then lower gently. Adjust your sitting position if needed.",
+      "cues": "Avoid forcing range or holding your breath.",
       "mistakes": "Forcing range or continuing through cramping/pain.",
       "easier": "Supported standing straight-leg lift or seated knee lift.",
       "harder": "Increase controlled repetitions or brief hold.",
@@ -366,7 +378,8 @@
       "searchQuery": "seated straight leg lift floor",
       "searchUrl": "https://www.youtube.com/results?search_query=seated%20straight%20leg%20lift%20floor",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "optional-not-assigned"
     },
     {
       "key": "deep-hold",
@@ -377,8 +390,8 @@
       "equipment": "Fixed support; nonslip floor",
       "readiness": "Beginner",
       "purpose": "Practice a comfortable deep squat position.",
-      "steps": "Hold a fixed support, keep both feet planted and lower to a comfortable depth. Breathe for a short hold, then stand using your legs and hands.",
-      "cues": "Choose a position you can leave safely.",
+      "steps": "Hold a fixed support with both hands and keep both feet planted. Lower to a comfortable depth you can safely leave, hold briefly while breathing, then stand using your legs and hands.",
+      "cues": "Do not force depth or stay until you cannot stand.",
       "mistakes": "Forcing depth or holding through pain.",
       "easier": "Hold higher or practice sit-to-stand.",
       "harder": "Increase comfortable depth or hold time, not both.",
@@ -394,7 +407,8 @@
       "searchQuery": "supported two foot deep squat hold fixed rail",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20two%20foot%20deep%20squat%20hold%20fixed%20rail",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "optional-not-assigned"
     },
     {
       "key": "bulgarian",
@@ -405,8 +419,8 @@
       "equipment": "Stable low bench; fixed support optional",
       "readiness": "Intermediate",
       "purpose": "Increase the demand on the front leg.",
-      "steps": "Place the back foot on a stable low bench. Keep the front foot planted and bend both knees to lower, then stand.",
-      "cues": "Choose a comfortable stance and keep the bench secure.",
+      "steps": "Use a low stable bench and fixed hand support if needed. Place the rear foot on the bench, keep the front foot planted, lower by bending both knees, and stand.",
+      "cues": "Do not force a long stance or lower beyond your control.",
       "mistakes": "Unstable bench, too much depth, losing front-foot contact.",
       "easier": "Supported split squat with rear foot on floor.",
       "harder": "Add manageable resistance or depth.",
@@ -422,7 +436,8 @@
       "searchQuery": "rear foot elevated split squat stable low bench",
       "searchUrl": "https://www.youtube.com/results?search_query=rear%20foot%20elevated%20split%20squat%20stable%20low%20bench",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "optional-not-assigned"
     },
     {
       "key": "deficit",
@@ -433,8 +448,8 @@
       "equipment": "Secure low exercise platform; fixed support",
       "readiness": "Intermediate",
       "purpose": "Allow the front leg to work through a larger comfortable range.",
-      "steps": "Place the entire front foot on a stable low platform. Step the other foot back, hold support and bend both knees, then stand.",
-      "cues": "Start low and keep front foot fully supported.",
+      "steps": "Put your entire front foot on a stable low platform, hold a fixed support, and step the other foot back. Bend both knees through a comfortable range, then stand.",
+      "cues": "Keep the platform secure and do not force extra depth.",
       "mistakes": "Loose stacks, forcing depth, slipping off the platform.",
       "easier": "Supported split squat on level floor.",
       "harder": "Increase depth or load only when controlled.",
@@ -450,7 +465,8 @@
       "searchQuery": "front foot elevated split squat fixed support stable step",
       "searchUrl": "https://www.youtube.com/results?search_query=front%20foot%20elevated%20split%20squat%20fixed%20support%20stable%20step",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "optional-not-assigned"
     },
     {
       "key": "skater",
@@ -461,8 +477,8 @@
       "equipment": "Nonslip floor; optional firm knee pad and fixed support",
       "readiness": "Advanced",
       "purpose": "Build single-leg strength with the other knee behind.",
-      "steps": "Stand on one leg, bend the free knee behind you and lower the rear knee toward a pad while keeping the working foot planted. Stand back up.",
-      "cues": "Use support or a higher target as needed.",
+      "steps": "Hold a sturdy fixed support, stand on one foot, bend the other knee behind you, and lower it toward a pad without dropping. Stand with support.",
+      "cues": "Use a high enough pad and enough help to control the lowering and rise.",
       "mistakes": "Dropping onto the pad or twisting to stand.",
       "easier": "Supported split squat or partial supported skater.",
       "harder": "Lower the target slightly or reduce support.",
@@ -478,7 +494,8 @@
       "searchQuery": "supported skater squat rear knee toward pad",
       "searchUrl": "https://www.youtube.com/results?search_query=supported%20skater%20squat%20rear%20knee%20toward%20pad",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "optional-not-assigned"
     },
     {
       "key": "step-down",
@@ -489,8 +506,8 @@
       "equipment": "Stable low step; fixed support",
       "readiness": "Intermediate",
       "purpose": "Practice controlling the lowering portion on one leg.",
-      "steps": "Stand with one foot fully on a low step. Hold support and bend the working knee to bring the other heel toward the floor, then straighten the working leg.",
-      "cues": "Keep the platform secure; use a manageable height.",
+      "steps": "Hold fixed support and stand with the working foot completely on a stable low step. Bend the working knee and hip to lower the other heel toward the floor, then stand smoothly.",
+      "cues": "Start with a low step and keep the working foot planted.",
       "mistakes": "Dropping off the step or pushing strongly with the free foot.",
       "easier": "Lower step or supported partial squat.",
       "harder": "Increase height or reduce hand help.",
@@ -506,7 +523,8 @@
       "searchQuery": "controlled step down low step holding support",
       "searchUrl": "https://www.youtube.com/results?search_query=controlled%20step%20down%20low%20step%20holding%20support",
       "mediaStatus": "external-search-only; not reviewed results",
-      "writtenStatus": "draft editorial review; canonical approval pending"
+      "writtenStatus": "editorial draft reviewed for consistency; human coach/canonical approval pending",
+      "reviewDisposition": "optional-not-assigned"
     },
     {
       "id": "BFIT-00029",
