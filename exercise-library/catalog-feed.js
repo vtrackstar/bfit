@@ -1,6 +1,7 @@
 (function(root){
 'use strict';
 const fields='id name aliases domain family equipment readiness purpose steps cues mistakes easier harder units safety last_reviewed'.split(' ');
+const metadataFields=['search_url','source_urls','demo_status','demo_url'];
 function httpsURL(value){return typeof value==='string'&&value.length<=2000&&/^https:\/\/[A-Za-z0-9.-]+(?:\/[^\s\\<>"]*)?$/.test(value);}
 function searchURL(value){if(!httpsURL(value))return false;const prefix='https://www.youtube.com/results?search_query=';if(!value.startsWith(prefix)||/[&#]/.test(value.slice(prefix.length)))return false;try{return !!decodeURIComponent(value.slice(prefix.length)).trim();}catch{return false;}}
 function validate(data){
@@ -34,13 +35,14 @@ function csvRows(text){
  if(quoted)throw Error('Truncated CSV');if(value||row.length){row.push(value);rows.push(row);}return rows;
 }
 function parse(text){
- const rows=csvRows(text),header=['schema_version','published_at',...fields];
- if(JSON.stringify(rows.shift())!==JSON.stringify(header))throw Error('Unexpected feed columns');
+ const rows=csvRows(text),base=['schema_version','published_at',...fields],header=rows.shift();
+ const legacy=JSON.stringify(header)===JSON.stringify(base),extended=JSON.stringify(header)===JSON.stringify([...base,...metadataFields]);
+ if(!legacy&&!extended)throw Error('Unexpected feed columns');
  const populated=rows.filter(r=>r.some(Boolean));if(!populated.length)throw Error('Missing publication metadata');
  const version=populated[0][0],published=populated[0][1],entries=[];
  for(const row of populated){if(row.length!==header.length||row[0]!==version||row[1]!==published)throw Error('Incomplete publication');
   if(row.slice(2).every(v=>!v))continue;
-  const e=Object.fromEntries(fields.map((k,i)=>[k,k==='aliases'?JSON.parse(row[i+2]):row[i+2]]));entries.push(e);
+  const e=Object.fromEntries(fields.map((k,i)=>[k,k==='aliases'?JSON.parse(row[i+2]):row[i+2]]));if(extended){for(const [i,k] of metadataFields.entries()){const value=row[base.length+i];if(value!=='')e[k]=k==='source_urls'?JSON.parse(value):value;}}entries.push(e);
  }return validate({schema_version:version,published_at:published,entries});
 }
 async function fetchCatalog(url,fetcher=fetch){
@@ -50,6 +52,6 @@ async function fetchCatalog(url,fetcher=fetch){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try{const response=await fetcher(target.href,{credentials:'omit',cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('Feed unavailable');return localJson?validate(await response.json()):parse(await response.text());}finally{clearTimeout(timer);}
 }
-const api={fields,validate,parse,csvRows,fetchCatalog};
+const api={fields,metadataFields,validate,parse,csvRows,fetchCatalog};
 if(typeof module!=='undefined')module.exports=api;else root.BFitCatalog=api;
 })(typeof window==='undefined'?globalThis:window);
