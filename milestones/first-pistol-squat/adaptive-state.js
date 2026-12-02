@@ -113,6 +113,7 @@ function begin(st,date,sessionId,status,{confirmReduced=false}={}){
  const pool=n.profile.existingSets;
  let changed=true;
  while(changed){changed=false;for(const r of template.removed){if(r.side!=="both")continue;const actual=sides.filter(s=>setRows.some(x=>x.replacementIds.includes(r.id)&&involves(x,s)));const source=pool.find(x=>x.id===r.id);if(actual.length===1&&source?.allowUnusedOpposite!==true){setRows=setRows.filter(x=>!x.replacementIds.includes(r.id));changed=true;}}}
+ setRows=setRows.filter(r=>r.kind!=="control"||setRows.some(x=>E.demand(x)&&involves(x,r.forWorkingSide||r.side)));
  if(!setRows.length)return ok(n,{started:false,reason:"No confirmed replacement sets remain."});
  const removed=template.removed.flatMap(r=>{const allocated=sides.filter(s=>setRows.some(x=>x.replacementIds.includes(r.id)&&involves(x,s)));return allocated.length?[{...r,allocated,unused:r.side==="both"?sides.filter(s=>!allocated.includes(s)):[]}]:[];});
  const kind=setRows.some(r=>r.kind==="skill")?"primary":setRows.some(r=>r.kind==="foundation")?"foundation":"light";
@@ -269,7 +270,7 @@ function proposalToken(st,side){return JSON.stringify([st.plan.id,st.planChanges
 function previewAdjustment(st,date,side,request,status){
  if(!sides.includes(side)||!canEdit(st,date)||!obj(request)||!safe(status)||symptomToday(st,date))return err("Finish the current activity and confirm current recovery before changing your routine.");
  const l=st.legProgress[side];
- if(l.paused||l.referralRequired)return err("Resolve the healthcare referral before changing affected training.");
+ if(l.paused||l.referralRequired||l.voluntaryPause)return err("Resolve the pause before changing affected training.");
  const q=clone(st.plan),p=l.proposal;
  const rows=q.sessions.flatMap(s=>s.sets).filter(r=>r.kind==="skill"&&r.side===side);
  if(!rows.length)return err("No assigned skill sets for this side.");
@@ -290,7 +291,7 @@ function previewAdjustment(st,date,side,request,status){
  }else return err("Choose a supported recommendation; harder physical changes require a separately verified comparison.");
  refreshPlan(q);
  if(!sides.every(s=>q.weekly[s]===st.plan.weekly[s]))return err("A recommendation cannot add challenging sets.");
- return {ok:true,token:proposalToken(st,side),side,kind:request.kind,changes,before:planSummary(st.plan),after:planSummary(q),candidate:q};
+ return {ok:true,token:JSON.stringify([proposalToken(st,side),date,request,planSummary(q)]),side,kind:request.kind,changes,before:planSummary(st.plan),after:planSummary(q),candidate:q};
 }
 function applyAdjustment(st,date,side,request,status,confirmation){
  if(!obj(confirmation)||confirmation.explicitChoice!==true)return err("Review and confirm the proposed adjustment first.");
@@ -321,7 +322,7 @@ function resumeVoluntary(st,date,status,confirmed){
  return ok(n,{requiresReduced:true});
 }
 function previewSchedule(st,date,request){
- if(!canEdit(st,date)||!obj(request))return err("Finish the current activity before changing your schedule.");
+ if(!canEdit(st,date)||!obj(request)||symptomToday(st,date)||sides.some(s=>st.legProgress[s].referralRequired||st.legProgress[s].paused||st.legProgress[s].voluntaryPause))return err("Finish the current activity and resolve any safety pause before changing your schedule.");
  const keys=["availableDays","frequency","existingDays","existingSets","load","mode"];
  if(Object.keys(request).some(k=>!keys.includes(k)))return err("Only schedule and existing-work changes belong here.");
  const p={...clone(st.profile),...clone(request)};
@@ -333,12 +334,12 @@ function previewSchedule(st,date,request){
  for(const s of sides){
   const previous=st.plan.sessions.flatMap(x=>x.sets).filter(r=>r.kind==="skill"&&r.side===s);
   for(const r of q.sessions.flatMap(x=>x.sets).filter(r=>r.kind==="skill"&&r.side===s)){
-   const prior=previous.find(x=>x.round===r.round&&x.exercise===r.exercise);
-   if(prior&&prior.unit===r.unit)r.target=prior.target;
+   const prior=previous.find(x=>x.round===r.round)||previous[0];
+   if(prior){for(const k of ["exercise","unit","target","tempoSeconds","referenceStatus","reason","setup"])r[k]=clone(prior[k]);q.routes[s]=prior.exercise;}
   }
  }
  refreshPlan(q);
- const token=JSON.stringify([st.planChanges.length,st.history.length,st.safetyEvents.length,st.reviewEvents.length,st.profile]);
+ const token=JSON.stringify([st.planChanges.length,st.history.length,st.safetyEvents.length,st.reviewEvents.length,st.profile,date,request,planSummary(q)]);
  return {ok:true,token,before:planSummary(st.plan),after:planSummary(q),candidate:q,profile:p};
 }
 function applySchedule(st,date,request,confirmation){
