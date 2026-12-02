@@ -15,7 +15,7 @@ const raw=p=>p.evaluate(k=>localStorage.getItem(k),key);
 const derived=p=>p.evaluate(k=>{const raw=localStorage.getItem(k);if(!raw)return null;const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return window.BFitPistolJournal.decode(raw,today).state;},key);
 const waitActions=(p,n)=>p.waitForFunction(([k,n])=>{const r=localStorage.getItem(k);return r&&JSON.parse(r).actions.length>=n;},[key,n]);
 const overflow=async p=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)<=2,'Horizontal overflow');
-async function go(p,hash='learn'){await p.goto(url+'#'+hash);await p.locator('#screen-title').waitFor({state:'visible'});}
+async function go(p,hash='learn'){await p.goto(url+'#'+hash);await p.locator('#screen-title').waitFor({state:'visible'});if(hash==='assessment')await p.getByLabel('Days available for this guide',{exact:true}).waitFor({state:'visible'});}
 async function intake(p,pain=false){
  await go(p,'assessment');await p.getByLabel('Days available for this guide',{exact:true}).selectOption('1');
  await p.getByLabel('Existing demanding leg training',{exact:true}).selectOption('none');

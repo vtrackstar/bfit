@@ -3,8 +3,90 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://vtrackstar.github.io/bfit/milestones/first-pistol-squat/"><title>Your First Pistol Squat — BFit development preview</title>
 <style>
 :root{--bg:#f3f1e9;--ink:#173d36;--muted:#546960;--line:#a9b9ae;--green:#234e41;--accent:#dcee92;--paper:#fffefa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}header{background:var(--green);color:white;padding:16px max(16px,calc((100% - 960px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center}header a{color:white}main{max-width:960px;margin:auto;padding:18px 16px 64px}h1{font-size:clamp(38px,7vw,60px);line-height:1.08;letter-spacing:-1.5px}h2{font-size:clamp(24px,4vw,32px);line-height:1.2}h3{font-size:21px}h1,h2,h3,p{overflow-wrap:anywhere}a{color:var(--green)}.actions,nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}button,.button{font:inherit;display:inline-flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:10px 14px;background:var(--paper);color:var(--ink);cursor:pointer;text-decoration:none;max-width:100%;white-space:normal;overflow-wrap:anywhere}button.primary,.button.primary{background:var(--green);color:white;border-color:var(--green)}button:disabled{opacity:.55;cursor:not-allowed}.peer{background:var(--accent);flex:1 1 180px;font-weight:700}.card{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:clamp(15px,3vw,26px);margin:16px 0}.notice{background:#fff0d4;border-left:4px solid #94630e;padding:12px 15px;margin:12px 0;border-radius:6px}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.field{display:block;margin:12px 0;font-weight:650}.field span{display:block;margin-bottom:5px}input,select,textarea{font:inherit;color:var(--ink);padding:10px;border:1px solid #879b90;border-radius:8px;background:white;min-width:0;max-width:100%;width:100%;min-height:44px}input[type=checkbox]{width:22px;min-height:22px;height:22px;flex-shrink:0;margin-top:3px}.tick{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;font-weight:400;min-height:44px}fieldset{margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:10px;min-width:0}legend{font-weight:700;padding:0 6px}summary{cursor:pointer;font-weight:650;padding:8px 0}details{margin:12px 0}ul,ol{padding-left:24px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#message{min-height:1.5em}#message:empty{display:none}:focus-visible{outline:3px solid #a66c15;outline-offset:3px}[hidden]{display:none!important}.rowline{border-top:1px solid var(--line);padding:12px 0}.skip{position:absolute;left:-999px}.skip:focus{position:static;padding:12px;display:block}.chapter-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}.chapter-nav a{display:flex}.safety{border-left:4px solid #94630e}.count{font-size:1.45em;font-weight:700}.label{font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}#screen{scroll-margin-top:14px}@media(max-width:430px){header{flex-wrap:wrap}.actions>*{flex:1 1 140px}fieldset{padding:9px}}@media print{header,nav,button,.actions,#message,.notice{display:none}.card{break-inside:avoid}body{background:white}}
-</style></head>
-<body id="top"><a class="skip" href="#screen">Skip to content</a><header><strong>BFit · Your First</strong><a href="https://vtrackstar.github.io/bfit/">Back to BFit hub</a></header>
+</style><!-- BFIT DESIGN SNAPSHOT START -->
+<style id="bfit-design-system">
+/* BFit design tokens v1 — generated embedded snapshots preserve offline use. */
+html[data-bfit-resource]{--bfit-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--bfit-radius:12px;--bfit-control-radius:10px;--bfit-target:44px;--bfit-gap:12px;--bfit-space:20px}
+html[data-bfit-surface="dark"]{--bfit-bg:#101820;--bfit-card:#1b2832;--bfit-heading:#b8ddf2;--bfit-text:#f7f7f4;--bfit-muted:#c0cbd0;--bfit-line:#75938b;--bfit-action:#a7e3aa;--bfit-action-ink:#14251a;--bfit-focus:#b8ddf2;--bfit-hub-bg:#1b2832;--bfit-hub-ink:#b8ddf2}
+html[data-bfit-surface="light"]{--bfit-bg:#f5f7f6;--bfit-card:#ffffff;--bfit-heading:#234c64;--bfit-text:#20352a;--bfit-muted:#506357;--bfit-line:#879b90;--bfit-action:#184a35;--bfit-action-ink:#ffffff;--bfit-focus:#285b86;--bfit-hub-bg:#ffffff;--bfit-hub-ink:#184a35}
+html[data-bfit-resource="hub"],[data-bfit-card="hub"]{--bfit-resource-accent:#b8ddf2}
+html[data-bfit-resource="coaching"],[data-bfit-card="coaching"]{--bfit-resource-accent:#a7e3aa}
+html[data-bfit-resource="foundation"],[data-bfit-card="foundation"]{--bfit-resource-accent:#b8ddf2}
+html[data-bfit-resource="athleticism"],[data-bfit-card="athleticism"]{--bfit-resource-accent:#f0bd85}
+html[data-bfit-resource="gamer-fit"],[data-bfit-card="gamer-fit"]{--bfit-resource-accent:#c5b5ef}
+html[data-bfit-resource="run-strong"],[data-bfit-card="run-strong"]{--bfit-resource-accent:#91d9d4}
+html[data-bfit-resource="conditioning"],[data-bfit-card="conditioning"]{--bfit-resource-accent:#f0cf88}
+html[data-bfit-resource="mobility"],[data-bfit-card="mobility"]{--bfit-resource-accent:#a9d4b3}
+html[data-bfit-resource="keep-moving"],[data-bfit-card="keep-moving"]{--bfit-resource-accent:#b5c8ea}
+html[data-bfit-resource="weekend-warrior"],[data-bfit-card="weekend-warrior"]{--bfit-resource-accent:#c6d9ed}
+html[data-bfit-resource="glutes"],[data-bfit-card="glutes"]{--bfit-resource-accent:#e8b3c9}
+html[data-bfit-resource="your-first"],[data-bfit-card="your-first"]{--bfit-resource-accent:#dcee92}
+html[data-bfit-resource="macros"],[data-bfit-card="macros"]{--bfit-resource-accent:#e7c6a0}
+html[data-bfit-resource="library"],[data-bfit-card="library"]{--bfit-resource-accent:#a4d2d2}
+/* Preserve specialized layout, diagram palettes and safety/state colors. */
+html[data-bfit-resource] body{font-family:var(--bfit-font);background-color:var(--bfit-bg)}
+html[data-bfit-resource] :is(h1,h2,h3,button,input,select,textarea,summary){font-family:var(--bfit-font)}
+html[data-bfit-surface="dark"] :is(h1,h2){color:var(--bfit-heading)}
+html[data-bfit-resource] a.bfit-common-hub{display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;min-height:var(--bfit-target)!important;max-width:100%;box-sizing:border-box;padding:8px 12px!important;border:1px solid var(--bfit-line)!important;border-left:4px solid var(--bfit-resource-accent)!important;border-radius:var(--bfit-control-radius)!important;background:var(--bfit-hub-bg)!important;color:var(--bfit-hub-ink)!important;font:700 14px/1.3 var(--bfit-font)!important;letter-spacing:normal!important;text-decoration:none!important;white-space:nowrap}
+html[data-bfit-resource] a.bfit-common-hub:hover{text-decoration:underline!important}
+html[data-bfit-resource] a.bfit-common-hub:focus-visible{outline:3px solid var(--bfit-focus)!important;outline-offset:3px}
+html[data-bfit-resource] :is(a,button).primary:not([disabled]):not([aria-disabled="true"]),html[data-bfit-resource] a.cta:not([aria-disabled="true"]){min-height:var(--bfit-target);border-radius:var(--bfit-control-radius);background-color:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+html[data-bfit-resource] :is(a,button).primary:focus-visible,html[data-bfit-resource] a.cta:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+html[data-bfit-resource] .bfit-common-menu{min-width:0;max-width:100%;border:1px solid var(--bfit-line);border-radius:var(--bfit-control-radius);background:var(--bfit-hub-bg);color:var(--bfit-hub-ink);margin:12px 0;padding:0 12px}
+html[data-bfit-resource] .bfit-common-menu summary{min-height:44px;cursor:pointer;padding:10px 0;font-weight:700;color:inherit}
+html[data-bfit-resource] .bfit-common-menu a{display:inline-flex;align-items:center;min-height:44px;color:inherit;margin-right:14px;text-underline-offset:3px}
+html[data-bfit-resource] .bfit-common-menu :focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+html[data-bfit-resource] .bfit-common-top{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--bfit-control-radius);color:var(--bfit-hub-ink);background:var(--bfit-hub-bg);border:1px solid var(--bfit-line);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+html[data-bfit-resource="hub"] .card[data-bfit-card]{box-shadow:inset 0 4px 0 var(--bfit-resource-accent)}
+html[data-bfit-resource="hub"] .card[data-bfit-card] .eyebrow{color:var(--bfit-resource-accent)}
+html[data-bfit-resource="hub"] .bfit-view-all{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:10px;background:#1b2832;color:#b8ddf2;border:1px solid #75938b;font:650 14px/1.3 var(--bfit-font)}
+html[data-bfit-resource="hub"] .row-tools .bfit-view-all{margin-left:auto}
+html[data-bfit-resource="hub"] section.bfit-expanded .cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible!important}
+html[data-bfit-resource="hub"] section.bfit-expanded .cards .card{width:auto!important;min-width:0!important;max-width:none!important}
+html[data-bfit-resource="hub"] section.bfit-expanded .row-tools{display:flex!important}
+html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit-resource="hub"] section.bfit-expanded .scroll-hint{display:none!important}
+@media(max-width:680px){html[data-bfit-resource="hub"] section.bfit-expanded .cards{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html[data-bfit-resource]{scroll-behavior:auto!important}}
+@media print{html[data-bfit-resource] body{background:white!important;color:black!important}html[data-bfit-resource] :is(h1,h2,h3){color:black!important}html[data-bfit-resource] .bfit-common-hub,html[data-bfit-resource] .bfit-common-menu,html[data-bfit-resource] .bfit-common-top,html[data-bfit-resource] .bfit-view-all{display:none!important}}
+</style>
+<!-- BFIT DESIGN SNAPSHOT END -->
+<style id="bfit-interaction-pass2">
+/* BFit pass 2: interaction presentation only; no behavior or state changes. */
+@media screen{
+html[data-bfit-resource] :is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px;box-shadow:0 0 0 2px var(--bfit-bg)}
+html[data-bfit-resource] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea){max-width:100%;min-width:0;box-sizing:border-box;border-radius:var(--bfit-control-radius);font-size:max(16px,1em)}
+html[data-bfit-resource] :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color])){min-height:var(--bfit-target)}
+html[data-bfit-resource] :is(form button,.actions button,.actions a.primary,.actions a.secondary){min-height:var(--bfit-target);max-width:100%;white-space:normal;border-radius:var(--bfit-control-radius)}
+html[data-bfit-resource] :is(button:disabled,input:disabled,select:disabled,textarea:disabled){cursor:not-allowed}
+html[data-bfit-resource] :is(.card,.panel){border-radius:var(--bfit-radius)}
+html[data-bfit-resource] fieldset{min-inline-size:0}
+html[data-bfit-resource] :is([role=timer],#timer.timer,#clock.clock){font-variant-numeric:tabular-nums;line-height:1.2}
+html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
+}
+@media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style id="bfit-visual-navigation">
+/* BFit visual navigation: explicit navigation only; inline definitions and citations stay links. */
+@media screen {
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card,.bfit-common-menu a,.bfit-common-top){display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;box-sizing:border-box;padding:9px 13px;border:1px solid var(--bfit-line);border-radius:999px;background:var(--bfit-card);color:var(--bfit-hub-ink);font-weight:700;line-height:1.35;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+html[data-bfit-resource] .bfit-nav-card{display:flex;border-radius:var(--bfit-radius);justify-content:space-between;padding:12px 14px}
+html[data-bfit-resource] .bfit-nav-card::after{content:"›";font-size:1.2em;flex:none}
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card,.bfit-common-menu a,.bfit-common-top):hover{border-color:var(--bfit-action);text-decoration:none;box-shadow:inset 0 0 0 1px var(--bfit-action)}
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card)[aria-current]:not([aria-current="false"]){background:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+html[data-bfit-resource] .bfit-nav-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html[data-bfit-resource] .bfit-nav-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+html[data-bfit-resource] .bfit-nav-grid[hidden],html[data-bfit-resource] .bfit-nav-row[hidden]{display:none}
+html[data-bfit-resource] .bfit-nav-card span:first-child{flex:none}
+html[data-bfit-resource] [data-guide-pager] a.primary{background:var(--bfit-action);color:var(--bfit-action-ink)}
+html[data-bfit-resource] .bfit-common-menu a{margin:4px 4px 8px 0}
+/* Center standalone navigation groups, including wrapped final rows. */
+html[data-bfit-resource] :is(.bfit-nav-row,.chapter-links,[data-guide-pager],nav.jump,header nav,.bfit-quick-nav){justify-content:center;text-align:center}
+html[data-bfit-resource] :is(p,div):has(>a.bfit-nav-chip:only-child):not(:has(> :not(a))){text-align:center}
+html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center}
+}
+</style>
+</head>
+<body id="top"><a class="skip" href="#screen">Skip to content</a><header><strong>BFit · Your First</strong><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">Back to BFit hub</a></header>
 <main><p class="notice"><strong>Unreleased development preview.</strong> Not released for training. Exercise approvals, owner policy review and release testing are outstanding.</p>
 <div class="card"><p class="label">Your First series</p><h1>Your First Pistol Squat</h1><p>Learn how to lower and stand on one leg, build strength and control, and practice toward your first independent repetition.</p><div class="actions" aria-label="Choose your experience"><a id="journey-learn" class="button peer" href="#learn">Learn the Movement</a><a id="journey-assess-build" class="button peer" href="#assessment">Start My Training</a><a id="journey-sample" class="button peer" href="#sample">Try a Workout</a></div><nav aria-label="Training shortcuts"><a class="button" id="journey-workout" href="#workout">My Workout</a><a class="button" id="journey-review" href="#progress">My Progress</a><a class="button" href="#backup">Save or Restore Progress</a></nav></div>
 <details><summary>Contents</summary><div class="chapter-nav"><a class="button" href="#learn">1. Understanding the Pistol Squat</a><a class="button" href="#skills">2. What You Need to Work On</a><a class="button" href="#assessment">3. Find Your Starting Point</a><a class="button" href="#workout">4. Your Training Routine</a><a class="button" href="#progress">5. Track Your Progress</a><a class="button" href="#milestone">6. Your First Pistol Squat and Beyond</a><a class="button" href="https://vtrackstar.github.io/bfit/">BFit hub</a></div></details>
