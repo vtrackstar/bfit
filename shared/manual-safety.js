@@ -30,7 +30,18 @@ function create(source,storage,options={}){
   host.append(make("p","Choosing pain records a pause for this guide. Choosing uncertainty or emergency symptoms also pauses other BFit guides that share the safety check in this browser. You can still read and review previous records. Stop exercising now if you have pain or concerning symptoms; do not delay seeking help to use this form."));
   const label=make("label","Report a safety concern "),sel=make("select");
   for(const [value,title] of [["","Choose if needed"],["pain","Pain during movement"],["unsure","Unsure about symptoms"],["urgent","Emergency or severe symptoms"]]){const o=make("option",title);o.value=value;sel.append(o);}
-  sel.onchange=()=>{if(!sel.value)return;const answer=sel.value,result=report(answer);onStop(answer,result);};
+  sel.onchange=()=>{if(!sel.value)return;const answer=sel.value;
+   // Record the safety hold immediately. Acknowledgement must never delay stopping.
+   const result=report(answer);
+   onStop(answer,result);
+   // The callback may replace the original UI, so display the receipt at the current host.
+   const confirmation=make("section");confirmation.setAttribute("aria-label","Safety report confirmation");
+   const title=make("h3",result.ok?"Your training is paused":"Safety report could not be saved");
+   const detail=make("p",result.ok?(answer==="pain"?"Your affected training is paused. Previous records and learning materials remain available.":"Training is paused here and in other BFit guides that share this safety check. Previous records and learning materials remain available."):"Stop training. Your safety record could not be saved reliably in this browser.");
+   const guidance=make("p",answer==="urgent"?"Seek appropriate urgent or emergency medical help now. Do not delay care to use this guide.":"Contact a qualified healthcare professional before returning to affected exercise.");
+   const ack=make("button","I understand");ack.type="button";ack.onclick=()=>confirmation.remove();
+   confirmation.append(title,detail,guidance,ack);host.prepend(confirmation);
+  };
   label.append(sel);host.append(label);
   }
   if(q.blocked){
