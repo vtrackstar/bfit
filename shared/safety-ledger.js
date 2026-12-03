@@ -89,7 +89,7 @@ function mountOriginReturn(host,store,source,onChange=()=>{}){
  const advice=make('input'),safe=make('input');advice.type=safe.type='checkbox';
  const a=make('label',' I consulted a qualified healthcare professional and returning is consistent with their advice.');
  const b=make('label',' I have no concerning symptoms now.');a.prepend(advice);b.prepend(safe);a.style.display=b.style.display='block';
- const button=make('button','Confirm this concern’s return'),status=make('p');button.type='button';status.setAttribute('role','status');
+ const button=make('button','Record my return after getting advice'),status=make('p');button.type='button';status.setAttribute('role','status');
  button.onclick=()=>{const r=store.resolveOwn(source,{advice:advice.checked,safeNow:safe.checked});if(!r.ok){status.textContent='Keep training paused. Confirm both statements and return on a later day consistent with professional advice. If records cannot be saved, reload before proceeding.';return;}onChange(r);};
  panel.append(heading,make('p','This records a return for this guide only. Other active concerns and this guide’s own return checks still apply.'),a,b,button,status);host.append(panel);return true;
 }
