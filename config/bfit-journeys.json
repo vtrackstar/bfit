@@ -4537,7 +4537,15 @@
             "stateBoundary": "no training records",
             "expected": "all four categories and every recommendation available without setup",
             "negative": "no mandatory assessment",
-            "status": "pending"
+            "status": "pending",
+            "existingEvidence": [
+              "beginner-entry-flows.mjs: discovery navigation and no storage writes (pending run)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Homepage discovery card and four topic links",
+            "expectedExit": "Direct guide or hub link",
+            "review": "Check focus, equal category prominence, mobile overflow and target sizes"
           }
         }
       ]

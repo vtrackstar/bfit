@@ -12,7 +12,7 @@ for(const r of inventory.resources) for(const j of r.journeys){
 }
 assert.ok(inventory.visualGroups.groups.length>0,'No contextual visual groups');
 const conditioning=read('guides/conditioning/index.html');
-assert.match(conditioning,/<div class="actions"><a class="primary" href="#chapter-1">Start learning<\/a><a class="secondary" href="#learn">Browse lessons/);
+assert.match(conditioning,/<div class="actions"><a class="primary" href="#chapter-1">Read the first lesson<\/a><a class="secondary" href="#learn">See all lessons/);
 const catalog=JSON.parse(read('exercise-library/catalog.json')).entries;
 assert.equal(catalog.find(x=>x.id==='BFIT-00150')?.name,'Sit-to-Stand');
 for(const path of ['guides/conditioning/index.html','guides/build-your-conditioning/index.html']){
