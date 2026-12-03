@@ -25,6 +25,22 @@ try{
   for(const guide of [...paths,...mobilityPaths])assert.equal(await p.locator('a.card[href="guides/'+guide+'/"]').count(),1);
   assert.match(await p.locator('.library-cta').innerText(),/Exercise Library/i);
  });
+ await check('Discovery provides direct recommendations without setup or storage writes',async p=>{
+  await p.goto(host+'/',{waitUntil:'domcontentloaded'});
+  await p.locator('a.start-discovery').click();
+  assert.match(p.url(),/\/start\/$/);
+  const before=await p.evaluate(()=>JSON.stringify(localStorage));
+  for(const id of ['learn','train','goals','exercise']){
+   await p.locator('.category-links a[href="#'+id+'"]').click();
+   assert.equal(new URL(p.url()).hash,'#'+id);
+   assert.ok(await p.locator('#'+id+' article a').count()>0);
+  }
+  assert.equal(await p.locator('form,input,select,textarea').count(),0);
+  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await p.locator('a[href="../guides/foundation/"]').first().click();
+  assert.match(p.url(),/\/guides\/foundation\/$/);
+ });
  await check('Every guide exposes one clearly labeled Hub return',async p=>{
   for(const guide of [...paths,...mobilityPaths]){
    await p.goto(host+'/guides/'+guide+'/',{waitUntil:'domcontentloaded'});

@@ -108,5 +108,10 @@
     "your-first",
     "light",
     "#DCEE92"
+  ],
+  "start/index.html": [
+    "hub",
+    "dark",
+    "#B8DDF2"
   ]
 }

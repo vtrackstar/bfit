@@ -75,7 +75,7 @@ try{
     await q.getByLabel('Report a safety concern').selectOption('unsure');
     await p.locator('#manual-safety').getByText('Another guide also has an active safety concern.').waitFor();
     assert.ok(await p.locator('#card0 input[type=checkbox]').isDisabled());
-    const checks=async page=>{await page.getByLabel(/I consulted a qualified healthcare professional/).check();await page.getByLabel(/I have no concerning symptoms now/).check();await page.getByRole('button',{name:'Confirm appropriate return'}).click();};
+    const checks=async page=>{await page.getByLabel(/I consulted a qualified healthcare professional/).check();await page.getByLabel(/I have no concerning symptoms now/).check();await page.getByRole('button',{name:'Record my return after getting advice'}).click();};
     await checks(p);await p.locator('#manual-safety [role=status]').getByText(/Keep training paused/).waitFor();
     await p.clock.setFixedTime(next);await q.clock.setFixedTime(next);
     await checks(p);await p.locator('#manual-safety').getByText(/A safety concern from another BFit guide is still active/).waitFor();

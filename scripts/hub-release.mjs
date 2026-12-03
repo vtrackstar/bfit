@@ -90,10 +90,9 @@ try {
           assert.equal(new URL(page.url()).hash, '#'+fragment, 'Nav did not open #'+fragment);
           assert.ok(await page.locator('#'+fragment).isVisible(), 'Section not visible: '+fragment);
         }
-        for (const href of ['#guides','#more-training-plans','#your-first','#exercise-library']) {
-          assert.equal(await page.locator('.collection-nav a[href="'+href+'"]').count(),1);
-        }
-        assert.equal(await page.locator('.combine-guides summary').count(),1);
+        assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
+        assert.equal(await page.locator('.collection-nav').count(),0);
+        assert.equal(await page.locator('.combine-guides summary').count(),0);
         for (const id of ['more-training-plans','your-first']) {
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
@@ -193,7 +192,7 @@ try {
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#coaching');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#connect');
-      for(const href of ['#guides','#more-training-plans','#your-first','#exercise-library','guides/foundation/']){
+      for(const href of ['start/','guides/foundation/']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
