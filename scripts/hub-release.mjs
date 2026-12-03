@@ -192,7 +192,7 @@ try {
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#coaching');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#connect');
-      for(const href of ['#guides','#more-training-plans','#your-first','#exercise-library','guides/foundation/']){
+      for(const href of ['start/','guides/foundation/']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
