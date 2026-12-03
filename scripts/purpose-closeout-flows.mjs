@@ -134,4 +134,5 @@ try{
  });
  }
 }finally{if(browser)await browser.close();server.kill();fs.writeFileSync(folder+'/results.json',JSON.stringify(results,null,2));}
-assert.ok(results.length===28&&results.every(x=>x.pass),'Closeout failures: '+results.filter(x=>!x.pass).map(x=>x.name+' '+x.width+' '+x.error).join(' | '));
+assert.equal(results.length,30,'Expected 15 journeys per viewport (including cross-guide safety)');
+assert.ok(results.every(x=>x.pass),'Closeout failures: '+results.filter(x=>!x.pass).map(x=>x.name+' '+x.width+' '+x.error).join(' | '));
