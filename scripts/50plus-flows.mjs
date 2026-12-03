@@ -97,13 +97,22 @@ try{
   assert.equal(await p.locator('#weekPlan .day').count(),2);
   assert.doesNotMatch(await p.locator('#weekPlan').innerText(),/Full-body strength|Try pickleball/i);
   assert.match(await p.locator('#planExerciseDetails').innerText(),/Wait for a safe starting plan/i);
+  // Changing the readiness answer cannot erase a previously reported concern.
+  await open(p,'activities/');
+  await p.selectOption('#confidence','steady');
+  await open(p,'plan/');
+  assert.match(await p.locator('#planSummary').innerText(),/healthcare professional|physical therapist/i);
+  assert.equal(await p.locator('#weekPlan .day').count(),2);
  });
  await check('108 age, support, time, and strength combinations generate appropriate output',async p=>{
   await open(p,'plan/');
   let checked=0;
   for(const age of ['50-64','65-plus'])for(const risk of ['steady','support','review'])for(const days of ['2','3','4','5','6','7'])for(const style of ['machines','dumbbells','home']){
    await p.evaluate(args=>{
+    // Each combination represents an independent new participant, not a return from a prior concern.
     const state=JSON.parse(localStorage.getItem('bfit-50plus-v1'));
+    localStorage.clear();
+    state.reviewRequired=false;
     state.ageGroup=args[0];state.confidence=args[1];state.days=args[2];state.strengthStyle=args[3];
     localStorage.setItem('bfit-50plus-v1',JSON.stringify(state));
    },[age,risk,days,style]);

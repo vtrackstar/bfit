@@ -85,7 +85,7 @@ try{
   const start=p.locator('#guide-entry-choices a[href="#first-workout"]');
   assert.equal(await start.count(),1);
   await start.click();
-  assert.match(await p.locator('#first-workout').innerText(),/Start here: do this workout today/);
+  assert.match(await p.locator('#first-workout').innerText(),/Start here: your first workout/);
   assert.match(await p.locator('#first-workout').innerText(),/one set/i);
  });
  await check('Coaching comparison opens without hiding the training example',async p=>{

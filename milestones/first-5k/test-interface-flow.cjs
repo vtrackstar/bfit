@@ -1,17 +1,17 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,p),"utf8");
-const harness=async function harness(html,js,bundle,calc){
+const harness=async function harness(html,js,bundle,calc,ledgerSource){
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()})}catch(e){tests.push({name,pass:false,error:String(e)})}};
- let printed=null;let clock=0,date=Date.UTC(2026,10,26,12),store={},download="",interval=null,env;
+ let seq=0;let printed=null;let clock=0,date=Date.UTC(2026,10,26,12),store={},download="",interval=null,env;
  const NativeDate=Date;class FakeDate extends NativeDate{constructor(...a){super(...(a.length?a:[date]));}static now(){return date;}}
  function boot(){
  const elements={};for(const id of ids){elements[id]={value:"",checked:false,hidden:false,disabled:false,textContent:"",children:[],listeners:{},addEventListener(n,f){this.listeners[n]=f;},replaceChildren(...x){this.children=x;},click(){this.onclick?.();}};}
  const defaults={goal:"runwalk",walk:"30",days:"2",newGoal:"runwalk",unit:"km",paceUnit:"km",speedUnit:"kmh",scope:"unknown",basis:"unknown",surface:"unknown"};for(const [id,v] of Object.entries(defaults))elements[id].value=v;
  const doc={hidden:false,listeners:{},getElementById:id=>elements[id],createElement:tag=>({textContent:"",click(){download=this.download??"";}}),addEventListener(n,f){this.listeners[n]=f;}};
- const g={};new Function("globalThis","module",calc)(g,undefined);new Function("globalThis",bundle)(g);const localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v};const url={createObjectURL:()=>"blob:mock",revokeObjectURL:()=>{}};
+ const g={};new Function("globalThis","module",calc)(g,undefined);new Function("globalThis",bundle)(g);const localStorage={get length(){return Object.keys(store).length},key:i=>Object.keys(store)[i]??null,getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v};g.crypto={randomUUID:()=>"test_event_"+String(++seq).padStart(16,"0")};new Function("globalThis","Date",ledgerSource)(g,FakeDate);const url={createObjectURL:()=>"blob:mock",revokeObjectURL:()=>{}};
  const popup={document:{createElement:tag=>({tag,textContent:""}),body:{append(...nodes){printed={nodes};}}},print(){printed.called=true;}};new Function("globalThis","document","localStorage","Date","performance","setInterval","clearInterval","setTimeout","URL","Blob","window",js)(g,doc,localStorage,FakeDate,{now:()=>clock},f=>{interval=f;return 1;},()=>{interval=null;},()=>{},url,class{},{open:()=>popup});
- const set=(id,v)=>{if(typeof v==="boolean")elements[id].checked=v;else elements[id].value=String(v);};const submit=id=>elements[id].listeners.submit({preventDefault(){}}),click=id=>elements[id].click(),state=()=>JSON.parse(Object.values(store)[0]??"null");return {elements,doc,g,set,submit,click,state};
+ const set=(id,v)=>{if(typeof v==="boolean")elements[id].checked=v;else elements[id].value=String(v);};const submit=id=>elements[id].listeners.submit({preventDefault(){}}),click=id=>elements[id].click(),state=()=>JSON.parse(store["bfit-first-5k-dev-v1"]??"null");return {elements,doc,g,set,submit,click,state,localStorage};
  }
  const advance=n=>{for(let i=0;i<n;i++){clock+=1000;interval?.();}};
  env=boot();const set=(id,v)=>env.set(id,v),submit=id=>env.submit(id),click=id=>env.click(id),state=()=>env.state();
@@ -138,6 +138,21 @@ set("postSymptoms","urgent");submit("logForm");
 check("Urgent symptoms saved despite invalid optional measurement",()=>state().state.paused&&state().state.pauseReason==="urgent"&&!state().active);
 env=boot();check("Urgent hold survives reload",()=>state().state.paused&&env.elements.checkin.hidden);
 check("Urgent screen shows emergency instruction",()=>!env.elements.painConfirm.hidden&&!env.elements.painEmergency.hidden&&env.elements.returnPanel.hidden);click("ackPain");env=boot();check("Acknowledgement survives reload without unlocking training",()=>state().state.paused&&state().state.safetyAcknowledged===true&&env.elements.checkin.hidden&&!env.elements.returnPanel.hidden);store={};env=boot();set("ready",true);submit("intake");set("symptoms","unsure");env.elements.symptoms.listeners.change();check("Selecting uncertainty immediately persists hold without submitting",()=>state().state.paused&&!env.elements.painConfirm.hidden&&!state().active);
+// Cross-guide safety: actual ledger + controller, separate from earlier fixture resets.
+store={};env=boot();set("ready",true);submit("intake");set("recovery","normal");set("symptoms","none");submit("pre");click("start");advance(7);
+const otherLedger=env.g.BFitSafetyLedger.createStore(env.localStorage),otherHold=otherLedger.report("first-pistol-squat","broad");
+check("Shared hold from another guide persists",()=>otherHold.ok&&otherLedger.inspect("first-5k").blocked);
+advance(1);check("Shared hold interrupts active 5K timer and preserves actual seconds",()=>interval===null&&!state().active&&state().state.symptomUnfinished.active.actual[0]===7&&state().state.reentryNeeded);
+env=boot();check("Shared hold survives reload and hides workout",()=>!env.elements.sharedSafety.hidden&&env.elements.dashboard.hidden);
+set("ready",true);submit("intake");check("New intake cannot bypass shared hold",()=>state().state.reentryNeeded&&!state().active);
+date+=86400000;check("Other guide cannot clear originating hold",()=>!otherLedger.resolve("first-5k",otherHold.hold.id,{advice:true,safeNow:true}).ok);
+check("Originating guide can record appropriate later return",()=>otherLedger.resolve("first-pistol-squat",otherHold.hold.id,{advice:true,safeNow:true}).ok);
+env=boot();check("After shared return conservative reentry remains required",()=>!env.elements.reentryPanel.hidden&&env.elements.sharedSafety.hidden);set("reentryReady",true);set("reentryWalk",30);submit("reentryForm");check("Reentry preserves interrupted elapsed work without qualification",()=>state().state.symptomUnfinished.active.actual[0]===7&&state().state.history.length===0&&!state().state.reentryNeeded);
+store={};env=boot();set("ready",true);submit("intake");set("symptoms","urgent");env.elements.symptoms.listeners.change();
+check("Urgent 5K report blocks another guide through actual ledger",()=>env.g.BFitSafetyLedger.createStore(env.localStorage).inspect("build-mobility").blocked);
+click("ackPain");set("cleared",true);set("symptomFree",true);set("returnWalk",30);submit("returnForm");
+check("Shared urgent hold cannot return on same day",()=>state().state.paused);
+date+=86400000;submit("returnForm");check("Later advised 5K return resolves shared event",()=>!state().state.paused&&!env.g.BFitSafetyLedger.createStore(env.localStorage).inspect("build-mobility").blocked);
 return {environment:"Simulated DOM, clock and localStorage; actual controller and engine. Not real-browser or device execution.",tests,passed:tests.filter(x=>x.pass).length,total:tests.length};
 };
-harness(read("index.html"),read("workout.js"),read("browser-engine.js"),read("../../shared/running-calculator.js")).then(result=>{console.log(JSON.stringify(result,null,2));if(result.passed!==result.total)process.exitCode=1;});
+harness(read("index.html"),read("workout.js"),read("browser-engine.js"),read("../../shared/running-calculator.js"),read("../../shared/safety-ledger.js")).then(result=>{console.log(JSON.stringify(result,null,2));if(result.passed!==result.total)process.exitCode=1;});

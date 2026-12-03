@@ -83,7 +83,7 @@ function visit(s,p,now,budget){
  if(p.mode==="swim"&&p.poolLength!==undefined&&(!Number.isFinite(p.poolLength)||p.poolLength<=0||p.poolLength>100||!["m","yd"].includes(p.poolUnit)))return {action:"choose-pool",dose:null};
  let profile={...p,existingHard:p.existingHard===false&&!s.external.some(l=>l.day>now-7&&l.day<=now&&["challenging","hard","unknown"].includes(l.intensity))?false:true};
  const relevant=s.logs.filter(l=>l.dose.mode===p.mode&&l.dose.slot===p.slot&&l.setup===p.setup&&l.source!=="prior"&&l.status!=="skipped"&&(p.mode!=="swim"||p.poolLength===undefined||l.dose.pool===p.poolLength&&l.dose.unit===p.poolUnit)).sort((a,b)=>b.day-a.day);
- const last=relevant[0];if(s.logs.some(l=>l.dose.mode===p.mode&&l.pain))return {action:"pause-mode",dose:null};
+ const last=relevant[0];if(s.logs.some(l=>l.pain))return {action:"pause-mode",dose:null};
  let pick;
  if(last){
   if(last.day===now)return {action:"already-trained-slot",dose:null};

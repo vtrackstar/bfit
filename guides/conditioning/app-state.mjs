@@ -20,14 +20,16 @@ function appNew(start,days,optional=null){
 }
 function appCurrent(a){return a.cycles[a.cycles.length-1];}
 function appTicketValid(a,active,now){
- appAssert(fields(active,["ticket","profile","budget","timer","method"])&&["timer","manual"].includes(active.method),"Invalid active session");
+ appAssert(fields(active,["ticket","profile","budget","timer","method","safetyInterrupted"])&&["timer","manual"].includes(active.method),"Invalid active session");
  const {ticket,profile,budget,timer}=active,c=appCurrent(a);
+ appAssert(active.safetyInterrupted===undefined||active.safetyInterrupted===true,"Invalid interruption marker");
  appAssert(validProfile(profile),"Invalid profile values");
  appAssert(fields(ticket,["version","id","slotId","day","cycleStart","setup","dose","optional"])&&ticket.version===1&&appInt(ticket.day,0,now)&&appInt(budget,1,86400),"Invalid ticket");
  const r=beginTicket(c.calendar,a.history,c.replacements,profile,ticket.slotId,ticket.day,budget,ticket.id);
  appAssert(r.ticket&&appEq(r.ticket,ticket),"Active prescription does not match eligibility");
  if(active.method==="manual"){appAssert(timer===null,"Manual session has no timer");return;}
  appAssert(timer&&appEq(timer.ticket,ticket)&&timer.version===1,"Invalid timer ticket");
+ appAssert(!active.safetyInterrupted||timer.state==="finished","Interrupted workout cannot resume");
  appAssert(fields(timer,["version","ticket","index","elapsedMs","targetMs","actual","state","lastMs","interrupted","extended","early","reason","warning","pain"]),"Unknown timer fields");
  const pp=phases(ticket.dose),p=pp[timer.index];
  appAssert(p&&appInt(timer.index,0,pp.length-1)&&appInt(timer.elapsedMs,0,timer.targetMs)&&appInt(timer.targetMs,p.seconds*1000,p.seconds*(p.type==="recovery"?2000:1000)),"Invalid phase time");
@@ -79,8 +81,15 @@ function appStart(a,p,slotId,day,budget,id,method="timer"){
  const active={ticket:r.ticket,profile:appClone(p),budget,method:actualMethod,timer:actualMethod==="timer"?makeTimer(r.ticket):null};
  return {action:r.action,app:appChange(a,{active},day)};
 }
+function appInterrupt(a,now){
+ appValidate(a,now);if(!a.active||a.active.safetyInterrupted)return a;
+ const x=a.active,t=x.timer;
+ const timer=t&&t.state!=="finished"?timerEnd({...t,interrupted:true},"other",false):t;
+ return appChange(a,{active:{...x,timer,safetyInterrupted:true}},now);
+}
 function appTimer(a,command,now,ms=0,value){
  appValidate(a,now);appAssert(a.active?.method==="timer","No active timer");
+ appAssert(!a.active.safetyInterrupted,"Interrupted workout: save actual work only");
  const t=a.active.timer;
  // An older session may be saved but not continued on a later calendar date.
  if(now!==a.active.ticket.day&&!["end","hidden"].includes(command))throw Error("Save earlier workout before continuing");
@@ -97,7 +106,8 @@ function appSave(a,feedback,now){
  appValidate(a,now);appAssert(a.active,"No active workout");
  const c=appCurrent(a),x=a.active;
  const h=x.method==="timer"?saveTimer(c.calendar,a.history,c.replacements,x.timer,feedback,now):saveManual(c.calendar,a.history,c.replacements,x.ticket,feedback,now);
- return appChange(a,{history:h,active:null},now);
+ const history=x.safetyInterrupted?{...h,logs:h.logs.map(l=>l.id===x.ticket.id?{...l,quality:false,timingInterrupted:true}:l)}:h;
+ return appChange(a,{history,active:null},now);
 }
 function appRecovery(a,id,recovery,now){
  appValidate(a,now);appAssert(!a.active,"Finish active session before editing history");
@@ -184,4 +194,4 @@ function appLoad(storage,now){
  catch{return {ok:false,reason:"storage-or-backup-invalid"};}
 }
 
-export { APP_KEY, validProfile, appNew, appCurrent, appValidate, appStart, appTimer, appSave, appRecovery, appCorrect, appSafetyHold, appOutside, appCalendarEdit, appNextCycle, appAcknowledge, appReport, appBackup, appRestore, appPersist, appLoad };
+export { APP_KEY, validProfile, appNew, appCurrent, appValidate, appStart, appInterrupt, appTimer, appSave, appRecovery, appCorrect, appSafetyHold, appOutside, appCalendarEdit, appNextCycle, appAcknowledge, appReport, appBackup, appRestore, appPersist, appLoad };

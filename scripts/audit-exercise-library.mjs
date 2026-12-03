@@ -11,7 +11,22 @@ assert.ok(embedded,'Missing embedded offline catalog');
 const inline=JSON.parse(embedded[1]);
 assert.deepEqual(inline,snapshot,'Embedded and machine-readable catalog snapshots differ');
 assert.equal(snapshot.schema_version,'1.1');
-assert.equal(snapshot.entries.length,242,'Unexpected reviewed library snapshot size');
+// Preserve the existing catalog baseline and explicitly track the staged variation additions.
+const variationStaging=JSON.parse(fs.readFileSync('docs/audit/exercise-variation-canonical-staging-2026-12-02.json','utf8'));
+assert.equal(snapshot.entries.length,242+variationStaging.records.length,'Unexpected catalog snapshot size');
+for(const record of variationStaging.records){
+ const entry=snapshot.entries.find(e=>e.id===record.id);
+ assert.ok(entry,'Missing staged variation '+record.id);
+ assert.equal(entry.name,record.name,'Variation name mismatch '+record.id);
+ assert.equal(entry.steps,record.entry.steps,'Variation instruction mismatch '+record.id);
+ assert.equal(entry.safety,record.entry.safety,'Variation safety mismatch '+record.id);
+}
+const knownIds=new Set(snapshot.entries.map(e=>e.id));
+for(const file of ['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html']){
+ for(const match of fs.readFileSync(file,'utf8').matchAll(/BFIT-\d{5}/g))assert.ok(knownIds.has(match[0]),'Unknown exercise reference '+match[0]+' in '+file);
+}
+const variantReferences=['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html'].map(file=>fs.readFileSync(file,'utf8')).join('\n');
+for(const record of variationStaging.records)assert.ok(variantReferences.includes(record.id),'Unlinked staged variation '+record.id);
 assert.equal(new Set(snapshot.entries.map(x=>x.id)).size,snapshot.entries.length,'Duplicate BFIT IDs');
 assert.ok(snapshot.entries.every(x=>/^BFIT-\d{5}$/.test(x.id)&&x.name&&x.steps),'Invalid BFIT ID or missing instructions');
 for(const id of ['BFIT-00001','BFIT-00014','BFIT-00126','BFIT-00176','BFIT-00193','BFIT-00228','BFIT-00229','BFIT-00230','BFIT-00231','BFIT-00232','BFIT-00233'])assert.ok(snapshot.entries.some(x=>x.id===id),'Missing stable anchor '+id);
@@ -25,7 +40,7 @@ for(const p of pages)assert.ok(!/bfit-exercise-movement-library\.[\w-]+\.chatgpt
 console.log('PASS Exercise Library: '+snapshot.entries.length+' unique IDs, snapshot integrity, scripts, hub and guide links');
 
 const workout=fs.readFileSync('guides/build-your-mobility/index.html','utf8');
-const refs=JSON.parse(workout.match(/const exerciseReferences=(.*);\nfunction render\(/)[1]);
+const refMatch=workout.match(/^const exerciseReferences=(\{[^\n]*\});$/m);assert.ok(refMatch,'Missing exact Mobility reference map');const refs=JSON.parse(refMatch[1]);
 assert.equal(Object.keys(refs).length,18);
 for(const [key,ref] of Object.entries(refs))assert.ok(snapshot.entries.some(e=>e.id===ref[0]),'Missing catalog reference '+key);
 assert.ok(!snapshot.entries.some(e=>['BFIT-00194','BFIT-00202'].includes(e.id)),'Unapproved legacy record');

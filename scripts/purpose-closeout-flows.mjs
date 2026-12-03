@@ -61,6 +61,32 @@ try{
    await click(p,'[data-bfit-task-contents] a[href="#history"]');await text(p,'#historyText',/Synthetic completed session/);
    const [d]=await Promise.all([p.waitForEvent('download'),click(p,'#download')]);assert.match(d.suggestedFilename(),/\.txt$/);
  });
+ await test('Independent cross-guide safety reports, partial notes and later origin returns',width,async p=>{
+   const q=await p.context().newPage();q.setDefaultTimeout(7000);const errors=[];q.on('pageerror',e=>errors.push(e.message));
+   try{
+    const first=new Date(2026,11,2,12),next=new Date(2026,11,3,12);
+    await p.clock.setFixedTime(first);await q.clock.setFixedTime(first);
+    await open(p,'/guides/weekend-warrior/');await click(p,'#card0 h2 button');await p.locator('#card0 textarea').fill('Partial practice, synthetic test');
+    await open(q,'/guides/athleticism/');const nav=q.locator('header nav > button[data-to="workout"]');if(await nav.isVisible())await nav.click();else{await click(q,'.nav-more summary');await click(q,'.nav-more-links button[data-to="workout"]');}
+    await shown(q,'#session-notes');await q.locator('#session-notes').fill('Prior actual work, synthetic test');
+    await p.getByLabel('Report a safety concern').selectOption('unsure');
+    await q.locator('#manual-safety h3').filter({hasText:'Training paused for safety'}).waitFor();
+    assert.equal(await q.locator('#session-notes').count(),0);
+    await q.getByLabel('Report a safety concern').selectOption('unsure');
+    await p.locator('#manual-safety').getByText('Another guide also has an active safety concern.').waitFor();
+    assert.ok(await p.locator('#card0 input[type=checkbox]').isDisabled());
+    const checks=async page=>{await page.getByLabel(/I consulted a qualified healthcare professional/).check();await page.getByLabel(/I have no concerning symptoms now/).check();await page.getByRole('button',{name:'Confirm appropriate return'}).click();};
+    await checks(p);await p.locator('#manual-safety [role=status]').getByText(/Keep training paused/).waitFor();
+    await p.clock.setFixedTime(next);await q.clock.setFixedTime(next);
+    await checks(p);await p.locator('#manual-safety').getByText(/A safety concern from another BFit guide is still active/).waitFor();
+    assert.ok(await p.locator('#card0 input[type=checkbox]').isDisabled());
+    await checks(q);await q.locator('#session-notes').waitFor();assert.equal(await q.locator('#session-notes').inputValue(),'Prior actual work, synthetic test');
+    await p.locator('#manual-safety h3').filter({hasText:'Before and during your workout'}).waitFor();
+    assert.equal(await p.locator('#card0 textarea').inputValue(),'Partial practice, synthetic test');assert.ok(await p.locator('#card0 input[type=checkbox]').isDisabled());
+    assert.equal((await getState(p,'bfit-weekend-warrior-v1')).logs['1-0'].interrupted,true);
+    assert.deepEqual(errors,[]);
+   }finally{await q.close();}
+ });
  await test('Glutes integration and independent first-workout instructions',width,async p=>{
    await open(p,'/guides/build-your-glutes/');await click(p,'[data-bfit-task-contents] a[href="#basics"]');assert.ok(await p.locator('#basics').evaluate(el=>el.open));await text(p,'#basics',/hip-thrust machine/i);
    await p.locator('#route').selectOption('integrate');await text(p,'#routeTip',/usual leg days/i);await p.locator('#day').selectOption('B');await text(p,'#title',/Day B/i);
@@ -95,7 +121,7 @@ try{
    const base='/milestones/first-push-up/',key='bfit-first-pushup-v1';await open(p,base+'#setup');await p.locator('#pain').selectOption('yes');await shown(p,'#painConfirmHeading');assert.equal((await getState(p,key)).plan.paused,true);await text(p,'#view',/previous achievements|healthcare professional/i);await p.reload();await shown(p,'#painConfirmHeading');await p.getByRole('button',{name:'I understand — keep practice paused'}).click();let saved=await getState(p,key);assert.equal(saved.safetyAcknowledged,true);assert.equal(saved.plan.paused,true);await open(p,base+'#setup');await p.locator('#pain').selectOption('no');await p.getByRole('button',{name:'Continue to movement check'}).click();assert.equal((await getState(p,key)).plan.paused,true);await p.locator('#returnAdvice').check();await p.getByRole('button',{name:'Continue to movement check'}).click();await shown(p,'#checkReps');assert.equal((await getState(p,key)).plan.paused,false);assert.equal((await getState(p,key)).plan.recheck,true);
  });
  await test('Pull-Up pain acknowledgement and safe return',width,async p=>{
-   const base='/milestones/first-pull-up/',key='bfit-first-pullup-v1';await open(p,base+'#setup');await p.locator('input[name=method][value=machine]').check();await p.locator('#setting').fill('70 lb assistance');await p.locator('input[name=mode][value=solo]').check();await p.locator('input[name=days][value="2"]').check();await p.locator('input[name=pain][value=unsure]').check();await shown(p,'#painConfirmHeading');assert.equal((await getState(p,key)).paused,true);await p.reload();await shown(p,'#painConfirmHeading');await p.getByRole('button',{name:'I understand — keep practice paused'}).click();assert.equal((await getState(p,key)).safetyAcknowledged,true);assert.equal((await getState(p,key)).paused,true);await open(p,base+'#setup');await p.locator('input[name=method][value=machine]').check();await p.locator('#setting').fill('70 lb assistance');await p.locator('input[name=mode][value=solo]').check();await p.locator('input[name=days][value="2"]').check();await p.locator('input[name=pain][value=no]').check();await click(p,'#setup button.primary');assert.equal((await getState(p,key)).paused,true);await p.locator('input[name=returnAdvice]').check();await click(p,'#setup button.primary');await shown(p,'#check');assert.equal((await getState(p,key)).paused,false);
+   const base='/milestones/first-pull-up/',key='bfit-first-pullup-v1';await open(p,base+'#setup');await p.locator('input[name=method][value=machine]').check();await p.locator('#setting').fill('70 lb assistance');await p.locator('input[name=mode][value=solo]').check();await p.locator('input[name=days][value="2"]').check();await p.locator('input[name=pain][value=unsure]').check();await shown(p,'#painConfirmHeading');assert.equal((await getState(p,key)).paused,true);await p.reload();await shown(p,'#painConfirmHeading');await p.getByRole('button',{name:'I understand — keep practice paused'}).click();assert.equal((await getState(p,key)).safetyAcknowledged,true);assert.equal((await getState(p,key)).paused,true);await open(p,base+'#setup');await p.locator('input[name=method][value=machine]').check();await p.locator('#setting').fill('70 lb assistance');await p.locator('input[name=mode][value=solo]').check();await p.locator('input[name=days][value="2"]').check();await p.locator('input[name=pain][value=no]').check();await click(p,'#setup button.primary');assert.equal((await getState(p,key)).paused,true);await p.locator('input[name=returnAdvice]').check();await click(p,'#setup button.primary');assert.equal((await getState(p,key)).paused,true,'Same-day uncertainty hold cannot clear');assert.equal(await p.evaluate(()=>window.BFitSafetyLedger.createStore(localStorage).inspect('first-5k').blocked),true);await p.clock.setFixedTime(new Date(await p.evaluate(()=>Date.now())+86400000));await click(p,'#setup button.primary');await shown(p,'#check');assert.equal((await getState(p,key)).paused,false);assert.equal(await p.evaluate(()=>window.BFitSafetyLedger.createStore(localStorage).inspect('first-5k').blocked),false);
  });
  await test('Printable workout record',width,async p=>{
    await p.addInitScript(()=>{window.print=()=>{window.__purposePrint=true;};});await open(p,'/resources/workout-record.html');assert.equal(await p.locator('tbody tr').count(),6);await p.getByRole('button',{name:'Print / save as PDF'}).click();assert.equal(await p.evaluate(()=>window.__purposePrint),true);assert.equal(await p.evaluate(()=>localStorage.length),0);
@@ -103,9 +129,24 @@ try{
  await test('Offline exercise text and canonical destinations',width,async p=>{
    await open(p,'/resources/gamer-fit-exercise-reference.html#glossary-bodyweight-squat');const entry=p.locator('#glossary-bodyweight-squat');await entry.waitFor({state:'visible'});await text(p,'#glossary-bodyweight-squat-how',/Sit hips back and down/i);assert.equal(await entry.locator('a[href="https://vtrackstar.github.io/bfit/exercise-library/#BFIT-00029"]').count()>0,true);assert.equal(await p.evaluate(()=>localStorage.length),0);
  });
+ await test('Exercise library rejects conflicting cached and fetched safety snapshots',width,async p=>{
+   const current=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8')),old=JSON.parse(JSON.stringify(current));
+   old.entries[0].safety='Synthetic stale safety text';old.entries.pop();
+   await p.addInitScript(({old,key})=>{if(location.pathname.startsWith('/exercise-library/'))localStorage.setItem(key,JSON.stringify({checked:Date.now(),data:old}));},{old,key:'bfit-approved-feed-v1.1:'+host+'/exercise-library/catalog.json'});
+   let stale=true;
+   await p.route('**/exercise-library/catalog.json',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(stale?old:current)}));
+   await open(p,'/exercise-library/#'+current.entries[0].id);
+   await p.locator('#feed-status').getByText(/Live updates are unavailable/).waitFor();
+   assert.match(await p.locator('#total').innerText(),new RegExp('^'+current.entries.length+' '));
+   assert.ok((await p.locator('#'+current.entries[0].id).innerText()).includes(current.entries[0].safety));
+   assert.equal(await p.getByText('Synthetic stale safety text',{exact:true}).count(),0);
+   stale=false;await click(p,'#retry');await p.locator('#feed-status').getByText(/Exercise list checked/).waitFor();
+   assert.match(await p.locator('#total').innerText(),new RegExp('^'+current.entries.length+' '));
+ });
  await test('404 recovery',width,async p=>{
    await open(p,'/404.html');await text(p,'main h1',/page isn't here/i);const href=await p.getByRole('link',{name:'Back to BFit Training Hub'}).getAttribute('href');assert.equal(href,'https://vtrackstar.github.io/bfit/');assert.equal(await p.evaluate(()=>localStorage.length),0);
  });
  }
 }finally{if(browser)await browser.close();server.kill();fs.writeFileSync(folder+'/results.json',JSON.stringify(results,null,2));}
-assert.ok(results.length===28&&results.every(x=>x.pass),'Closeout failures: '+results.filter(x=>!x.pass).map(x=>x.name+' '+x.width+' '+x.error).join(' | '));
+assert.equal(results.length,32,'Expected 16 journeys per viewport (including safety and catalog version conflicts)');
+assert.ok(results.every(x=>x.pass),'Closeout failures: '+results.filter(x=>!x.pass).map(x=>x.name+' '+x.width+' '+x.error).join(' | '));

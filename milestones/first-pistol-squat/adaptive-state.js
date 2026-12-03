@@ -35,6 +35,8 @@ function create(profile){
 function currentDate(st,date){const d=dateNumber(date);if(d===null||d<0)return false;const all=[...st.history.map(h=>h.date),...st.dailyChecks.map(h=>h.date),...(st.safetyEvents||[]).map(h=>h.date),...(st.planChanges||[]).map(h=>h.date),...(st.reviewEvents||[]).map(h=>h.date),...(st.activeSession?[st.activeSession.date]:[])];return all.every(x=>dateNumber(x)!==null&&dateNumber(x)<=d);}
 function pause(st,s,reason){st.legProgress[s]={...invalidate(st.legProgress[s],reason),paused:true,referralRequired:true};}
 function safetyEvent(n,date,affected,level,reason){
+ // Urgent and emergency concerns cannot be inferred to affect only one limb.
+ if(level==="urgent"||level==="emergency")affected=sides.slice();
  const e={id:date+"|safety|"+(n.safetyEvents.length+1),date,sides:[...affected],level,reason};
  n.safetyEvents.push(e);for(const s of affected)pause(n,s,reason);
  // A symptomatic session cannot create readiness on either side.
@@ -78,6 +80,8 @@ function begin(st,date,sessionId,status,{confirmReduced=false}={}){
  if(symptomToday(n,date))return ok(n,{started:false,stopped:true,guidance:SAFETY_COPY.referral});
  if(sides.some(s=>n.legProgress[s].voluntaryPause))return ok(n,{started:false,reason:"Your routine is paused. Confirm when you are ready to return."});
  const affected=sides.filter(s=>n.legProgress[s].paused||n.legProgress[s].referralRequired);
+ const broadHold=n.safetyEvents.some((e,i)=>["urgent","emergency"].includes(e.level)&&sides.some(s=>!n.safetyEvents.slice(i+1).some(r=>r.level==="return-confirmed"&&r.sides.includes(s))));
+ if(broadHold)return ok(n,{started:false,stopped:true,referralRequired:true,guidance:"Resolve the urgent or emergency safety concern with an appropriate healthcare professional before returning to any practice."});
  for(const s of sides){
   if(!safe(status[s]))n.legProgress[s]=invalidate(n.legProgress[s],"recovery-or-exit");
  }

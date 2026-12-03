@@ -57,6 +57,13 @@ try {
    await inputs.nth(1).fill('12');
    await inputs.nth(2).fill('12');
    await card.locator('input[type="checkbox"]').check();
+   assert.match(await card.locator('.tip').innerText(),/Confirm recovery/);
+   await card.locator('.set-effort').selectOption('room');
+   assert.match(await card.locator('.tip').innerText(),/Confirm recovery/);
+   await page.locator('#sessionOutcome').selectOption('extra');
+   assert.match(await card.locator('.tip').innerText(),/Confirm recovery/);
+   await page.locator('#sessionOutcome').selectOption('normal');
+   await card.locator('.set-effort').selectOption('');
    assert.match(await card.locator('.tip').innerText(),/before adding/);
    await card.locator('.set-effort').selectOption('hard');
    assert.match(await card.locator('.tip').innerText(),/Rest longer/);
@@ -76,11 +83,14 @@ try {
    await page.evaluate(()=>{
      const key='bfit-glutes-v1',state=JSON.parse(localStorage.getItem(key));
      delete state.records['1A'].moves.thrust.effort;
+     delete state.records['1A'].outcome;
      localStorage.setItem(key,JSON.stringify(state));
    });
    await page.reload({waitUntil:'domcontentloaded'});
    assert.equal(await card.locator('.set-effort').inputValue(),'');
    assert.equal(await inputs.nth(0).inputValue(),'20');
+   assert.match(await card.locator('.tip').innerText(),/Confirm recovery/);
+   await page.locator('#sessionOutcome').selectOption('normal');
    assert.match(await card.locator('.tip').innerText(),/before adding/);
  });
  await test('Gamer Fit download first workout',async page=>{

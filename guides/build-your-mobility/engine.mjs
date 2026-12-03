@@ -180,6 +180,27 @@ export function feedback(item,result,recovered=true,goalMet=false,date=new Date(
  }
  return next;
 }
+// Session-level gate: an interrupted practice cannot award progression to another item.
+export function sessionFeedback(plan,hold,index,result,recovered=false,goalMet=false,date=new Date().toISOString()){
+ if(hold)return {plan,hold,accepted:false};
+ const item=plan[index];if(!item)return {plan,hold:null,accepted:false};
+ const updated=feedback(item,result==='unsure'?'pain':result,recovered,goalMet,date);
+ if(result!=='pain'&&result!=='unsure')return {plan:plan.map((p,i)=>i===index?updated:p),hold:null,accepted:updated!==item};
+ const day=date.slice(0,10),next=plan.map((p,i)=>{
+  const q=i===index?updated:p,first=q.history.find(h=>h.date.slice(0,10)===day);
+  return {...q,streak:0,recheck:true,...(first?{level:first.level,reps:first.reps,maintain:false}:{}),history:q.history.map(h=>h.date.slice(0,10)===day?{...h,interrupted:true}:h)};
+ });
+ return {plan:next,hold:{date,key:item.key,side:item.side,reason:result},accepted:true};
+}
+export function interruptSession(plan,hold,date=new Date().toISOString()){
+ if(hold)return {plan,hold,accepted:false};
+ const day=date.slice(0,10);
+ return {plan:plan.map(p=>{const first=p.history.find(h=>h.date.slice(0,10)===day);return {...p,streak:0,recheck:true,...(first?{level:first.level,reps:first.reps,maintain:false}:{}),history:p.history.map(h=>h.date.slice(0,10)===day?{...h,interrupted:true}:h)};}),hold:{date,reason:'shared-safety'},accepted:true};
+}
+export function resumeSession(plan,hold,confirmation,date=new Date().toISOString()){
+ if(!hold||confirmation?.advice!==true||confirmation?.safeNow!==true||date.slice(0,10)<=hold.date.slice(0,10))return {plan,hold,accepted:false};
+ return {plan:plan.map(p=>({...p,paused:false,streak:0,recheck:true,level:Math.max(0,p.level-1),reps:Math.max(2,Math.min(p.reps,4))})),hold:null,accepted:true};
+}
 export function instruction(item){const m=movements.find(m=>m.key===item.key);if(!m)return '';const base=item.level>=2?m.steps[1]+' '+m.steps[item.level]:m.steps[item.level];return base+(item.controlOnly?' Stay within your familiar comfortable range; do not aim for extra depth.':'');}
 export function needsRecheck(item,now=new Date().toISOString()){const last=item.history.at(-1);return !!item.recheck||!!last&&(Date.parse(now)-Date.parse(last.date))/86400000>=14;}
 
