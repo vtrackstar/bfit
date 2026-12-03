@@ -129,10 +129,24 @@ try{
  await test('Offline exercise text and canonical destinations',width,async p=>{
    await open(p,'/resources/gamer-fit-exercise-reference.html#glossary-bodyweight-squat');const entry=p.locator('#glossary-bodyweight-squat');await entry.waitFor({state:'visible'});await text(p,'#glossary-bodyweight-squat-how',/Sit hips back and down/i);assert.equal(await entry.locator('a[href="https://vtrackstar.github.io/bfit/exercise-library/#BFIT-00029"]').count()>0,true);assert.equal(await p.evaluate(()=>localStorage.length),0);
  });
+ await test('Exercise library rejects conflicting cached and fetched safety snapshots',width,async p=>{
+   const current=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8')),old=JSON.parse(JSON.stringify(current));
+   old.entries[0].safety='Synthetic stale safety text';old.entries.pop();
+   await p.addInitScript(({old,key})=>{if(location.pathname.startsWith('/exercise-library/'))localStorage.setItem(key,JSON.stringify({checked:Date.now(),data:old}));},{old,key:'bfit-approved-feed-v1.1:'+host+'/exercise-library/catalog.json'});
+   let stale=true;
+   await p.route('**/exercise-library/catalog.json',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(stale?old:current)}));
+   await open(p,'/exercise-library/#'+current.entries[0].id);
+   await p.locator('#feed-status').getByText(/Live updates are unavailable/).waitFor();
+   assert.match(await p.locator('#total').innerText(),new RegExp('^'+current.entries.length+' '));
+   assert.ok((await p.locator('#'+current.entries[0].id).innerText()).includes(current.entries[0].safety));
+   assert.equal(await p.getByText('Synthetic stale safety text',{exact:true}).count(),0);
+   stale=false;await click(p,'#retry');await p.locator('#feed-status').getByText(/Exercise list checked/).waitFor();
+   assert.match(await p.locator('#total').innerText(),new RegExp('^'+current.entries.length+' '));
+ });
  await test('404 recovery',width,async p=>{
    await open(p,'/404.html');await text(p,'main h1',/page isn't here/i);const href=await p.getByRole('link',{name:'Back to BFit Training Hub'}).getAttribute('href');assert.equal(href,'https://vtrackstar.github.io/bfit/');assert.equal(await p.evaluate(()=>localStorage.length),0);
  });
  }
 }finally{if(browser)await browser.close();server.kill();fs.writeFileSync(folder+'/results.json',JSON.stringify(results,null,2));}
-assert.equal(results.length,30,'Expected 15 journeys per viewport (including cross-guide safety)');
+assert.equal(results.length,32,'Expected 16 journeys per viewport (including safety and catalog version conflicts)');
 assert.ok(results.every(x=>x.pass),'Closeout failures: '+results.filter(x=>!x.pass).map(x=>x.name+' '+x.width+' '+x.error).join(' | '));
