@@ -18,8 +18,7 @@ function create(source,storage,options={}){
  }
  function resolve(advice,safeNow){
   const q=status();if(!q.ok||!q.blocked||!q.active.some(h=>h.source===source)||!advice||!safeNow)return {ok:false,blocked:q.blocked};
-  for(const h of q.active.filter(h=>h.source===source)){const result=ledger.resolve(source,h.id,{advice:true,safeNow:true});if(!result.ok)return result;}
-  return status();
+  return ledger.resolveOwn(source,{advice:true,safeNow:true});
  }
  function mount(host,{onStop=()=>{},onReturn=()=>{}}={}){
   if(!host)return;
@@ -27,6 +26,12 @@ function create(source,storage,options={}){
   const doc=host.ownerDocument,make=(tag,text)=>{const x=doc.createElement(tag);if(text)x.textContent=text;return x;};
   const q=status(),h=make("h3",q.blocked?"Training paused for safety":"Before and during your workout");
   host.append(h,make("p",COPY));
+  function appendReport(){
+  const label=make("label","Report a safety concern "),sel=make("select");
+  for(const [value,title] of [["","Choose if needed"],["pain","Pain during movement"],["unsure","Unsure about symptoms"],["urgent","Emergency or severe symptoms"]]){const o=make("option",title);o.value=value;sel.append(o);}
+  sel.onchange=()=>{if(!sel.value)return;const answer=sel.value,result=report(answer);onStop(answer,result);};
+  label.append(sel);host.append(label);
+  }
   if(q.blocked){
    const own=q.ok&&q.active.some(e=>e.source===source),foreign=q.ok&&q.active.some(e=>e.source!==source);
    host.append(make("p",!q.ok?"Safety records could not be checked or saved. Stop training; your browser must be able to save and check records before you use this plan.":own?"Your safety report remains active. You can read, review your old records and record what you actually did. Do not continue the affected workout.":"A safety concern from another BFit guide is still active. Confirm an appropriate return in that guide. Reading and previous records remain available."));
@@ -37,12 +42,10 @@ function create(source,storage,options={}){
     const btn=make("button","Confirm appropriate return"),message=make("p");btn.type="button";message.setAttribute("role","status");btn.onclick=()=>{const result=resolve(advice.checked,safe.checked);if(result.ok&&result.blocked){mount(host,{onStop,onReturn});return;}if(!result.ok){message.textContent="Keep training paused. Confirm both statements and return on a later day consistent with professional advice.";return;}onReturn();};
     host.append(a,b,btn,message);
    }
+   if(q.ok){host.append(make("p","If you have another concern to report, you can record it here without restarting training."));appendReport();}
    return;
   }
-  const label=make("label","Report a safety concern "),sel=make("select");
-  for(const [value,title] of [["","Choose if needed"],["pain","Pain during movement"],["unsure","Unsure about symptoms"],["urgent","Emergency or severe symptoms"]]){const o=make("option",title);o.value=value;sel.append(o);}
-  sel.onchange=()=>{if(!sel.value)return;const answer=sel.value,result=report(answer);onStop(answer,result);};
-  label.append(sel);host.append(label);
+  appendReport();
  }
  return Object.freeze({status,report,resolve,mount,canTrain:()=>!status().blocked});
 }
