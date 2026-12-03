@@ -29,8 +29,10 @@ const status=document.getElementById('feed-status'),retry=document.getElementByI
 const cacheKey='bfit-approved-feed-v1.1:'+window.BFIT_FEED_URL;
 let current=data,busy=false,source='saved catalog',verifiedAt=null;
 function accept(next,label,checked){
- if(Date.parse(next.published_at)<Date.parse(current.published_at))throw Error('Older catalog publication');
  const changed=JSON.stringify(next.entries)!==JSON.stringify(current.entries);
+ const nextDate=Date.parse(next.published_at),currentDate=Date.parse(current.published_at);
+ if(nextDate<currentDate)throw Error('Older catalog publication');
+ if(nextDate===currentDate&&changed)throw Error('Conflicting catalog publication');
  current=next;source=label;verifiedAt=checked;all=next.entries;
  if(changed){categories();update();route();}
  document.getElementById('total').textContent=all.length+' exercises and movements.';
