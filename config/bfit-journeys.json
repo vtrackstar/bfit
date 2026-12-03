@@ -4501,6 +4501,46 @@
         }
       ],
       "notes": "Independent human usability deferred by owner 2026-12-02; do not infer human or full acceptance pass."
+    },
+    {
+      "id": "discovery",
+      "path": "start/index.html",
+      "audience": "Visitors unsure which resource to choose",
+      "status": "implementation candidate; verification pending",
+      "journeys": [
+        {
+          "id": "read-recommendations",
+          "purpose": "reference",
+          "entry": "Homepage discovery card or direct link",
+          "outcome": "Read recommendations and reach a relevant guide or return to hub",
+          "states": [
+            "new",
+            "direct",
+            "keyboard",
+            "mobile",
+            "back"
+          ],
+          "forbidden": [
+            "mandatory assessment",
+            "training record writes",
+            "unintended enrollment"
+          ],
+          "verification": "pending",
+          "selectorStatus": "category anchors and direct links implemented",
+          "contract": {
+            "inputPolicy": "none",
+            "writes": "none",
+            "exit": "direct resource or hub link"
+          },
+          "acceptance": {
+            "inputs": "none",
+            "stateBoundary": "no training records",
+            "expected": "all four categories and every recommendation available without setup",
+            "negative": "no mandatory assessment",
+            "status": "pending"
+          }
+        }
+      ]
     }
   ],
   "planned": [],
