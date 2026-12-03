@@ -61,6 +61,32 @@ try{
    await click(p,'[data-bfit-task-contents] a[href="#history"]');await text(p,'#historyText',/Synthetic completed session/);
    const [d]=await Promise.all([p.waitForEvent('download'),click(p,'#download')]);assert.match(d.suggestedFilename(),/\.txt$/);
  });
+ await test('Independent cross-guide safety reports, partial notes and later origin returns',width,async p=>{
+   const q=await p.context().newPage();q.setDefaultTimeout(7000);const errors=[];q.on('pageerror',e=>errors.push(e.message));
+   try{
+    const first=new Date(2026,11,2,12),next=new Date(2026,11,3,12);
+    await p.clock.setFixedTime(first);await q.clock.setFixedTime(first);
+    await open(p,'/guides/weekend-warrior/');await click(p,'#card0 h2 button');await p.locator('#card0 textarea').fill('Partial practice, synthetic test');
+    await open(q,'/guides/athleticism/');const nav=q.locator('header nav > button[data-to="workout"]');if(await nav.isVisible())await nav.click();else{await click(q,'.nav-more summary');await click(q,'.nav-more-links button[data-to="workout"]');}
+    await shown(q,'#session-notes');await q.locator('#session-notes').fill('Prior actual work, synthetic test');
+    await p.getByLabel('Report a safety concern').selectOption('unsure');
+    await q.locator('#manual-safety h3').filter({hasText:'Training paused for safety'}).waitFor();
+    assert.equal(await q.locator('#session-notes').count(),0);
+    await q.getByLabel('Report a safety concern').selectOption('unsure');
+    await p.locator('#manual-safety').getByText('Another guide also has an active safety concern.').waitFor();
+    assert.ok(await p.locator('#card0 input[type=checkbox]').isDisabled());
+    const checks=async page=>{await page.getByLabel(/I consulted a qualified healthcare professional/).check();await page.getByLabel(/I have no concerning symptoms now/).check();await page.getByRole('button',{name:'Confirm appropriate return'}).click();};
+    await checks(p);await p.locator('#manual-safety [role=status]').getByText(/Keep training paused/).waitFor();
+    await p.clock.setFixedTime(next);await q.clock.setFixedTime(next);
+    await checks(p);await p.locator('#manual-safety').getByText(/A safety concern from another BFit guide is still active/).waitFor();
+    assert.ok(await p.locator('#card0 input[type=checkbox]').isDisabled());
+    await checks(q);await q.locator('#session-notes').waitFor();assert.equal(await q.locator('#session-notes').inputValue(),'Prior actual work, synthetic test');
+    await p.locator('#manual-safety h3').filter({hasText:'Before and during your workout'}).waitFor();
+    assert.equal(await p.locator('#card0 textarea').inputValue(),'Partial practice, synthetic test');assert.ok(await p.locator('#card0 input[type=checkbox]').isDisabled());
+    assert.equal((await getState(p,'bfit-weekend-warrior-v1')).logs['1-0'].interrupted,true);
+    assert.deepEqual(errors,[]);
+   }finally{await q.close();}
+ });
  await test('Glutes integration and independent first-workout instructions',width,async p=>{
    await open(p,'/guides/build-your-glutes/');await click(p,'[data-bfit-task-contents] a[href="#basics"]');assert.ok(await p.locator('#basics').evaluate(el=>el.open));await text(p,'#basics',/hip-thrust machine/i);
    await p.locator('#route').selectOption('integrate');await text(p,'#routeTip',/usual leg days/i);await p.locator('#day').selectOption('B');await text(p,'#title',/Day B/i);
