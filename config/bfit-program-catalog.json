@@ -17,7 +17,8 @@
           "description": "Move more comfortably in the activities you care about.",
           "details": "Work on comfortable movement range, strength and control around your current training.",
           "free": "guides/build-your-mobility/",
-          "state": "launch-candidate"
+          "state": "launch-candidate",
+          "serviceId": "S13"
         },
         {
           "id": "conditioning",
@@ -25,23 +26,26 @@
           "description": "Improve stamina and recovery between efforts.",
           "details": "Choose activities you can fit into your week, with a suitable effort, work and rest schedule.",
           "free": "guides/build-your-conditioning/",
-          "state": "launch-candidate"
+          "state": "launch-candidate",
+          "serviceId": "S14"
         },
         {
           "id": "weekend_warrior",
           "name": "Weekend Warrior",
           "description": "Fit strength and conditioning into a busy workweek.",
           "details": "Build around your real work schedule, available equipment and shorter alternatives when time is tight.",
-          "free": "guides/",
-          "state": "launch-candidate"
+          "free": "#guides",
+          "state": "launch-candidate",
+          "serviceId": "S15"
         },
         {
           "id": "glutes",
           "name": "Build Your Glutes",
           "description": "Prioritize your glutes while developing your lower body.",
           "details": "Designed for women who want glute-focused development. Your glutes are the main priority, with complementary quadriceps and hamstring work where appropriate. Some exercises train the glutes alongside other muscles; others build the surrounding musculature. Four weeks is a training block, not a promise of visible growth.",
-          "free": "guides/",
-          "state": "launch-candidate"
+          "free": "#guides",
+          "state": "launch-candidate",
+          "serviceId": "S16"
         },
         {
           "id": "foundation",
@@ -49,7 +53,8 @@
           "description": "Establish a sustainable strength routine.",
           "details": "A starting strength routine organized around your current ability, equipment and schedule.",
           "free": "guides/foundation/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "return-to-fitness",
@@ -57,7 +62,8 @@
           "description": "Resume regular exercise after time away.",
           "details": "For adults returning to ordinary fitness, not injury rehabilitation. Begin with activities and a workload you are prepared to do.",
           "free": "start/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "active-after-50",
@@ -65,7 +71,8 @@
           "description": "Improve strength, balance and everyday movement.",
           "details": "Work toward daily activities you care about, with training matched to your ability and circumstances.",
           "free": "guides/50-plus/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         }
       ]
     },
@@ -83,7 +90,8 @@
           "description": "Develop muscular strength.",
           "details": "Prioritize strength in movements relevant to your goals, with exercise selection and loading based on your experience.",
           "free": "guides/foundation/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "physique",
@@ -91,7 +99,8 @@
           "description": "Build muscle around your individual priorities.",
           "details": "A muscle-development plan that considers upper-body, lower-body or full-body priorities and current training.",
           "free": "guides/foundation/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "endurance",
@@ -99,7 +108,8 @@
           "description": "Develop sustained aerobic performance.",
           "details": "A longer fitness-focused block for sustaining familiar aerobic activities, rather than event-specific race preparation.",
           "free": "guides/run-strong/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         }
       ]
     },
@@ -117,7 +127,8 @@
           "description": "Develop acceleration and upright running speed.",
           "details": "For general athletic speed, using familiar running drills and appropriate strength work; not a race-specific sprint plan.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "jump",
@@ -125,7 +136,8 @@
           "description": "Improve jumping ability in familiar movements.",
           "details": "Develop general jumping qualities, including standing or running jumps, based on your goals and landing experience.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "agility",
@@ -133,7 +145,8 @@
           "description": "Improve braking, directional changes and reactions.",
           "details": "Develop planned movement and, where facilities and partners permit, reactive movement.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "athleticism",
@@ -141,7 +154,8 @@
           "description": "Develop a balanced mix of athletic abilities.",
           "details": "Combine the qualities that matter to your recreational activities without attempting to maximize everything at once.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "power",
@@ -149,7 +163,8 @@
           "description": "Develop explosive force across athletic movements.",
           "details": "A strength and power emphasis for people who want explosive performance beyond a single sprint or jump task.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "hybrid-athlete",
@@ -157,7 +172,8 @@
           "description": "Develop strength and endurance together.",
           "details": "Balance strength and aerobic training around the same week, with priorities and recovery matched to your goals.",
           "free": "guides/conditioning/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         }
       ]
     },
@@ -175,7 +191,8 @@
           "description": "Physical preparation for long jump, triple jump or both.",
           "details": "Event-relevant speed, strength, jumping and approach practice around your training and competition calendar. Requires suitable facilities and relevant experience.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "vertical-jump-performance",
@@ -183,7 +200,8 @@
           "description": "Specialized jump-height development.",
           "details": "For athletes with a defined jump-height objective and established jump practice; more specific than general Jump, not a high-jump event program.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "short-sprints",
@@ -191,7 +209,8 @@
           "description": "Physical preparation for short sprint events.",
           "details": "Develop race-relevant acceleration, upright speed and related qualities around existing track training and meets.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "400m",
@@ -199,7 +218,8 @@
           "description": "Physical preparation for the long sprint.",
           "details": "Balance sprint qualities and event-relevant conditioning around current track work and the competition calendar.",
           "free": "guides/run-strong/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "800m",
@@ -207,7 +227,8 @@
           "description": "Middle-distance development with a speed emphasis.",
           "details": "Balance speed, aerobic preparation and race demands around your current running and competition schedule.",
           "free": "guides/run-strong/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "high-jump",
@@ -215,7 +236,8 @@
           "description": "Physical preparation for high-jump performance.",
           "details": "Event-relevant approach, takeoff and strength preparation; specialized technical work requires confirmed coaching scope and facilities.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "distance-running",
@@ -223,7 +245,8 @@
           "description": "Race-specific endurance development.",
           "details": "Physical preparation for an established distance-running goal; event, training history and coaching scope must be confirmed.",
           "free": "guides/run-strong/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "football",
@@ -231,7 +254,8 @@
           "description": "Position-relevant physical preparation.",
           "details": "Account for position, practice and competition when developing speed, strength and conditioning.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "basketball",
@@ -239,7 +263,8 @@
           "description": "Physical preparation for the court.",
           "details": "Develop court-relevant movement, jumping and conditioning around existing basketball practices and games.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "soccer",
@@ -247,7 +272,8 @@
           "description": "Physical preparation for the field.",
           "details": "Develop acceleration, directional movement and repeat-effort capacity around existing soccer training.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "volleyball",
@@ -255,7 +281,8 @@
           "description": "Physical preparation for jumping and court movement.",
           "details": "Develop jump-related physical qualities, strength and movement around existing practices and matches.",
           "free": "guides/athleticism/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         },
         {
           "id": "wrestling",
@@ -263,7 +290,8 @@
           "description": "Physical preparation for wrestling.",
           "details": "Build relevant strength, power and conditioning around mat practice and competition; not a weight-cutting plan.",
           "free": "guides/conditioning/",
-          "state": "scope-review"
+          "state": "scope-review",
+          "serviceId": null
         }
       ]
     }
