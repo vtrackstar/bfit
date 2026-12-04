@@ -16,14 +16,12 @@ I built these guides so you can choose a workout that fits your week, try it, an
 | Training guides | [Understanding Macros](guides/understanding-macros/) | Explore protein, carbs and fat through familiar foods, portions and everyday schedules. |
 | Your First… | [Your First Mobility Routine](guides/build-your-mobility/) | Build a short general or targeted practice routine, save feedback, and adjust the next session. |
 | Your First… | [Your First Conditioning Workout](guides/build-your-conditioning/) | Start a standalone adaptive land-based plan, record workouts and recovery, and retain existing conditioning history. |
-| More training plans | [Weekend Warrior](guides/weekend-warrior/) | Fit two short home visits and a gym visit around work and log four weeks. |
-| More training plans | [Build Your Glutes](guides/build-your-glutes/) | Follow two leg days a week for eight weeks, swap equipment, and log each set. |
 | Your First… | [Your First Push-Up](milestones/first-push-up/) | Start at a wall or raised surface and work toward one floor push-up. |
 | Your First… | [Your First Pull-Up](milestones/first-pull-up/) | Practice with assistance and work toward one pull-up from a dead hang. |
 | Your First… | [Your First Pistol Squat](milestones/first-pistol-squat/) | Build toward a controlled independent pistol squat with adaptive practice and saved progress. |
 | Your First… | [Your First 5K](milestones/first-5k/) | Build toward a run-walk or continuous 5K with adaptive workouts, recovery checks, and saved progress. |
 
-Pistol Squat is planned. The [Exercise & Movement Library](exercise-library/) is hosted in this repository alongside the guides, with stable BFIT exercise links.
+The original self-directed [Weekend Warrior](guides/weekend-warrior/) and [Build Your Glutes](guides/build-your-glutes/) routes remain available for existing routines and saved progress, but are not promoted as separate free products. The [paid program previews](https://bfithub.tiiny.site/#programs) are Mobility $29/4 weeks, Conditioning $29/4 weeks, Weekend Warrior $29/4 weeks and Glutes $49/8 weeks (one-time; orders closed). Individual Coaching is Premium $199/month or Elite $499/month; inquiry is not enrollment. The [Exercise & Movement Library](exercise-library/) is hosted in this repository alongside the guides, with stable BFIT exercise links.
 
 ## Current decisions for future edits
 

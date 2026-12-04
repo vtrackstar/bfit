@@ -62,6 +62,7 @@ try {
         assert.equal(await page.locator('h1').count(), 1);
         assert.equal(await page.locator('#guides > .cards > a.card').count(), expected.length);
         assert.equal(await page.locator('.card--coming[disabled]').count(), 1);
+        assert.ok(await page.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Free Your First resources must precede paid programs');
         assert.equal(await page.locator('a[href="#coaching"]').count() > 0, true, 'Coaching must be easy to find from hub nav');
         const metrics = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
