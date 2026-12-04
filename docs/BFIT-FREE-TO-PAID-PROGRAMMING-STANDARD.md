@@ -7,10 +7,10 @@ Status: proposed implementation standard; commercial launch and new paid program
 | Learn (free) | Understand a training concept | Knowledge and practical examples |
 | Lifestyle application (free) | Fit movement into everyday life | Self-contained routines (Gamer Fit and similar resources) |
 | Your First (free) | Complete a foundational skill, milestone or first routine | Suitable starting practice, instructions, repeat/adjust guidance |
-| Training program (paid candidate) | Manage continuing development for a defined goal | Coherent training block, weekly workload, schedule, progression, review |
+| Standalone training program (intended paid) | Manage continuing development for a defined goal | Coherent training block, weekly workload, schedule, progression, review |
 | Review/coaching (paid candidate) | Professional individual feedback or ongoing support | Clearly defined service and delivery |
 
-Free multiweek milestones remain free. Duration alone never determines price. Keep existing educational quality, safety, demos, exercise alternatives, and repeatable practice. Do not intentionally impair an existing resource to create a sale. Direct entry to each experience; no mandatory reading or purchase. Keep the introductory paid block at four weeks where appropriate; four weeks is a review checkpoint, not guaranteed adaptation. Initial paid four-week price hypothesis is $29; test demand and total fulfillment economics before launch. Longer programs need an objective-based rationale. Purchased blocks should remain repeatable, subject to explicit access terms and delivery feasibility.
+Free multiweek milestones remain free. Duration alone never determines price. Keep existing educational quality, safety, demos, exercise alternatives, and repeatable practice. Do not intentionally impair an existing resource to create a sale. Direct entry to each experience; no mandatory reading or purchase. Keep the introductory paid block at four weeks where appropriate; four weeks is a review checkpoint, not guaranteed adaptation. Owner-selected launch price targets are $29 for four-week programs and $49 for the eight-week Build Your Glutes program; test demand and total fulfillment economics before launch. Longer programs need an objective-based rationale. Purchased blocks should remain repeatable, subject to explicit access terms and delivery feasibility.
 
 ## Manual-first programming
 Start with coach-authored programs, not a new autonomous paid engine. Existing engines are references, not authoritative replicas of the coach. Keep personal and client populations separate. Private questionnaire, program, actual training and feedback records use stable pseudonymous case IDs and versions; never put identifiable customer records, videos or health information in this public repository. Obtain appropriate permission for any secondary use. Record only necessary data, retention/access controls and consent as applicable. Personal examples do not establish prescriptions for clients.
@@ -38,3 +38,13 @@ Apply the same structure to Conditioning after Mobility is reviewed: retain educ
 
 ## Implementation checkpoints
 A: standard and resource inventory, copy-only distinction and continuity. B: free mobility first-routine journey and explicit migration tests. C: conditioning equivalent. D: private intake and manual template aligned with coach's separate programming-capture work; run representative manual pilots, measure effort. E: paid delivery readiness and commercial test. F: decision extraction and validation, limited automation only when justified. Acquisition and existing coaching/video review readiness may proceed in parallel.
+
+## Owner-selected catalog (2026-12-04)
+| Product | Duration | One-time launch price target | Development status |
+|---|---:|---:|---|
+| Build Your Mobility | 4 weeks | $29 | Manual-first reference product; intake/delivery pilot pending |
+| Build Your Conditioning | 4 weeks | $29 | Paid questionnaire draft; independent programming and delivery review pending |
+| Weekend Warrior | 4 weeks | $29 | Existing free access preserved pending separate commercial value audit |
+| Build Your Glutes | 8 weeks | $49 | Existing free access preserved pending separate commercial value audit |
+
+All four standalone training programs are intended paid products; no other educational or Your First resource is reclassified. Existing free builder routes and saved histories remain available, including their existing multiweek functionality. Paid products must provide meaningful value distinct from free resources. A pricing decision is not payment, terms, safety or publication approval. See shared paid-program operations standard for the commercial workflow.
