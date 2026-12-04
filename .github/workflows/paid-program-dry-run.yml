@@ -6,6 +6,7 @@ on:
       - 'scripts/build-paid-catalog.mjs'
       - 'scripts/split-paid-storefront.mjs'
       - 'scripts/package-commercial-storefront.mjs'
+      - 'scripts/single-file-storefront.mjs'
       - 'coaching/**'
       - 'index.html'
       - 'start/index.html'

@@ -7,9 +7,10 @@ import {resolve,relative,isAbsolute,dirname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {splitStorefront,checkStorefront} from './split-paid-storefront.mjs';
 import {packageCommercialPages,verifyCommercialPages} from './package-commercial-storefront.mjs';
+import {singleFileStorefront,checkSingleFile} from './single-file-storefront.mjs';
 const coaching=readFileSync(new URL('../coaching/index.html',import.meta.url),'utf8');
 const trainingDemo=readFileSync(new URL('../coaching/training-demo.js',import.meta.url),'utf8');
-function packageStorefront(source,closed){const base=splitStorefront(source);checkStorefront(base,closed);const pages=packageCommercialPages(base,coaching,trainingDemo);verifyCommercialPages(pages,closed);return pages;}
+function packageStorefront(source,closed){const base=splitStorefront(source);checkStorefront(base,closed);const pages=packageCommercialPages(base,coaching,trainingDemo);verifyCommercialPages(pages,closed);const single=singleFileStorefront(pages);checkSingleFile(single);return {'index.html':single};}
 function assembleCatalog(html,cfg){
  const ids=["mobility","conditioning","weekend_warrior","glutes"];
  const gates=["ownerReleaseApproved","rdReviewComplete","manualPilotsApproved","termsApproved","privacyApproved","eligibilityApproved","hostVerified","formsVerified","paymentVerified","deliveryVerified","economicsReviewed","regressionsPassed"];
@@ -68,7 +69,7 @@ else if(process.argv[2]==='--check-closed'||process.argv[2]==='--sync-closed'){
  }
  if(readdirSync(folder).sort().join('|')!==Object.keys(pages).sort().join('|'))throw Error('Unexpected storefront output files');
  for(const [name,body] of Object.entries(pages))if(readFileSync(resolve(folder,name),'utf8')!==body)throw Error('Storefront drift: '+name);
- console.log('Four storefront pages and coaching demo verified (program orders closed)');
+ console.log('Single self-contained storefront verified (program orders closed)');
 }
 else if(process.argv[2]==='--build'&&process.argv.length===5){
  const config=realpathSync(resolve(process.argv[3])),output=resolve(process.argv[4]);
@@ -76,5 +77,5 @@ else if(process.argv[2]==='--build'&&process.argv.length===5){
  if(!outside(config)||!outside(realpathSync(dirname(output)))||existsSync(output))throw Error('Use private paths outside repository and a new output directory.');
  const pages=packageStorefront(assembleCatalog(html,JSON.parse(readFileSync(config,'utf8'))),false);
  mkdirSync(output);for(const [name,body] of Object.entries(pages))writeFileSync(resolve(output,name),body,{flag:'wx'});
- console.log('Generated four local HTML pages and the coaching demo only; verify before approved deployment.');
+ console.log('Generated one self-contained local index.html with four page views; verify before approved deployment.');
 }else{throw Error('Use --test, --check-closed, --sync-closed or --build <approved private JSON> <new private output directory>.');}
