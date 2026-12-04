@@ -47,6 +47,8 @@ jobs:
         run: node scripts/browser-smoke.mjs
       - name: Test hub release readiness (responsive, navigation, keyboard, accessibility)
         run: node scripts/hub-release.mjs
+      - name: Test education-first guide routes, legacy access and safety
+        run: node scripts/free-guide-example-flows.mjs
       - name: Test workout setup, browser saving and downloads
         run: node scripts/core-flows.mjs
       - name: Test guide layout and navigation refinements

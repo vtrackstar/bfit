@@ -124,7 +124,7 @@ const catalog = fs.readFileSync('README.md','utf8');
 const sitemap = fs.readFileSync('sitemap.xml','utf8');
 const publicLinks = fs.readFileSync('scripts/public-links.mjs','utf8');
 const milestoneReadme = fs.readFileSync('milestones/README.md','utf8');
-for (const match of hub.matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="((?:guides|milestones)\/[^"]+\/)"/g)) {
+for (const match of hub.matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="((?:guides|milestones)\/[^"]+(?:\/|\.html))"/g)) {
   const route=match[1];
   for (const [name,source,needle] of [['README.md',catalog,']('+route+')'],['sitemap.xml',sitemap,'<loc>'+base+route+'</loc>'],['scripts/public-links.mjs',publicLinks,base+route]]) {
     if (!source.includes(needle)) add(name,'missing published hub route: '+route);

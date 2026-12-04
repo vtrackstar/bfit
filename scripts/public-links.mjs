@@ -6,6 +6,13 @@ import { INQUIRY_URL } from './coaching-inquiry-contract.mjs';
 // Run: node scripts/public-links.mjs
 const urls = [
   ['Hub', 'https://vtrackstar.github.io/bfit/'],
+  ['foundation example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/foundation/example-week.html'],
+  ['athleticism example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html'],
+  ['gamer-fit example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/walkthrough.html'],
+  ['run-strong example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/run-strong/example-week.html'],
+  ['conditioning example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/conditioning/example-week.html'],
+  ['50-plus example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/50-plus/example-week.html'],
+  ['mobility example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/mobility/example-week.html'],
   ['Foundation', 'https://vtrackstar.github.io/bfit/guides/foundation/'],
   ['Athleticism', 'https://vtrackstar.github.io/bfit/guides/athleticism/'],
   ['Gamer Fit', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/'],

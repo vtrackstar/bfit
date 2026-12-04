@@ -112,12 +112,12 @@ for(const width of [320,390,1366]){
  assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-conditioning/"]').count(),0);
  assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-mobility/"]').count(),0);
  assert.equal(await integrated.locator('#your-first a[href="guides/build-your-mobility/"] h2').innerText(),"Your First Mobility Routine");
- assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'guides/foundation/');
+ assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'guides/foundation/example-week.html');
  assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'hub overflow at '+width);
  if(width===1366)assert.notEqual(await integrated.locator('#guides > .cards > .card--featured').evaluate(el=>getComputedStyle(el).gridColumnEnd),'-1','Even guide count must retain consistent card widths');
  assert.equal(await integrated.locator('#guides > .cards > .card[href="guides/understanding-macros/"]').count(),1);
- await integrated.locator('#guides > .cards a[href="guides/mobility/"]').click();
- await integrated.waitForURL('**/guides/mobility/');
+ await integrated.locator('#guides > .cards a[href="guides/mobility/example-week.html"]').click();
+ await integrated.waitForURL('**/guides/mobility/example-week.html');
  assert.ok(await integrated.locator('a[href="../build-your-mobility/"]').count()>0);
  await integrated.goto(base+'/');
  await integrated.locator('#your-first a[href="guides/build-your-mobility/"]').click();

@@ -4549,6 +4549,377 @@
           }
         }
       ]
+    },
+    {
+      "id": "example-foundation",
+      "path": "guides/foundation/example-week.html",
+      "audience": "Readers learning foundation and applying a repeatable example",
+      "status": "draft candidate, primary hub route in PR #66; not deployed",
+      "journeys": [
+        {
+          "id": "learn-and-apply",
+          "purpose": "learn",
+          "entry": "Hub/discovery card or direct educational link",
+          "outcome": "Read education, choose an example week, review complete workout and repeat guidance",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "reference-return",
+            "refresh",
+            "legacy",
+            "safety",
+            "keyboard",
+            "mobile"
+          ],
+          "forbidden": [
+            "required unrelated setup",
+            "automatic generation or changes to historical workout data",
+            "forced purchase",
+            "training continuation after active safety hold"
+          ],
+          "verification": "pending exact-head browser and human review",
+          "selectorStatus": "candidate selectors: main, contents nav, safety section, original guide link",
+          "contract": {
+            "inputPolicy": "None for reading; optional safety reporting; no workout generator.",
+            "writes": "Only intentional shared safety ledger reports; existing plan state unchanged.",
+            "exit": "Return to hub, linked exercise reference or explicitly open original guide."
+          },
+          "acceptance": {
+            "inputs": "None to read",
+            "stateBoundary": "No plan/history writes; shared safety ledger only on intentional report.",
+            "expected": "Read education, choose an example week, review complete workout and repeat guidance",
+            "negative": "No mandatory assessment, paid gate, plan overwrite, or unsafe resume.",
+            "existingEvidence": [
+              "scripts/free-guide-example-flows.mjs (new candidate tests; pending execution)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Hub/discovery card or direct educational link",
+            "expectedExit": "Reach selected lesson or original plan explicitly.",
+            "review": "Responsive navigation, visible headings, touch targets, no horizontal page overflow; independent reader review pending."
+          }
+        }
+      ]
+    },
+    {
+      "id": "example-athleticism",
+      "path": "guides/athleticism/example-week.html",
+      "audience": "Readers learning athleticism and applying a repeatable example",
+      "status": "draft candidate, primary hub route in PR #66; not deployed",
+      "journeys": [
+        {
+          "id": "learn-and-apply",
+          "purpose": "learn",
+          "entry": "Hub/discovery card or direct educational link",
+          "outcome": "Read education, choose an example week, review complete workout and repeat guidance",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "reference-return",
+            "refresh",
+            "legacy",
+            "safety",
+            "keyboard",
+            "mobile"
+          ],
+          "forbidden": [
+            "required unrelated setup",
+            "automatic generation or changes to historical workout data",
+            "forced purchase",
+            "training continuation after active safety hold"
+          ],
+          "verification": "pending exact-head browser and human review",
+          "selectorStatus": "candidate selectors: main, contents nav, safety section, original guide link",
+          "contract": {
+            "inputPolicy": "None for reading; optional safety reporting; no workout generator.",
+            "writes": "Only intentional shared safety ledger reports; existing plan state unchanged.",
+            "exit": "Return to hub, linked exercise reference or explicitly open original guide."
+          },
+          "acceptance": {
+            "inputs": "None to read",
+            "stateBoundary": "No plan/history writes; shared safety ledger only on intentional report.",
+            "expected": "Read education, choose an example week, review complete workout and repeat guidance",
+            "negative": "No mandatory assessment, paid gate, plan overwrite, or unsafe resume.",
+            "existingEvidence": [
+              "scripts/free-guide-example-flows.mjs (new candidate tests; pending execution)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Hub/discovery card or direct educational link",
+            "expectedExit": "Reach selected lesson or original plan explicitly.",
+            "review": "Responsive navigation, visible headings, touch targets, no horizontal page overflow; independent reader review pending."
+          }
+        }
+      ]
+    },
+    {
+      "id": "example-gamer-fit",
+      "path": "guides/gamer-fit/walkthrough.html",
+      "audience": "People with screen-heavy days",
+      "status": "draft candidate, primary hub route in PR #66; not deployed",
+      "journeys": [
+        {
+          "id": "learn-and-apply",
+          "purpose": "learn",
+          "entry": "Hub/discovery card or direct educational link",
+          "outcome": "Read any book and optional break; continue to related resources without assessment",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "reference-return",
+            "refresh",
+            "legacy",
+            "safety",
+            "keyboard",
+            "mobile"
+          ],
+          "forbidden": [
+            "required unrelated setup",
+            "automatic generation or changes to historical workout data",
+            "forced purchase",
+            "training continuation after active safety hold"
+          ],
+          "verification": "pending exact-head browser and human review",
+          "selectorStatus": "candidate selectors: main, contents nav, safety section, original guide link",
+          "contract": {
+            "inputPolicy": "None for reading; optional safety reporting; no workout generator.",
+            "writes": "Only intentional shared safety ledger reports; existing plan state unchanged.",
+            "exit": "Return to hub, linked exercise reference or explicitly open original guide."
+          },
+          "acceptance": {
+            "inputs": "None to read",
+            "stateBoundary": "No plan/history writes; shared safety ledger only on intentional report.",
+            "expected": "Read any book and optional break; continue to related resources without assessment",
+            "negative": "No mandatory assessment, paid gate, plan overwrite, or unsafe resume.",
+            "existingEvidence": [
+              "scripts/free-guide-example-flows.mjs (new candidate tests; pending execution)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Hub/discovery card or direct educational link",
+            "expectedExit": "Reach selected lesson or original plan explicitly.",
+            "review": "Responsive navigation, visible headings, touch targets, no horizontal page overflow; independent reader review pending."
+          }
+        }
+      ]
+    },
+    {
+      "id": "example-run-strong",
+      "path": "guides/run-strong/example-week.html",
+      "audience": "Readers learning run-strong and applying a repeatable example",
+      "status": "draft candidate, primary hub route in PR #66; not deployed",
+      "journeys": [
+        {
+          "id": "learn-and-apply",
+          "purpose": "learn",
+          "entry": "Hub/discovery card or direct educational link",
+          "outcome": "Read education, choose an example week, review complete workout and repeat guidance",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "reference-return",
+            "refresh",
+            "legacy",
+            "safety",
+            "keyboard",
+            "mobile"
+          ],
+          "forbidden": [
+            "required unrelated setup",
+            "automatic generation or changes to historical workout data",
+            "forced purchase",
+            "training continuation after active safety hold"
+          ],
+          "verification": "pending exact-head browser and human review",
+          "selectorStatus": "candidate selectors: main, contents nav, safety section, original guide link",
+          "contract": {
+            "inputPolicy": "None for reading; optional safety reporting; no workout generator.",
+            "writes": "Only intentional shared safety ledger reports; existing plan state unchanged.",
+            "exit": "Return to hub, linked exercise reference or explicitly open original guide."
+          },
+          "acceptance": {
+            "inputs": "None to read",
+            "stateBoundary": "No plan/history writes; shared safety ledger only on intentional report.",
+            "expected": "Read education, choose an example week, review complete workout and repeat guidance",
+            "negative": "No mandatory assessment, paid gate, plan overwrite, or unsafe resume.",
+            "existingEvidence": [
+              "scripts/free-guide-example-flows.mjs (new candidate tests; pending execution)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Hub/discovery card or direct educational link",
+            "expectedExit": "Reach selected lesson or original plan explicitly.",
+            "review": "Responsive navigation, visible headings, touch targets, no horizontal page overflow; independent reader review pending."
+          }
+        }
+      ]
+    },
+    {
+      "id": "example-conditioning",
+      "path": "guides/conditioning/example-week.html",
+      "audience": "Readers learning conditioning and applying a repeatable example",
+      "status": "draft candidate, primary hub route in PR #66; not deployed",
+      "journeys": [
+        {
+          "id": "learn-and-apply",
+          "purpose": "learn",
+          "entry": "Hub/discovery card or direct educational link",
+          "outcome": "Read education, choose an example week, review complete workout and repeat guidance",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "reference-return",
+            "refresh",
+            "legacy",
+            "safety",
+            "keyboard",
+            "mobile"
+          ],
+          "forbidden": [
+            "required unrelated setup",
+            "automatic generation or changes to historical workout data",
+            "forced purchase",
+            "training continuation after active safety hold"
+          ],
+          "verification": "pending exact-head browser and human review",
+          "selectorStatus": "candidate selectors: main, contents nav, safety section, original guide link",
+          "contract": {
+            "inputPolicy": "None for reading; optional safety reporting; no workout generator.",
+            "writes": "Only intentional shared safety ledger reports; existing plan state unchanged.",
+            "exit": "Return to hub, linked exercise reference or explicitly open original guide."
+          },
+          "acceptance": {
+            "inputs": "None to read",
+            "stateBoundary": "No plan/history writes; shared safety ledger only on intentional report.",
+            "expected": "Read education, choose an example week, review complete workout and repeat guidance",
+            "negative": "No mandatory assessment, paid gate, plan overwrite, or unsafe resume.",
+            "existingEvidence": [
+              "scripts/free-guide-example-flows.mjs (new candidate tests; pending execution)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Hub/discovery card or direct educational link",
+            "expectedExit": "Reach selected lesson or original plan explicitly.",
+            "review": "Responsive navigation, visible headings, touch targets, no horizontal page overflow; independent reader review pending."
+          }
+        }
+      ]
+    },
+    {
+      "id": "example-50-plus",
+      "path": "guides/50-plus/example-week.html",
+      "audience": "Readers learning 50-plus and applying a repeatable example",
+      "status": "draft candidate, primary hub route in PR #66; not deployed",
+      "journeys": [
+        {
+          "id": "learn-and-apply",
+          "purpose": "learn",
+          "entry": "Hub/discovery card or direct educational link",
+          "outcome": "Read education, choose an example week, review complete workout and repeat guidance",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "reference-return",
+            "refresh",
+            "legacy",
+            "safety",
+            "keyboard",
+            "mobile"
+          ],
+          "forbidden": [
+            "required unrelated setup",
+            "automatic generation or changes to historical workout data",
+            "forced purchase",
+            "training continuation after active safety hold"
+          ],
+          "verification": "pending exact-head browser and human review",
+          "selectorStatus": "candidate selectors: main, contents nav, safety section, original guide link",
+          "contract": {
+            "inputPolicy": "None for reading; optional safety reporting; no workout generator.",
+            "writes": "Only intentional shared safety ledger reports; existing plan state unchanged.",
+            "exit": "Return to hub, linked exercise reference or explicitly open original guide."
+          },
+          "acceptance": {
+            "inputs": "None to read",
+            "stateBoundary": "No plan/history writes; shared safety ledger only on intentional report.",
+            "expected": "Read education, choose an example week, review complete workout and repeat guidance",
+            "negative": "No mandatory assessment, paid gate, plan overwrite, or unsafe resume.",
+            "existingEvidence": [
+              "scripts/free-guide-example-flows.mjs (new candidate tests; pending execution)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Hub/discovery card or direct educational link",
+            "expectedExit": "Reach selected lesson or original plan explicitly.",
+            "review": "Responsive navigation, visible headings, touch targets, no horizontal page overflow; independent reader review pending."
+          }
+        }
+      ]
+    },
+    {
+      "id": "example-mobility",
+      "path": "guides/mobility/example-week.html",
+      "audience": "Readers learning mobility and applying a repeatable example",
+      "status": "draft candidate, primary hub route in PR #66; not deployed",
+      "journeys": [
+        {
+          "id": "learn-and-apply",
+          "purpose": "learn",
+          "entry": "Hub/discovery card or direct educational link",
+          "outcome": "Read education, choose an example week, review complete workout and repeat guidance",
+          "states": [
+            "new",
+            "returning",
+            "direct",
+            "back",
+            "reference-return",
+            "refresh",
+            "legacy",
+            "safety",
+            "keyboard",
+            "mobile"
+          ],
+          "forbidden": [
+            "required unrelated setup",
+            "automatic generation or changes to historical workout data",
+            "forced purchase",
+            "training continuation after active safety hold"
+          ],
+          "verification": "pending exact-head browser and human review",
+          "selectorStatus": "candidate selectors: main, contents nav, safety section, original guide link",
+          "contract": {
+            "inputPolicy": "None for reading; optional safety reporting; no workout generator.",
+            "writes": "Only intentional shared safety ledger reports; existing plan state unchanged.",
+            "exit": "Return to hub, linked exercise reference or explicitly open original guide."
+          },
+          "acceptance": {
+            "inputs": "None to read",
+            "stateBoundary": "No plan/history writes; shared safety ledger only on intentional report.",
+            "expected": "Read education, choose an example week, review complete workout and repeat guidance",
+            "negative": "No mandatory assessment, paid gate, plan overwrite, or unsafe resume.",
+            "existingEvidence": [
+              "scripts/free-guide-example-flows.mjs (new candidate tests; pending execution)"
+            ]
+          },
+          "visualContract": {
+            "intendedEntry": "Hub/discovery card or direct educational link",
+            "expectedExit": "Reach selected lesson or original plan explicitly.",
+            "review": "Responsive navigation, visible headings, touch targets, no horizontal page overflow; independent reader review pending."
+          }
+        }
+      ]
     }
   ],
   "planned": [],
@@ -5208,5 +5579,53 @@
       }
     ],
     "verification": "Source and PR #64 CI verified; hosted parity and actual commercial checks pending; complementary links are editorial opportunities, not all asserted to be implemented."
+  },
+  "freeGuideTransition": {
+    "status": "candidate cutover; production pending",
+    "legacy": [
+      {
+        "original": "guides/foundation/index.html",
+        "primary": "guides/foundation/example-week.html",
+        "migration": "No redirect, no storage mutation; original remains directly reachable."
+      },
+      {
+        "original": "guides/athleticism/index.html",
+        "primary": "guides/athleticism/example-week.html",
+        "migration": "No redirect, no storage mutation; original remains directly reachable."
+      },
+      {
+        "original": "guides/gamer-fit/index.html",
+        "primary": "guides/gamer-fit/walkthrough.html",
+        "migration": "No redirect, no storage mutation; original remains directly reachable."
+      },
+      {
+        "original": "guides/run-strong/index.html",
+        "primary": "guides/run-strong/example-week.html",
+        "migration": "No redirect, no storage mutation; original remains directly reachable."
+      },
+      {
+        "original": "guides/conditioning/index.html",
+        "primary": "guides/conditioning/example-week.html",
+        "migration": "No redirect, no storage mutation; original remains directly reachable."
+      },
+      {
+        "original": "guides/50-plus/index.html",
+        "primary": "guides/50-plus/example-week.html",
+        "migration": "No redirect, no storage mutation; original remains directly reachable."
+      },
+      {
+        "original": "guides/mobility/index.html",
+        "primary": "guides/mobility/example-week.html",
+        "migration": "No redirect, no storage mutation; original remains directly reachable."
+      }
+    ],
+    "protected": [
+      "guides/build-your-mobility/index.html",
+      "guides/build-your-conditioning/index.html",
+      "milestones/first-push-up/index.html",
+      "milestones/first-pull-up/index.html",
+      "milestones/first-pistol-squat/index.html",
+      "milestones/first-5k/index.html"
+    ]
   }
 }
