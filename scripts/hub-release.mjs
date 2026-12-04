@@ -202,7 +202,7 @@ try {
     } finally { await page.close(); }
   });
   await check('Published guide cards open correct pages and each has a hub return link', async () => {
-    for (const guide of [...expected, ...['weekend-warrior','build-your-glutes'].map(slug=>({slug, section:'#more-training-plans'})), ...['first-push-up','first-pull-up','first-pistol-squat','first-5k'].map(slug=>({slug,section:'#your-first'})), {slug:'build-your-mobility',section:'#your-first',href:'guides/build-your-mobility/'}, {slug:'build-your-conditioning',section:'#your-first',href:'guides/build-your-conditioning/'}]) {
+    for (const guide of [...expected, ...['first-push-up','first-pull-up','first-pistol-squat','first-5k'].map(slug=>({slug,section:'#your-first'})), {slug:'build-your-mobility',section:'#your-first',href:'guides/build-your-mobility/'}, {slug:'build-your-conditioning',section:'#your-first',href:'guides/build-your-conditioning/'}]) {
       const page=await browser.newPage({viewport:{width:390,height:844}});
       try {
         // Isolate first-party navigation from third-party video/font loading.
@@ -230,6 +230,73 @@ try {
         assert.ok((await page.locator('body').innerText()).length>150,'Guide rendered no content: '+guide.name);
       } finally { await page.close(); }
     }
+  });
+  await check('Legacy Weekend Warrior and Glutes URLs remain accessible with hub returns', async()=>{
+    for(const slug of ['weekend-warrior','build-your-glutes']){
+      const page=await browser.newPage({viewport:{width:390,height:844}});
+      try{
+        const response=await page.goto(host+'/guides/'+slug+'/',{waitUntil:'domcontentloaded'});
+        assert.equal(response.status(),200);
+        assert.ok((await page.locator('body').innerText()).length>150);
+        assert.ok(await page.locator('a[href="https://vtrackstar.github.io/bfit/"]').count()>0);
+      }finally{await page.close()}
+    }
+  });
+  for(const width of [320,390,1366]) await check('Paid hub cards and self-contained storefront navigation at '+width+'px',async()=>{
+    const page=await browser.newPage({viewport:{width,height:844}});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const storefront='https://bfithub.tiiny.site/';
+    const packaged=fs.readFileSync('build/index.html','utf8');
+    // Exercise exact card URLs and the actual upload file without claiming the external host has deployed it.
+    await page.route(storefront+'**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:packaged}));
+    try{
+      const offers=[['mobility','$29','4 weeks'],['conditioning','$29','4 weeks'],['weekend_warrior','$29','4 weeks'],['glutes','$49','8 weeks']];
+      await page.goto(host+'/');
+      assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Training Programs');
+      assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),4);
+      for(const [key,price,duration] of offers){
+        await page.goto(host+'/');
+        const card=page.locator('#more-training-plans a[data-paid-program="'+key+'"]');
+        assert.equal(await card.getAttribute('href'),storefront+'#'+key);
+        assert.ok((await card.innerText()).includes(price));
+        assert.ok((await card.innerText()).includes(duration));
+        await card.click();
+        await page.waitForURL(storefront+'#'+key);
+        await page.locator('[data-view="programs"]:visible #'+key).waitFor();
+        assert.equal(await page.locator('.store-view:visible').count(),1);
+        const detail=await page.locator('#'+key).innerText();
+        assert.ok(detail.includes(price));
+        assert.match(detail,/Requests will open/);
+      }
+      await page.goto(host+'/');
+      const coaching=page.locator('#individual-coaching > a.card');
+      assert.equal(await coaching.count(),1);
+      assert.equal(await coaching.getAttribute('href'),storefront+'#coaching');
+      assert.match(await coaching.innerText(),/\$199\/month/);
+      await coaching.click();
+      await page.waitForURL(storefront+'#coaching');
+      await page.locator('[data-view="coaching"]:visible').waitFor();
+      await page.locator('#coaching-dashboard > summary').click();
+      await page.locator('#training-scenario').selectOption('difficulty');
+      await page.locator('[data-training-view="review"]').click();
+      assert.match(await page.locator('#training-output').innerText(),/keep the weight at 45 lb/i);
+      await page.locator('#nutrition-example > summary').click();
+      assert.ok(await page.locator('#demoRows input[type=number]').count()>0);
+      const before=await page.locator('#demoOutput').innerText();
+      await page.locator('#demoRows input[type=number]').first().fill('80');
+      assert.notEqual(await page.locator('#demoOutput').innerText(),before);
+      for(const name of ['home','programs','how-it-works','coaching']){
+        await page.locator('.store-nav a[data-route="'+name+'"]').click();
+        await page.locator('[data-view="'+name+'"]:visible').waitFor();
+        assert.equal(await page.locator('.store-view:visible').count(),1);
+        assert.equal(await page.locator('.store-nav a[aria-current="page"]').count(),1);
+        assert.equal(await page.locator('.store-nav a[aria-current="page"]').getAttribute('data-route'),name);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Storefront page overflow: '+name);
+      }
+      await page.goBack();
+      await page.locator('[data-view="how-it-works"]:visible').waitFor();
+      assert.deepEqual(errors,[],'Browser JS errors');
+    }finally{await page.close()}
   });
   await check('Coaching inquiry notice is clear and visitors can return to free guides', async () => {
     const page=await browser.newPage({viewport:{width:390,height:844}});
