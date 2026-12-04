@@ -27,6 +27,10 @@ try {
    await card.click();assert.equal(new URL(page.url()).pathname,'/'+item.path);
    await page.locator('#manual-safety select').waitFor();
    assert.equal(await page.locator('h1').count(),1);
+   await page.keyboard.press('Tab');
+   // Verify the skip target is keyboard-focusable, independently of the initial focus order.
+   await page.locator('a.skip').focus();await page.keyboard.press('Enter');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'main','skip link reaches main');
    assert.equal(await page.locator('a.bfit-common-hub').first().innerText(),'BFit Hub');
    assert.equal(await page.locator('html').getAttribute('data-example-safety'),'ready');
    assert.ok(await page.locator('[data-example-safety-note]').count()>0);
@@ -34,6 +38,8 @@ try {
    assert.equal(await page.getByText('Already using the original guide?',{exact:false}).count(),0,'legacy engine must not be promoted');
    assert.equal(await page.locator('form').count(),0,'no required assessment');
    const before=await page.evaluate(()=>JSON.stringify({...localStorage}));
+   assert.ok(await page.locator('nav[aria-label="Contents"] a').evaluateAll(as=>as.every(a=>a.textContent.trim().length>0)));
+   for(const table of await page.locator('.week-table').all()) assert.equal(await table.getAttribute('tabindex'),'0','scrollable table keyboard focus');
    const links=await page.locator('nav[aria-label="Contents"] a').evaluateAll(as=>as.map(a=>a.hash));
    for(const hash of links){await page.locator('nav[aria-label="Contents"] a[href="'+hash+'"]').click();assert.equal(new URL(page.url()).hash,hash);assert.ok(await page.locator(hash).isVisible());}
    assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before,'reading must not write plan state');
@@ -48,6 +54,14 @@ try {
   assert.deepEqual(errors,[],'page errors at '+width);
   await context.close();
  }
+ // Verify every distinct deep-linked exercise opens from the bundled catalog, even with a conflicting saved search.
+ const references=new Set();for(const item of routes){const html=fs.readFileSync(item.path,'utf8');for(const match of html.matchAll(/exercise-library\/#(BFIT-\d+)/g))references.add(match[1]);}
+ const refContext=await browser.newContext({viewport:{width:390,height:844}});const refPage=await refContext.newPage();
+ await refPage.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+ await refPage.goto(root+'/exercise-library/');await refPage.locator('#search').fill('no matching exercise test');
+ for(const id of references){await refPage.goto(root+'/exercise-library/#'+id);await refPage.locator('#'+id).waitFor({state:'visible'});assert.equal(await refPage.locator('#'+id).count(),1,id+' reference resolves');}
+ for(const slug of ['foundation','gamer-fit','run-strong']){const item=routes.find(r=>r.slug===slug);assert.equal(await refPage.locator('header a[href="../'+item.path+'"]').count(),1,'library primary guide link');}
+ await refContext.close();
  // Intentional safety reporting persists through refresh and cannot be cleared by reading.
  const context=await browser.newContext();
  const page=await context.newPage();await page.goto(root+'/guides/foundation/example-week.html');
