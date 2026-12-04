@@ -58,3 +58,87 @@ function stageBFitCustomerCopy(){
   Logger.log(JSON.stringify(prepared.map(p=>({name:p.name,status:"closed_copy_staged",edit:p.form.getEditUrl()})),null,2));
  }finally{lock.releaseLock();}
 }
+
+
+// Final-copy preparation only. Replace the blank values after actual policy review.
+// Do not enter customer information, credentials, or payment links here.
+// This function leaves the original forms unpublished and closed.
+const BFitFinalNotice = {
+  privacyApproved: false,
+  privacyVersion: "",
+  privacyText: "",
+  operatorName: "",
+  termsVersion: ""
+};
+function prepareBFitCustomerForms(){
+ const cfg=BFitFinalNotice;
+ if(cfg.privacyApproved!==true||!cfg.operatorName.trim()||!(/^[A-Za-z0-9._-]{1,40}$/).test(cfg.privacyVersion)||!(/^[A-Za-z0-9._-]{1,40}$/).test(cfg.termsVersion)||cfg.privacyText.trim().length<150)
+   throw Error("First confirm the actual operator, approved terms/privacy versions and complete privacy notice. No edits made.");
+ const props=PropertiesService.getScriptProperties();
+ const lock=LockService.getScriptLock();lock.waitLock(30000);
+ try{
+  const products=[["mobility","Build Your Mobility",4,29],["conditioning","Build Your Conditioning",4,29],["weekend_warrior","Weekend Warrior",4,29],["glutes","Build Your Glutes",8,49]];
+  const pending=[];
+  const acknowledgmentTitle="Privacy notice acknowledgement ("+cfg.privacyVersion+")";
+  const contactTitle="Email address for your request";
+  for(const [key,name,weeks,price] of products){
+   const prop="BFIT_DRAFT_FORM_"+key;
+   const id=props.getProperty(prop),raw=props.getProperty(prop+"_MAP");
+   if(!id||!raw)throw Error("Open the original Apps Script project; missing saved draft "+name);
+   const map=JSON.parse(raw);
+   if(map.product!==key||!["draft-form-v0.2","closed-customer-v0.1"].includes(map.questionnaire_version))throw Error("Unexpected draft version "+name);
+   const f=FormApp.openById(id);
+   if(f.isPublished()||f.isAcceptingResponses()||f.getResponses().length)throw Error("Form must be unpublished, closed and empty: "+name);
+   if(!["DRAFT / FICTIONAL TEST — "+name,name+" — Closed preview",name+" — Requests closed"].includes(f.getTitle()))throw Error("Unexpected title "+name);
+   for(const [field,itemId] of Object.entries(map.items))if(!f.getItemById(itemId))throw Error("Missing field "+field+" in "+name);
+   const pages=f.getItems(FormApp.ItemType.PAGE_BREAK).map(i=>i.asPageBreakItem());
+   function page(names){const matches=pages.filter(x=>names.includes(x.getTitle()));if(matches.length!==1)throw Error("Unexpected section "+names[0]+" in "+name);return matches[0];}
+   const ackItems=f.getItems(FormApp.ItemType.MULTIPLE_CHOICE).map(i=>i.asMultipleChoiceItem()).filter(i=>i.getTitle().startsWith("Privacy notice acknowledgement ("));
+   if(ackItems.length>1)throw Error("Duplicate privacy acknowledgement "+name);
+   const mappedAck=map.items.privacy_notice_ack;
+   if(mappedAck!=null&&(!ackItems.length||ackItems[0].getId()!==mappedAck))throw Error("Acknowledgement map mismatch "+name);
+   const contactId=map.items.order_contact??map.items.order_contact_test;
+   if(contactId==null)throw Error("Missing contact field "+name);
+   pending.push({prop,key,name,weeks,price,map,f,ack:ackItems[0]||null,
+    contact:f.getItemById(contactId).asParagraphTextItem(),
+    feedback:f.getItemById(map.items.optional_feedback).asMultipleChoiceItem(),
+    secondary:f.getItemById(map.items.preview_secondary_use_preference).asMultipleChoiceItem(),
+    age:page(["Age eligibility"]),finish:page(["Fictional contact and optional preferences","Contact and optional feedback — preview","Contact and optional feedback"]),
+    minor:page(["This pilot cannot accept the request","This program is for adults"])});
+  }
+  if(new Set(pending.map(p=>p.f.getId())).size!==4)throw Error("Duplicate form IDs");
+  for(const p of pending){
+   const f=p.f;
+   // Clear, explicit urgent guidance is visible BEFORE answering any question.
+   const description="Requests are closed during setup. Do not submit real information until BFit opens the service.\n\n"+
+   "If you have emergency symptoms, seek emergency help immediately; do not complete this form first. If you are unsure whether symptoms are urgent, seek prompt appropriate healthcare guidance.\n\n"+
+   p.name+" • "+p.weeks+" weeks • $"+p.price+" USD one-time. For adults 18 and older. I review your request before offering a plan or asking for payment. Download and keep your personal-use program. Delivery within three business days after accepted complete intake and confirmed payment; seven calendar days for questions and corrections. Full refund before programming begins; later requests reviewed individually in line with applicable rights. Ongoing coaching is separate. Full agreed terms will be supplied before payment.\n\n"+
+   "Privacy notice "+cfg.privacyVersion+" — "+cfg.operatorName+"\n"+cfg.privacyText.trim()+"\n\n"+
+   "Do not include diagnoses, medical records, payment details or unnecessary sensitive information. Contact trainwithbfit@gmail.com.";
+   f.setTitle(p.name+" — Requests closed");f.setDescription(description);
+   // Use a new question before the existing urgent gate, not a new branch. Emergency guidance
+   // above remains accessible without acknowledging or submitting information.
+   const ack=p.ack||f.addMultipleChoiceItem().setTitle(acknowledgmentTitle);
+   ack.setTitle(acknowledgmentTitle).setHelpText("Continue only if you have read the notice and agree to the use of the information you submit for review of your request. You may close this form without submitting. This is not consent for optional research or agreement to purchase.").setChoiceValues(["I have read the privacy notice and agree to this use for my request."]).setRequired(true);
+   f.moveItem(ack.getIndex(),0);
+   p.contact.setTitle(contactTitle).setHelpText("Use the email where you want me to contact you about this request.").setRequired(true);
+   // Retain the original item ID rather than replace a paragraph item with a text item.
+   // Manual reviewer confirms address before accepting a request.
+   p.contact.setValidation(FormApp.createParagraphTextValidation().requireTextMatchesPattern("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").setHelpText("Enter one email address.").build());
+   p.feedback.setTitle("Would you like the option to provide feedback after the program?").setRequired(false);
+   p.secondary.setTitle("Would you like me to ask separately about optional de-identified programming improvement?").setHelpText("Optional preference only; no permission is granted here. Your choice does not affect service.").setRequired(false);
+   p.age.setHelpText("This standalone program is for adults aged 18 and older.");
+   p.finish.setTitle("Contact and optional feedback").setHelpText("I'll review your request before accepting an order. No payment is collected here.");
+   p.minor.setTitle("This program is for adults").setHelpText("Close this form without submitting. The standalone service is available to adults aged 18 and older.");
+   f.setConfirmationMessage("Your questionnaire has been received for review. This is not order acceptance or a payment request. If you were directed to stop or seek healthcare guidance, follow that guidance.");
+   f.setCollectEmail(false);f.setPublishingSummary(false);f.setAllowResponseEdits(false);f.setShowLinkToRespondAgain(false);f.setAcceptingResponses(false);
+   p.map.items.privacy_notice_ack=ack.getId();
+   p.map.items.order_contact=p.contact.getId();delete p.map.items.order_contact_test;
+   p.map.questionnaire_version="closed-customer-v0.1";
+   p.map.privacy_version=cfg.privacyVersion;p.map.terms_version=cfg.termsVersion;
+   props.setProperty(p.prop+"_MAP",JSON.stringify(p.map));
+   if(f.isPublished()||f.isAcceptingResponses())throw Error("Unexpected form state "+p.name);
+  }
+  Logger.log(JSON.stringify(pending.map(p=>({name:p.name,status:"updated_unpublished_closed",edit:p.f.getEditUrl()})),null,2));
+ }finally{lock.releaseLock();}
+}
