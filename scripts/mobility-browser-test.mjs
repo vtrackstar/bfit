@@ -103,8 +103,10 @@ for(const width of [320,390,1366]){
  await integrated.setViewportSize({width,height:844});
  await integrated.goto(base+'/');
  assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
- assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),3);
- assert.equal(await integrated.locator('#your-first .cards .card').count(),5);
+ assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),2);
+ assert.equal(await integrated.locator('#your-first .cards .card').count(),6);
+ assert.equal(await integrated.locator('#your-first a[href="guides/build-your-conditioning/"] h2').innerText(),"Your First Conditioning Workout");
+ assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-conditioning/"]').count(),0);
  assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-mobility/"]').count(),0);
  assert.equal(await integrated.locator('#your-first a[href="guides/build-your-mobility/"] h2').innerText(),"Your First Mobility Routine");
  assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'guides/foundation/');
