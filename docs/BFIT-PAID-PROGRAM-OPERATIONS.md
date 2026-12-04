@@ -1,0 +1,41 @@
+# BFit shared paid-program operations — v0.1 draft
+Status: operational design and synthetic readiness tests; no live orders, hosting, checkout, processor connection, real customer data or automatic fulfillment. Owner-selected catalog: Mobility $29/4 weeks, Conditioning $29/4 weeks, Weekend Warrior $29/4 weeks, Glutes $49/8 weeks. Stripe explicitly pending owner investigation. Manual-first; no programming rules inferred. Product-specific audits, intake branches and templates are separate work. Existing free routes and records remain intact.
+
+## Reuse existing private business records
+The BFit Master Acquisition Workbook remains the commercial source of truth. Do not create another sales ledger or overwrite existing service IDs. Proposed additions to Service Catalog, pending actual workbook reconciliation:
+| ID | Service | Billing | Test price | Duration | Status |
+|---|---|---|---:|---|---|
+| S13 | Build Your Mobility | One-time | 29 | 4 weeks | In development |
+| S14 | Build Your Conditioning | One-time | 29 | 4 weeks | In development |
+| S15 | Weekend Warrior | One-time | 29 | 4 weeks | In development |
+| S16 | Build Your Glutes | One-time | 49 | 8 weeks | In development |
+Retain S07 separately for broader custom programming research; do not silently redefine it or count these programs as subscriptions. Do not fabricate fulfillment estimates or receipts. Service Catalog rows are proposed, not yet written to Excel.
+Pipeline Inquiry ID, Buyer ID, service, source, next action and status track discovery; Order fulfillment uses Order ID, Buyer ID, Service ID, Billing type, payment date, gross collected, refunds, fees, fulfillment minutes, status, net receipts, source and notes. Record real transactions only, no test fixtures in real totals. Keep restricted payment reference, expected quote/currency, terms version, case/intake/program/version keys and delivery record in a separate access-controlled per-order record keyed by Order ID, not publicly and not as unstructured personal notes. Actual card/bank credentials remain at processor. Lab receives only permitted pseudonymous programming data; customer contact and private delivery links stay in restricted operations. No secondary-use data without explicit permission. Do not duplicate revenue between Pipeline, Order fulfillment, and Revenue & Retention; one-time orders are not MRR.
+
+## Operational sequence and gates
+| Stage | Human action / evidence | Next |
+|---|---|---|
+| Discovery | Clear product description, free alternative, no outcome promise; product release approved before real submissions | Private fit intake |
+| Fit review | Verify applicable age eligibility and safety; no auto-clearance; urgent symptoms get emergency guidance; stop/hold for pain or uncertainty, clarify gaps, no added value may close without sale | Accepted intake/version |
+| Terms | Confirm product, price, exact total and currency, approved terms version, privacy notice, suitability and customer acknowledgement; separate optional feedback and research permission | Manual invitation only after all release gates |
+| Payment | Create one order reference linked to accepted quote; confirm paid status, exact collected total, currency and unique processor reference directly with processor; pending/failed/mismatched/duplicate/disputed = manual reconciliation, not fulfillment | Coach authoring |
+| Authoring | Coach writes plan, links case/intake/program version, checks applicable duration, goal, dose, time, safety and references, records actual minutes | Coach signs off |
+| Delivery | Copy only that program, remove internal records/unused template instructions, check private recipient permissions and correct recipient, check populated mobile view and exercise links; verify downloadable copy | Manual send and record delivery |
+| Follow-up | Clarification/correction per approved terms, optional review; preserve old versions, new approval if intake or plan changes; no implied subscription or automatic renewal | Close or manual exception |
+| Exception | Stop charge/delivery where appropriate; reconcile cancellation, refund, disputed or duplicate payment with processor and approved policy; log original and correction, never invent net receipts | Owner review |
+Safety guidance takes precedence over commercial workflow. If a payment or refund remains outstanding during a safety hold, track financial reconciliation separately; do not assume stopping training resolves the transaction. A changed safety answer or intake version invalidates stale plan approval; manually reopen the case as needed. Do not use this fixture to revoke already purchased access or decide legal refund eligibility.
+
+## Reusable restricted order record (proposed, not live schema)
+Order ID, inquiry/buyer ID, product/service ID, fit disposition, intake version, case ID, date accepted, approved terms and acknowledgement, expected base price and exact total/currency (tax/fees as applicable and disclosed), processor reference and status, verified amount/date, refund or dispute status, program ID/version and linked intake version, coach approval timestamp, recipient access check, isolated copy check, delivery record ID/date, actual minutes by stage, correction status, optional feedback and separate secondary-use permission. Store only necessary information; link private customer identity through restricted order system. Unknown values remain unknown. No payment or sensitive customer data in GitHub. Reconcile one payment reference to one intended order; processor and ledger evidence required, not a checkbox alone.
+
+## Dry-run QA
+Run `node scripts/paid-order-readiness-fixtures.mjs`. 43 synthetic readiness assertions test all four product/duration/price combinations, unresolved safety/eligibility, no value, missing intake, terms and inactive Stripe gates, duplicate/unverified/mismatched payment, cancellation/refund/dispute, stale or wrong case/program, recipient/copy checks, and optional consent independence. Outputs are manual-review stages only; checkoutEnabled, chargeEnabled and deliveryEnabled are always false. Test flags are fabricated inputs, not proof of processor verification, clinical clearance, recipient access or an approved release. This code is a fixture, not a production state machine or client interface. No customer data, network, secrets or Stripe API. Actual order form, verified payment, private delivery and policy tests remain pending.
+
+## Stripe readiness checklist (pending)
+Owner investigates account; confirm business/account eligibility and identity verification privately, supported products, pricing/currency/taxes, applicable terms and refund workflow; select payment method only after approval. In test mode check successful, failed, pending and duplicate payments, mismatched amount/currency, cancellation and refund, receipt and reconciliation, no order acceptance for unresolved suitability; do not use live credentials or collect card numbers in BFit. Payment links only for accepted orders after all approvals; test that links cannot be confused with public free guides or wrong product. Verify exact processor behavior before selecting implementation. No live activation, charges, payment-link creation or fees in this pass.
+
+## Product-specific work still needed
+Mobility: existing HO-007 pilot and v0.2 workbook, actual owner-authored programs, private form/access and mobile validation. Conditioning: reconcile its R&D handoff and test domain-specific decision inputs, not mobility doses. Weekend Warrior and Glutes: audit current program, value, schedule, substitutions, intake and manual authorship; preserve existing access until launch decision. Shared terms proposals and privacy procedure remain unapproved. Do not use common commercial infrastructure as evidence of programming readiness.
+
+## Launch gates
+Owner-confirmed terms/eligibility, privacy and retention, private intake hosting and consent, actual coach-authored pilot and measured minutes, recipient-level access and device test, live processor eligibility and sandbox checks, individual product evidence/value/UX/safety review, free-route regression checks, explicit release approval. No public paid checkout until all applicable gates pass. Keep free publication and paid launch decisions separate. 
