@@ -10,6 +10,8 @@ const base=process.env.BFIT_TEST_URL||'http://127.0.0.1:8080';
 const workout=base+'/guides/build-your-mobility/';
 await page.goto(workout);
 assert.equal(await page.locator("h1").innerText(),"Your First Mobility Routine");
+assert.equal(await page.locator('#repeat-routine').count(),1);
+assert.equal(await page.locator('#setup select[name=structure] option[value=block]').count(),1,'Existing optional practice block must remain available');
 assert.equal(await page.locator('#saved-routine-link').isVisible(),false,'Fresh user sees saved-workout claim');
 assert.equal(await page.locator('#resume').isVisible(),false);
 assert.equal(await page.locator('#build-routine-link').innerText(),'Build my routine');
@@ -101,8 +103,10 @@ for(const width of [320,390,1366]){
  await integrated.setViewportSize({width,height:844});
  await integrated.goto(base+'/');
  assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
- assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),4);
- assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-mobility/"] h2').innerText(),"Your First Mobility Routine");
+ assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),3);
+ assert.equal(await integrated.locator('#your-first .cards .card').count(),5);
+ assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-mobility/"]').count(),0);
+ assert.equal(await integrated.locator('#your-first a[href="guides/build-your-mobility/"] h2').innerText(),"Your First Mobility Routine");
  assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'guides/foundation/');
  assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'hub overflow at '+width);
  if(width===1366)assert.notEqual(await integrated.locator('#guides > .cards > .card--featured').evaluate(el=>getComputedStyle(el).gridColumnEnd),'-1','Even guide count must retain consistent card widths');
@@ -111,7 +115,7 @@ for(const width of [320,390,1366]){
  await integrated.waitForURL('**/guides/mobility/');
  assert.ok(await integrated.locator('a[href="../build-your-mobility/"]').count()>0);
  await integrated.goto(base+'/');
- await integrated.locator('#more-training-plans a[href="guides/build-your-mobility/"]').click();
+ await integrated.locator('#your-first a[href="guides/build-your-mobility/"]').click();
  await integrated.waitForURL('**/guides/build-your-mobility/');
 }
 await integrated.goto(base+'/exercise-library/#BFIT-00229');
