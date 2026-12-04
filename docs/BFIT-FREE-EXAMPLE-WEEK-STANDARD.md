@@ -39,3 +39,6 @@ Owner reports no existing users of the older builders and authorizes phaseout. T
 
 ## FG-13 independent learning after phaseout
 Every new guide must be usable without opening its retired builder. Preserve essential educational depth locally; link to other current guides and the canonical Exercise Library only when relevant. Archive original competitive examples rather than republishing a demanding historic program as a starter. Record original content and replacement anchor; protect saved data and safety holds. The original routes remain temporarily for old external and cross-resource anchors, not promoted in the new experiences. New section and workout decisions are provisional pending exact-head and professional review.
+
+## FG-14 latest methodology reconciliation
+Inherit canonical U01–U08, Lab M01–M12 and relevant provisional sports-performance taxonomy; see the [December 4 workload review](BFIT-FREE-GUIDE-PROGRAMMING-RECONCILIATION-2026-12-04.md). Distinguish total exercise sets from challenging lifting sets, trunk/carries, holds, jump intent, rehearsal, sprint approaches, faster segments, run-outs and actual measured exposure. Keep setup and rest time in elapsed estimates; no compulsory advanced methods. All 15 candidate doses remain provisional pending approval and full validation. No customer data or specialized paid case copied.
