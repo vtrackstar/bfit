@@ -202,7 +202,7 @@ try {
     } finally { await page.close(); }
   });
   await check('Published guide cards open correct pages and each has a hub return link', async () => {
-    for (const guide of [...expected, ...['weekend-warrior','build-your-glutes','build-your-conditioning','build-your-mobility'].map(slug=>({slug, section:'#more-training-plans'})), ...['first-push-up','first-pull-up','first-pistol-squat','first-5k'].map(slug=>({slug,section:'#your-first'}))]) {
+    for (const guide of [...expected, ...['weekend-warrior','build-your-glutes','build-your-conditioning'].map(slug=>({slug, section:'#more-training-plans'})), ...['first-push-up','first-pull-up','first-pistol-squat','first-5k'].map(slug=>({slug,section:'#your-first'})), {slug:'build-your-mobility',section:'#your-first',href:'guides/build-your-mobility/'}]) {
       const page=await browser.newPage({viewport:{width:390,height:844}});
       try {
         // Isolate first-party navigation from third-party video/font loading.
@@ -210,7 +210,7 @@ try {
         await page.route('**/*',route=>route.request().url().startsWith(host+'/')||route.request().url().startsWith('data:')?route.continue():route.abort());
         await page.goto(host+'/',{waitUntil:'domcontentloaded'});
         const section=guide.section || '#guides';
-        const href=(section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
+        const href=guide.href || (section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
         const card=page.locator(section+' > .cards > a[href="'+href+'"]');
         assert.equal(await card.count(),1,'Missing or duplicated guide card '+href);
         try {
