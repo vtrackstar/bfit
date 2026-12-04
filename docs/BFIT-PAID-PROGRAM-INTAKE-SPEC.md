@@ -1,4 +1,4 @@
-# BFit paid four-week program intake and coach handoff — draft v0.1
+# BFit paid four-week program intake and coach handoff — draft v0.2 — HO-007 reconciliation
 
 This specification covers initial manual programming of Build Your Mobility and Build Your Conditioning. The customer buys a four-week plan, not ongoing coaching. $29 is the initial price hypothesis. This is not a live form, validated rule engine, checkout, or promise of unlimited revisions. Use the free-to-paid programming standard and universal safety standards. No customer records in this public repository.
 
@@ -50,7 +50,7 @@ Coach determines exercise selection, relevant weekly doses, intensity and progre
 Coach determines weekly aerobic exposure and challenging-session distribution with time, mode, current tolerance, concurrent training and recovery. Use suitable intensity descriptions, work/rest and progression; unsupported swimming or maximal-intensity requests require separate suitability and competence review, not a forced automated route. Compare like-for-like output/effort and recovery at block end.
 
 ## Coach workflow and data contract
-The other programming-capture workstream uses Start, Today, Weekly, Calendar, Training Plan, Set Log, Decisions, Benchmarks and Exercise Library. Preserve the separate optional superset/paired-set code. This is a field-level alignment, not confirmation of a live spreadsheet integration. Exact column names and IDs must be reconciled against the latest private workbook before launching.
+The customer programming Lab uses Intake → Programs → Sessions → Workouts → Decisions → Reviews; the personal training workbook is separate. Preserve the separate optional Block / pairing field. The mapping below was reconciled against the actual Lab headers and HO-007 v0.1; no live form or automatic synchronization is implied.
 
 | Entity | Required fields |
 |---|---|
@@ -74,3 +74,40 @@ Record intended work before actual work; revisions must not silently overwrite t
 
 ## Acceptance checks
 Each question has a defined programming or eligibility purpose. Missing optional answers remain unknown; contradictory or unsuitable responses are clarified by the coach, not guessed. Test each conditional branch and private delivery path. Independently verify free tools continue to work without purchasing, and maintain current four-week free practice, saved records and safety holds. No automated paid prescriptions in this release.
+
+
+## HO-007 interface reconciliation (2026-12-04)
+Preserve existing top-level PR field IDs; earlier blueprint IDs remain aliases for traceability, not new duplicate questions. Proposed structured subfields are serialization details pending R&D review; do not collapse distinct answers into an inferred value.
+
+| Canonical field | Earlier blueprint reference | Form contract / Lab mapping |
+|---|---|---|
+| product | Product | mobility/conditioning → Product |
+| age_eligibility | C01 | yes/no; missing = clarify; no = proposed adult pilot ineligible |
+| safety | C02,C03 | distinct pain_or_uncertainty and restrictions responses (no/yes/unsure); urgent concern directs to emergency help; Safety disposition only in Lab; unresolved never accepted |
+| goal_text | C04,C05,C11 | preserve primary wording, optional secondary, expected success separately → Primary goal (original answer), Secondary goal, Baseline / relevant ability; no guaranteed outcome |
+| priority | C04,M01 | ranked primary goal, clarify conflict; Other anonymized answers |
+| experience | C06,M02 | current exercise and mobility familiarity; Experience / current training |
+| existing_training | C06,K06 | activity, days, approximate minutes/effort or explicit none/unknown → Other sport / training |
+| calendar | C07,M04 | days and available minutes per day; variable weeks; Available days / schedule, Minutes per session |
+| equipment | C08,C10 | setting, available equipment and practical limits → Equipment, Non-identifying constraints |
+| preferences | C09,M04 | movement preferences and short/long/no preference; Preferences |
+| recent_recovery | C06 detail | typical/unusually tired or sore/unsure; separate from safety; Other anonymized answers |
+| phase | C06 conditional | sport/event phase/date if relevant; Other sport / training |
+| mobility_goal | M01 | movement area; goal-specific follow-up |
+| mobility_task | M01,C11 | meaningful task and success criterion; original goal and baseline |
+| mobility_side | M03 | both/left/right/not applicable/unsure |
+| mobility_ability | M03,M05 | per-task enter/hold/exit, supported/unsupported/unsure/not attempted; separate instability/control description; pain/uncertainty about symptoms routes to safety |
+| mobility_priority | M01,M05 | range/control/strength/maintain; rank primary, distinguish practice from develop/maintain in coach design |
+| mobility_current | M02,C06 | relevant existing exposures, sets/time/effort; Other sport / training |
+| mobility_baseline | M03,C11 | optional comparable task/setup/side/unit/value; no forced test; unknown not zero |
+| mobility_setup | C08 | stable support, floor access, familiar equipment; reuse equipment answers where possible |
+| order_contact | O01 | restricted order system only; not Lab |
+| terms_ack | O02 | versioned acknowledgement before payment; terms not finalized |
+| optional_feedback | C12 | yes/no/decide later; optional service outcome collection |
+| secondary_use_permission | O03 | distinct explicit opt-in; decline/missing excludes secondary learning, never blocks purchase |
+
+Fit screening (product, age, two safety answers) precedes full intake and payment. If urgent, show emergency guidance immediately; if yes/unsure on safety or restrictions, pause and refer as appropriate, require coach review, no checkout. Underage adult pilot path cannot proceed; no claim youth service available. Missing/contradictory essential fields route to clarification; optional missing baseline or consent does not block service. Coach must assess suitability and value (including maintenance/no added work) before any payment invitation. No client-facing questionnaire sends data from a public GitHub page. Private deployment, privacy notice and consent tests pending.
+
+Lab header mapping: Intake Case ID, Intake version, Questionnaire version, Product and original/normalized answers; Programs Program ID, Version, Case ID, Intake version, Weeks, Sessions/week, Primary objective, Weekly structure / priorities, Progression strategy, Safety / modifications, Status, Approved date; Sessions Program ID + Version + Week + Session ID, Day / order, Primary quality, Intent, Target minutes; Workouts same keys plus Order, Block / pairing, Exercise / activity, Variation / equipment, Sets / rounds, Dose min, Dose max, Dose unit, Side / total, Load / intensity target, Tempo / pace, Rest sec, Progression / regression / cues. Decisions and Reviews preserve rationale, alternatives, confidence, planned vs actual and comparable observations. Fields for actual per-set logs and elapsed fulfillment time are required for learning/operations but not yet present as confirmed Lab columns; use private separate records until coordinated schema revision. No silent overwrite or invented integration.
+
+HO-007 MOB-01–16 remain provisional manual design references. No changed prescription threshold or automatic progression algorithm. Review proposed serialization and adult pilot/service terms with owner/R&D before launch.
