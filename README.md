@@ -14,7 +14,7 @@ I built these guides so you can choose a workout that fits your week, try it, an
 | Training guides | [Keep Moving 50+](guides/50-plus/) | Choose everyday priorities and activities, build a week, and save check-ins across four pages. |
 | Training guides | [Mobility](guides/mobility/) | Learn how flexibility, strength and control support the movements you need. |
 | Training guides | [Understanding Macros](guides/understanding-macros/) | Explore protein, carbs and fat through familiar foods, portions and everyday schedules. |
-| More training plans | [Build Your Mobility](guides/build-your-mobility/) | Build a short general or targeted practice routine, save feedback, and adjust the next session. |
+| Your First… | [Your First Mobility Routine](guides/build-your-mobility/) | Build a short general or targeted practice routine, save feedback, and adjust the next session. |
 | More training plans | [Build Your Conditioning](guides/build-your-conditioning/) | Start a standalone adaptive land-based plan, record workouts and recovery, and retain existing conditioning history. |
 | More training plans | [Weekend Warrior](guides/weekend-warrior/) | Fit two short home visits and a gym visit around work and log four weeks. |
 | More training plans | [Build Your Glutes](guides/build-your-glutes/) | Follow two leg days a week for eight weeks, swap equipment, and log each set. |
