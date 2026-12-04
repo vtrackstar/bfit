@@ -1,0 +1,20 @@
+name: Paid program dry-run checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/paid-order-readiness-fixtures.mjs'
+      - 'docs/BFIT-PAID-PROGRAM-OPERATIONS.md'
+      - 'docs/BFIT-FREE-TO-PAID-PROGRAMMING-STANDARD.md'
+      - '.github/workflows/paid-program-dry-run.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-order-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/paid-order-readiness-fixtures.mjs
