@@ -22,7 +22,7 @@ const guidePages = [
   { name: 'Build Your Conditioning', url: '/guides/build-your-conditioning/', selector: '#setup', min: 1 },
   { name: 'Understanding Macros', url: '/guides/understanding-macros/', selector: '#chapterSelect', min: 1 },
   { name: 'Mobility', url: '/guides/mobility/', selector: '#learn', min: 1 },
-  { name: 'Build Your Mobility', url: '/guides/build-your-mobility/', selector: '#setup', min: 1 },
+  { name: 'Your First Mobility Routine', url: '/guides/build-your-mobility/', selector: '#setup', min: 1 },
   { name: 'Keep Moving 50+ intro', url: '/guides/50-plus/', selector: '#why', min: 1 },
   { name: 'Keep Moving 50+ activities', url: '/guides/50-plus/activities/', selector: '#start', min: 1 },
   { name: 'Keep Moving 50+ plan', url: '/guides/50-plus/plan/', selector: '#weekPlan .day', min: 2 },
