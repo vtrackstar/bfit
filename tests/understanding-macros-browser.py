@@ -142,7 +142,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwri
                 page.reload()
                 page.wait_for_selector('#ninety')
                 page.locator('footer a[href="../build-your-mobility/"]').click()
-                assert page.title()=='Build Your Mobility · BFit'
+                assert page.title()=='Your First Mobility Routine · BFit'
                 page.go_back()
                 page.wait_for_selector('#ninety')
         assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth')
