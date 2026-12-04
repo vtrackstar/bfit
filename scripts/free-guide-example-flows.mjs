@@ -26,6 +26,9 @@ try {
    await card.click();assert.equal(new URL(page.url()).pathname,'/'+item.path);
    await page.locator('#manual-safety select').waitFor();
    assert.equal(await page.locator('h1').count(),1);
+   assert.equal(await page.locator('a.bfit-common-hub').first().innerText(),'BFit Hub');
+   assert.equal(await page.locator('html').getAttribute('data-example-safety'),'ready');
+   assert.ok(await page.locator('[data-example-safety-note]').count()>0);
    assert.ok(await page.locator('nav[aria-label="Contents"] a').count()>=3);
    assert.ok(await page.locator('a[href="index.html"]').count()>0,'legacy entry');
    assert.equal(await page.locator('form').count(),0,'no required assessment');
@@ -51,8 +54,22 @@ try {
  await page.getByRole('heading',{name:'Your training is paused',exact:true}).waitFor();
  const held=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bfit-safety-v1:hold:')).length);assert.equal(held,1);
  await page.reload();await page.getByRole('heading',{name:'Training paused for safety',exact:true}).waitFor();
+ assert.equal(await page.locator('html').getAttribute('data-example-safety'),'paused');
+ assert.equal(await page.locator('[data-print-guide]').isDisabled(),true);
+ assert.ok((await page.locator('[data-example-safety-note]').allTextContents()).every(t=>t.includes('Read this example only')));
  await page.goto(root+'/guides/foundation/example-week.html#learn');assert.ok(await page.locator('#learn').isVisible());
  assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bfit-safety-v1:hold:')).length),held);
+ // Check local scope relationships and origin-only return; all records are synthetic in an isolated context.
+ await page.goto(root+'/guides/mobility/example-week.html');
+ await page.locator('#manual-safety select').selectOption('pain');
+ assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).inspect('build-mobility').blocked),true);
+ assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).inspect('build-conditioning').blocked),false);
+ assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).resolveOwn('build-mobility',{advice:true,safeNow:true}).ok),false);
+ await page.goto(root+'/guides/conditioning/example-week.html');
+ await page.locator('#manual-safety select').selectOption('unsure');
+ assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).inspect('first-5k').blocked),true);
+ await page.goto(root+'/guides/athleticism/example-week.html');
+ assert.equal(await page.locator('html').getAttribute('data-example-safety'),'paused');
  await context.close();
  console.log('PASS candidate education entry, legacy access, local state preservation, contents, responsive layout and safety report persistence');
 } finally {if(browser)await browser.close();server.kill();}
