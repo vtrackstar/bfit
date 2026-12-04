@@ -1666,7 +1666,7 @@
             "expected": "Reach standalone builder",
             "negative": "No required lesson completion",
             "existingEvidence": [
-              "tests/understanding-macros-browser.py: companion opens Build Your Mobility; scripts/mobility-browser-test.mjs: direct builder access"
+              "tests/understanding-macros-browser.py: companion opens Your First Mobility Routine; scripts/mobility-browser-test.mjs: direct builder access"
             ],
             "status": "reviewed task-specific expected behavior; not fully verified; exact field/key allowlists and remaining assertions may need refinement"
           }
