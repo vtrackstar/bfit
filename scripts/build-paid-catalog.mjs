@@ -1,10 +1,11 @@
 // Local-only release packaging. No account access, network, publishing or payment creation.
 // Run node scripts/build-paid-catalog.mjs --test, or after owner approval:
-// node scripts/build-paid-catalog.mjs --build /private/path/approved.json /private/path/index.html
+// node scripts/build-paid-catalog.mjs --build /private/path/approved.json /private/path/new-storefront-folder
 // Gates are human attestations, NOT automatic verification. Keep config outside the repository.
-import {readFileSync,writeFileSync,existsSync,realpathSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,realpathSync,readdirSync,mkdirSync} from 'node:fs';
 import {resolve,relative,isAbsolute,dirname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {splitStorefront,checkStorefront} from './split-paid-storefront.mjs';
 function assembleCatalog(html,cfg){
  const ids=["mobility","conditioning","weekend_warrior","glutes"];
  const gates=["ownerReleaseApproved","rdReviewComplete","manualPilotsApproved","termsApproved","privacyApproved","eligibilityApproved","hostVerified","formsVerified","paymentVerified","deliveryVerified","economicsReviewed","regressionsPassed"];
@@ -46,15 +47,30 @@ function testCatalog(html,assemble){
  rejects({...c,forms:{...c.forms,glutes:"https://forms.gle.evil.example/TEST"}},"spoof");
  rejects({...c,termsText:""},"missing terms");rejects({...c,privacyText:""},"missing privacy");rejects({...c,contactEmail:"test@example.invalid"},"contact");
  ok(assemble(html,{...c,termsText:c.termsText+"<img src=x onerror=alert(1)>"}).includes("&lt;img"),"escaping");
+ checkStorefront(splitStorefront(html),true);ok(true,'closed multipage routes');
+ checkStorefront(splitStorefront(o),false);ok(true,'active multipage routes');
  return passed;
 }
 const root=realpathSync(fileURLToPath(new URL('../',import.meta.url)));
 const html=readFileSync(new URL('../docs/paid-catalog-preview/index.html',import.meta.url),'utf8');
 if(process.argv[2]==='--test'){console.log(testCatalog(html,assembleCatalog)+' catalog checks passed (synthetic)');}
+else if(process.argv[2]==='--check-closed'||process.argv[2]==='--sync-closed'){
+ const pages=splitStorefront(html);checkStorefront(pages,true);
+ const folder=resolve(root,'build');
+ if(process.argv[2]==='--sync-closed'){
+  // Never silently replace an open catalog or remove unrelated files.
+  for(const name of readdirSync(folder)){if(!(name in pages))throw Error('Unexpected build file '+name);if(!readFileSync(resolve(folder,name),'utf8').includes('Draft preview · Programs are not accepting orders yet.'))throw Error('Refusing to overwrite active or unknown output');}
+  for(const [name,body] of Object.entries(pages))writeFileSync(resolve(folder,name),body);
+ }
+ if(readdirSync(folder).sort().join('|')!==Object.keys(pages).sort().join('|'))throw Error('Unexpected storefront output files');
+ for(const [name,body] of Object.entries(pages))if(readFileSync(resolve(folder,name),'utf8')!==body)throw Error('Storefront drift: '+name);
+ console.log('Three closed storefront pages verified');
+}
 else if(process.argv[2]==='--build'&&process.argv.length===5){
  const config=realpathSync(resolve(process.argv[3])),output=resolve(process.argv[4]);
  function outside(p){const r=relative(root,p);return r==='..'||r.startsWith('..'+sep)||isAbsolute(r);}
- if(!outside(config)||!outside(realpathSync(dirname(output)))||existsSync(output))throw Error('Use private paths outside repository and a new output file.');
- const result=assembleCatalog(html,JSON.parse(readFileSync(config,'utf8')));
- writeFileSync(output,result,{flag:'wx'});console.log('Generated local HTML only; verify and upload manually.');
-}else{throw Error('Use --test or --build <approved private JSON> <new private output HTML>.');}
+ if(!outside(config)||!outside(realpathSync(dirname(output)))||existsSync(output))throw Error('Use private paths outside repository and a new output directory.');
+ const pages=splitStorefront(assembleCatalog(html,JSON.parse(readFileSync(config,'utf8'))));checkStorefront(pages,false);
+ mkdirSync(output);for(const [name,body] of Object.entries(pages))writeFileSync(resolve(output,name),body,{flag:'wx'});
+ console.log('Generated three local HTML pages only; verify before approved deployment.');
+}else{throw Error('Use --test, --check-closed, --sync-closed or --build <approved private JSON> <new private output directory>.');}

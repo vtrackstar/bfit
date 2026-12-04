@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/paid-order-readiness-fixtures.mjs'
       - 'scripts/build-paid-catalog.mjs'
+      - 'scripts/split-paid-storefront.mjs'
       - 'scripts/paid-intake-review-fixtures.mjs'
       - 'docs/paid-catalog-preview/**'
       - 'build/**'
@@ -24,9 +25,4 @@ jobs:
       - run: node scripts/paid-order-readiness-fixtures.mjs
       - run: node scripts/build-paid-catalog.mjs --test
       - run: node scripts/paid-intake-review-fixtures.mjs
-      - name: Verify isolated closed Tiiny deployment output
-        run: |
-          test "$(find build -type f | sort)" = "build/index.html"
-          cmp docs/paid-catalog-preview/index.html build/index.html
-          grep -Fq 'Draft preview · Programs are not accepting orders yet.' build/index.html
-          if grep -Eiq 'buy\.stripe\.com|checkout\.stripe\.com|forms\.gle/|docs\.google\.com/forms/' build/index.html; then exit 1; fi
+      - run: node scripts/build-paid-catalog.mjs --check-closed
