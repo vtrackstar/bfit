@@ -14,6 +14,8 @@ on:
       - 'docs/paid-catalog-preview/**'
       - 'build/**'
       - 'docs/BFIT-PAID-PROGRAM-OPERATIONS.md'
+      - 'docs/BFIT-CROSS-GUIDE-INFORMATION.md'
+      - 'config/bfit-journeys.json'
       - 'docs/BFIT-FREE-TO-PAID-PROGRAMMING-STANDARD.md'
       - '.github/workflows/paid-program-dry-run.yml'
   workflow_dispatch:
