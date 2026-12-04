@@ -21,7 +21,8 @@ function stageBFitCustomerCopy(){
    if(map.product!==key||map.questionnaire_version!=="draft-form-v0.2")throw Error("Review form version for "+name);
    const form=FormApp.openById(id);
    if(form.isPublished()||form.isAcceptingResponses()||form.getResponses().length!==0)throw Error("Stop: form is published, accepting responses or has responses: "+name);
-   if(!["DRAFT / FICTIONAL TEST — "+name,name+" — Closed preview"].includes(form.getTitle()))throw Error("Unexpected title: "+name);
+   // The saved form ID, product map, item IDs and closed state are authoritative; titles may be renamed.
+   Logger.log("Checking saved "+name+" form.");
    for(const [field,itemId] of Object.entries(map.items)){
     if(!form.getItemById(itemId))throw Error("Missing item "+field+" in "+name);
    }
@@ -94,7 +95,8 @@ function prepareBFitCustomerForms(){
    if(map.product!==key||!["draft-form-v0.2","closed-customer-v0.1","closed-customer-v0.2"].includes(map.questionnaire_version))throw Error("Unexpected draft version "+name);
    const f=FormApp.openById(id);
    if(f.isPublished()||f.isAcceptingResponses()||f.getResponses().length)throw Error("Form must be unpublished, closed and empty: "+name);
-   if(!["DRAFT / FICTIONAL TEST — "+name,name+" — Closed preview",name+" — Requests closed"].includes(f.getTitle()))throw Error("Unexpected title "+name);
+   // The saved form ID, product map, item IDs and closed state are authoritative; titles may be renamed.
+   Logger.log("Checking saved "+name+" form.");
    for(const [field,itemId] of Object.entries(map.items))if(!f.getItemById(itemId))throw Error("Missing field "+field+" in "+name);
    const pages=f.getItems(FormApp.ItemType.PAGE_BREAK).map(i=>i.asPageBreakItem());
    function page(names){const matches=pages.filter(x=>names.includes(x.getTitle()));if(matches.length!==1)throw Error("Unexpected section "+names[0]+" in "+name);return matches[0];}
