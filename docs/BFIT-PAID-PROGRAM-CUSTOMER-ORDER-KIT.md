@@ -1,5 +1,5 @@
 # BFit manual customer order kit — v0.1 (2026-12-04)
-Internal template, no actual customers or send actions. Owner approved service commitments (HO-016 v0.2, see terms draft); actual legal operator, service geography, privacy practices, program signoff and Stripe verification are still open. Keep the existing private Acquisition Workbook Order fulfillment as the financial source of truth. This is a copy-per-order checklist/record, not a second ledger; no duplication of revenue. Store the filled record in restricted business storage, never GitHub/Tiiny or the public exercise feed.
+Internal template, no actual customers or send actions. Owner approved service commitments (HO-016 v0.2, see terms draft); US adults 18+ and service policy approved (HO-021/022/023); actual legal operator, jurisdictional applicability, privacy practices, program signoff and Stripe verification are still open. Keep the existing private Acquisition Workbook Order fulfillment as the financial source of truth. This is a copy-per-order checklist/record, not a second ledger; no duplication of revenue. Store the filled record in restricted business storage, never GitHub/Tiiny or the public exercise feed.
 
 ## A. Restricted per-order record (blank)
 - Inquiry ID / order ID / buyer ID:

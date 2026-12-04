@@ -103,7 +103,10 @@ for(const width of [320,390,1366]){
  await integrated.setViewportSize({width,height:844});
  await integrated.goto(base+'/');
  assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
- assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),2);
+ assert.equal(await integrated.locator('#more-training-plans .cards .card[data-paid-program]').count(),4);
+ assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),4);
+ assert.deepEqual(await integrated.locator('#more-training-plans .cards .card').evaluateAll(cards=>cards.map(c=>c.getAttribute('href'))),['https://bfithub.tiiny.site/#mobility','https://bfithub.tiiny.site/#conditioning','https://bfithub.tiiny.site/#weekend_warrior','https://bfithub.tiiny.site/#glutes']);
+ assert.ok(await integrated.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)));
  assert.equal(await integrated.locator('#your-first .cards .card').count(),6);
  assert.equal(await integrated.locator('#your-first a[href="guides/build-your-conditioning/"] h2').innerText(),"Your First Conditioning Workout");
  assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-conditioning/"]').count(),0);
