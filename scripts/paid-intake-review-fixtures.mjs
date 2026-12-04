@@ -13,6 +13,8 @@ function reviewFixture(raw,fields,common){
  if(["Yes","Unsure"].includes(safety.urgent))return result("urgent_guidance");
  if(["Yes","Unsure"].includes(safety.pain_or_uncertainty)||["Yes","Unsure"].includes(safety.restrictions)||["Yes","Unsure"].includes(safety.followup))return result("hold_healthcare");
  if(raw.age_eligibility==="No")return result("ineligible_adult_pilot");
+ if(["No","Unsure"].includes(raw.us_eligibility))return result("ineligible_us_pilot");
+ if(raw.us_eligibility!=="Yes")return result("clarify_eligibility");
  if(safety.urgent!=="No"||raw.age_eligibility!=="Yes"||safety.pain_or_uncertainty!=="No"||safety.restrictions!=="No"||safety.followup!=="No")return result("clarify_safety");
  const answers=raw.answers||{};
  const p=fields.find(x=>x.key===raw.product);
@@ -40,7 +42,7 @@ function testReview(fields,common,review){
   const a=Object.fromEntries(common.map(k=>[k,"Fictional answer; coach clarification may be needed"]));a.experience="Regular";
   for(const [id,title,options,required] of p.fields)if(required)a[id]=options?options[0]:"Fictional answer";
   if(p.key==="mobility"){delete a.mobility_task;delete a.mobility_side;delete a.mobility_ability;}
-  const b={product:p.key,age_eligibility:"Yes",safety:{urgent:"No",pain_or_uncertainty:"No",restrictions:"No",followup:"No"},answers:a};
+  const b={product:p.key,age_eligibility:"Yes",us_eligibility:"Yes",safety:{urgent:"No",pain_or_uncertainty:"No",restrictions:"No",followup:"No"},answers:a};
   const call=patch=>review({...b,...patch},fields,common);
   const good=call({});
   check(good.state==="human_review_required"&&!good.mayPrescribe&&!good.mayInvitePayment,p.key+" manual");
@@ -50,6 +52,9 @@ function testReview(fields,common,review){
   check(call({safety:{...b.safety,restrictions:"Unsure"}}).state==="hold_healthcare",p.key+" restrictions");
   check(call({safety:{...b.safety,followup:"Yes"}}).state==="hold_healthcare",p.key+" recheck");
   check(call({age_eligibility:"No"}).state==="ineligible_adult_pilot",p.key+" age");
+  check(call({us_eligibility:"No"}).state==="ineligible_us_pilot",p.key+" non-US");
+  check(call({us_eligibility:"Unsure"}).state==="ineligible_us_pilot",p.key+" US unsure");
+  check(call({us_eligibility:undefined}).state==="clarify_eligibility",p.key+" US missing");
   check(call({safety:{...b.safety,followup:undefined}}).state==="clarify_safety",p.key+" missing safety");
   check(call({answers:{...a,calendar:" "}}).state==="clarify",p.key+" missing schedule");
   check(call({answers:{...a,experience:"Competitive training",phase:""}}).state==="clarify",p.key+" missing phase");

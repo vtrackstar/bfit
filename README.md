@@ -63,3 +63,6 @@ Before changing workout prescriptions or adaptive programming logic, follow the 
 ## Cross-guide information consistency
 
 Follow the [cross-guide information consistency standard](docs/BFIT-CROSS-GUIDE-INFORMATION.md) when teaching shared concepts, reconciling repeated nutrition data or adding educational references. Keep resources independently usable. Optional cross-guide educational links open separately; chapter, hub and intentional companion navigation retain normal behavior. Individualized program combinations remain outside this consistency audit.
+
+## Permanent ecosystem integration
+Use BFIT-EIS v1.0 in [cross-guide information standard](docs/BFIT-CROSS-GUIDE-INFORMATION.md), with the existing journey manifest. The [launch runbook](docs/BFIT-FOUR-PRODUCT-LAUNCH-RUNBOOK.md) controls closed commercial readiness and manual Tiiny upload. Review the existing weekly audit and private handoffs; never confuse approved policy, a synthetic check, reported setup or merged source with verified live service.

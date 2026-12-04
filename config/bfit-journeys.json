@@ -5033,5 +5033,180 @@
       "Push-Up hidden backing select (test should use generated visible radio controls)"
     ],
     "resolution": "Revised tests cover both return controls, next-visit versus genuinely in-progress resume, and visible input controls including backing value synchronization. Exact-head execution pending."
+  },
+  "integrationContract": {
+    "version": "BFIT-EIS-v1.0",
+    "authority": "docs/BFIT-CROSS-GUIDE-INFORMATION.md",
+    "baseline": "521d7212f2494a8e05e19fcb8796666cd1e82210",
+    "policy": "Free resources independent; paid orders closed; original legacy routes preserved; Your First before paid; actual deployed verification distinct",
+    "resources": {
+      "hub": {
+        "complementary": [
+          "discovery",
+          "library",
+          "coaching"
+        ],
+        "next": "choose appropriate free resource or optional paid preview"
+      },
+      "foundation": {
+        "complementary": [
+          "push-up",
+          "pull-up",
+          "macros",
+          "conditioning",
+          "library"
+        ]
+      },
+      "athleticism": {
+        "complementary": [
+          "foundation",
+          "conditioning",
+          "mobility",
+          "library"
+        ]
+      },
+      "gamer-fit": {
+        "complementary": [
+          "macros",
+          "mobility",
+          "build-mobility",
+          "conditioning",
+          "build-conditioning",
+          "workout-record"
+        ]
+      },
+      "run-strong": {
+        "complementary": [
+          "first-5k",
+          "conditioning",
+          "foundation",
+          "library"
+        ]
+      },
+      "conditioning": {
+        "complementary": [
+          "build-conditioning",
+          "run-strong",
+          "athleticism"
+        ]
+      },
+      "mobility": {
+        "complementary": [
+          "build-mobility",
+          "library"
+        ]
+      },
+      "macros": {
+        "complementary": [
+          "foundation",
+          "gamer-fit",
+          "coaching"
+        ]
+      },
+      "keep-moving": {
+        "complementary": [
+          "mobility",
+          "foundation",
+          "library"
+        ]
+      },
+      "weekend-warrior": {
+        "access": "legacy-only promotion boundary; retain functionality",
+        "complementary": [
+          "foundation",
+          "library"
+        ]
+      },
+      "glutes": {
+        "access": "legacy-only promotion boundary; retain functionality",
+        "complementary": [
+          "foundation",
+          "library",
+          "macros"
+        ]
+      },
+      "build-conditioning": {
+        "complementary": [
+          "conditioning",
+          "run-strong"
+        ]
+      },
+      "build-mobility": {
+        "complementary": [
+          "mobility",
+          "gamer-fit"
+        ]
+      },
+      "push-up": {
+        "complementary": [
+          "foundation",
+          "library"
+        ]
+      },
+      "pull-up": {
+        "complementary": [
+          "foundation",
+          "library"
+        ]
+      },
+      "first-pistol-squat": {
+        "complementary": [
+          "foundation",
+          "mobility",
+          "library"
+        ]
+      },
+      "first-5k": {
+        "complementary": [
+          "run-strong",
+          "conditioning",
+          "foundation"
+        ]
+      },
+      "coaching": {
+        "complementary": [
+          "macros",
+          "hub"
+        ],
+        "next": "inquiry, not enrollment"
+      }
+    },
+    "externalExperiences": [
+      {
+        "id": "tiiny-home",
+        "route": "#home",
+        "purpose": "reference"
+      },
+      {
+        "id": "tiiny-programs",
+        "route": "#programs",
+        "purpose": "reference"
+      },
+      {
+        "id": "tiiny-coaching",
+        "route": "#coaching",
+        "purpose": "coaching-inquiry"
+      },
+      {
+        "id": "tiiny-questions",
+        "route": "#how-it-works",
+        "purpose": "reference"
+      },
+      {
+        "id": "standalone-intake",
+        "purpose": "assess",
+        "availability": "closed; actual hosted routing unverified"
+      },
+      {
+        "id": "customer-workbook",
+        "purpose": [
+          "train",
+          "track",
+          "review"
+        ],
+        "availability": "synthetic templates prepared; actual recipient and manual QA pending"
+      }
+    ],
+    "verification": "Source and PR #64 CI verified; hosted parity and actual commercial checks pending; complementary links are editorial opportunities, not all asserted to be implemented."
   }
 }
