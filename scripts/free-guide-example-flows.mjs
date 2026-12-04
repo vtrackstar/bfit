@@ -18,6 +18,7 @@ try {
   await page.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(root+'/');
+  assert.equal(await page.getByText('Already using an older BFit workout or guide?',{exact:true}).count(),0);
   await page.evaluate(()=>localStorage.setItem('bfit-test-legacy-history','unchanged synthetic record'));
   for(const item of routes){
    await page.goto(root+'/');
@@ -30,7 +31,7 @@ try {
    assert.equal(await page.locator('html').getAttribute('data-example-safety'),'ready');
    assert.ok(await page.locator('[data-example-safety-note]').count()>0);
    assert.ok(await page.locator('nav[aria-label="Contents"] a').count()>=3);
-   assert.ok(await page.locator('a[href="index.html"]').count()>0,'legacy entry');
+   assert.equal(await page.getByText('Already using the original guide?',{exact:false}).count(),0,'legacy engine must not be promoted');
    assert.equal(await page.locator('form').count(),0,'no required assessment');
    const before=await page.evaluate(()=>JSON.stringify({...localStorage}));
    const links=await page.locator('nav[aria-label="Contents"] a').evaluateAll(as=>as.map(a=>a.hash));
@@ -40,8 +41,8 @@ try {
    await page.reload();
    assert.equal(await page.evaluate(()=>localStorage.getItem('bfit-test-legacy-history')),'unchanged synthetic record');
    if(width===390)await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'.png',fullPage:false});
-   await page.locator('a[href="index.html"]').first().click();
-   assert.equal(new URL(page.url()).pathname,'/guides/'+item.slug+'/index.html');
+   const original=await page.goto(root+'/guides/'+item.slug+'/');
+   assert.equal(original.status(),200,'archive route compatibility');
    assert.equal(await page.evaluate(()=>localStorage.getItem('bfit-test-legacy-history')),'unchanged synthetic record');
   }
   assert.deepEqual(errors,[],'page errors at '+width);

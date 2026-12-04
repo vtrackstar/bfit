@@ -15,3 +15,7 @@ Hub and discovery link to all seven new educational pages; old URLs remain exact
 
 ## Candidate safety and usability refinement
 Added written drill setups and related exercise references (distinguish actual exercise from moving alternatives), fixed shared Hub label, explicit printable guide control, in-context training-pause notices, and related-scope safety checks for mobility/conditioning education and corresponding first routines. Existing companion engines and all other prescriptions remain unchanged. Browser tests now check hold persistence, disabled print and related scope, including origin-only return. Static examples remain readable; local safety is not medical clearance or a guarantee against intentional bypass. Exact-head browser evidence and independent qualified exercise/safety review remain pending.
+
+
+## Owner phaseout checkpoint
+Removed the new hub legacy menu and prominent original-builder links from seven revised guide headers; old educational references and original direct routes remain temporarily while content and safety reconciliation finish. Removed seven old guide routes from the sitemap; new education pages are indexable on release. Owner reports no existing users; no analytics claim. Preserve original programming, never delete browser storage. Dedicated tests now assert legacy promotion is absent and original routes remain directly compatible. No change to milestones or commercial offers. Old route noindex metadata follows separately; full validation remains open.

@@ -133,7 +133,7 @@
       "id": "foundation",
       "path": "guides/foundation/index.html",
       "audience": "New or returning strength trainees",
-      "status": "source-inventoried; runtime verification pending",
+      "status": "archival transition; original direct route retained, not primary public experience",
       "journeys": [
         {
           "id": "build",
@@ -390,7 +390,7 @@
       "id": "athleticism",
       "path": "guides/athleticism/index.html",
       "audience": "People with basic lifting, jogging and landing readiness",
-      "status": "source-inventoried; runtime verification pending",
+      "status": "archival transition; original direct route retained, not primary public experience",
       "journeys": [
         {
           "id": "lessons",
@@ -606,7 +606,7 @@
       "id": "gamer-fit",
       "path": "guides/gamer-fit/index.html",
       "audience": "Gamers and people with prolonged screen time",
-      "status": "post-navigation source reviewed; exact-main existing CI passed; independent purpose verification pending",
+      "status": "archival transition; original direct route retained, not primary public experience",
       "journeys": [
         {
           "id": "walkthrough",
@@ -1238,7 +1238,7 @@
       "id": "run-strong",
       "path": "guides/run-strong/index.html",
       "audience": "New and experienced recreational runners",
-      "status": "source-inventoried; runtime verification pending",
+      "status": "archival transition; original direct route retained, not primary public experience",
       "journeys": [
         {
           "id": "learn",
@@ -1451,7 +1451,7 @@
       "id": "conditioning",
       "path": "guides/conditioning/index.html",
       "audience": "People learning stamina and repeated-effort training",
-      "status": "source-inventoried; runtime verification pending",
+      "status": "archival transition; original direct route retained, not primary public experience",
       "journeys": [
         {
           "id": "education",
@@ -1585,7 +1585,7 @@
       "id": "mobility",
       "path": "guides/mobility/index.html",
       "audience": "People learning flexibility, strength and control",
-      "status": "source-inventoried; runtime verification pending",
+      "status": "archival transition; original direct route retained, not primary public experience",
       "journeys": [
         {
           "id": "education",
@@ -1890,7 +1890,7 @@
       "id": "keep-moving",
       "path": "guides/50-plus/index.html",
       "audience": "Adults 50+ seeking everyday movement",
-      "status": "source-inventoried; runtime verification pending",
+      "status": "archival transition; original direct route retained, not primary public experience",
       "journeys": [
         {
           "id": "learn",
@@ -5581,42 +5581,42 @@
     "verification": "Source and PR #64 CI verified; hosted parity and actual commercial checks pending; complementary links are editorial opportunities, not all asserted to be implemented."
   },
   "freeGuideTransition": {
-    "status": "candidate cutover; production pending",
+    "status": "Owner-authorized phaseout; new education routes primary; production pending",
     "legacy": [
       {
         "original": "guides/foundation/index.html",
         "primary": "guides/foundation/example-week.html",
-        "migration": "No redirect, no storage mutation; original remains directly reachable."
+        "migration": "Original source and URLs retained temporarily for specific educational references and safety/record integrity; not promoted as an active alternate workout experience. Do not clear browser storage. Retire after referenced lessons and safety returns are reconciled."
       },
       {
         "original": "guides/athleticism/index.html",
         "primary": "guides/athleticism/example-week.html",
-        "migration": "No redirect, no storage mutation; original remains directly reachable."
+        "migration": "Original source and URLs retained temporarily for specific educational references and safety/record integrity; not promoted as an active alternate workout experience. Do not clear browser storage. Retire after referenced lessons and safety returns are reconciled."
       },
       {
         "original": "guides/gamer-fit/index.html",
         "primary": "guides/gamer-fit/walkthrough.html",
-        "migration": "No redirect, no storage mutation; original remains directly reachable."
+        "migration": "Original source and URLs retained temporarily for specific educational references and safety/record integrity; not promoted as an active alternate workout experience. Do not clear browser storage. Retire after referenced lessons and safety returns are reconciled."
       },
       {
         "original": "guides/run-strong/index.html",
         "primary": "guides/run-strong/example-week.html",
-        "migration": "No redirect, no storage mutation; original remains directly reachable."
+        "migration": "Original source and URLs retained temporarily for specific educational references and safety/record integrity; not promoted as an active alternate workout experience. Do not clear browser storage. Retire after referenced lessons and safety returns are reconciled."
       },
       {
         "original": "guides/conditioning/index.html",
         "primary": "guides/conditioning/example-week.html",
-        "migration": "No redirect, no storage mutation; original remains directly reachable."
+        "migration": "Original source and URLs retained temporarily for specific educational references and safety/record integrity; not promoted as an active alternate workout experience. Do not clear browser storage. Retire after referenced lessons and safety returns are reconciled."
       },
       {
         "original": "guides/50-plus/index.html",
         "primary": "guides/50-plus/example-week.html",
-        "migration": "No redirect, no storage mutation; original remains directly reachable."
+        "migration": "Original source and URLs retained temporarily for specific educational references and safety/record integrity; not promoted as an active alternate workout experience. Do not clear browser storage. Retire after referenced lessons and safety returns are reconciled."
       },
       {
         "original": "guides/mobility/index.html",
         "primary": "guides/mobility/example-week.html",
-        "migration": "No redirect, no storage mutation; original remains directly reachable."
+        "migration": "Original source and URLs retained temporarily for specific educational references and safety/record integrity; not promoted as an active alternate workout experience. Do not clear browser storage. Retire after referenced lessons and safety returns are reconciled."
       }
     ],
     "protected": [
