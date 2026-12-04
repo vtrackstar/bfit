@@ -42,6 +42,11 @@ const errors=[];
 try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:'UTC',acceptDownloads:true});
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));await setup(page);
+ assert.equal(await page.locator('h1').innerText(),'Your First Conditioning Workout');
+ assert.equal(await page.title(),'Your First Conditioning Workout · BFit');
+ assert.equal(await page.locator('#repeat-workout').count(),1);
+ assert.equal(await page.locator('#calendar').count(),1);
+ assert.equal(await page.locator('#export').count(),1);
  assert.equal(await page.locator('section[id^=chapter-]').count(),0);
  assert.equal(await page.locator('[name=mode] option[value=swim]').count(),0);
  assert.equal(await page.locator('[name=specialization] option[value=repeat-hard]').count(),0);
