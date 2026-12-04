@@ -22,7 +22,7 @@ const BFitForms = [
       ],
       [
         "mobility_task",
-        "If targeting a movement, describe the task. For whole body, write not applicable.",
+        "Describe the specific movement or everyday task that matters to you.",
         null,
         true
       ],
@@ -73,6 +73,28 @@ const BFitForms = [
         "Optional familiar comfortable observation, setup/side/unit if known",
         null,
         false
+      ],
+      [
+        "mobility_frequency_preference",
+        "Do you prefer shorter routines throughout the week or fewer longer sessions?",
+        [
+          "Shorter routines",
+          "Fewer longer routines",
+          "No preference",
+          "Unsure"
+        ],
+        true
+      ],
+      [
+        "mobility_familiarity",
+        "Experience with mobility or stretching routines",
+        [
+          "None",
+          "Occasional",
+          "Regular",
+          "Unsure"
+        ],
+        true
       ]
     ]
   },
@@ -118,13 +140,13 @@ const BFitForms = [
       ],
       [
         "cond_week",
-        "Current conditioning days, minutes, work/rest and effort; none or unknown is valid",
+        "Recent conditioning sessions: number or range, days, activity, total/work minutes, effort and work/rest if known; none or unknown is valid",
         null,
         true
       ],
       [
         "cond_hard",
-        "Accustomed to more demanding exercise without restrictions?",
+        "Are you accustomed to more demanding exercise? (Your earlier restrictions answer remains separate.)",
         [
           "Yes",
           "No",
@@ -136,6 +158,18 @@ const BFitForms = [
         "cond_event",
         "Sport or event demands, if relevant",
         null,
+        false
+      ],
+      [
+        "cond_style_preference",
+        "Which type of session do you prefer?",
+        [
+          "Steady activity",
+          "Intervals",
+          "A mixture",
+          "No preference",
+          "Unsure"
+        ],
         false
       ],
       [
@@ -268,7 +302,7 @@ function buildBFitDraftForms(){
  try {
   const out=[];
   for(const p of BFitForms){
-   const key="BFIT_DRAFT_FORM_"+p.key;
+   const key="BFIT_DRAFT_FORM_"+p.key; // existing v0.1 draft IDs are deliberately not overwritten; review before migration
    if(props.getProperty(key)){out.push({product:p.key,status:"exists_or_partial_review_before_rebuild",id:props.getProperty(key)});continue;}
    const form=FormApp.create("DRAFT / FICTIONAL TEST — "+p.name,false);
    props.setProperty(key,form.getId());
@@ -276,7 +310,7 @@ function buildBFitDraftForms(){
    form.setCollectEmail(false);form.setPublishingSummary(false);form.setProgressBar(true);
    form.setConfirmationMessage("Fictional test only. No request accepted, program generated or payment taken. If you selected a safety hold, follow the guidance shown before submitting.");
    form.setAcceptingResponses(false);
-   const map={product:p.key,questionnaire_version:"draft-form-v0.1",items:{}};
+   const map={product:p.key,questionnaire_version:"draft-form-v0.2",items:{}};
    function question(id,title,options,required=true){const item=options?form.addMultipleChoiceItem():form.addParagraphTextItem();item.setTitle(title).setRequired(required);if(options)item.setChoiceValues(options);map.items[id]=item.getId();return item;}
    function gate(id,title){const item=form.addMultipleChoiceItem().setTitle(title).setRequired(true);map.items[id]=item.getId();return item;}
    function page(title,help){const item=form.addPageBreakItem().setTitle(title);if(help)item.setHelpText(help);return item;}
@@ -299,7 +333,20 @@ function buildBFitDraftForms(){
    question("preferences","Movement or schedule preferences (optional)",null,false);
    question("recent_recovery","Recent recovery",["Typical","Unusually tired or sore without concerning symptoms","Unsure about recovery without concerning symptoms"]);
    question("phase","Season or event if relevant (optional)",null,false);
-   for(const f of p.fields)question(...f);
+   let mobilityRoute=null;
+   if(p.key==="mobility"){
+    const goal=p.fields.find(f=>f[0]==="mobility_goal");
+    const goalPage=page("Movement focus");
+    const choice=gate(goal[0],goal[1]);
+    const targeted=page("Specific movement");
+    const targetIds=["mobility_task","mobility_side","mobility_ability"];
+    for(const f of p.fields.filter(f=>targetIds.includes(f[0])))question(...f);
+    const common=page("Your mobility practice");
+    for(const f of p.fields.filter(f=>f[0]!=="mobility_goal"&&!targetIds.includes(f[0])))question(...f);
+    mobilityRoute={choice,goal,targeted,common};
+   }else{
+    for(const f of p.fields)question(...f);
+   }
    const recheckPage=page("Final safety check");
    const recheck=gate("safety.followup","Did any of your answers raise pain, concerning symptoms, or uncertainty about exercise suitability?");
    const finish=page("Fictional contact and optional preferences","A coach must review all information before any acceptance. In this draft, use a fictional contact only; no actual terms or consent are collected.");
@@ -320,6 +367,7 @@ function buildBFitDraftForms(){
    route(pain,[["No",restrictionPage],["Yes",hold],["Unsure",hold]]);
    route(restriction,[["No",details],["Yes",hold],["Unsure",hold]]);
    route(recheck,[["No",finish],["Yes",hold],["Unsure",hold]]);
+   if(mobilityRoute){const {choice,goal,targeted,common}=mobilityRoute;route(choice,goal[2].map(label=>[label,label==="Whole body"?common:targeted]));}
    // Form remains closed. Native branch endings may still offer Submit when published;
    // do not consider this a hard no-data gate. No owner authorization to publish.
    props.setProperty(key+"_MAP",JSON.stringify(map));
