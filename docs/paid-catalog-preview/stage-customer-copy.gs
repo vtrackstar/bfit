@@ -64,16 +64,19 @@ function stageBFitCustomerCopy(){
 // Do not enter customer information, credentials, or payment links here.
 // This function leaves the original forms unpublished and closed.
 const BFitFinalNotice = {
+  // Change only operatorName for closed preview. Leave previewOnly true and privacyApproved false.
+  // Final preparation requires a verified operator and approved notice, not just a changed flag.
+  previewOnly: true,
   privacyApproved: false,
-  privacyVersion: "",
-  privacyText: "",
+  privacyVersion: "preview-2026-12-04",
+  privacyText: "I use the information you provide to review your request, design and deliver your program, communicate about orders, handle payment and refunds, and keep necessary business records. The questionnaire asks about age and US eligibility, goals, experience, schedule, equipment, preferences, basic exercise suitability and, on eligible paths, contact information. Please do not submit diagnoses, medical records, ID documents, card details or unnecessary sensitive information.\n\nThe planned service uses Google Forms, Drive and email for intake and delivery, Stripe for payment and Tiiny Host for the catalog. These providers process information through their services and privacy policies. I intend to keep customer records private, restrict access to necessary service operations and legal obligations, and not sell personal information or use fitness or suitability responses for advertising. Payment details are entered with the payment provider, not in this questionnaire.\n\nI review identifiable questionnaire and training records 90 days after the program ends, removing information no longer needed subject to applicable requirements and provider capabilities. Necessary financial, dispute and other business records are retained as required. You may request access, correction or deletion, or ask about privacy and applicable rights, at trainwithbfit@gmail.com. Optional feedback and separate permission for de-identified programming improvement are voluntary; declining does not affect the service.",
   operatorName: "",
-  termsVersion: ""
+  termsVersion: "preview-2026-12-04"
 };
 function prepareBFitCustomerForms(){
  const cfg=BFitFinalNotice;
- if(cfg.privacyApproved!==true||!cfg.operatorName.trim()||!(/^[A-Za-z0-9._-]{1,40}$/).test(cfg.privacyVersion)||!(/^[A-Za-z0-9._-]{1,40}$/).test(cfg.termsVersion)||cfg.privacyText.trim().length<150)
-   throw Error("First confirm the actual operator, approved terms/privacy versions and complete privacy notice. No edits made.");
+ if((cfg.previewOnly!==true&&cfg.privacyApproved!==true)||!cfg.operatorName.trim()||!(/^[A-Za-z0-9._-]{1,40}$/).test(cfg.privacyVersion)||!(/^[A-Za-z0-9._-]{1,40}$/).test(cfg.termsVersion)||cfg.privacyText.trim().length<150)
+   throw Error("Enter your legal operator name in the private config. Final preparation also requires approved notice and versions. No edits made.");
  const props=PropertiesService.getScriptProperties();
  const lock=LockService.getScriptLock();lock.waitLock(30000);
  try{
@@ -118,10 +121,10 @@ function prepareBFitCustomerForms(){
   for(const p of pending){
    const f=p.f;
    // Clear, explicit urgent guidance is visible BEFORE answering any question.
-   const description="Requests are closed during setup. Do not submit real information until BFit opens the service.\n\n"+
+   const description="Requests are closed during setup. Use fictional answers only. Do not submit real information until the service opens.\n\n"+
    "If you have emergency symptoms, seek emergency help immediately; do not complete this form first. If you are unsure whether symptoms are urgent, seek prompt appropriate healthcare guidance.\n\n"+
    p.name+" • "+p.weeks+" weeks • $"+p.price+" USD one-time. For customers in the United States aged 18 and older. I review your request before offering a plan or asking for payment. Download and keep your personal-use program. Delivery within three business days after accepted complete intake and confirmed payment; seven calendar days for questions and corrections. Full refund before programming begins; later requests reviewed individually in line with applicable rights. Ongoing coaching is separate. Full agreed terms will be supplied before payment.\n\n"+
-   "Privacy notice "+cfg.privacyVersion+" — "+cfg.operatorName+"\n"+cfg.privacyText.trim()+"\n\n"+
+   (cfg.previewOnly===true?"Draft privacy notice (closed preview) ":"Privacy notice ")+cfg.privacyVersion+" — "+cfg.operatorName+"\n"+cfg.privacyText.trim()+"\n\n"+
    "Do not include diagnoses, medical records, payment details or unnecessary sensitive information. Contact trainwithbfit@gmail.com.";
    f.setTitle(p.name+" — Requests closed");f.setDescription(description);
    // Use a new question before the existing urgent gate, not a new branch. Emergency guidance
@@ -148,21 +151,21 @@ function prepareBFitCustomerForms(){
    geo.setChoices([geo.createChoice("Yes",p.painPage),geo.createChoice("No",p.minor),geo.createChoice("Unsure",p.minor)]);
    p.ageGate.setChoices([p.ageGate.createChoice("Yes",geoPage),p.ageGate.createChoice("No",p.minor)]);
    p.map.items.us_eligibility=geo.getId();
-   p.contact.setTitle(contactTitle).setHelpText("Use the email where you want me to contact you about this request.").setRequired(true);
+   p.contact.setTitle(contactTitle).setHelpText(cfg.previewOnly===true?"Fictional email only, e.g. test@example.invalid.":"Use the email where you want me to contact you about this request.").setRequired(true);
    // Retain the original item ID rather than replace a paragraph item with a text item.
    // Manual reviewer confirms address before accepting a request.
    p.contact.setValidation(FormApp.createParagraphTextValidation().requireTextMatchesPattern("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").setHelpText("Enter one email address.").build());
    p.feedback.setTitle("Would you like the option to provide feedback after the program?").setRequired(false);
    p.secondary.setTitle("Would you like me to ask separately about optional de-identified programming improvement?").setHelpText("Optional preference only; no permission is granted here. Your choice does not affect service.").setRequired(false);
-   p.age.setHelpText("This standalone program is for adults aged 18 and older.");
+   p.age.setHelpText("This standalone program is for customers in the United States aged 18 and older.");
    p.finish.setTitle("Contact and optional feedback").setHelpText("I'll review your request before accepting an order. No payment is collected here.");
    p.minor.setTitle("This service is not available").setHelpText("The paid standalone service is currently for customers in the United States aged 18 and older. Close this form without submitting. Free BFit resources remain available worldwide.");
-   f.setConfirmationMessage("Your questionnaire has been received for review. This is not order acceptance or a payment request. If you were directed to stop or seek healthcare guidance, follow that guidance.");
+   f.setConfirmationMessage(cfg.previewOnly===true?"Closed fictional preview. No request, consent or payment has been accepted.":"Your questionnaire has been received for review. This is not order acceptance or a payment request. If you were directed to stop or seek healthcare guidance, follow that guidance.");
    f.setCollectEmail(false);f.setPublishingSummary(false);f.setAllowResponseEdits(false);f.setShowLinkToRespondAgain(false);f.setAcceptingResponses(false);
    p.map.items.privacy_notice_ack=ack.getId();
    p.map.items.order_contact=p.contact.getId();delete p.map.items.order_contact_test;
    p.map.questionnaire_version="closed-customer-v0.2";
-   p.map.privacy_version=cfg.privacyVersion;p.map.terms_version=cfg.termsVersion;
+   p.map.privacy_version=cfg.privacyVersion;p.map.terms_version=cfg.termsVersion;p.map.preview_only=cfg.previewOnly===true;
    props.setProperty(p.prop+"_MAP",JSON.stringify(p.map));
    if(f.isPublished()||f.isAcceptingResponses())throw Error("Unexpected form state "+p.name);
   }
