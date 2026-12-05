@@ -1,0 +1,17 @@
+{
+  "version": "video-pilot-adapter-v1",
+  "environment": "sandbox",
+  "enabled": false,
+  "productionEnabled": false,
+  "killSwitch": true,
+  "ownerControlledFictionalOnly": false,
+  "singleWriterReviewed": false,
+  "permissionsReviewed": false,
+  "scopeReviewed": false,
+  "videoSandboxCatalogReviewed": false,
+  "videoPilotTermsApproved": false,
+  "ownerEmail": "",
+  "recipientEmail": "",
+  "storeFileId": "",
+  "products": {}
+}

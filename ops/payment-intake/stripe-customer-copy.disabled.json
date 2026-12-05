@@ -1,0 +1,369 @@
+{
+  "version": "2026-12-05-human-language",
+  "status": "draft-review-required",
+  "productionEnabled": false,
+  "providerWriteAllowed": false,
+  "notes": "Exact proposed customer-facing product copy, separate from private metadata and test labels. Reuse existing six Sandbox products; compare and reconcile descriptions only after approval and tax review. Do not create or update Stripe products or prices from this file automatically. No purchase or live activation. Prices and service scope unchanged.",
+  "products": [
+    {
+      "key": "mobility",
+      "name": "Build Your Mobility",
+      "description": "Move more comfortably in the activities you care about. I’ll build a 4-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 3999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "conditioning",
+      "name": "Build Your Conditioning",
+      "description": "Build stamina and recover between efforts. I’ll build a 4-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 3999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "weekend_warrior",
+      "name": "Weekend Warrior",
+      "description": "Fit strength and conditioning into a busy workweek. I’ll build a 4-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 3999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "glutes",
+      "name": "Build Your Glutes",
+      "description": "Prioritize your glutes while developing your lower body. I’ll build a 4-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 3999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "foundation",
+      "name": "Build Your Foundation",
+      "description": "Build a strength routine you can stick with. I’ll build a 4-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 3999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "return-to-fitness",
+      "name": "Get Back Into Fitness",
+      "description": "Find your way back to regular exercise after time away. I’ll build a 4-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 3999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "active-after-50",
+      "name": "Active After 50",
+      "description": "Train for the everyday activities you want to keep doing. I’ll build a 4-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 3999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "strength",
+      "name": "Build Your Strength",
+      "description": "Get stronger in the lifts and movements that matter to you. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 6999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "physique",
+      "name": "Build Your Physique",
+      "description": "Build muscle around the areas you want to develop. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 6999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "endurance",
+      "name": "Build Your Endurance",
+      "description": "Work toward sustaining aerobic activity for longer. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 6999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "speed",
+      "name": "Build Your Speed",
+      "description": "Work on your first few steps and running speed. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 8999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "jump",
+      "name": "Build Your Jump",
+      "description": "Develop your ability to jump from a standstill or while moving. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 8999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "agility",
+      "name": "Build Your Agility",
+      "description": "Practice stopping, changing direction and responding to cues. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 8999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "athleticism",
+      "name": "Build Your Athleticism",
+      "description": "Develop a mix of athletic abilities in the same plan. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 8999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "power",
+      "name": "Build Your Power",
+      "description": "Train to produce force quickly in explosive movements. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 8999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "hybrid-athlete",
+      "name": "Hybrid Athlete",
+      "description": "Build strength and endurance around the same week. I’ll build a 8-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 8999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "horizontal-jumps",
+      "name": "Horizontal Jumps",
+      "description": "Prepare physically for long jump, triple jump or both. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "vertical-jump-performance",
+      "name": "Vertical Jump Performance",
+      "description": "Focus on a specific standing or running jump-height goal. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "short-sprints",
+      "name": "100m / 200m Sprints",
+      "description": "Prepare for the 100m, 200m or both. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "400m",
+      "name": "400m Performance",
+      "description": "Prepare for the speed and endurance demands of the 400m. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "800m",
+      "name": "Speed-Based 800m",
+      "description": "Prepare for the 800m with an emphasis on speed. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "high-jump",
+      "name": "High Jump",
+      "description": "Prepare physically for the track and field high jump. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "distance-running",
+      "name": "Distance Running",
+      "description": "Train toward an established distance-running goal or race. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "football",
+      "name": "Football Performance",
+      "description": "Prepare physically for the demands of your football position. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "basketball",
+      "name": "Basketball Performance",
+      "description": "Prepare physically for the demands of the basketball court. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "soccer",
+      "name": "Soccer Performance",
+      "description": "Prepare physically for the demands of your soccer role. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "volleyball",
+      "name": "Volleyball Performance",
+      "description": "Prepare physically for volleyball jumping and court movement. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "wrestling",
+      "name": "Wrestling Performance",
+      "description": "Prepare physically for wrestling practice and competition. I’ll build a 12-week training workbook around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. One-time program; monthly coaching is separate.",
+      "priceCents": 11999,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "coaching_premium",
+      "name": "Premium Individual Coaching",
+      "description": "Personalized workouts, weekly written check-ins and adjustments, feedback on up to two short exercise clips each week, general nutrition coaching, a monthly written progress summary, replies within two business days and one optional 20-minute call per month.",
+      "priceCents": 19900,
+      "currency": "usd",
+      "billing": "month",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "coaching_elite",
+      "name": "Elite Individual Coaching",
+      "description": "Personalized workouts, weekly written check-ins plus a midweek follow-up, feedback on up to four short exercise clips each week, general nutrition coaching with midweek review, a monthly recorded progress walkthrough, replies within one business day and two optional 20-minute calls per month.",
+      "priceCents": 49900,
+      "currency": "usd",
+      "billing": "month",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "video-exercise-1",
+      "name": "Exercise Reviews — 1 review",
+      "description": "1 exercise video review. Each review covers one movement you already know. Send up to 2 camera angles, with clips up to 60 seconds each. I’ll send private video feedback, a short written summary and answer one follow-up question per review.",
+      "priceCents": 3000,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "video-exercise-3",
+      "name": "Exercise Reviews — 3 reviews",
+      "description": "3 exercise video reviews. Each review covers one movement you already know. Send up to 2 camera angles, with clips up to 60 seconds each. I’ll send private video feedback, a short written summary and answer one follow-up question per review.",
+      "priceCents": 8000,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "video-exercise-5",
+      "name": "Exercise Reviews — 5 reviews",
+      "description": "5 exercise video reviews. Each review covers one movement you already know. Send up to 2 camera angles, with clips up to 60 seconds each. I’ll send private video feedback, a short written summary and answer one follow-up question per review.",
+      "priceCents": 12500,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "video-athletic-1",
+      "name": "Athletic Reviews — 1 review",
+      "description": "1 athletic video review. Each review covers one movement you already know. Send up to 3 camera angles, with clips up to 60 seconds each. I’ll send private video feedback, a short written summary and answer one follow-up question per review.",
+      "priceCents": 5500,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "video-athletic-3",
+      "name": "Athletic Reviews — 3 reviews",
+      "description": "3 athletic video reviews. Each review covers one movement you already know. Send up to 3 camera angles, with clips up to 60 seconds each. I’ll send private video feedback, a short written summary and answer one follow-up question per review.",
+      "priceCents": 14500,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    },
+    {
+      "key": "video-athletic-5",
+      "name": "Athletic Reviews — 5 reviews",
+      "description": "5 athletic video reviews. Each review covers one movement you already know. Send up to 3 camera angles, with clips up to 60 seconds each. I’ll send private video feedback, a short written summary and answer one follow-up question per review.",
+      "priceCents": 22500,
+      "currency": "usd",
+      "billing": "one_time",
+      "purchaseEnabled": false,
+      "providerWriteAllowed": false
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+// No network, account, mail or trigger calls. Run node scripts/bfit-sandbox-payment-tests.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const code=fs.readFileSync(new URL('../ops/payment-intake/BFitSandboxPayment.gs',import.meta.url),'utf8');
+const context=vm.createContext({console:{log(){}}});
+vm.runInContext(code,context);
+const run=(s)=>vm.runInContext(s,context);
+let count=0;
+function test(name,fn){try{fn();count++;}catch(e){throw Error(name+': '+e.message);}}
+run(`
+const cfg={mode:'sandbox',sandboxAcknowledged:true,testEmail:'owner@example.invalid',ownerControlsTestMailbox:true,screenVersion:'TEST-screen-v1',termsVersion:'TEST-terms-v1',stripeApiVersion:'2026-11-18.endive',products:Object.fromEntries(Object.keys(BFIT_SANDBOX_PRODUCTS).map((k,i)=>[k,{priceId:'price_Test'+i,productId:'prod_Test'+i,formUrl:'https://forms.gle/TEST'+i,formVersion:'TEST-form-v1',ownerControlledTestForm:true}]))};
+const screen={fixture:true,productKey:'glutes',screenVersion:cfg.screenVersion,termsVersion:cfg.termsVersion,adult:true,usEligible:true,safetyDisposition:'eligible',termsAccepted:true,privacyAcknowledged:true,ownerReviewedFixture:true};
+const order=bfitTestOrder('TEST-00000000-0000-4000-8000-000000000001','glutes',cfg,screen);
+order.sessionId='cs_test_Test1';order.state='WAIT_PAYMENT';
+const session={id:order.sessionId,livemode:false,mode:'payment',client_reference_id:order.id,metadata:{bfit_order_id:order.id,bfit_product_key:order.productKey},status:'complete',payment_status:'paid',currency:'usd',amount_subtotal:3999,amount_total:3999,total_details:{amount_tax:0,amount_discount:0,amount_shipping:0},customer_details:{email:order.email},payment_intent:'pi_Test1'};
+const lines={has_more:false,data:[{quantity:1,amount_total:3999,price:{id:order.priceId,product:order.productId,type:'one_time',currency:'usd',unit_amount:3999}}]};
+const pi={id:'pi_Test1',livemode:false,status:'succeeded',currency:'usd',amount_received:3999,latest_charge:'ch_Test1'};
+const charge={id:'ch_Test1',payment_intent:pi.id,livemode:false,currency:'usd',amount:3999,paid:true,captured:true,refunded:false,amount_refunded:0,disputed:false};
+const classify=(s=session,l=lines,p=pi,c=charge)=>bfitTestClassify(order,s,l,p,c).state;
+`);
+const state=(expr,want)=>assert.equal(run(expr),want);
+test('test config',()=>state("bfitTestValidateConfig(cfg,'rk_test_Test')===cfg",true));
+for(const key of ['sk_live_Test','rk_live_Test','pk_test_Test',''])test('reject key '+key,()=>assert.throws(()=>run('bfitTestValidateConfig(cfg,'+JSON.stringify(key)+')')));
+for(const k of ['adult','usEligible','termsAccepted','privacyAcknowledged','ownerReviewedFixture','fixture'])test('screen '+k,()=>state("bfitTestCheckScreen({...screen,"+k+":false},cfg,'glutes')",false));
+test('screen hold',()=>state("bfitTestCheckScreen({...screen,safetyDisposition:'hold'},cfg,'glutes')",false));
+test('wrong screen version',()=>state("bfitTestCheckScreen({...screen,screenVersion:'old'},cfg,'glutes')",false));
+test('wrong product',()=>state("bfitTestCheckScreen(screen,cfg,'mobility')",false));
+test('unapproved product',()=>assert.throws(()=>run("bfitTestMapping(cfg,'speed')")));
+test('unapproved form',()=>assert.throws(()=>run("bfitTestMapping({...cfg,products:{glutes:{...cfg.products.glutes,ownerControlledTestForm:false}}},'glutes')")));
+test('spoof form',()=>assert.throws(()=>run("bfitTestMapping({...cfg,products:{glutes:{...cfg.products.glutes,formUrl:'https://forms.gle.evil.example/TEST'}}},'glutes')")));
+test('checkout fields',()=>state("bfitTestCheckoutFields(order)['line_items[0][price]']===order.priceId&&bfitTestCheckoutFields(order).client_reference_id===order.id",true));
+test('Checkout limits Endive sessions to cards with the supported field',()=>state("bfitTestCheckoutFields(order,'2026-11-18.endive')['allowed_payment_method_types[0]']==='card'&&!('payment_method_types[0]' in bfitTestCheckoutFields(order,'2026-11-18.endive'))",true));
+test('Checkout retains the supported legacy card field before Endive',()=>state("bfitTestCheckoutFields(order,'2026-08-26.dahlia')['payment_method_types[0]']==='card'&&!('allowed_payment_method_types[0]' in bfitTestCheckoutFields(order,'2026-08-26.dahlia'))",true));
+test('current storefront checkout return links',()=>state("bfitTestCheckoutFields(order).success_url==='https://bfittraining.tiiny.site/#how-it-works'&&bfitTestCheckoutFields(order).cancel_url==='https://bfittraining.tiiny.site/#how-it-works'",true));
+test('all four products 3999 four weeks',()=>state("Object.values(BFIT_SANDBOX_PRODUCTS).every(p=>p.cents===3999&&p.weeks===4)",true));
+test('valid paid',()=>state("classify()",'VERIFIED_PAID'));
+test('open unpaid',()=>state("classify({...session,status:'open',payment_status:'unpaid'},null,null,null)",'WAIT_PAYMENT'));
+test('completed unpaid',()=>state("classify({...session,payment_status:'unpaid'},null,null,null)",'WAIT_PAYMENT'));
+test('expired unpaid',()=>state("classify({...session,status:'expired',payment_status:'unpaid'},null,null,null)",'EXPIRED'));
+for(const [k,v] of [['id','cs_test_wrong'],['livemode',true],['mode','subscription'],['client_reference_id','other'],['currency','eur'],['amount_total',4900],['amount_subtotal',2900],['customer_details',{email:'other@example.invalid'}],['metadata',{}],['total_details',{amount_tax:100,amount_discount:0,amount_shipping:0}]])test('session mismatch '+k,()=>state('classify({...session,'+k+':'+JSON.stringify(v)+'})','HOLD'));
+test('more line items',()=>state("classify(session,{...lines,has_more:true})",'HOLD'));
+for(const [k,v] of [['id','price_Other'],['product','prod_Other'],['unit_amount',4900],['type','recurring'],['currency','eur']])test('line price '+k,()=>state('classify(session,{...lines,data:[{...lines.data[0],price:{...lines.data[0].price,'+k+':'+JSON.stringify(v)+'}}]})','HOLD'));
+test('quantity',()=>state("classify(session,{...lines,data:[{...lines.data[0],quantity:2}]})",'HOLD'));
+for(const [k,v] of [['id','pi_wrong'],['status','processing'],['livemode',true],['amount_received',2900],['currency','eur']])test('payment intent '+k,()=>state('classify(session,lines,{...pi,'+k+':'+JSON.stringify(v)+'})','HOLD'));
+for(const [k,v] of [['id','ch_wrong'],['paid',false],['captured',false],['refunded',true],['amount_refunded',100],['disputed',true],['livemode',true],['currency','eur'],['payment_intent','pi_wrong']])test('charge '+k,()=>state('classify(session,lines,pi,{...charge,'+k+':'+JSON.stringify(v)+'})','HOLD'));
+test('unverified email blocked',()=>assert.throws(()=>run("bfitTestMessage(order,cfg)")));
+test('email correctly mapped',()=>state("bfitTestMessage({...order,state:'VERIFIED_PAID'},cfg).body.includes(cfg.products.glutes.formUrl)&&bfitTestMessage({...order,state:'VERIFIED_PAID'},cfg).to===cfg.testEmail",true));
+test('changed form version held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID',formVersion:'old'},cfg)")));
+test('changed test mailbox held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,testEmail:'other@example.invalid'})")));
+
+test('config cannot override canonical product fields',()=>state("bfitTestMapping({...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,cents:1,weeks:99,serviceId:'WRONG'}}},'glutes').cents===3999&&bfitTestMapping({...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,cents:1,weeks:99,serviceId:'WRONG'}}},'glutes').weeks===4&&bfitTestMapping({...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,cents:1,weeks:99,serviceId:'WRONG'}}},'glutes').serviceId==='S16'",true));
+test('same-version form URL change held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,formUrl:'https://forms.gle/WRONG'}}})")));
+test('changed screen version held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,screenVersion:'TEST-screen-v2'})")));
+test('changed terms version held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,termsVersion:'TEST-terms-v2'})")));
+test('changed service held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID',serviceId:'S13'},cfg)")));
+test('changed weeks held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID',weeks:8},cfg)")));
+test('impossible open paid held',()=>state("classify({...session,status:'open'})",'HOLD'));
+test('unexpected free payment held',()=>state("classify({...session,payment_status:'no_payment_required'})",'HOLD'));
+test('null line held',()=>state("classify(session,{has_more:false,data:[null]})",'HOLD'));
+test('expired paid held',()=>state("classify({...session,status:'expired'})",'HOLD'));
+
+test('custom product read exact safe path',()=>{context.UrlFetchApp={fetch:(url,options)=>{assert.equal(url,'https://api.stripe.com/v1/products/bfit_sandbox_test_fixture');assert.equal(options.method,'get');return {getResponseCode:()=>200,getContentText:()=>'{"ok":true}'};}};state("bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_test_fixture'},'get','/v1/products/bfit_sandbox_test_fixture').ok",true);});
+for(const expr of ["bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_test_fixture'},'post','/v1/products/bfit_sandbox_test_fixture')","bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_live_fixture'},'get','/v1/products/bfit_sandbox_test_fixture')","bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_test_fixture'},'get','/v1/products/bfit_sandbox_test_fixture/../charges')"])test('custom product rejection',()=>assert.throws(()=>run(expr),/Unsupported Stripe endpoint/));
+console.log(count+' sandbox checks passed (offline, no network or email).');
