@@ -45,7 +45,7 @@ async function ready() {
 }
 async function check(name, fn) {
   try { await fn(); console.log('PASS ' + name); }
-  catch (e) { failures.push(name + ': ' + e.message); console.error('FAIL ' + name + ': ' + e.message); }
+  catch (e) { failures.push(name + ': ' + e.message); console.error('FAIL ' + name + ': ' + (e.stack || e.message)); }
 }
 try {
   await ready();
@@ -314,7 +314,8 @@ try {
         await page.locator('[data-view="home"]:visible').waitFor();
       }
       await page.locator('.store-nav a[data-route="programs"]').click();
-      assert.equal(await page.locator('#programs .category-summary:visible').count(),4);
+      await page.locator('#program-categories').waitFor({state:'visible'});
+      assert.equal(await page.locator('#programs .category-summary:visible').count(),4,'All categories visible after returning home to programs');
       const sportsSummary=page.locator('#group-sports-performance .category-summary');
       if(await page.locator('#group-sports-performance .category-disclosure').getAttribute('open')===null)await sportsSummary.click();
       await page.locator('#choices-sports-performance').waitFor({state:'visible'});
@@ -348,9 +349,11 @@ try {
       await page.locator('[id="800m"]:visible').waitFor({state:'visible'});
       await page.locator('[id="800m"] .program-detail-back [data-return-category]').click();
       await page.waitForURL(storefront+'#group-sports-performance');
-      assert.equal(await page.locator('.category-summary:visible').count(),4);
+      await page.locator('#choices-sports-performance').waitFor({state:'visible'});
+      assert.equal(await page.locator('.category-summary:visible').count(),4,'All categories visible after returning from related program');
       await page.locator('[data-program-choice="horizontal-jumps"]').click();
       await page.waitForURL(storefront+'#horizontal-jumps');
+      await page.locator('[id="horizontal-jumps"]:visible').waitFor();
       assert.equal(await page.locator('.store-view:visible').count(),1);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Program directory overflow');
       await page.locator('.store-nav a[data-route="how-it-works"]').click();
