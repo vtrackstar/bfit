@@ -48,3 +48,7 @@ A: standard and resource inventory, copy-only distinction and continuity. B: fre
 | Build Your Glutes | 8 weeks | $49 | Existing free access preserved pending separate commercial value audit |
 
 All four standalone training programs are intended paid products; no other educational or Your First resource is reclassified. Existing free builder routes and saved histories remain available, including their existing multiweek functionality. Paid products must provide meaningful value distinct from free resources. A pricing decision is not payment, terms, safety or publication approval. See shared paid-program operations standard for the commercial workflow.
+
+
+## Education-first scope — December 4, 2026
+Apply [the free example-week standard](BFIT-FREE-EXAMPLE-WEEK-STANDARD.md): free guides teach and provide complete repeatable examples; six Your First resources retain progressive adaptive programming. Paid programs apply the knowledge to a customer's goals, equipment, history, schedule and recovery in a multiweek deliverable; coaching adds ongoing feedback and adjustments. Never restrict education to manufacture a sale. No new prices, products, terms or launch readiness approval.

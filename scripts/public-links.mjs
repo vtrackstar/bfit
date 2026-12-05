@@ -6,6 +6,13 @@ import { INQUIRY_URL } from './coaching-inquiry-contract.mjs';
 // Run: node scripts/public-links.mjs
 const urls = [
   ['Hub', 'https://vtrackstar.github.io/bfit/'],
+  ['foundation example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/foundation/example-week.html'],
+  ['athleticism example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html'],
+  ['gamer-fit example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/walkthrough.html'],
+  ['run-strong example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/run-strong/example-week.html'],
+  ['conditioning example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/conditioning/example-week.html'],
+  ['50-plus example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/50-plus/example-week.html'],
+  ['mobility example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/mobility/example-week.html'],
   ['Foundation', 'https://vtrackstar.github.io/bfit/guides/foundation/'],
   ['Athleticism', 'https://vtrackstar.github.io/bfit/guides/athleticism/'],
   ['Gamer Fit', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/'],
@@ -38,6 +45,39 @@ for (const [name,url] of urls) {
   }catch(e){console.log('REVIEW '+name+': '+e.message);}
 }
 console.log('Public-link results are observational; browser or provider restrictions may affect these statuses.');
+
+ // Compare hosted catalog markers against checked-out source. PR expectations
+ // are candidates, not a demand that unpublished content be live.
+async function probeCatalogParity(){
+  let catalog;
+  try{catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));}catch(e){console.log('REVIEW Hosted catalog parity: canonical catalog unavailable');return;}
+  const offers=catalog.groups.flatMap(g=>g.items.map(p=>({key:p.id,price:(g.priceCents/100).toFixed(2),weeks:g.weeks,state:p.state})));
+  const sites=[['Hub','https://vtrackstar.github.io/bfit/','hub'],['Current Tiiny','https://bfittraining.tiiny.site/','store']];
+  for(const [name,url,kind] of sites){
+    try{
+      const response=await fetch(url,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!response.ok){console.log('REVIEW '+name+' hosted parity: HTTP '+response.status);continue;}
+      const html=await response.text();
+      const misses=[];
+      for(const p of offers){
+        const marker=kind==='hub'?'data-paid-program="'+p.key+'"':'id="'+p.key+'"';
+        const at=html.indexOf(marker);
+        const end=at<0?-1:html.indexOf(kind==='hub'?'</a>':'</section>',at);
+        const block=end<0?'':html.slice(at,end);
+        if(!block.includes(String.fromCharCode(36)+p.price)||!block.includes(kind==='hub'?p.weeks+' weeks':p.weeks+'-week plan'))misses.push(p.key);
+        if(kind==='hub'&&at>=0){
+          const start=html.lastIndexOf('<a ',at);
+          if(start<0||!html.slice(start,at).includes('https://bfittraining.tiiny.site/#'+p.key+'"'))misses.push(p.key+':destination');
+        }
+      }
+      if(kind==='hub'&&(html.includes('bfithub.tiiny.site')||html.indexOf('id="your-first"')<0||html.indexOf('id="your-first"')>html.indexOf('id="more-training-plans"')))misses.push('hub-order-or-old-domain');
+      if(kind==='store'&&(!html.includes('Programs are not accepting orders yet')||html.includes('buy.stripe.com/')||html.includes('checkout.stripe.com/')))misses.push('closed-order-status');
+      console.log((misses.length?'REVIEW':'MATCH')+' '+name+' hosted catalog markers against '+catalog.version+': '+(misses.length?misses.join(', '):offers.length+' offers and prices match expected markers')+'; response '+response.url);
+    }catch(e){console.log('REVIEW '+name+' hosted parity unavailable: '+e.message);}
+  }
+}
+await probeCatalogParity();
+
 
 
 // Read-only browser check of representative direct links. A matching name in the page

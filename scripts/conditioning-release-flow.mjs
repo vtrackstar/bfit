@@ -175,7 +175,7 @@ try{
  await reader.setViewportSize({width:320,height:700});
  // Follow real relative cross-page links in the same origin; do not intercept navigation.
  await reader.locator('a[href="../build-your-conditioning/"]').first().click();await reader.waitForURL('**/guides/build-your-conditioning/');await reader.locator('#setup').waitFor();assert.equal(await read(reader),null);
- await reader.locator('header a[href="../conditioning/"]').click();await reader.waitForURL('**/guides/conditioning/');assert.equal(await reader.locator('section[id^=chapter-]').count(),10);assert.equal(await read(reader),null);
+ await reader.locator('header a[href="../conditioning/example-week.html"]').click();await reader.waitForURL('**/guides/conditioning/example-week.html');assert.equal(await reader.locator('#conditioning-effort').count(),1);assert.equal(await reader.locator('#workout-decisions').count(),1);assert.equal(await read(reader),null);
  await isolated.close();console.log('PASS education chapter navigation, all four widths, history, deep links, optional transition to companion and no saved-plan mutations');
  const fallback=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const plain=await fallback.newPage();await plain.goto(educationUrl);

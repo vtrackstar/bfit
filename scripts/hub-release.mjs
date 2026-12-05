@@ -9,13 +9,13 @@ import path from 'node:path';
 
 const host = 'http://127.0.0.1:8788';
 const expected = [
-  { name: 'Foundation', slug: 'foundation' },
-  { name: 'Athleticism', slug: 'athleticism' },
-  { name: 'Gamer Fit', slug: 'gamer-fit' },
-  { name: 'Run Strong', slug: 'run-strong' },
-  { name: 'Conditioning Training', slug: 'conditioning' },
-  { name: 'Keep Moving 50+', slug: '50-plus' },
-  { name: 'Mobility', slug: 'mobility' },
+  { name: 'Foundation', slug: 'foundation', href: 'guides/foundation/example-week.html' },
+  { name: 'Athleticism', slug: 'athleticism', href: 'guides/athleticism/example-week.html' },
+  { name: 'Gamer Fit', slug: 'gamer-fit', href: 'guides/gamer-fit/walkthrough.html' },
+  { name: 'Run Strong', slug: 'run-strong', href: 'guides/run-strong/example-week.html' },
+  { name: 'Conditioning Training', slug: 'conditioning', href: 'guides/conditioning/example-week.html' },
+  { name: 'Keep Moving 50+', slug: '50-plus', href: 'guides/50-plus/example-week.html' },
+  { name: 'Mobility', slug: 'mobility', href: 'guides/mobility/example-week.html' },
   { name: 'Understanding Macros', slug: 'understanding-macros' }
 ];
 const social = {
@@ -174,7 +174,7 @@ try {
         return [original,changed];
       });
       for(const m of result){
-        assert.equal(m.first,'guides/foundation/');
+        assert.equal(m.first,'guides/foundation/example-week.html');
         if(m.count%2)assert.ok(m.width>m.other*1.8,'Odd count should span both columns');
         else assert.ok(Math.abs(m.width-m.other)<=2,'Even count should have equal card widths');
       }
@@ -195,12 +195,12 @@ try {
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#coaching');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#connect');
-      for(const href of ['start/','guides/foundation/']){
+      for(const href of ['start/','guides/foundation/example-week.html']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
       await page.keyboard.press('Enter');
-      await page.waitForURL('**/guides/foundation/');
+      await page.waitForURL('**/guides/foundation/example-week.html');
       assert.match(await page.title(), /Foundation/i);
     } finally { await page.close(); }
   });

@@ -113,5 +113,40 @@
     "hub",
     "dark",
     "#B8DDF2"
+  ],
+  "guides/foundation/example-week.html": [
+    "foundation",
+    "light",
+    "#B8DDF2"
+  ],
+  "guides/athleticism/example-week.html": [
+    "athleticism",
+    "light",
+    "#F0BD85"
+  ],
+  "guides/run-strong/example-week.html": [
+    "run-strong",
+    "light",
+    "#91D9D4"
+  ],
+  "guides/conditioning/example-week.html": [
+    "conditioning",
+    "light",
+    "#F0CF88"
+  ],
+  "guides/mobility/example-week.html": [
+    "mobility",
+    "light",
+    "#A9D4B3"
+  ],
+  "guides/50-plus/example-week.html": [
+    "keep-moving",
+    "light",
+    "#B5C8EA"
+  ],
+  "guides/gamer-fit/walkthrough.html": [
+    "gamer-fit",
+    "light",
+    "#C5B5EF"
   ]
 }

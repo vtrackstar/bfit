@@ -7,7 +7,10 @@
 (function(root){
 'use strict';
 const PREFIX='bfit-safety-v1:';
-const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong']);
+const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education']);
+// Related education/first-routine surfaces share affected local concerns without changing the origin or return authorization.
+const RELATED=Object.freeze([Object.freeze(['mobility-education','build-mobility']),Object.freeze(['conditioning-education','build-conditioning'])]);
+const related=(a,b)=>a===b||RELATED.some(group=>group.includes(a)&&group.includes(b));
 const sourceOK=s=>SOURCES.includes(s);
 const idOK=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{16,100}$/.test(s);
 const dayOK=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const n=Date.parse(s+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;};
@@ -40,7 +43,7 @@ function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay
  function inspect(source){
   if(!sourceOK(source))return err('unknown-guide');
   const r=read();if(!r.ok)return r;
-  const active=[...r.holds.values()].filter(h=>!r.returns.has(h.id)&&(h.scope==='broad'||h.source===source));
+  const active=[...r.holds.values()].filter(h=>!r.returns.has(h.id)&&(h.scope==='broad'||related(h.source,source)));
   return {ok:true,blocked:active.length>0,active};
  }
  function report(source,scope){

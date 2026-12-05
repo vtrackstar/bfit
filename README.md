@@ -6,13 +6,13 @@ I built these guides so you can choose a workout that fits your week, try it, an
 
 | Collection | Page | What the reader can do |
 | --- | --- | --- |
-| Training guides | [Foundation Training](guides/foundation/) | Build a strength workout around time, equipment, and comfort with floor exercises. Leave the goals blank for a general routine. |
-| Training guides | [Athleticism](guides/athleticism/) | Choose four weeks of sprint, jump, field and court, or multisport training. The starting screen links new exercisers to Foundation. |
-| Training guides | [Gamer Fit](guides/gamer-fit/) | Take a five-minute break or start a 15–25-minute workout. |
-| Training guides | [Run Strong](guides/run-strong/) | Choose a first run–walk session or start from the running you already do. |
-| Training guides | [Conditioning Training](guides/conditioning/) | Learn how energy systems, fatigue, recovery and conditioning methods work; use independently or alongside the companion. |
-| Training guides | [Keep Moving 50+](guides/50-plus/) | Choose everyday priorities and activities, build a week, and save check-ins across four pages. |
-| Training guides | [Mobility](guides/mobility/) | Learn how flexibility, strength and control support the movements you need. |
+| Training guides | [Foundation Training](guides/foundation/example-week.html) | Learn how to choose exercises, organize your strength training and repeat a complete two-, three- or four-day example week. |
+| Training guides | [Athleticism](guides/athleticism/example-week.html) | Learn to develop speed, jumping, field and court skills or multisport athleticism. Choose a pathway and a complete example week that suits your experience. |
+| Training guides | [Gamer Fit](guides/gamer-fit/walkthrough.html) | Learn about food, sleep, movement breaks and training habits that fit a screen-heavy day. Read the three books at your own pace. |
+| Training guides | [Run Strong](guides/run-strong/example-week.html) | Learn how running workouts, effort and strength training fit together. Try an example week suited to your running experience. |
+| Training guides | [Conditioning Training](guides/conditioning/example-week.html) | Learn how stamina, pacing and recovery work. Choose an example week for endurance, repeated efforts or mixed conditioning. |
+| Training guides | [Keep Moving 50+](guides/50-plus/example-week.html) | Learn how strength, balance, mobility and aerobic activity support everyday life. Try a week with comfortable starting options. |
+| Training guides | [Mobility](guides/mobility/example-week.html) | Learn how flexibility, strength and control work together, then try a repeatable full-body mobility week. |
 | Training guides | [Understanding Macros](guides/understanding-macros/) | Explore protein, carbs and fat through familiar foods, portions and everyday schedules. |
 | Your First… | [Your First Mobility Routine](guides/build-your-mobility/) | Build a short general or targeted practice routine, save feedback, and adjust the next session. |
 | Your First… | [Your First Conditioning Workout](guides/build-your-conditioning/) | Start a standalone adaptive land-based plan, record workouts and recovery, and retain existing conditioning history. |
@@ -66,3 +66,8 @@ Follow the [cross-guide information consistency standard](docs/BFIT-CROSS-GUIDE-
 
 ## Permanent ecosystem integration
 Use BFIT-EIS v1.0 in [cross-guide information standard](docs/BFIT-CROSS-GUIDE-INFORMATION.md), with the existing journey manifest. The [launch runbook](docs/BFIT-FOUR-PRODUCT-LAUNCH-RUNBOOK.md) controls closed commercial readiness and manual Tiiny upload. Review the existing weekly audit and private handoffs; never confuse approved policy, a synthetic check, reported setup or merged source with verified live service.
+
+## Free guide example-week transition (draft PR #66)
+The hub and discovery now target the new educational pages in this candidate. Original public URLs remain unchanged and directly accessible; no redirects or storage migrations. Legacy lesson links remain intentional. See [the source archive](docs/audit/free-guide-source-archive-2026-12-04.json), [standard](docs/BFIT-FREE-EXAMPLE-WEEK-STANDARD.md), and [release checkpoint](docs/BFIT-FREE-GUIDE-SIMPLIFICATION-2026-12-04.md). The new routes are not verified public deployments until merge and Pages checks complete.
+
+**Owner phaseout direction:** The old builders are no longer a supported parallel user journey. Remove their hub promotion and search sitemap entries; retain pinned programming source and necessary direct references temporarily. Do not delete browser data or remove the six Your First resources. Release checks still required.

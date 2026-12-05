@@ -1,0 +1,283 @@
+{
+  "source": "daae74020c6def7ae5d043e14cb8de1f3eb8ee5e",
+  "checks": [
+    {
+      "path": "guides/foundation/example-week.html",
+      "localLinks": 9,
+      "library": 40
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "localLinks": 10,
+      "library": 27
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "localLinks": 9,
+      "library": 0
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "localLinks": 8,
+      "library": 4
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "localLinks": 7,
+      "library": 8
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "localLinks": 7,
+      "library": 10
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "localLinks": 7,
+      "library": 0
+    }
+  ],
+  "matched": [
+    {
+      "label": "foundation: Chair squat",
+      "id": "BFIT-00150"
+    },
+    {
+      "label": "foundation: Dumbbell or backpack Romanian deadlift",
+      "id": "BFIT-00099"
+    },
+    {
+      "label": "foundation: Incline push-up on a stable counter",
+      "id": "BFIT-00002"
+    },
+    {
+      "label": "foundation: Supported one-arm dumbbell row",
+      "id": "BFIT-00045"
+    },
+    {
+      "label": "foundation: Standing calf raise with support",
+      "id": "BFIT-00003"
+    },
+    {
+      "label": "foundation: Dead bug",
+      "id": "BFIT-00004"
+    },
+    {
+      "label": "foundation: Leg press",
+      "id": "BFIT-00077"
+    },
+    {
+      "label": "foundation: Dumbbell Romanian deadlift",
+      "id": "BFIT-00099"
+    },
+    {
+      "label": "foundation: Chest press machine",
+      "id": "BFIT-00037"
+    },
+    {
+      "label": "foundation: Seated row machine",
+      "id": "BFIT-00104"
+    },
+    {
+      "label": "foundation: Standing calf raise",
+      "id": "BFIT-00003"
+    },
+    {
+      "label": "foundation: Farmer carry",
+      "id": "BFIT-00052"
+    },
+    {
+      "label": "foundation: Goblet Squat",
+      "id": "BFIT-00001"
+    },
+    {
+      "label": "foundation: Dumbbell Romanian Deadlift",
+      "id": "BFIT-00099"
+    },
+    {
+      "label": "foundation: Incline Push-Up",
+      "id": "BFIT-00002"
+    },
+    {
+      "label": "foundation: Supported One-Arm Dumbbell Row",
+      "id": "BFIT-00045"
+    },
+    {
+      "label": "foundation: Standing Calf Raise",
+      "id": "BFIT-00003"
+    },
+    {
+      "label": "foundation: Dead Bug",
+      "id": "BFIT-00004"
+    },
+    {
+      "label": "foundation: Dumbbell Reverse Lunge",
+      "id": "BFIT-00044"
+    },
+    {
+      "label": "foundation: Farmer Carry",
+      "id": "BFIT-00052"
+    },
+    {
+      "label": "foundation: Leg Press",
+      "id": "BFIT-00077"
+    },
+    {
+      "label": "foundation: Chest Press Machine",
+      "id": "BFIT-00037"
+    },
+    {
+      "label": "foundation: Dumbbell Overhead Press",
+      "id": "BFIT-00046"
+    },
+    {
+      "label": "foundation: Lat Pulldown",
+      "id": "BFIT-00071"
+    },
+    {
+      "label": "athleticism: Goblet squat",
+      "id": "BFIT-00001"
+    },
+    {
+      "label": "athleticism: Dumbbell Romanian deadlift",
+      "id": "BFIT-00099"
+    },
+    {
+      "label": "athleticism: Standing calf raise",
+      "id": "BFIT-00003"
+    },
+    {
+      "label": "athleticism: Build-up runs",
+      "id": "BFIT-00207"
+    },
+    {
+      "label": "athleticism: Reverse lunge",
+      "id": "BFIT-00044"
+    },
+    {
+      "label": "athleticism: Supported row",
+      "id": "BFIT-00045"
+    },
+    {
+      "label": "athleticism: Squat jump",
+      "id": "BFIT-00030"
+    },
+    {
+      "label": "athleticism: Low two-foot pogo hops",
+      "id": "BFIT-00169"
+    },
+    {
+      "label": "athleticism: Standing broad jump",
+      "id": "BFIT-00031"
+    },
+    {
+      "label": "athleticism: Calf raise",
+      "id": "BFIT-00003"
+    },
+    {
+      "label": "athleticism: Supported lateral lunge",
+      "id": "BFIT-00073"
+    },
+    {
+      "label": "athleticism: Planned 45° cut",
+      "id": "BFIT-00214"
+    },
+    {
+      "label": "athleticism: Incline push-up",
+      "id": "BFIT-00002"
+    },
+    {
+      "label": "athleticism: Lateral shuffle",
+      "id": "BFIT-00075"
+    },
+    {
+      "label": "conditioning: Brisk Marching in Place",
+      "id": "BFIT-00144"
+    },
+    {
+      "label": "conditioning: Bodyweight Squat",
+      "id": "BFIT-00029"
+    },
+    {
+      "label": "conditioning: Incline Push-Up",
+      "id": "BFIT-00002"
+    },
+    {
+      "label": "conditioning: Farmer Carry",
+      "id": "BFIT-00052"
+    },
+    {
+      "label": "50-plus: Chair sit-to-stand",
+      "id": "BFIT-00150"
+    },
+    {
+      "label": "50-plus: Wall push-up",
+      "id": "BFIT-00152"
+    },
+    {
+      "label": "50-plus: Supported one-arm row",
+      "id": "BFIT-00045"
+    },
+    {
+      "label": "50-plus: Supported heel raise",
+      "id": "BFIT-00003"
+    },
+    {
+      "label": "50-plus: Light suitcase carry",
+      "id": "BFIT-00006"
+    },
+    {
+      "label": "50-plus: Wall Push-Up",
+      "id": "BFIT-00152"
+    },
+    {
+      "label": "50-plus: Supported One-Arm Dumbbell Row",
+      "id": "BFIT-00045"
+    },
+    {
+      "label": "50-plus: Suitcase Carry",
+      "id": "BFIT-00006"
+    },
+    {
+      "label": "mobility: Ankle knee-to-wall rock",
+      "id": "BFIT-00126"
+    },
+    {
+      "label": "mobility: Supported 90/90 hip switch",
+      "id": "BFIT-00013"
+    },
+    {
+      "label": "mobility: Side-lying open book",
+      "id": "BFIT-00121"
+    },
+    {
+      "label": "mobility: Wall slide",
+      "id": "BFIT-00128"
+    },
+    {
+      "label": "mobility: Standing calf stretch",
+      "id": "BFIT-00171"
+    },
+    {
+      "label": "mobility: Knee-to-Wall Ankle Rock",
+      "id": "BFIT-00126"
+    },
+    {
+      "label": "mobility: 90/90 Hip Switch",
+      "id": "BFIT-00013"
+    },
+    {
+      "label": "mobility: Side-Lying Open Book",
+      "id": "BFIT-00121"
+    },
+    {
+      "label": "mobility: Wall Slide",
+      "id": "BFIT-00128"
+    },
+    {
+      "label": "mobility: Supported Calf Stretch",
+      "id": "BFIT-00171"
+    }
+  ],
+  "limits": "Catalog ID membership and local anchor check only; verify variant accuracy and unmatched drills before release."
+}
