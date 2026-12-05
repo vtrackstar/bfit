@@ -24,8 +24,8 @@ CREATE TABLE paid_orders (
 );
 CREATE TABLE cohort_costs (
  cohort_start TEXT NOT NULL, cohort_end TEXT NOT NULL, channel TEXT NOT NULL,
- cash_cost_cents INTEGER CHECK(typeof(cash_cost_cents)='integer' AND cash_cost_cents>=0),
- content_minutes INTEGER CHECK(typeof(content_minutes)='integer' AND content_minutes>=0),
+ cash_cost_cents INTEGER CHECK(cash_cost_cents IS NULL OR (typeof(cash_cost_cents)='integer' AND cash_cost_cents>=0)),
+ content_minutes INTEGER CHECK(content_minutes IS NULL OR (typeof(content_minutes)='integer' AND content_minutes>=0)),
  matched INTEGER NOT NULL CHECK(matched IN(0,1)),
  PRIMARY KEY(cohort_start,cohort_end,channel)
 );
