@@ -51,7 +51,7 @@
     },
     "availability": {
       "subject": "Your BFit request",
-      "body": "Hey {first_name},\n\nI’m currently reviewing my availability for new programs. I’ll let you know when I can confirm a suitable next step. I haven’t accepted a new order or requested payment at this stage.\n\nBryan | Train with BFit",
+      "body": "Hey {first_name},\n\nI’m checking my schedule for new programs. I’ll let you know when I can confirm what’s available. I haven’t accepted a new order or requested payment at this stage.\n\nBryan | Train with BFit",
       "requires": [
         "owner_review",
         "verified_recipient",
@@ -60,7 +60,7 @@
     },
     "contact_change": {
       "subject": "Updating your BFit contact information",
-      "body": "Hey {first_name},\n\nI can help update your contact information. Before I change where your program is delivered, I need to confirm the request through the appropriate private process. Please don’t send card details or sensitive information by email.\n\nBryan | Train with BFit",
+      "body": "Hey {first_name},\n\nI can help update your contact information. Before I change where your program is delivered, I need to confirm your request privately. Please don’t send card details or sensitive information by email.\n\nBryan | Train with BFit",
       "requires": [
         "owner_review",
         "verified_recipient",
@@ -69,7 +69,7 @@
     },
     "privacy_request": {
       "subject": "Your BFit information request",
-      "body": "Hey {first_name},\n\nI received your request about your information. I’ll confirm the request through the appropriate private process and review what can be provided, corrected or removed under the applicable requirements.\n\nBryan | Train with BFit",
+      "body": "Hey {first_name},\n\nI received your request about your information. I’ll confirm your request privately and review what I can share, correct or remove under the rules that apply.\n\nBryan | Train with BFit",
       "requires": [
         "owner_review",
         "verified_recipient",
