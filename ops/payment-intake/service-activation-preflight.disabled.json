@@ -1,12 +1,13 @@
 {
-  "version": "2026-12-05-observed-preflight",
+  "version": "2026-12-05-storefront-connection-preflight",
   "state": "candidate-disabled",
   "productionEnabled": false,
   "observations": {
-    "sandboxInventory": "Read-only active-price list, complete, six matches; 30 missing active matches; no provider writes; re-read before any authorized configuration.",
+    "sandboxInventory": "December 5 independently verified actual Sandbox: 36/36 active product and price pairs match exact canonical names, amounts, currency, billing and inclusive price behavior. Provider IDs are owner-only in the existing private mapping. Re-read before authorized provider action; no live mapping or approval inferred.",
     "originalForms": "Four existing pilot routes preserved; actual installed IDs/maps must be verified privately. Do not infer that expansion forms exist.",
     "templateInventory": "Drive read-only text and owner-only permissions verified for 4-, 8-, 12-week blank masters. Correct weekly tab counts; no rendered workbook or formula checks. No authoring approval inferred.",
-    "mobilityPilot": "Previous paid Sandbox and matched intake retained; actual owner-only fictional XLSX exists but text confirms blank master and unfilled weeks. Do not resend payment or claim delivered."
+    "mobilityPilot": "Existing paid Sandbox Mobility pilot and owner approval recorded; original draft and private approval candidate exist. Actual delivery remains to be verified; do not charge or send twice.",
+    "storefrontConnection": "All 36 exact CTA keys, interest email subjects, public destination anchors, prices and billing reconciled against canonical copy, route packet and crosswalk at storefront blob d0cd6010ccf5ce139b76911ff3c29b4ec5a12da2. No customer or provider ID, live form URL or checkout session URL stored here. Private Checkout sessions only after accepted request and owner approval. The future public action is a service request or coaching inquiry, never a public Stripe Payment Link. No route is activated."
   },
   "services": [
     {
@@ -17,7 +18,7 @@
       "priceCents": 3999,
       "existingAcquisitionServiceId": "S13",
       "acquisitionStatus": "existing_row_price_verified",
-      "sandboxPriceStatus": "exact_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing Mobility v0.2 customer template",
       "formsStatus": "preserve_existing_pilot_actual_mapping_review",
       "deliveryStatus": "existing_private_blank_pilot_verified_not_delivered",
@@ -25,7 +26,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "mobility",
+        "ctaKey": "mobility",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "existing verified pilot mapping",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "conditioning",
@@ -35,7 +49,7 @@
       "priceCents": 3999,
       "existingAcquisitionServiceId": "S14",
       "acquisitionStatus": "existing_row_price_verified",
-      "sandboxPriceStatus": "exact_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing Conditioning v0.1 customer template",
       "formsStatus": "preserve_existing_pilot_actual_mapping_review",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -43,7 +57,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "conditioning",
+        "ctaKey": "conditioning",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "existing verified pilot mapping",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "weekend_warrior",
@@ -53,7 +80,7 @@
       "priceCents": 3999,
       "existingAcquisitionServiceId": "S15",
       "acquisitionStatus": "existing_row_price_verified",
-      "sandboxPriceStatus": "exact_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing Weekend Warrior v0.1 customer template",
       "formsStatus": "preserve_existing_pilot_actual_mapping_review",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -61,7 +88,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "weekend_warrior",
+        "ctaKey": "weekend_warrior",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "existing verified pilot mapping",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "glutes",
@@ -71,7 +111,7 @@
       "priceCents": 3999,
       "existingAcquisitionServiceId": "S16",
       "acquisitionStatus": "existing_row_price_verified",
-      "sandboxPriceStatus": "exact_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing 4-week customer master; compare Glutes v0.1 and confirm correct 4-week scope",
       "formsStatus": "preserve_existing_pilot_actual_mapping_review",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -79,7 +119,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "glutes",
+        "ctaKey": "glutes",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "existing verified pilot mapping",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "foundation",
@@ -89,7 +142,7 @@
       "priceCents": 3999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "4-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -97,7 +150,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "foundation",
+        "ctaKey": "foundation",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "general-fitness-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "return-to-fitness",
@@ -107,7 +173,7 @@
       "priceCents": 3999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "4-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -115,7 +181,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "return-to-fitness",
+        "ctaKey": "return-to-fitness",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "general-fitness-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "active-after-50",
@@ -125,7 +204,7 @@
       "priceCents": 3999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "4-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -133,7 +212,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "active-after-50",
+        "ctaKey": "active-after-50",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "general-fitness-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "strength",
@@ -143,7 +235,7 @@
       "priceCents": 6999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -151,7 +243,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "strength",
+        "ctaKey": "strength",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "physical-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "physique",
@@ -161,7 +266,7 @@
       "priceCents": 6999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -169,7 +274,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "physique",
+        "ctaKey": "physique",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "physical-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "endurance",
@@ -179,7 +297,7 @@
       "priceCents": 6999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -187,7 +305,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "endurance",
+        "ctaKey": "endurance",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "physical-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "speed",
@@ -197,7 +328,7 @@
       "priceCents": 8999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -205,7 +336,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "speed",
+        "ctaKey": "speed",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "athletic-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "jump",
@@ -215,7 +359,7 @@
       "priceCents": 8999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -223,7 +367,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "jump",
+        "ctaKey": "jump",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "athletic-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "agility",
@@ -233,7 +390,7 @@
       "priceCents": 8999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -241,7 +398,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "agility",
+        "ctaKey": "agility",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "athletic-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "athleticism",
@@ -251,7 +421,7 @@
       "priceCents": 8999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -259,7 +429,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "athleticism",
+        "ctaKey": "athleticism",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "athletic-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "power",
@@ -269,7 +452,7 @@
       "priceCents": 8999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -277,7 +460,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "power",
+        "ctaKey": "power",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "athletic-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "hybrid-athlete",
@@ -287,7 +483,7 @@
       "priceCents": 8999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "8-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -295,7 +491,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "hybrid-athlete",
+        "ctaKey": "hybrid-athlete",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "athletic-development-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "horizontal-jumps",
@@ -305,7 +514,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -313,7 +522,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "horizontal-jumps",
+        "ctaKey": "horizontal-jumps",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "vertical-jump-performance",
@@ -323,7 +545,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -331,7 +553,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "vertical-jump-performance",
+        "ctaKey": "vertical-jump-performance",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "short-sprints",
@@ -341,7 +576,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -349,7 +584,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "short-sprints",
+        "ctaKey": "short-sprints",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "400m",
@@ -359,7 +607,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -367,7 +615,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "400m",
+        "ctaKey": "400m",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "800m",
@@ -377,7 +638,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -385,7 +646,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "800m",
+        "ctaKey": "800m",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "high-jump",
@@ -395,7 +669,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -403,7 +677,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "high-jump",
+        "ctaKey": "high-jump",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "distance-running",
@@ -413,7 +700,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -421,7 +708,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "distance-running",
+        "ctaKey": "distance-running",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "football",
@@ -431,7 +731,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -439,7 +739,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "football",
+        "ctaKey": "football",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "basketball",
@@ -449,7 +762,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -457,7 +770,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "basketball",
+        "ctaKey": "basketball",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "soccer",
@@ -467,7 +793,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -475,7 +801,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "soccer",
+        "ctaKey": "soccer",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "volleyball",
@@ -485,7 +824,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -493,7 +832,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "volleyball",
+        "ctaKey": "volleyball",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "wrestling",
@@ -503,7 +855,7 @@
       "priceCents": 11999,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "12-week blank master observed; coach authoring and QA required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -511,7 +863,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "wrestling",
+        "ctaKey": "wrestling",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "sports-performance-intake",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "coaching_premium",
@@ -521,7 +886,7 @@
       "priceCents": 19900,
       "existingAcquisitionServiceId": "S10",
       "acquisitionStatus": "existing_row_price_verified",
-      "sandboxPriceStatus": "exact_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing coaching workflow; private onboarding and subscription entitlement test required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -529,7 +894,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "coaching",
+        "ctaKey": "coaching_premium",
+        "currentAction": "interest_email_only",
+        "futureAction": "coaching_inquiry_then_reviewed_full_intake",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "subscription",
+        "privateIntakeRoute": "coaching-onboarding",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "coaching_elite",
@@ -539,7 +917,7 @@
       "priceCents": 49900,
       "existingAcquisitionServiceId": "S11",
       "acquisitionStatus": "existing_row_price_verified",
-      "sandboxPriceStatus": "exact_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing coaching workflow; private onboarding and subscription entitlement test required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -547,7 +925,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "coaching",
+        "ctaKey": "coaching_elite",
+        "currentAction": "interest_email_only",
+        "futureAction": "coaching_inquiry_then_reviewed_full_intake",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "subscription",
+        "privateIntakeRoute": "coaching-onboarding",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "video-exercise-1",
@@ -557,7 +948,7 @@
       "priceCents": 3000,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing video-review workflow; private footage, feedback and credit reconciliation required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -565,7 +956,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "review-exercise",
+        "ctaKey": "video-exercise-1",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "video-submission",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "video-exercise-3",
@@ -575,7 +979,7 @@
       "priceCents": 8000,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing video-review workflow; private footage, feedback and credit reconciliation required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -583,7 +987,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "review-exercise",
+        "ctaKey": "video-exercise-3",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "video-submission",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "video-exercise-5",
@@ -593,7 +1010,7 @@
       "priceCents": 12500,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing video-review workflow; private footage, feedback and credit reconciliation required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -601,7 +1018,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "review-exercise",
+        "ctaKey": "video-exercise-5",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "video-submission",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "video-athletic-1",
@@ -611,7 +1041,7 @@
       "priceCents": 5500,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing video-review workflow; private footage, feedback and credit reconciliation required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -619,7 +1049,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "review-athletic",
+        "ctaKey": "video-athletic-1",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "video-submission",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "video-athletic-3",
@@ -629,7 +1072,7 @@
       "priceCents": 14500,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing video-review workflow; private footage, feedback and credit reconciliation required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -637,7 +1080,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "review-athletic",
+        "ctaKey": "video-athletic-3",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "video-submission",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     },
     {
       "key": "video-athletic-5",
@@ -647,7 +1103,7 @@
       "priceCents": 22500,
       "existingAcquisitionServiceId": null,
       "acquisitionStatus": "needs_confirmed_catalog_row_or_reconciled_research_mapping",
-      "sandboxPriceStatus": "missing_active_match_observed",
+      "sandboxPriceStatus": "exact_active_match_observed_2026-12-05",
       "template": "Existing video-review workflow; private footage, feedback and credit reconciliation required",
       "formsStatus": "draft_copy_prepared_actual_inventory_review_required",
       "deliveryStatus": "actual_service_fulfillment_evidence_required",
@@ -655,7 +1111,20 @@
       "ownerScopeCapacityApproval": "not_verified_for_live_activation",
       "actualProviderMappingVerifiedForLive": false,
       "liveActivationApproved": false,
-      "activationAllowed": false
+      "activationAllowed": false,
+      "storefrontConnection": {
+        "publicAnchor": "review-athletic",
+        "ctaKey": "video-athletic-5",
+        "currentAction": "interest_email_only",
+        "futureAction": "service_request_then_owner_review",
+        "publicRequestUrl": null,
+        "publicRequestRouteReviewed": false,
+        "checkoutDelivery": "private_order_specific_checkout_after_owner_acceptance",
+        "checkoutMode": "payment",
+        "privateIntakeRoute": "video-submission",
+        "publicPaymentLinkAllowed": false,
+        "connectionEnabled": false
+      }
     }
   ]
 }
