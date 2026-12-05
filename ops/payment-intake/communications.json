@@ -1,0 +1,88 @@
+{
+  "version": "draft-2026-12-04-v1",
+  "status": "draft-review-required",
+  "sendEnabled": false,
+  "defaultReminderSchedule": null,
+  "templates": {
+    "checkout_invitation": {
+      "subject": "Your {program} request",
+      "requires": [
+        "eligible_reviewed_screen",
+        "verified_recipient",
+        "order_specific_checkout",
+        "accepted_quote"
+      ],
+      "body": "Hey {first_name},\n\nI’ve reviewed your request for {program}. Here’s your checkout link for the {duration} program ({quoted_total}):\n{checkout_url}\n\nOnce your payment is confirmed, I’ll send you a few questions so I can build the program around your goals, schedule and equipment.\n\nIf anything has changed since you filled out the first form, reply before paying so I can review it.\n\nBryan | Train with BFit"
+    },
+    "payment_questionnaire": {
+      "subject": "Next step for {program}",
+      "requires": [
+        "verified_paid_current_order",
+        "verified_recipient",
+        "correct_form_version",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nYour payment for {program} is confirmed. The next step is to fill out your programming questionnaire:\n{questionnaire_url}\n\nChoose {program} and enter this order reference when asked: {order_reference}.\n\nYour answers help me build the plan around what you’re trying to improve and what you can realistically do each week. I’ll review them before I start putting your program together.\n\nBryan | Train with BFit"
+    },
+    "intake_reminder": {
+      "subject": "Still working on your {program} questionnaire?",
+      "requires": [
+        "approved_reminder_policy",
+        "verified_paid_current_order",
+        "incomplete_intake",
+        "verified_recipient",
+        "no_opt_out",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nI’m checking in on your {program} questionnaire. If you haven’t finished it yet, you can use the link below when you’re ready:\n{questionnaire_url}\n\nOrder reference: {order_reference}.\n\nI need those answers before I can put your program together. If you’re stuck on a question, reply and I’ll help.\n\nBryan | Train with BFit"
+    },
+    "intake_clarification": {
+      "subject": "A quick question about your {program} request",
+      "requires": [
+        "manual_coach_review",
+        "verified_recipient",
+        "private_followup_ready"
+      ],
+      "body": "Hey {first_name},\n\nThanks for filling out the questionnaire. I need to clarify a few things before I can finish reviewing your request. Please use the private follow-up I’ve provided, or reply to arrange the next step.\n\nI’ll hold off on programming until we’ve cleared that up.\n\nBryan | Train with BFit"
+    },
+    "delivery": {
+      "subject": "Your {program} is ready",
+      "requires": [
+        "verified_payment_current",
+        "accepted_intake",
+        "coach_approved_program",
+        "verified_recipient",
+        "private_access_verified"
+      ],
+      "body": "Hey {first_name},\n\nYour {program} is ready. You can open your personal copy here:\n{private_program_url}\n\nStart with the instructions in the plan and follow the alternatives provided where needed. If something isn’t clear, reply and I’ll help you understand how to use it.\n\nBryan | Train with BFit"
+    },
+    "payment_exception": {
+      "subject": "An update on your BFit order",
+      "requires": [
+        "manual_owner_review",
+        "verified_recipient"
+      ],
+      "body": "Hey {first_name},\n\nI’m reviewing the payment or order information for {program} before moving forward. There’s no need to submit another payment right now.\n\nI’ll contact you about the next step once I’ve confirmed what happened. Please don’t send card or bank details by email.\n\nBryan | Train with BFit"
+    },
+    "coaching_acceptance": {
+      "subject": "Getting started with BFit coaching",
+      "requires": [
+        "manual_coaching_acceptance",
+        "verified_recipient",
+        "approved_recurring_quote",
+        "order_specific_checkout"
+      ],
+      "body": "Hey {first_name},\n\nI’ve reviewed your coaching intake. We’re ready to move forward with {program} at {quoted_total} per month, under the terms we agreed to.\n\nHere’s your enrollment link:\n{checkout_url}\n\nOnce payment is confirmed, I’ll send you the next steps for getting started.\n\nBryan | Train with BFit"
+    },
+    "coaching_onboarding": {
+      "subject": "Welcome to BFit coaching",
+      "requires": [
+        "manual_coaching_acceptance",
+        "verified_initial_invoice",
+        "verified_recipient",
+        "coach_onboarding_ready"
+      ],
+      "body": "Hey {first_name},\n\nYour coaching payment is confirmed. I’ll use the information from your intake to set up your training and the check-in process we discussed.\n\nI’ll send your private materials through the agreed delivery method. In the meantime, reply if anything has changed since your intake.\n\nBryan | Train with BFit"
+    }
+  }
+}
