@@ -70,9 +70,11 @@
         "manual_coaching_acceptance",
         "verified_recipient",
         "approved_recurring_quote",
-        "order_specific_checkout"
+        "order_specific_checkout",
+        "exact_accepted_billing_option",
+        "effective_renewal_and_cancellation_terms"
       ],
-      "body": "Hey {first_name},\n\nI’ve reviewed your coaching answers. We’re ready to move forward with {program} at {quoted_total} per month, under the terms we agreed to.\n\nHere’s the link to get started:\n{checkout_url}\n\nOnce payment is confirmed, I’ll send you the next steps for getting started.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nI’ve reviewed your coaching answers. We’re ready to move forward with {program} at {quoted_total} {billing_interval_description}, paid upfront for each billing period. Your plan renews automatically unless canceled, under the terms we agreed to.\n\nHere’s the link to get started:\n{checkout_url}\n\nOnce payment is confirmed, I’ll send you the next steps for getting started.\n\nBryan | Train with BFit"
     },
     "coaching_onboarding": {
       "subject": "Welcome to BFit coaching",
