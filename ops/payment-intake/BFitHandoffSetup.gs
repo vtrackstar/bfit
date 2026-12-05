@@ -24,7 +24,7 @@ function bfitHandoffKey_(v){return typeof v==='string'&&/^[A-Za-z0-9_-]{1,80}$/.
 function bfitHandoffOwn_(o,k){return !!o&&Object.prototype.hasOwnProperty.call(o,k);}
 function bfitHandoffCatalog_(catalog){
  bfitHandoffAssert_(catalog&&catalog.currency==='USD'&&catalog.state==='closed'&&bfitHandoffKey_(catalog.version)&&Array.isArray(catalog.groups),'Expected current closed USD catalog');
- const byKey={},groups=new Set(),services=new Set();
+ const byKey=Object.create(null),groups=new Set(),services=new Set();
  for(const group of catalog.groups){
   bfitHandoffAssert_(bfitHandoffKey_(group.slug)&&!groups.has(group.slug)&&Number.isSafeInteger(group.weeks)&&group.weeks>0&&Number.isSafeInteger(group.priceCents)&&group.priceCents>0&&Array.isArray(group.items),'Invalid family catalog');
   groups.add(group.slug);
@@ -87,6 +87,13 @@ function bfitHandoffRoute_(spec,checked,keys,catalog,kind){
  for(const key of keys){
   const route=spec.routes[key];
   bfitHandoffAssert_(route&&typeof route.label==='string'&&route.label.trim()&&values.includes(route.label)&&!labels.includes(route.label),'Missing or ambiguous selected-program option');
+  if(kind==='intake'&&keys.length>1){
+   const section=checked.form.getItemById(route.sectionId);
+   bfitHandoffAssert_(section&&String(section.getType())==='PAGE_BREAK','Missing product branch section');
+   const type=String(choice.getType()),typed=type==='MULTIPLE_CHOICE'?choice.asMultipleChoiceItem():choice.asListItem();
+   const selected=typed.getChoices().find(x=>x.getValue()===route.label),target=selected&&selected.getGotoPage();
+   bfitHandoffAssert_(target&&target.getId()===route.sectionId,'Wrong selected-product branch destination');
+  }
   labels.push(route.label);
   if(kind==='intake'){
    bfitHandoffAssert_(bfitHandoffOwn_(BFIT_HANDOFF_PRODUCT_FIELDS,key)&&route.fields,'Missing product follow-up fields');
@@ -112,6 +119,11 @@ function bfitHandoffBuild_(input,catalog,secret,readForm){
  const screen=input.screen;
  bfitHandoffAssert_(screen?.version===input.screenVersion,'Screen version drift');
  const screenChecked=bfitHandoffForm_(screen,BFIT_HANDOFF_SCREEN_FIELDS,readForm);
+ for(const [field,expected] of Object.entries({'age_eligibility':'Yes','us_eligibility':'Yes','safety.urgent':'No','safety.pain_or_uncertainty':'No','safety.restrictions':'No'}))bfitHandoffAssert_(bfitHandoffChoiceValues_(screenChecked.items[field]).includes(expected),'Missing standard screening response: '+field);
+ for(const field of ['privacy_notice_ack','terms_ack']){
+  const values=bfitHandoffChoiceValues_(screenChecked.items[field]);
+  bfitHandoffAssert_(values.length===1&&values[0]===screen.acknowledgements?.[field],'Test acknowledgement wording mismatch');
+ }
  bfitHandoffRoute_(screen,screenChecked,catalog.launch,catalog,'screen');
  bfitHandoffAssert_(Array.isArray(input.intakeForms)&&input.intakeForms.length>0,'Private intake mapping missing');
  const seenForms=new Set([screen.formId]),seenProducts=new Set(),seenPrices=new Set(),seenProviderProducts=new Set();
@@ -121,6 +133,7 @@ function bfitHandoffBuild_(input,catalog,secret,readForm){
   const keys=Object.keys(spec.routes||{});
   bfitHandoffAssert_(keys.length>0&&keys.every(k=>catalog.launch.includes(k)&&!seenProducts.has(k)),'Duplicate, unapproved or missing intake route');
   const checked=bfitHandoffForm_(spec,BFIT_HANDOFF_INTAKE_FIELDS,readForm);
+  bfitHandoffAssert_(bfitHandoffChoiceValues_(checked.items['safety.followup']).includes('No'),'Missing standard final safety response');
   bfitHandoffRoute_(spec,checked,keys,catalog,'intake');
   for(const k of keys){
    seenProducts.add(k);
@@ -179,5 +192,82 @@ function bfitHandoffPrepareFixture(){
   ctx.props.setProperty('BFIT_SANDBOX_FIXTURE',JSON.stringify(fixture));
   const result={productKey:k,state:'FICTIONAL_FIXTURE_DRAFT_REVIEW_REQUIRED'};
   console.log(JSON.stringify(result));return result;
+ });
+}
+
+// Read a single response from the verified private form. Never log answers.
+function bfitHandoffAnswers_(form,responseId,fields){
+ bfitHandoffAssert_(typeof responseId==='string'&&responseId.length>0&&responseId.length<=300,'Select private test response');
+ const response=form.getResponse(responseId);
+ bfitHandoffAssert_(response&&response.getId()===responseId,'Response not found on mapped form');
+ const values=new Map();
+ for(const answer of response.getItemResponses())values.set(answer.getItem().getId(),answer.getResponse());
+ const result={};
+ for(const [field,id] of Object.entries(fields))result[field]=values.get(id);
+ return result;
+}
+function bfitHandoffScreenResponse_(answers,spec,cfg){
+ const routes=Object.keys(spec.routes||{}).filter(k=>spec.routes[k].label===answers.program_key);
+ bfitHandoffAssert_(routes.length===1&&bfitHandoffOwn_(BFIT_SANDBOX_PRODUCTS,routes[0]),'Unexpected selected program');
+ bfitHandoffAssert_(answers.age_eligibility==='Yes'&&answers.us_eligibility==='Yes'&&answers['safety.urgent']==='No'&&answers['safety.pain_or_uncertainty']==='No'&&answers['safety.restrictions']==='No','Screen held; manual review, no Checkout');
+ bfitHandoffAssert_(answers.privacy_notice_ack===spec.acknowledgements?.privacy_notice_ack&&answers.terms_ack===spec.acknowledgements?.terms_ack&&bfitTestEmail(answers.order_contact)&&answers.order_contact.toLowerCase()===cfg.testEmail.toLowerCase(),'Test acknowledgement or contact mismatch');
+ return routes[0];
+}
+function bfitHandoffIntakeResponse_(answers,spec,order){
+ bfitHandoffAssert_(spec.version===order.formVersion&&spec.routes?.[order.productKey]?.label===answers.program_key&&answers.order_reference===order.id&&bfitTestEmail(answers.order_contact)&&answers.order_contact.toLowerCase()===order.email,'Intake order, program, version or contact mismatch');
+ bfitHandoffAssert_(answers['safety.followup']==='No','Intake safety hold; manual review');
+ for(const k of ['goal_text.primary','existing_training','calendar','equipment'])bfitHandoffAssert_(typeof answers[k]==='string'&&answers[k].trim(),'Incomplete common intake');
+ return {state:'MATCHED_TEST_INTAKE_COACH_REVIEW_REQUIRED',orderId:order.id,productKey:order.productKey,automaticAcceptance:false,identityProof:false};
+}
+// Stage a fixture from an actual owner-only fictional form response. Owner
+// must still verify contact and review eligibility before registration.
+// A response ID deterministically maps to one screen ID; replay fails closed.
+function bfitHandoffStageScreenResponse(){
+ return bfitSandboxLocked_(()=>{
+  const {props,input,prepared}=bfitHandoffRead_();
+  const cfg=prepared.config;
+  bfitHandoffAssert_(props.getProperty('BFIT_SANDBOX_CONFIG')===JSON.stringify(cfg),'Apply current setup first');
+  const responseId=props.getProperty('BFIT_HANDOFF_SCREEN_RESPONSE_ID');
+  const form=FormApp.openById(input.screen.formId);
+  const answers=bfitHandoffAnswers_(form,responseId,input.screen.fields);
+  const key=bfitHandoffScreenResponse_(answers,input.screen,cfg);
+  const hex=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,input.screen.formId+':'+responseId,Utilities.Charset.UTF_8).map(v=>(v&255).toString(16).padStart(2,'0')).join('');
+  const screenId='TEST-'+[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join('-');
+  bfitHandoffAssert_(!props.getProperty(BFIT_TEST_SCREEN_PREFIX+screenId)&&!props.getProperty('BFIT_SANDBOX_FIXTURE'),'Response already registered or another fixture awaits review');
+  const now=Date.now();
+  const fixture={fixture:true,screenId,source:'owner_reviewed_sandbox',productKey:key,screenVersion:cfg.screenVersion,termsVersion:cfg.termsVersion,privacyVersion:cfg.privacyVersion,contactRef:'TEST-'+Utilities.getUuid(),reviewedAt:new Date(now).toISOString(),validUntil:new Date(now+3600000).toISOString(),adult:true,usEligible:true,safetyDisposition:'eligible',termsAccepted:true,privacyAcknowledged:true,contactVerified:false,ownerReviewedFixture:false};
+  props.setProperty('BFIT_SANDBOX_FIXTURE',JSON.stringify(fixture));
+  const summary={state:'FICTIONAL_RESPONSE_STAGED_OWNER_REVIEW_REQUIRED',productKey:key};
+  console.log(JSON.stringify(summary));return summary;
+ });
+}
+// Actual provider read before matching a test intake. Contact/order fields
+// are editable and matching is NOT independent identity proof or acceptance.
+function bfitHandoffReviewIntake(){
+ return bfitSandboxLocked_(()=>{
+  const {props,input,prepared}=bfitHandoffRead_();
+  const ctx={props,cfg:prepared.config,key:props.getProperty('BFIT_SANDBOX_STRIPE_KEY')};
+  bfitHandoffAssert_(props.getProperty('BFIT_SANDBOX_CONFIG')===JSON.stringify(ctx.cfg),'Apply current setup first');
+  const orderId=props.getProperty('BFIT_HANDOFF_INTAKE_ORDER_ID');
+  bfitHandoffAssert_(bfitTestScreenId_(orderId),'Select fictional paid order');
+  const order=JSON.parse(props.getProperty(BFIT_TEST_PREFIX+orderId)||'null');
+  bfitHandoffAssert_(order&&order.id===orderId&&order.state==='TEST_EMAIL_ACCEPTED','Verified test questionnaire send required');
+  const map=bfitTestMapping(ctx.cfg,order.productKey);
+  bfitHandoffAssert_(order.formVersion===map.formVersion&&order.formUrl===map.formUrl&&order.privacyVersion===ctx.cfg.privacyVersion&&order.screenVersion===ctx.cfg.screenVersion&&order.termsVersion===ctx.cfg.termsVersion,'Order mapping changed; review');
+  const spec=input.intakeForms.find(x=>bfitHandoffOwn_(x.routes,order.productKey));
+  bfitHandoffAssert_(spec,'Intake route missing');
+  const session=bfitSandboxStripe_(ctx,'get','/v1/checkout/sessions/'+order.sessionId);
+  bfitHandoffAssert_(session.status==='complete'&&session.payment_status==='paid'&&/^pi_[A-Za-z0-9]+$/.test(session.payment_intent),'Payment not currently confirmed');
+  const lines=bfitSandboxStripe_(ctx,'get','/v1/checkout/sessions/'+order.sessionId+'/line_items');
+  const pi=bfitSandboxStripe_(ctx,'get','/v1/payment_intents/'+session.payment_intent);
+  bfitHandoffAssert_(typeof pi.latest_charge==='string'&&/^ch_[A-Za-z0-9]+$/.test(pi.latest_charge),'Charge missing');
+  const charge=bfitSandboxStripe_(ctx,'get','/v1/charges/'+pi.latest_charge);
+  const verified=bfitTestClassify(order,session,lines,pi,charge);
+  bfitHandoffAssert_(verified.state==='VERIFIED_PAID'&&verified.paymentIntentId===order.paymentIntentId,'Payment changed; manual reconciliation');
+  const answers=bfitHandoffAnswers_(FormApp.openById(spec.formId),props.getProperty('BFIT_HANDOFF_INTAKE_RESPONSE_ID'),spec.fields);
+  const result=bfitHandoffIntakeResponse_(answers,spec,order);
+  // No response answers, customer identifier, form URL or email in logs.
+  console.log(JSON.stringify({state:result.state,productKey:result.productKey,automaticAcceptance:false}));
+  return result;
  });
 }
