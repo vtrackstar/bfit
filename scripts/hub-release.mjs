@@ -248,7 +248,7 @@ try {
   for(const width of [320,390,1366]) await check('Paid hub cards and self-contained storefront navigation at '+width+'px',async()=>{
     const page=await browser.newPage({viewport:{width,height:844}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    const storefront='https://bfithub.tiiny.site/';
+    const storefront='https://bfittraining.tiiny.site/';
     const packaged=fs.readFileSync('build/index.html','utf8');
     // Exercise exact card URLs and the actual upload file without claiming the external host has deployed it.
     await page.route(storefront+'**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:packaged}));
