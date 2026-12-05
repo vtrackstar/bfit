@@ -18,7 +18,11 @@
   },
   "insurance": {
     "coverageConfirmed": false,
-    "requiredBeforeCommercialActivation": true
+    "preferredBeforeFirstSale": true,
+    "requiredBeforeCommercialActivation": "when_applicable_law_contract_or_professional_obligation_requires",
+    "uninsuredLaunchRequiresDocumentedOwnerRiskDecisionAndApplicableRequirementsReview": true,
+    "uninsuredLaunchAuthorized": false,
+    "ownerTargetDate": "2026-12-31"
   },
   "catalog": {
     "prepareCount": 36,
@@ -36,7 +40,10 @@
     "intent": "open_real_sales_as_soon_as_applicable_requirements_satisfied",
     "feedbackPreviewAllowed": true,
     "productionEnabled": false,
-    "requiresVerifiedGatesAndExplicitReleaseApproval": true
+    "requiresVerifiedGatesAndExplicitReleaseApproval": true,
+    "ownerBusinessSetupTargetDate": "2026-12-31",
+    "targetIsNotAutomaticActivation": true,
+    "technicalSetupIndependentOfInsurance": true
   },
   "unchanged": {
     "programs": "one_time_personalized",
