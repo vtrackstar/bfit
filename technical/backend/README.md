@@ -7,3 +7,5 @@ Adapters currently consume normalized allowlisted synthetic objects only; no act
 
 ## Local security extension
 Migration 002 adds read-only fixture role and ordinary update/delete/truncate guards. Configure a dedicated numeric-loopback BFIT_SYNTHETIC_READER_DSN with a non-elevated login granted bfit_fixture_reader and BFIT_SYNTHETIC_API_TOKEN (high-entropy local secret, minimum 32 characters). All API data routes require the token; only health is public. Keep import/admin credential out of API process. No public deployment, production identity or tenant security. Privileged administrators can bypass mutation guards; direct inserts can bypass application validation. CI uses disposable test credentials and tests duplicate concurrent imports. Portal is a local read-only synthetic information page, not a customer portal.
+
+See SCALABILITY.md for concurrent scale benchmark, isolated backup/restore, infrastructure economics, and remaining production requirements.

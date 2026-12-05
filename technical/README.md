@@ -51,3 +51,6 @@ Run `python -m technical.bfit.ingestion` for synthetic versioned full-snapshot i
 
 ## Local backend integration
 See [backend/README.md](backend/README.md). Dedicated synthetic PostgreSQL migration, normalized cross-family imports and read-only FastAPI routes. Separate integration workflow; no actual provider data or deployment.
+
+## Technical scalability and recovery
+See [backend/SCALABILITY.md](backend/SCALABILITY.md) for synthetic local access controls, concurrent import testing, growth benchmarks and isolated backup/restore.
