@@ -314,15 +314,13 @@ try {
         await page.locator('[data-view="home"]:visible').waitFor();
       }
       await page.locator('.store-nav a[data-route="programs"]').click();
-      assert.equal(await page.locator('#programs .store-local-nav a[href="#program-categories"]').count(),4);
-      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
-      await page.locator('#group-sports-performance .store-local-nav a[href="#program-categories"]').click();
-      await page.waitForURL(storefront+'#program-categories');
-      await page.locator('#program-categories').waitFor({state:'visible'});
-      assert.equal(await page.locator('.program-group:visible').count(),0);
-      // Exercise the floating control on a genuinely long category, not the short category chooser.
-      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
+      assert.equal(await page.locator('#programs .category-summary:visible').count(),4);
+      const sportsSummary=page.locator('#group-sports-performance .category-summary');
+      if(await page.locator('#group-sports-performance .category-disclosure').getAttribute('open')===null)await sportsSummary.click();
       await page.locator('#choices-sports-performance').waitFor({state:'visible'});
+      assert.equal(await page.locator('.category-summary:visible').count(),4);
+      assert.equal(await page.locator('.program-choice-card:visible').count(),12);
+      // Exercise the floating control on a genuinely long category, not the collapsed directory.
       await page.evaluate(()=>{const banner=document.createElement('div');banner.id='simulated-host-banner';banner.style.cssText='position:fixed;left:0;right:0;bottom:0;height:'+(innerWidth<=760?96:80)+'px;background:#ec4899;z-index:9999';document.body.appendChild(banner);window.scrollTo(0,document.body.scrollHeight)});
       const backTop=page.locator('#store-back-to-top');
       await backTop.waitFor({state:'visible'});
@@ -336,20 +334,21 @@ try {
       // Exercise the new direct selection and comparison journeys.
       await page.locator('.store-nav a[data-route="home"]').click();
       await page.locator('[data-view="home"]:visible').waitFor();
-      assert.equal(await page.locator('.journey-options .panel').count(),3);
-      await page.locator('.journey-options a').filter({hasText:'Browse program categories'}).click();
+      assert.equal(await page.locator('#home .service-card:visible').count(),3);
+      await page.locator('#home .service-card[href="#programs"]').click();
       await page.locator('[data-view="programs"]:visible').waitFor();
       assert.equal(await page.locator('.program-directory').count(),4);
       assert.equal(await page.locator('[data-program-choice]').count(),28);
-      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
+      if(await page.locator('#group-sports-performance .category-disclosure').getAttribute('open')===null)await sportsSummary.click();
       await page.locator('[data-program-choice="400m"]').click();
       await page.waitForURL(storefront+'#400m');
       await page.locator('[id="400m"]:visible').waitFor({state:'visible'});
       await page.locator('[id="400m"] .related-programs a[href="#800m"]').click();
       await page.waitForURL(storefront+'#800m');
       await page.locator('[id="800m"]:visible').waitFor({state:'visible'});
-      await page.locator('[id="800m"] a[href="#choices-sports-performance"]').click();
-      await page.waitForURL(storefront+'#choices-sports-performance');
+      await page.locator('[id="800m"] .program-detail-back [data-return-category]').click();
+      await page.waitForURL(storefront+'#group-sports-performance');
+      assert.equal(await page.locator('.category-summary:visible').count(),4);
       await page.locator('[data-program-choice="horizontal-jumps"]').click();
       await page.waitForURL(storefront+'#horizontal-jumps');
       assert.equal(await page.locator('.store-view:visible').count(),1);
