@@ -39,3 +39,6 @@ See technical/PROGRAMMING.md. Canonical programming/safety standards and manual-
 
 ## Consolidated scalability assurance
 See technical/SCALABILITY_AUDIT_CLOSEOUT.md for synthetic evidence, defect corrections, applicable assurance scope and future real-data/deployment gates. Preparatory work is not production approval. Maintain the existing daily review and do not merge or deploy on test success alone.
+
+## Universal product lifecycle (extension proposed Dec 5)
+See technical/PRODUCT_LIFECYCLE.md. Prefer stable catalog identity, versioned configuration, immutable accepted terms, explicit review gates and retirement only after verified existing obligations. Compare prospective revenue models using actual owner-time requirements, including setup, support, maintenance and exception handling. This extension remains synthetic and cannot activate products or change real agreements. New model adapters and private product-management interface require separate implementation and verification.

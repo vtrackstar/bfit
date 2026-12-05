@@ -57,3 +57,12 @@ See [backend/SCALABILITY.md](backend/SCALABILITY.md) for synthetic local access 
 
 ## Final scalability audit
 See [SCALABILITY_AUDIT_CLOSEOUT.md](SCALABILITY_AUDIT_CLOSEOUT.md) for measured baseline, hardening changes, skeptical review, limits and future release gates.
+
+## Universal product lifecycle
+See [PRODUCT_LIFECYCLE.md](PRODUCT_LIFECYCLE.md); run `python -m technical.bfit.product_lifecycle`. Synthetic lifecycle registry, configurable coaching snapshots, prospective model contracts and safe retirement review.
+
+## Revenue-stream comparisons
+See REVENUE_STREAMS.md and run `python -m technical.bfit.revenue_planning` for bounded fictional expected/stress portfolio and minimum-time target alternatives; historical quote reconciliation and read-only impact checks are separate modules.
+
+## Local product management console
+Run `python -m technical.bfit.product_manager --interactive` (disposable local fixture) or `--demo`. See PRODUCT_MANAGEMENT_CLOSEOUT.md. No live product updates or persistent customer records.
