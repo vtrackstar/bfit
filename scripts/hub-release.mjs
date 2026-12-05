@@ -248,7 +248,7 @@ try {
   for(const width of [320,390,1366]) await check('Paid hub cards and self-contained storefront navigation at '+width+'px',async()=>{
     const page=await browser.newPage({viewport:{width,height:844}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    const storefront='https://bfithub.tiiny.site/';
+    const storefront='https://bfittraining.tiiny.site/';
     const packaged=fs.readFileSync('build/index.html','utf8');
     // Exercise exact card URLs and the actual upload file without claiming the external host has deployed it.
     await page.route(storefront+'**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:packaged}));
@@ -322,6 +322,29 @@ try {
       assert.equal(new URL(page.url()).hash,oldHash);
       assert.equal(await page.locator('#programs:visible').count(),1);
       assert.ok(await backTop.isHidden());
+      // Exercise the new direct selection and comparison journeys.
+      await page.locator('.store-nav a[data-route="home"]').click();
+      await page.locator('[data-view="home"]:visible').waitFor();
+      assert.equal(await page.locator('.journey-options .panel').count(),3);
+      await page.locator('.journey-options a').filter({hasText:'Browse program categories'}).click();
+      await page.locator('[data-view="programs"]:visible').waitFor();
+      assert.equal(await page.locator('.program-directory').count(),4);
+      assert.equal(await page.locator('[data-program-choice]').count(),28);
+      await page.locator('[data-program-choice="400m"]').click();
+      await page.waitForURL(storefront+'#400m');
+      assert.ok(await page.locator('[id="400m"]:visible').isVisible());
+      await page.locator('[id="400m"] .related-programs a[href="#800m"]').click();
+      await page.waitForURL(storefront+'#800m');
+      assert.ok(await page.locator('[id="800m"]:visible').isVisible());
+      await page.locator('[id="800m"] a[href="#choices-sports-performance"]').click();
+      await page.waitForURL(storefront+'#choices-sports-performance');
+      await page.locator('[data-program-choice="horizontal-jumps"]').click();
+      await page.waitForURL(storefront+'#horizontal-jumps');
+      assert.equal(await page.locator('.store-view:visible').count(),1);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Program directory overflow');
+      await page.locator('.store-nav a[data-route="how-it-works"]').click();
+      await page.locator('#faq details').filter({hasText:'Will I receive new workouts every week?'}).locator('summary').click();
+      assert.ok(await page.locator('#faq details[open]').filter({hasText:'complete training block'}).isVisible());
       assert.deepEqual(errors,[],'Browser JS errors');
     }finally{await page.close()}
   });

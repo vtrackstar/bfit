@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-04-draft",
+  "version": "2026-12-04-journey-review",
   "currency": "USD",
   "state": "closed",
   "groups": [
@@ -8,71 +8,109 @@
       "name": "General Fitness",
       "weeks": 4,
       "priceCents": 3999,
-      "summary": "Build a routine around everyday fitness, mobility, stamina or a focused lower-body goal.",
+      "summary": "Start or rebuild a manageable routine, work on mobility or stamina, or focus on your glutes.",
       "audience": "I want a manageable routine that fits my life.",
       "items": [
         {
           "id": "mobility",
           "name": "Build Your Mobility",
           "description": "Move more comfortably in the activities you care about.",
-          "details": "Work on comfortable movement range, strength and control around your current training.",
+          "details": "Want to reach, bend, squat or move more comfortably? I’ll build around the movements that matter to you and the range you can use comfortably now.",
           "free": "guides/build-your-mobility/",
           "state": "launch-candidate",
-          "serviceId": "S13"
+          "serviceId": "S13",
+          "focus": "Mobility exercises, strength and control through comfortable ranges of motion, with alternatives that fit your current training.",
+          "choice": "Choose Mobility if movement range or control is your main goal. Choose Foundation if you primarily want a regular strength routine.",
+          "related": [
+            "foundation"
+          ]
         },
         {
           "id": "conditioning",
           "name": "Build Your Conditioning",
-          "description": "Improve stamina and recovery between efforts.",
-          "details": "Choose activities you can fit into your week, with a suitable effort, work and rest schedule.",
+          "description": "Build stamina and recover between efforts.",
+          "details": "Want to feel less winded during familiar activities or recover better between efforts? This is a starting block built around your current fitness and the activities you enjoy.",
           "free": "guides/build-your-conditioning/",
           "state": "launch-candidate",
-          "serviceId": "S14"
+          "serviceId": "S14",
+          "focus": "A practical mix of familiar activities, effort targets and work/rest guidance that fits your week.",
+          "choice": "Choose Conditioning for general stamina or repeated efforts. Choose Endurance if your main goal is sustaining an aerobic activity for longer.",
+          "related": [
+            "endurance"
+          ]
         },
         {
           "id": "weekend_warrior",
           "name": "Weekend Warrior",
           "description": "Fit strength and conditioning into a busy workweek.",
-          "details": "Build around your real work schedule, available equipment and shorter alternatives when time is tight.",
+          "details": "Have limited time during the week but want to stay consistent? I’ll organize training around your real schedule rather than expecting every week to look the same.",
           "free": "#guides",
           "state": "launch-candidate",
-          "serviceId": "S15"
+          "serviceId": "S15",
+          "focus": "Strength and conditioning sessions that fit the time and equipment you have, plus shorter alternatives for busy days.",
+          "choice": "Choose Weekend Warrior when time is your biggest obstacle and you want a mix of strength and conditioning.",
+          "related": [
+            "foundation",
+            "athleticism"
+          ]
         },
         {
           "id": "glutes",
           "name": "Build Your Glutes",
           "description": "Prioritize your glutes while developing your lower body.",
-          "details": "Designed for women who want glute-focused development. Your glutes are the main priority, with complementary quadriceps and hamstring work where appropriate. Some exercises train the glutes alongside other muscles; others build the surrounding musculature. Four weeks is a training block, not a promise of visible growth.",
+          "details": "For women who want glute-focused training without neglecting the rest of the lower body. Four weeks is a training block, not a promise of visible growth.",
           "free": "#guides",
           "state": "launch-candidate",
-          "serviceId": "S16"
+          "serviceId": "S16",
+          "focus": "Glute-prioritized exercises alongside complementary quadriceps and hamstring training for the front and back of your thighs, as appropriate.",
+          "choice": "Choose Glutes if your glutes are the main priority. Choose Physique if you want a longer muscle-building plan focused on several areas.",
+          "related": [
+            "physique"
+          ]
         },
         {
           "id": "foundation",
           "name": "Build Your Foundation",
-          "description": "Establish a sustainable strength routine.",
-          "details": "A starting strength routine organized around your current ability, equipment and schedule.",
+          "description": "Build a strength routine you can stick with.",
+          "details": "New to strength training or haven’t established a consistent lifting routine? Start with movements that suit your experience and the equipment you have.",
           "free": "guides/foundation/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "A manageable weekly strength schedule, familiar movement variations, instructions and alternatives for your setup.",
+          "choice": "Choose Foundation to establish a routine. Choose Strength if you already train and want to prioritize getting stronger in specific movements.",
+          "related": [
+            "strength",
+            "weekend_warrior"
+          ]
         },
         {
           "id": "return-to-fitness",
           "name": "Get Back Into Fitness",
-          "description": "Resume regular exercise after time away.",
-          "details": "For adults returning to ordinary fitness, not injury rehabilitation. Begin with activities and a workload you are prepared to do.",
+          "description": "Find your way back to regular exercise after time away.",
+          "details": "Used to exercise but stopped because life got busy or your routine changed? I’ll start with what you can comfortably do now, not what you used to do.",
           "free": "start/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "A manageable return to familiar strength and fitness activities, with guidance on when to hold or adjust the workload.",
+          "choice": "Choose this if you are returning after an ordinary break. This is not injury rehabilitation or medical return-to-exercise clearance.",
+          "related": [
+            "foundation"
+          ]
         },
         {
           "id": "active-after-50",
           "name": "Active After 50",
-          "description": "Improve strength, balance and everyday movement.",
-          "details": "Work toward daily activities you care about, with training matched to your ability and circumstances.",
+          "description": "Train for the everyday activities you want to keep doing.",
+          "details": "For adults 50 and older who want to stay active, whether that means climbing stairs, carrying groceries, reaching overhead or enjoying a walk.",
           "free": "guides/50-plus/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Strength, comfortable mobility, balance and aerobic activities, with accessible alternatives and support options where needed.",
+          "choice": "Choose this when everyday function is your priority. It is not clinical rehabilitation or an assessment of fall risk.",
+          "related": [
+            "mobility",
+            "foundation"
+          ]
         }
       ]
     },
@@ -81,35 +119,53 @@
       "name": "Physical Development",
       "weeks": 8,
       "priceCents": 6999,
-      "summary": "Spend more time working toward a specific strength, muscle or endurance goal.",
+      "summary": "Spend eight weeks prioritizing strength, muscle development or sustained aerobic fitness.",
       "audience": "I want to develop a particular part of my fitness.",
       "items": [
         {
           "id": "strength",
           "name": "Build Your Strength",
-          "description": "Develop muscular strength.",
-          "details": "Prioritize strength in movements relevant to your goals, with exercise selection and loading based on your experience.",
+          "description": "Get stronger in the lifts and movements that matter to you.",
+          "details": "Already training or have a specific strength goal? I’ll prioritize the movements you want to develop, using exercises and loads that suit your experience.",
           "free": "guides/foundation/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "A strength-focused plan with appropriate supporting exercises and clear guidance for changing loads, repetitions or variations.",
+          "choice": "Choose Strength for a specific strength goal, rather than Foundation for establishing a routine or Physique for muscle-development priorities.",
+          "related": [
+            "foundation",
+            "physique"
+          ]
         },
         {
           "id": "physique",
           "name": "Build Your Physique",
-          "description": "Build muscle around your individual priorities.",
-          "details": "A muscle-development plan that considers upper-body, lower-body or full-body priorities and current training.",
+          "description": "Build muscle around the areas you want to develop.",
+          "details": "Want to focus on your upper body, lower body or overall muscle development? I’ll organize the training around your priorities and the lifting you already do.",
           "free": "guides/foundation/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Muscle-focused training with appropriate complementary exercises, a schedule that fits your recovery, and guidance for progressing your workouts.",
+          "choice": "Choose Physique for broader muscle-development priorities over eight weeks. Choose Glutes for a shorter glute-focused block. Visible changes are not guaranteed.",
+          "related": [
+            "glutes",
+            "strength"
+          ]
         },
         {
           "id": "endurance",
           "name": "Build Your Endurance",
-          "description": "Develop sustained aerobic performance.",
-          "details": "A longer fitness-focused block for sustaining familiar aerobic activities, rather than event-specific race preparation.",
+          "description": "Work toward sustaining aerobic activity for longer.",
+          "details": "Want to walk, cycle, run or do another familiar aerobic activity for longer? This plan emphasizes sustained effort rather than preparing for a particular race.",
           "free": "guides/run-strong/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Aerobic sessions matched to your current ability, preferred activity, time and other training, with guidance for effort and duration.",
+          "choice": "Choose Endurance for a general aerobic goal. Choose Conditioning for shorter stamina/repeated-effort development or Distance Running for a specific race.",
+          "related": [
+            "conditioning",
+            "distance-running"
+          ]
         }
       ]
     },
@@ -118,62 +174,99 @@
       "name": "Athletic Development",
       "weeks": 8,
       "priceCents": 8999,
-      "summary": "Develop speed, jumping, direction changes, explosive movement or combined athletic qualities.",
+      "summary": "Train a particular athletic ability, or combine several qualities around your activities.",
       "audience": "I want to become more athletic.",
       "items": [
         {
           "id": "speed",
           "name": "Build Your Speed",
-          "description": "Develop acceleration and upright running speed.",
-          "details": "For general athletic speed, using familiar running drills and appropriate strength work; not a race-specific sprint plan.",
+          "description": "Work on your first few steps and running speed.",
+          "details": "For athletes or recreational players who want to improve acceleration, running speed or both. Training is matched to your sprint experience and available space.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Running and relevant strength work, with clear setup and space to slow down safely. No mandatory maximum-speed test.",
+          "choice": "Choose Speed for general athletic running speed. Choose 100m / 200m Sprints if you train for those track events.",
+          "related": [
+            "short-sprints",
+            "power"
+          ]
         },
         {
           "id": "jump",
           "name": "Build Your Jump",
-          "description": "Improve jumping ability in familiar movements.",
-          "details": "Develop general jumping qualities, including standing or running jumps, based on your goals and landing experience.",
+          "description": "Develop your ability to jump from a standstill or while moving.",
+          "details": "Want to jump better in recreational sports or familiar activities? I’ll consider the type of jump you care about and your current jumping and landing experience.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Jumping, landing and strength exercises suited to your goal, surface, equipment and experience.",
+          "choice": "Choose Jump for general jumping ability. Choose Vertical Jump Performance for a defined jump-height goal, or the relevant track event program for competition preparation.",
+          "related": [
+            "vertical-jump-performance",
+            "horizontal-jumps",
+            "high-jump"
+          ]
         },
         {
           "id": "agility",
           "name": "Build Your Agility",
-          "description": "Improve braking, directional changes and reactions.",
-          "details": "Develop planned movement and, where facilities and partners permit, reactive movement.",
+          "description": "Practice stopping, changing direction and responding to cues.",
+          "details": "For people who want to move more effectively when they need to slow down, turn or react. We’ll work within the space and setup you actually have.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Braking and planned direction changes, with reaction-based tasks where a suitable partner or unpredictable cue is available.",
+          "choice": "Choose Agility for direction changes and reactions rather than straight-line Speed. This is physical preparation, not sport tactics or contact instruction.",
+          "related": [
+            "speed",
+            "athleticism"
+          ]
         },
         {
           "id": "athleticism",
           "name": "Build Your Athleticism",
-          "description": "Develop a balanced mix of athletic abilities.",
-          "details": "Combine the qualities that matter to your recreational activities without attempting to maximize everything at once.",
+          "description": "Develop a mix of athletic abilities in the same plan.",
+          "details": "Want to get better at running fast, jumping, changing direction, lifting or conditioning without focusing on just one? I’ll help organize the priorities around your activities.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "A mix of relevant athletic training with clear priorities, coordinated with the workouts or sports you already do.",
+          "choice": "Choose Athleticism for a broader mix of athletic qualities. Choose a focused program if one quality is your main goal.",
+          "related": [
+            "hybrid-athlete",
+            "power"
+          ]
         },
         {
           "id": "power",
           "name": "Build Your Power",
-          "description": "Develop explosive force across athletic movements.",
-          "details": "A strength and power emphasis for people who want explosive performance beyond a single sprint or jump task.",
+          "description": "Train to produce force quickly in explosive movements.",
+          "details": "For people who have relevant strength or movement experience and want explosive performance across more than one task.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Strength and familiar explosive movements matched to your experience and equipment, with suitable supporting work.",
+          "choice": "Choose Power if explosive effort across movements is your priority. Choose Speed or Jump if your main goal is running or jumping performance.",
+          "related": [
+            "speed",
+            "jump"
+          ]
         },
         {
           "id": "hybrid-athlete",
           "name": "Hybrid Athlete",
-          "description": "Develop strength and endurance together.",
-          "details": "Balance strength and aerobic training around the same week, with priorities and recovery matched to your goals.",
+          "description": "Build strength and endurance around the same week.",
+          "details": "Want to lift and run, cycle or do another endurance activity without treating them as two unrelated programs? I’ll organize both around your priorities.",
           "free": "guides/conditioning/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "A coordinated strength and aerobic schedule that accounts for your current training, time and recovery.",
+          "choice": "Choose Hybrid Athlete when strength and endurance are both important. Choose Athleticism for a wider mix that may include speed, jumping and direction changes.",
+          "related": [
+            "athleticism",
+            "endurance"
+          ]
         }
       ]
     },
@@ -182,116 +275,188 @@
       "name": "Specialized Sports Performance",
       "weeks": 12,
       "priceCents": 11999,
-      "summary": "Physical preparation for a specific sport, position or competitive event.",
+      "summary": "Prepare physically for the demands of a particular sport, position or track event, around the training you already do.",
       "audience": "I want to perform better in my sport.",
       "items": [
         {
           "id": "horizontal-jumps",
           "name": "Horizontal Jumps",
-          "description": "Physical preparation for long jump, triple jump or both.",
-          "details": "Event-relevant speed, strength, jumping and approach practice around your training and competition calendar. Requires suitable facilities and relevant experience.",
+          "description": "Prepare physically for long jump, triple jump or both.",
+          "details": "For established horizontal-jump athletes with suitable facilities and coaching access. Training is shaped around your event experience and meet calendar.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Event-relevant speed, strength and familiar jumping and approach work, within the available facility and confirmed coaching scope.",
+          "choice": "Choose Horizontal Jumps for long or triple jump competition preparation. It does not replace technical event coaching or teach unfamiliar advanced attempts remotely.",
+          "related": [
+            "jump",
+            "high-jump"
+          ]
         },
         {
           "id": "vertical-jump-performance",
           "name": "Vertical Jump Performance",
-          "description": "Specialized jump-height development.",
-          "details": "For athletes with a defined jump-height objective and established jump practice; more specific than general Jump, not a high-jump event program.",
+          "description": "Focus on a specific standing or running jump-height goal.",
+          "details": "For athletes with established jump practice who want to emphasize a measurable jump-height task, while accounting for their sport workload.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Jump-focused physical preparation and supporting strength work around the type of jump and practice schedule you already have.",
+          "choice": "Choose this for a defined jump-height goal. Choose Build Your Jump for general jumping development or High Jump for the track and field event. No guaranteed height increase.",
+          "related": [
+            "jump",
+            "high-jump"
+          ]
         },
         {
           "id": "short-sprints",
           "name": "100m / 200m Sprints",
-          "description": "Physical preparation for short sprint events.",
-          "details": "Develop race-relevant acceleration, upright speed and related qualities around existing track training and meets.",
+          "description": "Prepare for the 100m, 200m or both.",
+          "details": "For established short-sprint athletes with appropriate track access. I’ll consider your existing sprint training, event demands and meet schedule.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Event-relevant acceleration, upright running speed, supporting strength and other physical preparation coordinated with your track training.",
+          "choice": "Choose this for 100m or 200m preparation. Choose Build Your Speed for a more general athletic speed goal. It is not a replacement for your track coach.",
+          "related": [
+            "speed",
+            "400m"
+          ]
         },
         {
           "id": "400m",
           "name": "400m Performance",
-          "description": "Physical preparation for the long sprint.",
-          "details": "Balance sprint qualities and event-relevant conditioning around current track work and the competition calendar.",
+          "description": "Prepare for the speed and endurance demands of the 400m.",
+          "details": "For established 400m runners who want physical preparation that fits their current track training and competition schedule.",
           "free": "guides/run-strong/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Sprint and event-relevant conditioning work organized around your current experience, workload, recovery and race calendar.",
+          "choice": "Choose 400m Performance for the long sprint, rather than general Conditioning or Speed-Based 800m.",
+          "related": [
+            "short-sprints",
+            "800m"
+          ]
         },
         {
           "id": "800m",
           "name": "Speed-Based 800m",
-          "description": "Middle-distance development with a speed emphasis.",
-          "details": "Balance speed, aerobic preparation and race demands around your current running and competition schedule.",
+          "description": "Prepare for the 800m with an emphasis on speed.",
+          "details": "For established 800m runners interested in speed-oriented development while still preparing for the full demands of the event.",
           "free": "guides/run-strong/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Speed, aerobic preparation and relevant race work coordinated with your current running, training phase and meet schedule.",
+          "choice": "Choose this for speed-oriented 800m preparation. It is not a sprint-only plan or a single approach that suits every 800m runner.",
+          "related": [
+            "400m",
+            "distance-running"
+          ]
         },
         {
           "id": "high-jump",
           "name": "High Jump",
-          "description": "Physical preparation for high-jump performance.",
-          "details": "Event-relevant approach, takeoff and strength preparation; specialized technical work requires confirmed coaching scope and facilities.",
+          "description": "Prepare physically for the track and field high jump.",
+          "details": "For experienced high-jump athletes with suitable facilities and technical coaching access.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Supporting strength and event-relevant physical preparation, including familiar approach or takeoff work only where the setup and coaching scope are suitable.",
+          "choice": "Choose High Jump for the track event, not a general vertical jump goal. Technical instruction and safe landing facilities require separate confirmation.",
+          "related": [
+            "jump",
+            "vertical-jump-performance"
+          ]
         },
         {
           "id": "distance-running",
           "name": "Distance Running",
-          "description": "Race-specific endurance development.",
-          "details": "Physical preparation for an established distance-running goal; event, training history and coaching scope must be confirmed.",
+          "description": "Train toward an established distance-running goal or race.",
+          "details": "For runners who already train regularly and want preparation around a particular distance and event. Supported distances and suitability will be confirmed before orders open.",
           "free": "guides/run-strong/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Event-focused running and relevant supporting strength, organized around your current running experience, workload and race calendar.",
+          "choice": "Choose Distance Running for a specific event. Choose Build Your Endurance for general aerobic fitness or the free Your First 5K resource for your first 5K.",
+          "related": [
+            "endurance",
+            "800m"
+          ]
         },
         {
           "id": "football",
           "name": "Football Performance",
-          "description": "Position-relevant physical preparation.",
-          "details": "Account for position, practice and competition when developing speed, strength and conditioning.",
+          "description": "Prepare physically for the demands of your football position.",
+          "details": "For football players who want strength and conditioning to support their position, phase of the season and team schedule.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Relevant speed, strength, power, direction-change and conditioning work, accounting for practice and game demands.",
+          "choice": "Choose Football Performance for position-specific physical preparation, not a generic athletic plan. It does not include tackling, tactics or football skill instruction.",
+          "related": [
+            "athleticism",
+            "agility"
+          ]
         },
         {
           "id": "basketball",
           "name": "Basketball Performance",
-          "description": "Physical preparation for the court.",
-          "details": "Develop court-relevant movement, jumping and conditioning around existing basketball practices and games.",
+          "description": "Prepare physically for the demands of the basketball court.",
+          "details": "For basketball players who want physical preparation that fits their role, practices and games.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Court-relevant jumping, braking, changes of direction, strength and conditioning work coordinated with existing basketball activity.",
+          "choice": "Choose Basketball Performance when the demands of basketball shape your training. This is physical preparation, not shooting, dribbling or tactical coaching.",
+          "related": [
+            "vertical-jump-performance",
+            "agility"
+          ]
         },
         {
           "id": "soccer",
           "name": "Soccer Performance",
-          "description": "Physical preparation for the field.",
-          "details": "Develop acceleration, directional movement and repeat-effort capacity around existing soccer training.",
+          "description": "Prepare physically for the demands of your soccer role.",
+          "details": "For soccer players who want training that accounts for their position, field work, practices and matches.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Relevant acceleration, direction changes, strength and repeated-effort conditioning based on existing soccer training and match demands.",
+          "choice": "Choose Soccer Performance for sport-specific physical preparation. It does not include ball skills, tactics or injury rehabilitation.",
+          "related": [
+            "agility",
+            "endurance"
+          ]
         },
         {
           "id": "volleyball",
           "name": "Volleyball Performance",
-          "description": "Physical preparation for jumping and court movement.",
-          "details": "Develop jump-related physical qualities, strength and movement around existing practices and matches.",
+          "description": "Prepare physically for volleyball jumping and court movement.",
+          "details": "For volleyball players who want physical training around their position, current jump workload and practice and match calendar.",
           "free": "guides/athleticism/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Jumping, landing, strength and relevant court movement, matched to the work you already do.",
+          "choice": "Choose Volleyball Performance when volleyball demands shape the plan. It is not serving or spiking technique instruction and does not guarantee jump-height gains.",
+          "related": [
+            "jump",
+            "vertical-jump-performance"
+          ]
         },
         {
           "id": "wrestling",
           "name": "Wrestling Performance",
-          "description": "Physical preparation for wrestling.",
-          "details": "Build relevant strength, power and conditioning around mat practice and competition; not a weight-cutting plan.",
+          "description": "Prepare physically for wrestling practice and competition.",
+          "details": "For wrestlers who want physical preparation that fits their mat practice, competition phase and current workload.",
           "free": "guides/conditioning/",
           "state": "scope-review",
-          "serviceId": null
+          "serviceId": null,
+          "focus": "Relevant strength, power and conditioning coordinated with your wrestling sessions and recovery.",
+          "choice": "Choose Wrestling Performance for physical preparation around mat work. No weight-cutting, dehydration or grappling-technique coaching.",
+          "related": [
+            "strength",
+            "conditioning"
+          ]
         }
       ]
     }
