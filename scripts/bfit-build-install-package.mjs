@@ -42,6 +42,18 @@ const stripeCopy=JSON.parse(fs.readFileSync(base+'/stripe-customer-copy.disabled
 assert.equal(stripeCopy.productionEnabled,false);assert.equal(stripeCopy.providerWriteAllowed,false);assert.equal(stripeCopy.products.length,36);
 for(const p of stripeCopy.products){const e=full.entries.find(e=>e.key===p.key);assert.ok(e&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.description&&p.purchaseEnabled===false&&p.providerWriteAllowed===false);}
 fs.copyFileSync(base+'/stripe-customer-copy.disabled.json',out+'/TEMP-LAUNCH-HANDOFF/06-STRIPE-CUSTOMER-COPY.json');
+const liveCopy=JSON.parse(fs.readFileSync(base+'/live-customer-copy.disabled.json','utf8'));
+const fulfillment=JSON.parse(fs.readFileSync(base+'/service-fulfillment-checklists.disabled.json','utf8'));
+const extraMessages=JSON.parse(fs.readFileSync(base+'/preview-and-customer-messages.disabled.json','utf8'));
+assert.equal(liveCopy.publicationEnabled,false);assert.equal(liveCopy.sendEnabled,false);assert.equal(liveCopy.liveCopyControls.activationAllowed,false);assert.equal(liveCopy.liveCopyControls.approved,false);
+assert.equal(liveCopy.forms.length,7);assert.equal(liveCopy.routes.length,36);
+assert.deepEqual(liveCopy.forms.map(f=>[f.key,f.branches,f.commonFieldKeys,f.selectorChoices,f.routeExit,f.fields?.map(q=>[q.key,q.type,q.required]),f.finalField?.key]),packet.forms.map(f=>[f.key,f.branches,f.commonFieldKeys,f.selectorChoices,f.routeExit,f.fields?.map(q=>[q.key,q.type,q.required]),f.finalField?.key]));
+assert.deepEqual(liveCopy.routes.filter(r=>r.existingForm),packet.routes.filter(r=>r.existingForm));
+assert.equal(fulfillment.productionEnabled,false);assert.equal(fulfillment.services.length,36);assert.equal(new Set(fulfillment.services.map(x=>x.key)).size,36);
+for(const p of fulfillment.services){const e=full.entries.find(e=>e.key===p.key);assert.ok(e&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.activationAllowed===false);assert.deepEqual(p.requiredFieldKeys,e.requiredFields);assert.ok(p.coachChecks&&p.review);}
+assert.equal(extraMessages.sendEnabled,false);assert.ok(Object.values(extraMessages.templates).every(t=>t.subject&&t.body&&t.requires.length));
+for(const [src,dst] of [['live-customer-copy.disabled.json','07-LIVE-CUSTOMER-COPY.disabled.json'],['service-fulfillment-checklists.disabled.json','08-SERVICE-FULFILLMENT.disabled.json'],['preview-and-customer-messages.disabled.json','09-CUSTOMER-JOURNEY-MESSAGES.disabled.json'],['PREVIEW-TO-LIVE-OPERATIONS.md','10-PREVIEW-TO-LIVE-OPERATIONS.md']])fs.copyFileSync(base+'/'+src,out+'/TEMP-LAUNCH-HANDOFF/'+dst);
+
 fs.copyFileSync(base+'/continuity-communications.draft.json',out+'/TEMP-LAUNCH-HANDOFF/continuity-communications.draft.json');
 for(const n of ['communications.json','video-communications.draft.json','lifecycle-communications.draft.json','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md','EXPANDED-CHECKOUT-RUNBOOK.md'])fs.copyFileSync(base+'/'+n,out+'/TEMP-LAUNCH-HANDOFF/'+n);
 fs.copyFileSync(base+'/EXPANDED-CHECKOUT-RUNBOOK.md',out+'/EXPANDED-CHECKOUT-RUNBOOK.md');
