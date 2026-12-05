@@ -77,7 +77,7 @@
     },
     "subscription_renewal_confirmed": {
       "subject": "Your BFit coaching payment is confirmed",
-      "body": "Hey {first_name},\n\nYour latest monthly payment for {program} is confirmed. Your training and check-ins will continue as we agreed. If your goals, schedule or equipment have changed, let me know so we can adjust your training.\n\nBryan | Train with BFit",
+      "body": "Hey {first_name},\n\nYour latest payment for {program} is confirmed. Your training and check-ins will continue as we agreed. If your goals, schedule or equipment have changed, let me know so we can adjust your training.\n\nBryan | Train with BFit",
       "requires": [
         "verified_current_renewal_invoice",
         "verified_current_subscription_identity",
@@ -113,6 +113,21 @@
         "verified_recipient",
         "owner_review",
         "reserved_notice"
+      ]
+    },
+    "subscription_upcoming_renewal": {
+      "subject": "Your upcoming BFit coaching renewal",
+      "body": "Hey {first_name},\n\nJust a heads-up that your BFit {coaching_plan} is scheduled to renew on {renewal_date}.\n\nIf you’re planning to continue, you’re all set! If you’d like to make any changes, you can manage your subscription here:\n\n{subscription_management_link}\n\nThanks for training with BFit!\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_subscription_identity_and_current_billing_option",
+        "verified_renewal_date_and_due_notice_window",
+        "verified_active_auto_renewal_not_canceled",
+        "verified_recipient",
+        "verified_private_subscription_management_link",
+        "applicable_required_renewal_disclosures_handled",
+        "approved_reminder_policy",
+        "reserved_notice",
+        "no_unresolved_payment_or_delivery_exception"
       ]
     }
   }
