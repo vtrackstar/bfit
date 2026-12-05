@@ -27,6 +27,6 @@ function bfitCoachBillingOrderFields_(e){
  return e.billingOptionKey?{billingOptionKey:e.billingOptionKey,intervalCount:e.intervalCount,quoteVersion:e.quoteVersion}:{};
 }
 function bfitCoachBillingBinding_(o,s){
- if(!o.billingOptionKey)return o.intervalCount===undefined||o.intervalCount===1;
+ if(!o.billingOptionKey)return (o.intervalCount===undefined||o.intervalCount===1)&&s?.metadata?.bfit_billing_option===undefined&&s?.metadata?.bfit_quote_version===undefined;
  return !!(o.kind==='coaching'&&o.billing==='month'&&[3,6].includes(o.intervalCount)&&typeof o.quoteVersion==='string'&&s?.metadata?.bfit_billing_option===o.billingOptionKey&&s?.metadata?.bfit_quote_version===o.quoteVersion);
 }
