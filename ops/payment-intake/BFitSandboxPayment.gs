@@ -159,10 +159,13 @@ function bfitSandboxCreateCheckout(){
 function bfitTestProviderPrice_(order,price,product){
   return !!(price&&product&&price.id===order.priceId&&price.product===order.productId&&price.livemode===false&&price.active===true&&price.type==='one_time'&&price.currency==='usd'&&price.unit_amount===order.expectedCents&&product.id===order.productId&&product.livemode===false&&product.active===true&&product.default_price===order.priceId);
 }
-function bfitSandboxVerifyPrice_(ctx,order){
+function bfitSandboxVerifyAccount_(ctx){
   bfitTestAssert(typeof ctx.cfg.expectedStripeAccount==='string'&&/^acct_[A-Za-z0-9]+$/.test(ctx.cfg.expectedStripeAccount),'Private expected Sandbox account required');
   const account=bfitSandboxStripe_(ctx,'get','/v1/account');
   bfitTestAssert(account&&account.id===ctx.cfg.expectedStripeAccount,'Wrong Stripe account');
+}
+function bfitSandboxVerifyPrice_(ctx,order){
+  bfitSandboxVerifyAccount_(ctx);
   const price=bfitSandboxStripe_(ctx,'get','/v1/prices/'+order.priceId);
   const product=bfitSandboxStripe_(ctx,'get','/v1/products/'+order.productId);
   bfitTestAssert(bfitTestProviderPrice_(order,price,product),'Mapped Sandbox product/price drift; no checkout');
@@ -171,6 +174,7 @@ function bfitSandboxVerifyPrice_(ctx,order){
 function bfitSandboxPoll(){
   return bfitSandboxLocked_(()=>{
     const ctx=bfitSandboxConfig_(),orders=bfitSandboxOrders_(ctx);
+    bfitSandboxVerifyAccount_(ctx);
     let processed=0;
     for(const order of orders.filter(o=>o.state==='WAIT_PAYMENT').sort((a,b)=>String(a.lastCheckedAt||'').localeCompare(String(b.lastCheckedAt||''))).slice(0,10)){
       order.lastCheckedAt=new Date().toISOString();
