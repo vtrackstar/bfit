@@ -2,7 +2,7 @@
 
 **Read this first.** This is the plain-English map of BFit: what each part does, how the parts work together, what is ready, and what still needs to happen. You do not need to read the code to understand how the business operates.
 
-Last reviewed: December 5, 2026, against main `e39e90e`. This is an orientation guide, not a live launch approval or a new source of product terms. Check current records before taking action.
+Last reviewed: December 5, 2026, against the published Hub release `76c66d9`. This is an orientation guide, not a live launch approval or a new source of product terms. Check current records before taking action.
 
 [Open the Hub](https://vtrackstar.github.io/bfit/) · [Open the storefront](https://bfittraining.tiiny.site/) · [Repository home](README.md)
 
@@ -198,7 +198,7 @@ Snapshot as of December 5, 2026. For current truth, check the linked records.
 | 36-offer catalog | Public/planning catalog, not 36 sales approvals. |
 | Private acquisition and Lab | Existing systems; latest Work handoff records reconciled workbook and program mapping. |
 | Stripe | 36 service products and 40 price options; 40 active Sandbox prices and 40 inactive live prices verified. Real checkout remains closed. |
-| Business Gmail | Business account access verified; existing Mobility practice questionnaire email confirmed sent and received. Completed-program delivery still needs verification. |
+| Business Gmail | Business account access verified; existing Mobility practice questionnaire email confirmed sent and received. One owner-only Mobility plan delivery was verified in Sent and Inbox and recorded in the existing ledger. |
 | Forms and customer emails | Restricted draft routes and customer-message wording prepared, including coaching payment schedule preference and courtesy renewal reminder. The extended 3/6-month Sandbox checkout and paid-period/reminder rules are source-tested; installed Forms, Apps Script ownership, actual provider invoices and actual sending still need review. No automatic customer emails enabled. |
 | Commercial implementation | Separate [PR #69 / latest handoff](https://github.com/vtrackstar/bfit/pull/69); draft, not a live launch. |
 | Python/SQL backend preparation | [PR #78](https://github.com/vtrackstar/bfit/pull/78) merged; tests passed. |
@@ -219,3 +219,13 @@ Do not put customer identities, health answers, footage, payment credentials, pr
 ---
 
 Maintain this guide as a navigation map, not a duplicate source of terms. Update the review date and changed status rows when a material release or owner decision changes the ecosystem. Preserve private details outside GitHub.
+
+## Verified December 5 release status
+
+The Hub coaching page is published with two tiers and three billing schedules per tier. The exact Tiiny update is ready for the existing storefront. Until it is uploaded, the hosted storefront shows the previous coaching layout.
+
+The fictional Mobility test is complete. The original private workbook contains the approved plan, one owner-only test email was delivered, and the delivery was recorded. Review the existing evidence before repeating any Sandbox action.
+
+The coaching inquiry accepts an optional billing preference. The existing Apps Script core passed diagnostics, and the reviewed expansion code is installed. Private test mappings, provider-backed video and extended coaching verification, automatic emails and live release still have open steps. The billing update to the Acquisition Workbook has a verified candidate awaiting a desktop Excel check before the original is replaced.
+
+[Current implementation evidence](https://github.com/vtrackstar/bfit/blob/bfit/sandbox-payment-intake-2026-12-04/handoff/launch-2026-12-05/FINAL-WORK-PASS.md) · [Published Hub coaching update](https://github.com/vtrackstar/bfit/pull/81)
