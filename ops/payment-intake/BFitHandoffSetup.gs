@@ -102,6 +102,7 @@ function bfitHandoffRoute_(spec,checked,keys,catalog,kind){
     // fields on all paths; actual branch traversal belongs to Work testing.
     const item=bfitHandoffItem_(checked.form,route.fields[field],null,checked.used);
     bfitHandoffAssert_(bfitHandoffRequired_(item),'Mapped product question not required when shown: '+field);
+    if(key==='mobility'&&field==='mobility_goal')bfitHandoffAssert_(typeof route.wholeBodyLabel==='string'&&bfitHandoffChoiceValues_(item)?.includes(route.wholeBodyLabel),'Map existing whole-body mobility branch label');
    }
    bfitHandoffAssert_(catalog.byKey[key].family===spec.family,'Wrong family routing');
   }
@@ -147,6 +148,13 @@ function bfitHandoffBuild_(input,catalog,secret,readForm){
  bfitHandoffAssert_(catalog.launch.every(k=>seenProducts.has(k))&&Object.keys(input.stripeProducts||{}).length===catalog.launch.length,'Incomplete or unapproved Stripe routing');
  return {config:cfg,summary:{catalogVersion:catalog.version,screenCount:1,intakeFormCount:seenForms.size-1,productCount:seenProducts.size,state:'PRIVATE_MAPPING_VALIDATED',pollingEnabled:false,actualSubmissionTestRequired:true}};
 }
+function bfitHandoffStable_(v){
+ if(Array.isArray(v))return '['+v.map(bfitHandoffStable_).join(',')+']';
+ if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+bfitHandoffStable_(v[k])).join(',')+'}';
+ return JSON.stringify(v);
+}
+function bfitHandoffDigest_(text){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8).map(v=>(v&255).toString(16).padStart(2,'0')).join('');}
+function bfitHandoffFingerprint_(input,cfg){return bfitHandoffDigest_(bfitHandoffStable_({catalogVersion:input.catalogVersion,config:cfg,screen:input.screen,intakeForms:input.intakeForms}));}
 function bfitHandoffRead_(){
  const props=PropertiesService.getScriptProperties(),secret=props.getProperty('BFIT_SANDBOX_STRIPE_KEY');
  const input=JSON.parse(props.getProperty('BFIT_HANDOFF_INPUT')||'null');
@@ -159,24 +167,25 @@ function bfitHandoffRead_(){
   const m=bfitTestMapping(ctx.cfg,k);
   bfitSandboxVerifyPrice_(ctx,{priceId:m.priceId,productId:m.productId,expectedCents:m.cents});
  }
- return {props,input,prepared};
+ return {props,input,prepared,fingerprint:bfitHandoffFingerprint_(input,prepared.config)};
 }
 function bfitHandoffPreview(){
  return bfitSandboxLocked_(()=>{const {prepared}=bfitHandoffRead_();console.log(JSON.stringify(prepared.summary));return prepared.summary;});
 }
 function bfitHandoffApply(){
  return bfitSandboxLocked_(()=>{
-  const {props,input,prepared}=bfitHandoffRead_();
+  const {props,input,prepared,fingerprint}=bfitHandoffRead_();
   bfitHandoffAssert_(input.applyConfiguration===true,'Preview first; explicit private apply acknowledgement required');
   const existing=props.getProperty('BFIT_SANDBOX_CONFIG');
   const next=JSON.stringify(prepared.config);
-  if(existing!==next){
+  const unchanged=existing===next&&props.getProperty('BFIT_HANDOFF_MAPPING_FINGERPRINT')===fingerprint;
+  if(!unchanged){
    const keys=Object.keys(props.getProperties());
    bfitHandoffAssert_(!keys.some(k=>k.startsWith(BFIT_TEST_PREFIX)||k.startsWith(BFIT_TEST_SCREEN_PREFIX)),'Existing test order/screen evidence: reconcile before changing mapping');
    bfitHandoffAssert_(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='bfitSandboxPoll'),'Stop existing polling trigger before changing mapping');
-   props.setProperty('BFIT_SANDBOX_CONFIG',next);
+   props.setProperties({BFIT_SANDBOX_CONFIG:next,BFIT_HANDOFF_MAPPING_FINGERPRINT:fingerprint});
   }
-  const summary={...prepared.summary,state:existing===next?'ALREADY_CONFIGURED':'SANDBOX_CONFIG_SAVED'};
+  const summary={...prepared.summary,state:unchanged?'ALREADY_CONFIGURED':'SANDBOX_CONFIG_SAVED'};
   console.log(JSON.stringify(summary));return summary;
  });
 }
@@ -217,6 +226,12 @@ function bfitHandoffIntakeResponse_(answers,spec,order){
  bfitHandoffAssert_(spec.version===order.formVersion&&spec.routes?.[order.productKey]?.label===answers.program_key&&answers.order_reference===order.id&&bfitTestEmail(answers.order_contact)&&answers.order_contact.toLowerCase()===order.email,'Intake order, program, version or contact mismatch');
  bfitHandoffAssert_(answers['safety.followup']==='No','Intake safety hold; manual review');
  for(const k of ['goal_text.primary','existing_training','calendar','equipment'])bfitHandoffAssert_(typeof answers[k]==='string'&&answers[k].trim(),'Incomplete common intake');
+ const route=spec.routes[order.productKey];
+ for(const field of BFIT_HANDOFF_PRODUCT_FIELDS[order.productKey]){
+  if(order.productKey==='mobility'&&answers.mobility_goal===route.wholeBodyLabel&&['mobility_task','mobility_side','mobility_ability'].includes(field))continue;
+  const value=answers[field];
+  bfitHandoffAssert_(typeof value==='string'&&value.trim()||Array.isArray(value)&&value.length>0&&value.every(v=>typeof v==='string'&&v.trim()),'Incomplete product intake; manual review');
+ }
  return {state:'MATCHED_TEST_INTAKE_COACH_REVIEW_REQUIRED',orderId:order.id,productKey:order.productKey,automaticAcceptance:false,identityProof:false};
 }
 // Stage a fixture from an actual owner-only fictional form response. Owner
@@ -224,14 +239,14 @@ function bfitHandoffIntakeResponse_(answers,spec,order){
 // A response ID deterministically maps to one screen ID; replay fails closed.
 function bfitHandoffStageScreenResponse(){
  return bfitSandboxLocked_(()=>{
-  const {props,input,prepared}=bfitHandoffRead_();
+  const {props,input,prepared,fingerprint}=bfitHandoffRead_();
   const cfg=prepared.config;
-  bfitHandoffAssert_(props.getProperty('BFIT_SANDBOX_CONFIG')===JSON.stringify(cfg),'Apply current setup first');
+  bfitHandoffAssert_(props.getProperty('BFIT_SANDBOX_CONFIG')===JSON.stringify(cfg)&&props.getProperty('BFIT_HANDOFF_MAPPING_FINGERPRINT')===fingerprint,'Apply current setup first');
   const responseId=props.getProperty('BFIT_HANDOFF_SCREEN_RESPONSE_ID');
   const form=FormApp.openById(input.screen.formId);
   const answers=bfitHandoffAnswers_(form,responseId,input.screen.fields);
   const key=bfitHandoffScreenResponse_(answers,input.screen,cfg);
-  const hex=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,input.screen.formId+':'+responseId,Utilities.Charset.UTF_8).map(v=>(v&255).toString(16).padStart(2,'0')).join('');
+  const hex=bfitHandoffDigest_(input.screen.formId+':'+responseId);
   const screenId='TEST-'+[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join('-');
   bfitHandoffAssert_(!props.getProperty(BFIT_TEST_SCREEN_PREFIX+screenId)&&!props.getProperty('BFIT_SANDBOX_FIXTURE'),'Response already registered or another fixture awaits review');
   const now=Date.now();
@@ -245,9 +260,9 @@ function bfitHandoffStageScreenResponse(){
 // are editable and matching is NOT independent identity proof or acceptance.
 function bfitHandoffReviewIntake(){
  return bfitSandboxLocked_(()=>{
-  const {props,input,prepared}=bfitHandoffRead_();
+  const {props,input,prepared,fingerprint}=bfitHandoffRead_();
   const ctx={props,cfg:prepared.config,key:props.getProperty('BFIT_SANDBOX_STRIPE_KEY')};
-  bfitHandoffAssert_(props.getProperty('BFIT_SANDBOX_CONFIG')===JSON.stringify(ctx.cfg),'Apply current setup first');
+  bfitHandoffAssert_(props.getProperty('BFIT_SANDBOX_CONFIG')===JSON.stringify(ctx.cfg)&&props.getProperty('BFIT_HANDOFF_MAPPING_FINGERPRINT')===fingerprint,'Apply current setup first');
   const orderId=props.getProperty('BFIT_HANDOFF_INTAKE_ORDER_ID');
   bfitHandoffAssert_(bfitTestScreenId_(orderId),'Select fictional paid order');
   const order=JSON.parse(props.getProperty(BFIT_TEST_PREFIX+orderId)||'null');
@@ -264,7 +279,7 @@ function bfitHandoffReviewIntake(){
   const charge=bfitSandboxStripe_(ctx,'get','/v1/charges/'+pi.latest_charge);
   const verified=bfitTestClassify(order,session,lines,pi,charge);
   bfitHandoffAssert_(verified.state==='VERIFIED_PAID'&&verified.paymentIntentId===order.paymentIntentId,'Payment changed; manual reconciliation');
-  const answers=bfitHandoffAnswers_(FormApp.openById(spec.formId),props.getProperty('BFIT_HANDOFF_INTAKE_RESPONSE_ID'),spec.fields);
+  const answers=bfitHandoffAnswers_(FormApp.openById(spec.formId),props.getProperty('BFIT_HANDOFF_INTAKE_RESPONSE_ID'),{...spec.fields,...spec.routes[order.productKey].fields});
   const result=bfitHandoffIntakeResponse_(answers,spec,order);
   // No response answers, customer identifier, form URL or email in logs.
   console.log(JSON.stringify({state:result.state,productKey:result.productKey,automaticAcceptance:false}));
