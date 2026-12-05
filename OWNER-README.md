@@ -96,7 +96,7 @@ The current catalog has **36 intended offerings**: 28 personalized programs, six
 | Athletic Development | 8 weeks | $89.99 | Speed, Jump, Agility, Athleticism, Power, Hybrid Athlete |
 | Specialized Sports Performance | 12 weeks | $119.99 | Horizontal Jumps, Vertical Jump, 100m/200m, 400m, Speed-Based 800m, High Jump, Distance Running, Football, Basketball, Soccer, Volleyball, Wrestling |
 
-Video reviews: exercise packs of 1/3/5 credits at $30/$80/$125; athletic packs of 1/3/5 at $55/$145/$225. A credit is a review of one movement, not a program week. Individual coaching: Premium $199/month and Elite $499/month. Refer to the current service description for benefits and actual approved terms. The initial program candidates are Mobility, Conditioning, Weekend Warrior and Glutes. Approval of a catalog description does not approve a service for real sale.
+Video reviews: exercise packs of 1/3/5 credits at $30/$80/$125; athletic packs of 1/3/5 at $55/$145/$225. A credit is a review of one movement, not a program week. Individual coaching has two tiers and six payment options: Premium $199 monthly, $567.15 every 3 months or $1,074.60 every 6 months; Elite $499 monthly, $1,422.15 every 3 months or $2,694.60 every 6 months. Three-month billing saves 5%; six-month billing saves 10%. All are paid upfront for the billing period and renew automatically unless canceled. These are staged prices, not an open purchase. The 36 service identities have 40 payment options. Refer to the current service description for benefits and actual approved terms. The initial program candidates are Mobility, Conditioning, Weekend Warrior and Glutes. Approval of a catalog description does not approve a service for real sale.
 
 [Program catalog](config/bfit-program-catalog.json) · [Video review catalog](config/bfit-video-review-catalog.json) · [Services](services/) · [Coaching](coaching/)
 
@@ -197,9 +197,9 @@ Snapshot as of December 5, 2026. For current truth, check the linked records.
 | Storefront | Coming Soon preview preparation; current hosted parity should be verified when needed. |
 | 36-offer catalog | Public/planning catalog, not 36 sales approvals. |
 | Private acquisition and Lab | Existing systems; latest Work handoff records reconciled workbook and program mapping. |
-| Stripe | All 36 Sandbox offerings verified; 36 live offerings staged inactive according to the commercial handoff. Real checkout remains closed. |
+| Stripe | 36 service products and 40 price options; 40 active Sandbox prices and 40 inactive live prices verified. Real checkout remains closed. |
 | Business Gmail | Business account access verified; existing Mobility practice questionnaire email confirmed sent and received. Completed-program delivery still needs verification. |
-| Forms and customer emails | Restricted draft routes and customer-message wording prepared; installed Forms, Apps Script ownership and actual automated sending still need review. No automatic customer emails enabled. |
+| Forms and customer emails | Restricted draft routes and customer-message wording prepared, including coaching payment schedule preference and courtesy renewal reminder. Installed Forms, Apps Script ownership, longer-interval payment verification and actual sending still need review. No automatic customer emails enabled. |
 | Commercial implementation | Separate [PR #69 / latest handoff](https://github.com/vtrackstar/bfit/pull/69); draft, not a live launch. |
 | Python/SQL backend preparation | [PR #78](https://github.com/vtrackstar/bfit/pull/78) merged; tests passed. |
 | Product/revenue management preparation | [PR #79](https://github.com/vtrackstar/bfit/pull/79) merged; four post-merge workflows passed. |
