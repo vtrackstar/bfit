@@ -17,7 +17,7 @@ function bfitTestMapping(cfg,key){
   const map=cfg.products&&cfg.products[key];
   bfitTestAssert(map&&/^price_[A-Za-z0-9]+$/.test(map.priceId)&&/^prod_[A-Za-z0-9]+$/.test(map.productId),'Missing test Stripe IDs');
   bfitTestAssert(bfitTestFormUrl(map.formUrl)&&typeof map.formVersion==='string'&&map.formVersion.trim().length>0&&map.ownerControlledTestForm===true,'Missing owner-controlled test form mapping');
-  return Object.assign({},product,map);
+  return Object.assign({},map,product); // Canonical service, price and duration cannot be overridden by configuration.
 }
 function bfitTestValidateConfig(cfg,secret){
   bfitTestAssert(cfg&&cfg.mode==='sandbox'&&cfg.sandboxAcknowledged===true,'Sandbox config required');
@@ -37,7 +37,7 @@ function bfitTestOrder(id,key,cfg,screen){
   bfitTestAssert(/^TEST-[a-f0-9-]{36}$/.test(id),'Invalid test order ID');
   bfitTestAssert(bfitTestCheckScreen(screen,cfg,key),'Screen hold or version mismatch');
   const map=bfitTestMapping(cfg,key);
-  return {id,productKey:key,serviceId:map.serviceId,priceId:map.priceId,productId:map.productId,formVersion:map.formVersion,screenVersion:cfg.screenVersion,termsVersion:cfg.termsVersion,expectedCents:map.cents,weeks:map.weeks,email:cfg.testEmail.toLowerCase(),state:'SCREENED',createdAt:new Date().toISOString()};
+  return {id,productKey:key,serviceId:map.serviceId,priceId:map.priceId,productId:map.productId,formVersion:map.formVersion,formUrl:map.formUrl,screenVersion:cfg.screenVersion,termsVersion:cfg.termsVersion,expectedCents:map.cents,weeks:map.weeks,email:cfg.testEmail.toLowerCase(),state:'SCREENED',createdAt:new Date().toISOString()};
 }
 function bfitTestCheckoutFields(order){
   return {mode:'payment','payment_method_types[0]':'card','line_items[0][price]':order.priceId,'line_items[0][quantity]':'1',client_reference_id:order.id,customer_email:order.email,'metadata[bfit_order_id]':order.id,'metadata[bfit_product_key]':order.productKey,allow_promotion_codes:'false','adaptive_pricing[enabled]':'false','automatic_tax[enabled]':'false',success_url:'https://bfithub.tiiny.site/#how-it-works',cancel_url:'https://bfithub.tiiny.site/#how-it-works'};
@@ -47,10 +47,11 @@ function bfitTestClassify(order,session,lines,pi,charge){
   const hold=reason=>({state:'HOLD',reason});
   if(!session||session.id!==order.sessionId||session.livemode!==false||session.mode!=='payment'||session.client_reference_id!==order.id||!session.metadata||session.metadata.bfit_order_id!==order.id||session.metadata.bfit_product_key!==order.productKey)return hold('Session identity/mode mismatch');
   if(session.status==='expired'&&session.payment_status==='unpaid')return {state:'EXPIRED'};
-  if(session.status!=='complete'||session.payment_status!=='paid')return {state:'WAIT_PAYMENT'};
+  if(session.status==='open'&&session.payment_status==='unpaid'||session.status==='complete'&&session.payment_status==='unpaid')return {state:'WAIT_PAYMENT'};
+  if(session.status!=='complete'||session.payment_status!=='paid')return hold('Unexpected session/payment state');
   if(session.currency!=='usd'||session.amount_subtotal!==order.expectedCents||session.amount_total!==order.expectedCents||!session.total_details||session.total_details.amount_tax!==0||session.total_details.amount_discount!==0||session.total_details.amount_shipping!==0)return hold('Price/currency/tax mismatch');
   if(!session.customer_details||!bfitTestEmail(session.customer_details.email)||session.customer_details.email.toLowerCase()!==order.email)return hold('Buyer email mismatch');
-  if(!lines||lines.has_more!==false||!Array.isArray(lines.data)||lines.data.length!==1)return hold('Unexpected line items');
+  if(!lines||lines.has_more!==false||!Array.isArray(lines.data)||lines.data.length!==1||!lines.data[0])return hold('Unexpected line items');
   const line=lines.data[0], price=line.price;
   if(line.quantity!==1||line.amount_total!==order.expectedCents||!price||price.id!==order.priceId||price.product!==order.productId||price.type!=='one_time'||price.currency!=='usd'||price.unit_amount!==order.expectedCents)return hold('Product/price mismatch');
   if(!pi||pi.id!==session.payment_intent||pi.livemode!==false||pi.status!=='succeeded'||pi.currency!=='usd'||pi.amount_received!==order.expectedCents||!charge||charge.id!==pi.latest_charge||charge.payment_intent!==pi.id||charge.livemode!==false||charge.currency!=='usd'||charge.amount!==order.expectedCents||charge.paid!==true||charge.captured!==true||charge.refunded!==false||charge.amount_refunded!==0||charge.disputed!==false)return hold('Payment/charge/refund/dispute mismatch');
@@ -58,7 +59,7 @@ function bfitTestClassify(order,session,lines,pi,charge){
 }
 function bfitTestMessage(order,cfg){
   const map=bfitTestMapping(cfg,order.productKey);
-  bfitTestAssert(order.state==='VERIFIED_PAID'&&order.formVersion===map.formVersion&&order.priceId===map.priceId&&order.productId===map.productId&&order.expectedCents===map.cents&&order.email===cfg.testEmail.toLowerCase(),'Mapping or mailbox changed; hold for review');
+  bfitTestAssert(order.state==='VERIFIED_PAID'&&order.formVersion===map.formVersion&&order.formUrl===map.formUrl&&order.screenVersion===cfg.screenVersion&&order.termsVersion===cfg.termsVersion&&order.serviceId===map.serviceId&&order.weeks===map.weeks&&order.priceId===map.priceId&&order.productId===map.productId&&order.expectedCents===map.cents&&order.email===cfg.testEmail.toLowerCase(),'Mapping or mailbox changed; hold for review');
   return {to:cfg.testEmail,subject:'[BFit SANDBOX] '+map.name+' — questionnaire — '+order.id,body:'This is an owner-only test. No real purchase or program is created.\n\nPayment verified in Stripe test mode for '+map.name+' ('+map.weeks+' weeks, USD '+(map.cents/100).toFixed(2)+').\n\nComplete the test programming questionnaire:\n'+map.formUrl+'\n\nTest order reference: '+order.id+'\nUse fictional information only. The three-business-day delivery clock begins only after complete accepted intake and verified payment in the approved live service; this test has no delivery commitment.\n\nTrain with BFit'};
 }
 function bfitSandboxConfig_(){
@@ -96,6 +97,7 @@ function bfitSandboxCreateCheckout(){
     const screen=JSON.parse(ctx.props.getProperty('BFIT_SANDBOX_FIXTURE')||'null');
     bfitTestAssert(screen&&typeof screen.productKey==='string','Set fictional screen fixture first');
     const orders=bfitSandboxOrders_(ctx);
+    bfitTestAssert(!orders.some(o=>o.state==='CREATING'||o.state==='HOLD'&&o.reason==='Checkout creation ambiguous; inspect Stripe before retry'),'Reconcile ambiguous checkout before creating another');
     bfitTestAssert(orders.length<30,'Sandbox queue full; archive tests privately first');
     const order=bfitTestOrder('TEST-'+Utilities.getUuid(),screen.productKey,ctx.cfg,screen);
     order.state='CREATING';bfitSandboxSave_(ctx,order);
@@ -105,7 +107,7 @@ function bfitSandboxCreateCheckout(){
       bfitTestAssert(s&&s.livemode===false&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&s.client_reference_id===order.id&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url),'Unexpected created session');
       order.sessionId=s.id;order.state='WAIT_PAYMENT';bfitSandboxSave_(ctx,order);
       // Explicit owner test action only. Never email or publish this URL.
-      console.log('Owner-only test checkout: '+s.url);
+      console.log('Owner-only test checkout created for '+order.id);
       return {orderId:order.id,checkoutUrl:s.url};
     }catch(e){order.state='HOLD';order.reason='Checkout creation ambiguous; inspect Stripe before retry';bfitSandboxSave_(ctx,order);throw Error(order.reason);}
   });
@@ -115,7 +117,8 @@ function bfitSandboxPoll(){
   return bfitSandboxLocked_(()=>{
     const ctx=bfitSandboxConfig_(),orders=bfitSandboxOrders_(ctx);
     let processed=0;
-    for(const order of orders.filter(o=>o.state==='WAIT_PAYMENT').slice(0,10)){
+    for(const order of orders.filter(o=>o.state==='WAIT_PAYMENT').sort((a,b)=>String(a.lastCheckedAt||'').localeCompare(String(b.lastCheckedAt||''))).slice(0,10)){
+      order.lastCheckedAt=new Date().toISOString();
       let result;
       try{
         const s=bfitSandboxStripe_(ctx,'get','/v1/checkout/sessions/'+order.sessionId);
@@ -129,7 +132,7 @@ function bfitSandboxPoll(){
         }
         result=bfitTestClassify(order,s,lines,pi,ch);
       }catch(e){order.lastCheckError='Provider unavailable or unexpected data; retry poll without sending';bfitSandboxSave_(ctx,order);continue;}
-      if(result.state==='WAIT_PAYMENT')continue;
+      if(result.state==='WAIT_PAYMENT'){delete order.lastCheckError;bfitSandboxSave_(ctx,order);continue;}
       if(result.state!=='VERIFIED_PAID'){order.state=result.state;order.reason=result.reason||'';bfitSandboxSave_(ctx,order);continue;}
       if(orders.some(o=>o.id!==order.id&&(o.sessionId===order.sessionId||o.paymentIntentId===result.paymentIntentId))){
         order.state='HOLD';order.reason='Duplicate payment or session';bfitSandboxSave_(ctx,order);continue;
@@ -143,10 +146,10 @@ function bfitSandboxPoll(){
       order.state='SENDING';order.sendAttemptedAt=new Date().toISOString();bfitSandboxSave_(ctx,order);
       try{
         MailApp.sendEmail(msg.to,msg.subject,msg.body);
-        order.state='TEST_EMAIL_SENT';order.sentAt=new Date().toISOString();bfitSandboxSave_(ctx,order);processed++;
+        order.state='TEST_EMAIL_ACCEPTED';order.sendAcceptedAt=new Date().toISOString();bfitSandboxSave_(ctx,order);processed++;
       }catch(e){order.state='SEND_UNCERTAIN';order.reason='Inspect owner mailbox; do not automatically retry';bfitSandboxSave_(ctx,order);}
     }
-    console.log('Sandbox confirmation emails sent: '+processed);
+    console.log('Sandbox confirmation send calls accepted: '+processed+'; mailbox receipt unverified');
     return processed;
   });
 }
