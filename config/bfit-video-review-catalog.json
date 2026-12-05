@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-04-research-reviewed-preview",
+  "version": "2026-12-04-ecas-preview",
   "status": "closed-preview",
   "currency": "USD",
   "purchaseEnabled": false,
@@ -31,7 +31,7 @@
     {
       "id": "athletic",
       "name": "Athletic Reviews",
-      "description": "Feedback on familiar sprinting, jumping and other athletic movements within my coaching scope.",
+      "description": "Feedback on sprinting, jumping and other familiar athletic movements I coach.",
       "maxAngles": 3,
       "prices": [
         {
