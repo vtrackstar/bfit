@@ -7,6 +7,7 @@ import {mkdirSync} from 'node:fs';
 const browser=await chromium.launch({headless:true});
 const target=pathToFileURL(resolve('build/index.html')).href;
 const hub=pathToFileURL(resolve('index.html')).href;
+const services=pathToFileURL(resolve('services/index.html')).href;
 mkdirSync('qa-screenshots/video-review',{recursive:true});
 try{
  for(const width of [320,390,768,1366]){
@@ -39,14 +40,19 @@ try{
   await page.locator('#home').waitFor({state:'visible'});
   await page.goBack();await view.waitFor({state:'visible'});
   assert.deepEqual(errors,[]);
-  await page.goto(hub);
+  await page.goto(hub+'#video-reviews');
+  await page.waitForURL(url=>url.pathname.endsWith('/services/')&&url.hash==='#video-reviews');
+  await page.goto(services+'#video-reviews');
   const section=page.locator('#video-reviews');
   await section.waitFor({state:'visible'});
-  assert.match(await section.innerText(),/orders and video submissions are closed/);
-  await section.locator('summary').focus();await page.keyboard.press('Enter');
-  assert.equal(await section.locator('details').getAttribute('open'),'');
-  assert.equal(await section.locator('a').getAttribute('href'),'https://bfittraining.tiiny.site/');
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2),'hub overflow '+width);
+  assert.match(await page.locator('main .notice').innerText(),/Checkout coming soon/i);
+  assert.match(await section.innerText(),/From \$30/);
+  const reviewLink=section.getByRole('link',{name:'Explore video reviews'});
+  assert.equal(await reviewLink.getAttribute('href'),'https://bfittraining.tiiny.site/#video-reviews');
+  await reviewLink.focus();
+  assert.equal(await reviewLink.evaluate(link=>document.activeElement===link),true);
+  assert.equal(await section.locator('form,input,button,a[href*="stripe.com"]').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2),'services page overflow '+width);
   await section.screenshot({path:'qa-screenshots/video-review/hub-'+width+'.png'});
   await page.close();
  }

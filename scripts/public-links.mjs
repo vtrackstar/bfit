@@ -30,6 +30,7 @@ const urls = [
   ['Your First Pistol Squat', 'https://vtrackstar.github.io/bfit/milestones/first-pistol-squat/'],
   ['Your First 5K', 'https://vtrackstar.github.io/bfit/milestones/first-5k/'],
   ['Exercise library', 'https://vtrackstar.github.io/bfit/exercise-library/'],
+  ['Personalized services', 'https://vtrackstar.github.io/bfit/services/'],
   ['Coaching availability', 'https://vtrackstar.github.io/bfit/coaching/'],
   ['Coaching inquiry form (read-only)', INQUIRY_URL],
   ['Instagram', 'https://www.instagram.com/_trainwithbfit/'],

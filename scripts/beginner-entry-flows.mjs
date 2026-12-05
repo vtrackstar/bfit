@@ -106,9 +106,10 @@ try{
  });
  await check('Coaching comparison opens without hiding the training example',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
-  const entry = p.getByRole('link', {name: 'Explore one-on-one coaching'});
-  assert.equal(await entry.isVisible(), true);
-  await p.goto(host + new URL(await entry.getAttribute('href')).pathname.replace('/bfit', ''));
+  await p.getByRole('link',{name:'Personalized Services',exact:true}).click();
+  assert.equal(new URL(p.url()).pathname,'/services/');
+  await p.locator('#individual-coaching').getByRole('link',{name:'Learn how I coach',exact:true}).click();
+  assert.equal(new URL(p.url()).pathname,'/coaching/');
   const comparison=p.locator('details.coaching-compare');
   assert.equal(await comparison.getAttribute('open'),null);
   assert.equal(await comparison.locator('.coaching-table').isVisible(),false);

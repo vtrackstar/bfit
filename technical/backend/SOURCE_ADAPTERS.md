@@ -1,0 +1,11 @@
+# Source adapter boundary — prepare once, connect later
+The existing private workbook, Programming Lab, Forms and processor are authoritative. The offline adapter consumes a bounded normalized synthetic snapshot; it does not authenticate to or extract from them. Field mappings below are conceptual; exact private IDs, export permissions and source schema versions must be reconciled privately before connection.
+| Domain | Existing source | Normalize/verify before import |
+|---|---|---|
+| Programs and review packs | commercial orders and provider capture/refund evidence | stable order + canonical service key, unique payment, gross/refund/fee cents, accepted quote version; currency USD only in fixture |
+| Recurring | private contract and verified invoice/payment | stable subscription/invoice, locked rate, status, one unique payment across families; no inferred entitlement |
+| Credits | restricted append-only operations evidence | pack purchase, event sequence, reserve/release/consume, expiry/refunds separate future contract |
+| Marketing | existing campaign/experiment records | campaign identity, qualified counts, labor minutes, observed spend; do not infer incremental conversions |
+| Training | Lab versioned cases/programs and observations | case + plan revision, order link, planned and actual minutes separately; no raw questionnaire/clinical data |
+| Finance | verified expenses and payment reconciliation | unique expense identity, category and integer cents; avoid counting campaign spend twice; no profit claims |
+Before any private ingestion: define trusted export and independent control totals, effective/as-of timestamps, source versions, privacy minimization, exception/correction and retention policies, read-only shadow comparison, authorization and secure transport. Existing local contracts are strict fixture subsets, not full event semantics. Redacted hold codes and aggregate totals are suitable for diagnostics; do not log raw failed records. Current backend never sends or writes to source systems.

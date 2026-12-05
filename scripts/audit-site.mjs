@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 
 const base = 'https://vtrackstar.github.io/bfit/';
-const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start'].flatMap(dir =>
+const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start','services'].flatMap(dir =>
   fs.readdirSync(dir,{recursive:true}).filter(file=>file.endsWith('.html')).map(file=>dir+'/'+file)
 )];
 const pages = new Map(paths.map(path => [path, fs.readFileSync(path, 'utf8')]));
@@ -47,10 +47,11 @@ for (const [path, html] of pages) {
     'https://www.instagram.com/_trainwithbfit/',
     'https://www.tiktok.com/@_trainwithbfit',
     'https://discord.gg/9yfqjvZPg',
-    'https://vtrackstar.github.io/bfit/coaching/'
+    path === 'index.html' ? 'href="services/"' : 'https://vtrackstar.github.io/bfit/coaching/'
   ]) {
     if (!html.includes(required)) add(path, 'missing shared social, community or coaching destination: '+required);
   }
+  if(path==='services/index.html'){for(const required of ['href="../coaching/"','https://bfittraining.tiiny.site/#programs','https://bfittraining.tiiny.site/#video-reviews','https://bfittraining.tiiny.site/#coaching'])if(!html.includes(required))add(path,'missing personalized services destination: '+required);}
   if (path !== 'coaching/index.html' && /coaching inquiries are paused|(?:coaching )?applications reopen|coaching inquiries reopen|(?:coaching )?intake is paused/i.test(html))
     add(path, 'duplicated or stale coaching availability; direct readers to the coaching page');
   const editorialCopy = html.replace(/&(?:rsquo|apos|#39|#8217);/gi, '’');

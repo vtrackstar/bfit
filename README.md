@@ -21,7 +21,7 @@ I built these guides so you can choose a workout that fits your week, try it, an
 | Your First… | [Your First Pistol Squat](milestones/first-pistol-squat/) | Build toward a controlled independent pistol squat with adaptive practice and saved progress. |
 | Your First… | [Your First 5K](milestones/first-5k/) | Build toward a run-walk or continuous 5K with adaptive workouts, recovery checks, and saved progress. |
 
-The original self-directed [Weekend Warrior](guides/weekend-warrior/) and [Build Your Glutes](guides/build-your-glutes/) routes remain available for existing routines and saved progress, but are not promoted as separate free products. The [paid program previews](https://bfithub.tiiny.site/#programs) are Mobility $29/4 weeks, Conditioning $29/4 weeks, Weekend Warrior $29/4 weeks and Glutes $49/8 weeks (one-time; orders closed). Individual Coaching is Premium $199/month or Elite $499/month; inquiry is not enrollment. The [Exercise & Movement Library](exercise-library/) is hosted in this repository alongside the guides, with stable BFIT exercise links.
+The original self-directed [Weekend Warrior](guides/weekend-warrior/) and [Build Your Glutes](guides/build-your-glutes/) routes remain available for existing routines and saved progress, but are not promoted as separate free products. The [personalized services](services/) include 28 one-time plans starting at $39.99, video reviews starting at $30 and separate monthly coaching (checkout coming soon). Individual Coaching is Premium $199/month or Elite $499/month; inquiry is not enrollment. The [Exercise & Movement Library](exercise-library/) is hosted in this repository alongside the guides, with stable BFIT exercise links.
 
 ## Current decisions for future edits
 

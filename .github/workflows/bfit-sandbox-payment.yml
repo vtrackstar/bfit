@@ -24,6 +24,7 @@ on:
       - 'build/index.html'
       - 'scripts/bfit-lifecycle-draft-tests.mjs'
       - 'scripts/bfit-optional-operations-tests.mjs'
+      - 'scripts/bfit-acceptance-candidate-tests.mjs'
       - 'scripts/bfit-continuity-contract-tests.mjs'
       - 'config/bfit-program-catalog.json'
       - '.github/workflows/bfit-sandbox-payment.yml'
@@ -46,6 +47,7 @@ jobs:
       - run: node scripts/bfit-payment-handoff-tests.mjs
       - run: node scripts/bfit-lifecycle-draft-tests.mjs
       - run: node scripts/bfit-optional-operations-tests.mjs
+      - run: node scripts/bfit-acceptance-candidate-tests.mjs
       - run: node scripts/bfit-continuity-contract-tests.mjs
       - run: node scripts/bfit-full-catalog-tests.mjs
       - run: node scripts/bfit-expanded-catalog-tests.mjs
