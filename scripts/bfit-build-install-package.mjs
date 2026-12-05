@@ -136,6 +136,12 @@ new vm.Script(fs.readFileSync(base+'/BFitFulfillmentMeasures.gs','utf8')+'\n'+ac
 fs.writeFileSync(out+'/BFitAcceptanceCandidate.OFFLINE.gs',acceptanceCandidate);
 fs.copyFileSync(base+'/BFitAcceptanceCandidate.gs',out+'/TEMP-LAUNCH-HANDOFF/BFitAcceptanceCandidate.OFFLINE.gs');
 await import('./bfit-acceptance-candidate-tests.mjs');
+const acceptanceReconciliation=fs.readFileSync(base+'/BFitAcceptanceReconciliation.gs','utf8');
+new vm.Script(fs.readFileSync(base+'/BFitSandboxPayment.gs','utf8')+'\n'+fs.readFileSync(base+'/BFitFulfillmentMeasures.gs','utf8')+'\n'+acceptanceCandidate+'\n'+acceptanceReconciliation,{filename:'BFitAcceptanceLifecycleFixture.gs'});
+fs.writeFileSync(out+'/BFitAcceptanceReconciliation.OFFLINE.gs',acceptanceReconciliation);
+fs.copyFileSync(base+'/BFitAcceptanceReconciliation.gs',out+'/TEMP-LAUNCH-HANDOFF/BFitAcceptanceReconciliation.OFFLINE.gs');
+await import('./bfit-acceptance-reconciliation-tests.mjs');
+
 
 console.log('PASS generated one source-derived restricted Sandbox installation bundle; disabled configuration; no credentials or account actions');
 
