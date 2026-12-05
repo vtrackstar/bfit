@@ -66,7 +66,7 @@ try {
         assert.equal(await page.locator('a[href="#coaching"]').count() > 0, true, 'Coaching must be easy to find from hub nav');
         const metrics = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          navRows: [...document.querySelectorAll('.site-nav-links a')].map(a=>Math.round(a.getBoundingClientRect().top)),
+          navTargets: [...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON()),
           lang: document.documentElement.lang,
           title: document.title,
           cards: [...document.querySelectorAll('#guides > .cards > .card')].map(a => {
@@ -78,13 +78,19 @@ try {
         assert.match(metrics.title, /BFit Training Hub/);
         assert.ok(metrics.overflow <= 2, 'Unexpected page-wide horizontal overflow: '+metrics.overflow+'px');
         if (screen.width <= 390) {
-          assert.ok(metrics.navRows.every(y=>y===metrics.navRows[0]), 'Header navigation wraps to multiple rows on phone');
+          assert.ok(metrics.navTargets.length > 0);
+          for (const [index, target] of metrics.navTargets.entries()) {
+            assert.ok(target.height >= 44 && target.width > 0 && target.left >= 0 && target.right <= screen.width, 'Phone navigation target clipped or too short');
+            for (const other of metrics.navTargets.slice(index + 1)) {
+              assert.ok(target.right <= other.left || other.right <= target.left || target.bottom <= other.top || other.bottom <= target.top, 'Phone navigation targets overlap');
+            }
+          }
         }
         for (const card of metrics.cards) {
           assert.ok(card.width > 200 && card.height > 100, 'Unusable guide card size: '+card.name);
           assert.ok(card.left >= -1 && card.right <= screen.width + 1, 'Guide card spills beyond viewport: '+card.name);
         }
-        for (const fragment of ['guides','coaching','connect']) {
+        for (const fragment of ['guides','your-first','more-training-plans','video-reviews','individual-coaching','coaching','connect']) {
           const nav = page.locator('nav a[href="#'+fragment+'"]');
           assert.equal(await nav.count(), 1, 'Missing header navigation to #'+fragment);
           await nav.click();
@@ -96,7 +102,10 @@ try {
         assert.equal(await page.locator('.combine-guides summary').count(),0);
         assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
         await page.locator('#paid-program-disclosure > summary').click();
+        assert.equal(await page.locator('.paid-category[open]').count(),0);
+        assert.equal(await page.locator('#more-training-plans .cards:visible').count(),0);
         for (const id of ['hub-general-fitness','hub-physical-development','hub-athletic-development','hub-sports-performance','your-first']) {
+          if(id!=='your-first') await page.locator('#'+id+' .paid-category > summary').click();
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
           const overflows=await row.evaluate(el=>el.scrollWidth>el.clientWidth+1);
@@ -189,13 +198,7 @@ try {
       await page.goto(host+'/');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#guides');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#coaching');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#connect');
-      for(const href of ['start/','guides/foundation/example-week.html']){
+      for(const href of ['#guides','#your-first','exercise-library/','#more-training-plans','#video-reviews','#individual-coaching','#coaching','#connect','start/','#guides','#your-first','#more-training-plans','#video-reviews','#individual-coaching','#your-first','guides/foundation/example-week.html']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
@@ -263,6 +266,7 @@ try {
         await page.goto(host+'/');
         await page.locator('#paid-program-disclosure > summary').click();
         const card=page.locator('#more-training-plans a[data-paid-program="'+key+'"]');
+        await card.locator('xpath=ancestor::details[contains(@class,"paid-category")]/summary').click();
         assert.equal(await card.getAttribute('href'),storefront+'#'+key);
         assert.ok((await card.innerText()).includes(price));
         assert.ok((await card.innerText()).includes(duration));
@@ -309,9 +313,14 @@ try {
       }
       await page.locator('.store-nav a[data-route="programs"]').click();
       assert.equal(await page.locator('#programs .store-local-nav a[href="#program-categories"]').count(),4);
+      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
       await page.locator('#group-sports-performance .store-local-nav a[href="#program-categories"]').click();
       await page.waitForURL(storefront+'#program-categories');
-      await page.waitForFunction(()=>Math.abs(document.getElementById('program-categories').getBoundingClientRect().top-20)<5);
+      await page.locator('#program-categories').waitFor({state:'visible'});
+      assert.equal(await page.locator('.program-group:visible').count(),0);
+      // Exercise the floating control on a genuinely long category, not the short category chooser.
+      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
+      await page.locator('#choices-sports-performance').waitFor({state:'visible'});
       await page.evaluate(()=>{const banner=document.createElement('div');banner.id='simulated-host-banner';banner.style.cssText='position:fixed;left:0;right:0;bottom:0;height:'+(innerWidth<=760?96:80)+'px;background:#ec4899;z-index:9999';document.body.appendChild(banner);window.scrollTo(0,document.body.scrollHeight)});
       const backTop=page.locator('#store-back-to-top');
       await backTop.waitFor({state:'visible'});
@@ -330,12 +339,13 @@ try {
       await page.locator('[data-view="programs"]:visible').waitFor();
       assert.equal(await page.locator('.program-directory').count(),4);
       assert.equal(await page.locator('[data-program-choice]').count(),28);
+      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
       await page.locator('[data-program-choice="400m"]').click();
       await page.waitForURL(storefront+'#400m');
-      assert.ok(await page.locator('[id="400m"]:visible').isVisible());
+      await page.locator('[id="400m"]:visible').waitFor({state:'visible'});
       await page.locator('[id="400m"] .related-programs a[href="#800m"]').click();
       await page.waitForURL(storefront+'#800m');
-      assert.ok(await page.locator('[id="800m"]:visible').isVisible());
+      await page.locator('[id="800m"]:visible').waitFor({state:'visible'});
       await page.locator('[id="800m"] a[href="#choices-sports-performance"]').click();
       await page.waitForURL(storefront+'#choices-sports-performance');
       await page.locator('[data-program-choice="horizontal-jumps"]').click();
