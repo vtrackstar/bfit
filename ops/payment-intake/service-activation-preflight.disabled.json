@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-05-storefront-connection-preflight",
+  "version": "2026-12-05-self-service-transition-preflight",
   "state": "candidate-disabled",
   "productionEnabled": false,
   "observations": {
@@ -7,7 +7,8 @@
     "originalForms": "Four existing pilot routes preserved; actual installed IDs/maps must be verified privately. Do not infer that expansion forms exist.",
     "templateInventory": "Drive read-only text and owner-only permissions verified for 4-, 8-, 12-week blank masters. Correct weekly tab counts; no rendered workbook or formula checks. No authoring approval inferred.",
     "mobilityPilot": "Existing paid Sandbox Mobility pilot and owner approval recorded; original draft and private approval candidate exist. Actual delivery remains to be verified; do not charge or send twice.",
-    "storefrontConnection": "All 36 exact CTA keys, interest email subjects, public destination anchors, prices and billing reconciled against canonical copy, route packet and crosswalk at storefront blob d0cd6010ccf5ce139b76911ff3c29b4ec5a12da2. No customer or provider ID, live form URL or checkout session URL stored here. Private Checkout sessions only after accepted request and owner approval. The future public action is a service request or coaching inquiry, never a public Stripe Payment Link. No route is activated."
+    "storefrontConnection": "All 36 exact CTA keys, interest email subjects, public destination anchors, prices and billing reconciled against canonical copy, route packet and crosswalk at storefront blob d0cd6010ccf5ce139b76911ff3c29b4ec5a12da2. No customer or provider ID, live form URL or checkout session URL stored here. Private Checkout sessions only after accepted request and owner approval. The future public action is a service request or coaching inquiry, never a public Stripe Payment Link. No route is activated.",
+    "proposedPurchaseTransition": "Owner requested preparation for immediate one-time checkout after safety, eligibility and available-capacity checks; exceptions and individual coaching remain manually reviewed. This is a candidate future policy and does not supersede existing installed manual-acceptance guards or authorize production. Confirm service-specific scope, suitability criteria, capacity and legal terms before implementation/activation."
   },
   "services": [
     {
@@ -39,6 +40,29 @@
         "privateIntakeRoute": "existing verified pilot mapping",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -70,6 +94,29 @@
         "privateIntakeRoute": "existing verified pilot mapping",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -101,6 +148,29 @@
         "privateIntakeRoute": "existing verified pilot mapping",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -132,6 +202,29 @@
         "privateIntakeRoute": "existing verified pilot mapping",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -163,6 +256,29 @@
         "privateIntakeRoute": "general-fitness-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -194,6 +310,29 @@
         "privateIntakeRoute": "general-fitness-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -225,6 +364,29 @@
         "privateIntakeRoute": "general-fitness-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -256,6 +418,29 @@
         "privateIntakeRoute": "physical-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -287,6 +472,29 @@
         "privateIntakeRoute": "physical-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -318,6 +526,29 @@
         "privateIntakeRoute": "physical-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -349,6 +580,29 @@
         "privateIntakeRoute": "athletic-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -380,6 +634,29 @@
         "privateIntakeRoute": "athletic-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -411,6 +688,29 @@
         "privateIntakeRoute": "athletic-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -442,6 +742,29 @@
         "privateIntakeRoute": "athletic-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -473,6 +796,29 @@
         "privateIntakeRoute": "athletic-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -504,6 +850,29 @@
         "privateIntakeRoute": "athletic-development-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -535,6 +904,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -566,6 +958,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -597,6 +1012,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -628,6 +1066,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -659,6 +1120,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -690,6 +1174,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -721,6 +1228,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -752,6 +1282,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -783,6 +1336,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -814,6 +1390,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -845,6 +1444,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -876,6 +1498,29 @@
         "privateIntakeRoute": "sports-performance-intake",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_detailed_program_questionnaire",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -907,6 +1552,31 @@
         "privateIntakeRoute": "coaching-onboarding",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "manual_owner_acceptance",
+        "checkoutMode": "subscription",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "full_coaching_intake",
+          "owner_acceptance",
+          "available_capacity",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_initial_invoice_then_onboarding",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -938,6 +1608,31 @@
         "privateIntakeRoute": "coaching-onboarding",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "manual_owner_acceptance",
+        "checkoutMode": "subscription",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "full_coaching_intake",
+          "owner_acceptance",
+          "available_capacity",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_initial_invoice_then_onboarding",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -969,6 +1664,29 @@
         "privateIntakeRoute": "video-submission",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_private_video_submission",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -1000,6 +1718,29 @@
         "privateIntakeRoute": "video-submission",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_private_video_submission",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -1031,6 +1772,29 @@
         "privateIntakeRoute": "video-submission",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_private_video_submission",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -1062,6 +1826,29 @@
         "privateIntakeRoute": "video-submission",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_private_video_submission",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -1093,6 +1880,29 @@
         "privateIntakeRoute": "video-submission",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_private_video_submission",
+        "existingManualGuardPreserved": true
       }
     },
     {
@@ -1124,6 +1934,29 @@
         "privateIntakeRoute": "video-submission",
         "publicPaymentLinkAllowed": false,
         "connectionEnabled": false
+      },
+      "proposedPurchaseTransition": {
+        "state": "draft-disabled",
+        "publicEntryUrl": null,
+        "liveProductId": null,
+        "livePriceId": null,
+        "liveMappingVerified": false,
+        "entryReviewed": false,
+        "activationAllowed": false,
+        "acceptanceMode": "self_service_after_verified_gates",
+        "checkoutMode": "payment",
+        "checkoutUrlPolicy": "server_generated_order_specific_never_static_public_payment_link",
+        "prepaymentGates": [
+          "effective_service_approval",
+          "eligibility_safety_scope",
+          "verified_contact",
+          "atomic_capacity_reservation",
+          "accepted_quote_terms_privacy",
+          "verified_live_mapping"
+        ],
+        "holdOnUncertainty": true,
+        "postPaymentRoute": "verified_payment_then_private_video_submission",
+        "existingManualGuardPreserved": true
       }
     }
   ]
