@@ -126,3 +126,7 @@ Scope extends to all four one-time coach-authored products: Mobility, Conditioni
 
 ## HO-023 reconciliation — required operational geography gate
 Approved US adult launch. Existing stage-customer-copy.gs closed-customer-v0.2 adds us_eligibility separately from age_eligibility. No/Unsure/missing US location must not proceed to acceptance/payment; resolve eligibility with minimal self-reported information, no IP/address collection. Historical draft definitions are not hosted evidence. Intake fixture validates geography semantics independently of earlier product-field definitions; actual stage script execution, ID map, hosted branches, privacy notice and permissions still require verification. Never infer consent or suitability from a submission.
+
+
+## Current implementation reconciliation — 2026-12-04
+Use [the pre-Work decision reconciliation](BFIT-PREWORK-DECISION-RECONCILIATION-2026-12-04.md) for the current restricted implementation sequence and policy status. Prior complete-intake-before-payment language is the conservative earlier contract, not an instruction to duplicate the new short-screen/detailed-intake workflow. The new route may be exercised with fictional Sandbox cases; the effective customer terms, final suitability/refund handling and release gate must be reconciled before real orders. No actual payment or collection is enabled by this document.
