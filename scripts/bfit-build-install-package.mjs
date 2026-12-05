@@ -63,6 +63,12 @@ for(const surface of ['coaching/index.html','build/index.html']){
 assert.throws(()=>coachingBillingQuote(billingOptions,'coaching_premium',2));
 assert.throws(()=>coachingBillingQuote(billingOptions,'unknown',3));
 fs.writeFileSync(out+'/TEMP-LAUNCH-HANDOFF/19-COACHING-QUOTE-PROJECTION.disabled.json',JSON.stringify({productionEnabled:false,quotes:billingQuotes},null,2)+'\n');
+const billingMapExample=Object.fromEntries(billingQuotes.filter(q=>q.intervalCount>1).map(q=>['BFIT_COACH_BILLING_OPTION_'+q.optionKey,{reviewed:false,quoteVersion:billingOptions.version,productId:null,priceId:null,intervalCount:q.intervalCount,chargeCents:q.chargeCents}]));
+fs.writeFileSync(out+'/TEMP-LAUNCH-HANDOFF/20-COACHING-PRIVATE-MAP-EXAMPLE.disabled.json',JSON.stringify(billingMapExample,null,2)+'\n');
+const coachingPeriodSource=fs.readFileSync(base+'/BFitPaymentOperations.gs','utf8');
+new vm.Script(coachingPeriodSource,{filename:'BFitPaymentOperations.OFFLINE.gs'});
+fs.writeFileSync(out+'/TEMP-LAUNCH-HANDOFF/21-BFitPaymentOperations.OFFLINE.gs',coachingPeriodSource);
+
 
 const stripeCopy=JSON.parse(fs.readFileSync(base+'/stripe-customer-copy.disabled.json','utf8'));
 assert.equal(stripeCopy.productionEnabled,false);assert.equal(stripeCopy.providerWriteAllowed,false);assert.equal(stripeCopy.products.length,36);
