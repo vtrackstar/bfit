@@ -26,7 +26,7 @@ try{
     await page.locator('[id="'+id+'"]').waitFor({state:'visible'});
     assert.equal(await visible('.program-group section.detail:visible'),1);
     assert.equal(await visible('.program-choice-card:visible'),0);
-    assert.match(await page.locator('[id="'+id+'"]').innerText(),/not accepting requests|Requests will open/i);
+    assert.match(await page.locator('[id="'+id+'"]').innerText(),/checkout (?:is )?coming soon|open checkout when this service is ready/i);
     assert.equal(await page.locator('[id="'+id+'"] a[href="#program-workbook"]').count(),1);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2));
     await page.locator('[id="'+id+'"] a[href="#choices-'+group+'"]').click();
