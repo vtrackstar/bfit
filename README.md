@@ -1,5 +1,7 @@
 # BFit Training Hub
 
+**Owner start here:** [BFit in plain English — the owner's guide](OWNER-README.md). A map of the Hub, business systems, backend, quality standards and current readiness.
+
 I built these guides so you can choose a workout that fits your week, try it, and learn why you’re doing it. [Open the BFit hub](https://vtrackstar.github.io/bfit/)
 
 ## Published catalog
