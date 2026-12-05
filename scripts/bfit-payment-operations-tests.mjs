@@ -53,4 +53,40 @@ for(const [k,v] of [['invoiceStatus','open'],['priceId','other'],['unitCents',49
 eq('invoice wrong accepted quote',sub(s,{...sp,expectedInvoiceCents:1,amountPaidCents:1}).state,'HOLD');
 eq('no acceptance',sub({...s,manualAcceptance:false},sp).state,'HOLD');
 eq('no enrollment',sub(s,sp).automaticEnrollment,false);
-console.log(n+' payment operations assertions passed (offline only).');
+
+const period=vm.runInContext('bfitOpsCoachingPeriod',ctx);
+for(const [tier,months,cents] of [['premium',3,56715],['premium',6,107460],['elite',3,142215],['elite',6,269460]]){
+ const q={environment:'sandbox',manualAcceptance:true,productKey:'coaching_'+tier,intervalCount:months,billingOptionKey:'coaching_'+tier+'_'+months+'m',quoteVersion:'quote-v1',termsVersion:'terms-v1',privacyVersion:'privacy-v1',chargeCents:cents,currency:'usd',subscriptionId:'sub_F',customerId:'cus_F',priceId:'price_F',productId:'prod_F',accountId:'acct_F'};
+ const start=months===3?'2027-03-05T16:00:00Z':'2026-12-05T16:00:00Z',end='2027-06-05T15:00:00Z';
+ const invoice={independentReadVerified:true,status:'paid',subscriptionId:q.subscriptionId,customerId:q.customerId,invoiceId:'in_F',invoicePaymentId:'inpay_F',invoicePaymentStatus:'paid',paymentIntentId:'pi_F',currency:'usd',priceId:q.priceId,productId:q.productId,intervalCount:months,quantity:1,lineCount:1,periodStart:start,periodEnd:end,amountPaidCents:cents,totalCents:cents,discountCents:0,taxCents:0,proration:false};
+ const charge={independentReadVerified:true,paymentIntentId:'pi_F',customerId:q.customerId,chargeId:'ch_F',status:'succeeded',captured:true,currency:'usd',amountCents:cents,refundedCents:0,disputed:false,feeCents:undefined};
+ const p={source:'authenticated_stripe_api',accountId:q.accountId,livemode:false,subscriptionId:q.subscriptionId,customerId:q.customerId,priceId:q.priceId,productId:q.productId,billingOptionKey:q.billingOptionKey,quoteVersion:q.quoteVersion,currency:'usd',interval:'month',intervalCount:months,unitCents:cents,quantity:1,observedAt:'2027-05-06T11:59:00Z',status:'active',cancelAtPeriodEnd:false,periodStart:start,periodEnd:end,invoice,charge};
+ const claim={subscriptionId:q.subscriptionId,invoiceId:invoice.invoiceId,chargeId:charge.chargeId,periodStart:start,periodEnd:end};
+ const c={fictionalOnly:true,now:'2027-05-06T12:00:00Z',maxSnapshotAgeMs:300000,invoiceClaims:[claim],noticeRecords:[],reminderPolicy:{ownerApproved:true,version:'policy-v1',timeZone:'America/New_York',daysBefore:[30,7]},recipientVerified:true,senderVerified:true,managementLinkVerified:true,requiredDisclosuresVerified:true};
+ const d=period(q,p,c);
+ eq('extended current period',d.state,'PAID_PERIOD_REVIEW');
+ eq('cash cents',d.finance.grossCents,cents);eq('normalized not cash',d.finance.normalizedMonthlyCents,cents/months);eq('unknown fees stay null',d.finance.feeCents,null);eq('existing claim no second receipt',d.finance.newReceiptCandidate,false);eq('Sandbox excluded',d.finance.includeInRealLedger,false);eq('30 day reminder',d.notice.daysBefore,30);eq('no automatic actions',d.automaticEnrollment||d.automaticCancellation||d.automaticSend||d.automaticRefund||d.notice.automaticSend,false);
+ eq('verified paid receipt not yet reconciled',period(q,p,{...c,invoiceClaims:[]}).finance.newReceiptCandidate,true);
+ eq('unreconciled receipt no notice',period(q,p,{...c,invoiceClaims:[]}).notice,null);
+ const second=period(q,{...p,observedAt:'2027-05-29T11:59:00Z'},{...c,now:'2027-05-29T12:00:00Z'});
+ eq('7 day reminder',second.notice.daysBefore,7);eq('separate period notice key',second.notice.key===d.notice.key,false);
+ eq('duplicate send prevented',period(q,p,{...c,noticeRecords:[{key:d.notice.key,state:'received'}]}).notice,null);
+ eq('ambiguous send holds',period(q,p,{...c,noticeRecords:[{key:d.notice.key,state:'uncertain'}]}).state,'HOLD');
+ eq('cancel at period end',period(q,{...p,cancelAtPeriodEnd:true},c).state,'PAID_PERIOD_ENDING');
+ eq('cancel no notice',period(q,{...p,cancelAtPeriodEnd:true},c).notice,null);
+ eq('canceled not automatic release',period(q,{...p,status:'canceled'},c).state,'ENDED_REVIEW');
+ for(const status of ['past_due','unpaid','paused','incomplete','trialing'])eq(status,period(q,{...p,status},c).state,'HOLD');
+ for(const [k,v] of [['livemode',true],['accountId','acct_WRONG'],['priceId','price_WRONG'],['intervalCount',1],['unitCents',cents+1],['quantity',2],['quoteVersion','other'],['observedAt','2027-05-05T12:00:00Z']])eq('provider '+k,period(q,{...p,[k]:v},c).state,'HOLD');
+ for(const [k,v] of [['status','open'],['invoicePaymentStatus','canceled'],['priceId','price_WRONG'],['periodEnd',start],['intervalCount',1],['lineCount',2],['amountPaidCents',cents-1],['discountCents',1],['proration',true]])eq('invoice '+k,period(q,{...p,invoice:{...invoice,[k]:v}},c).state,'HOLD');
+ for(const bad of [{...charge,refundedCents:1},{...charge,disputed:true},{...charge,captured:false},{...charge,paymentIntentId:'pi_WRONG'}])eq('charge hold',period(q,{...p,charge:bad},c).state,'HOLD');
+ eq('duplicate claim',period(q,p,{...c,invoiceClaims:[claim,claim]}).state,'HOLD');
+ eq('conflicting claim',period(q,p,{...c,invoiceClaims:[{...claim,subscriptionId:'sub_OTHER'}]}).state,'HOLD');
+ eq('overlapping period hold',period(q,p,{...c,invoiceClaims:[{...claim,invoiceId:'in_OTHER',chargeId:'ch_OTHER',periodStart:'2027-04-01T00:00:00Z'}]}).state,'HOLD');
+ for(const k of ['recipientVerified','senderVerified','managementLinkVerified','requiredDisclosuresVerified'])eq(k+' no send',period(q,p,{...c,[k]:false}).notice,null);
+ eq('no approval no notice',period(q,p,{...c,reminderPolicy:{...c.reminderPolicy,ownerApproved:false}}).notice,null);
+ eq('opt out no notice',period(q,p,{...c,optOut:true}).notice,null);
+ eq('live fixture held',period({...q,environment:'live'},p,c).state,'HOLD');
+ eq('no real run',period(q,p,{...c,fictionalOnly:false}).state,'HOLD');
+}
+console.log(n+' total payment operations assertions passed, including extended paid periods and reminders (offline only).');
+
