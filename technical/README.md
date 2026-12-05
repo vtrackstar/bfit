@@ -1,0 +1,9 @@
+# BFit Python / SQL foundation (synthetic only)
+
+Run from repository root, Python 3.11+; no pip dependencies:
+```sh
+python -m unittest discover -s technical/tests -v
+python -m technical.bfit.demo
+```
+The demo creates an in-memory SQLite database, imports the public program and video catalogs without assigning proposal service IDs, inserts fictional financial and workload records, and prints aggregate JSON. No server, network, Forms, Stripe, emails, customer data, real ledger, payments, or exercise prescriptions. All rows are synthetic. Do not use the schema for production: PostgreSQL migrations, privacy, permissions, payment evidence, atomic credit operations, subscriptions, identity and actual intake integration require a separately reviewed implementation. Catalog price history is versioned in the projection. The existing workbook is authoritative for real operations.
+See ../docs/BFIT-TECHNICAL-AND-SCALABILITY-STANDARD.md and DATA_CONTRACT.md.
