@@ -74,8 +74,10 @@ function bfitSandboxLocked_(fn){
   const lock=LockService.getScriptLock();lock.waitLock(10000);
   try{return fn();}finally{lock.releaseLock();}
 }
+function bfitSandboxCustomProductId_(id,key){return typeof key==='string'&&/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(key)&&id==='bfit_sandbox_'+key.replace(/-/g,'_');}
 function bfitSandboxStripe_(ctx,method,path,fields,idempotency){
-  bfitTestAssert(/^\/v1\/(?:checkout\/sessions(?:\/cs_test_[A-Za-z0-9]+(?:\/line_items)?)?|payment_intents\/pi_[A-Za-z0-9]+|charges\/ch_[A-Za-z0-9]+|account|prices\/price_[A-Za-z0-9]+|products\/prod_[A-Za-z0-9]+)$/.test(path),'Unsupported Stripe endpoint');
+  const customProductRead=method==='get'&&ctx?.cfg?.mode==='sandbox'&&/^rk_test_/.test(ctx?.key||'')&&/^\/v1\/products\/bfit_sandbox_[a-z0-9]+(?:_[a-z0-9]+)*$/.test(path)&&!fields&&!idempotency;
+  bfitTestAssert(customProductRead||/^\/v1\/(?:checkout\/sessions(?:\/cs_test_[A-Za-z0-9]+(?:\/line_items)?)?|payment_intents\/pi_[A-Za-z0-9]+|charges\/ch_[A-Za-z0-9]+|account|prices\/price_[A-Za-z0-9]+|products\/prod_[A-Za-z0-9]+)$/.test(path),'Unsupported Stripe endpoint');
   const headers={Authorization:'Bearer '+ctx.key,'Stripe-Version':ctx.cfg.stripeApiVersion};
   if(idempotency)headers['Idempotency-Key']=idempotency;
   const options={method,headers,muteHttpExceptions:true,followRedirects:false};
