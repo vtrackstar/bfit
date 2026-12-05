@@ -61,6 +61,15 @@ function bfitPilotResponseFields_(response,fields){
  const out={};for(const [k,id] of Object.entries(fields))out[k]=values.get(id);
  return out;
 }
+function bfitPilotFullResponse_(response){
+ const entries=[],seen=new Set();
+ for(const item of response.getItemResponses()){
+  const id=item.getItem().getId(),v=item.getResponse();
+  bfitPilotAssert_(Number.isSafeInteger(id)&&!seen.has(id),'Duplicate or invalid response item');seen.add(id);
+  entries.push([id,v]);
+ }
+ return entries.sort((a,b)=>a[0]-b[0]);
+}
 function bfitPilotRead_(){
  const {props,input,prepared,fingerprint}=bfitHandoffRead_();
  const ctx={props,cfg:prepared.config,key:props.getProperty('BFIT_SANDBOX_STRIPE_KEY')};
@@ -97,7 +106,7 @@ function bfitPilotRead_(){
  const row=bfitPilotSelectResponse_(order,selectedId,rows,now);
  const answers=bfitPilotResponseFields_(row.response,{...row.spec.fields,...row.spec.routes[order.productKey].fields});
  bfitHandoffIntakeResponse_(answers,row.spec,order);
- const digest=bfitHandoffDigest_(bfitHandoffStable_({id:row.id,formId:row.formId,timestamp:row.timestamp,answers}));
+ const digest=bfitHandoffDigest_(bfitHandoffStable_({id:row.id,formId:row.formId,timestamp:row.timestamp,answers,allAnsweredItems:bfitPilotFullResponse_(row.response)}));
  const evidence={environment:'sandbox',fictionalOnly:true,mappingVerified:true,paymentCurrentVerified:true,paymentIntentId:payment.paymentIntentId,orderId:order.id,formVersion:order.formVersion,uniqueResponseVerified:true,intakeMatched:true,safetyClear:true,responseDigest:digest,mappingDigest:fingerprint};
  return {ctx,order,evidence,now};
 }

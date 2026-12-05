@@ -50,6 +50,16 @@ function bfitLifePilotPlan(s,o,p,c,kind,ignoreSlot){
  if(actionKind.endsWith('day3')&&slots.some(x=>x.slot===logical.replace(/day3$/,'day7')))return r('ALREADY_RECORDED','Later reminder already recorded');
  return r('REVIEW_INTENT',plan.reason,{slot:logical,orderId:o.orderId,kind:actionKind,terminal,quotes:plan.intent?.quotes||null,automaticSend:false});
 }
+function bfitLifePilotBinding_(o,kind){
+ const parts=[o.orderId,kind,o.contactRef||null];
+ if(kind==='intake')parts.push(o.formVersion||null,o.questionnaireNoticeDay||null);
+ if(kind==='unpaid')parts.push(o.requestVersion||null,o.requestNoticeDay||null);
+ if(kind==='feedback')parts.push(o.feedbackVersion||null,o.feedbackInvitationDay||null,o.feedbackReminderDueDay||null);
+ if(kind==='completion'||kind==='offer')parts.push(o.serviceId||null,o.completionRuleVersion||null,o.completionEvidenceRef||null,o.completedDay||null);
+ if(kind==='offer')parts.push(o.buyerId||null,o.offerApprovedDay||null);
+ if(kind==='milestone')parts.push(o.participantRef||null,o.milestoneId||null,o.ruleVersion||null,o.achievementEvidenceRef||null,o.achievedDay||null);
+ return JSON.stringify(parts);
+}
 function bfitLifePilotStep(s,o,p,c,a){
  const r=(state,reason,record=s,intent=null)=>bfitLifePilotResult_(state,reason,record,intent);
  if(!s||!Array.isArray(s.events)||!Array.isArray(s.slots)||!a||!bfitLifePilotRef_(a.eventId)||!Number.isSafeInteger(a.expectedRevision)||a.ownerReviewed!==true||a.fictionalOnly!==true||!['reserve','record','reconcile','redeem'].includes(a.action))return r('HOLD','Explicit fictional action required');
@@ -65,7 +75,7 @@ function bfitLifePilotStep(s,o,p,c,a){
   const plan=bfitLifePilotPlan(s,o,p,c,a.kind);
   if(plan.state!=='REVIEW_INTENT'||plan.intent.slot!==a.slot)return r('HOLD',plan.reason);
   intent=plan.intent;
-  n.slots.push({...intent,category:a.kind,state:intent.terminal==='flagged'?'flagged':'reserved',reservedDay:c.localDay,...(a.kind==='offer'?{offerApprovedDay:o.offerApprovedDay}: {})});
+  n.slots.push({...intent,category:a.kind,state:intent.terminal==='flagged'?'flagged':'reserved',reservedDay:c.localDay,binding:bfitLifePilotBinding_(o,a.kind),...(a.kind==='offer'?{offerApprovedDay:o.offerApprovedDay}: {})});
  }else{
   const slot=n.slots.find(x=>x.slot===a.slot);
   if(!slot||slot.orderId!==o.orderId||!bfitLifePilotRef_(a.evidenceRef)||c.actualOutcomeReviewed!==true)return r('HOLD','Owner-observed outcome required');
@@ -93,6 +103,7 @@ function bfitLifePilotStep(s,o,p,c,a){
 function bfitLifePilotRecheck(s,o,p,c,slot){
  const found=s?.slots?.find(x=>x.slot===slot);
  if(!found||found.orderId!==o?.orderId||found.state!=='reserved')return bfitLifePilotResult_('HOLD','No open reservation',s);
+ if(found.binding!==bfitLifePilotBinding_(o,found.category))return bfitLifePilotResult_('HOLD','Reserved source version, recipient or approval changed; reconcile before any effect',s);
  const plan=bfitLifePilotPlan(s,o,p,c,found.category,slot);
  return bfitLifePilotResult_(plan.state==='REVIEW_INTENT'&&plan.intent.slot===slot?'OWNER_MANUAL_REVIEW':'HOLD',plan.reason,s);
 }

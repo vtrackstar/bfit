@@ -52,15 +52,16 @@ function bfitVideoProviderReadFile_(id,owner,recipient,requireRecipient){
 function bfitVideoProviderArtifact_(spec,kind,owner,recipient,requireRecipient){
  const a=bfitVideoProviderAssert_;
  a(spec&&typeof spec.fileId==='string','Select private file');
+ // Verify permissions on each read; metadata version may change when the owner grants access.
  const f=bfitVideoProviderReadFile_(spec.fileId,owner,recipient,requireRecipient);
  a(typeof f.version==='string'&&/^\d+$/.test(f.version)&&typeof f.mimeType==='string'&&typeof f.size==='string'&&/^\d+$/.test(f.size)&&Number(f.size)>0&&typeof f.md5Checksum==='string'&&/^[a-f0-9]{32}$/i.test(f.md5Checksum),'Use nonempty stable binary pilot artifact with provider fingerprint');
  if(kind==='footage'){
   const duration=Number(f.videoMediaMetadata?.durationMillis);
   a(f.mimeType.startsWith('video/')&&Number.isFinite(duration)&&duration>0&&duration<=60000&&Number.isFinite(spec.seconds)&&spec.seconds>0&&spec.seconds<=60&&Math.abs(duration/1000-spec.seconds)<=0.5,'Actual video duration unavailable or mismatched; review private footage manually');
-  return {kind,privateVerified:true,digest:bfitHandoffDigest_([f.id,f.version,f.md5Checksum].join(':')),seconds:spec.seconds};
+  return {kind,privateVerified:true,digest:bfitHandoffDigest_([f.id,f.mimeType,f.size,f.md5Checksum.toLowerCase()].join(':')),seconds:spec.seconds};
  }
  a(['narrated','summary'].includes(spec.role)&&(spec.role==='narrated'?f.mimeType.startsWith('video/')||f.mimeType.startsWith('audio/'):['application/pdf','text/plain'].includes(f.mimeType)),'Expected narrated media and PDF/text summary');
- return {kind,privateVerified:true,digest:bfitHandoffDigest_([f.id,f.version,f.md5Checksum].join(':')),role:spec.role};
+ return {kind,privateVerified:true,digest:bfitHandoffDigest_([f.id,f.mimeType,f.size,f.md5Checksum.toLowerCase()].join(':')),role:spec.role};
 }
 function bfitVideoProviderPayment_(action,order,map,session,lines,pi,ch,recipient,now,digest){
  const a=bfitVideoProviderAssert_,sku=BFIT_VIDEO_SKUS[order.sku];

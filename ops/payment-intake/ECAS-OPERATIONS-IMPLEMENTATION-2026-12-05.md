@@ -24,3 +24,7 @@ Lifecycle integration: BFitLifecyclePilot.gs plus LIFECYCLE-PILOT-INTEGRATION.md
 
 
 Lifecycle connector addition: BFitLifecyclePilotAdapter.gs and disabled example; 21 new offline checks including original offer approval date expiry. Existing payment/Forms and fulfillment digest reads, bounded fictional-only reservation record, existing project lock; no customer email, issuance, subscription or coupon. Actual provider, inbox, storage, identity and first-invoice redemption still pending; adapter explicitly refuses redemption. No original installed bridge changes or live activation.
+
+
+## Skeptical boundary review
+Found three concrete integration defects: video fingerprint included mutable permission metadata version; lifecycle recheck could reuse a reservation after source/recipient change; accepted intake digest omitted unmapped optional answers. Fixed and added 14 focused offline assertions; malformed null footage record now fails closed. Also documented precise incompatibility of legacy #67 closed previews with #69 screen/postpay fields; actual Work-created forms may already solve it, inspect first. No new forms, provider actions, terms/prices or core bridge changes. Optional older pilot records require reconciliation before using changed digests/bindings. No assertion of actual provider behavior or legal review. Exact new CI required.

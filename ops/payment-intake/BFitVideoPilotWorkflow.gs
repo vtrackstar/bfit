@@ -8,7 +8,7 @@ function bfitVideoPilotHash_(x){return typeof x==='string'&&/^[a-f0-9]{64}$/.tes
 function bfitVideoPilotTime_(x){return typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x}
 function bfitVideoPilotFail_(s,reason){return {status:'HOLD',reason,record:s,commitRequired:false,automaticSend:false,automaticRefund:false}}
 function bfitVideoPilotPrivate_(files,kind,max){
- return Array.isArray(files)&&files.length>0&&files.length<=max&&new Set(files.map(f=>f.digest)).size===files.length&&files.every(f=>f&&bfitVideoPilotHash_(f.digest)&&f.privateVerified===true&&f.kind===kind)
+ return Array.isArray(files)&&files.length>0&&files.length<=max&&files.every(f=>f&&bfitVideoPilotHash_(f.digest)&&f.privateVerified===true&&f.kind===kind)&&new Set(files.map(f=>f.digest)).size===files.length
 }
 function bfitVideoPilotStep(s,a,e){
  const fail=x=>bfitVideoPilotFail_(s,x);
