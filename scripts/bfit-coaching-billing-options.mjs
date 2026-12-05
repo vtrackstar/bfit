@@ -14,15 +14,19 @@ export function coachingBillingOptions(html,config){
  if(config.productionEnabled!==false||config.billing.autoRenew!==true||config.billing.manualAcceptanceRequired!==true)throw Error("Expected closed coaching options");
  if(config.currency!=="usd"||config.schedules.map(x=>x.months).join(",")!=="1,3,6")throw Error("Unexpected billing intervals");
  const usd=c=>(c/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
+ const alreadyRendered=html.includes('data-billing-option="');
  for(const tier of config.tiers){
   const base='<h2>'+tier.name+'</h2><p><strong>$'+tier.monthlyCents/100+'/month</strong></p>';
-  if(html.split(base).length!==2)throw Error("Missing or duplicate tier "+tier.name);
+  if(!alreadyRendered&&html.split(base).length!==2)throw Error("Missing or duplicate tier "+tier.name);
   const rows=config.schedules.map(s=>{
    const quote=coachingBillingQuote(config,tier.key,s.months),cents=quote.chargeCents,weekly=quote.weeklyEquivalentCents;
    return '<div class="bfit-billing-row" data-billing-option="'+tier.key+'_'+s.months+'m"><strong>'+ (s.months===1?"Month-to-month":s.months+" months")+'</strong><p><span class="bfit-billing-charge">'+usd(cents)+'</span> <span class="bfit-billing-frequency">'+(s.months===1?"/ month":"every "+s.months+" months")+'</span></p><p class="bfit-billing-sub">About '+usd(weekly)+'/week'+(s.discountPercent?' · Save '+s.discountPercent+'%':'')+'</p></div>';
   }).join("");
-  html=html.replace(base,'<h2>'+tier.name+'</h2><div class="bfit-billing-options">'+rows+'</div>');
+  const rendered='<h2>'+tier.name+'</h2><div class="bfit-billing-options">'+rows+'</div>';
+  if(alreadyRendered){if(html.split(rendered).length!==2||html.includes(base))throw Error("Stale or duplicate rendered tier "+tier.name);}
+  else html=html.replace(base,rendered);
  }
+ if(alreadyRendered){if((html.match(/data-billing-option="/g)||[]).length!==6||!html.includes('All plans renew automatically unless canceled.')||!html.includes('.bfit-billing-row{'))throw Error('Invalid inherited billing presentation');return html;}
  const marker='</article></div>';
  const start=html.indexOf('data-billing-option="coaching_elite_6m"'),end=html.indexOf(marker,start);
  if(start<0||end<0)throw Error("Missing coaching grid end");
