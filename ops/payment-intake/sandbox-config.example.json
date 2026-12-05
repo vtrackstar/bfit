@@ -1,0 +1,63 @@
+{
+  "config": {
+    "mode": "sandbox",
+    "sandboxAcknowledged": false,
+    "ownerControlsTestMailbox": false,
+    "testEmail": "OWNER_TEST_MAILBOX",
+    "screenVersion": "TEST-screen-v1",
+    "termsVersion": "TEST-terms-v1",
+    "stripeApiVersion": "2026-11-18.endive",
+    "enableTestPolling": false,
+    "products": {
+      "mobility": {
+        "priceId": "price_1Uj6tLEOxamxct57i6KkCxZW",
+        "productId": "prod_VkXgHPXZSs64lS",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      },
+      "conditioning": {
+        "priceId": "price_1Uj6tMEOxamxct57wnWX6HaC",
+        "productId": "prod_VkXjud2K6ZmQPy",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      },
+      "weekend_warrior": {
+        "priceId": "price_1Uj6tsEOxamxct577nwWDdaS",
+        "productId": "prod_VkXkmdoc1llfrl",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      },
+      "glutes": {
+        "priceId": "price_1Uj6tuEOxamxct57FEIRRcFu",
+        "productId": "prod_VkXkpmKhuRNZNW",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      }
+    },
+    "privacyVersion": "TEST-privacy-v1",
+    "expectedStripeAccount": "REPLACE_WITH_EXPECTED_SANDBOX_ACCOUNT_ID"
+  },
+  "fixture": {
+    "fixture": true,
+    "productKey": "glutes",
+    "screenVersion": "TEST-screen-v1",
+    "termsVersion": "TEST-terms-v1",
+    "adult": true,
+    "usEligible": true,
+    "safetyDisposition": "eligible",
+    "termsAccepted": true,
+    "privacyAcknowledged": true,
+    "ownerReviewedFixture": false,
+    "screenId": "TEST-00000000-0000-4000-8000-000000000001",
+    "source": "owner_reviewed_sandbox",
+    "privacyVersion": "TEST-privacy-v1",
+    "contactRef": "TEST-contact-1",
+    "contactVerified": false,
+    "reviewedAt": "REPLACE_WITH_CURRENT_ISO_TIMESTAMP",
+    "validUntil": "REPLACE_WITH_FUTURE_ISO_TIMESTAMP_WITHIN_24_HOURS"
+  }
+}

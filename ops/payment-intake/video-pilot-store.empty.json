@@ -1,0 +1,14 @@
+{
+  "schema": "bfit-video-pilot-v1",
+  "environment": "sandbox",
+  "revision": 0,
+  "ledger": {
+    "schema": "bfit-video-credit-v1",
+    "environment": "sandbox",
+    "revision": 0,
+    "packs": [],
+    "events": []
+  },
+  "requests": [],
+  "events": []
+}

@@ -1,0 +1,24 @@
+{
+  "version": "lifecycle-draft-v1",
+  "status": "owner-policy-reconciled-implementation-disabled",
+  "sandboxEnabled": false,
+  "productionEnabled": false,
+  "firstChargePercent": 25,
+  "redemptionDays": 30,
+  "reminderCalendarDays": [
+    3,
+    7
+  ],
+  "ownerReviewDay": 14,
+  "unpaidReminderEmails": true,
+  "noticeAnchor": "relevant initial request or questionnaire notice accepted for sending; actual receipt not inferred; suppress reply, bounce, payment/response when relevant, decline, opt-out and delivery concerns",
+  "calendarZone": "REVIEW_OWNER_BUSINESS_TIME_ZONE",
+  "certificateAutomaticIssue": false,
+  "offerAutomaticSend": false,
+  "unpaidInactiveDay": 14,
+  "paidUnresolvedOwnerReviewDay": 14,
+  "feedbackMaxReminders": 1,
+  "stopOnReply": true,
+  "feedbackReminderTiming": "owner-approved per invitation; no inferred fixed day",
+  "freeMilestoneAutomaticIssue": false
+}

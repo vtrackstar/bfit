@@ -1,0 +1,133 @@
+{
+  "version": "2026-12-04-v1",
+  "mode": "sandbox-only",
+  "fictionalOnly": true,
+  "autoSubmit": false,
+  "products": [
+    {
+      "productKey": "mobility",
+      "expectedCents": 3999,
+      "currency": "usd",
+      "checkout": "one-time card",
+      "testSteps": [
+        "owner-controlled screen with reviewed fictional contact",
+        "order-specific Checkout; actual Stripe test payment",
+        "poll and confirm exactly one received questionnaire email",
+        "submit matching detailed form using order reference",
+        "independent payment re-read and manual intake review",
+        "private fictional program copy and access verification"
+      ],
+      "negativeCases": [
+        "screen pain/uncertainty or age/US hold",
+        "replayed screen",
+        "unpaid/declined/expired checkout",
+        "wrong order, price, recipient or intake route",
+        "refunded or disputed payment",
+        "duplicate poll and ambiguous send"
+      ]
+    },
+    {
+      "productKey": "conditioning",
+      "expectedCents": 3999,
+      "currency": "usd",
+      "checkout": "one-time card",
+      "testSteps": [
+        "owner-controlled screen with reviewed fictional contact",
+        "order-specific Checkout; actual Stripe test payment",
+        "poll and confirm exactly one received questionnaire email",
+        "submit matching detailed form using order reference",
+        "independent payment re-read and manual intake review",
+        "private fictional program copy and access verification"
+      ],
+      "negativeCases": [
+        "screen pain/uncertainty or age/US hold",
+        "replayed screen",
+        "unpaid/declined/expired checkout",
+        "wrong order, price, recipient or intake route",
+        "refunded or disputed payment",
+        "duplicate poll and ambiguous send"
+      ]
+    },
+    {
+      "productKey": "weekend_warrior",
+      "expectedCents": 3999,
+      "currency": "usd",
+      "checkout": "one-time card",
+      "testSteps": [
+        "owner-controlled screen with reviewed fictional contact",
+        "order-specific Checkout; actual Stripe test payment",
+        "poll and confirm exactly one received questionnaire email",
+        "submit matching detailed form using order reference",
+        "independent payment re-read and manual intake review",
+        "private fictional program copy and access verification"
+      ],
+      "negativeCases": [
+        "screen pain/uncertainty or age/US hold",
+        "replayed screen",
+        "unpaid/declined/expired checkout",
+        "wrong order, price, recipient or intake route",
+        "refunded or disputed payment",
+        "duplicate poll and ambiguous send"
+      ]
+    },
+    {
+      "productKey": "glutes",
+      "expectedCents": 3999,
+      "currency": "usd",
+      "checkout": "one-time card",
+      "testSteps": [
+        "owner-controlled screen with reviewed fictional contact",
+        "order-specific Checkout; actual Stripe test payment",
+        "poll and confirm exactly one received questionnaire email",
+        "submit matching detailed form using order reference",
+        "independent payment re-read and manual intake review",
+        "private fictional program copy and access verification"
+      ],
+      "negativeCases": [
+        "screen pain/uncertainty or age/US hold",
+        "replayed screen",
+        "unpaid/declined/expired checkout",
+        "wrong order, price, recipient or intake route",
+        "refunded or disputed payment",
+        "duplicate poll and ambiguous send"
+      ]
+    }
+  ],
+  "coaching": {
+    "tiers": [
+      {
+        "serviceId": "S10",
+        "name": "Premium",
+        "monthlyCents": 19900
+      },
+      {
+        "serviceId": "S11",
+        "name": "Elite",
+        "monthlyCents": 49900
+      }
+    ],
+    "remaining": [
+      "actual renewal invoice and failure",
+      "hosted customer portal",
+      "manual accepted applicant enrollment review"
+    ],
+    "alreadyVerified": [
+      "initial Sandbox subscription payments",
+      "partial/full refunds",
+      "cancellation",
+      "decline and missing method"
+    ]
+  },
+  "evidence": [
+    "source version",
+    "test account and mode",
+    "actual vs mocked",
+    "screen and route outcome",
+    "payment evidence",
+    "email accepted vs received",
+    "intake match and manual review",
+    "private delivery evidence",
+    "exceptions and cleanup"
+  ],
+  "noCredentialsOrPrivateAnswers": true
+}

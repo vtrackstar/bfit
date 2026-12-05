@@ -1,0 +1,134 @@
+{
+  "version": "2026-12-05",
+  "status": "manual-draft-review-required",
+  "sendEnabled": false,
+  "templates": {
+    "interest_reply": {
+      "subject": "Thanks for your interest in {program}",
+      "body": "Hey {first_name},\n\nThanks for checking out BFit and letting me know you’re interested in {program}. Checkout isn’t open yet. I’ll let you know when the service is available if you’d like me to.\n\nIn the meantime, you can explore the free guides at https://vtrackstar.github.io/bfit/.\n\nBryan | Train with BFit",
+      "requires": [
+        "actual_interest_email",
+        "verified_recipient",
+        "owner_manual_reply"
+      ]
+    },
+    "service_open_notice": {
+      "subject": "{program} is now available",
+      "body": "Hey {first_name},\n\nYou asked me to let you know when {program} became available. You can find the current price, details and how to request it here:\n{verified_service_url}\n\nIf you have any questions, reply and I’ll help.\n\nBryan | Train with BFit\n{approved_postal_address}\n{opt_out_instructions}",
+      "requires": [
+        "explicit_notification_permission",
+        "verified_recipient",
+        "actual_service_activation",
+        "approved_current_terms",
+        "owner_approved_message",
+        "no_opt_out"
+      ]
+    },
+    "request_received": {
+      "subject": "I received your BFit request",
+      "body": "Hey {first_name},\n\nThanks for sending your request for {program}. I’ll review your answers and let you know if I have any questions or if we’re ready for the next step.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_request",
+        "verified_recipient",
+        "no_safety_or_eligibility_hold",
+        "owner_review"
+      ]
+    },
+    "training_safety_hold": {
+      "subject": "About your BFit request",
+      "body": "Hey {first_name},\n\nI’ll hold off on your training request for now. If a movement hurts or you’re unsure what you’re feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. Follow any restrictions they’ve given you. If you have emergency symptoms, call emergency services (911 in the US); don’t wait for an email reply.\n\nWe can review the next step once we have the information needed. Please don’t send medical records or payment details by email.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "appropriate_nonurgent_followup",
+        "immediate_form_safety_guidance_already_present"
+      ]
+    },
+    "intake_received": {
+      "subject": "I received your {program} questionnaire",
+      "body": "Hey {first_name},\n\nThanks for sending your training details. I’ll review your answers before I start putting your plan together. If I need anything else, I’ll get in touch.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_current_order",
+        "verified_recipient",
+        "matched_response",
+        "no_unresolved_safety_hold",
+        "owner_review"
+      ]
+    },
+    "credit_balance": {
+      "subject": "Your BFit review package",
+      "body": "Hey {first_name},\n\nHere’s your current review balance: {verified_reviews_remaining} of {verified_reviews_purchased} reviews remaining. Each review covers one movement. When you’re ready for another review, let me know which familiar movement you want feedback on.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_current_payment",
+        "verified_recipient",
+        "reconciled_credit_history",
+        "owner_review"
+      ]
+    },
+    "subscription_payment_issue": {
+      "subject": "An update on your BFit coaching payment",
+      "body": "Hey {first_name},\n\nI’m checking the payment for your coaching plan. I’ll confirm what happened and explain the next step. Please don’t send card or bank details by email or pay again until we’ve sorted it out.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_invoice_exception",
+        "verified_recipient",
+        "owner_review",
+        "no_unapproved_new_charge"
+      ]
+    },
+    "subscription_renewal_confirmed": {
+      "subject": "Your BFit coaching payment is confirmed",
+      "body": "Hey {first_name},\n\nYour latest payment for {program} is confirmed. Your training and check-ins will continue as we agreed. If your goals, schedule or equipment have changed, let me know so we can adjust your training.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_current_renewal_invoice",
+        "verified_current_subscription_identity",
+        "verified_unrefunded_undisputed_payment",
+        "owner_confirmed_current_entitlement",
+        "verified_recipient",
+        "no_unresolved_subscription_change",
+        "owner_review",
+        "reserved_notice"
+      ]
+    },
+    "subscription_cancellation_scheduled": {
+      "subject": "Your BFit coaching cancellation",
+      "body": "Hey {first_name},\n\nYour coaching cancellation is scheduled for {verified_end_date}. Your current coaching period will continue through that date as agreed, and your subscription is set not to renew. If you have questions about your remaining training or check-ins, reply and I’ll help.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_cancellation_request",
+        "verified_current_subscription_identity",
+        "provider_confirmed_cancel_at_period_end",
+        "verified_paid_period_end_date",
+        "owner_confirmed_remaining_entitlement",
+        "verified_recipient",
+        "owner_review",
+        "reserved_notice"
+      ]
+    },
+    "subscription_ended": {
+      "subject": "Your BFit coaching subscription has ended",
+      "body": "Hey {first_name},\n\nYour BFit coaching subscription has ended. Thanks for training with me. If you have a question about your previous coaching materials or want to discuss training again in the future, reply to this email.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_ended_subscription",
+        "verified_current_subscription_identity",
+        "owner_confirmed_entitlement_end",
+        "verified_recipient",
+        "owner_review",
+        "reserved_notice"
+      ]
+    },
+    "subscription_upcoming_renewal": {
+      "subject": "Your upcoming BFit coaching renewal",
+      "body": "Hey {first_name},\n\nJust a heads-up that your BFit {coaching_plan} is scheduled to renew on {renewal_date}.\n\nIf you’re planning to continue, you’re all set! If you’d like to make any changes, you can manage your subscription here:\n\n{subscription_management_link}\n\nThanks for training with BFit!\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_subscription_identity_and_current_billing_option",
+        "verified_renewal_date_and_due_notice_window",
+        "verified_active_auto_renewal_not_canceled",
+        "verified_recipient",
+        "verified_private_subscription_management_link",
+        "applicable_required_renewal_disclosures_handled",
+        "approved_reminder_policy",
+        "reserved_notice",
+        "no_unresolved_payment_or_delivery_exception"
+      ]
+    }
+  }
+}

@@ -1,0 +1,63 @@
+name: BFit sandbox payment checks
+on:
+  pull_request:
+    paths:
+      - 'ops/payment-intake/**'
+      - 'scripts/bfit-sandbox-payment-tests.mjs'
+      - 'scripts/bfit-payment-operations-tests.mjs'
+      - 'scripts/bfit-sandbox-screen-tests.mjs'
+      - 'scripts/bfit-payment-backend-tests.mjs'
+      - 'scripts/bfit-payment-worker-tests.mjs'
+      - 'scripts/bfit-payment-handoff-tests.mjs'
+      - 'scripts/bfit-build-install-package.mjs'
+      - 'scripts/bfit-handoff-transport.mjs'
+      - 'scripts/bfit-full-catalog.mjs'
+      - 'scripts/bfit-full-catalog-tests.mjs'
+      - 'scripts/bfit-expanded-catalog-tests.mjs'
+      - 'scripts/bfit-expanded-checkout-tests.mjs'
+      - 'scripts/bfit-copy-packet-tests.mjs'
+      - 'scripts/bfit-closed-draft-forms-tests.mjs'
+      - 'scripts/bfit-owner-decisions-tests.mjs'
+      - 'handoff/launch-2026-12-05/**'
+      - 'scripts/bfit-purchase-walkthrough.mjs'
+      - 'config/bfit-video-review-catalog.json'
+      - 'build/index.html'
+      - 'scripts/bfit-lifecycle-draft-tests.mjs'
+      - 'scripts/bfit-optional-operations-tests.mjs'
+      - 'scripts/bfit-acceptance-candidate-tests.mjs'
+      - 'scripts/bfit-continuity-contract-tests.mjs'
+      - 'config/bfit-program-catalog.json'
+      - '.github/workflows/bfit-sandbox-payment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-sandbox-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/bfit-sandbox-payment-tests.mjs
+      - run: node scripts/bfit-payment-operations-tests.mjs
+      - run: node scripts/bfit-sandbox-screen-tests.mjs
+      - run: node scripts/bfit-payment-backend-tests.mjs
+      - run: node scripts/bfit-payment-worker-tests.mjs
+      - run: node scripts/bfit-payment-handoff-tests.mjs
+      - run: node scripts/bfit-lifecycle-draft-tests.mjs
+      - run: node scripts/bfit-optional-operations-tests.mjs
+      - run: node scripts/bfit-acceptance-candidate-tests.mjs
+      - run: node scripts/bfit-continuity-contract-tests.mjs
+      - run: node scripts/bfit-full-catalog-tests.mjs
+      - run: node scripts/bfit-expanded-catalog-tests.mjs
+      - run: node scripts/bfit-expanded-checkout-tests.mjs
+      - run: node scripts/bfit-copy-packet-tests.mjs
+      - run: node scripts/bfit-closed-draft-forms-tests.mjs
+      - run: node scripts/bfit-owner-decisions-tests.mjs
+      - run: node scripts/bfit-build-install-package.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-sandbox-install
+          path: bfit-sandbox-install/
+          if-no-files-found: error

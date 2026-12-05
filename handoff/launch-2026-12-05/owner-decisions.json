@@ -1,0 +1,110 @@
+{
+  "schema": "bfit-owner-launch-decisions-v1",
+  "date": "2026-12-05",
+  "status": "owner-confirmed-preferences-not-effective-commercial-terms",
+  "business": {
+    "structure": "sole_proprietor",
+    "state": "FL",
+    "legalOperatorVerified": false,
+    "publicContact": "trainwithbfit@gmail.com",
+    "remoteOnly": true,
+    "stripeAccountVerification": {
+      "observedDate": "2026-12-05",
+      "businessType": "individual",
+      "detailsSubmitted": true,
+      "chargesEnabled": true,
+      "payoutsEnabled": true,
+      "currentlyDue": 0,
+      "pastDue": 0,
+      "pendingVerification": 0,
+      "ownerReportsBusinessAccountSetup": true,
+      "bankAccountSetupIndependentlyVerified": false
+    }
+  },
+  "tax": {
+    "registrationStatus": "unknown",
+    "preferredPriceTreatment": "inclusive",
+    "classificationVerified": false,
+    "disclosureVerified": false,
+    "productWritesAuthorized": false,
+    "ownerReportsNoFloridaDORRegistration": true,
+    "sandboxCatalogWritesAuthorized": true,
+    "sandboxNoTaxTestingOnly": true,
+    "sandboxAuthorizationDoesNotEstablishLegalExemption": true,
+    "liveProviderWritesAuthorized": false,
+    "stripeLiveConfiguration": {
+      "observedDate": "2026-12-05",
+      "status": "active",
+      "state": "FL",
+      "country": "US",
+      "floridaRegistrationRecord": "active",
+      "defaultTaxBehavior": "inclusive",
+      "defaultTaxCode": "txcd_20030000",
+      "defaultTaxCategory": "General - Services",
+      "activeProducts": 0,
+      "inactiveProducts": 36,
+      "activePrices": 0,
+      "inactivePrices": 40,
+      "explicitInclusivePrices": 40,
+      "productSpecificTaxCodesUnset": 36,
+      "defaultBehaviorWriteVerified": true,
+      "automaticTaxCheckoutVerified": false,
+      "stateRegistrationEvidenceVerified": false
+    },
+    "ownerReportStatus": "historical_report_not_reconfirmed_after_new_business_account_setup"
+  },
+  "insurance": {
+    "coverageConfirmed": false,
+    "preferredBeforeFirstSale": true,
+    "requiredBeforeCommercialActivation": "when_applicable_law_contract_or_professional_obligation_requires",
+    "uninsuredLaunchRequiresDocumentedOwnerRiskDecisionAndApplicableRequirementsReview": true,
+    "uninsuredLaunchAuthorized": false,
+    "ownerTargetDate": "2026-12-31"
+  },
+  "catalog": {
+    "prepareCount": 36,
+    "serviceSpecificApprovalRequired": true,
+    "capacity": "manual_acceptance_based_on_availability",
+    "paymentOptionCount": 40
+  },
+  "videoCredits": {
+    "preferredValidityMonths": 12,
+    "legalApplicabilityVerified": false,
+    "commencementAndBoundaryRuleApproved": false,
+    "automaticExpiryEnabled": false,
+    "preserveOutstandingCredits": true
+  },
+  "release": {
+    "intent": "prepare_everything_collect_interest_now_enable_checkout_only_after_separate_approval",
+    "feedbackPreviewAllowed": true,
+    "productionEnabled": false,
+    "requiresVerifiedGatesAndExplicitReleaseApproval": true,
+    "ownerBusinessSetupTargetDate": "2026-12-31",
+    "targetIsNotAutomaticActivation": true,
+    "technicalSetupIndependentOfInsurance": true,
+    "publicMode": "coming_soon_prices_visible_interest_by_email",
+    "liveCheckoutVisible": false
+  },
+  "unchanged": {
+    "programs": "one_time_personalized",
+    "coaching": "two_tiers_monthly_plus_3_and_6_month_upfront_auto_renewal_options_closed",
+    "initialEligibility": "US adults 18+",
+    "followUpDays": [
+      3,
+      7
+    ],
+    "completionDiscountPercent": 25,
+    "certificates": "verified achievement or completion"
+  },
+  "sourceRefs": {
+    "floridaRegistration": "https://floridarevenue.com/taxes/eservices/Pages/registration.aspx",
+    "floridaTaxDisclosure": "https://m.flsenate.gov/statutes/212.07",
+    "floridaGiftCertificates": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0500-0599/0501/Sections/0501.95.html"
+  },
+  "coachingBillingOptions": {
+    "source": "config/bfit-coaching-billing-options.json",
+    "status": "approved_preparation_only",
+    "liveCheckoutEnabled": false,
+    "earlyTerminationRefundTermsApproved": false
+  }
+}
