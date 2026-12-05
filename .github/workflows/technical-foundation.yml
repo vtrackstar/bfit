@@ -38,3 +38,5 @@ jobs:
       - run: python -m technical.bfit.dashboard --html /tmp/bfit-synthetic.html
 
       - run: python -m technical.bfit.acquisition
+
+      - run: python -m technical.bfit.forecast

@@ -7,3 +7,6 @@ Example uses 31 weekly service hours, 1045 minutes existing obligations, demand 
 
 ## Acquisition intelligence
 See ACQUISITION.md. Descriptive synthetic channel/campaign/resource cohorts, matched cash CAC, content time, mature repeat purchases and source-spike alerts. No actual tracking or causal marketing attribution.
+
+## Forecasting and expansion readiness
+See FORECAST.md. Backtested synthetic short-horizon forecasts, separate capacity-limited scenarios, and conservative expansion gates. Actual predictive metrics, seasonal patterns and LTV remain unknown.

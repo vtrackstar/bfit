@@ -25,3 +25,6 @@ Run `python -m technical.bfit.optimizer` for restricted exact service mix planni
 
 ## Acquisition intelligence
 Run `python -m technical.bfit.acquisition` for synthetic channel, campaign, resource, cost and repeat-purchase cohorts plus source-spike review. See ACQUISITION.md.
+
+## Predictive business intelligence
+Run `python -m technical.bfit.forecast` for synthetic forecast backtesting, workload/revenue scenarios and expansion readiness. See FORECAST.md.
