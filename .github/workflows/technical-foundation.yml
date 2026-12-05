@@ -25,3 +25,5 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s technical/tests -v
       - run: python -m technical.bfit.demo
+
+      - run: python -m technical.bfit.simulator

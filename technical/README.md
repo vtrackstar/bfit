@@ -7,3 +7,6 @@ python -m technical.bfit.demo
 ```
 The demo creates an in-memory SQLite database, imports the public program and video catalogs without assigning proposal service IDs, inserts fictional financial and workload records, and prints aggregate JSON. No server, network, Forms, Stripe, emails, customer data, real ledger, payments, or exercise prescriptions. All rows are synthetic. Do not use the schema for production: PostgreSQL migrations, privacy, permissions, payment evidence, atomic credit operations, subscriptions, identity and actual intake integration require a separately reviewed implementation. Catalog price history is versioned in the projection. The existing workbook is authoritative for real operations.
 See ../docs/BFIT-TECHNICAL-AND-SCALABILITY-STANDARD.md and DATA_CONTRACT.md.
+
+## Capacity stress simulator
+Run `python -m technical.bfit.simulator` for twelve fictional four-week scenarios (10/100/1,000 one-time requests, steady/burst arrivals, unrestricted/guarded acceptance). See SIMULATION.md for assumptions and limitations.
