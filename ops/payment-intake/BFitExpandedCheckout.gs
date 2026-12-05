@@ -14,7 +14,7 @@ function bfitExpFingerprint_(e,m,cfg){
 }
 function bfitExpReadOrders_(ctx){const all=ctx.props.getProperties();return Object.keys(all).filter(k=>k.startsWith(BFIT_EXP_ORDER)).map(k=>{const o=JSON.parse(all[k]);bfitExpAssert_(o&&o.id===k.slice(BFIT_EXP_ORDER.length),'Expanded register corrupted');return o;});}
 function bfitExpSave_(ctx,o){const value=JSON.stringify(o);bfitExpAssert_(Utilities.newBlob(value).getBytes().length<8000,'Expanded fictional record too large');ctx.props.setProperty(BFIT_EXP_ORDER+o.id,value);}
-function bfitExpRouteRead_(ctx,key,readForm){
+function bfitExpRouteRead_(ctx,key,readForm,billingOptionKey){
  const e=bfitExpandedEntry_(key);
  bfitExpAssert_(!bfitExpandedOwn_(ctx.cfg.products,key),'Use existing tested core for first four programs');
  const {maps,issues}=bfitExpandedReadMaps_(ctx);
@@ -23,7 +23,8 @@ function bfitExpRouteRead_(ctx,key,readForm){
  const m=maps[key];bfitExpandedMapping_(e,m);bfitExpandedRoute_(e,m,readForm);
  const form=readForm(m.intakeFormId);
  bfitExpAssert_(form.isAcceptingResponses()===true&&form.isPublishingSummary()===false&&m.responderAccessVerified===true,'Restricted fictional intake responder access must be reviewed and tested');
- return {e,m,form,url:form.getPublishedUrl(),fingerprint:bfitExpFingerprint_(e,m,ctx.cfg)};
+ const route=bfitCoachBillingRoute_(ctx,e,m,billingOptionKey,maps);
+ return {...route,form,url:form.getPublishedUrl(),fingerprint:bfitExpFingerprint_(route.e,route.m,ctx.cfg)};
 }
 function bfitExpScreen_(ctx,route,action,readForm,now){
  const {e,m}=route,s=m.screen;
@@ -59,6 +60,7 @@ function bfitExpReviewApproval_(ctx,e,action){
  const r=action.review;
  bfitExpAssert_(r&&r.serviceFitReviewed===true&&r.scopeConfirmed===true&&r.acceptedQuoteReviewed===true&&r.quoteCents===e.cents&&r.currency==='usd'&&r.billing===e.billing&&r.termsVersion===ctx.cfg.termsVersion&&r.privacyVersion===ctx.cfg.privacyVersion,'Review actual service fit and exact fictional offer first');
  if(e.kind==='coaching')bfitExpAssert_(r.fullCoachingIntakeReviewed===true&&typeof r.intakeEvidenceRef==='string'&&/^TEST-[A-Za-z0-9_-]{1,100}$/.test(r.intakeEvidenceRef),'Full coaching intake must be reviewed before subscription checkout');
+ if(e.billingOptionKey)bfitExpAssert_(action.extendedCoachingTestReviewed===true&&r.billingOptionKey===e.billingOptionKey&&r.intervalCount===e.intervalCount&&r.quoteVersion===e.quoteVersion&&r.prepaidPeriodCapacityReviewed===true,'Explicit extended-period quote and capacity review required');
  if(e.kind==='video')bfitExpAssert_(r.familiarMovementReviewed===true&&r.privateSubmissionReviewed===true,'Review familiar movement and private submission before payment');
  return true;
 }
@@ -70,6 +72,12 @@ function bfitExpFields_(o,api){
   delete fields['adaptive_pricing[enabled]'];
   fields['subscription_data[metadata][bfit_order_id]']=o.id;
   fields['subscription_data[metadata][bfit_product_key]']=o.productKey;
+  if(o.billingOptionKey){
+   for(const prefix of ['metadata','subscription_data[metadata]']){
+    fields[prefix+'[bfit_billing_option]']=o.billingOptionKey;
+    fields[prefix+'[bfit_quote_version]']=o.quoteVersion;
+   }
+  }
  }
  if(o.kind==='video'){
   fields['metadata[bfit_video_sku]']=o.productKey;
@@ -81,12 +89,15 @@ function bfitExpVideoBinding_(o,s){
  return o.kind!=='video'||!!(s&&s.metadata?.bfit_video_sku===o.productKey&&s.metadata?.bfit_buyer_ref===o.contactRef);
 }
 function bfitExpCreated_(o,s){
- return !!(s&&s.livemode===false&&s.mode===(o.billing==='month'?'subscription':'payment')&&s.status==='open'&&s.payment_status==='unpaid'&&s.currency==='usd'&&s.amount_total===o.expectedCents&&s.amount_subtotal===o.expectedCents&&s.metadata?.bfit_order_id===o.id&&s.metadata?.bfit_product_key===o.productKey&&s.client_reference_id===o.id&&bfitExpVideoBinding_(o,s)&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url));
+ return !!(s&&s.livemode===false&&s.mode===(o.billing==='month'?'subscription':'payment')&&s.status==='open'&&s.payment_status==='unpaid'&&s.currency==='usd'&&s.amount_total===o.expectedCents&&s.amount_subtotal===o.expectedCents&&s.metadata?.bfit_order_id===o.id&&s.metadata?.bfit_product_key===o.productKey&&s.client_reference_id===o.id&&bfitExpVideoBinding_(o,s)&&bfitCoachBillingBinding_(o,s)&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url));
 }
 function bfitExpVerifyProvider_(ctx,r){
  bfitSandboxVerifyAccount_(ctx);
  const p=bfitSandboxStripe_(ctx,'get','/v1/products/'+r.m.productId),q=bfitSandboxStripe_(ctx,'get','/v1/prices/'+r.m.priceId);
- bfitExpAssert_(bfitExpandedPriceMatches_(r.e,r.m,p,q),'Current provider price mismatch');
+ if(r.e.billingOptionKey){
+  const basePrice=bfitSandboxStripe_(ctx,'get','/v1/prices/'+r.baseMap.priceId);
+  bfitExpAssert_(bfitCoachBillingProvider_(r,p,basePrice,q),'Extended billing price or monthly default mismatch');
+ }else bfitExpAssert_(bfitExpandedPriceMatches_(r.e,r.m,p,q),'Current provider price mismatch');
 }
 function bfitExpandedCreateTestCheckout(){
  return bfitSandboxLocked_(()=>{
@@ -95,14 +106,14 @@ function bfitExpandedCreateTestCheckout(){
   const all=ctx.props.getProperties();
   bfitExpAssert_(!Object.keys(all).filter(k=>k.startsWith(BFIT_EXP_SCREEN)).some(k=>JSON.parse(all[k])?.state==='RESERVED'),'Reconcile reserved expanded screen before another checkout');
   bfitExpAssert_(action&&orders.length<36&&!orders.some(o=>['CREATING','CREATE_UNCERTAIN','SENDING','SEND_UNCERTAIN'].includes(o.state)),'Reconcile ambiguous expanded operation or capacity first');
-  const r=bfitExpRouteRead_(ctx,action.key,id=>FormApp.openById(id));
+  const r=bfitExpRouteRead_(ctx,action.key,id=>FormApp.openById(id),action.billingOptionKey);
   // Subscriptions remain test-only and must be explicitly reviewed; no automated entitlement.
   bfitExpAssert_(r.e.billing!=='month'||action.recurringTestReviewed===true,'Explicit recurring Sandbox test approval required');
   const screen=bfitExpScreen_(ctx,r,action,id=>FormApp.openById(id),Date.now()),screenKey=BFIT_EXP_SCREEN+screen.screenHash;
   bfitExpAssert_(!ctx.props.getProperty(screenKey),'Screen response already reserved; never reuse');
   bfitExpVerifyProvider_(ctx,r);
   bfitExpAssert_(Date.now()<screen.validUntil,'Screen expired during provider check');
-  const o={id:'TEST-'+Utilities.getUuid(),productKey:r.e.key,kind:r.e.kind,billing:r.e.billing,expectedCents:r.e.cents,priceId:r.m.priceId,productId:r.m.productId,email:ctx.cfg.testEmail.toLowerCase(),contactRef:screen.contactRef,screenHash:screen.screenHash,reviewFingerprint:bfitHandoffDigest_(bfitHandoffStable_(action.review)),mappingFingerprint:r.fingerprint,state:'CREATING',createdAt:new Date().toISOString()};
+  const o={id:'TEST-'+Utilities.getUuid(),productKey:r.e.key,kind:r.e.kind,billing:r.e.billing,...bfitCoachBillingOrderFields_(r.e),expectedCents:r.e.cents,priceId:r.m.priceId,productId:r.m.productId,email:ctx.cfg.testEmail.toLowerCase(),contactRef:screen.contactRef,screenHash:screen.screenHash,reviewFingerprint:bfitHandoffDigest_(bfitHandoffStable_(action.review)),mappingFingerprint:r.fingerprint,state:'CREATING',createdAt:new Date().toISOString()};
   ctx.props.setProperty(screenKey,JSON.stringify({orderId:o.id,state:'RESERVED'}));
   bfitExpSave_(ctx,o);ctx.props.deleteProperty('BFIT_EXPANDED_CHECKOUT_ACTION');
   try{
@@ -118,12 +129,12 @@ function bfitExpandedCreateTestCheckout(){
 function bfitExpRecurringSession_(o,s,lines){
  // A completed recurring Checkout is NOT independent invoice/charge proof.
  const hold=()=>({state:'HOLD'});
- if(!s||s.id!==o.sessionId||s.livemode!==false||s.mode!=='subscription'||s.client_reference_id!==o.id||s.metadata?.bfit_order_id!==o.id||s.metadata?.bfit_product_key!==o.productKey)return hold();
+ if(!s||s.id!==o.sessionId||s.livemode!==false||s.mode!=='subscription'||s.client_reference_id!==o.id||s.metadata?.bfit_order_id!==o.id||s.metadata?.bfit_product_key!==o.productKey||!bfitCoachBillingBinding_(o,s))return hold();
  if(s.status==='expired'&&s.payment_status==='unpaid')return {state:'EXPIRED'};
  if(s.status==='open'&&s.payment_status==='unpaid'||s.status==='complete'&&s.payment_status==='unpaid')return {state:'WAIT_PAYMENT'};
  if(!lines||lines.has_more!==false||!Array.isArray(lines.data)||lines.data.length!==1||!lines.data[0])return hold();
  const l=lines.data[0],p=l.price;
- if(s.status!=='complete'||s.payment_status!=='paid'||s.currency!=='usd'||s.amount_total!==o.expectedCents||s.amount_subtotal!==o.expectedCents||s.total_details?.amount_tax!==0||s.total_details?.amount_discount!==0||s.total_details?.amount_shipping!==0||!bfitTestEmail(s.customer_details?.email)||s.customer_details.email.toLowerCase()!==o.email||typeof s.subscription!=='string'||typeof s.invoice!=='string'||!/^sub_[A-Za-z0-9]+$/.test(s.subscription)||!/^in_[A-Za-z0-9]+$/.test(s.invoice)||lines?.has_more!==false||lines.data.length!==1||l.quantity!==1||l.amount_total!==o.expectedCents||p?.id!==o.priceId||p.product!==o.productId||p.type!=='recurring'||p.currency!=='usd'||p.unit_amount!==o.expectedCents||p.recurring?.interval!=='month'||p.recurring?.interval_count!==1)return hold();
+ if(s.status!=='complete'||s.payment_status!=='paid'||s.currency!=='usd'||s.amount_total!==o.expectedCents||s.amount_subtotal!==o.expectedCents||s.total_details?.amount_tax!==0||s.total_details?.amount_discount!==0||s.total_details?.amount_shipping!==0||!bfitTestEmail(s.customer_details?.email)||s.customer_details.email.toLowerCase()!==o.email||typeof s.subscription!=='string'||typeof s.invoice!=='string'||!/^sub_[A-Za-z0-9]+$/.test(s.subscription)||!/^in_[A-Za-z0-9]+$/.test(s.invoice)||lines?.has_more!==false||lines.data.length!==1||l.quantity!==1||l.amount_total!==o.expectedCents||p?.id!==o.priceId||p.product!==o.productId||p.type!=='recurring'||p.currency!=='usd'||p.unit_amount!==o.expectedCents||p.recurring?.interval!=='month'||p.recurring?.interval_count!==(o.intervalCount??1))return hold();
  return {state:'RECURRING_INVOICE_REVIEW_REQUIRED',subscriptionId:s.subscription,invoiceId:s.invoice,automaticEnrollment:false};
 }
 function bfitExpSnapshot_(ctx,o){
@@ -140,7 +151,7 @@ function bfitExpSnapshot_(ctx,o){
  return o.billing==='month'?bfitExpRecurringSession_(o,s,lines):bfitTestClassify(o,s,lines,pi,ch);
 }
 function bfitExpCurrent_(ctx,o,r,orders){
- bfitExpAssert_(o.mappingFingerprint===r.fingerprint&&o.email===ctx.cfg.testEmail.toLowerCase()&&o.productKey===r.e.key&&o.kind===r.e.kind&&o.billing===r.e.billing&&o.expectedCents===r.e.cents&&o.priceId===r.m.priceId&&o.productId===r.m.productId,'Order or mapping or mailbox changed');
+ bfitExpAssert_(o.mappingFingerprint===r.fingerprint&&o.email===ctx.cfg.testEmail.toLowerCase()&&o.productKey===r.e.key&&o.kind===r.e.kind&&o.billing===r.e.billing&&o.billingOptionKey===r.e.billingOptionKey&&o.intervalCount===r.e.intervalCount&&o.quoteVersion===r.e.quoteVersion&&o.expectedCents===r.e.cents&&o.priceId===r.m.priceId&&o.productId===r.m.productId,'Order or mapping or mailbox changed');
  const screen=JSON.parse(ctx.props.getProperty(BFIT_EXP_SCREEN+o.screenHash)||'null');
  bfitExpAssert_(screen?.state==='ISSUED'&&screen.orderId===o.id&&screen.sessionId===o.sessionId,'Missing screen linkage');
  bfitExpVerifyProvider_(ctx,r);
@@ -160,7 +171,7 @@ function bfitExpandedReviewTestPayment(){
   const ctx=bfitSandboxConfig_();bfitExpPrivate_(ctx,JSON.parse(ctx.props.getProperty('BFIT_EXPANDED_CHECKOUT_SETTINGS')||'null'));
   const id=ctx.props.getProperty('BFIT_EXPANDED_SELECTED_ORDER'),orders=bfitExpReadOrders_(ctx),o=orders.find(x=>x.id===id);
   bfitExpAssert_(o&&['WAIT_PAYMENT','VERIFIED_PAID','RECURRING_INVOICE_REVIEW_REQUIRED','TEST_EMAIL_ACCEPTED'].includes(o.state),'Select a reviewable test order');
-  const r=bfitExpRouteRead_(ctx,o.productKey,x=>FormApp.openById(x)),v=bfitExpCurrent_(ctx,o,r,orders);
+  const r=bfitExpRouteRead_(ctx,o.productKey,x=>FormApp.openById(x),o.billingOptionKey),v=bfitExpCurrent_(ctx,o,r,orders);
   const next=bfitExpReviewState_(o,v);
   if(next!==o)bfitExpSave_(ctx,next);return {state:next.state,productKey:next.productKey,automaticEnrollment:false};
  });
