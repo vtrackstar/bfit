@@ -10,29 +10,29 @@
     "enableTestPolling": false,
     "products": {
       "mobility": {
-        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
-        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "priceId": "price_1Uj6tLEOxamxct57i6KkCxZW",
+        "productId": "prod_VkXgHPXZSs64lS",
         "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
         "formVersion": "TEST-form-v1",
         "ownerControlledTestForm": false
       },
       "conditioning": {
-        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
-        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "priceId": "price_1Uj6tMEOxamxct57wnWX6HaC",
+        "productId": "prod_VkXjud2K6ZmQPy",
         "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
         "formVersion": "TEST-form-v1",
         "ownerControlledTestForm": false
       },
       "weekend_warrior": {
-        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
-        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "priceId": "price_1Uj6tsEOxamxct577nwWDdaS",
+        "productId": "prod_VkXkmdoc1llfrl",
         "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
         "formVersion": "TEST-form-v1",
         "ownerControlledTestForm": false
       },
       "glutes": {
-        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
-        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "priceId": "price_1Uj6tuEOxamxct57FEIRRcFu",
+        "productId": "prod_VkXkpmKhuRNZNW",
         "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
         "formVersion": "TEST-form-v1",
         "ownerControlledTestForm": false
