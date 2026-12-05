@@ -36,11 +36,11 @@ function bfitExpandedRoute_(e,m,readForm){
   if(['safety.followup','safety_review','familiar_movement','private_submission_consent','terms_review'].includes(key)){
    bfitExpandedAssert_(['MULTIPLE_CHOICE','LIST'].includes(type),'Wrong mapped review choice type: '+key);
    const options=item[methods[type]]().getChoices().map(x=>x.getValue());
-   if(['safety.followup','safety_review','familiar_movement'].includes(key))bfitExpandedAssert_(['Yes','No','Not sure'].every(v=>options.includes(v)),'Missing review choice values: '+key);
+   if(['safety.followup','safety_review','familiar_movement'].includes(key))bfitExpandedAssert_(options.length===3&&new Set(options).size===3&&['Yes','No','Not sure'].every(v=>options.includes(v)),'Missing review choice values: '+key);
    else bfitExpandedAssert_(options.length===1,'Expected single explicit sample acknowledgement: '+key);
   }
  }
- bfitExpandedAssert_(choice&&typeof m.choiceLabel==='string'&&m.choiceLabel.trim(),'Missing offering label');
+ bfitExpandedAssert_(choice&&m.choiceLabel===e.name,'Intake offering label must exactly match the canonical offering');
  const choices=choice.getChoices(),matches=choices.filter(c=>c.getValue()===m.choiceLabel);
  bfitExpandedAssert_(matches.length===1,'Missing or duplicate offering choice');
  if(choices.length>1){
