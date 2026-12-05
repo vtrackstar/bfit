@@ -1,0 +1,57 @@
+{
+  "schema": "bfit-owner-launch-decisions-v1",
+  "date": "2026-12-05",
+  "status": "owner-confirmed-preferences-not-effective-commercial-terms",
+  "business": {
+    "structure": "sole_proprietor",
+    "state": "FL",
+    "legalOperatorVerified": false,
+    "publicContact": "trainwithbfit@gmail.com",
+    "remoteOnly": true
+  },
+  "tax": {
+    "registrationStatus": "unknown",
+    "preferredPriceTreatment": "inclusive",
+    "classificationVerified": false,
+    "disclosureVerified": false,
+    "productWritesAuthorized": false
+  },
+  "insurance": {
+    "coverageConfirmed": false,
+    "requiredBeforeCommercialActivation": true
+  },
+  "catalog": {
+    "prepareCount": 36,
+    "serviceSpecificApprovalRequired": true,
+    "capacity": "manual_acceptance_based_on_availability"
+  },
+  "videoCredits": {
+    "preferredValidityMonths": 12,
+    "legalApplicabilityVerified": false,
+    "commencementAndBoundaryRuleApproved": false,
+    "automaticExpiryEnabled": false,
+    "preserveOutstandingCredits": true
+  },
+  "release": {
+    "intent": "open_real_sales_as_soon_as_applicable_requirements_satisfied",
+    "feedbackPreviewAllowed": true,
+    "productionEnabled": false,
+    "requiresVerifiedGatesAndExplicitReleaseApproval": true
+  },
+  "unchanged": {
+    "programs": "one_time_personalized",
+    "coaching": "monthly",
+    "initialEligibility": "US adults 18+",
+    "followUpDays": [
+      3,
+      7
+    ],
+    "completionDiscountPercent": 25,
+    "certificates": "verified achievement or completion"
+  },
+  "sourceRefs": {
+    "floridaRegistration": "https://floridarevenue.com/taxes/eservices/Pages/registration.aspx",
+    "floridaTaxDisclosure": "https://m.flsenate.gov/statutes/212.07",
+    "floridaGiftCertificates": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0500-0599/0501/Sections/0501.95.html"
+  }
+}

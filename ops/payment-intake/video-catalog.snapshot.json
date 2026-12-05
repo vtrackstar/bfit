@@ -59,13 +59,13 @@
   "stripe": {
     "sandboxProductsVerifiedAbsent": true,
     "liveActivation": false,
-    "taxReview": "pending owner confirmation; do not create Stripe products until resolved"
+    "taxReview": "registration unknown; inclusive advertised totals preferred; verify classification, registration and lawful disclosure before provider writes"
   },
   "limits": {
     "priorityCues": "usually 1–3, judgment not a validated optimum",
     "noRequiredMaxEffort": true,
     "oneMovementPerCredit": true,
     "replacementForUnusableFootage": "proposed no additional credit",
-    "expiration": "proposed no fixed expiry; subject to capacity/refund/consumer-law review"
+    "expiration": "owner preference: 12 months; subject to applicable law, effective terms and implementation review; no automatic expiry or forfeiture"
   }
 }

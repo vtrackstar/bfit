@@ -25,3 +25,7 @@ BFit aims toward full-time business, illustrative $10k/month gross and later $15
 4. Two consented practical video pilots and representative owner-authored programs, actual time and capacity, accessible instructions, policy and appropriate reviewer evidence. Do not fabricate performance/approval.
 5. Exact revision regression tests, verify main and both hosted surfaces including manual Tiiny upload, no stale offer or unverified deep link. Keep closed preview until live requirements and explicit authorization.
 6. Apply BFIT-ECAS to all changes; track unresolved findings in PR #73 and existing daily audit. Independent human/device and provider verification are distinct from automated tests.
+
+
+## Superseding owner choices — December 5
+See repository handoff/launch-2026-12-05/OWNER-DECISIONS.md and owner-decisions.json. Florida sole proprietor; tax registration unknown; inclusive displayed totals preferred, verify taxability and lawful invoice disclosures; appropriate liability coverage required before activation; all 36 prepared with per-service approval, manual acceptance according to availability; 12-month video credit validity preferred pending applicable law/effective terms, no automatic expiry/forfeiture; open real sales for approved offerings as soon as verified applicable gates and explicit release authorization are met. Do not re-ask resolved preferences. Continue independent source/closed Forms/feedback work. No live/provider authorization or coverage/registration claim.

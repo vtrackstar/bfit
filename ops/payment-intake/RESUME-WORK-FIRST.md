@@ -27,3 +27,7 @@ Read FULL-CATALOG-LAUNCH-CHECKPOINT.md first. Prior key-missing and unchanged-co
 
 ## Latest: one-pass temporary handoff
 Start at ../../handoff/launch-2026-12-05/START-HERE.md (repository root handoff/launch-2026-12-05/START-HERE.md). Use the latest green install artifact TEMP-LAUNCH-HANDOFF, not historical key-missing instructions. No more broad framework passes. Original core and evidence preserved; new draft builder creates only missing reviewed closed test Forms, no activation.
+
+
+## Superseding owner choices — December 5
+See repository handoff/launch-2026-12-05/OWNER-DECISIONS.md and owner-decisions.json. Florida sole proprietor; tax registration unknown; inclusive displayed totals preferred, verify taxability and lawful invoice disclosures; appropriate liability coverage required before activation; all 36 prepared with per-service approval, manual acceptance according to availability; 12-month video credit validity preferred pending applicable law/effective terms, no automatic expiry/forfeiture; open real sales for approved offerings as soon as verified applicable gates and explicit release authorization are met. Do not re-ask resolved preferences. Continue independent source/closed Forms/feedback work. No live/provider authorization or coverage/registration claim.

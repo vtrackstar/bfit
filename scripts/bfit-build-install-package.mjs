@@ -34,7 +34,7 @@ const expandedBundle=[expanded,expandedCheckout,draftForms].join('\n');
 new vm.Script(code+'\n'+expandedBundle,{filename:'BFitTemporaryExpandedPaste.gs'});
 fs.mkdirSync(out+'/TEMP-LAUNCH-HANDOFF',{recursive:true});
 fs.writeFileSync(out+'/TEMP-LAUNCH-HANDOFF/02-OPTIONAL-EXPANSION-PASTE.gs',expandedBundle);
-for(const n of ['START-HERE.md','OWNER-INPUTS.md','COPY-PASTE-ORDER.md'])fs.copyFileSync('handoff/launch-2026-12-05/'+n,out+'/TEMP-LAUNCH-HANDOFF/'+n);
+for(const n of ['START-HERE.md','OWNER-INPUTS.md','COPY-PASTE-ORDER.md','OWNER-DECISIONS.md','owner-decisions.json'])fs.copyFileSync('handoff/launch-2026-12-05/'+n,out+'/TEMP-LAUNCH-HANDOFF/'+n);
 fs.copyFileSync(base+'/FULL-CATALOG-COPY-PASTE.md',out+'/TEMP-LAUNCH-HANDOFF/03-CUSTOMER-COPY.md');
 fs.copyFileSync(base+'/full-catalog-copy-packet.draft.json',out+'/TEMP-LAUNCH-HANDOFF/04-FORM-MAPPING.json');
 fs.copyFileSync('build/index.html',out+'/TEMP-LAUNCH-HANDOFF/05-STOREFRONT.html');

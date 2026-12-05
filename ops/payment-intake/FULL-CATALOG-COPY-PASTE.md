@@ -652,7 +652,7 @@ Subject: Want help with your next training goal?
 
 Hey {first_name},
 
-If you’d like ongoing help with your training, I have a completion offer for eligible customers: 25% off the first month of Individual Coaching. Premium is $149.25 for the first month, then $199/month; Elite is $374.25, then $499/month, before applicable tax. Coaching availability and suitability review still apply.
+If you’d like ongoing help with your training, I have a completion offer for eligible customers: 25% off the first month of Individual Coaching. Premium is $149.25 for the first month, then $199/month; Elite is $374.25, then $499/month, with applicable tax included in the intended advertised totals, subject to the approved final quote and required tax disclosures. Coaching availability and suitability review still apply.
 
 {approved_offer_details}
 {coaching_inquiry_url}
@@ -713,3 +713,6 @@ Thanks for looking through BFit. Was it clear what each service includes, how mu
 
 ## Work implementation notes
 Reuse existing forms and records; the four original routes are not part of the new screen. For additional programs use family-level forms and one branch per program. Common questions precede the selector, route-specific fields lead to final safety; map stable actual item IDs. Google Forms branch stops, private responder access and exact response behavior must be tested. Coaching complete intake precedes subscription acceptance; onboarding after independent initial invoice review. Video details precede private submission; do not upload real footage. Confirm actual final terms/privacy, tax and scope before live writes. Do not open closed services or publish this pack as terms.
+
+## Latest owner choices
+Florida sole proprietor, inclusive advertised total preferred (tax treatment unresolved), manual acceptance by availability, all 36 prepared with individual approval, 12-month video credit preference pending lawful terms; no automatic expiry. See OWNER-DECISIONS.md. Do not publish these preferences as final terms. 

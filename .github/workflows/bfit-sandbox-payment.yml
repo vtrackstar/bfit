@@ -17,6 +17,7 @@ on:
       - 'scripts/bfit-expanded-checkout-tests.mjs'
       - 'scripts/bfit-copy-packet-tests.mjs'
       - 'scripts/bfit-closed-draft-forms-tests.mjs'
+      - 'scripts/bfit-owner-decisions-tests.mjs'
       - 'handoff/launch-2026-12-05/**'
       - 'scripts/bfit-purchase-walkthrough.mjs'
       - 'config/bfit-video-review-catalog.json'
@@ -51,6 +52,7 @@ jobs:
       - run: node scripts/bfit-expanded-checkout-tests.mjs
       - run: node scripts/bfit-copy-packet-tests.mjs
       - run: node scripts/bfit-closed-draft-forms-tests.mjs
+      - run: node scripts/bfit-owner-decisions-tests.mjs
       - run: node scripts/bfit-build-install-package.mjs
       - uses: actions/upload-artifact@v4
         with:

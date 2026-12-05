@@ -1,9 +1,9 @@
-# Owner inputs — ask once, not as a barrier to independent setup
-## Needed to open missing Stripe catalog writes
-- Are you registered to collect sales tax? If yes, where? What is the intended price treatment (applicable taxes added or included)? Confirm business operating state and actual tax classification with qualified advice where necessary. No assumption from location or Sandbox settings. This is needed before provider product/price writes; does not block source, closed draft Forms or website preview.
-## Needed for actual private testing
-- If prompted, authorize existing Google Apps Script/Forms permissions in your own account; keep restricted test secret private and do not paste into chat. Confirm actual owner test mailbox and restricted responder access; approve fictional test session only when asked, no real card/health data. A separate selected-tester arrangement requires review; public simulation is already no-charge.
-- Confirm any missing service-specific suitability/scope decisions in a single review; do not approve a service based only on source. Author/QA the representative plan and review actual workload, delivery and access.
-## Needed before accepting real money (not for feedback preview)
-- Confirm legal business operator, public contact and jurisdiction, applicable tax and consumer requirements, insurance covering actual remote services, approved effective terms/privacy/retention/refund/credit policy, and service capacity. Confirm production activation separately.
-- Actual live Stripe and customer-facing Forms remain disabled until requirements and explicit release approval. No owner request to enable live sales is inferred.
+# Owner inputs — updated December 5
+Read [OWNER-DECISIONS.md](OWNER-DECISIONS.md) and owner-decisions.json first. The owner already selected Florida sole proprietor, tax-inclusive advertised totals, all 36 prepared with per-service approval, manual acceptance based on availability, preferred 12-month video credit validity and real sales as soon as applicable requirements are satisfied. Tax registration is unknown; liability coverage is not confirmed. Do not repeat these preference questions.
+## Actual evidence still needed
+- Verify taxability and registration for the three service families and customer jurisdictions. Confirm lawful inclusive-price/receipt implementation with qualified tax guidance as needed; no Stripe product writes until resolved. Do not infer registration/exemption. See the official Florida links in OWNER-DECISIONS.md.
+- Obtain and verify professional liability coverage for actual remote services before commercial activation. Verify legal operator/trade name, required registrations/disclosures and public contact privately.
+- Confirm final effective terms/privacy/refund/retention and lawful credit validity (12-month preference only; no automatic expiry). Approve individual service scope, practical fulfillment and current capacity. No need to approve all 36 simultaneously.
+## Actual Work account actions
+- Authorize Apps Script/Forms only as needed; keep existing restricted test key and private mailbox private. Reuse existing forms and mappings. Approve actual fictional checkout/selected tester access only where required. No real data or payment in test mode.
+- Continue every independent setup step, including closed Forms and public feedback preview. Real sales can start for individually approved services once applicable gates and explicit activation approval are met. No live authorization inferred from this record.
