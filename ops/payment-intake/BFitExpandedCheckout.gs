@@ -36,7 +36,7 @@ function bfitExpScreen_(ctx,route,action,readForm,now){
  bfitExpAssert_(Number.isFinite(reviewed)&&Number.isFinite(expires)&&reviewed<=now&&now<expires&&expires-reviewed<=3600000,'Expired review');
  const checked=bfitHandoffForm_(s,{...BFIT_HANDOFF_SCREEN_FIELDS,fit_goal:'text',fit_context:'text',fit_access:'text'},readForm),form=checked.form;
  const vals=bfitHandoffChoiceValues_(checked.items.program_key);
- bfitExpAssert_(typeof s.choiceLabel==='string'&&vals.filter(x=>x===s.choiceLabel).length===1,'Missing screen offering option');
+ bfitExpAssert_(s.choiceLabel===e.name&&s.choiceLabel===m.choiceLabel&&vals.filter(x=>x===s.choiceLabel).length===1,'Screen and intake offering labels must exactly match the canonical offering');
  const response=form.getResponse(action.responseId);
  bfitExpAssert_(response&&response.getId()===action.responseId,'Missing actual fictional screen response');
  const submitted=+response.getTimestamp();
@@ -118,7 +118,8 @@ function bfitExpRecurringSession_(o,s,lines){
  if(!s||s.id!==o.sessionId||s.livemode!==false||s.mode!=='subscription'||s.client_reference_id!==o.id||s.metadata?.bfit_order_id!==o.id||s.metadata?.bfit_product_key!==o.productKey)return hold();
  if(s.status==='expired'&&s.payment_status==='unpaid')return {state:'EXPIRED'};
  if(s.status==='open'&&s.payment_status==='unpaid'||s.status==='complete'&&s.payment_status==='unpaid')return {state:'WAIT_PAYMENT'};
- const l=lines?.data?.[0],p=l?.price;
+ if(!lines||lines.has_more!==false||!Array.isArray(lines.data)||lines.data.length!==1||!lines.data[0])return hold();
+ const l=lines.data[0],p=l.price;
  if(s.status!=='complete'||s.payment_status!=='paid'||s.currency!=='usd'||s.amount_total!==o.expectedCents||s.amount_subtotal!==o.expectedCents||s.total_details?.amount_tax!==0||s.total_details?.amount_discount!==0||s.total_details?.amount_shipping!==0||s.customer_details?.email?.toLowerCase()!==o.email||!/^sub_[A-Za-z0-9]+$/.test(s.subscription)||!/^in_[A-Za-z0-9]+$/.test(s.invoice)||lines?.has_more!==false||lines.data.length!==1||l.quantity!==1||l.amount_total!==o.expectedCents||p?.id!==o.priceId||p.product!==o.productId||p.type!=='recurring'||p.currency!=='usd'||p.unit_amount!==o.expectedCents||p.recurring?.interval!=='month'||p.recurring?.interval_count!==1)return hold();
  return {state:'RECURRING_INVOICE_REVIEW_REQUIRED',subscriptionId:s.subscription,invoiceId:s.invoice,automaticEnrollment:false};
 }
@@ -144,16 +145,20 @@ function bfitExpCurrent_(ctx,o,r,orders){
  bfitExpAssert_(!other.some(x=>x.sessionId===o.sessionId||v.paymentIntentId&&x.paymentIntentId===v.paymentIntentId||v.subscriptionId&&x.subscriptionId===v.subscriptionId||v.invoiceId&&x.invoiceId===v.invoiceId),'Duplicate provider evidence');
  return v;
 }
+// Preserve previously observed provider identities even if a later snapshot conflicts.
+function bfitExpReviewState_(o,v){
+ if(o.state==='TEST_EMAIL_ACCEPTED'&&v.state==='VERIFIED_PAID'&&o.paymentIntentId===v.paymentIntentId)return o;
+ if(o.state==='TEST_EMAIL_ACCEPTED'||o.state==='VERIFIED_PAID'&&(v.state!=='VERIFIED_PAID'||o.paymentIntentId!==v.paymentIntentId)||o.state==='RECURRING_INVOICE_REVIEW_REQUIRED'&&(v.state!=='RECURRING_INVOICE_REVIEW_REQUIRED'||o.subscriptionId!==v.subscriptionId||o.invoiceId!==v.invoiceId))return {...o,state:'HOLD'};
+ return {...o,...v};
+}
 function bfitExpandedReviewTestPayment(){
  return bfitSandboxLocked_(()=>{
   const ctx=bfitSandboxConfig_();bfitExpPrivate_(ctx,JSON.parse(ctx.props.getProperty('BFIT_EXPANDED_CHECKOUT_SETTINGS')||'null'));
   const id=ctx.props.getProperty('BFIT_EXPANDED_SELECTED_ORDER'),orders=bfitExpReadOrders_(ctx),o=orders.find(x=>x.id===id);
   bfitExpAssert_(o&&['WAIT_PAYMENT','VERIFIED_PAID','RECURRING_INVOICE_REVIEW_REQUIRED','TEST_EMAIL_ACCEPTED'].includes(o.state),'Select a reviewable test order');
   const r=bfitExpRouteRead_(ctx,o.productKey,x=>FormApp.openById(x)),v=bfitExpCurrent_(ctx,o,r,orders);
-  if(o.state==='TEST_EMAIL_ACCEPTED'&&v.state==='VERIFIED_PAID'&&o.paymentIntentId===v.paymentIntentId)return {state:o.state,productKey:o.productKey};
-  if(o.state==='TEST_EMAIL_ACCEPTED'||o.state==='VERIFIED_PAID'&&v.state!=='VERIFIED_PAID'||o.state==='RECURRING_INVOICE_REVIEW_REQUIRED'&&v.state!=='RECURRING_INVOICE_REVIEW_REQUIRED'){o.state='HOLD';}
-  else{Object.assign(o,v);}
-  bfitExpSave_(ctx,o);return {state:o.state,productKey:o.productKey,automaticEnrollment:false};
+  const next=bfitExpReviewState_(o,v);
+  if(next!==o)bfitExpSave_(ctx,next);return {state:next.state,productKey:next.productKey,automaticEnrollment:false};
  });
 }
 function bfitExpandedSendTestIntake(){
