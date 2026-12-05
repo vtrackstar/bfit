@@ -22,3 +22,39 @@ function bfitOpsCapacity(x){
  const total=x.premium*x.premiumNonClipMinutes+x.elite*x.eliteNonClipMinutes+maxWeeklyClips*(52/12)*x.includedClipMinutes+x.programs*x.programMinutes+x.exerciseReviews*x.exerciseMinutes+x.athleticReviews*x.athleticMinutes+x.adminMinutes+x.bufferMinutes;
  return {state:total<=x.monthlyAvailableMinutes?'WITHIN_MODELED_CAPACITY':'OVER_MODELED_CAPACITY',maxWeeklyClips,totalMonthlyMinutes:total,remainingMinutes:x.monthlyAvailableMinutes-total,observedCapacity:false};
 }
+
+// Short-window review supplements monthly averages. Use actual remaining obligations from the existing
+// queue, not a parallel tracker. Dates are reviewed local calendar days. Availability is NET of
+// non-BFit time and separately reserved buffer. Include coaching check-ins, messages, review and
+// delivery work with its own distinct reference; count each task once. No assumed task durations.
+// This is a conservative divisible-minute model, not a booking or a promise of delivery.
+function bfitOpsDueWindow(days,tasks){
+ const hold=reason=>({state:'NEEDS_REVIEW',reason,automaticAcceptance:false});
+ if(!Array.isArray(days)||!days.length||days.length>31||!Array.isArray(tasks))return hold('Missing reviewed short-window availability or obligations');
+ const ids=new Set(),dates=new Set(),slots=[];
+ for(const d of days){
+  if(!d||!bfitOpsDate_(d.day)||dates.has(d.day)||!Number.isSafeInteger(d.availableMinutes)||d.availableMinutes<0||d.availableMinutes>1440||d.availabilityReviewed!==true)return hold('Unknown, duplicate or unreviewed daily availability');
+  dates.add(d.day);slots.push({...d,remaining:d.availableMinutes});
+ }
+ slots.sort((a,b)=>a.day.localeCompare(b.day));
+ for(let i=1;i<slots.length;i++)if(+bfitOpsDate_(slots[i].day)-+bfitOpsDate_(slots[i-1].day)!==86400000)return hold('Review every calendar day in the window, including zero-availability days');
+ const first=slots[0].day,last=slots[slots.length-1].day,work=[];
+ for(const t of tasks){
+  if(!t||typeof t.ref!=='string'||!t.ref.trim()||ids.has(t.ref)||!bfitOpsDate_(t.readyDay)||!bfitOpsDate_(t.dueDay)||t.readyDay>t.dueDay||!Number.isSafeInteger(t.remainingMinutes)||t.remainingMinutes<0||t.estimateReviewed!==true)return hold('Unknown, duplicate or unreviewed commitment');
+  ids.add(t.ref);
+  if(t.dueDay<first&&t.remainingMinutes>0)return {state:'OVERDUE_REVIEW',unplacedMinutes:t.remainingMinutes,automaticAcceptance:false};
+  if(t.dueDay>last)return hold('Extend reviewed window through each obligation deadline');
+  work.push({...t,remaining:t.remainingMinutes});
+ }
+ // Earliest-deadline-first for divisible tasks already ready on each day.
+ work.sort((a,b)=>a.dueDay.localeCompare(b.dueDay));
+ let shortfall=0,firstMissedDay=null;
+ for(const d of slots){
+  for(const t of work){
+   if(t.remaining===0||t.readyDay>d.day||t.dueDay<d.day)continue;
+   const n=Math.min(t.remaining,d.remaining);t.remaining-=n;d.remaining-=n;
+  }
+  for(const t of work)if(t.dueDay===d.day&&t.remaining>0){shortfall+=t.remaining;if(!firstMissedDay)firstMissedDay=d.day;}
+ }
+ return {state:shortfall?'OVER_MODELED_DUE_WINDOW':'WITHIN_MODELED_DUE_WINDOW',unplacedMinutes:shortfall,firstMissedDay,remainingMinutes:slots.reduce((n,d)=>n+d.remaining,0),observedCapacity:false,automaticAcceptance:false};
+}
