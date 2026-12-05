@@ -28,7 +28,7 @@ try{
   await page.goto(url+'#glutes');
   assert.equal(await page.locator('#glutes [data-interest-offer="glutes"]').isVisible(),true);
   assert.match(await page.locator('#glutes .bfit-checkout-status').innerText(),/Checkout coming soon/);
-  await page.locator('#glutes a[href="#how"]').click();
+  await page.locator('#glutes').getByRole('link',{name:'How ordering works',exact:true}).click();
   await root.waitFor({state:'visible'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
   assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
