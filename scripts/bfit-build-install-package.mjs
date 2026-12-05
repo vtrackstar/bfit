@@ -38,6 +38,11 @@ for(const n of ['START-HERE.md','OWNER-INPUTS.md','COPY-PASTE-ORDER.md','OWNER-D
 fs.copyFileSync(base+'/FULL-CATALOG-COPY-PASTE.md',out+'/TEMP-LAUNCH-HANDOFF/03-CUSTOMER-COPY.md');
 fs.copyFileSync(base+'/full-catalog-copy-packet.draft.json',out+'/TEMP-LAUNCH-HANDOFF/04-FORM-MAPPING.json');
 fs.copyFileSync('build/index.html',out+'/TEMP-LAUNCH-HANDOFF/05-STOREFRONT.html');
+const stripeCopy=JSON.parse(fs.readFileSync(base+'/stripe-customer-copy.disabled.json','utf8'));
+assert.equal(stripeCopy.productionEnabled,false);assert.equal(stripeCopy.providerWriteAllowed,false);assert.equal(stripeCopy.products.length,36);
+for(const p of stripeCopy.products){const e=full.entries.find(e=>e.key===p.key);assert.ok(e&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.description&&p.purchaseEnabled===false&&p.providerWriteAllowed===false);}
+fs.copyFileSync(base+'/stripe-customer-copy.disabled.json',out+'/TEMP-LAUNCH-HANDOFF/06-STRIPE-CUSTOMER-COPY.json');
+fs.copyFileSync(base+'/continuity-communications.draft.json',out+'/TEMP-LAUNCH-HANDOFF/continuity-communications.draft.json');
 for(const n of ['communications.json','video-communications.draft.json','lifecycle-communications.draft.json','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md','EXPANDED-CHECKOUT-RUNBOOK.md'])fs.copyFileSync(base+'/'+n,out+'/TEMP-LAUNCH-HANDOFF/'+n);
 fs.copyFileSync(base+'/EXPANDED-CHECKOUT-RUNBOOK.md',out+'/EXPANDED-CHECKOUT-RUNBOOK.md');
 for(const name of ['full-catalog-copy-packet.draft.json','FULL-CATALOG-COPY-PASTE.md','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md'])fs.copyFileSync(base+'/'+name,out+'/'+name);
