@@ -42,7 +42,7 @@ function bfitVideoPilotStep(s,a,e){
  const creditCtx={environment:'sandbox',enabled:true,productionEnabled:false,killSwitch:false,ownerReviewed:true,trustedAdapter:true,expectedRevision:s.ledger.revision,paymentCurrentVerified:payOk,paymentIdentityMatched:payOk,refundedOrDisputed:!payOk||p.refundedCents!==allocated,safetyHold:e.safetyClear!==true,recipientVerified:e.recipientVerified===true,termsAccepted:e.termsAccepted===true,eligibilityVerified:e.eligibilityVerified===true,noIncludedCoachingBenefit:e.noIncludedCoachingBenefit===true,footageAccepted:e.footageAccepted===true,privateAccessVerified:false,capacityConfirmed:e.capacityConfirmed===true,ownerReviewApproved:false,deliveryConfirmed:false,reconciliationApproved:false,ownerReleaseApproved:false,deliveryDefinitelyNotOccurred:false,refundVerified:false,refundAllocationApproved:false,refundIdentityMatched:false,sameReviewClarification:false};
  const seen=(files,except)=>n.requests.some(r=>r.requestId!==except&&[...r.footage,...r.review].some(d=>files.some(f=>f.digest===d)));
  const exact=(list,files)=>Array.isArray(files)&&JSON.stringify(list)===JSON.stringify(files.map(f=>f.digest));
- const footageOk=()=>bfitVideoPilotPrivate_(e.footage,'footage',BFIT_VIDEO_SKUS[sku]?.[3]||0)&&e.footage.length===a.angles&&e.footage.every((f,i)=>f.seconds===a.clipSeconds[i]&&Number.isFinite(f.seconds)&&f.seconds>0&&f.seconds<=60)&&!seen(e.footage,a.requestId);
+ const footageOk=()=>Array.isArray(a.clipSeconds)&&bfitVideoPilotPrivate_(e.footage,'footage',BFIT_VIDEO_SKUS[sku]?.[3]||0)&&e.footage.length===a.angles&&e.footage.every((f,i)=>f.seconds===a.clipSeconds[i]&&Number.isFinite(f.seconds)&&f.seconds>0&&f.seconds<=60)&&!seen(e.footage,a.requestId);
  const reviewOk=()=>bfitVideoPilotPrivate_(e.review,'review',2)&&e.review.length===2&&e.review.some(f=>f.role==='narrated')&&e.review.some(f=>f.role==='summary')&&!seen(e.review,a.requestId)&&!e.review.some(f=>q?.footage.includes(f.digest));
  switch(a.kind){
  case 'reserve':
@@ -85,7 +85,7 @@ function bfitVideoPilotStep(s,a,e){
 function bfitVideoPilotApply(store,action,evidence){
  if(!store||typeof store.withLock!=='function'||typeof store.read!=='function'||typeof store.compareAndWrite!=='function')throw Error('Private atomic store required');
  return store.withLock(()=>{
-  const before=store.read();const result=bfitVideoPilotStep(before.record,action,evidence);
+  const before=store.read();const result=bfitVideoPilotStep(before.record,action,typeof evidence==='function'?evidence(before.record):evidence);
   if(!result.commitRequired)return {status:result.status,reason:result.reason,revision:before.record.revision,automaticSend:false,automaticRefund:false};
   try{
    if(store.compareAndWrite(before.token,result.record)!==true)return {status:'HOLD',reason:'Stale or rejected store write; reconcile before retry',automaticSend:false};
