@@ -13,6 +13,7 @@ on:
       - 'scripts/bfit-handoff-transport.mjs'
       - 'scripts/bfit-full-catalog.mjs'
       - 'scripts/bfit-full-catalog-tests.mjs'
+      - 'scripts/bfit-expanded-catalog-tests.mjs'
       - 'scripts/bfit-purchase-walkthrough.mjs'
       - 'config/bfit-video-review-catalog.json'
       - 'build/index.html'
@@ -42,6 +43,7 @@ jobs:
       - run: node scripts/bfit-optional-operations-tests.mjs
       - run: node scripts/bfit-continuity-contract-tests.mjs
       - run: node scripts/bfit-full-catalog-tests.mjs
+      - run: node scripts/bfit-expanded-catalog-tests.mjs
       - run: node scripts/bfit-build-install-package.mjs
       - uses: actions/upload-artifact@v4
         with:
