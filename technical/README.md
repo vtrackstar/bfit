@@ -34,3 +34,6 @@ Run `python -m technical.bfit.finance` for fictional cash reconciliation, six-mo
 
 ## Programming intelligence
 Run `python -m technical.bfit.programming` for a fictional coach-input-driven strength-week draft and workload checks. See PROGRAMMING.md. No client prescription or release.
+
+## Universal programming data
+Run `python -m technical.bfit.training_data` for synthetic multimodal workload records, plan versions, actuals and review routing. See TRAINING_DATA.md.

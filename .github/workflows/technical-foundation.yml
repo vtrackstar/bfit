@@ -48,3 +48,5 @@ jobs:
       - run: python -m technical.bfit.finance
 
       - run: python -m technical.bfit.programming
+
+      - run: python -m technical.bfit.training_data
