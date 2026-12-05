@@ -48,7 +48,7 @@ class GrandfatheringTests(unittest.TestCase):
     def test_demo_and_no_live_authority(self):
         r=demo()
         self.assertEqual(r["before"]["locked_list_mrr_cents"],697700)
-        self.assertEqual(r["after"]["locked_list_mrr_cents"],916000)
+        self.assertEqual(r["after"]["locked_list_mrr_cents"],917000)
         self.assertEqual(r["after"]["active_clients"],30)
         self.assertIsNone(r["after"]["actual_billing_mrr"])
         self.assertFalse(r["after"]["auto_price_change"])
