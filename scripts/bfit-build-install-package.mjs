@@ -130,6 +130,13 @@ for(const n of ['RESUME-WORK-FIRST.md','QUICK-INSTALL.md','WORK-HANDOFF.md','WOR
  new vm.Script([code,...extras.map(x=>x[1])].join('\n'),{filename:'BFitCombinedSyntaxCheck.gs'});
  new vm.Script([code,expandedBundle,...extras.map(x=>x[1])].join('\n'),{filename:'BFitAllOptionalGroupsCombinedSyntaxCheck.gs'});
 
+// Offline candidate only: do not concatenate into an installed Apps Script group.
+const acceptanceCandidate=fs.readFileSync(base+'/BFitAcceptanceCandidate.gs','utf8');
+new vm.Script(fs.readFileSync(base+'/BFitFulfillmentMeasures.gs','utf8')+'\n'+acceptanceCandidate,{filename:'BFitAcceptanceCandidateFixture.gs'});
+fs.writeFileSync(out+'/BFitAcceptanceCandidate.OFFLINE.gs',acceptanceCandidate);
+fs.copyFileSync(base+'/BFitAcceptanceCandidate.gs',out+'/TEMP-LAUNCH-HANDOFF/BFitAcceptanceCandidate.OFFLINE.gs');
+await import('./bfit-acceptance-candidate-tests.mjs');
+
 console.log('PASS generated one source-derived restricted Sandbox installation bundle; disabled configuration; no credentials or account actions');
 
 // Exercise original-map discovery with fictional IDs and the actual bridge validators.
