@@ -92,9 +92,11 @@ try {
           assert.ok(await page.locator('#'+fragment).isVisible(), 'Section not visible: '+fragment);
         }
         assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
-        assert.equal(await page.locator('.collection-nav').count(),0);
+        assert.equal(await page.locator('.collection-nav.paid-store-link').count(),1);
         assert.equal(await page.locator('.combine-guides summary').count(),0);
-        for (const id of ['more-training-plans','your-first']) {
+        assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
+        await page.locator('#paid-program-disclosure > summary').click();
+        for (const id of ['hub-general-fitness','hub-physical-development','hub-athletic-development','hub-sports-performance','your-first']) {
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
           const overflows=await row.evaluate(el=>el.scrollWidth>el.clientWidth+1);
@@ -246,28 +248,31 @@ try {
   for(const width of [320,390,1366]) await check('Paid hub cards and self-contained storefront navigation at '+width+'px',async()=>{
     const page=await browser.newPage({viewport:{width,height:844}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    const storefront='https://bfithub.tiiny.site/';
+    const storefront='https://bfittraining.tiiny.site/';
     const packaged=fs.readFileSync('build/index.html','utf8');
     // Exercise exact card URLs and the actual upload file without claiming the external host has deployed it.
     await page.route(storefront+'**',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:packaged}));
     try{
-      const offers=[['mobility','$29','4 weeks'],['conditioning','$29','4 weeks'],['weekend_warrior','$29','4 weeks'],['glutes','$49','8 weeks']];
+      const catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));
+      const offers=catalog.groups.flatMap(g=>g.items.map(p=>[p.id,String.fromCharCode(36)+(g.priceCents/100).toFixed(2),g.weeks+' weeks',p.state]));
       await page.goto(host+'/');
       assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Training Programs');
-      assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),4);
-      for(const [key,price,duration] of offers){
+      assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),28);
+      assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
+      for(const [key,price,duration,state] of offers){
         await page.goto(host+'/');
+        await page.locator('#paid-program-disclosure > summary').click();
         const card=page.locator('#more-training-plans a[data-paid-program="'+key+'"]');
         assert.equal(await card.getAttribute('href'),storefront+'#'+key);
         assert.ok((await card.innerText()).includes(price));
         assert.ok((await card.innerText()).includes(duration));
         await card.click();
         await page.waitForURL(storefront+'#'+key);
-        await page.locator('[data-view="programs"]:visible #'+key).waitFor();
+        await page.locator('[data-view="programs"]:visible [id="'+key+'"]').waitFor();
         assert.equal(await page.locator('.store-view:visible').count(),1);
-        const detail=await page.locator('#'+key).innerText();
+        const detail=await page.locator('[id="'+key+'"]').innerText();
         assert.ok(detail.includes(price));
-        assert.match(detail,/Requests will open/);
+        assert.match(detail,state==='launch-candidate'?/Requests will open/:/Not accepting requests/);
       }
       await page.goto(host+'/');
       const coaching=page.locator('#individual-coaching > a.card');
@@ -296,6 +301,50 @@ try {
       }
       await page.goBack();
       await page.locator('[data-view="how-it-works"]:visible').waitFor();
+      // Test the storefront's added return controls and simulated host banner.
+      for(const name of ['programs','coaching','how-it-works']){
+        await page.locator('.store-nav a[data-route="'+name+'"]').click();
+        await page.locator('[data-view="'+name+'"]:visible .store-local-nav a[href="#home"]').click();
+        await page.locator('[data-view="home"]:visible').waitFor();
+      }
+      await page.locator('.store-nav a[data-route="programs"]').click();
+      assert.equal(await page.locator('#programs .store-local-nav a[href="#program-categories"]').count(),4);
+      await page.locator('#group-sports-performance .store-local-nav a[href="#program-categories"]').click();
+      await page.waitForURL(storefront+'#program-categories');
+      await page.waitForFunction(()=>Math.abs(document.getElementById('program-categories').getBoundingClientRect().top-20)<5);
+      await page.evaluate(()=>{const banner=document.createElement('div');banner.id='simulated-host-banner';banner.style.cssText='position:fixed;left:0;right:0;bottom:0;height:'+(innerWidth<=760?96:80)+'px;background:#ec4899;z-index:9999';document.body.appendChild(banner);window.scrollTo(0,document.body.scrollHeight)});
+      const backTop=page.locator('#store-back-to-top');
+      await backTop.waitFor({state:'visible'});
+      assert.ok(await page.evaluate(()=>document.getElementById('store-back-to-top').getBoundingClientRect().bottom<document.getElementById('simulated-host-banner').getBoundingClientRect().top),'Floating top control must clear simulated Tiiny bar');
+      const oldHash=new URL(page.url()).hash;
+      await backTop.click();
+      await page.waitForFunction(()=>window.scrollY===0);
+      assert.equal(new URL(page.url()).hash,oldHash);
+      assert.equal(await page.locator('#programs:visible').count(),1);
+      assert.ok(await backTop.isHidden());
+      // Exercise the new direct selection and comparison journeys.
+      await page.locator('.store-nav a[data-route="home"]').click();
+      await page.locator('[data-view="home"]:visible').waitFor();
+      assert.equal(await page.locator('.journey-options .panel').count(),3);
+      await page.locator('.journey-options a').filter({hasText:'Browse program categories'}).click();
+      await page.locator('[data-view="programs"]:visible').waitFor();
+      assert.equal(await page.locator('.program-directory').count(),4);
+      assert.equal(await page.locator('[data-program-choice]').count(),28);
+      await page.locator('[data-program-choice="400m"]').click();
+      await page.waitForURL(storefront+'#400m');
+      assert.ok(await page.locator('[id="400m"]:visible').isVisible());
+      await page.locator('[id="400m"] .related-programs a[href="#800m"]').click();
+      await page.waitForURL(storefront+'#800m');
+      assert.ok(await page.locator('[id="800m"]:visible').isVisible());
+      await page.locator('[id="800m"] a[href="#choices-sports-performance"]').click();
+      await page.waitForURL(storefront+'#choices-sports-performance');
+      await page.locator('[data-program-choice="horizontal-jumps"]').click();
+      await page.waitForURL(storefront+'#horizontal-jumps');
+      assert.equal(await page.locator('.store-view:visible').count(),1);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Program directory overflow');
+      await page.locator('.store-nav a[data-route="how-it-works"]').click();
+      await page.locator('#faq details').filter({hasText:'Will I receive new workouts every week?'}).locator('summary').click();
+      assert.ok(await page.locator('#faq details[open]').filter({hasText:'complete training block'}).isVisible());
       assert.deepEqual(errors,[],'Browser JS errors');
     }finally{await page.close()}
   });
