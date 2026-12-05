@@ -12,18 +12,18 @@
     },
     "eligibility-stop": {
       "title": "This service is not available for this request",
-      "body": "The planned paid services are for adults in the United States. You can still browse the free guides. No payment invitation."
+      "body": "The planned paid services are for adults in the United States. You can still browse the free guides. I won’t send a payment link for this request."
     },
     "suitability-stop": {
-      "title": "Review needed before training",
-      "body": "Do not try a new exercise to answer this. Normal muscle effort, ordinary fatigue and familiar mild soreness are different from pain or uncertainty. If you have pain or are unsure what you are feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. For emergency symptoms, stop and seek emergency help immediately. Follow your healthcare professional’s restrictions. I won't send a payment invitation while this is unresolved. If your circumstances change, contact me for a new review."
+      "title": "Let’s review this before you train",
+      "body": "Do not try a new exercise to answer this. Normal muscle effort, ordinary fatigue and familiar mild soreness are different from pain or uncertainty. If you have pain or are unsure what you are feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. For emergency symptoms, stop and seek emergency help immediately. Follow your healthcare professional’s restrictions. I won’t send a payment link until we’ve reviewed this. If your circumstances change, contact me for a new review."
     }
   },
   "forms": [
     {
       "key": "expanded-screen",
       "title": "BFit — Sample service request",
-      "description": "Thanks for taking a look at BFit. Choose a service and use the example information provided by the owner. This is a restricted test; no real order, payment, personal health information or card details. I review the request before offering a checkout. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
+      "description": "Thanks for taking a look at BFit. Choose a service and use the sample information I’ve provided. This is a practice request. Please don’t enter real personal, health or card details. I’ll review your answers before sending a test payment link. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
       "fields": [
         {
           "key": "safety.urgent",
@@ -53,7 +53,7 @@
           "title": "Are you in the United States?",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "The planned initial services are for customers in the United States.",
+          "help": "I plan to start by working with customers in the United States.",
           "choices": [
             "Yes",
             "No"
@@ -61,7 +61,7 @@
         },
         {
           "key": "safety.pain_or_uncertainty",
-          "title": "Are you experiencing pain during exercise, unusual pain, or unsure whether exercise is appropriate for you?",
+          "title": "Do you have pain during exercise, unusual pain, or doubts about whether you should exercise?",
           "type": "MULTIPLE_CHOICE",
           "required": true,
           "help": "Do not try a new exercise to answer this. Normal muscle effort, ordinary fatigue and familiar mild soreness are different from pain or uncertainty. If you have pain or are unsure what you are feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. For emergency symptoms, stop and seek emergency help immediately.",
@@ -73,7 +73,7 @@
         },
         {
           "key": "safety.restrictions",
-          "title": "Has a healthcare professional advised you to avoid or change exercise, or do you have restrictions that need to be reviewed?",
+          "title": "Has a healthcare professional told you to avoid or change exercise, or are there other restrictions I need to review?",
           "type": "MULTIPLE_CHOICE",
           "required": true,
           "help": "Follow your healthcare professional’s advice. Please do not include medical records or diagnoses.",
@@ -170,7 +170,7 @@
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use only the email address provided by the BFit owner for this fictional test. Do not use your own or someone else’s email."
+          "help": "Use only the test email I’ve provided. Don’t enter your own email or anyone else’s."
         }
       ],
       "branches": [
@@ -218,12 +218,12 @@
           "destination": "suitability-stop"
         }
       ],
-      "confirmation": "Sample request received. I’ll review your answers before sending any test checkout. No order or payment has been created."
+      "confirmation": "Sample request received. I’ll review your answers before sending a test payment link. No order or payment has been created."
     },
     {
       "key": "general-fitness-intake",
       "title": "BFit — Sample General Fitness questionnaire",
-      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the fictional test information and test order reference provided by the owner. No new tests or actual health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
+      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the sample answers and test order reference I’ve provided. Don’t perform new exercise tests or enter real health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
       "commonFieldKeys": [
         "program_key",
         "order_reference",
@@ -269,7 +269,7 @@
     {
       "key": "physical-development-intake",
       "title": "BFit — Sample Physical Development questionnaire",
-      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the fictional test information and test order reference provided by the owner. No new tests or actual health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
+      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the sample answers and test order reference I’ve provided. Don’t perform new exercise tests or enter real health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
       "commonFieldKeys": [
         "program_key",
         "order_reference",
@@ -315,7 +315,7 @@
     {
       "key": "athletic-development-intake",
       "title": "BFit — Sample Athletic Development questionnaire",
-      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the fictional test information and test order reference provided by the owner. No new tests or actual health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
+      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the sample answers and test order reference I’ve provided. Don’t perform new exercise tests or enter real health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
       "commonFieldKeys": [
         "program_key",
         "order_reference",
@@ -376,7 +376,7 @@
     {
       "key": "sports-performance-intake",
       "title": "BFit — Sample Sports Performance questionnaire",
-      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the fictional test information and test order reference provided by the owner. No new tests or actual health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
+      "description": "I use these answers to build your training around your goals, current routine, time and equipment. Use only the sample answers and test order reference I’ve provided. Don’t perform new exercise tests or enter real health details. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
       "commonFieldKeys": [
         "program_key",
         "order_reference",
@@ -467,7 +467,7 @@
     {
       "key": "coaching-onboarding",
       "title": "BFit — Sample coaching onboarding",
-      "description": "Use the sample plan and owner test email. Coaching inquiries and complete intake are reviewed before a subscription offer. This is an onboarding example, not a real enrollment.",
+      "description": "Use the sample plan and test email I’ve provided. I review your coaching request and answers before offering a monthly plan. This is a practice form, not a real sign-up.",
       "fields": [
         {
           "key": "service_key",
@@ -485,7 +485,7 @@
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "goal",
@@ -499,25 +499,25 @@
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety_review",
-          "title": "Has anything changed that raises concerns about exercise since we reviewed your intake?",
+          "title": "Since we reviewed your answers, has anything changed that makes you concerned about exercising?",
           "type": "MULTIPLE_CHOICE",
           "required": true,
           "help": "If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply. Do not try a new exercise to answer this. Normal muscle effort, ordinary fatigue and familiar mild soreness are different from pain or uncertainty. If you have pain or are unsure what you are feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. For emergency symptoms, stop and seek emergency help immediately.",
@@ -542,12 +542,12 @@
         "Premium Individual Coaching",
         "Elite Individual Coaching"
       ],
-      "confirmation": "Sample onboarding received. I’ll review the details before setting up coaching."
+      "confirmation": "I’ve received your sample coaching answers. I’ll review the details before setting up coaching."
     },
     {
       "key": "video-submission",
       "title": "BFit — Sample video review details",
-      "description": "Tell me about the sample movement and what you would like reviewed. Do not upload real footage, health information or card details. One review covers one movement. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
+      "description": "Tell me which movement you want feedback on and what you’d like help with. Do not upload real footage, health information or card details. One review covers one movement. If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply.",
       "fields": [
         {
           "key": "service_key",
@@ -569,21 +569,21 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "contact_verified",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "movement",
           "title": "Which familiar movement would you like reviewed?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "One movement per review. Do not record or submit real footage in this test."
+          "help": "Each review covers one movement. Don’t record or send real video for this test."
         },
         {
           "key": "review_goal",
@@ -606,10 +606,10 @@
         },
         {
           "key": "private_submission_consent",
-          "title": "Please review the sample private video submission instructions.",
+          "title": "Please read the sample instructions for sending a video privately.",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+          "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
           "choices": [
             "I have read the sample private submission instructions."
           ]
@@ -643,42 +643,42 @@
       "title": "What is your test order reference?",
       "type": "TEXT",
       "required": true,
-      "help": "Copy the TEST- reference from the owner’s test message."
+      "help": "Copy the order code beginning with TEST- from my test message."
     },
     "order_contact": {
       "key": "order_contact",
       "title": "Owner test email",
       "type": "TEXT",
       "required": true,
-      "help": "Use the same owner-provided test email."
+      "help": "Use the same test email I provided."
     },
     "goal_text.primary": {
       "key": "goal_text.primary",
-      "title": "What would you like to improve by the end of this training block?",
+      "title": "What would you like to improve by the end of this program?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+      "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
     },
     "existing_training": {
       "key": "existing_training",
       "title": "What does your usual training week look like?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+      "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
     },
     "calendar": {
       "key": "calendar",
       "title": "Which days can you train, and how much time do you have on each day?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+      "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
     },
     "equipment": {
       "key": "equipment",
       "title": "Where will you train, and what equipment and space can you use?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+      "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
     },
     "safety.followup": {
       "key": "safety.followup",
@@ -710,7 +710,7 @@
       "title": "Owner test email",
       "type": "TEXT",
       "required": true,
-      "help": "Use the owner-provided test email. I verify contact separately."
+      "help": "Use the test email I provided. I’ll check the contact details separately."
     },
     "goal": {
       "key": "goal",
@@ -724,25 +724,25 @@
       "title": "What does your usual training week look like?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+      "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
     },
     "calendar": {
       "key": "calendar",
       "title": "Which days can you train, and how much time do you have on each day?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+      "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
     },
     "equipment": {
       "key": "equipment",
       "title": "Where will you train, and what equipment and space can you use?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+      "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
     },
     "safety_review": {
       "key": "safety_review",
-      "title": "Has anything changed that raises concerns about exercise since we reviewed your intake?",
+      "title": "Since we reviewed your answers, has anything changed that makes you concerned about exercising?",
       "type": "MULTIPLE_CHOICE",
       "required": true,
       "help": "If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply. Do not try a new exercise to answer this. Normal muscle effort, ordinary fatigue and familiar mild soreness are different from pain or uncertainty. If you have pain or are unsure what you are feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. For emergency symptoms, stop and seek emergency help immediately.",
@@ -776,21 +776,21 @@
       "title": "What is your test order reference?",
       "type": "TEXT",
       "required": true,
-      "help": "Copy the TEST- reference from the owner’s test message."
+      "help": "Copy the order code beginning with TEST- from my test message."
     },
     "contact_verified": {
       "key": "contact_verified",
       "title": "Owner test email",
       "type": "TEXT",
       "required": true,
-      "help": "Use the owner-provided test email. I verify contact separately."
+      "help": "Use the test email I provided. I’ll check the contact details separately."
     },
     "movement": {
       "key": "movement",
       "title": "Which familiar movement would you like reviewed?",
       "type": "PARAGRAPH_TEXT",
       "required": true,
-      "help": "One movement per review. Do not record or submit real footage in this test."
+      "help": "Each review covers one movement. Don’t record or send real video for this test."
     },
     "review_goal": {
       "key": "review_goal",
@@ -813,10 +813,10 @@
     },
     "private_submission_consent": {
       "key": "private_submission_consent",
-      "title": "Please review the sample private video submission instructions.",
+      "title": "Please read the sample instructions for sending a video privately.",
       "type": "MULTIPLE_CHOICE",
       "required": true,
-      "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+      "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
       "choices": [
         "I have read the sample private submission instructions."
       ]
@@ -1034,42 +1034,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1088,21 +1088,21 @@
           "title": "Which familiar strength exercises do you know?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_foundation_2",
           "title": "How often do you currently strength train?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_foundation_3",
-          "title": "What makes a routine realistic?",
+          "title": "What would make a routine easier for you to stick with?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_foundation",
@@ -1144,42 +1144,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1198,21 +1198,21 @@
           "title": "What was your usual routine before the break?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_return_to_fitness_2",
           "title": "How long have you been away?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_return_to_fitness_3",
           "title": "What familiar activities are you comfortably doing now?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_return-to-fitness",
@@ -1254,42 +1254,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1308,21 +1308,21 @@
           "title": "Which everyday tasks matter most?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_active_after_50_2",
           "title": "What familiar activities do you do comfortably?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_active_after_50_3",
           "title": "What stable support and standing, seated or floor options are available?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_active-after-50",
@@ -1364,42 +1364,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1415,24 +1415,24 @@
         },
         {
           "key": "draft_strength_1",
-          "title": "Which familiar lifts are priorities?",
+          "title": "Which lifts you already know would you most like to improve?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_strength_2",
-          "title": "Describe recent working sets, reps, loads and effort if known.",
+          "title": "Tell me about recent sets, reps, weights and how hard they felt, if you know.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_strength_3",
           "title": "What is your lifting experience?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_strength",
@@ -1474,42 +1474,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1528,21 +1528,21 @@
           "title": "Which muscle groups are priorities?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_physique_2",
           "title": "Describe current weekly sets, reps and effort for those areas.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_physique_3",
           "title": "Which familiar exercise variations work for you?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_physique",
@@ -1584,42 +1584,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1635,24 +1635,24 @@
         },
         {
           "key": "draft_endurance_1",
-          "title": "Which familiar aerobic activity matters?",
+          "title": "Which endurance activity do you want to improve, such as walking, cycling or running?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_endurance_2",
-          "title": "Describe comfortable recent duration and effort.",
+          "title": "How long have you recently been able to do that activity, and how hard did it feel?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_endurance_3",
-          "title": "How many aerobic days and minutes do you usually do?",
+          "title": "How many days a week do you do endurance exercise, and for how many minutes?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_endurance",
@@ -1694,42 +1694,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1745,24 +1745,24 @@
         },
         {
           "key": "draft_speed_1",
-          "title": "Which running or sprint task matters?",
+          "title": "What part of running or sprinting do you want to improve?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_speed_2",
           "title": "Describe familiar recent sprint distances, reps, rest and effort.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_speed_3",
           "title": "What surface and space to slow down are available?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_speed",
@@ -1804,42 +1804,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1855,24 +1855,24 @@
         },
         {
           "key": "draft_jump_1",
-          "title": "Which jump task matters?",
+          "title": "What kind of jump do you want to improve?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_jump_2",
-          "title": "Describe familiar jump and landing experience and workload.",
+          "title": "Tell me about jumps and landings you already practice, and how much you do.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_jump_3",
           "title": "What surface and space are available?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_jump",
@@ -1914,42 +1914,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -1968,21 +1968,21 @@
           "title": "Which stopping, turning or reaction tasks matter?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_agility_2",
           "title": "Describe familiar braking and direction changes.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_agility_3",
           "title": "What space, surface and optional partner or cues are available?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_agility",
@@ -2024,42 +2024,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2075,24 +2075,24 @@
         },
         {
           "key": "draft_athleticism_1",
-          "title": "Rank the athletic qualities you want to develop.",
+          "title": "Which athletic abilities do you want to improve most? Put them in order of importance.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_athleticism_2",
           "title": "Describe existing speed, jump, lifting and conditioning work.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_athleticism_3",
           "title": "What practices and games fill your week?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_athleticism",
@@ -2134,42 +2134,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2188,21 +2188,21 @@
           "title": "Which familiar explosive task matters?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_power_2",
           "title": "What strength and explosive exercises do you know?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_power_3",
           "title": "Describe recent workload and effort.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_power",
@@ -2244,42 +2244,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2295,24 +2295,24 @@
         },
         {
           "key": "draft_hybrid_athlete_1",
-          "title": "Rank strength and endurance priorities.",
+          "title": "Which strength and endurance goals matter most? Put them in order of importance.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_hybrid_athlete_2",
           "title": "Describe current lifting days and workload.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_hybrid_athlete_3",
           "title": "Describe aerobic days, activities, minutes and effort.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_hybrid-athlete",
@@ -2354,42 +2354,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2408,21 +2408,21 @@
           "title": "Long jump, triple jump or both?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_horizontal_jumps_2",
           "title": "Describe familiar approach, takeoff, jump and sprint workload.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_horizontal_jumps_3",
-          "title": "What facility, technical coach and meet calendar are available?",
+          "title": "Where do you train, who helps with event technique, and when are your meets?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_horizontal-jumps",
@@ -2464,42 +2464,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2515,24 +2515,24 @@
         },
         {
           "key": "draft_vertical_jump_performance_1",
-          "title": "Which established vertical jump task matters?",
+          "title": "What type of vertical jump that you already practice do you want to improve?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_vertical_jump_performance_2",
           "title": "Describe weekly jump workload and familiar strength training.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_vertical_jump_performance_3",
           "title": "What sport practices and competitions are scheduled?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_vertical-jump-performance",
@@ -2574,42 +2574,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2628,21 +2628,21 @@
           "title": "100m, 200m or both?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_short_sprints_2",
-          "title": "Describe recent familiar track distances, repetitions and recovery.",
+          "title": "Tell me about the track distances, reps and rest periods you’ve been using recently.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_short_sprints_3",
-          "title": "What facility, slowing-down space and meet calendar are available?",
+          "title": "Where do you sprint, how much room do you have to slow down, and when are your meets?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_short-sprints",
@@ -2684,42 +2684,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2738,21 +2738,21 @@
           "title": "Describe recent sprint and event-specific work.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_400m_2",
           "title": "What interval distances, recovery and effort are familiar?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_400m_3",
           "title": "What track access and meet schedule do you have?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_400m",
@@ -2794,42 +2794,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2848,21 +2848,21 @@
           "title": "Describe recent aerobic, speed and event-specific work.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_800m_2",
-          "title": "What is your usual weekly running volume and frequency?",
+          "title": "How many days do you run each week, and how much running do you do in total?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_800m_3",
           "title": "What track access and meet schedule do you have?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_800m",
@@ -2904,42 +2904,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -2958,21 +2958,21 @@
           "title": "Describe familiar approach and jump experience.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_high_jump_2",
-          "title": "What recent approach and jump workload do you have?",
+          "title": "How many approach runs and jumps have you been doing recently?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_high_jump_3",
-          "title": "What facility, technical coach and meet calendar are available?",
+          "title": "Where do you train, who helps with event technique, and when are your meets?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_high-jump",
@@ -3014,42 +3014,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -3068,21 +3068,21 @@
           "title": "Which distance and event date are you preparing for?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_distance_running_2",
           "title": "What is your current weekly running time or distance?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_distance_running_3",
           "title": "Describe a familiar longer run, effort and running surfaces.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_distance-running",
@@ -3124,42 +3124,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -3178,21 +3178,21 @@
           "title": "Which position and role do you play?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_football_2",
           "title": "What practices, games and contact/running workload are scheduled?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_football_3",
           "title": "What facilities and team strength work are available?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_football",
@@ -3234,42 +3234,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -3288,21 +3288,21 @@
           "title": "Which position and role do you play?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_basketball_2",
           "title": "What practices, games and jump/court workload are scheduled?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_basketball_3",
           "title": "What team strength work do you already do?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_basketball",
@@ -3344,42 +3344,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -3398,21 +3398,21 @@
           "title": "Which position and role do you play?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_soccer_2",
           "title": "What practices, matches and running/direction-change workload are scheduled?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_soccer_3",
           "title": "What team strength work do you already do?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_soccer",
@@ -3454,42 +3454,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -3508,21 +3508,21 @@
           "title": "Which position and role do you play?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_volleyball_2",
           "title": "What practices, matches and jump workload are scheduled?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_volleyball_3",
           "title": "What team strength work do you already do?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_volleyball",
@@ -3564,42 +3564,42 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "order_contact",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the same owner-provided test email."
+          "help": "Use the same test email I provided."
         },
         {
           "key": "goal_text.primary",
-          "title": "What would you like to improve by the end of this training block?",
+          "title": "What would you like to improve by the end of this program?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Tell me your main priority and what a useful improvement would look like. If you have other goals, tell me what you want to maintain or keep practicing."
+          "help": "Tell me what matters most and what progress would look like for you. If you have other goals, tell me what you want to maintain or keep practicing."
         },
         {
           "key": "existing_training",
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety.followup",
@@ -3618,21 +3618,21 @@
           "title": "Which wrestling style and role do you train for?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_wrestling_2",
           "title": "What mat practices and competitions are scheduled?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "draft_wrestling_3",
-          "title": "Describe familiar strength and conditioning and recovery constraints.",
+          "title": "Tell me about your usual strength and conditioning work, and anything that makes recovery difficult.",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Use your recent familiar training or activity. None or not sure is fine. Do not perform a new test to answer."
+          "help": "Answer based on what you’ve already done. None or not sure is fine. Don’t do a new exercise test to answer."
         }
       ],
       "branch": "route_wrestling",
@@ -3675,7 +3675,7 @@
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "goal",
@@ -3689,25 +3689,25 @@
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety_review",
-          "title": "Has anything changed that raises concerns about exercise since we reviewed your intake?",
+          "title": "Since we reviewed your answers, has anything changed that makes you concerned about exercising?",
           "type": "MULTIPLE_CHOICE",
           "required": true,
           "help": "If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply. Do not try a new exercise to answer this. Normal muscle effort, ordinary fatigue and familiar mild soreness are different from pain or uncertainty. If you have pain or are unsure what you are feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. For emergency symptoms, stop and seek emergency help immediately.",
@@ -3768,7 +3768,7 @@
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "goal",
@@ -3782,25 +3782,25 @@
           "title": "What does your usual training week look like?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include familiar exercises or activities, days, approximate sets, reps, load or minutes and effort where known. Include sport, classes and demanding work; note recent recovery or unusual fatigue. None or not sure is fine. Do not perform new tests."
+          "help": "Tell me which days you train and what you normally do. Include sets, reps, weights, minutes and how hard it feels, if you know them. Include sports, classes and physically demanding work, plus how well you’ve been recovering or any unusual tiredness. None or not sure is fine. Don’t do a new exercise test to answer."
         },
         {
           "key": "calendar",
           "title": "Which days can you train, and how much time do you have on each day?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. For a sport, include the current training phase and upcoming events."
+          "help": "Include practices, games or competitions, shifts, travel, busy weeks and any days you prefer to keep free. If you play a sport, tell me whether you’re in season, preparing for it or in the off-season, and about upcoming events."
         },
         {
           "key": "equipment",
           "title": "Where will you train, and what equipment and space can you use?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "Include stable support, surfaces, familiar equipment and movements you prefer or prefer to avoid. None or not sure is fine."
+          "help": "Tell me about sturdy supports, training surfaces, equipment you know how to use, and movements you like or prefer to avoid. None or not sure is fine."
         },
         {
           "key": "safety_review",
-          "title": "Has anything changed that raises concerns about exercise since we reviewed your intake?",
+          "title": "Since we reviewed your answers, has anything changed that makes you concerned about exercising?",
           "type": "MULTIPLE_CHOICE",
           "required": true,
           "help": "If you have chest pain, fainting, severe trouble breathing, or other emergency symptoms, stop and call emergency services (911 in the US). Do not wait for me to reply. Do not try a new exercise to answer this. Normal muscle effort, ordinary fatigue and familiar mild soreness are different from pain or uncertainty. If you have pain or are unsure what you are feeling, stop the affected workout and get advice from a qualified healthcare professional before returning. For emergency symptoms, stop and seek emergency help immediately.",
@@ -3857,21 +3857,21 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "contact_verified",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "movement",
           "title": "Which familiar movement would you like reviewed?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "One movement per review. Do not record or submit real footage in this test."
+          "help": "Each review covers one movement. Don’t record or send real video for this test."
         },
         {
           "key": "review_goal",
@@ -3894,10 +3894,10 @@
         },
         {
           "key": "private_submission_consent",
-          "title": "Please review the sample private video submission instructions.",
+          "title": "Please read the sample instructions for sending a video privately.",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+          "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
           "choices": [
             "I have read the sample private submission instructions."
           ]
@@ -3951,21 +3951,21 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "contact_verified",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "movement",
           "title": "Which familiar movement would you like reviewed?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "One movement per review. Do not record or submit real footage in this test."
+          "help": "Each review covers one movement. Don’t record or send real video for this test."
         },
         {
           "key": "review_goal",
@@ -3988,10 +3988,10 @@
         },
         {
           "key": "private_submission_consent",
-          "title": "Please review the sample private video submission instructions.",
+          "title": "Please read the sample instructions for sending a video privately.",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+          "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
           "choices": [
             "I have read the sample private submission instructions."
           ]
@@ -4045,21 +4045,21 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "contact_verified",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "movement",
           "title": "Which familiar movement would you like reviewed?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "One movement per review. Do not record or submit real footage in this test."
+          "help": "Each review covers one movement. Don’t record or send real video for this test."
         },
         {
           "key": "review_goal",
@@ -4082,10 +4082,10 @@
         },
         {
           "key": "private_submission_consent",
-          "title": "Please review the sample private video submission instructions.",
+          "title": "Please read the sample instructions for sending a video privately.",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+          "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
           "choices": [
             "I have read the sample private submission instructions."
           ]
@@ -4139,21 +4139,21 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "contact_verified",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "movement",
           "title": "Which familiar movement would you like reviewed?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "One movement per review. Do not record or submit real footage in this test."
+          "help": "Each review covers one movement. Don’t record or send real video for this test."
         },
         {
           "key": "review_goal",
@@ -4176,10 +4176,10 @@
         },
         {
           "key": "private_submission_consent",
-          "title": "Please review the sample private video submission instructions.",
+          "title": "Please read the sample instructions for sending a video privately.",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+          "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
           "choices": [
             "I have read the sample private submission instructions."
           ]
@@ -4233,21 +4233,21 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "contact_verified",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "movement",
           "title": "Which familiar movement would you like reviewed?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "One movement per review. Do not record or submit real footage in this test."
+          "help": "Each review covers one movement. Don’t record or send real video for this test."
         },
         {
           "key": "review_goal",
@@ -4270,10 +4270,10 @@
         },
         {
           "key": "private_submission_consent",
-          "title": "Please review the sample private video submission instructions.",
+          "title": "Please read the sample instructions for sending a video privately.",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+          "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
           "choices": [
             "I have read the sample private submission instructions."
           ]
@@ -4327,21 +4327,21 @@
           "title": "What is your test order reference?",
           "type": "TEXT",
           "required": true,
-          "help": "Copy the TEST- reference from the owner’s test message."
+          "help": "Copy the order code beginning with TEST- from my test message."
         },
         {
           "key": "contact_verified",
           "title": "Owner test email",
           "type": "TEXT",
           "required": true,
-          "help": "Use the owner-provided test email. I verify contact separately."
+          "help": "Use the test email I provided. I’ll check the contact details separately."
         },
         {
           "key": "movement",
           "title": "Which familiar movement would you like reviewed?",
           "type": "PARAGRAPH_TEXT",
           "required": true,
-          "help": "One movement per review. Do not record or submit real footage in this test."
+          "help": "Each review covers one movement. Don’t record or send real video for this test."
         },
         {
           "key": "review_goal",
@@ -4364,10 +4364,10 @@
         },
         {
           "key": "private_submission_consent",
-          "title": "Please review the sample private video submission instructions.",
+          "title": "Please read the sample instructions for sending a video privately.",
           "type": "MULTIPLE_CHOICE",
           "required": true,
-          "help": "In a real service, send only footage you have permission to share using the approved private method. No footage is requested in this test. Marketing permission is separate.",
+          "help": "For a real review, send only video you have permission to share, using the private method I provide. Don’t send video for this test. I’ll ask separately if I want to share anything publicly for marketing.",
           "choices": [
             "I have read the sample private submission instructions."
           ]
