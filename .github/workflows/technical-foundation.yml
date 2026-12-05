@@ -33,3 +33,6 @@ jobs:
       - run: python -m technical.bfit.portfolio
 
       - run: python -m technical.bfit.grandfathering
+
+      - run: python -m technical.bfit.optimizer
+      - run: python -m technical.bfit.dashboard --html /tmp/bfit-synthetic.html

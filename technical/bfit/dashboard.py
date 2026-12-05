@@ -1,0 +1,53 @@
+"""Local, read-only synthetic BI report. No server, external assets, or real data."""
+import argparse
+import html
+import json
+from pathlib import Path
+from . import optimizer, pricing, grandfathering, simulator
+from .portfolio import inventory
+
+def build():
+    mix=optimizer.demo()
+    prices=pricing.demo()
+    protected=grandfathering.demo()
+    stress=simulator.stress_report()
+    return dict(environment="synthetic",production_enabled=False,
+                actual_metrics={"actual_mrr_cents":None,"actual_conversion":None,"actual_profit_cents":None,
+                                "actual_acquisition_cost_cents":None,"actual_retention":None},
+                catalog_count=len(inventory()),optimization=mix,
+                pricing={"viral":prices["viral"],"sustained":prices["sustained"]},
+                grandfathering=protected,stress=stress,
+                notes=["Separate fictional scenarios; do not sum their revenues.",
+                       "No customer data, no live connection, no automatic pricing or enrollment."])
+
+def render(report):
+    esc=lambda v:html.escape(str(v))
+    money=lambda cents:"Not measured" if cents is None else f"${cents/100:,.2f}"
+    mix=report["optimization"]
+    rows="".join("<tr>"+ "".join(f"<td>{esc(v)}</td>" for v in (r["key"],r["unit_basis"],r["selected_units"],
+        r["weekly_minutes"],money(r["four_week_gross_cents"]),money(r["four_week_contribution_cents"])))+"</tr>" for r in mix["selection"])
+    price=report["pricing"]["sustained"]["recommendation"]
+    after=report["grandfathering"]["after"]
+    stressrows="".join("<tr>"+ "".join(f"<td>{esc(v)}</td>" for v in (r["requested_orders"],"Burst" if r["peak"] else "Steady",
+        "Guarded" if r["guarded"] else "Unrestricted",r["accepted_orders"],r["ending_backlog_minutes"]))+"</tr>" for r in report["stress"]["scenarios"])
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFit synthetic business intelligence</title>
+<style>body{{font:16px/1.6 system-ui,sans-serif;color:#172334;background:#f5f7fa;margin:0}}main{{max-width:1120px;margin:auto;padding:24px}}section{{background:white;border:1px solid #dce2e9;border-radius:12px;padding:20px;margin:20px 0}}h1,h2{{line-height:1.2}}.notice{{border-left:4px solid #9a6700;padding:12px;background:#fff6dc}}.metrics{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}}.metric{{font-size:1.5rem;font-weight:bold;display:block}}table{{width:100%;border-collapse:collapse;text-align:left}}th,td{{padding:8px;border-bottom:1px solid #dce2e9}}th{{background:#eff3f7}}.scroll{{overflow-x:auto}}small{{color:#4a586b}}</style></head>
+<body><main><h1>BFit business intelligence</h1><p class="notice"><strong>Synthetic demonstration only.</strong> Separate scenarios, not actual sales or forecasts. Do not add revenue across sections. No live pricing, checkout or customer action.</p>
+<section><h2>Portfolio planning</h2><div class="metrics"><div>Incremental four-week gross<span class="metric">{money(mix["incremental_gross_cents"])}</span></div><div>Incremental contribution<span class="metric">{money(mix["incremental_contribution_cents"])}</span></div><div>Unused weekly minutes<span class="metric">{mix["unused_weekly_minutes"]}</span></div><div>Ongoing new coaching minutes/week<span class="metric">{mix["ongoing_weekly_minutes"]}</span></div></div><p>Best mix for these specific fictional limits and costs; existing commitments reserved first. No existing revenue included.</p><div class="scroll"><table><thead><tr><th scope="col">Service</th><th scope="col">Unit basis</th><th scope="col">Units</th><th scope="col">Weekly minutes</th><th scope="col">Four-week gross</th><th scope="col">Contribution</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section><h2>Pricing intelligence</h2><p>Viral scenario: {esc(report["pricing"]["viral"]["status"])}.</p><p>Sustained scenario: {esc(report["pricing"]["sustained"]["status"])}. Fictional candidate: {money(price["price_cents"] if price else None)}. Owner approval required; no price action.</p></section>
+<section><h2>Grandfathered rates</h2><p>Separate fictional roster: {after["active_clients"]} clients; locked list MRR {money(after["locked_list_mrr_cents"])}. Actual billed MRR: not measured.</p></section>
+<section><h2>Demand and backlog stress</h2><div class="scroll"><table><thead><tr><th scope="col">Demand</th><th scope="col">Arrival</th><th scope="col">Admission model</th><th scope="col">Accepted</th><th scope="col">Ending backlog minutes</th></tr></thead><tbody>{stressrows}</tbody></table></div></section>
+<section><h2>Actual business data</h2><p>Not connected. Acquisition, conversion, actual revenue, retention and costs are unknown, not zero.</p><p>Catalog inventory: {report["catalog_count"]} intended offerings, not approved live sales.</p></section><small>Local prototype · no external scripts or customer data · see technical/BI.md for assumptions.</small></main></body></html>"""
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--html",type=Path,help="Optional local HTML output (synthetic only)")
+    args=p.parse_args()
+    report=build()
+    if args.html:
+        args.html.write_text(render(report),encoding="utf-8")
+    else:
+        print(json.dumps(report,indent=2))
+
+if __name__=="__main__":
+    main()

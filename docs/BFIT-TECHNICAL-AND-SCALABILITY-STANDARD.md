@@ -30,3 +30,6 @@ Extend existing daily ecosystem audit (no separate duplicate automation needed) 
 
 ## Pricing scalability
 Apply proposed BFIT-PRICING-AND-DEMAND-STANDARD.md: separate viral shocks, sustained demand, capacity and price response; use comparable mature cohorts and conservative contribution/capacity bounds; owner approves trials and price changes. Never use pricing recommendations as live activation authority.
+
+## Business intelligence and constrained service mix
+See technical/BI.md. Optimize incremental contribution only within explicit sustainable time, demand, cost and service minimum constraints; reserve protected commitments and grandfathered rates. Synthetic scenarios remain distinct; actual metrics unknown until verified private integration. No automatic price or customer actions.

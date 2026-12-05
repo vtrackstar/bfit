@@ -19,3 +19,6 @@ Run `python -m technical.bfit.portfolio`. All catalog services share one time bu
 
 ## Grandfathered pricing
 Run `python -m technical.bfit.grandfathering` to model immutable price versions, protected recurring rates and accepted quotes. See GRANDFATHERING.md.
+
+## Service mix and business intelligence
+Run `python -m technical.bfit.optimizer` for restricted exact service mix planning and `python -m technical.bfit.dashboard --html /tmp/bfit-synthetic.html` for local fictional BI report (JSON by default). See BI.md.
