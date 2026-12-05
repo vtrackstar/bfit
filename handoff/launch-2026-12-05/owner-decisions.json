@@ -32,7 +32,8 @@
   "catalog": {
     "prepareCount": 36,
     "serviceSpecificApprovalRequired": true,
-    "capacity": "manual_acceptance_based_on_availability"
+    "capacity": "manual_acceptance_based_on_availability",
+    "paymentOptionCount": 40
   },
   "videoCredits": {
     "preferredValidityMonths": 12,
@@ -54,7 +55,7 @@
   },
   "unchanged": {
     "programs": "one_time_personalized",
-    "coaching": "monthly",
+    "coaching": "two_tiers_monthly_plus_3_and_6_month_upfront_auto_renewal_options_closed",
     "initialEligibility": "US adults 18+",
     "followUpDays": [
       3,
@@ -67,5 +68,11 @@
     "floridaRegistration": "https://floridarevenue.com/taxes/eservices/Pages/registration.aspx",
     "floridaTaxDisclosure": "https://m.flsenate.gov/statutes/212.07",
     "floridaGiftCertificates": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0500-0599/0501/Sections/0501.95.html"
+  },
+  "coachingBillingOptions": {
+    "source": "config/bfit-coaching-billing-options.json",
+    "status": "approved_preparation_only",
+    "liveCheckoutEnabled": false,
+    "earlyTerminationRefundTermsApproved": false
   }
 }
