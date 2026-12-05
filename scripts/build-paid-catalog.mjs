@@ -33,6 +33,7 @@ function assembleCatalog(html,cfg){
   check(match&&match[0].includes("Requests will open after the service and payment process is ready."),"Missing product section "+k);
   out=out.replace(match[0],()=>swap(match[0],'<p class="muted">Requests will open after the service and payment process is ready.</p>',`<div class="actions"><a class="action" href="${esc(cfg.forms[k])}">Request this program</a></div><p class="muted">I review your questionnaire before sending payment instructions. <a href="#terms">Service terms</a> · <a href="#privacy">Privacy</a></p>`));
  }
+ out=swap(out,"<p>Program purchases are not open yet. I’m testing the exact screening, payment and questionnaire steps before taking orders.</p>","");
  out=swap(out,"Choose a program and complete a private questionnaire when requests open.","Choose a program and complete its questionnaire. Read the privacy notice before sending any information.");
  out=swap(out,"Requests are currently closed while the delivery and payment process is being finalized. The free resources remain available.","Choose a program above to request a plan. I’ll review your information before accepting an order and sending payment instructions.");
  // Active catalog uses approved versioned terms, not preview targets.
@@ -76,6 +77,7 @@ else if(process.argv[2]==='--check-closed'||process.argv[2]==='--sync-closed'){
  console.log('Single self-contained storefront verified (program orders closed)');
 }
 else if(process.argv[2]==='--build'&&process.argv.length===5){
+ throw Error("Active release disabled pending reconciled screening/payment/intake implementation and explicit release approval. Closed previews and synthetic packaging tests remain available.");
  const config=realpathSync(resolve(process.argv[3])),output=resolve(process.argv[4]);
  function outside(p){const r=relative(root,p);return r==='..'||r.startsWith('..'+sep)||isAbsolute(r);}
  if(!outside(config)||!outside(realpathSync(dirname(output)))||existsSync(output))throw Error('Use private paths outside repository and a new output directory.');
