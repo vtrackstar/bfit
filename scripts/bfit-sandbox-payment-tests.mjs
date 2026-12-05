@@ -30,6 +30,8 @@ test('unapproved product',()=>assert.throws(()=>run("bfitTestMapping(cfg,'speed'
 test('unapproved form',()=>assert.throws(()=>run("bfitTestMapping({...cfg,products:{glutes:{...cfg.products.glutes,ownerControlledTestForm:false}}},'glutes')")));
 test('spoof form',()=>assert.throws(()=>run("bfitTestMapping({...cfg,products:{glutes:{...cfg.products.glutes,formUrl:'https://forms.gle.evil.example/TEST'}}},'glutes')")));
 test('checkout fields',()=>state("bfitTestCheckoutFields(order)['line_items[0][price]']===order.priceId&&bfitTestCheckoutFields(order).client_reference_id===order.id",true));
+test('Checkout limits Endive sessions to cards with the supported field',()=>state("bfitTestCheckoutFields(order,'2026-11-18.endive')['allowed_payment_method_types[0]']==='card'&&!('payment_method_types[0]' in bfitTestCheckoutFields(order,'2026-11-18.endive'))",true));
+test('Checkout retains the supported legacy card field before Endive',()=>state("bfitTestCheckoutFields(order,'2026-08-26.dahlia')['payment_method_types[0]']==='card'&&!('allowed_payment_method_types[0]' in bfitTestCheckoutFields(order,'2026-08-26.dahlia'))",true));
 test('current storefront checkout return links',()=>state("bfitTestCheckoutFields(order).success_url==='https://bfittraining.tiiny.site/#how-it-works'&&bfitTestCheckoutFields(order).cancel_url==='https://bfittraining.tiiny.site/#how-it-works'",true));
 test('all four products 3999 four weeks',()=>state("Object.values(BFIT_SANDBOX_PRODUCTS).every(p=>p.cents===3999&&p.weeks===4)",true));
 test('valid paid',()=>state("classify()",'VERIFIED_PAID'));

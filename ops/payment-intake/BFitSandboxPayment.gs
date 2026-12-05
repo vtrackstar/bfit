@@ -39,8 +39,9 @@ function bfitTestOrder(id,key,cfg,screen){
   const map=bfitTestMapping(cfg,key);
   return {id,productKey:key,serviceId:map.serviceId,priceId:map.priceId,productId:map.productId,formVersion:map.formVersion,formUrl:map.formUrl,screenVersion:cfg.screenVersion,termsVersion:cfg.termsVersion,expectedCents:map.cents,weeks:map.weeks,email:cfg.testEmail.toLowerCase(),state:'SCREENED',createdAt:new Date().toISOString()};
 }
-function bfitTestCheckoutFields(order){
-  return {mode:'payment','payment_method_types[0]':'card','line_items[0][price]':order.priceId,'line_items[0][quantity]':'1',client_reference_id:order.id,customer_email:order.email,'metadata[bfit_order_id]':order.id,'metadata[bfit_product_key]':order.productKey,allow_promotion_codes:'false','adaptive_pricing[enabled]':'false','automatic_tax[enabled]':'false',success_url:'https://bfittraining.tiiny.site/#how-it-works',cancel_url:'https://bfittraining.tiiny.site/#how-it-works'};
+function bfitTestCheckoutFields(order,stripeApiVersion){
+  const cardParameter=String(stripeApiVersion||'').slice(0,10)>='2026-09-30'?'allowed_payment_method_types[0]':'payment_method_types[0]';
+  return {mode:'payment',[cardParameter]:'card','line_items[0][price]':order.priceId,'line_items[0][quantity]':'1',client_reference_id:order.id,customer_email:order.email,'metadata[bfit_order_id]':order.id,'metadata[bfit_product_key]':order.productKey,allow_promotion_codes:'false','adaptive_pricing[enabled]':'false','automatic_tax[enabled]':'false',success_url:'https://bfittraining.tiiny.site/#how-it-works',cancel_url:'https://bfittraining.tiiny.site/#how-it-works'};
 }
 // Current snapshot verification, not browser redirects or unverified event data.
 function bfitTestClassify(order,session,lines,pi,charge){
@@ -147,7 +148,7 @@ function bfitSandboxCreateCheckout(){
     bfitSandboxSave_(ctx,order);
     ctx.props.deleteProperty('BFIT_SANDBOX_SCREEN_ID');
     try{
-      const s=bfitSandboxStripe_(ctx,'post','/v1/checkout/sessions',bfitTestCheckoutFields(order),'bfit-sandbox-'+order.id);
+      const s=bfitSandboxStripe_(ctx,'post','/v1/checkout/sessions',bfitTestCheckoutFields(order,ctx.cfg.stripeApiVersion),'bfit-sandbox-'+order.id);
       bfitTestAssert(s&&s.livemode===false&&s.mode==='payment'&&s.status==='open'&&s.payment_status==='unpaid'&&s.currency==='usd'&&s.amount_total===order.expectedCents&&s.amount_subtotal===order.expectedCents&&s.metadata&&s.metadata.bfit_order_id===order.id&&s.metadata.bfit_product_key===order.productKey&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&s.client_reference_id===order.id&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url),'Unexpected created session');
       order.sessionId=s.id;order.state='WAIT_PAYMENT';bfitSandboxSave_(ctx,order);
       ctx.props.setProperty(screenKey,JSON.stringify(Object.assign({},reserved,{state:'ISSUED',sessionId:s.id})));
