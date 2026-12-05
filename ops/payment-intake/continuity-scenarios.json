@@ -1,0 +1,622 @@
+{
+  "version": "continuity-draft-v1",
+  "state": "provisional-owner-review",
+  "productionEnabled": false,
+  "fictionalOnly": true,
+  "mode": "scenario-contract-not-executed-provider-tests",
+  "scenarios": [
+    {
+      "id": "CO01",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Wrong program selected before or after payment",
+      "disposition": "hold_checkout_or_fulfillment",
+      "procedure": "Check exact quote/order and suitability; if unpaid expire or reconcile old session before approved replacement; if paid review refund or transfer under approved terms; retain original service and evidence.",
+      "decisionRefs": [
+        "D03",
+        "D04",
+        "D16"
+      ],
+      "acceptance": "Wrong product never silently maps to another intake; no automatic transfer or charge.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO02",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Multiple purchases or overlapping sport/training plans",
+      "disposition": "hold_new_program_review",
+      "procedure": "One order per purchase; link buyer privately, assess combined workload and recovery, coordinate start and objectives. Never assume independent plans can be stacked.",
+      "decisionRefs": [
+        "D04",
+        "D16"
+      ],
+      "acceptance": "Two orders stay distinct; owner reviews cumulative workload before accepting another.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO03",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Changed email, lost account or suspected impersonation",
+      "disposition": "hold_recipient_change",
+      "procedure": "Verify identity through established private contact and independently verified order evidence; stop affected sends, revoke stale shared access as appropriate, update versioned contact only after approval; never request card or bank details.",
+      "decisionRefs": [
+        "D08",
+        "D10",
+        "D16"
+      ],
+      "acceptance": "Old or unverified recipient cannot receive a program; maintain private change history.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO04",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Duplicate or conflicting intake, changed goals before delivery",
+      "disposition": "hold_intake_acceptance",
+      "procedure": "Compare version, reference, contact and timestamps; owner identifies authoritative response; preserve original and clarification; reassess scope or suitability; never apply latest-wins.",
+      "decisionRefs": [
+        "D02",
+        "D04",
+        "D16"
+      ],
+      "acceptance": "Conflicting newer submission cannot overwrite accepted intake or restart clock silently.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO05",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Pain, new illness, medical restriction or emergency symptoms",
+      "disposition": "hold_affected_training",
+      "procedure": "Apply current BFit safety standard: urgent guidance immediately where applicable; stop affected exercise, appropriate healthcare referral and return process; do not diagnose; review service/refund options separately.",
+      "decisionRefs": [
+        "D03",
+        "D05"
+      ],
+      "acceptance": "Safety stop suppresses affected programming and routine prompts without auto-refund; urgent guidance not delayed by queue.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO06",
+      "domain": "customer",
+      "priority": "lifecycle",
+      "situation": "Missed weeks, interrupted training or long hiatus",
+      "disposition": "hold_unreviewed_restart",
+      "procedure": "Use approved return-to-training guidance and service scope; do not compress missed workload or restart automatically; if beyond original scope offer review/new intake only as appropriate.",
+      "decisionRefs": [
+        "D05",
+        "D16"
+      ],
+      "acceptance": "No automatic return or extension; no implied ongoing coaching.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "CO07",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Missing attachment, inaccessible link or lost copy",
+      "disposition": "hold_unverified_resend",
+      "procedure": "Verify recipient and current permitted access; restore existing approved copy/reissue privately, not a new purchase; record revision and send outcome; do not expose master Lab.",
+      "decisionRefs": [
+        "D08",
+        "D10",
+        "D16"
+      ],
+      "acceptance": "Verified recipient gets correct approved revision once; old or wrong link not forwarded.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO08",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Correction request, goal change or repeated revisions after delivery",
+      "disposition": "hold_scope_change",
+      "procedure": "Separate error/access correction from new goal/new program; review within approved correction window; document scope, cost and timing before new quote; no automatic new charge or refusal.",
+      "decisionRefs": [
+        "D02",
+        "D03",
+        "D16"
+      ],
+      "acceptance": "Original delivery and correction dates retained; new paid work requires separate acceptance.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO09",
+      "domain": "customer",
+      "priority": "lifecycle",
+      "situation": "Returning customer, repeat purchase or expired screening",
+      "disposition": "hold_checkout_or_fulfillment",
+      "procedure": "Refresh current screening, goals and existing training; new order/version; preserve history under retention policy; never reuse stale clearance or old Checkout.",
+      "decisionRefs": [
+        "D04",
+        "D05",
+        "D08",
+        "D16"
+      ],
+      "acceptance": "Old screen cannot authorize a new order.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "CO10",
+      "domain": "customer",
+      "priority": "lifecycle",
+      "situation": "Completion, certificate correction, feedback or coaching conversion",
+      "disposition": "hold_unapproved_lifecycle_action",
+      "procedure": "Verify completion evidence, separate optional feedback/permissions and certificate revision, check offer eligibility and manual coaching acceptance; use existing lifecycle planner only after integration.",
+      "decisionRefs": [
+        "D12",
+        "D13"
+      ],
+      "acceptance": "No elapsed-time certificate, duplicate redemption or auto-enrollment.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "CO11",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Complaint, accessibility barrier or language confusion",
+      "disposition": "hold_affected_action",
+      "procedure": "Offer accessible plain-language alternative and private assistance; preserve equivalent required safety/consent gates; log complaint and review resolution without conditioning access or refund review on positive feedback.",
+      "decisionRefs": [
+        "D08",
+        "D10",
+        "D16"
+      ],
+      "acceptance": "Alternative intake has equivalent required checks; no public disclosure.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CO12",
+      "domain": "customer",
+      "priority": "launch",
+      "situation": "Customer asks to cancel or withdraw before or after writing",
+      "disposition": "hold_fulfillment",
+      "procedure": "Record request and actual programming-start evidence; verify current payment and accepted terms; owner determines approved refund/cancellation process; retain lawful evidence; no artificial backdating.",
+      "decisionRefs": [
+        "D03",
+        "D16"
+      ],
+      "acceptance": "No automatic denial/refund, no further routine prompts while reviewed.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PAY01",
+      "domain": "payment",
+      "priority": "launch",
+      "situation": "Payment completed twice, two sessions, or ambiguous create response",
+      "disposition": "hold_checkout_or_fulfillment",
+      "procedure": "Reserve per-screen/order/session/PaymentIntent uniqueness; query trusted provider before retry or issuing replacement; quarantine unmatched funds; owner reviews refund.",
+      "decisionRefs": [
+        "D03",
+        "D11"
+      ],
+      "acceptance": "Replay cannot create second fulfillment or send; no blind retry.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PAY02",
+      "domain": "payment",
+      "priority": "launch",
+      "situation": "Expired, unpaid, declined, processing or late payment",
+      "disposition": "hold_unverified_payment",
+      "procedure": "Read current Stripe objects; distinguish expired/unpaid from paid/processing; reconcile old session before replacement; no fulfillment from redirect; expired quote reissued only after reviewed request.",
+      "decisionRefs": [
+        "D03",
+        "D04",
+        "D11"
+      ],
+      "acceptance": "No paid status, intake email or new Checkout without current evidence.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PAY03",
+      "domain": "payment",
+      "priority": "launch",
+      "situation": "Wrong amount, tax, currency, product or account",
+      "disposition": "hold_financial_mismatch",
+      "procedure": "Reconcile accepted versioned quote and exact provider evidence; pause affected order; owner reviews correction, refund or new quote; never silently charge difference.",
+      "decisionRefs": [
+        "D01",
+        "D03",
+        "D11"
+      ],
+      "acceptance": "Wrong account/amount/price blocks all paid intents.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PAY04",
+      "domain": "payment",
+      "priority": "launch",
+      "situation": "Refund, partial refund, dispute or chargeback",
+      "disposition": "hold_affected_fulfillment",
+      "procedure": "Re-read current payment/charge/refunds/dispute before delivery; retain actual gross and refund/fee evidence; review access, evidence and response deadlines privately; never automate refund or punitive revocation.",
+      "decisionRefs": [
+        "D03",
+        "D08",
+        "D11"
+      ],
+      "acceptance": "Post-payment exception suppresses affected sends and is reconciled without erasing history.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PAY05",
+      "domain": "payment",
+      "priority": "launch",
+      "situation": "Fees missing, settlement delayed or reconciliation difference",
+      "disposition": "hold_unverified_financial_projection",
+      "procedure": "Use actual provider gross, fees, refunds and payout references where available; unknown stays unknown; review net and reconciliation before reporting; no invented revenue or MRR.",
+      "decisionRefs": [
+        "D14",
+        "D18"
+      ],
+      "acceptance": "Missing fees not zero; Sandbox excluded from real revenue.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PAY06",
+      "domain": "payment",
+      "priority": "growth",
+      "situation": "Price change, archived offer or tax/currency policy change",
+      "disposition": "hold_new_quote",
+      "procedure": "Freeze old accepted quote/terms/version; change canonical future catalog and provider price only after approval; reconcile outstanding sessions, invoices and customer disclosures.",
+      "decisionRefs": [
+        "D01",
+        "D03",
+        "D13",
+        "D19"
+      ],
+      "acceptance": "Existing accepted quote does not silently inherit future price; no automatic subscription price change.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "PAY07",
+      "domain": "payment",
+      "priority": "lifecycle",
+      "situation": "Coaching renewal failure, card update, cancellation, pause or tier change",
+      "disposition": "hold_unverified_coaching_change",
+      "procedure": "Use existing Stripe Billing and hosted portal where verified; check current paid period, proration/cancellation rules and manual acceptance of tier changes; no auto-enrollment or automatic access revocation.",
+      "decisionRefs": [
+        "D03",
+        "D09",
+        "D11",
+        "D19"
+      ],
+      "acceptance": "Failed invoice is not paid; current paid period and agreed service remain distinct.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "CAP01",
+      "domain": "capacity",
+      "priority": "launch",
+      "situation": "Capacity reached or intake backlog rising",
+      "disposition": "pause_new_requests",
+      "procedure": "Count eligible reservations, unpaid invitations and accepted undelivered orders separately; set approved capacity and pause controls before checkout; honor existing commitments, review open sessions and backlog; show accurate request availability.",
+      "decisionRefs": [
+        "D11",
+        "D17"
+      ],
+      "acceptance": "New request pause does not silently stop existing paid fulfillment or erase queue.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CAP02",
+      "domain": "capacity",
+      "priority": "launch",
+      "situation": "Vacation, illness or personal emergency",
+      "disposition": "pause_new_requests",
+      "procedure": "Owner or authorized recovery contact reviews workload; suspend new invitations and optional sends if necessary; privately notify affected customers of known delays; no promise of unavailable return date; preserve access and records.",
+      "decisionRefs": [
+        "D02",
+        "D03",
+        "D17"
+      ],
+      "acceptance": "Availability pause and emergency all-send pause separate; existing paid obligations reviewed.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CAP03",
+      "domain": "capacity",
+      "priority": "launch",
+      "situation": "Delivery deadline approaching or missed",
+      "disposition": "hold_unapproved_promise",
+      "procedure": "Track approved delivery start and actual due date; flag early; owner communicates realistic next step and options under terms; document any revised agreement, not silent clock reset.",
+      "decisionRefs": [
+        "D02",
+        "D03",
+        "D17"
+      ],
+      "acceptance": "Late flag based on approved business calendar; actual start/refund cutoff distinct.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "CAP04",
+      "domain": "capacity",
+      "priority": "growth",
+      "situation": "Low earnings per order or high exception/revision cost",
+      "disposition": "review_economics",
+      "procedure": "Record actual admin, review, writing, delivery, corrections and exception minutes; compare actual net receipts before overhead/tax; review scope and future price, never retroactively reprice paid orders.",
+      "decisionRefs": [
+        "D14",
+        "D17",
+        "D18",
+        "D19"
+      ],
+      "acceptance": "No division by zero or imputed fees; separate acquisition, fulfillment and overhead.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "TECH01",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Stripe/API outage, rate limit, revoked key or account mismatch",
+      "disposition": "pause_affected_verification",
+      "procedure": "Fail closed; bounded retry/backoff within quota, alert owner; verify account and exact price on restoration; reconcile all affected sessions and payments before resuming.",
+      "decisionRefs": [
+        "D11",
+        "D20"
+      ],
+      "acceptance": "No stale payment or blind replay; restored provider snapshot required.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH02",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Forms unavailable, edited branch, deleted item or response sheet drift",
+      "disposition": "hold_affected_intake",
+      "procedure": "Freeze mapping, preserve prior responses/version, inspect actual IDs/branches and permissions; restore compatible version or migrate only after order-level review; verify missing or partial submissions.",
+      "decisionRefs": [
+        "D08",
+        "D14",
+        "D20"
+      ],
+      "acceptance": "Open order never silently points at changed question mapping.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH03",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Email bounce, spam, quota exhausted or ambiguous send",
+      "disposition": "hold_affected_send",
+      "procedure": "Use write-ahead reservation; accepted is not receipt; inspect verified delivery evidence and contact; manual controlled resend after review, not blind retry; suppress routine reminders until resolved.",
+      "decisionRefs": [
+        "D07",
+        "D08",
+        "D11",
+        "D20"
+      ],
+      "acceptance": "Ambiguous or reserved state prevents duplicate send; no PII in alert.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH04",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Duplicate, overlapping or interrupted trigger and worker execution",
+      "disposition": "pause_affected_worker",
+      "procedure": "Use one scheduler, atomic unique claims and durable reservations; lock or lease, bounded batch, idempotent transitions; after crash reconcile side effect before clearing hold.",
+      "decisionRefs": [
+        "D11",
+        "D20"
+      ],
+      "acceptance": "Crash after provider effect but before write cannot lead to repeated send/charge.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH05",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Private record unavailable, spreadsheet formula or header corruption",
+      "disposition": "pause_affected_writes",
+      "procedure": "Stop mutations/fulfillment requiring missing facts; compare backup/version, validate formulas and references, replay only proven missing idempotent records; preserve original XLSX and private state.",
+      "decisionRefs": [
+        "D14",
+        "D18",
+        "D20"
+      ],
+      "acceptance": "No projection into wrong header, no silent replacement or duplicate ledger.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH06",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Automation stopped, old checkpoint or missed run",
+      "disposition": "pause_affected_worker",
+      "procedure": "Check actual last successful run, queue age and failure notifications; manual reconciliation of stuck items; restart only after fresh verification and suppression checks. Existing Daily Audit is ecosystem monitoring, not per-order processor.",
+      "decisionRefs": [
+        "D11",
+        "D20"
+      ],
+      "acceptance": "Stale heartbeat alerts review; no restart of reminder clock or overdue batch blast.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH07",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Lost access, compromised account, leaked credential or wrong permissions",
+      "disposition": "pause_all_affected_actions",
+      "procedure": "Use approved account recovery, revoke/rotate compromised access, review collaborators and triggers, preserve necessary incident evidence privately; reconcile before restoring. No secrets or customer details in public issue.",
+      "decisionRefs": [
+        "D08",
+        "D15",
+        "D20",
+        "D21"
+      ],
+      "acceptance": "Access incident stops affected work; restore least privilege and verify before resume.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH08",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Website release failure, stale Tiiny upload or broken acquisition link",
+      "disposition": "pause_affected_requests",
+      "procedure": "Compare actual deployed routes/catalog to canonical commit; restore last known-good website using existing deployment process if authorized; keep checkout closed if copy or routing inconsistent; reverify hosted pages.",
+      "decisionRefs": [
+        "D11",
+        "D19",
+        "D20"
+      ],
+      "acceptance": "Source success alone not proof of deployment; no live traffic to wrong service.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "TECH09",
+      "domain": "technical",
+      "priority": "launch",
+      "situation": "Emergency stop or switch from assisted to unattended operation",
+      "disposition": "pause_affected_actions",
+      "procedure": "Separate intake pause from financial reconciliation and sends; stop automated effects immediately at guarded boundaries; maintain read-only review and customer obligations. Explicit approved mode change, audit actor/version and test recovery.",
+      "decisionRefs": [
+        "D11",
+        "D17",
+        "D20"
+      ],
+      "acceptance": "Pause switch checked before side effects, does not falsely mark payment failed.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PRIV01",
+      "domain": "privacy",
+      "priority": "launch",
+      "situation": "Customer asks for data access, correction or deletion",
+      "disposition": "hold_unreviewed_data_change",
+      "procedure": "Verify requester identity; identify actual records and applicable retention/legal requirements; respond via private path; correct/delete only approved scope; preserve required financial/dispute evidence; no automatic blanket deletion.",
+      "decisionRefs": [
+        "D08",
+        "D21"
+      ],
+      "acceptance": "No disclosure to unverified requester or deletion of required records.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PRIV02",
+      "domain": "privacy",
+      "priority": "launch",
+      "situation": "Wrong recipient or public share exposes private content",
+      "disposition": "pause_all_affected_actions",
+      "procedure": "Contain access immediately through authorized controls; preserve incident facts privately; assess scope, notification obligations and remediation with qualified advice; do not expose more data in messages or issues.",
+      "decisionRefs": [
+        "D08",
+        "D20",
+        "D21"
+      ],
+      "acceptance": "Revoke unintended access; independent recipient/sharing review before resuming.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PRIV03",
+      "domain": "privacy",
+      "priority": "launch",
+      "situation": "Retention deadline, expired permissions or backup restoration",
+      "disposition": "hold_unreviewed_data_change",
+      "procedure": "Apply approved category-specific schedule and legal hold, restrict backups, log disposal privately; restored copies must respect deletions/opt-outs and current permissions before use.",
+      "decisionRefs": [
+        "D08",
+        "D21"
+      ],
+      "acceptance": "No indefinite default, no destructive action on uncertain legal/operational hold.",
+      "evidenceRequired": "Relevant existing test evidence or targeted actual Sandbox/permission/recovery test; no fabricated completion"
+    },
+    {
+      "id": "PRIV04",
+      "domain": "privacy",
+      "priority": "lifecycle",
+      "situation": "Marketing opt-out, testimonial or research permission changes",
+      "disposition": "hold_optional_communication",
+      "procedure": "Separate operational notices, marketing, feedback, testimonial and research permission; stop affected optional use, retain minimal suppression record as approved; do not deny certificate or purchased service.",
+      "decisionRefs": [
+        "D08",
+        "D13",
+        "D21"
+      ],
+      "acceptance": "Opt-out suppresses offers, not required service handling; no public testimonials by default.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "GROW01",
+      "domain": "growth",
+      "priority": "growth",
+      "situation": "New program, renamed product or retired offering",
+      "disposition": "hold_new_launch",
+      "procedure": "Canonical catalog key, scope/eligibility, stable service ID, reviewed questionnaire version, price mapping, approved template, completion criteria and risk-based tests; preserve prior orders and private access; archive rather than delete historical records.",
+      "decisionRefs": [
+        "D04",
+        "D05",
+        "D12",
+        "D19"
+      ],
+      "acceptance": "Proposed catalog item cannot become payable without explicit approval; retirement not deletion.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "GROW02",
+      "domain": "growth",
+      "priority": "growth",
+      "situation": "New market, currency, language or age group",
+      "disposition": "hold_new_launch",
+      "procedure": "Review applicable tax, legal, privacy, eligibility, scope, payment and customer support before expanding; keep existing region/age gates and translations reviewed; no silent global eligibility.",
+      "decisionRefs": [
+        "D01",
+        "D05",
+        "D08",
+        "D19",
+        "D21"
+      ],
+      "acceptance": "Unapproved market cannot bypass screening or quote.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "GROW03",
+      "domain": "growth",
+      "priority": "growth",
+      "situation": "Additional coach, assistant or contractor",
+      "disposition": "hold_new_access",
+      "procedure": "Define role, qualifications/scope, least-privilege assignment, confidentiality, training, quality review and offboarding; never share master records by default; owner approves staffing and customer communication.",
+      "decisionRefs": [
+        "D19",
+        "D21"
+      ],
+      "acceptance": "Cross-customer or master access blocked; revoked role loses access.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "GROW04",
+      "domain": "growth",
+      "priority": "growth",
+      "situation": "Migration to higher-volume automation or new provider",
+      "disposition": "hold_unreviewed_migration",
+      "procedure": "Measure actual workload, latency, outages and limits; owner approves justified change; migrate in isolated test, compare versions and records, cutover/rollback with no dual sends or lost reservations.",
+      "decisionRefs": [
+        "D11",
+        "D14",
+        "D19",
+        "D20"
+      ],
+      "acceptance": "No dual active worker; reconciled state, current payment and permissions required.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    },
+    {
+      "id": "GROW05",
+      "domain": "growth",
+      "priority": "growth",
+      "situation": "Business closure, service discontinuation or extended absence",
+      "disposition": "pause_new_requests",
+      "procedure": "Stop new sales through authorized controls, honor/reconcile existing orders/subscriptions and approved refunds, communicate private options, retain/export records according to approved policy and revoke unnecessary access.",
+      "decisionRefs": [
+        "D03",
+        "D09",
+        "D17",
+        "D19",
+        "D21"
+      ],
+      "acceptance": "No abandoned paid orders or recurring charges without approved resolution.",
+      "evidenceRequired": "Targeted test when feature is approved or used; no launch dependency"
+    }
+  ]
+}

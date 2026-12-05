@@ -37,3 +37,6 @@ Record dated explicit owner decisions, not presumed latest file. Resolve depende
 - One actual complete initial customer journey plus actual branch, price, order and recipient checks for all four; repeat full journeys only where distinct behavior/regression warrants. Actual test receipt/access/failure evidence remains required. No arbitrary three-mailbox demand where unavailable.
 
 Launch critical: actual forms, payment and email, order matching, owner review/private delivery, durable restricted records, exceptions, approved privacy/commercial policies. Later but prepared now: completion, certificate, feedback, incentive and future family branches. Never make optional enhancements a launch blocker unless an approved promise requires them. No live changes.
+
+## Business continuity and future changes
+Read [BFIT-BUSINESS-OPERATIONS-AND-CONTINUITY-STANDARD.md](BFIT-BUSINESS-OPERATIONS-AND-CONTINUITY-STANDARD.md) for customer, payment, capacity, outage, privacy and growth exceptions. The bundled scenario register is the risk-based acceptance contract; the extra messages are disabled manual drafts. Reuse existing records and controls. Validate applicable launch safeguards without building every future case. D16–D21 extend the existing decision register; no new commercial policy, production automation or scheduler is approved.

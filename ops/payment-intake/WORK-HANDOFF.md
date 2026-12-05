@@ -66,3 +66,6 @@ Actual Google Forms / Apps Script setup and account tests remain pending until a
 
 ## Later lifecycle preparation
 Read LIFECYCLE-PREPARATION.md for dated reconciliation of independent audits, launch-first scope, and disabled source-only lifecycle components. Use a targeted evidence inventory and private phase checkpoints. Preserve actual programming-start timestamp separately from intake acceptance. Do not silently change the signed-webhook production gate. Do not execute or install the lifecycle planner as a second scheduler.
+
+## Business continuity and future changes
+Read [BFIT-BUSINESS-OPERATIONS-AND-CONTINUITY-STANDARD.md](BFIT-BUSINESS-OPERATIONS-AND-CONTINUITY-STANDARD.md) for customer, payment, capacity, outage, privacy and growth exceptions. The bundled scenario register is the risk-based acceptance contract; the extra messages are disabled manual drafts. Reuse existing records and controls. Validate applicable launch safeguards without building every future case. D16–D21 extend the existing decision register; no new commercial policy, production automation or scheduler is approved.

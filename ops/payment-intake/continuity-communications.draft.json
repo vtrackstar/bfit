@@ -1,0 +1,89 @@
+{
+  "version": "continuity-draft-v1",
+  "state": "draft-review-required",
+  "sendEnabled": false,
+  "templates": {
+    "wrong_program": {
+      "subject": "Checking your BFit program request",
+      "body": "Hey {first_name},\n\nI want to make sure I have the right program before moving forward. I’m reviewing your request and will confirm the next step with you. There’s no need to pay again right now.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "no_unapproved_new_charge"
+      ]
+    },
+    "access_help": {
+      "subject": "Access to your BFit program",
+      "body": "Hey {first_name},\n\nI can help you get back into your program. I’ll first confirm the right order and contact information so I can share the correct private copy. Please don’t send payment card or bank details.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "private_access_review"
+      ]
+    },
+    "delay": {
+      "subject": "An update on your BFit program",
+      "body": "Hey {first_name},\n\nI wanted to let you know that your program is taking longer than expected. I’m reviewing the next steps and will confirm what I can do and when. If you have a question in the meantime, reply to this email.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "actual_delay",
+        "approved_next_step"
+      ]
+    },
+    "correction": {
+      "subject": "About your BFit program update",
+      "body": "Hey {first_name},\n\nThanks for letting me know what you’d like changed. I’ll check whether this is a correction to the original program or a different training request, then explain the options before making any changes.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "approved_scope_review"
+      ]
+    },
+    "payment_hold": {
+      "subject": "An update on your BFit order",
+      "body": "Hey {first_name},\n\nI’m checking the order information before moving forward. Please hold off on submitting another payment. I’ll confirm the next step once I’ve reviewed the payment record.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "payment_reconciliation"
+      ]
+    },
+    "availability": {
+      "subject": "Your BFit request",
+      "body": "Hey {first_name},\n\nI’m currently reviewing my availability for new programs. I’ll let you know when I can confirm a suitable next step. I haven’t accepted a new order or requested payment at this stage.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "unpaid_unaccepted_inquiry"
+      ]
+    },
+    "contact_change": {
+      "subject": "Updating your BFit contact information",
+      "body": "Hey {first_name},\n\nI can help update your contact information. Before I change where your program is delivered, I need to confirm the request through the appropriate private process. Please don’t send card details or sensitive information by email.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "identity_review"
+      ]
+    },
+    "privacy_request": {
+      "subject": "Your BFit information request",
+      "body": "Hey {first_name},\n\nI received your request about your information. I’ll confirm the request through the appropriate private process and review what can be provided, corrected or removed under the applicable requirements.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "private_identity_review"
+      ]
+    },
+    "cancellation": {
+      "subject": "Your BFit cancellation request",
+      "body": "Hey {first_name},\n\nI received your cancellation request. I’ll review the payment, the current stage of your program and the agreed terms, then confirm the available next steps. You don’t need to submit another payment while I review this.\n\nBryan | Train with BFit",
+      "requires": [
+        "owner_review",
+        "verified_recipient",
+        "current_terms_and_payment_review"
+      ]
+    }
+  }
+}

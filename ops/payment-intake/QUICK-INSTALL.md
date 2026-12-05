@@ -14,3 +14,6 @@ No automatic production send, new payment endpoint, form publication or paid act
 
 ## Lifecycle audit reconciliation
 See [LIFECYCLE-PREPARATION.md](LIFECYCLE-PREPARATION.md) for the single state model, decision register, proposed polling alternative, disabled reminder/certificate/offer planners, questionnaire/feedback drafts and risk-based tests. The lifecycle draft is separately packaged, not installed in the combined script or connected to any actual trigger. Prioritize actual launch-critical setup before optional features. No production default is approved by this packet.
+
+## Business continuity and future changes
+Read [BFIT-BUSINESS-OPERATIONS-AND-CONTINUITY-STANDARD.md](BFIT-BUSINESS-OPERATIONS-AND-CONTINUITY-STANDARD.md) for customer, payment, capacity, outage, privacy and growth exceptions. The bundled scenario register is the risk-based acceptance contract; the extra messages are disabled manual drafts. Reuse existing records and controls. Validate applicable launch safeguards without building every future case. D16–D21 extend the existing decision register; no new commercial policy, production automation or scheduler is approved.
