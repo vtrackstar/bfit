@@ -1,0 +1,48 @@
+name: Technical backend (synthetic PostgreSQL)
+on:
+  pull_request:
+    paths: ['technical/**','config/bfit-program-catalog.json','config/bfit-video-review-catalog.json','exercise-library/catalog.json','.github/workflows/technical-backend.yml']
+  push:
+    branches: [main]
+    paths: ['technical/**','.github/workflows/technical-backend.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_synthetic
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
+      BFIT_SYNTHETIC_READER_DSN: postgresql://bfit_fixture_reader:reader_fixture_only@127.0.0.1:5432/bfit_synthetic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r technical/backend/requirements.txt
+      - run: python -m unittest technical.backend.test_backend -v
+      - run: python -m unittest technical.backend.test_scale -v
+      - name: Benchmark synthetic growth scenarios
+        run: python -m technical.backend.scale_benchmark | tee "$RUNNER_TEMP/bfit-benchmark.json"
+        shell: bash
+      - name: Isolated backup and restore
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" pg_dump -U bfit_fixture -d bfit_synthetic --no-owner --no-privileges > "$RUNNER_TEMP/bfit-fixture.sql"
+          docker exec "$PG_CONTAINER" createdb -U bfit_fixture bfit_synthetic_restore
+          docker exec -i "$PG_CONTAINER" psql -U bfit_fixture -d bfit_synthetic_restore -v ON_ERROR_STOP=1 < "$RUNNER_TEMP/bfit-fixture.sql" > /dev/null
+          python -m technical.backend.recovery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-scale-benchmark
+          path: ${{ runner.temp }}/bfit-benchmark.json
+          retention-days: 7

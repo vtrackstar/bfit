@@ -1,0 +1,61 @@
+name: Technical foundation (synthetic)
+on:
+  pull_request:
+    paths:
+      - 'technical/**'
+      - 'exercise-library/catalog.json'
+      - 'docs/BFIT-PROGRAMMING-EVIDENCE.md'
+      - 'config/bfit-program-catalog.json'
+      - 'config/bfit-video-review-catalog.json'
+      - '.github/workflows/technical-foundation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'technical/**'
+      - 'exercise-library/catalog.json'
+      - 'docs/BFIT-PROGRAMMING-EVIDENCE.md'
+      - 'config/bfit-program-catalog.json'
+      - 'config/bfit-video-review-catalog.json'
+      - '.github/workflows/technical-foundation.yml'
+permissions:
+  contents: read
+jobs:
+  python-sql:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s technical/tests -v
+      - run: python -m technical.bfit.demo
+
+      - run: python -m technical.bfit.simulator
+
+      - run: python -m technical.bfit.pricing
+
+      - run: python -m technical.bfit.portfolio
+
+      - run: python -m technical.bfit.grandfathering
+
+      - run: python -m technical.bfit.optimizer
+      - run: python -m technical.bfit.dashboard --html /tmp/bfit-synthetic.html
+
+      - run: python -m technical.bfit.acquisition
+
+      - run: python -m technical.bfit.forecast
+
+      - run: python -m technical.bfit.finance
+
+      - run: python -m technical.bfit.programming
+
+      - run: python -m technical.bfit.training_data
+
+      - run: python -m technical.bfit.universal_builder
+      - run: python -m technical.bfit.cohort_value
+
+      - run: python -m technical.bfit.advanced_bi
+
+      - run: python -m technical.bfit.pilot
+
+      - run: python -m technical.bfit.ingestion
