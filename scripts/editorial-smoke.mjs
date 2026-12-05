@@ -11,9 +11,12 @@ const athleticism=pages['guides/athleticism/index.html'];
 const gamer=pages['guides/gamer-fit/index.html'];
 const running=pages['guides/run-strong/index.html'];
 for(const [path,html] of Object.entries(pages)){
-  assert.ok(html.includes('https://vtrackstar.github.io/bfit/coaching/'),path+' missing coaching availability link');
+  assert.ok(html.includes(path==='index.html'?'href="services/"':'https://vtrackstar.github.io/bfit/coaching/'),path+' missing coaching or personalized services link');
   assert.ok(!html.includes('https://forms.gle/f11PGA7PCUKaxrgq9'),path+' links directly to a closed inquiry form');
 }
+const services=fs.readFileSync('services/index.html','utf8');
+assert.ok(services.includes('href="../coaching/"')&&services.includes('Checkout coming soon')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and checkout status');
+assert.ok(hub.includes('What’s the difference?')&&hub.includes('Explore personalized services')&&!hub.includes('data-paid-program='),'Hub must remain a concise free-first entry point');
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
 assert.ok(inquiryPage.includes('accepting individual coaching inquiries'), 'coaching page does not clarify inquiry availability');

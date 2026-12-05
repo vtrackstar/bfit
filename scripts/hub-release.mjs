@@ -90,7 +90,7 @@ try {
           assert.ok(card.width > 200 && card.height > 100, 'Unusable guide card size: '+card.name);
           assert.ok(card.left >= -1 && card.right <= screen.width + 1, 'Guide card spills beyond viewport: '+card.name);
         }
-        for (const fragment of ['guides','your-first','more-training-plans','video-reviews','individual-coaching','coaching','connect']) {
+        for (const fragment of ['guides','your-first','coaching','connect']) {
           const nav = page.locator('nav a[href="#'+fragment+'"]');
           assert.equal(await nav.count(), 1, 'Missing header navigation to #'+fragment);
           await nav.click();
@@ -98,14 +98,16 @@ try {
           assert.ok(await page.locator('#'+fragment).isVisible(), 'Section not visible: '+fragment);
         }
         assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
-        assert.equal(await page.locator('.collection-nav.paid-store-link').count(),1);
+        assert.equal(await page.locator('.collection-nav.paid-store-link a[href="services/"]').count(),1);
+        assert.equal(await page.locator('nav a[href="services/"]').count(),1);
+        assert.equal(await page.locator('[data-paid-program]').count(),0);
         assert.equal(await page.locator('.combine-guides summary').count(),0);
         assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
         await page.locator('#paid-program-disclosure > summary').click();
-        assert.equal(await page.locator('.paid-category[open]').count(),0);
-        assert.equal(await page.locator('#more-training-plans .cards:visible').count(),0);
-        for (const id of ['hub-general-fitness','hub-physical-development','hub-athletic-development','hub-sports-performance','your-first']) {
-          if(id!=='your-first') await page.locator('#'+id+' .paid-category > summary').click();
+        assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),3);
+        await page.locator('#paid-program-disclosure > summary').click();
+        assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),0);
+        for (const id of ['your-first']) {
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
           const overflows=await row.evaluate(el=>el.scrollWidth>el.clientWidth+1);
@@ -133,7 +135,7 @@ try {
           assert.equal(await link.getAttribute('target'), '_blank', name+' should open new tab');
           assert.match(await link.getAttribute('rel') || '', /\bnoopener\b/, name+' should use noopener');
         }
-        assert.equal(await page.locator('#coaching a[href="https://vtrackstar.github.io/bfit/coaching/"]').count(), 1);
+        assert.equal(await page.locator('#coaching a[href="services/"]').count(), 1);
         assert.equal(await page.locator('#why-free').isVisible(),true);
         assert.equal(await page.locator('#coaching #why-free').count(),0);
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('why-free').compareDocumentPosition(document.getElementById('guides')) & Node.DOCUMENT_POSITION_FOLLOWING)));
@@ -141,8 +143,7 @@ try {
         assert.match(await page.locator('#why-coaching').innerText(),/Why pay for coaching if the guides are free/);
         const coachingCopy=await page.locator('#coaching').innerText();
         assert.match(coachingCopy,/keep using them/);
-        assert.match(coachingCopy,/review your progress each week/);
-        assert.match(coachingCopy,/exercise videos for feedback/);
+        assert.match(coachingCopy,/explore personalized services/);
         await page.screenshot({path:path.join(folder,'hub-release-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
         assert.deepEqual(errors, [], 'Browser JavaScript errors');
       } finally { await page.close(); }
@@ -198,7 +199,7 @@ try {
       await page.goto(host+'/');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
-      for(const href of ['#guides','#your-first','exercise-library/','#more-training-plans','#video-reviews','#individual-coaching','#coaching','#connect','start/','#guides','#your-first','#more-training-plans','#video-reviews','#individual-coaching','#your-first','guides/foundation/example-week.html']){
+      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/','#guides','#your-first','#your-first','guides/foundation/example-week.html']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
@@ -259,30 +260,31 @@ try {
       const catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));
       const offers=catalog.groups.flatMap(g=>g.items.map(p=>[p.id,String.fromCharCode(36)+(g.priceCents/100).toFixed(2),g.weeks+' weeks',p.state]));
       await page.goto(host+'/');
-      assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Training Programs');
-      assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),28);
+      assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Want personalized help?');
+      assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),0);
       assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
+      await page.locator('.collection-nav.paid-store-link a').click();await page.waitForURL(host+'/services/');
+      assert.equal(await page.locator('.card').count(),3);
+      assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
+      assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);
+      assert.equal(await page.locator('#individual-coaching a[href="'+storefront+'#coaching"]').count(),1);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Services page overflow');
+      await page.screenshot({path:path.join(folder,'services-'+width+'.png'),fullPage:true,animations:'disabled'});
       for(const [key,price,duration,state] of offers){
-        await page.goto(host+'/');
-        await page.locator('#paid-program-disclosure > summary').click();
-        const card=page.locator('#more-training-plans a[data-paid-program="'+key+'"]');
-        await card.locator('xpath=ancestor::details[contains(@class,"paid-category")]/summary').click();
-        assert.equal(await card.getAttribute('href'),storefront+'#'+key);
-        assert.ok((await card.innerText()).includes(price));
-        assert.ok((await card.innerText()).includes(duration));
-        await card.click();
+        // The canonical catalog is now only on the storefront. Test every exact destination.
+        await page.goto(storefront+'#'+key);
         await page.waitForURL(storefront+'#'+key);
         await page.locator('[data-view="programs"]:visible [id="'+key+'"]').waitFor();
         assert.equal(await page.locator('.store-view:visible').count(),1);
         const detail=await page.locator('[id="'+key+'"]').innerText();
         assert.ok(detail.includes(price));
-        assert.match(detail,state==='launch-candidate'?/Requests will open/:/Not accepting requests/);
+        assert.match(detail,/checkout (?:is )?coming soon|open checkout when this service is ready|Requests will open|Not accepting requests/i);
       }
-      await page.goto(host+'/');
-      const coaching=page.locator('#individual-coaching > a.card');
+      await page.goto(host+'/services/');
+      const coaching=page.locator('#individual-coaching a[href="'+storefront+'#coaching"]');
       assert.equal(await coaching.count(),1);
       assert.equal(await coaching.getAttribute('href'),storefront+'#coaching');
-      assert.match(await coaching.innerText(),/\$199\/month/);
+      assert.match(await page.locator('#individual-coaching').innerText(),/\$199\/month/);
       await coaching.click();
       await page.waitForURL(storefront+'#coaching');
       await page.locator('[data-view="coaching"]:visible').waitFor();
@@ -381,6 +383,19 @@ try {
         throw Error(result.violations.map(v=>v.id+' ('+v.impact+'): '+v.nodes.map(n=>n.target.join(' ')).join(', ')).join(' | '));
       }
     } finally { await context.close(); }
+  });
+  await check('Legacy paid anchors and services page accessibility',async()=>{
+    const context=await browser.newContext({viewport:{width:390,height:844}});const page=await context.newPage();
+    try{
+      await page.route('https://bfittraining.tiiny.site/**',route=>route.fulfill({status:200,contentType:'text/html',body:fs.readFileSync('build/index.html','utf8')}));
+      for(const [from,to] of [['video-reviews',host+'/services/#video-reviews'],['individual-coaching',host+'/services/#individual-coaching'],...['general-fitness','physical-development','athletic-development','sports-performance'].map(g=>['hub-'+g,'https://bfittraining.tiiny.site/#group-'+g])]){
+        await page.goto(host+'/#'+from);await page.waitForURL(to);
+      }
+      await page.goto(host+'/services/');
+      const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+      if(result.violations.length)throw Error(result.violations.map(v=>v.id).join(', '));
+      await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
+    }finally{await context.close();}
   });
   await check('Understanding Macros WCAG 2.1 A and AA accessibility scan', async () => {
     const context = await browser.newContext({viewport:{width:320,height:700}});
