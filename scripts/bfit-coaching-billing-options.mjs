@@ -1,4 +1,15 @@
 // Render the same billing options on Hub and storefront; no payment controls.
+// Closed quote projection only; does not authorize a charge or entitlement.
+export function coachingBillingQuote(config,tierKey,months){
+ if(config.productionEnabled!==false||config.currency!=='usd'||config.billing.autoRenew!==true||config.billing.paidUpfront!==true||config.billing.manualAcceptanceRequired!==true)throw Error('Invalid closed billing config');
+ const tiers=config.tiers.filter(t=>t.key===tierKey),schedules=config.schedules.filter(s=>s.months===months);
+ if(tiers.length!==1||schedules.length!==1||![1,3,6].includes(months))throw Error('Unknown billing option');
+ const t=tiers[0],s=schedules[0];
+ if(!Number.isSafeInteger(t.monthlyCents)||t.monthlyCents<=0||!Number.isSafeInteger(s.discountPercent)||s.discountPercent<0||s.discountPercent>=100||(months===1&&s.discountPercent!==0))throw Error('Invalid price');
+ const gross=t.monthlyCents*months,chargeCents=Math.round(gross*(100-s.discountPercent)/100);
+ if(!Number.isSafeInteger(gross)||!Number.isSafeInteger(chargeCents)||chargeCents<=0)throw Error('Invalid charge');
+ return {optionKey:t.key+'_'+months+'m',serviceId:t.serviceId,currency:'usd',interval:'month',intervalCount:months,chargeCents,savingsCents:gross-chargeCents,weeklyEquivalentCents:Math.round(chargeCents*12/(52*months)),normalizedMonthlyCents:chargeCents/months,prepaidMonths:months,checkoutEnabled:false};
+}
 export function coachingBillingOptions(html,config){
  if(config.productionEnabled!==false||config.billing.autoRenew!==true||config.billing.manualAcceptanceRequired!==true)throw Error("Expected closed coaching options");
  if(config.currency!=="usd"||config.schedules.map(x=>x.months).join(",")!=="1,3,6")throw Error("Unexpected billing intervals");
@@ -7,8 +18,7 @@ export function coachingBillingOptions(html,config){
   const base='<h2>'+tier.name+'</h2><p><strong>$'+tier.monthlyCents/100+'/month</strong></p>';
   if(html.split(base).length!==2)throw Error("Missing or duplicate tier "+tier.name);
   const rows=config.schedules.map(s=>{
-   const cents=Math.round(tier.monthlyCents*s.months*(100-s.discountPercent)/100);
-   const weekly=Math.round(cents*12/(52*s.months));
+   const quote=coachingBillingQuote(config,tier.key,s.months),cents=quote.chargeCents,weekly=quote.weeklyEquivalentCents;
    return '<div class="bfit-billing-row" data-billing-option="'+tier.key+'_'+s.months+'m"><strong>'+ (s.months===1?"Month-to-month":s.months+" months")+'</strong><p><span class="bfit-billing-charge">'+usd(cents)+'</span> <span class="bfit-billing-frequency">'+(s.months===1?"/ month":"every "+s.months+" months")+'</span></p><p class="bfit-billing-sub">About '+usd(weekly)+'/week'+(s.discountPercent?' · Save '+s.discountPercent+'%':'')+'</p></div>';
   }).join("");
   html=html.replace(base,'<h2>'+tier.name+'</h2><div class="bfit-billing-options">'+rows+'</div>');
