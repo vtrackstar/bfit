@@ -10,7 +10,7 @@
         "accepted_quote",
         "terms_and_privacy_approved"
       ],
-      "body": "Hey {first_name},\n\nI’ve reviewed your request for {review_family}. Here’s the agreed pack: {pack_label}, {quoted_total}. Once payment is confirmed, I’ll send the private recording and submission instructions.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nI’ve reviewed your request for {review_family}. Here’s the package we discussed: {pack_label}, {quoted_total}. Once payment is confirmed, I’ll send the instructions for recording and sending your video privately.\n\nBryan | Train with BFit"
     },
     "submission": {
       "subject": "Send your video for review",
@@ -20,7 +20,7 @@
         "private_submission_access_verified",
         "approved_recording_instructions"
       ],
-      "body": "Hey {first_name},\n\nYour payment is confirmed. Send a clip of the familiar movement we discussed using this private method: {private_submission_instructions}. Let me know what you want help with. You don’t need to attempt a new exercise or maximum effort. I’ll let you know if a clearer angle is needed.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nYour payment is confirmed. Send a clip of the familiar movement we discussed using this private link or method: {private_submission_instructions}. Let me know what you want help with. You don’t need to attempt a new exercise or maximum effort. I’ll let you know if a clearer angle is needed.\n\nBryan | Train with BFit"
     },
     "replacement": {
       "subject": "A clearer angle for your review",
@@ -31,7 +31,7 @@
         "verified_recipient",
         "private_access_verified"
       ],
-      "body": "Hey {first_name},\n\nI need a clearer view of the same movement before I can give useful feedback. Here’s what to change when recording: {recording_guidance}. Use the same private submission method. Under the agreed policy, this replacement doesn't use another review credit.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nI need a clearer view of the same movement before I can give useful feedback. Here’s what to change when recording: {recording_guidance}. Send it the same private way as before. As agreed, this won’t use another review.\n\nBryan | Train with BFit"
     },
     "delivery": {
       "subject": "Your BFit video review is ready",
@@ -43,7 +43,7 @@
         "reserved_credit",
         "idempotent_delivery_record"
       ],
-      "body": "Hey {first_name},\n\nHere’s your private feedback: {private_review_url}. I’ve included what I noticed, the priorities I’d work on and a short written summary. If you have a question about this review, reply and I’ll clarify.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nHere’s your private feedback: {private_review_url}. I’ve included what I noticed, what I’d work on next and a short written summary. If you have a question about this review, reply and I’ll clarify.\n\nBryan | Train with BFit"
     },
     "hold": {
       "subject": "An update on your BFit video review",
