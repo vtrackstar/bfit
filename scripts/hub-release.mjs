@@ -301,6 +301,27 @@ try {
       }
       await page.goBack();
       await page.locator('[data-view="how-it-works"]:visible').waitFor();
+      // Test the storefront's added return controls and simulated host banner.
+      for(const name of ['programs','coaching','how-it-works']){
+        await page.locator('.store-nav a[data-route="'+name+'"]').click();
+        await page.locator('[data-view="'+name+'"]:visible .store-local-nav a[href="#home"]').click();
+        await page.locator('[data-view="home"]:visible').waitFor();
+      }
+      await page.locator('.store-nav a[data-route="programs"]').click();
+      assert.equal(await page.locator('#programs .store-local-nav a[href="#program-categories"]').count(),4);
+      await page.locator('#group-sports-performance .store-local-nav a[href="#program-categories"]').click();
+      await page.waitForURL(storefront+'#program-categories');
+      await page.waitForFunction(()=>Math.abs(document.getElementById('program-categories').getBoundingClientRect().top-20)<5);
+      await page.evaluate(()=>{const banner=document.createElement('div');banner.id='simulated-host-banner';banner.style.cssText='position:fixed;left:0;right:0;bottom:0;height:'+(innerWidth<=760?96:80)+'px;background:#ec4899;z-index:9999';document.body.appendChild(banner);window.scrollTo(0,document.body.scrollHeight)});
+      const backTop=page.locator('#store-back-to-top');
+      await backTop.waitFor({state:'visible'});
+      assert.ok(await page.evaluate(()=>document.getElementById('store-back-to-top').getBoundingClientRect().bottom<document.getElementById('simulated-host-banner').getBoundingClientRect().top),'Floating top control must clear simulated Tiiny bar');
+      const oldHash=new URL(page.url()).hash;
+      await backTop.click();
+      await page.waitForFunction(()=>window.scrollY===0);
+      assert.equal(new URL(page.url()).hash,oldHash);
+      assert.equal(await page.locator('#programs:visible').count(),1);
+      assert.ok(await backTop.isHidden());
       assert.deepEqual(errors,[],'Browser JS errors');
     }finally{await page.close()}
   });
