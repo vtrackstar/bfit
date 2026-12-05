@@ -41,8 +41,13 @@ try{
   await page.locator('#program-workbook').waitFor({state:'visible'});
   await page.goBack();await page.locator('#mobility').waitFor({state:'visible'});
   assert.equal(await visible('.program-group section.detail:visible'),1);
-  await page.locator('#mobility a[href="#choices-general-fitness"]').focus();
+  // Wait for history navigation's scheduled accessibility focus before moving focus to the link.
+  await page.waitForFunction(()=>document.activeElement===document.getElementById('mobility'));
+  const backToChoices=page.locator('#mobility a[href="#choices-general-fitness"]');
+  await backToChoices.focus();
+  assert.equal(await backToChoices.evaluate(a=>document.activeElement===a),true);
   await page.keyboard.press('Enter');await page.locator('#choices-general-fitness').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.activeElement===document.getElementById('choices-general-fitness'));
   await page.screenshot({path:'qa-screenshots/storefront-browsing/category-'+width+'.png',fullPage:true});
   assert.deepEqual(errors,[]);await page.close();
  }
