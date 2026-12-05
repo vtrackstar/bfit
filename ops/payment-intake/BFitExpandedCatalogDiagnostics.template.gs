@@ -7,7 +7,7 @@ function bfitExpandedAssert_(ok,msg){if(!ok)throw Error(msg);}
 function bfitExpandedOwn_(obj,key){return !!obj&&Object.prototype.hasOwnProperty.call(obj,key);}
 function bfitExpandedEntry_(key){const e=BFIT_EXPANDED_CATALOG.find(x=>x.key===key);bfitExpandedAssert_(e,'Unknown offering');return e;}
 function bfitExpandedMapping_(e,map){
- bfitExpandedAssert_(map&&/^prod_[A-Za-z0-9]+$/.test(map.productId)&&/^price_[A-Za-z0-9]+$/.test(map.priceId),'Missing provider mapping');
+ bfitExpandedAssert_(map&&(/^prod_[A-Za-z0-9]+$/.test(map.productId)||bfitSandboxCustomProductId_(map.productId,e.key))&&/^price_[A-Za-z0-9]+$/.test(map.priceId),'Missing provider mapping');
  return {productId:map.productId,priceId:map.priceId};
 }
 function bfitExpandedPriceMatches_(e,map,product,price){
