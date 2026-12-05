@@ -25,6 +25,7 @@ const expandedCheckout=fs.readFileSync(base+'/BFitExpandedCheckout.gs','utf8');
 new vm.Script(code+'\n'+expanded+'\n'+expandedCheckout,{filename:'BFitExpandedCheckoutCombinedSyntax.gs'});
 fs.writeFileSync(out+'/BFitOptionalExpandedCheckout.gs',expandedCheckout);
 fs.copyFileSync(base+'/EXPANDED-CHECKOUT-RUNBOOK.md',out+'/EXPANDED-CHECKOUT-RUNBOOK.md');
+for(const name of ['full-catalog-copy-packet.draft.json','FULL-CATALOG-COPY-PASTE.md','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md'])fs.copyFileSync(base+'/'+name,out+'/'+name);
 fs.writeFileSync(out+'/expanded-checkout-settings.disabled.json',JSON.stringify({version:'expanded-checkout-v1',enabled:false,productionEnabled:false,ownerOnlyFictional:false,noTaxSandboxOnly:false,permissionsReviewed:false,killSwitch:true},null,2)+'\n');
 const perOffer=Object.fromEntries(full.entries.filter(e=>e.scopeState!=='launch-candidate').map(e=>['BFIT_EXPANDED_MAP_'+e.key,{productId:null,priceId:null,scopeReviewed:false,routeReviewed:false,fictionalOnly:false,accessReviewed:false,branchReviewed:false,responderAccessVerified:false,screen:null,intakeFormId:null,intakeVersion:null,choiceLabel:null,sectionId:null,fields:Object.fromEntries(e.requiredFields.map(k=>[k,null]))}]));
 assert.ok(Object.values(perOffer).every(v=>Buffer.byteLength(JSON.stringify(v),'utf8')<8000));

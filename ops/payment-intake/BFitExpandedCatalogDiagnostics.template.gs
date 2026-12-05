@@ -32,7 +32,13 @@ function bfitExpandedRoute_(e,m,readForm){
   const type=String(item.getType()),methods={MULTIPLE_CHOICE:'asMultipleChoiceItem',LIST:'asListItem',CHECKBOX:'asCheckboxItem',TEXT:'asTextItem',PARAGRAPH_TEXT:'asParagraphTextItem'};
   bfitExpandedAssert_(methods[type]&&item[methods[type]]().isRequired()===true,'Mapped question not required when shown: '+key);
   if(key===choiceKey){bfitExpandedAssert_(['MULTIPLE_CHOICE','LIST'].includes(type),'Offering selector must be a choice');choice=item[methods[type]]();}
-  if(key==='order_reference'||key==='order_contact'||key==='goal_text.primary'||key==='existing_training'||key==='calendar'||key==='equipment')bfitExpandedAssert_(['TEXT','PARAGRAPH_TEXT'].includes(type),'Wrong mapped text type: '+key);
+  if(key.startsWith('draft_')||['order_reference','order_contact','contact_verified','goal_text.primary','existing_training','calendar','equipment','goal','movement','review_goal'].includes(key))bfitExpandedAssert_(['TEXT','PARAGRAPH_TEXT'].includes(type),'Wrong mapped text type: '+key);
+  if(['safety.followup','safety_review','familiar_movement','private_submission_consent','terms_review'].includes(key)){
+   bfitExpandedAssert_(['MULTIPLE_CHOICE','LIST'].includes(type),'Wrong mapped review choice type: '+key);
+   const options=item[methods[type]]().getChoices().map(x=>x.getValue());
+   if(['safety.followup','safety_review','familiar_movement'].includes(key))bfitExpandedAssert_(['Yes','No','Not sure'].every(v=>options.includes(v)),'Missing review choice values: '+key);
+   else bfitExpandedAssert_(options.length===1,'Expected single explicit sample acknowledgement: '+key);
+  }
  }
  bfitExpandedAssert_(choice&&typeof m.choiceLabel==='string'&&m.choiceLabel.trim(),'Missing offering label');
  const choices=choice.getChoices(),matches=choices.filter(c=>c.getValue()===m.choiceLabel);

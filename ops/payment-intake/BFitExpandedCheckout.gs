@@ -34,14 +34,17 @@ function bfitExpScreen_(ctx,route,action,readForm,now){
  bfitExpAssert_(action&&action.key===e.key&&action.ownerReviewed===true&&action.contactVerified===true&&action.fictionalOnly===true&&typeof action.contactRef==='string'&&/^TEST-[A-Za-z0-9_-]{1,80}$/.test(action.contactRef),'Explicit reviewed fictional screen/contact required');
  const reviewed=Date.parse(action.reviewedAt),expires=Date.parse(action.validUntil);
  bfitExpAssert_(Number.isFinite(reviewed)&&Number.isFinite(expires)&&reviewed<=now&&now<expires&&expires-reviewed<=3600000,'Expired review');
- const checked=bfitHandoffForm_(s,BFIT_HANDOFF_SCREEN_FIELDS,readForm),form=checked.form;
+ const checked=bfitHandoffForm_(s,{...BFIT_HANDOFF_SCREEN_FIELDS,fit_goal:'text',fit_context:'text',fit_access:'text'},readForm),form=checked.form;
  const vals=bfitHandoffChoiceValues_(checked.items.program_key);
  bfitExpAssert_(typeof s.choiceLabel==='string'&&vals.filter(x=>x===s.choiceLabel).length===1,'Missing screen offering option');
  const response=form.getResponse(action.responseId);
  bfitExpAssert_(response&&response.getId()===action.responseId,'Missing actual fictional screen response');
  const submitted=+response.getTimestamp();
  bfitExpAssert_(Number.isFinite(submitted)&&submitted<=reviewed&&reviewed-submitted<=86400000,'Stale screen response');
- const a=bfitHandoffAnswers_(form,action.responseId,s.fields);
+ const values=new Map(response.getItemResponses().map(x=>[x.getItem().getId(),x.getResponse()]));
+ const a=Object.fromEntries(Object.entries(s.fields).map(([k,id])=>[k,values.get(id)]));
+ for(const k of ['fit_goal','fit_context','fit_access'])bfitExpAssert_(typeof a[k]==='string'&&a[k].trim(),'Missing prepayment fit information');
+ bfitExpReviewApproval_(ctx,e,action);
  bfitExpAssert_(a.program_key===s.choiceLabel&&a.age_eligibility==='Yes'&&a.us_eligibility==='Yes'&&a['safety.urgent']==='No'&&a['safety.pain_or_uncertainty']==='No'&&a['safety.restrictions']==='No','Eligibility hold or selected offering mismatch');
  for(const k of ['privacy_notice_ack','terms_ack']){
   const choices=bfitHandoffChoiceValues_(checked.items[k]);
@@ -50,6 +53,14 @@ function bfitExpScreen_(ctx,route,action,readForm,now){
  bfitExpAssert_(bfitTestEmail(a.order_contact)&&a.order_contact.toLowerCase()===ctx.cfg.testEmail.toLowerCase(),'Owner mailbox mismatch');
  const key=bfitHandoffDigest_(s.formId+':'+action.responseId);
  return {screenHash:key,contactRef:action.contactRef,validUntil:expires};
+}
+// Owner observation, never provider proof; do not accept a bare eligibility screen as a service-fit decision.
+function bfitExpReviewApproval_(ctx,e,action){
+ const r=action.review;
+ bfitExpAssert_(r&&r.serviceFitReviewed===true&&r.scopeConfirmed===true&&r.acceptedQuoteReviewed===true&&r.quoteCents===e.cents&&r.currency==='usd'&&r.billing===e.billing&&r.termsVersion===ctx.cfg.termsVersion&&r.privacyVersion===ctx.cfg.privacyVersion,'Review actual service fit and exact fictional offer first');
+ if(e.kind==='coaching')bfitExpAssert_(r.fullCoachingIntakeReviewed===true&&typeof r.intakeEvidenceRef==='string'&&/^TEST-[A-Za-z0-9_-]{1,100}$/.test(r.intakeEvidenceRef),'Full coaching intake must be reviewed before subscription checkout');
+ if(e.kind==='video')bfitExpAssert_(r.familiarMovementReviewed===true&&r.privateSubmissionReviewed===true,'Review familiar movement and private submission before payment');
+ return true;
 }
 function bfitExpFields_(o,api){
  const fields=bfitTestCheckoutFields(o,api);
@@ -78,6 +89,8 @@ function bfitExpandedCreateTestCheckout(){
  return bfitSandboxLocked_(()=>{
   const ctx=bfitSandboxConfig_();bfitExpPrivate_(ctx,JSON.parse(ctx.props.getProperty('BFIT_EXPANDED_CHECKOUT_SETTINGS')||'null'));
   const action=JSON.parse(ctx.props.getProperty('BFIT_EXPANDED_CHECKOUT_ACTION')||'null'),orders=bfitExpReadOrders_(ctx);
+  const all=ctx.props.getProperties();
+  bfitExpAssert_(!Object.keys(all).filter(k=>k.startsWith(BFIT_EXP_SCREEN)).some(k=>JSON.parse(all[k])?.state==='RESERVED'),'Reconcile reserved expanded screen before another checkout');
   bfitExpAssert_(action&&orders.length<36&&!orders.some(o=>['CREATING','CREATE_UNCERTAIN','SENDING','SEND_UNCERTAIN'].includes(o.state)),'Reconcile ambiguous expanded operation or capacity first');
   const r=bfitExpRouteRead_(ctx,action.key,id=>FormApp.openById(id));
   // Subscriptions remain test-only and must be explicitly reviewed; no automated entitlement.
@@ -86,7 +99,7 @@ function bfitExpandedCreateTestCheckout(){
   bfitExpAssert_(!ctx.props.getProperty(screenKey),'Screen response already reserved; never reuse');
   bfitExpVerifyProvider_(ctx,r);
   bfitExpAssert_(Date.now()<screen.validUntil,'Screen expired during provider check');
-  const o={id:'TEST-'+Utilities.getUuid(),productKey:r.e.key,kind:r.e.kind,billing:r.e.billing,expectedCents:r.e.cents,priceId:r.m.priceId,productId:r.m.productId,email:ctx.cfg.testEmail.toLowerCase(),contactRef:screen.contactRef,screenHash:screen.screenHash,mappingFingerprint:r.fingerprint,state:'CREATING',createdAt:new Date().toISOString()};
+  const o={id:'TEST-'+Utilities.getUuid(),productKey:r.e.key,kind:r.e.kind,billing:r.e.billing,expectedCents:r.e.cents,priceId:r.m.priceId,productId:r.m.productId,email:ctx.cfg.testEmail.toLowerCase(),contactRef:screen.contactRef,screenHash:screen.screenHash,reviewFingerprint:bfitHandoffDigest_(bfitHandoffStable_(action.review)),mappingFingerprint:r.fingerprint,state:'CREATING',createdAt:new Date().toISOString()};
   ctx.props.setProperty(screenKey,JSON.stringify({orderId:o.id,state:'RESERVED'}));
   bfitExpSave_(ctx,o);ctx.props.deleteProperty('BFIT_EXPANDED_CHECKOUT_ACTION');
   try{
@@ -122,7 +135,7 @@ function bfitExpSnapshot_(ctx,o){
  return o.billing==='month'?bfitExpRecurringSession_(o,s,lines):bfitTestClassify(o,s,lines,pi,ch);
 }
 function bfitExpCurrent_(ctx,o,r,orders){
- bfitExpAssert_(o.mappingFingerprint===r.fingerprint&&o.email===ctx.cfg.testEmail.toLowerCase(),'Mapping or mailbox changed');
+ bfitExpAssert_(o.mappingFingerprint===r.fingerprint&&o.email===ctx.cfg.testEmail.toLowerCase()&&o.productKey===r.e.key&&o.kind===r.e.kind&&o.billing===r.e.billing&&o.expectedCents===r.e.cents&&o.priceId===r.m.priceId&&o.productId===r.m.productId,'Order or mapping or mailbox changed');
  const screen=JSON.parse(ctx.props.getProperty(BFIT_EXP_SCREEN+o.screenHash)||'null');
  bfitExpAssert_(screen?.state==='ISSUED'&&screen.orderId===o.id&&screen.sessionId===o.sessionId,'Missing screen linkage');
  bfitExpVerifyProvider_(ctx,r);
