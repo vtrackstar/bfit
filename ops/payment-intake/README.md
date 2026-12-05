@@ -5,6 +5,9 @@ Implements **test-only** Stripe Checkout creation after a fictional screen and a
 
 This is a bridge, not a release authorization. Owner explicitly directed the shorter prepayment screen → payment → detailed intake in the Payment Operations Workspace on 2026-12-04. This is implementation authorization only, not live release authorization. Reconcile the existing Programming Lab PS04 and terms/exception/refund/privacy gates before making that change live; see the decision handoff below. The questionnaire workstream owns question wording, branching, Forms IDs and response processing; do not change PR #67 or its forms here.
 
+## Lean deployment recommendation
+See [LAUNCH-SIMPLIFICATION.md](LAUNCH-SIMPLIFICATION.md) for the complexity audit and recommended manual-fulfillment launch with assisted administration. Keep the Node/SQLite backend as tested reference, not a second deployed system. The proposal does not supersede the owner's automated-email goal or the verified-webhook production gate without explicit agreement; the existing restricted Sandbox pilot remains the next Work-mode step.
+
 ## Test setup in an owner-controlled Apps Script project
 1. Copy BFitSandboxPayment.gs into a restricted owner-only project (coordinate with the questionnaire workspace; do not deploy as public web app).
 2. In Stripe test mode/sandbox create or identify four one-time USD 39.99 prices. Verify their product and price IDs, amount, mode and account. No public payment links. Use a restricted test key permitting account, product, price, Checkout Session creation/read, line item, PaymentIntent and charge read as needed. The bridge verifies the expected Sandbox account at checkout and during polling; insufficient permission is a hold, not a reason to bypass verification. Never paste secrets in chat, the repository, spreadsheet cells, HTML or logs.
