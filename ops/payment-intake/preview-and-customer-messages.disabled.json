@@ -74,6 +74,46 @@
         "owner_review",
         "no_unapproved_new_charge"
       ]
+    },
+    "subscription_renewal_confirmed": {
+      "subject": "Your BFit coaching payment is confirmed",
+      "body": "Hey {first_name},\n\nYour latest monthly payment for {program} is confirmed. Your training and check-ins will continue as we agreed. If your goals, schedule or equipment have changed, let me know so we can adjust your training.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_current_renewal_invoice",
+        "verified_current_subscription_identity",
+        "verified_unrefunded_undisputed_payment",
+        "owner_confirmed_current_entitlement",
+        "verified_recipient",
+        "no_unresolved_subscription_change",
+        "owner_review",
+        "reserved_notice"
+      ]
+    },
+    "subscription_cancellation_scheduled": {
+      "subject": "Your BFit coaching cancellation",
+      "body": "Hey {first_name},\n\nYour coaching cancellation is scheduled for {verified_end_date}. Your current coaching period will continue through that date as agreed, and your subscription is set not to renew. If you have questions about your remaining training or check-ins, reply and I’ll help.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_cancellation_request",
+        "verified_current_subscription_identity",
+        "provider_confirmed_cancel_at_period_end",
+        "verified_paid_period_end_date",
+        "owner_confirmed_remaining_entitlement",
+        "verified_recipient",
+        "owner_review",
+        "reserved_notice"
+      ]
+    },
+    "subscription_ended": {
+      "subject": "Your BFit coaching subscription has ended",
+      "body": "Hey {first_name},\n\nYour BFit coaching subscription has ended. Thanks for training with me. If you have a question about your previous coaching materials or want to discuss training again in the future, reply to this email.\n\nBryan | Train with BFit",
+      "requires": [
+        "verified_ended_subscription",
+        "verified_current_subscription_identity",
+        "owner_confirmed_entitlement_end",
+        "verified_recipient",
+        "owner_review",
+        "reserved_notice"
+      ]
     }
   }
 }
