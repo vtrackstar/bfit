@@ -48,3 +48,6 @@ See PILOT_HANDOFF.md; run `python -m technical.bfit.pilot` for fictional stage-c
 
 ## Data engineering
 Run `python -m technical.bfit.ingestion` for synthetic versioned full-snapshot imports, reconciliation and duplicate protection. See DATA_ENGINEERING.md.
+
+## Local backend integration
+See [backend/README.md](backend/README.md). Dedicated synthetic PostgreSQL migration, normalized cross-family imports and read-only FastAPI routes. Separate integration workflow; no actual provider data or deployment.

@@ -1,0 +1,83 @@
+"""PostgreSQL local fixture store. Single database dedicated to disposable BFit data."""
+import os
+from pathlib import Path
+from hashlib import sha256
+import psycopg
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from psycopg import sql
+from .contracts import FIELDS,KEYS,Hold,validate,require,fixture
+from technical.bfit.portfolio import inventory
+
+def connect():
+    dsn=os.environ.get("BFIT_SYNTHETIC_DSN")
+    if not dsn:raise RuntimeError("Set dedicated local synthetic DSN")
+    db=psycopg.connect(dsn,row_factory=dict_row)
+    if db.info.dbname!="bfit_synthetic" or db.info.host not in ("localhost","127.0.0.1","::1"):
+        db.close();raise RuntimeError("Only dedicated local synthetic database allowed")
+    return db
+def migrate(db):
+    path=Path(__file__).parent/"migrations"/"001_snapshot.sql";body=path.read_text();digest=sha256(body.encode()).hexdigest()
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(58241001)")
+        db.execute("CREATE TABLE IF NOT EXISTS public.bfit_synthetic_migrations(version integer PRIMARY KEY,digest text NOT NULL)")
+        row=db.execute("SELECT digest FROM public.bfit_synthetic_migrations WHERE version=1").fetchone()
+        if row:
+            require(row["digest"]==digest,"migration_checksum_conflict");return "already_applied"
+        db.execute(body)
+        db.execute("INSERT INTO public.bfit_synthetic_migrations VALUES (1,%s)",(digest,))
+    return "applied"
+def summarize(db,revision=None):
+    if revision is None:revision=db.execute("SELECT MAX(revision) AS n FROM bfit_synthetic.batches").fetchone()["n"]
+    if revision is None:return {"status":"no_snapshot","actual_metrics":None}
+    b=db.execute("SELECT manifest FROM bfit_synthetic.batches WHERE revision=%s",(revision,)).fetchone()
+    if not b:return {"status":"no_snapshot","actual_metrics":None}
+    counts={k:db.execute(sql.SQL("SELECT COUNT(*) n FROM bfit_synthetic.{} WHERE revision=%s").format(sql.Identifier(k)),(revision,)).fetchone()["n"] for k in FIELDS}
+    r=db.execute("""SELECT COALESCE(SUM(gross_cents),0) gross_cents, COALESCE(SUM(refund_cents),0) refunds_cents,
+      COALESCE(SUM(fee_cents),0) known_fee_cents, COUNT(*)-COUNT(fee_cents) unknown_fees,
+      SUM(gross_cents-refund_cents-fee_cents) known_net FROM bfit_synthetic.receipts WHERE revision=%s""",(revision,)).fetchone()
+    e=db.execute("SELECT COALESCE(SUM(cents),0) n FROM bfit_synthetic.expenses WHERE revision=%s",(revision,)).fetchone()["n"]
+    m=db.execute("SELECT COALESCE(SUM(spend_cents),0) n FROM bfit_synthetic.marketing WHERE revision=%s",(revision,)).fetchone()["n"]
+    actual=dict(counts=counts,**{k:int(r[k]) for k in ("gross_cents","refunds_cents","known_fee_cents","unknown_fees")},expense_cents=int(e),marketing_known_spend_cents=int(m))
+    require(actual==b["manifest"],"sql_manifest_mismatch")
+    locked=db.execute("SELECT COALESCE(SUM(locked_monthly_cents),0) n FROM bfit_synthetic.subscriptions WHERE revision=%s AND status='active'",(revision,)).fetchone()["n"]
+    return dict(status="synthetic_snapshot",revision=revision,manifest=actual,known_net_cents=int(r["known_net"]) if r["known_net"] is not None else None,
+        complete_net_cents=int(r["known_net"] or 0) if r["unknown_fees"]==0 else None,locked_list_mrr_cents=int(locked),actual_metrics=None)
+
+def ingest(db,b,*,fictional=False):
+    if fictional is not True:raise Hold("fictional_only")
+    rows,digest,m=validate(b);rev=b["revision"];inv=inventory()
+    # Keep lock, revision checks and writes in one outermost transaction.
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(58241002)")
+        prior=db.execute("SELECT digest FROM bfit_synthetic.batches WHERE revision=%s",(rev,)).fetchone()
+        if prior:
+            require(prior["digest"]==digest,"conflicting_revision");return "replay_noop"
+        last=db.execute("SELECT COALESCE(MAX(revision),0) n FROM bfit_synthetic.batches").fetchone()["n"]
+        require(rev==last+1,"revision_gap")
+        # Immutable historical facts; no silent disappearance or repricing.
+        for k,fields in FIELDS.items():
+            curr={tuple(r[f] for f in KEYS[k]):r for r in rows[k]}
+            for p in db.execute(sql.SQL("SELECT * FROM bfit_synthetic.{} WHERE revision=%s").format(sql.Identifier(k)),(last,)):
+                r=curr.get(tuple(p[f] for f in KEYS[k]));require(r is not None,"history_missing")
+                for f in fields:
+                    if k in ("orders","invoices") and f=="refund_cents":require(r[f]>=p[f],"refund_decrease")
+                    elif (k in ("orders","invoices") and f=="fee_cents" or k=="training" and f=="actual_minutes") and p[f] is None:continue
+                    elif k=="subscriptions" and f=="status":continue
+                    else:require(r[f]==p[f],"history_conflict")
+        db.execute("INSERT INTO bfit_synthetic.batches VALUES (%s,%s,%s)",(rev,digest,Jsonb(m)))
+        with db.cursor() as cur:
+            cur.executemany("INSERT INTO bfit_synthetic.offers VALUES (%s,%s,%s,%s,%s)",[(rev,k,r["family"],r["price_cents"],r["credits"]) for k,r in inv.items()])
+            for k,fields in FIELDS.items():
+                q=sql.SQL("INSERT INTO bfit_synthetic.{} ({}) VALUES ({})").format(sql.Identifier(k),sql.SQL(",").join(map(sql.Identifier,("revision",)+fields)),sql.SQL(",").join(sql.Placeholder() for _ in range(len(fields)+1)))
+                cur.executemany(q,[(rev,)+tuple(r[f] for f in fields) for r in rows[k]])
+        summarize(db,rev)
+    return "fictional_snapshot_imported"
+
+if __name__=="__main__":
+    import argparse,json
+    p=argparse.ArgumentParser();p.add_argument("action",choices=("migrate","fixture","summary"));a=p.parse_args()
+    with connect() as db:
+        if a.action=="migrate":print(migrate(db))
+        elif a.action=="fixture":print(ingest(db,fixture(),fictional=True))
+        else:print(json.dumps(summarize(db),indent=2))
