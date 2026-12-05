@@ -66,7 +66,7 @@ try {
         assert.equal(await page.locator('a[href="#coaching"]').count() > 0, true, 'Coaching must be easy to find from hub nav');
         const metrics = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          navRows: [...document.querySelectorAll('.site-nav-links a')].map(a=>Math.round(a.getBoundingClientRect().top)),
+          navTargets: [...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON()),
           lang: document.documentElement.lang,
           title: document.title,
           cards: [...document.querySelectorAll('#guides > .cards > .card')].map(a => {
@@ -78,7 +78,13 @@ try {
         assert.match(metrics.title, /BFit Training Hub/);
         assert.ok(metrics.overflow <= 2, 'Unexpected page-wide horizontal overflow: '+metrics.overflow+'px');
         if (screen.width <= 390) {
-          assert.ok(metrics.navRows.every(y=>y===metrics.navRows[0]), 'Header navigation wraps to multiple rows on phone');
+          assert.ok(metrics.navTargets.length > 0);
+          for (const [index, target] of metrics.navTargets.entries()) {
+            assert.ok(target.height >= 44 && target.width > 0 && target.left >= 0 && target.right <= screen.width, 'Phone navigation target clipped or too short');
+            for (const other of metrics.navTargets.slice(index + 1)) {
+              assert.ok(target.right <= other.left || other.right <= target.left || target.bottom <= other.top || other.bottom <= target.top, 'Phone navigation targets overlap');
+            }
+          }
         }
         for (const card of metrics.cards) {
           assert.ok(card.width > 200 && card.height > 100, 'Unusable guide card size: '+card.name);
@@ -336,10 +342,10 @@ try {
       await page.locator('#program-categories a[href="#group-sports-performance"]').click();
       await page.locator('[data-program-choice="400m"]').click();
       await page.waitForURL(storefront+'#400m');
-      assert.ok(await page.locator('[id="400m"]:visible').isVisible());
+      await page.locator('[id="400m"]:visible').waitFor({state:'visible'});
       await page.locator('[id="400m"] .related-programs a[href="#800m"]').click();
       await page.waitForURL(storefront+'#800m');
-      assert.ok(await page.locator('[id="800m"]:visible').isVisible());
+      await page.locator('[id="800m"]:visible').waitFor({state:'visible'});
       await page.locator('[id="800m"] a[href="#choices-sports-performance"]').click();
       await page.waitForURL(storefront+'#choices-sports-performance');
       await page.locator('[data-program-choice="horizontal-jumps"]').click();
