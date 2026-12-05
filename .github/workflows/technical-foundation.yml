@@ -31,3 +31,5 @@ jobs:
       - run: python -m technical.bfit.pricing
 
       - run: python -m technical.bfit.portfolio
+
+      - run: python -m technical.bfit.grandfathering

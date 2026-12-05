@@ -16,3 +16,6 @@ Run `python -m technical.bfit.pricing` for fictional sustained-demand versus vir
 
 ## All-service pricing and shared capacity
 Run `python -m technical.bfit.portfolio`. All catalog services share one time budget; coaching starts reserve recurring time and require renewal evidence. See PORTFOLIO.md.
+
+## Grandfathered pricing
+Run `python -m technical.bfit.grandfathering` to model immutable price versions, protected recurring rates and accepted quotes. See GRANDFATHERING.md.
