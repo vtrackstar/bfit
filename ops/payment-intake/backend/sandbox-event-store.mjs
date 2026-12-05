@@ -95,11 +95,11 @@ export class SandboxStore {
  }
  // Must come from authenticated current Stripe reads, never the event payload.
  // Monotonic snapshot timestamps are adapter observation times, not event.created.
- recordPayment(p){
+ recordPayment(p){return this.#tx(()=>this.#recordPayment(p));}
+ #recordPayment(p){
   assert(p&&p.source==='authenticated_stripe_api'&&p.environment==='sandbox'&&p.account===this.#account&&p.livemode===false&&
    testId(p.orderId)&&id(p.sessionId,'cs_test_')&&id(p.paymentIntentId,'pi_')&&p.status==='paid'&&p.currency==='usd'&&
    ms(p.observedMs)&&ms(p.grossCents)&&ms(p.refundedCents)&&p.refundedCents<=p.grossCents&&typeof p.disputed==='boolean','Invalid verified payment evidence');
-  return this.#tx(()=>{
    const o=this.order(p.orderId);assert(o&&o.session_id===p.sessionId&&o.price_id===p.priceId&&o.product_id===p.productId&&o.cents===p.grossCents,'Payment/order mismatch');
    const prior=this.payment(p.orderId);
    if(prior){
@@ -113,7 +113,6 @@ export class SandboxStore {
     this.#db.prepare('UPDATE payments SET observed_ms=?,refunded_cents=?,disputed=? WHERE order_id=?').run(p.observedMs,p.refundedCents,Number(p.disputed),p.orderId);
    }else this.#db.prepare('INSERT INTO payments VALUES(?,?,?,?,?,?)').run(p.paymentIntentId,p.orderId,p.observedMs,p.grossCents,p.refundedCents,Number(p.disputed));
    return {state:'recorded',payment:this.payment(p.orderId)};
-  });
  }
  // Store only verified envelope routing fields, not the raw webhook body.
  // Call solely from the signature-verified ingress.
@@ -137,27 +136,48 @@ export class SandboxStore {
    return this.event(e.event_id);
   });
  }
- finish(eventId,leaseId,now,result){
+ finish(eventId,leaseId,now,result){return this.#tx(()=>this.#finish(eventId,leaseId,now,result));}
+ #finish(eventId,leaseId,now,result){
   assert(ms(now)&&['reconciled','unmatched','manual_review'].includes(result)&&typeof leaseId==='string'&&leaseId.length>0,'Invalid event completion');
-  return this.#tx(()=>{
    const e=this.event(eventId);
    assert(e&&e.state==='working'&&e.lease_id===leaseId&&e.lease_until_ms>now,'Stale event lease');
    this.#db.prepare('UPDATE events SET state=?,result=?,lease_id=NULL,lease_until_ms=NULL WHERE event_id=?').run(result==='reconciled'?'done':'hold',result,eventId);
    return this.event(eventId);
-  });
  }
  // Notice intents must come from the existing operations decision engine and
  // trusted identity/recipient checks. This is a reservation, NEVER a send.
- reserveNotice(n,now,maxAgeMs){
+ reserveNotice(n,now,maxAgeMs){return this.#tx(()=>this.#reserveNotice(n,now,maxAgeMs));}
+ #reserveNotice(n,now,maxAgeMs){
   assert(n&&testId(n.orderId)&&['questionnaire','intake_reminder','coach_review'].includes(n.kind)&&ver(n.version)&&
    ms(now)&&Number.isSafeInteger(maxAgeMs)&&maxAgeMs>0&&n.key===['sandbox',n.orderId,n.kind,n.version].join(':'),'Invalid notice intent');
-  return this.#tx(()=>{
    const prior=this.notice(n.key);if(prior)return {state:'existing',notice:prior};
    const o=this.order(n.orderId),p=this.payment(n.orderId);
    assert(o&&o.state==='issued'&&p&&p.refunded_cents===0&&p.disputed===0&&now>=p.observed_ms&&now-p.observed_ms<=maxAgeMs,'No fresh unrefunded payment for notice');
    if(n.kind==='questionnaire')assert(n.version===o.form_version,'Wrong questionnaire version');
    this.#db.prepare("INSERT INTO outbox VALUES(?,?,?,?,'reserved',?,?)").run(n.key,n.orderId,n.kind,n.version,now,now);
    return {state:'reserved',notice:this.notice(n.key)};
+ }
+ // Atomic commit: lease fencing, current payment and decision/outbox in one transaction.
+ // The planner must be synchronous, pure and trusted. No external IO inside it.
+ reconcileClaim(eventId,leaseId,now,maxAgeMs,orderId,snapshot,planner){
+  assert(ms(now)&&Number.isSafeInteger(maxAgeMs)&&maxAgeMs>0&&typeof planner==='function','Invalid reconciliation');
+  return this.#tx(()=>{
+   const e=this.event(eventId);assert(e&&e.state==='working'&&e.lease_id===leaseId&&e.lease_until_ms>now,'Stale event lease');
+   const o=this.order(orderId);assert(o&&o.session_id,'Unknown issued order');
+   assert(snapshot&&snapshot.orderId===orderId&&snapshot.sessionId===o.session_id&&snapshot.account===this.#account&&snapshot.environment==='sandbox'&&snapshot.livemode===false&&snapshot.source==='authenticated_stripe_api'&&snapshot.priceId===o.price_id&&snapshot.productId===o.product_id&&snapshot.currency==='usd'&&snapshot.totalCents===o.cents&&ms(snapshot.observedMs)&&snapshot.observedMs<=now&&now-snapshot.observedMs<=maxAgeMs,'Unmatched or stale snapshot');
+   if(e.object_id.startsWith('cs_test_'))assert(e.object_id===o.session_id,'Event session mismatch');
+   else if(e.object_id.startsWith('pi_'))assert(e.object_id===snapshot.paymentIntentId,'Event payment mismatch');
+   else assert(snapshot.verifiedTriggerObjectId===e.object_id,'Event object linkage missing');
+   const prior=this.payment(orderId);let result=null;
+   if(snapshot.status==='paid'){result=this.#recordPayment(snapshot);assert(result.state!=='stale','Stale payment observation');}
+   else assert(!prior&&['unpaid','processing','expired','failed'].includes(snapshot.status),'Paid order cannot regress to unpaid');
+   const notifications=this.#db.prepare('SELECT * FROM outbox WHERE order_id=?').all(orderId);
+   const claims=this.#db.prepare('SELECT order_id,payment_intent_id FROM payments WHERE order_id=? OR payment_intent_id=?').all(orderId,snapshot.paymentIntentId??'');
+   const decision=planner(o,snapshot,notifications,claims);assert(decision&&typeof decision.state==='string'&&Array.isArray(decision.intents)&&decision.automaticSend===false&&decision.automaticRefund===false&&decision.automaticDelivery===false,'Invalid decision');
+   const reservations=[];
+   if(decision.state!=='HOLD'&&snapshot.status==='paid')for(const intent of decision.intents){assert(intent.orderId===orderId,'Wrong order notice');reservations.push(this.#reserveNotice(intent,now,maxAgeMs));}
+   const event=this.#finish(eventId,leaseId,now,decision.state==='HOLD'?'manual_review':'reconciled');
+   return {event,decision,reservations};
   });
  }
  completeNotice(key,outcome,now){
