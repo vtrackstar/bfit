@@ -91,7 +91,7 @@ function bfitSandboxOrders_(ctx){
 // Private editor-only screen register. No doGet/doPost, customer endpoint, form
 // trigger or clinical decision logic. Only normalized fictional owner-reviewed
 // records may be registered. Never store raw screening answers here.
-const BFIT_TEST_SCREEN_PREFIX='BFIT_SANDBOX_SCREEN_';
+const BFIT_TEST_SCREEN_PREFIX='BFIT_SANDBOX_SCREEN_RECORD_';
 function bfitTestScreenId_(v){return typeof v==='string'&&/^TEST-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);}
 function bfitTestScreenRecord_(fixture,cfg,now){
   bfitTestAssert(fixture&&bfitTestScreenId_(fixture.screenId)&&fixture.source==='owner_reviewed_sandbox','Private fictional screen identity required');
@@ -106,7 +106,7 @@ function bfitTestScreenRecord_(fixture,cfg,now){
 function bfitTestReserveScreen_(record,cfg,orderId,now){
   bfitTestAssert(record&&record.state==='ELIGIBLE'&&record.source==='owner_reviewed_sandbox'&&bfitTestScreenId_(record.screenId)&&bfitTestScreenId_(orderId),'Missing, consumed or invalid screen');
   const map=bfitTestMapping(cfg,record.productKey);
-  bfitTestAssert(record.serviceId===map.serviceId&&record.priceId===map.priceId&&record.productId===map.productId&&record.cents===map.cents&&record.weeks===map.weeks&&record.currency==='usd'&&record.formVersion===map.formVersion&&record.formUrl===map.formUrl&&record.screenVersion===cfg.screenVersion&&record.termsVersion===cfg.termsVersion&&record.privacyVersion===cfg.privacyVersion&&record.email===cfg.testEmail.toLowerCase(),'Screen mapping or versions changed');
+  bfitTestAssert(record.serviceId===map.serviceId&&record.priceId===map.priceId&&record.productId===map.productId&&record.cents===map.cents&&record.weeks===map.weeks&&record.currency==='usd'&&record.formVersion===map.formVersion&&record.formUrl===map.formUrl&&record.screenVersion===cfg.screenVersion&&record.termsVersion===cfg.termsVersion&&typeof cfg.privacyVersion==='string'&&cfg.privacyVersion.trim()&&record.privacyVersion===cfg.privacyVersion&&record.email===cfg.testEmail.toLowerCase(),'Screen mapping or versions changed');
   const reviewed=Date.parse(record.reviewedAt),until=Date.parse(record.validUntil);
   bfitTestAssert(Number.isFinite(now)&&Number.isFinite(reviewed)&&Number.isFinite(until)&&reviewed<=now&&now<until&&until-reviewed<=86400000,'Screen no longer valid');
   bfitTestAssert(typeof record.contactRef==='string'&&/^TEST-[A-Za-z0-9_-]{1,80}$/.test(record.contactRef),'Missing contact reference');
@@ -142,6 +142,7 @@ function bfitSandboxCreateCheckout(){
     const order={id:reserved.orderId,productKey:reserved.productKey,serviceId:reserved.serviceId,priceId:reserved.priceId,productId:reserved.productId,formVersion:reserved.formVersion,formUrl:reserved.formUrl,screenVersion:reserved.screenVersion,termsVersion:reserved.termsVersion,privacyVersion:reserved.privacyVersion,screenId:reserved.screenId,contactRef:reserved.contactRef,expectedCents:reserved.cents,weeks:reserved.weeks,email:reserved.email,state:'CREATING',createdAt:new Date().toISOString()};
     // Validate real provider account and active mapped price before reservation.
     bfitSandboxVerifyPrice_(ctx,order);
+    bfitTestReserveScreen_(record,ctx.cfg,reserved.orderId,Date.now()); // Fail if validity expired during API preflight.
     ctx.props.setProperty(screenKey,JSON.stringify(reserved));
     bfitSandboxSave_(ctx,order);
     ctx.props.deleteProperty('BFIT_SANDBOX_SCREEN_ID');
