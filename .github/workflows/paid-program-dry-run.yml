@@ -4,9 +4,13 @@ on:
     paths:
       - 'scripts/paid-order-readiness-fixtures.mjs'
       - 'scripts/build-paid-catalog.mjs'
+      - 'scripts/sync-program-catalog.mjs'
+      - 'config/bfit-program-catalog.json'
       - 'scripts/split-paid-storefront.mjs'
       - 'scripts/package-commercial-storefront.mjs'
       - 'scripts/single-file-storefront.mjs'
+      - 'scripts/program-browsing-preview.mjs'
+      - 'scripts/program-browsing-browser.mjs'
       - 'coaching/**'
       - 'index.html'
       - 'start/index.html'
@@ -29,7 +33,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node scripts/sync-program-catalog.mjs --check
       - run: node scripts/paid-order-readiness-fixtures.mjs
       - run: node scripts/build-paid-catalog.mjs --test
       - run: node scripts/paid-intake-review-fixtures.mjs
       - run: node scripts/build-paid-catalog.mjs --check-closed
+
+  storefront-browsing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/program-browsing-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storefront-browsing-evidence
+          path: qa-screenshots/storefront-browsing/

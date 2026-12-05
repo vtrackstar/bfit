@@ -10,7 +10,7 @@ Status: proposed implementation standard; commercial launch and new paid program
 | Standalone training program (intended paid) | Manage continuing development for a defined goal | Coherent training block, weekly workload, schedule, progression, review |
 | Review/coaching (paid candidate) | Professional individual feedback or ongoing support | Clearly defined service and delivery |
 
-Free multiweek milestones remain free. Duration alone never determines price. Keep existing educational quality, safety, demos, exercise alternatives, and repeatable practice. Do not intentionally impair an existing resource to create a sale. Direct entry to each experience; no mandatory reading or purchase. Keep the introductory paid block at four weeks where appropriate; four weeks is a review checkpoint, not guaranteed adaptation. Owner-selected launch price targets are $29 for four-week programs and $49 for the eight-week Build Your Glutes program; test demand and total fulfillment economics before launch. Longer programs need an objective-based rationale. Purchased blocks should remain repeatable, subject to explicit access terms and delivery feasibility.
+Free multiweek milestones remain free. Duration alone never determines price. Keep existing educational quality, safety, demos, exercise alternatives, and repeatable practice. Do not intentionally impair an existing resource to create a sale. Direct entry to each experience; no mandatory reading or purchase. Keep the introductory paid block at four weeks where appropriate; four weeks is a review checkpoint, not guaranteed adaptation. The current owner-selected launch catalog (HO-026) is four four-week programs at $39.99 each; test demand and total fulfillment economics before launch. Longer programs need an objective-based rationale. Purchased blocks should remain repeatable, subject to explicit access terms and delivery feasibility.
 
 ## Manual-first programming
 Start with coach-authored programs, not a new autonomous paid engine. Existing engines are references, not authoritative replicas of the coach. Keep personal and client populations separate. Private questionnaire, program, actual training and feedback records use stable pseudonymous case IDs and versions; never put identifiable customer records, videos or health information in this public repository. Obtain appropriate permission for any secondary use. Record only necessary data, retention/access controls and consent as applicable. Personal examples do not establish prescriptions for clients.
@@ -42,9 +42,19 @@ A: standard and resource inventory, copy-only distinction and continuity. B: fre
 ## Owner-selected catalog (2026-12-04)
 | Product | Duration | One-time launch price target | Development status |
 |---|---:|---:|---|
-| Build Your Mobility | 4 weeks | $29 | Manual-first reference product; intake/delivery pilot pending |
-| Build Your Conditioning | 4 weeks | $29 | Paid questionnaire draft; independent programming and delivery review pending |
-| Weekend Warrior | 4 weeks | $29 | Existing free access preserved pending separate commercial value audit |
-| Build Your Glutes | 8 weeks | $49 | Existing free access preserved pending separate commercial value audit |
+| Build Your Mobility | 4 weeks | $39.99 | Manual-first reference product; intake/delivery pilot pending |
+| Build Your Conditioning | 4 weeks | $39.99 | Paid questionnaire draft; independent programming and delivery review pending |
+| Weekend Warrior | 4 weeks | $39.99 | Existing free access preserved pending separate commercial value audit |
+| Build Your Glutes | 4 weeks | $39.99 | Existing free access preserved pending separate commercial value audit |
 
 All four standalone training programs are intended paid products; no other educational or Your First resource is reclassified. Existing free builder routes and saved histories remain available, including their existing multiweek functionality. Paid products must provide meaningful value distinct from free resources. A pricing decision is not payment, terms, safety or publication approval. See shared paid-program operations standard for the commercial workflow.
+
+
+## Education-first scope — December 4, 2026
+Apply [the free example-week standard](BFIT-FREE-EXAMPLE-WEEK-STANDARD.md): free guides teach and provide complete repeatable examples; six Your First resources retain progressive adaptive programming. Paid programs apply the knowledge to a customer's goals, equipment, history, schedule and recovery in a multiweek deliverable; coaching adds ongoing feedback and adjustments. Never restrict education to manufacture a sale. No new prices, products, terms or launch readiness approval.
+
+Catalog history: the earlier $29/4-week and $49/8-week Glutes proposals are superseded by HO-026; preserved in repository history and dated audit evidence. No new pricing decision or payment authorization.
+
+
+## Current implementation reconciliation — 2026-12-04
+Use [the pre-Work decision reconciliation](BFIT-PREWORK-DECISION-RECONCILIATION-2026-12-04.md) for the current restricted implementation sequence and policy status. Prior complete-intake-before-payment language is the conservative earlier contract, not an instruction to duplicate the new short-screen/detailed-intake workflow. The new route may be exercised with fictional Sandbox cases; the effective customer terms, final suitability/refund handling and release gate must be reconciled before real orders. No actual payment or collection is enabled by this document.

@@ -28,3 +28,6 @@ Retrieve PR #73 and docs/BFIT-PREWORK-DECISION-RECONCILIATION-2026-12-04.md, PR 
 
 ## December 5 incremental operational add-on
 See [OPTIONAL-OPERATIONS-INSTALL.md](OPTIONAL-OPERATIONS-INSTALL.md), [QUESTIONNAIRE-FULFILLMENT-SUPPLEMENT.md](QUESTIONNAIRE-FULFILLMENT-SUPPLEMENT.md) and [ECAS-OPERATIONS-IMPLEMENTATION-2026-12-05.md](ECAS-OPERATIONS-IMPLEMENTATION-2026-12-05.md). The original installed Sandbox bundle does not change; the optional pure modules are separately packaged, disabled, and require actual adapter/provider verification. Resume from the key and mapping, not a duplicate installation.
+
+
+**Resume priority:** [RESUME-WORK-FIRST.md](RESUME-WORK-FIRST.md) supersedes older setup sequencing for an already-installed project; retain other safety and provider gates. Generated optional groups must not be installed alongside constituent files. No new live authority.

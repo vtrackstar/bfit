@@ -2,21 +2,19 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://vtrackstar.github.io/bfit/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/exercise-library/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/foundation/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/athleticism/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/gamer-fit/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/run-strong/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/conditioning/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/guides/build-your-conditioning/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/50-plus/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/weekend-warrior/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/build-your-glutes/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/milestones/first-push-up/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/milestones/first-pull-up/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/milestones/first-pistol-squat/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/milestones/first-5k/</loc></url>
-  <url><loc>https://vtrackstar.github.io/bfit/guides/mobility/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/guides/build-your-mobility/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/guides/understanding-macros/</loc></url>
   <url><loc>https://vtrackstar.github.io/bfit/start/</loc></url>
+  <url><loc>https://vtrackstar.github.io/bfit/guides/foundation/example-week.html</loc></url>
+  <url><loc>https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html</loc></url>
+  <url><loc>https://vtrackstar.github.io/bfit/guides/gamer-fit/walkthrough.html</loc></url>
+  <url><loc>https://vtrackstar.github.io/bfit/guides/run-strong/example-week.html</loc></url>
+  <url><loc>https://vtrackstar.github.io/bfit/guides/conditioning/example-week.html</loc></url>
+  <url><loc>https://vtrackstar.github.io/bfit/guides/50-plus/example-week.html</loc></url>
+  <url><loc>https://vtrackstar.github.io/bfit/guides/mobility/example-week.html</loc></url>
 </urlset>
