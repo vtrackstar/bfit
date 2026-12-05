@@ -122,7 +122,7 @@ def stress_report():
         for peak in (False,True):
             for guarded in (False,True):
                 r=simulate(n-packs,packs,guarded=guarded,peak=peak)
-                results.append(dict(requested_orders=n,guarded=guarded,peak=peak,**r["summary"]))
+                results.append(dict(guarded=guarded,peak=peak,**r["summary"]))
     return {"environment":"synthetic","assumptions":asdict(Assumptions()),"scenarios":results}
 
 if __name__=="__main__":
