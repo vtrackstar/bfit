@@ -30,6 +30,7 @@ test('unapproved product',()=>assert.throws(()=>run("bfitTestMapping(cfg,'speed'
 test('unapproved form',()=>assert.throws(()=>run("bfitTestMapping({...cfg,products:{glutes:{...cfg.products.glutes,ownerControlledTestForm:false}}},'glutes')")));
 test('spoof form',()=>assert.throws(()=>run("bfitTestMapping({...cfg,products:{glutes:{...cfg.products.glutes,formUrl:'https://forms.gle.evil.example/TEST'}}},'glutes')")));
 test('checkout fields',()=>state("bfitTestCheckoutFields(order)['line_items[0][price]']===order.priceId&&bfitTestCheckoutFields(order).client_reference_id===order.id",true));
+test('current storefront checkout return links',()=>state("bfitTestCheckoutFields(order).success_url==='https://bfittraining.tiiny.site/#how-it-works'&&bfitTestCheckoutFields(order).cancel_url==='https://bfittraining.tiiny.site/#how-it-works'",true));
 test('all four products 3999 four weeks',()=>state("Object.values(BFIT_SANDBOX_PRODUCTS).every(p=>p.cents===3999&&p.weeks===4)",true));
 test('valid paid',()=>state("classify()",'VERIFIED_PAID'));
 test('open unpaid',()=>state("classify({...session,status:'open',payment_status:'unpaid'},null,null,null)",'WAIT_PAYMENT'));
