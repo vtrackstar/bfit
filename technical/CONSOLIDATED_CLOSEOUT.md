@@ -30,3 +30,6 @@ Applicable: programming/safety/evidence (internal draft only, no dose rule appro
 
 ## Additional synthetic BI gates
 Seasonal naive vs last-month naive on 12 rolling one-step holdout months, minimum 36 complete comparable monthly observations; shocks/poor accuracy hold, no calibrated uncertainty or annual inference from short history. Small bounded marketing allocation uses externally verified conservative *incremental* order assumptions, shared time, cash and fulfillment slots, no double counting or action. Attribution is not causal incrementality. Results are fictional only; real outcomes remain unknown. Corrected training measure inventory to 21 and tested exact coverage by modality adapters.
+
+## First-customer handoff
+See PILOT_HANDOFF.md and pilot.py. Practical measured workload bridge for initial four programs, with coaching/video measurement guidance; no duplicate ledger, live integration, or acceptance authority. Corrected finance stress linkage and reserve/downsides checks. Full private field mapping and real provider/owner verification remain outstanding.

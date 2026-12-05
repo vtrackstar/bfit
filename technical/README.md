@@ -42,3 +42,6 @@ Run `python -m technical.bfit.training_data` for synthetic multimodal workload r
 Run `python -m technical.bfit.universal_builder` and `python -m technical.bfit.cohort_value`. See CONSOLIDATED_CLOSEOUT.md for executable scope, production design drafts and remaining dependencies.
 
 Run `python -m technical.bfit.advanced_bi` for synthetic seasonal and marketing allocation benchmarks.
+
+## First-customer measurement
+See PILOT_HANDOFF.md; run `python -m technical.bfit.pilot` for fictional stage-completeness and net-receipts checks. Reuse existing private workbook and Lab; no new ledger or customer-data import.

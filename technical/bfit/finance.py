@@ -66,7 +66,7 @@ def cash_report(months,opening_operating_cash,*,synthetic=False):
         db.executescript((ROOT/"technical/sql/009_finance.sql").read_text())
         db.executemany("INSERT INTO finance_months VALUES ("+",".join("?" for _ in rows[0])+")",[tuple(r.values()) for r in rows])
         totals=dict(db.execute("SELECT * FROM finance_totals").fetchone())
-    return out|dict(status="scenario_for_owner_review",months=rows,totals=totals)
+    return out|dict(status="scenario_for_owner_review",months=rows,totals=totals,opening_operating_cash=opening_operating_cash)
 
 @dataclass(frozen=True)
 class Stress:
@@ -77,6 +77,11 @@ class Stress:
     cost_increase_bps:int=0
     extra_cash_cost:int=0
     payout_delay_bps:int=0
+
+def next_month(month):
+    d=date.fromisoformat(month+"-01")
+    i=d.year*12+d.month
+    return f"{i//12:04d}-{i%12+1:02d}"
 
 def mul(cents,bps): return (cents*bps+5000)//10000
 
@@ -111,7 +116,7 @@ def stress_report(template,opening_operating_cash,scenarios,*,synthetic=False):
         results.append(dict(name=s.name,assumptions=asdict(s),report=report,
             minimum_uncommitted_cash=min(r["uncommitted_cash"] for r in report["months"]),
             delayed_payout_cash=sum(mul(m.recurring_receipts+m.one_time_receipts,s.payout_delay_bps) for m in rows)))
-    return dict(status="scenario_for_owner_review",scenarios=results,auto_action=False,environment="synthetic")
+    return dict(status="scenario_for_owner_review",scenarios=results,auto_action=False,environment="synthetic",opening_operating_cash=opening_operating_cash)
 
 def transition_review(history,stress,*,monthly_personal_need=None,business_reserve_floor=None,
                       personal_cash_reserve=None,personal_reserve_floor=None,
@@ -137,6 +142,16 @@ def transition_review(history,stress,*,monthly_personal_need=None,business_reser
         return out|{"status":"hold_reserve_shortfall"}
     if not stress["scenarios"] or any(len(s["report"]["months"])!=6 for s in stress["scenarios"]):
         return out|{"status":"hold_missing_stress_scenarios"}
+    expected_start=next_month(recent[-1]["month"])
+    if stress.get("opening_operating_cash")!=recent[-1]["ending_operating_cash"] or any(
+        s["report"].get("opening_operating_cash")!=recent[-1]["ending_operating_cash"] or s["report"]["months"][0]["month"]!=expected_start
+        for s in stress["scenarios"]):
+        return out|{"status":"hold_stress_not_linked_to_history"}
+    if any(r["obligation_reserve"]<recent[-1]["obligation_reserve"] for s in stress["scenarios"] for r in s["report"]["months"]):
+        return out|{"status":"hold_stress_understates_obligations"}
+    if not any(a["recurring_bps"]<10000 or a["one_time_bps"]<10000 or a["refund_bps"]>0 or a["cost_increase_bps"]>0 or a["extra_cash_cost"]>0 or a["payout_delay_bps"]>0
+        for a in (s["assumptions"] for s in stress["scenarios"])):
+        return out|{"status":"hold_missing_downside_case"}
     # Confirm stress uses at least required personal draws, not unrealistically low drawings.
     if any(r["owner_draw"]<monthly_personal_need for s in stress["scenarios"] for r in s["report"]["months"]):
         return out|{"status":"hold_stress_understates_owner_need"}
@@ -152,7 +167,7 @@ def demo():
     rows=[Month(f"2026-{i:02d}",650000,350000,20000,30000,200000,50000,150000,350000,100000,True,True) for i in range(1,7)]
     history=cash_report(rows,1200000,synthetic=True)
     opening=history["months"][-1]["ending_operating_cash"]
-    stress=stress_report(rows[-1],opening,[Stress("base",10000,10000),
+    stress=stress_report(Month(**(asdict(rows[-1])|{"month":next_month(rows[-1].month)})),opening,[Stress("base",10000,10000),
         Stress("lower_demand",8500,6000,200,1000),Stress("payout_delay",9000,8000,200,1000,25000,1500)],synthetic=True)
     review=transition_review(history,stress,monthly_personal_need=350000,business_reserve_floor=900000,
         personal_cash_reserve=1800000,personal_reserve_floor=1800000,benefits_reviewed=True,tax_plan_reviewed=True,

@@ -55,3 +55,5 @@ jobs:
       - run: python -m technical.bfit.cohort_value
 
       - run: python -m technical.bfit.advanced_bi
+
+      - run: python -m technical.bfit.pilot

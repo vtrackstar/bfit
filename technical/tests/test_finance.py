@@ -30,12 +30,20 @@ class FinanceTests(unittest.TestCase):
         self.assertIsNone(r["actual_profit"])
     def test_transition_downside(self):
         history=cash_report([replace(self.m,month=f"2026-{i:02d}") for i in range(1,7)],1000000,synthetic=True)
-        stress=stress_report(self.m,2200000,[Stress("bad",3000,3000)],synthetic=True)
+        stress=stress_report(replace(self.m,month="2026-07"),2200000,[Stress("bad",3000,3000)],synthetic=True)
         kw=dict(monthly_personal_need=350000,business_reserve_floor=500000,personal_cash_reserve=1000000,personal_reserve_floor=500000,
                 benefits_reviewed=True,tax_plan_reviewed=True,capacity_verified=True,obligations_verified=True,concentration_reviewed=True)
         self.assertEqual(transition_review(history,stress,**kw)["status"],"hold_downside_reserve_shortfall")
-        good=stress_report(self.m,2200000,[Stress("base",10000,10000)],synthetic=True)
+        good=stress_report(replace(self.m,month="2026-07"),2200000,[Stress("base",10000,10000),Stress("mild",9000,9000)],synthetic=True)
         self.assertEqual(transition_review(history,good,**kw)["status"],"transition_discussion_candidate_only")
+        wrong=stress_report(self.m,2200000,[Stress("mild",9000,9000)],synthetic=True)
+        self.assertEqual(transition_review(history,wrong,**kw)["status"],"hold_stress_not_linked_to_history")
+        wrong_cash=stress_report(replace(self.m,month="2026-07"),9999999,[Stress("mild",9000,9000)],synthetic=True)
+        self.assertEqual(transition_review(history,wrong_cash,**kw)["status"],"hold_stress_not_linked_to_history")
+        base_only=stress_report(replace(self.m,month="2026-07"),2200000,[Stress("base",10000,10000)],synthetic=True)
+        self.assertEqual(transition_review(history,base_only,**kw)["status"],"hold_missing_downside_case")
+        less_reserve=stress_report(replace(self.m,month="2026-07",obligation_reserve=0),2200000,[Stress("mild",9000,9000)],synthetic=True)
+        self.assertEqual(transition_review(history,less_reserve,**kw)["status"],"hold_stress_understates_obligations")
         self.assertEqual(transition_review(history,good,**(kw|{"personal_cash_reserve":0}))["status"],"hold_reserve_shortfall")
     def test_dashboard(self):
         r=build()
