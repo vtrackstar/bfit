@@ -1,0 +1,52 @@
+{
+  "version": "lifecycle-draft-v1",
+  "sendEnabled": false,
+  "status": "draft-review-required",
+  "templates": {
+    "intake_reminder_day3": {
+      "subject": "Your {program} questionnaire",
+      "requires": [
+        "verified_current_payment",
+        "verified_recipient",
+        "incomplete_intake",
+        "approved_reminder_policy",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nJust checking in on your {program} questionnaire. You can finish it here when you’re ready:\n{questionnaire_url}\n\nOrder reference: {order_reference}. I’ll use your answers to build the plan around your schedule, goals and equipment. If you’re unsure what a question means, reply and I’ll help.\n\nBryan | Train with BFit"
+    },
+    "intake_reminder_day7": {
+      "subject": "Still need your {program} details?",
+      "requires": [
+        "verified_current_payment",
+        "verified_recipient",
+        "incomplete_intake",
+        "approved_reminder_policy",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nI’m still waiting on the details I need to put your {program} together. Here’s your questionnaire:\n{questionnaire_url}\n\nOrder reference: {order_reference}. If your plans have changed or you need help with the form, reply so we can figure out the next step.\n\nBryan | Train with BFit"
+    },
+    "completion_recognition": {
+      "subject": "Nice work completing {program}",
+      "requires": [
+        "owner_verified_completion",
+        "verified_recipient",
+        "private_certificate_access_verified",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nYou’ve completed {program}. Here’s your BFit completion certificate:\n{private_certificate_url}\n\nIf you’d like to share how it went, you can fill out this optional feedback form:\n{feedback_url}\n\nThanks for training with BFit.\nBryan"
+    },
+    "coaching_offer": {
+      "subject": "Want help with your next training goal?",
+      "requires": [
+        "owner_approved_offer_terms",
+        "verified_completion",
+        "verified_recipient",
+        "appropriate_marketing_permission",
+        "unique_eligible_offer",
+        "approved_commercial_disclosures",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nIf you’d like ongoing help with your training, I have a completion offer for eligible customers: 25% off the first month of Individual Coaching. Premium is $149.25 for the first month, then $199/month; Elite is $374.25, then $499/month, before applicable tax. Coaching availability and suitability review still apply.\n\n{approved_offer_details}\n{coaching_inquiry_url}\n\nBryan | Train with BFit\n{approved_postal_address}\n{opt_out_instructions}"
+    }
+  }
+}

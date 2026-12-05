@@ -1,0 +1,18 @@
+{
+  "version": "lifecycle-draft-v1",
+  "status": "provisional-owner-review",
+  "sandboxEnabled": false,
+  "productionEnabled": false,
+  "firstChargePercent": 25,
+  "redemptionDays": 30,
+  "reminderCalendarDays": [
+    3,
+    7
+  ],
+  "ownerReviewDay": 14,
+  "unpaidReminderEmails": false,
+  "noticeAnchor": "initial questionnaire email accepted for sending; actual receipt not inferred; suppress bounce or delivery concerns",
+  "calendarZone": "REVIEW_OWNER_BUSINESS_TIME_ZONE",
+  "certificateAutomaticIssue": false,
+  "offerAutomaticSend": false
+}

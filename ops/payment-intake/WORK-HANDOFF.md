@@ -63,3 +63,6 @@ For each future update: edit canonical catalog or questionnaire owner source fir
 - Final release gates: privacy, tax, account eligibility, approved commercial terms, refund process, sender/recipient permissions, production durable state and appropriate reconciliation architecture, product-specific readiness and explicit owner approval. If unattended automatic Stripe fulfillment is required, preserve signed-webhook requirement. Nothing here waives that gate.
 
 Actual Google Forms / Apps Script setup and account tests remain pending until authenticated access is available. Source changes and synthetic tests do not establish actual form publication, delivery, customer identity, payment workflow or production readiness.
+
+## Later lifecycle preparation
+Read LIFECYCLE-PREPARATION.md for dated reconciliation of independent audits, launch-first scope, and disabled source-only lifecycle components. Use a targeted evidence inventory and private phase checkpoints. Preserve actual programming-start timestamp separately from intake acceptance. Do not silently change the signed-webhook production gate. Do not execute or install the lifecycle planner as a second scheduler.

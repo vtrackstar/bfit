@@ -11,3 +11,6 @@ Use this file before the full WORK-HANDOFF.md. Do not create duplicate forms, pr
 7. Reconcile original workbook (see WORKBOOK-RECONCILIATION.md), actual communications, policy/tax gates, and production architecture. Work can execute existing test steps directly instead of writing another framework.
 
 No automatic production send, new payment endpoint, form publication or paid activation is authorized. Current signed-webhook gate for fully unattended production remains. Actual Google/Stripe account access is required for execution. No secret should be pasted into chat, public code, or logs.
+
+## Lifecycle audit reconciliation
+See [LIFECYCLE-PREPARATION.md](LIFECYCLE-PREPARATION.md) for the single state model, decision register, proposed polling alternative, disabled reminder/certificate/offer planners, questionnaire/feedback drafts and risk-based tests. The lifecycle draft is separately packaged, not installed in the combined script or connected to any actual trigger. Prioritize actual launch-critical setup before optional features. No production default is approved by this packet.
