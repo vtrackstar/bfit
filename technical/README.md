@@ -60,3 +60,6 @@ See [SCALABILITY_AUDIT_CLOSEOUT.md](SCALABILITY_AUDIT_CLOSEOUT.md) for measured 
 
 ## Universal product lifecycle
 See [PRODUCT_LIFECYCLE.md](PRODUCT_LIFECYCLE.md); run `python -m technical.bfit.product_lifecycle`. Synthetic lifecycle registry, configurable coaching snapshots, prospective model contracts and safe retirement review.
+
+## Revenue-stream comparisons
+See REVENUE_STREAMS.md and run `python -m technical.bfit.revenue_planning` for bounded fictional expected/stress portfolio and minimum-time target alternatives; historical quote reconciliation and read-only impact checks are separate modules.

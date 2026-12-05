@@ -61,3 +61,5 @@ jobs:
       - run: python -m technical.bfit.ingestion
 
       - run: python -m technical.bfit.product_lifecycle
+
+      - run: python -m technical.bfit.revenue_planning
