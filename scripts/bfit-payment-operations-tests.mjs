@@ -50,6 +50,7 @@ eq('cancellation period',sub(s,{...sp,cancelAtPeriodEnd:true}).state,'PAID_PERIO
 for(const status of ['canceled','incomplete_expired'])eq(status,sub(s,{...sp,status}).state,'ENDED');
 for(const status of ['past_due','unpaid','incomplete','paused','trialing'])eq(status,sub(s,{...sp,status}).state,'HOLD');
 for(const [k,v] of [['invoiceStatus','open'],['priceId','other'],['unitCents',49900],['refundedCents',500],['disputed',true],['livemode',true],['currentPeriodInvoiceVerified',false],['invoiceSubscriptionId','other']])eq('subscription '+k,sub(s,{...sp,[k]:v}).state,'HOLD');
+eq('invoice wrong accepted quote',sub(s,{...sp,expectedInvoiceCents:1,amountPaidCents:1}).state,'HOLD');
 eq('no acceptance',sub({...s,manualAcceptance:false},sp).state,'HOLD');
 eq('no enrollment',sub(s,sp).automaticEnrollment,false);
 console.log(n+' payment operations assertions passed (offline only).');
