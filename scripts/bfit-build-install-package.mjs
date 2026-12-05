@@ -1,3 +1,4 @@
+import {coachingBillingQuote} from './bfit-coaching-billing-options.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -39,6 +40,28 @@ fs.copyFileSync(base+'/FULL-CATALOG-COPY-PASTE.md',out+'/TEMP-LAUNCH-HANDOFF/03-
 fs.copyFileSync(base+'/full-catalog-copy-packet.draft.json',out+'/TEMP-LAUNCH-HANDOFF/04-FORM-MAPPING.json');
 fs.copyFileSync('build/index.html',out+'/TEMP-LAUNCH-HANDOFF/05-STOREFRONT.html');
 fs.copyFileSync('config/bfit-coaching-billing-options.json',out+'/TEMP-LAUNCH-HANDOFF/18-COACHING-BILLING-OPTIONS.disabled.json');
+const billingOptions=JSON.parse(fs.readFileSync('config/bfit-coaching-billing-options.json','utf8'));
+const billingQuotes=billingOptions.tiers.flatMap(t=>billingOptions.schedules.map(s=>coachingBillingQuote(billingOptions,t.key,s.months)));
+assert.deepEqual(billingQuotes.map(q=>q.chargeCents),[19900,56715,107460,49900,142215,269460]);
+assert.equal(new Set(billingQuotes.map(q=>q.optionKey)).size,6);
+assert.equal(billingOptions.reminders.sendEnabled,false);
+assert.equal(billingOptions.billing.stackPromotions,false);
+assert.ok(billingQuotes.every(q=>!q.checkoutEnabled&&q.currency==='usd'&&q.interval==='month'));
+for(const surface of ['coaching/index.html','build/index.html']){
+ const html=fs.readFileSync(surface,'utf8');
+ assert.equal((html.match(/data-billing-option="/g)||[]).length,6);
+ for(const q of billingQuotes){
+   assert.ok(html.includes('data-billing-option="'+q.optionKey+'"'));
+   assert.ok(html.includes((q.chargeCents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})));
+   assert.ok(html.includes('About '+(q.weeklyEquivalentCents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})+'/week'));
+ }
+ assert.ok(html.includes('All plans renew automatically unless canceled.'));
+ assert.ok(!/buy\.stripe\.com|checkout\.stripe\.com/.test(html));
+}
+assert.throws(()=>coachingBillingQuote(billingOptions,'coaching_premium',2));
+assert.throws(()=>coachingBillingQuote(billingOptions,'unknown',3));
+fs.writeFileSync(out+'/TEMP-LAUNCH-HANDOFF/19-COACHING-QUOTE-PROJECTION.disabled.json',JSON.stringify({productionEnabled:false,quotes:billingQuotes},null,2)+'\n');
+
 const stripeCopy=JSON.parse(fs.readFileSync(base+'/stripe-customer-copy.disabled.json','utf8'));
 assert.equal(stripeCopy.productionEnabled,false);assert.equal(stripeCopy.providerWriteAllowed,false);assert.equal(stripeCopy.products.length,36);
 for(const p of stripeCopy.products){const e=full.entries.find(e=>e.key===p.key);assert.ok(e&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.description&&p.purchaseEnabled===false&&p.providerWriteAllowed===false);}
