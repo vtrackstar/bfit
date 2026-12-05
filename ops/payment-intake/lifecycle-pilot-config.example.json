@@ -1,0 +1,21 @@
+{
+  "version": "lifecycle-adapter-v1",
+  "enabled": false,
+  "productionEnabled": false,
+  "killSwitch": true,
+  "ownerControlledFictionalOnly": false,
+  "scopeReviewed": false,
+  "calendarReviewed": false,
+  "manualOnly": true,
+  "ownerEmail": "",
+  "zone": "",
+  "policy": {
+    "version": "lifecycle-draft-v1",
+    "sandboxEnabled": false,
+    "productionEnabled": false,
+    "unpaidReminderEmails": true,
+    "feedbackMaxReminders": 1,
+    "firstChargePercent": 25,
+    "redemptionDays": 30
+  }
+}

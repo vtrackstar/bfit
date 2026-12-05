@@ -65,13 +65,13 @@ function bfitLifePilotStep(s,o,p,c,a){
   const plan=bfitLifePilotPlan(s,o,p,c,a.kind);
   if(plan.state!=='REVIEW_INTENT'||plan.intent.slot!==a.slot)return r('HOLD',plan.reason);
   intent=plan.intent;
-  n.slots.push({...intent,category:a.kind,state:intent.terminal==='flagged'?'flagged':'reserved',reservedDay:c.localDay});
+  n.slots.push({...intent,category:a.kind,state:intent.terminal==='flagged'?'flagged':'reserved',reservedDay:c.localDay,...(a.kind==='offer'?{offerApprovedDay:o.offerApprovedDay}: {})});
  }else{
   const slot=n.slots.find(x=>x.slot===a.slot);
   if(!slot||slot.orderId!==o.orderId||!bfitLifePilotRef_(a.evidenceRef)||c.actualOutcomeReviewed!==true)return r('HOLD','Owner-observed outcome required');
   // Record what already happened even during an exception; never authorize a new effect from this branch.
   if(a.action==='redeem'){
-   if(slot.category!=='offer'||slot.state!=='issued'||c.coachingAcceptanceVerified!==true||c.firstInvoiceVerified!==true||c.noStackingVerified!==true||c.discountUsedOnceVerified!==true||!['S10','S11'].includes(c.acceptedCoachingService)||c.providerInvoiceEnvironment!=='sandbox'||c.providerInvoiceSource!=='authenticated_sandbox_read'||c.firstInvoiceCents!==(c.acceptedCoachingService==='S10'?14925:37425)||bfitLifecycleDay_(c.localDay)-bfitLifecycleDay_(slot.reservedDay)>=30||bfitLifecycleDay_(c.localDay)<bfitLifecycleDay_(slot.reservedDay))return r('HOLD','Manual coaching acceptance and verified first invoice required');
+   if(slot.category!=='offer'||slot.state!=='issued'||bfitLifecycleDay_(slot.offerApprovedDay)===null||c.coachingAcceptanceVerified!==true||c.firstInvoiceVerified!==true||c.noStackingVerified!==true||c.discountUsedOnceVerified!==true||!['S10','S11'].includes(c.acceptedCoachingService)||c.providerInvoiceEnvironment!=='sandbox'||c.providerInvoiceSource!=='authenticated_sandbox_read'||c.firstInvoiceCents!==(c.acceptedCoachingService==='S10'?14925:37425)||bfitLifecycleDay_(c.localDay)-bfitLifecycleDay_(slot.offerApprovedDay)>=30||bfitLifecycleDay_(c.localDay)<bfitLifecycleDay_(slot.offerApprovedDay))return r('HOLD','Manual coaching acceptance and verified first invoice required');
    slot.state='redeemed';
   }else{
    if(a.action==='record'&&!['reserved','accepted'].includes(slot.state)||a.action==='reconcile'&&slot.state!=='uncertain')return r('HOLD','Wrong existing reservation/outcome state');

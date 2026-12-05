@@ -30,3 +30,6 @@ Optional provider integration added: BFitVideoProviderAdapter.gs, disabled confi
 
 
 Lifecycle integration: BFitLifecyclePilot.gs plus LIFECYCLE-PILOT-INTEGRATION.md compose existing policy, existing fictional order/fulfillment evidence, stable logical reservations and outcome recording, separate review flags and once/customer offer. 62 pure assertions passed; no provider/storage adapter installed, actual invoice/receipt/access or outage recovery verified. Scope ECAS: no new timing, product, benefit, tax/refund terms or customer data; no live action; optional lifecycle remains separate from initial four-product pilot. Exact CI pending.
+
+
+Lifecycle connector addition: BFitLifecyclePilotAdapter.gs and disabled example; 21 new offline checks including original offer approval date expiry. Existing payment/Forms and fulfillment digest reads, bounded fictional-only reservation record, existing project lock; no customer email, issuance, subscription or coupon. Actual provider, inbox, storage, identity and first-invoice redemption still pending; adapter explicitly refuses redemption. No original installed bridge changes or live activation.
