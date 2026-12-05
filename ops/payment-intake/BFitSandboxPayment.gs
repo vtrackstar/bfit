@@ -40,7 +40,7 @@ function bfitTestOrder(id,key,cfg,screen){
   return {id,productKey:key,serviceId:map.serviceId,priceId:map.priceId,productId:map.productId,formVersion:map.formVersion,formUrl:map.formUrl,screenVersion:cfg.screenVersion,termsVersion:cfg.termsVersion,expectedCents:map.cents,weeks:map.weeks,email:cfg.testEmail.toLowerCase(),state:'SCREENED',createdAt:new Date().toISOString()};
 }
 function bfitTestCheckoutFields(order){
-  return {mode:'payment','payment_method_types[0]':'card','line_items[0][price]':order.priceId,'line_items[0][quantity]':'1',client_reference_id:order.id,customer_email:order.email,'metadata[bfit_order_id]':order.id,'metadata[bfit_product_key]':order.productKey,allow_promotion_codes:'false','adaptive_pricing[enabled]':'false','automatic_tax[enabled]':'false',success_url:'https://bfithub.tiiny.site/#how-it-works',cancel_url:'https://bfithub.tiiny.site/#how-it-works'};
+  return {mode:'payment','payment_method_types[0]':'card','line_items[0][price]':order.priceId,'line_items[0][quantity]':'1',client_reference_id:order.id,customer_email:order.email,'metadata[bfit_order_id]':order.id,'metadata[bfit_product_key]':order.productKey,allow_promotion_codes:'false','adaptive_pricing[enabled]':'false','automatic_tax[enabled]':'false',success_url:'https://bfittraining.tiiny.site/#how-it-works',cancel_url:'https://bfittraining.tiiny.site/#how-it-works'};
 }
 // Current snapshot verification, not browser redirects or unverified event data.
 function bfitTestClassify(order,session,lines,pi,charge){
