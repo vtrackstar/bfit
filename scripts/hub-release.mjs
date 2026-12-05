@@ -84,7 +84,7 @@ try {
           assert.ok(card.width > 200 && card.height > 100, 'Unusable guide card size: '+card.name);
           assert.ok(card.left >= -1 && card.right <= screen.width + 1, 'Guide card spills beyond viewport: '+card.name);
         }
-        for (const fragment of ['guides','coaching','connect']) {
+        for (const fragment of ['guides','your-first','more-training-plans','video-reviews','individual-coaching','coaching','connect']) {
           const nav = page.locator('nav a[href="#'+fragment+'"]');
           assert.equal(await nav.count(), 1, 'Missing header navigation to #'+fragment);
           await nav.click();
@@ -96,7 +96,10 @@ try {
         assert.equal(await page.locator('.combine-guides summary').count(),0);
         assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
         await page.locator('#paid-program-disclosure > summary').click();
+        assert.equal(await page.locator('.paid-category[open]').count(),0);
+        assert.equal(await page.locator('#more-training-plans .cards:visible').count(),0);
         for (const id of ['hub-general-fitness','hub-physical-development','hub-athletic-development','hub-sports-performance','your-first']) {
+          if(id!=='your-first') await page.locator('#'+id+' .paid-category > summary').click();
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
           const overflows=await row.evaluate(el=>el.scrollWidth>el.clientWidth+1);
@@ -189,13 +192,7 @@ try {
       await page.goto(host+'/');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#guides');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#coaching');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#connect');
-      for(const href of ['start/','guides/foundation/example-week.html']){
+      for(const href of ['#guides','#your-first','exercise-library/','#more-training-plans','#video-reviews','#individual-coaching','#coaching','#connect','start/','#guides','#your-first','#more-training-plans','#video-reviews','#individual-coaching','#your-first','guides/foundation/example-week.html']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
@@ -263,6 +260,7 @@ try {
         await page.goto(host+'/');
         await page.locator('#paid-program-disclosure > summary').click();
         const card=page.locator('#more-training-plans a[data-paid-program="'+key+'"]');
+        await card.locator('xpath=ancestor::details[contains(@class,"paid-category")]/summary').click();
         assert.equal(await card.getAttribute('href'),storefront+'#'+key);
         assert.ok((await card.innerText()).includes(price));
         assert.ok((await card.innerText()).includes(duration));
