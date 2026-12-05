@@ -60,4 +60,6 @@ test('unexpected free payment held',()=>state("classify({...session,payment_stat
 test('null line held',()=>state("classify(session,{has_more:false,data:[null]})",'HOLD'));
 test('expired paid held',()=>state("classify({...session,status:'expired'})",'HOLD'));
 
+test('custom product read exact safe path',()=>{context.UrlFetchApp={fetch:(url,options)=>{assert.equal(url,'https://api.stripe.com/v1/products/bfit_sandbox_test_fixture');assert.equal(options.method,'get');return {getResponseCode:()=>200,getContentText:()=>'{"ok":true}'};}};state("bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_test_fixture'},'get','/v1/products/bfit_sandbox_test_fixture').ok",true);});
+for(const expr of ["bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_test_fixture'},'post','/v1/products/bfit_sandbox_test_fixture')","bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_live_fixture'},'get','/v1/products/bfit_sandbox_test_fixture')","bfitSandboxStripe_({cfg:{mode:'sandbox'},key:'rk_test_fixture'},'get','/v1/products/bfit_sandbox_test_fixture/../charges')"])test('custom product rejection',()=>assert.throws(()=>run(expr),/Unsupported Stripe endpoint/));
 console.log(count+' sandbox checks passed (offline, no network or email).');
