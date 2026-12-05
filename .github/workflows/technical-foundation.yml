@@ -59,3 +59,5 @@ jobs:
       - run: python -m technical.bfit.pilot
 
       - run: python -m technical.bfit.ingestion
+
+      - run: python -m technical.bfit.product_lifecycle

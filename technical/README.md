@@ -57,3 +57,6 @@ See [backend/SCALABILITY.md](backend/SCALABILITY.md) for synthetic local access 
 
 ## Final scalability audit
 See [SCALABILITY_AUDIT_CLOSEOUT.md](SCALABILITY_AUDIT_CLOSEOUT.md) for measured baseline, hardening changes, skeptical review, limits and future release gates.
+
+## Universal product lifecycle
+See [PRODUCT_LIFECYCLE.md](PRODUCT_LIFECYCLE.md); run `python -m technical.bfit.product_lifecycle`. Synthetic lifecycle registry, configurable coaching snapshots, prospective model contracts and safe retirement review.

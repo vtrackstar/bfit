@@ -15,9 +15,16 @@ def inventory():
     for r in rows:
         r["billing"]="one_time"
         r["key"]=r["family"]+":"+r["product_key"]
-    rows.extend([
-        dict(key="coaching:S10",family="coaching",product_key="premium",service_id="S10",price_cents=19900,weeks=None,credits=None,billing="monthly",source_status="planning_snapshot_reconcile_private_workbook"),
-        dict(key="coaching:S11",family="coaching",product_key="elite",service_id="S11",price_cents=49900,weeks=None,credits=None,billing="monthly",source_status="planning_snapshot_reconcile_private_workbook")])
+    # Technical planning snapshot only; the private workbook remains authoritative.
+    cfg=json.loads((ROOT/"technical/config/coaching-planning.json").read_text())
+    if cfg["currency"]!="USD":raise ValueError("unsupported planning currency")
+    for tier in cfg["tiers"]:
+        sid=tier["service_id"];price=tier["price_cents"]
+        if not isinstance(sid,str) or not sid.startswith("S") or not integer(price,1) or not isinstance(tier["product_key"],str) or not tier["product_key"]:
+            raise ValueError("invalid coaching planning tier")
+        rows.append(dict(key="coaching:"+sid,family="coaching",product_key=tier["product_key"],service_id=sid,
+            price_cents=price,weeks=None,credits=None,billing="monthly",source_status=cfg["status"],source_version=cfg["version"]))
+    if len({r["key"] for r in rows})!=len(rows):raise ValueError("duplicate catalog key")
     for r in rows:
         r["sales_enabled"]=False
     return {r["key"]:r for r in rows}
