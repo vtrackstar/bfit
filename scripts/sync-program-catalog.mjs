@@ -5,7 +5,7 @@ function renderCatalog(catalog,hub,source){
  const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
  const price=g=>"$"+(g.priceCents/100).toFixed(2);
  const label=g=>`${price(g)} · ${g.weeks} weeks · one-time`;
- const root="https://vtrackstar.github.io/bfit/",shop="https://bfithub.tiiny.site/";
+ const root="https://vtrackstar.github.io/bfit/",shop="https://bfittraining.tiiny.site/";
  const core=catalog.groups.flatMap(g=>g.items).filter(p=>p.state==="launch-candidate");
  if(core.map(p=>p.id).join("|")!=="mobility|conditioning|weekend_warrior|glutes")throw Error("Review launch gates before changing eligible core product IDs.");
  const all=catalog.groups.flatMap(g=>g.items);
