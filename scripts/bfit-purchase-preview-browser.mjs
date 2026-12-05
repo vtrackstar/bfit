@@ -35,7 +35,13 @@ try{
   await root.locator('#purchase-preview-reset').click();
   await select.selectOption('coaching_elite');assert.match(await root.locator('#purchase-preview-price').innerText(),/499\.00 per month/);
   await select.selectOption('video-athletic-5');assert.match(await root.locator('#purchase-preview-price').innerText(),/225\.00.*5 review/);
+  const interests=await page.locator('[data-interest-offer]').evaluateAll(es=>es.map(e=>[e.dataset.interestOffer,e.getAttribute('href')]));
+  assert.equal(interests.length,36);assert.equal(new Set(interests.map(x=>x[0])).size,36);
+  assert.ok(interests.every(x=>x[1].startsWith('mailto:trainwithbfit@gmail.com?subject=')&&x[1].includes('BFit%20interest')));
+  assert.equal(await page.locator('a[href*="checkout.stripe.com"],a[href*="buy.stripe.com"]').count(),0);
   await page.goto(url+'#glutes');
+  assert.equal(await page.locator('#glutes [data-interest-offer="glutes"]').isVisible(),true);
+  assert.match(await page.locator('#glutes .bfit-checkout-status').innerText(),/Checkout coming soon/);
   await page.locator('[data-preview-offer="glutes"]').click();
   await root.waitFor({state:'visible'});assert.equal(await select.inputValue(),'glutes');
   assert.match(await root.locator('#purchase-preview-price').innerText(),/39\.99/);

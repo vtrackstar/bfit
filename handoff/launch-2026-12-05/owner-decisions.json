@@ -37,13 +37,15 @@
     "preserveOutstandingCredits": true
   },
   "release": {
-    "intent": "open_real_sales_as_soon_as_applicable_requirements_satisfied",
+    "intent": "prepare_everything_collect_interest_now_enable_checkout_only_after_separate_approval",
     "feedbackPreviewAllowed": true,
     "productionEnabled": false,
     "requiresVerifiedGatesAndExplicitReleaseApproval": true,
     "ownerBusinessSetupTargetDate": "2026-12-31",
     "targetIsNotAutomaticActivation": true,
-    "technicalSetupIndependentOfInsurance": true
+    "technicalSetupIndependentOfInsurance": true,
+    "publicMode": "coming_soon_prices_visible_interest_by_email",
+    "liveCheckoutVisible": false
   },
   "unchanged": {
     "programs": "one_time_personalized",

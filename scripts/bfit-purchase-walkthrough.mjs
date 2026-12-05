@@ -41,5 +41,39 @@ export function withPurchaseWalkthrough(html,registry){
  if(!found||!found.includes('<div class="actions">'))throw Error("Missing program actions "+e.key);
  html=once(html,found,found.replace('<div class="actions">','<div class="actions"><a class="action" href="#purchase-preview" data-preview-offer="'+e.key+'">Try a sample purchase</a>'));
  }
- return once(html,"</body>","<script>("+run.toString()+")("+JSON.stringify(items).replaceAll("<","\\u003c")+");</script></body>");
+ return withComingSoon(once(html,"</body>","<script>("+run.toString()+")("+JSON.stringify(items).replaceAll("<","\\u003c")+");</script></body>"),registry);
+}
+
+function withComingSoon(html,registry){
+ if(registry.productionEnabled!==false||registry.entries.some(e=>e.purchaseEnabled))throw Error("Closed interest preview only");
+ const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error("Coming soon marker "+a.slice(0,85));return s.replace(a,()=>b)};
+ const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+ const link=(e,label="Let me know when it opens")=>`<a class="action bfit-interest" data-interest-offer="${esc(e.key)}" href="mailto:trainwithbfit@gmail.com?subject=${encodeURIComponent("BFit interest — "+e.name)}&amp;body=${encodeURIComponent("Hi Bryan, I'm interested in "+e.name+". Please let me know when checkout opens. Thanks!")}">${esc(label)}</a>`;
+ const status='<p class="muted bfit-checkout-status">Checkout coming soon</p>';
+ html=html.replaceAll('<p class="preview">Draft preview · Programs are not accepting orders yet.</p>','<p class="preview">Checkout coming soon · Programs are not accepting orders yet.</p>');
+ html=once(html,'<h1>Training built around your life.</h1>','<h1>Training built around your life.</h1><p>Explore the services and prices now. If something interests you, let me know by email. No payment or reservation is required.</p>');
+ for(const e of registry.entries.filter(x=>x.kind==="program")){
+  const m=html.match(new RegExp('<section class="detail(?: [^"]+)?" id="'+e.key+'">[\\s\\S]*?<\\/section>'))?.[0];
+  if(!m||!m.includes('data-preview-offer="'+e.key+'"'))throw Error("Missing program "+e.key);
+  let section=once(m,'<div class="actions">','<div class="actions">'+link(e));
+  section=once(section,'</section>',status+'</section>');
+  html=once(html,m,section);
+ }
+ for(const family of ["exercise","athletic"]){
+  const m=html.match(new RegExp('<section class="detail" id="review-'+family+'">[\\s\\S]*?<\\/section>'))?.[0];
+  const es=registry.entries.filter(e=>e.kind==="video"&&e.family===family);
+  if(!m||es.length!==3)throw Error("Missing review family");
+  const v=m.replaceAll("</article>",status+"</article>");
+  html=once(html,m,once(v,'</section>','<p>Interested in a review pack? Email me the pack you have in mind. No payment or video is requested.</p><div class="actions">'+es.map(e=>link(e,e.credits+" "+(e.credits===1?"review":"reviews")+" — notify me")).join("")+'</div></section>'));
+ }
+ for(const e of registry.entries.filter(x=>x.kind==="coaching")){
+  const name=e.key==="coaching_premium"?"Premium":"Elite";
+  const m=html.match(new RegExp('<article class="offer-card(?: [^"]+)?"[^>]*><h2>'+name+'<\\/h2>[\\s\\S]*?<\\/article>'))?.[0];
+  if(!m)throw Error("Missing coaching offer "+e.key);
+  html=once(html,m,once(m,"</article>",status+'<div class="actions">'+link(e)+'</div></article>'));
+ }
+ html=once(html,"</head>",'<style>.bfit-interest{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}.bfit-checkout-status{font-weight:650}.offer-card .bfit-interest{border:1px solid currentColor;border-radius:10px;padding:9px 14px;text-decoration:none}.bfit-interest:focus-visible{outline:3px solid #b8ddf2;outline-offset:3px}</style></head>');
+ html=once(html,'<h2 id="purchase-preview-title">Try a sample purchase</h2>','<h2 id="purchase-preview-title">Try a sample purchase</h2><p class="muted bfit-checkout-status">Real checkout coming soon.</p>');
+ if((html.match(/data-interest-offer="/g)||[]).length!==36||/buy\.stripe\.com|checkout\.stripe\.com/.test(html))throw Error("Interest route count or unsafe checkout");
+ return html;
 }
