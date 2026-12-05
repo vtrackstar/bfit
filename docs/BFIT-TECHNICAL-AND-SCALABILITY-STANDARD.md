@@ -36,3 +36,6 @@ See technical/BI.md. Optimize incremental contribution only within explicit sust
 
 ## Programming intelligence
 See technical/PROGRAMMING.md. Canonical programming/safety standards and manual-first private Lab remain authoritative. Synthetic coach-input-only planning and validation, no numerical rules approved, no client prescription or delivery. Require owner decision records, held-out cases and ECAS before any production scope.
+
+## Consolidated scalability assurance
+See technical/SCALABILITY_AUDIT_CLOSEOUT.md for synthetic evidence, defect corrections, applicable assurance scope and future real-data/deployment gates. Preparatory work is not production approval. Maintain the existing daily review and do not merge or deploy on test success alone.

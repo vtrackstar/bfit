@@ -54,3 +54,6 @@ See [backend/README.md](backend/README.md). Dedicated synthetic PostgreSQL migra
 
 ## Technical scalability and recovery
 See [backend/SCALABILITY.md](backend/SCALABILITY.md) for synthetic local access controls, concurrent import testing, growth benchmarks and isolated backup/restore.
+
+## Final scalability audit
+See [SCALABILITY_AUDIT_CLOSEOUT.md](SCALABILITY_AUDIT_CLOSEOUT.md) for measured baseline, hardening changes, skeptical review, limits and future release gates.

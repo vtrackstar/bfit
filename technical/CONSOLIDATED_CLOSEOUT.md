@@ -33,3 +33,6 @@ Seasonal naive vs last-month naive on 12 rolling one-step holdout months, minimu
 
 ## First-customer handoff
 See PILOT_HANDOFF.md and pilot.py. Practical measured workload bridge for initial four programs, with coaching/video measurement guidance; no duplicate ledger, live integration, or acceptance authority. Corrected finance stress linkage and reserve/downsides checks. Read-only source-header reconciliation is documented in SOURCE_RECONCILIATION.md; exact private crosswalk verification and real provider/owner verification remain outstanding.
+
+## Superseding scaling audit
+See SCALABILITY_AUDIT_CLOSEOUT.md for later executable data-engineering/backend, local security, benchmark and restore work; earlier design-only statements are superseded only for those specific synthetic capabilities. Real provider, owner, permissions and deployment gates remain outstanding.
