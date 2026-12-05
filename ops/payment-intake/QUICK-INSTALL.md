@@ -1,5 +1,8 @@
 # BFit quick installation — restricted Sandbox only
 
+**Framework-level ECAS precedence:** Read [WORK-FRAMEWORK-ECAS-REVIEW.md](WORK-FRAMEWORK-ECAS-REVIEW.md) before executing; it resolves conflicts with older pasted Work prompts. It does not replace the actual installation steps or authorize production.
+
+
 Use this file before the full WORK-HANDOFF.md. Do not create duplicate forms, projects or ledgers. The one-time install bundle is generated from the current source by the existing payment workflow; it is not a separately edited source. Download artifact **bfit-sandbox-install** from the exact green PR #69 workflow run, or run `node scripts/bfit-build-install-package.mjs` from the checkout. Review current main catalog separately. Keep live disabled.
 
 1. Locate and review actual Forms and existing Apps Script project. Reconcile questionnaire family and private semantic IDs with #67 and current owner decisions. The old draft scripts contain saved item maps; reuse verified IDs rather than rebuild forms. For the split screening/payment journey, verify new screen (including US eligibility, actual required acknowledgements and contact) and detailed intake (program selection, order reference and contact) rather than assuming the older all-in-one draft has these fields. Never accept actual real responses during this pilot.

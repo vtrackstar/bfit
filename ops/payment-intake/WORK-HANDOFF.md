@@ -1,5 +1,8 @@
 # BFit lean implementation handoff — 2026-12-04
 
+**Framework-level ECAS precedence:** Read [WORK-FRAMEWORK-ECAS-REVIEW.md](WORK-FRAMEWORK-ECAS-REVIEW.md) before executing; it resolves conflicts with older pasted Work prompts. It does not replace the actual installation steps or authorize production.
+
+
 **Start with [QUICK-INSTALL.md](QUICK-INSTALL.md) and the generated Sandbox installation artifact.** Use the existing discovery/diagnostics helper to reduce manual mapping. See [WORKBOOK-RECONCILIATION.md](WORKBOOK-RECONCILIATION.md) for actual workbook header and S10/S11 verification; it supersedes earlier unverified ID/header notes. No automatic production sending or workbook writing.
 
 Read this first in the existing Questionnaire Work workspace. This is a source-ready, **Sandbox-only** handoff, not a live release. Owner wants actual forms connected with minimum repeat work. Keep the existing questionnaires, private response data, customer templates, Master Acquisition Workbook and Programming Lab; no duplicate projects, automated monitoring or public endpoints. See LAUNCH-SIMPLIFICATION.md and current owner standards. GitHub PR #67 is the closed-form source baseline and #69 is payment implementation. Both remained drafts at this handoff. The main catalog after #68/#70 is authoritative. The owner confirmed the replacement commercial storefront at https://bfittraining.tiiny.site/; https://bfithub.tiiny.site/ is the old address and may display outdated prices. Use main build/index.html for the current single-file storefront and verify actual hosted content before opening orders. The Sandbox return links now target the new address; independent hosted parity still required.
