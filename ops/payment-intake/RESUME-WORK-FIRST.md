@@ -12,3 +12,6 @@ Record actual evidence for payment/mapping/receipt/delivery, permission negative
 
 
 **Skeptical audit clarification:** #67 legacy closed previews are not automatically compatible with #69's two-stage bridge. Inspect existing Work-created screen/intake first; reuse if compatible, otherwise adapt only what is missing under reviewed private access. See [QUESTIONNAIRE-FULFILLMENT-SUPPLEMENT.md](QUESTIONNAIRE-FULFILLMENT-SUPPLEMENT.md#concrete-mismatch-found-in-source-audit-pr-67-vs-installed-69). Existing original bridge unchanged. Optional lifecycle reservations now bind source/recipient/version, accepted intake fingerprint includes all answered items, and video content fingerprints remain stable across a permissions-only metadata change while access is reread. If any older optional pilot state exists, hold/reconcile rather than silently migrate. These revisions are optional source improvements, not evidence of installed provider behavior.
+
+
+**Critical setup correction:** use the generated `handoff-catalog.compact.json`, not the full 20 KB canonical JSON in Script Properties. The artifact contains a separate disabled four-existing-intake-form example if needed. See QUICK-INSTALL.md. The installed bridge is unchanged; verify any previously applied mapping before changing it. Use the latest green revision, not the older artifact.

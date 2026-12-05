@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {compactHandoffCatalog,fourFormExample} from './bfit-handoff-transport.mjs';
 const bridge=fs.readFileSync(new URL('../ops/payment-intake/BFitSandboxPayment.gs',import.meta.url),'utf8');
 const helper=fs.readFileSync(new URL('../ops/payment-intake/BFitHandoffSetup.gs',import.meta.url),'utf8');
 const example=JSON.parse(fs.readFileSync(new URL('../ops/payment-intake/handoff-input.example.json',import.meta.url),'utf8'));
@@ -17,7 +18,11 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const catalog=bfitHandoffCatalog_(fixtureCatalog);
 eq(catalog.launch.length,4,'four launch candidates');
 eq(catalog.byKey.future.state,'scope-review','future closed');
-if(actualCatalog)eq(bfitHandoffCatalog_(actualCatalog).launch.length,4,'actual checked-out canonical launch catalog');
+if(actualCatalog){
+ eq(bfitHandoffCatalog_(actualCatalog).launch.length,4,'actual checked-out canonical launch catalog');
+ assert.deepEqual(bfitHandoffCatalog_(compactHandoffCatalog(actualCatalog)),bfitHandoffCatalog_(actualCatalog),'compact transport parity');n++;
+ const transportDrift=compactHandoffCatalog(actualCatalog);transportDrift.groups[0].priceCents=1;fails(()=>bfitHandoffCatalog_(transportDrift),'compact price drift still rejected');
+}
 for(const patch of [{state:'open'},{currency:'EUR'},{version:''}])fails(()=>bfitHandoffCatalog_({...fixtureCatalog,...patch}),'catalog state');
 const expanded=copy(fixtureCatalog);expanded.groups[0].items[4].state='launch-candidate';expanded.groups[0].items[4].serviceId='S17';fails(()=>bfitHandoffCatalog_(expanded),'new release needs explicit review');
 const drift=copy(fixtureCatalog);drift.groups[0].priceCents=1;fails(()=>bfitHandoffCatalog_(drift),'price drift');
@@ -70,6 +75,20 @@ function setup(){
 bfitSandboxVerifyPrice_=function(ctx,order){apiCalls.push(order);if(providerMode!=='normal')throw Error('provider drift');};
 const build=(input)=>bfitHandoffBuild_(input,catalog,props.BFIT_SANDBOX_STRIPE_KEY,id=>forms[id]);
 let input=setup(),prepared=build(input);
+// Exercise the alternative topology using four separate existing forms, not just the shared mock.
+let independent=setup();independent.intakeForms=fourFormExample(independent).intakeForms;
+for(const [i,spec] of independent.intakeForms.entries()){
+ spec.formId='separateFixture'+(i+1);
+ addForm(spec,BFIT_HANDOFF_INTAKE_FIELDS,Object.keys(spec.routes),'intake');
+}
+const separatePrepared=build(independent);
+eq(separatePrepared.summary.intakeFormCount,4,'four existing intake forms');
+eq(separatePrepared.summary.productCount,4,'every launch product mapped');
+eq(new Set(Object.values(separatePrepared.config.products).map(x=>x.formUrl)).size,4,'distinct private responder routes');
+const missing=copy(independent);missing.intakeForms.pop();fails(()=>build(missing),'missing separate route rejected');
+const duplicateForm=copy(independent);duplicateForm.intakeForms[1].formId=duplicateForm.intakeForms[0].formId;fails(()=>build(duplicateForm),'duplicate separate form rejected');
+const wrongProduct=copy(independent);wrongProduct.intakeForms[1].routes=copy(wrongProduct.intakeForms[0].routes);fails(()=>build(wrongProduct),'duplicate separate product rejected');
+input=setup();prepared=build(input);
 eq(prepared.summary.productCount,4,'all mapped');
 eq(prepared.summary.intakeFormCount,1,'shared family');
 eq(new Set(Object.values(prepared.config.products).map(x=>x.formUrl)).size,1,'shared url');
@@ -161,5 +180,5 @@ delete props.BFIT_SANDBOX_STRIPE_KEY;diag=bfitDeployDiagnostics();eq(diag.checks
 eq(props.BFIT_SANDBOX_CONFIG,undefined,'diagnostics read-only');
 return n;
 `;
-const n=new Function('assert','createHash','example','comm','actualCatalog',bridge+'\n'+helper+'\n'+deploy+'\n'+suite)(assert,createHash,example,comm,actualCatalog);
+const n=new Function('assert','createHash','example','comm','actualCatalog','compactHandoffCatalog','fourFormExample',bridge+'\n'+helper+'\n'+deploy+'\n'+suite)(assert,createHash,example,comm,actualCatalog,compactHandoffCatalog,fourFormExample);
 console.log(n+' handoff, mapping and communication assertions passed (mocked Forms and Stripe, no account writes).');
