@@ -22,7 +22,7 @@
         "correct_form_version",
         "reserved_notice"
       ],
-      "body": "Hey {first_name},\n\nYour payment for {program} is confirmed. The next step is to fill out your programming questionnaire:\n{questionnaire_url}\n\nChoose {program} and enter this order reference when asked: {order_reference}.\n\nYour answers help me build the plan around what you’re trying to improve and what you can realistically do each week. I’ll review them before I start putting your program together.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nYour payment for {program} is confirmed. The next step is to fill out your training questionnaire:\n{questionnaire_url}\n\nChoose {program} and enter this order reference when asked: {order_reference}.\n\nYour answers help me build the plan around what you’re trying to improve and what you can realistically do each week. I’ll review them before I start putting your program together.\n\nBryan | Train with BFit"
     },
     "intake_reminder": {
       "subject": "Still working on your {program} questionnaire?",
@@ -43,7 +43,7 @@
         "verified_recipient",
         "private_followup_ready"
       ],
-      "body": "Hey {first_name},\n\nThanks for filling out the questionnaire. I need to clarify a few things before I can finish reviewing your request. Please use the private follow-up I’ve provided, or reply to arrange the next step.\n\nI’ll hold off on programming until we’ve cleared that up.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nThanks for filling out the questionnaire. I have a few more questions before I can finish reviewing your request. Use the private link I sent, or reply so we can figure out the next step.\n\nI’ll wait to start writing your plan until we’ve sorted that out.\n\nBryan | Train with BFit"
     },
     "delivery": {
       "subject": "Your {program} is ready",
@@ -72,7 +72,7 @@
         "approved_recurring_quote",
         "order_specific_checkout"
       ],
-      "body": "Hey {first_name},\n\nI’ve reviewed your coaching intake. We’re ready to move forward with {program} at {quoted_total} per month, under the terms we agreed to.\n\nHere’s your enrollment link:\n{checkout_url}\n\nOnce payment is confirmed, I’ll send you the next steps for getting started.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nI’ve reviewed your coaching answers. We’re ready to move forward with {program} at {quoted_total} per month, under the terms we agreed to.\n\nHere’s the link to get started:\n{checkout_url}\n\nOnce payment is confirmed, I’ll send you the next steps for getting started.\n\nBryan | Train with BFit"
     },
     "coaching_onboarding": {
       "subject": "Welcome to BFit coaching",
@@ -82,7 +82,7 @@
         "verified_recipient",
         "coach_onboarding_ready"
       ],
-      "body": "Hey {first_name},\n\nYour coaching payment is confirmed. I’ll use the information from your intake to set up your training and the check-in process we discussed.\n\nI’ll send your private materials through the agreed delivery method. In the meantime, reply if anything has changed since your intake.\n\nBryan | Train with BFit"
+      "body": "Hey {first_name},\n\nYour coaching payment is confirmed. I’ll use your answers to set up your training and the check-ins we discussed.\n\nI’ll send your materials privately, as we discussed. In the meantime, reply if anything has changed since you answered my questions.\n\nBryan | Train with BFit"
     }
   }
 }
