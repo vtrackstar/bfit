@@ -27,6 +27,7 @@ for(const n of ['RESUME-WORK-FIRST.md','QUICK-INSTALL.md','WORK-HANDOFF.md','WOR
 
  // Independent optional groups, not a replacement for the installed core.
  const groups={
+   'BFitOptionalOriginalIntakeDiscovery.gs':['BFitOriginalIntakeDiscovery.gs'],
    'BFitOptionalProgramPilot.gs':['BFitPilotFulfillment.gs','BFitFulfillmentMeasures.gs'],
    'BFitOptionalVideoPilot.gs':['BFitVideoCreditDraft.gs','BFitVideoPilotWorkflow.gs','BFitVideoProviderAdapter.gs'],
    'BFitOptionalLifecyclePilot.gs':['BFitLifecycleDraft.gs','BFitLifecyclePilot.gs','BFitLifecyclePilotAdapter.gs','BFitCertificateDraft.gs']
@@ -36,3 +37,33 @@ for(const n of ['RESUME-WORK-FIRST.md','QUICK-INSTALL.md','WORK-HANDOFF.md','WOR
  new vm.Script([code,...extras.map(x=>x[1])].join('\n'),{filename:'BFitCombinedSyntaxCheck.gs'});
 
 console.log('PASS generated one source-derived restricted Sandbox installation bundle; disabled configuration; no credentials or account actions');
+
+// Exercise original-map discovery with fictional IDs and the actual bridge validators.
+const ctx=vm.createContext({});
+vm.runInContext(code+'\n'+fs.readFileSync(base+'/BFitOriginalIntakeDiscovery.gs','utf8'),ctx);
+const props=new Map(), forms=new Map();
+for (const spec of four.intakeForms) {
+ const [key]=Object.keys(spec.routes), id='fictional-'+key, prefix='BFIT_DRAFT_FORM_'+key;
+ const items={}, types=new Map();
+ for(const field of [...Object.keys(spec.fields),...Object.keys(spec.routes[key].fields)]) {
+  if (['program_key','order_reference'].includes(field)) continue;
+  const i=types.size+1;items[field]=i;types.set(i,field==='safety.followup'?'MULTIPLE_CHOICE':'PARAGRAPH_TEXT');
+ }
+ props.set(prefix,id);props.set(prefix+'_MAP',JSON.stringify({items,product:key,questionnaire_version:'fictional'}));
+ forms.set(id,{getId:()=>id,isPublished:()=>false,isAcceptingResponses:()=>false,isPublishingSummary:()=>false,
+  getItemById:i=>types.has(i)?{getId:()=>i,getType:()=>types.get(i)}:null});
+}
+const discover=()=>ctx.bfitOriginalIntakeCandidate_(four,{getProperty:k=>props.get(k)},id=>forms.get(id));
+const result=discover();
+assert.equal(result.missing.length,8);
+for(const spec of result.draft.intakeForms){
+ assert.equal(spec.fields.order_reference,null);
+ assert.ok(spec.fields.order_contact);
+ assert.equal(spec.branchingReviewed,false);
+}
+assert.equal(result.draft.applyConfiguration,false);
+forms.get('fictional-glutes').isPublished=()=>true;
+assert.throws(discover,/closed form status/);
+props.set('BFIT_DRAFT_FORM_glutes','fictional-mobility');
+assert.throws(discover,/original form mapping/);
+console.log('PASS fictional original-map discovery and closed-state guards');

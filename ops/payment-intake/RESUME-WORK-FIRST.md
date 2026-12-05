@@ -15,3 +15,7 @@ Record actual evidence for payment/mapping/receipt/delivery, permission negative
 
 
 **Critical setup correction:** use the generated `handoff-catalog.compact.json`, not the full 20 KB canonical JSON in Script Properties. The artifact contains a separate disabled four-existing-intake-form example if needed. See QUICK-INSTALL.md. The installed bridge is unchanged; verify any previously applied mapping before changing it. Use the latest green revision, not the older artifact.
+
+### Original form discovery before key entry
+
+For the four existing closed drafts, install the optional BFitOptionalOriginalIntakeDiscovery.gs beside the existing core. Stage the disabled four-form example in BFIT_HANDOFF_INPUT only after checking for prior configuration. Run bfitDiscoverOriginalIntakes. It reads original product maps and checks item identity and common field types. Only the candidate property BFIT_HANDOFF_ORIGINAL_INTAKE_CANDIDATE receives private IDs. Review missing codes and the shared screen separately. Confirm wording, required fields, branch behavior and respondent access before using the regular discovery/preview procedure. Never apply an incomplete candidate. This helper has fictional source tests. Account-side execution remains pending.
