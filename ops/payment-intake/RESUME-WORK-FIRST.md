@@ -23,3 +23,7 @@ For the four existing closed drafts, install the optional BFitOptionalOriginalIn
 
 ## Superseding owner instruction: all-offering preparation
 Read FULL-CATALOG-LAUNCH-CHECKPOINT.md first. Prior key-missing and unchanged-core statements are stale: Work reported config applied and Mobility paid/receipt/intake, and Endive compatibility patch is in source. Generated registry covers 36 disabled offerings and a public sample purchase walkthrough, not actual provider checkout. Keep scope/production gates; batch shared work, no unnecessary repeated tests.
+
+
+## Latest: one-pass temporary handoff
+Start at ../../handoff/launch-2026-12-05/START-HERE.md (repository root handoff/launch-2026-12-05/START-HERE.md). Use the latest green install artifact TEMP-LAUNCH-HANDOFF, not historical key-missing instructions. No more broad framework passes. Original core and evidence preserved; new draft builder creates only missing reviewed closed test Forms, no activation.
