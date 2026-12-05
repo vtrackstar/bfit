@@ -45,4 +45,16 @@ test('unverified email blocked',()=>assert.throws(()=>run("bfitTestMessage(order
 test('email correctly mapped',()=>state("bfitTestMessage({...order,state:'VERIFIED_PAID'},cfg).body.includes(cfg.products.glutes.formUrl)&&bfitTestMessage({...order,state:'VERIFIED_PAID'},cfg).to===cfg.testEmail",true));
 test('changed form version held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID',formVersion:'old'},cfg)")));
 test('changed test mailbox held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,testEmail:'other@example.invalid'})")));
+
+test('config cannot override canonical product fields',()=>state("bfitTestMapping({...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,cents:1,weeks:99,serviceId:'WRONG'}}},'glutes').cents===3999&&bfitTestMapping({...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,cents:1,weeks:99,serviceId:'WRONG'}}},'glutes').weeks===4&&bfitTestMapping({...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,cents:1,weeks:99,serviceId:'WRONG'}}},'glutes').serviceId==='S16'",true));
+test('same-version form URL change held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,products:{...cfg.products,glutes:{...cfg.products.glutes,formUrl:'https://forms.gle/WRONG'}}})")));
+test('changed screen version held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,screenVersion:'TEST-screen-v2'})")));
+test('changed terms version held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID'},{...cfg,termsVersion:'TEST-terms-v2'})")));
+test('changed service held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID',serviceId:'S13'},cfg)")));
+test('changed weeks held',()=>assert.throws(()=>run("bfitTestMessage({...order,state:'VERIFIED_PAID',weeks:8},cfg)")));
+test('impossible open paid held',()=>state("classify({...session,status:'open'})",'HOLD'));
+test('unexpected free payment held',()=>state("classify({...session,payment_status:'no_payment_required'})",'HOLD'));
+test('null line held',()=>state("classify(session,{has_more:false,data:[null]})",'HOLD'));
+test('expired paid held',()=>state("classify({...session,status:'expired'})",'HOLD'));
+
 console.log(count+' sandbox checks passed (offline, no network or email).');
