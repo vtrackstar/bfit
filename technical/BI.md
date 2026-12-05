@@ -13,3 +13,6 @@ See FORECAST.md. Backtested synthetic short-horizon forecasts, separate capacity
 
 ## Financial intelligence
 See FINANCE.md. Synthetic cash-flow reconciliation, reserve and draw distinction, stress scenarios and employment-transition discussion gates. Actual profit, tax and personal finances remain unknown.
+
+## Cohort value and long-horizon capacity
+See cohort_value.py and CONSOLIDATED_CLOSEOUT.md. Finite-horizon fictional cohort contribution and nested retention, no extrapolated lifetime value or churn assumption to release capacity.

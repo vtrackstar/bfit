@@ -37,3 +37,6 @@ Run `python -m technical.bfit.programming` for a fictional coach-input-driven st
 
 ## Universal programming data
 Run `python -m technical.bfit.training_data` for synthetic multimodal workload records, plan versions, actuals and review routing. See TRAINING_DATA.md.
+
+## Consolidated six-pass handoff
+Run `python -m technical.bfit.universal_builder` and `python -m technical.bfit.cohort_value`. See CONSOLIDATED_CLOSEOUT.md for executable scope, production design drafts and remaining dependencies.

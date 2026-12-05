@@ -3,7 +3,7 @@ import argparse
 import html
 import json
 from pathlib import Path
-from . import optimizer, pricing, grandfathering, simulator, acquisition, forecast, finance, programming
+from . import optimizer, pricing, grandfathering, simulator, acquisition, forecast, finance, programming, cohort_value, universal_builder
 from .portfolio import inventory
 
 def build():
@@ -16,7 +16,7 @@ def build():
                                 "actual_acquisition_cost_cents":None,"actual_retention":None},
                 catalog_count=len(inventory()),optimization=mix,
                 pricing={"viral":prices["viral"],"sustained":prices["sustained"]},
-                grandfathering=protected,stress=stress,acquisition=acquisition.demo(),forecasting=forecast.demo(),finance=finance.demo(),programming=programming.demo(),
+                grandfathering=protected,stress=stress,acquisition=acquisition.demo(),forecasting=forecast.demo(),finance=finance.demo(),programming=programming.demo(),cohort_value=cohort_value.demo(),universal_program=universal_builder.example(),
                 notes=["Separate fictional scenarios; do not sum their revenues.",
                        "No customer data, no live connection, no automatic pricing or enrollment."])
 
@@ -49,6 +49,7 @@ def render(report):
 <section><h2>Forecasting and expansion</h2><p>Separate fictional four-week one-time service scenarios. Model: {esc(fc["normal"].get("selected_model","not selected"))}; holdout MAE: {esc(fc["normal"].get("validation_mae","not measured"))}. Viral scenario: {esc(fc["viral"]["status"])}. Expansion review: {esc(fc["expansion"]["status"])}.</p><p>Empirical error envelope, not a probability interval. Do not add alternative scenarios together.</p><div class="scroll"><table><thead><tr><th scope="col">Scenario</th><th scope="col">Demand</th><th scope="col">Served</th><th scope="col">Deferred</th><th scope="col">Gross</th><th scope="col">Contribution</th></tr></thead><tbody>{fcrows}</tbody></table></div></section>
 <section><h2>Financial intelligence</h2><p>Separate fictional six-month cash stress scenarios. Not accounting profit or a tax calculation. Transition discussion: {esc(fin["transition"]["status"])}. No employment decision.</p><div class="scroll"><table><thead><tr><th scope="col">Scenario</th><th scope="col">Gross receipts</th><th scope="col">Ending operating cash</th><th scope="col">Minimum uncommitted cash</th></tr></thead><tbody>{finrows}</tbody></table></div></section>
 <section><h2>Programming intelligence</h2><p>Separate fictional coach-input example: {esc(report["programming"]["status"])}. No approved client plan, no automatic progression or delivery. Actual fulfillment savings not measured.</p></section>
+<section><h2>Cohort and universal program readiness</h2><p>Separate fictional cohort contribution: {money(report["cohort_value"]["cohort"]["contribution_cents"])} over three observed months. Lifetime value unknown. Long-horizon capacity: {esc(report["cohort_value"]["capacity"]["status"])}. Universal programming: {esc(report["universal_program"]["status"])}; no approved prescription.</p></section>
 <section><h2>Actual business data</h2><p>Not connected. Acquisition, conversion, actual revenue, retention and costs are unknown, not zero.</p><p>Catalog inventory: {report["catalog_count"]} intended offerings, not approved live sales.</p></section><small>Local prototype · no external scripts or customer data · see technical/BI.md for assumptions.</small></main></body></html>"""
 
 def main():

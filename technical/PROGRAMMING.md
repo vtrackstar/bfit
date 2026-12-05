@@ -9,3 +9,6 @@ Next rule extraction: owner-authored cases in existing private Lab (no duplicate
 
 ## Shared multimodal records
 See TRAINING_DATA.md for separate modality measures, versioned plan records, planned/external/actual distinctions, comparability and substitution review. This is data architecture, not a validated modality prescription engine.
+
+## Consolidated adapters and registry
+See CONSOLIDATED_CLOSEOUT.md. Fictional decision versions, comparable outcomes and eleven typed modality adapters; no autonomous prescription or actual approval.

@@ -50,3 +50,6 @@ jobs:
       - run: python -m technical.bfit.programming
 
       - run: python -m technical.bfit.training_data
+
+      - run: python -m technical.bfit.universal_builder
+      - run: python -m technical.bfit.cohort_value

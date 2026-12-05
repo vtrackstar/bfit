@@ -6,3 +6,6 @@ Future contracts: subscription MRR, credit reservation/consumption/release with 
 
 ## Training data extension
 See TRAINING_DATA.md and SQL 011; fictional versioned plan records and separate observations. Stable exercise IDs and hashes, no aggregation across unlike units, context, or plan versions. No new private source or real-data integration.
+
+## Production design draft
+See production/001_contract_draft.sql and production/openapi.draft.json; not executed or deployed. Existing private authorities preserved. See CONSOLIDATED_CLOSEOUT.md for remaining integration and verification.
