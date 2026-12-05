@@ -74,7 +74,7 @@ function bfitSandboxLocked_(fn){
   try{return fn();}finally{lock.releaseLock();}
 }
 function bfitSandboxStripe_(ctx,method,path,fields,idempotency){
-  bfitTestAssert(/^\/v1\/(?:checkout\/sessions(?:\/cs_test_[A-Za-z0-9]+(?:\/line_items)?)?|payment_intents\/pi_[A-Za-z0-9]+|charges\/ch_[A-Za-z0-9]+)$/.test(path),'Unsupported Stripe endpoint');
+  bfitTestAssert(/^\/v1\/(?:checkout\/sessions(?:\/cs_test_[A-Za-z0-9]+(?:\/line_items)?)?|payment_intents\/pi_[A-Za-z0-9]+|charges\/ch_[A-Za-z0-9]+|account|prices\/price_[A-Za-z0-9]+|products\/prod_[A-Za-z0-9]+)$/.test(path),'Unsupported Stripe endpoint');
   const headers={Authorization:'Bearer '+ctx.key,'Stripe-Version':ctx.cfg.stripeApiVersion};
   if(idempotency)headers['Idempotency-Key']=idempotency;
   const options={method,headers,muteHttpExceptions:true,followRedirects:false};
@@ -88,29 +88,83 @@ function bfitSandboxOrders_(ctx){
   const all=ctx.props.getProperties();
   return Object.keys(all).filter(k=>k.startsWith(BFIT_TEST_PREFIX)).map(k=>JSON.parse(all[k]));
 }
-// Owner editor action. Reads a single fictional screen from script properties.
-// Remove BFIT_SANDBOX_FIXTURE after creation; use new explicit fixture each time.
-// Ambiguous creation is held, never retried blindly.
+// Private editor-only screen register. No doGet/doPost, customer endpoint, form
+// trigger or clinical decision logic. Only normalized fictional owner-reviewed
+// records may be registered. Never store raw screening answers here.
+const BFIT_TEST_SCREEN_PREFIX='BFIT_SANDBOX_SCREEN_';
+function bfitTestScreenId_(v){return typeof v==='string'&&/^TEST-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);}
+function bfitTestScreenRecord_(fixture,cfg,now){
+  bfitTestAssert(fixture&&bfitTestScreenId_(fixture.screenId)&&fixture.source==='owner_reviewed_sandbox','Private fictional screen identity required');
+  bfitTestAssert(bfitTestCheckScreen(fixture,cfg,fixture.productKey),'Screen hold or version mismatch');
+  bfitTestAssert(typeof cfg.privacyVersion==='string'&&cfg.privacyVersion.trim()&&fixture.privacyVersion===cfg.privacyVersion,'Privacy version mismatch');
+  bfitTestAssert(typeof fixture.contactRef==='string'&&/^TEST-[A-Za-z0-9_-]{1,80}$/.test(fixture.contactRef)&&fixture.contactVerified===true,'Fictional verified contact required');
+  const reviewed=Date.parse(fixture.reviewedAt),until=Date.parse(fixture.validUntil);
+  bfitTestAssert(Number.isFinite(now)&&Number.isFinite(reviewed)&&Number.isFinite(until)&&reviewed<=now&&now<until&&until-reviewed<=86400000,'Screen expired or invalid test validity window');
+  const map=bfitTestMapping(cfg,fixture.productKey);
+  return {screenId:fixture.screenId,source:'owner_reviewed_sandbox',state:'ELIGIBLE',productKey:fixture.productKey,serviceId:map.serviceId,priceId:map.priceId,productId:map.productId,cents:map.cents,weeks:map.weeks,currency:'usd',formVersion:map.formVersion,formUrl:map.formUrl,screenVersion:cfg.screenVersion,termsVersion:cfg.termsVersion,privacyVersion:cfg.privacyVersion,contactRef:fixture.contactRef,email:cfg.testEmail.toLowerCase(),reviewedAt:fixture.reviewedAt,validUntil:fixture.validUntil};
+}
+function bfitTestReserveScreen_(record,cfg,orderId,now){
+  bfitTestAssert(record&&record.state==='ELIGIBLE'&&record.source==='owner_reviewed_sandbox'&&bfitTestScreenId_(record.screenId)&&bfitTestScreenId_(orderId),'Missing, consumed or invalid screen');
+  const map=bfitTestMapping(cfg,record.productKey);
+  bfitTestAssert(record.serviceId===map.serviceId&&record.priceId===map.priceId&&record.productId===map.productId&&record.cents===map.cents&&record.weeks===map.weeks&&record.currency==='usd'&&record.formVersion===map.formVersion&&record.formUrl===map.formUrl&&record.screenVersion===cfg.screenVersion&&record.termsVersion===cfg.termsVersion&&record.privacyVersion===cfg.privacyVersion&&record.email===cfg.testEmail.toLowerCase(),'Screen mapping or versions changed');
+  const reviewed=Date.parse(record.reviewedAt),until=Date.parse(record.validUntil);
+  bfitTestAssert(Number.isFinite(now)&&Number.isFinite(reviewed)&&Number.isFinite(until)&&reviewed<=now&&now<until&&until-reviewed<=86400000,'Screen no longer valid');
+  bfitTestAssert(typeof record.contactRef==='string'&&/^TEST-[A-Za-z0-9_-]{1,80}$/.test(record.contactRef),'Missing contact reference');
+  return Object.assign({},record,{state:'RESERVED',orderId,reservedAt:new Date(now).toISOString()});
+}
+function bfitSandboxRegisterScreen(){
+  return bfitSandboxLocked_(()=>{
+    const ctx=bfitSandboxConfig_();
+    const fixture=JSON.parse(ctx.props.getProperty('BFIT_SANDBOX_FIXTURE')||'null');
+    const record=bfitTestScreenRecord_(fixture,ctx.cfg,Date.now());
+    const key=BFIT_TEST_SCREEN_PREFIX+record.screenId;
+    bfitTestAssert(!ctx.props.getProperty(key),'Screen already registered; never reset a consumed identity');
+    bfitTestAssert(Object.keys(ctx.props.getProperties()).filter(k=>k.startsWith(BFIT_TEST_SCREEN_PREFIX)).length<30,'Test screen register full; preserve replay evidence before cleanup');
+    ctx.props.setProperty(key,JSON.stringify(record));
+    ctx.props.deleteProperty('BFIT_SANDBOX_FIXTURE');
+    return {screenId:record.screenId,state:record.state};
+  });
+}
+// Reserve before provider call under one script lock. A crash or ambiguous
+// response remains reserved and must be reconciled privately; no blind retry.
 function bfitSandboxCreateCheckout(){
   return bfitSandboxLocked_(()=>{
     const ctx=bfitSandboxConfig_();
-    const screen=JSON.parse(ctx.props.getProperty('BFIT_SANDBOX_FIXTURE')||'null');
-    bfitTestAssert(screen&&typeof screen.productKey==='string','Set fictional screen fixture first');
-    const orders=bfitSandboxOrders_(ctx);
+    const screenId=ctx.props.getProperty('BFIT_SANDBOX_SCREEN_ID');
+    bfitTestAssert(bfitTestScreenId_(screenId),'Select a registered fictional screen ID');
+    const all=ctx.props.getProperties(),orders=bfitSandboxOrders_(ctx);
+    bfitTestAssert(!Object.keys(all).filter(k=>k.startsWith(BFIT_TEST_SCREEN_PREFIX)).some(k=>JSON.parse(all[k]).state==='RESERVED'),'Reconcile reserved or ambiguous screen before creating another');
     bfitTestAssert(!orders.some(o=>o.state==='CREATING'||o.state==='HOLD'&&o.reason==='Checkout creation ambiguous; inspect Stripe before retry'),'Reconcile ambiguous checkout before creating another');
     bfitTestAssert(orders.length<30,'Sandbox queue full; archive tests privately first');
-    const order=bfitTestOrder('TEST-'+Utilities.getUuid(),screen.productKey,ctx.cfg,screen);
-    order.state='CREATING';bfitSandboxSave_(ctx,order);
-    ctx.props.deleteProperty('BFIT_SANDBOX_FIXTURE');
+    const screenKey=BFIT_TEST_SCREEN_PREFIX+screenId,record=JSON.parse(ctx.props.getProperty(screenKey)||'null');
+    bfitTestAssert(record&&record.screenId===screenId,'Screen identity mismatch');
+    const reserved=bfitTestReserveScreen_(record,ctx.cfg,'TEST-'+Utilities.getUuid(),Date.now());
+    const order={id:reserved.orderId,productKey:reserved.productKey,serviceId:reserved.serviceId,priceId:reserved.priceId,productId:reserved.productId,formVersion:reserved.formVersion,formUrl:reserved.formUrl,screenVersion:reserved.screenVersion,termsVersion:reserved.termsVersion,privacyVersion:reserved.privacyVersion,screenId:reserved.screenId,contactRef:reserved.contactRef,expectedCents:reserved.cents,weeks:reserved.weeks,email:reserved.email,state:'CREATING',createdAt:new Date().toISOString()};
+    // Validate real provider account and active mapped price before reservation.
+    bfitSandboxVerifyPrice_(ctx,order);
+    ctx.props.setProperty(screenKey,JSON.stringify(reserved));
+    bfitSandboxSave_(ctx,order);
+    ctx.props.deleteProperty('BFIT_SANDBOX_SCREEN_ID');
     try{
       const s=bfitSandboxStripe_(ctx,'post','/v1/checkout/sessions',bfitTestCheckoutFields(order),'bfit-sandbox-'+order.id);
-      bfitTestAssert(s&&s.livemode===false&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&s.client_reference_id===order.id&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url),'Unexpected created session');
+      bfitTestAssert(s&&s.livemode===false&&s.mode==='payment'&&s.status==='open'&&s.payment_status==='unpaid'&&s.currency==='usd'&&s.amount_total===order.expectedCents&&s.amount_subtotal===order.expectedCents&&s.metadata&&s.metadata.bfit_order_id===order.id&&s.metadata.bfit_product_key===order.productKey&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&s.client_reference_id===order.id&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url),'Unexpected created session');
       order.sessionId=s.id;order.state='WAIT_PAYMENT';bfitSandboxSave_(ctx,order);
-      // Explicit owner test action only. Never email or publish this URL.
+      ctx.props.setProperty(screenKey,JSON.stringify(Object.assign({},reserved,{state:'ISSUED',sessionId:s.id})));
       console.log('Owner-only test checkout created for '+order.id);
       return {orderId:order.id,checkoutUrl:s.url};
     }catch(e){order.state='HOLD';order.reason='Checkout creation ambiguous; inspect Stripe before retry';bfitSandboxSave_(ctx,order);throw Error(order.reason);}
   });
+}
+function bfitTestProviderPrice_(order,price,product){
+  return !!(price&&product&&price.id===order.priceId&&price.product===order.productId&&price.livemode===false&&price.active===true&&price.type==='one_time'&&price.currency==='usd'&&price.unit_amount===order.expectedCents&&product.id===order.productId&&product.livemode===false&&product.active===true&&product.default_price===order.priceId);
+}
+function bfitSandboxVerifyPrice_(ctx,order){
+  bfitTestAssert(typeof ctx.cfg.expectedStripeAccount==='string'&&/^acct_[A-Za-z0-9]+$/.test(ctx.cfg.expectedStripeAccount),'Private expected Sandbox account required');
+  const account=bfitSandboxStripe_(ctx,'get','/v1/account');
+  bfitTestAssert(account&&account.id===ctx.cfg.expectedStripeAccount,'Wrong Stripe account');
+  const price=bfitSandboxStripe_(ctx,'get','/v1/prices/'+order.priceId);
+  const product=bfitSandboxStripe_(ctx,'get','/v1/products/'+order.productId);
+  bfitTestAssert(bfitTestProviderPrice_(order,price,product),'Mapped Sandbox product/price drift; no checkout');
 }
 // Owner-only scheduled/manual poll. No public webhook, no live mode.
 function bfitSandboxPoll(){
@@ -139,7 +193,11 @@ function bfitSandboxPoll(){
       }
       order.state='VERIFIED_PAID';order.paymentIntentId=result.paymentIntentId;
       let msg;
-      try{msg=bfitTestMessage(order,ctx.cfg);}catch(e){order.state='HOLD';order.reason='Mapping changed; manual review';bfitSandboxSave_(ctx,order);continue;}
+      try{
+        const screen=JSON.parse(ctx.props.getProperty(BFIT_TEST_SCREEN_PREFIX+order.screenId)||'null');
+        bfitTestAssert(screen&&screen.state==='ISSUED'&&screen.orderId===order.id&&screen.sessionId===order.sessionId&&screen.contactRef===order.contactRef&&screen.privacyVersion===ctx.cfg.privacyVersion&&order.privacyVersion===ctx.cfg.privacyVersion,'Private screen linkage or privacy version changed');
+        msg=bfitTestMessage(order,ctx.cfg);
+      }catch(e){order.state='HOLD';order.reason='Mapping changed; manual review';bfitSandboxSave_(ctx,order);continue;}
       if(MailApp.getRemainingDailyQuota()<1){order.state='WAIT_PAYMENT';bfitSandboxSave_(ctx,order);break;}
       // Persist before the external send. A crash here leaves SENDING for
       // manual mailbox reconciliation, never automatic resending.
