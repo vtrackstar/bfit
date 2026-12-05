@@ -51,6 +51,15 @@ class IngestionTests(unittest.TestCase):
         self.assertEqual(self.run_batch(fixture()),"hold_transaction_rolled_back")
         self.assertEqual(summary(self.db)["status"],"no_snapshot")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM imported_orders").fetchone()[0],0)
+    def test_larger_batch(self):
+        b=fixture()
+        b["orders"]=[dict(order_id=f"SYN-{i}",service_id="S13",payment_ref=f"SYN-pay-{i}",gross_cents=3999,refund_cents=0,fee_cents=150) for i in range(1000)]
+        b["work"]=[dict(order_id=f"SYN-{i}",stage="authoring",minutes=25) for i in range(1000)]
+        self.assertEqual(self.run_batch(self.fix(b)),"fictional_snapshot_imported")
+        s=summary(self.db)
+        self.assertEqual(s["complete_net_cents"],3849000)
+        self.assertEqual(s["manifest"]["logged_minutes"],25000)
+        self.assertEqual(s["orders_without_work"],0)
     def test_demo_no_action(self):
         d=demo();self.assertEqual(d["replay"]["status"],"replay_noop")
         self.assertFalse(d["second"]["production_enabled"])

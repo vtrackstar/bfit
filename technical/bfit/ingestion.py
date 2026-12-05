@@ -81,13 +81,15 @@ def summary(db,version=None):
     if version is None:version=db.execute("SELECT MAX(version) FROM import_batches").fetchone()[0]
     if version is None or not db.execute("SELECT 1 FROM import_batches WHERE version=?",(version,)).fetchone():
         return {"status":"no_snapshot","actual_metrics":None}
-    o=[dict(r) for r in db.execute("SELECT * FROM imported_orders WHERE version=?",(version,))]
-    w=[dict(r) for r in db.execute("SELECT * FROM imported_work WHERE version=?",(version,))]
-    m=totals(o,w)
-    net=db.execute("SELECT SUM(net_cents) FROM import_order_metrics WHERE version=?",(version,)).fetchone()[0]
+    m=dict(db.execute("""SELECT COUNT(*) orders, COALESCE(SUM(gross_cents),0) gross_cents,
+        COALESCE(SUM(refund_cents),0) refund_cents, COUNT(fee_cents) known_fee_rows,
+        COALESCE(SUM(fee_cents),0) known_fee_cents FROM imported_orders WHERE version=?""",(version,)).fetchone())
+    m.update(dict(db.execute("SELECT COUNT(*) work_rows, COALESCE(SUM(minutes),0) logged_minutes FROM imported_work WHERE version=?",(version,)).fetchone()))
+    metrics=db.execute("SELECT SUM(net_cents) net, COUNT(CASE WHEN stages IS NULL THEN 1 END) missing_work FROM import_order_metrics WHERE version=?",(version,)).fetchone()
+    net=metrics["net"]
     return dict(status="synthetic_snapshot",version=version,manifest=m,
         known_net_cents=net,complete_net_cents=net if m["known_fee_rows"]==m["orders"] else None,
-        unknown_fee_orders=m["orders"]-m["known_fee_rows"],orders_without_work=sum(r["order_id"] not in {x["order_id"] for x in w} for r in o),
+        unknown_fee_orders=m["orders"]-m["known_fee_rows"],orders_without_work=metrics["missing_work"],
         actual_metrics=None)
 
 def fixture(version=1):
