@@ -28,3 +28,6 @@ Run `python -m technical.bfit.acquisition` for synthetic channel, campaign, reso
 
 ## Predictive business intelligence
 Run `python -m technical.bfit.forecast` for synthetic forecast backtesting, workload/revenue scenarios and expansion readiness. See FORECAST.md.
+
+## Financial intelligence
+Run `python -m technical.bfit.finance` for fictional cash reconciliation, six-month downside scenarios and full-time transition discussion gates. See FINANCE.md.

@@ -10,3 +10,6 @@ See ACQUISITION.md. Descriptive synthetic channel/campaign/resource cohorts, mat
 
 ## Forecasting and expansion readiness
 See FORECAST.md. Backtested synthetic short-horizon forecasts, separate capacity-limited scenarios, and conservative expansion gates. Actual predictive metrics, seasonal patterns and LTV remain unknown.
+
+## Financial intelligence
+See FINANCE.md. Synthetic cash-flow reconciliation, reserve and draw distinction, stress scenarios and employment-transition discussion gates. Actual profit, tax and personal finances remain unknown.
