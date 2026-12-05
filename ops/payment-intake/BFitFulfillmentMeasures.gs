@@ -27,7 +27,7 @@ function bfitOpsCapacity(x){
 // queue, not a parallel tracker. Dates are reviewed local calendar days. Availability is NET of
 // non-BFit time and separately reserved buffer. Include coaching check-ins, messages, review and
 // delivery work with its own distinct reference; count each task once. No assumed task durations.
-// This is a conservative divisible-minute model, not a booking or a promise of delivery.
+// This is a divisible-minute model, not a booking or a promise of delivery.
 function bfitOpsDueWindow(days,tasks){
  const hold=reason=>({state:'NEEDS_REVIEW',reason,automaticAcceptance:false});
  if(!Array.isArray(days)||!days.length||days.length>31||!Array.isArray(tasks))return hold('Missing reviewed short-window availability or obligations');
