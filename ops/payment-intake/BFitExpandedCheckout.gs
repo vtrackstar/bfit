@@ -77,8 +77,11 @@ function bfitExpFields_(o,api){
  }
  return fields;
 }
+function bfitExpVideoBinding_(o,s){
+ return o.kind!=='video'||!!(s&&s.metadata?.bfit_video_sku===o.productKey&&s.metadata?.bfit_buyer_ref===o.contactRef);
+}
 function bfitExpCreated_(o,s){
- return !!(s&&s.livemode===false&&s.mode===(o.billing==='month'?'subscription':'payment')&&s.status==='open'&&s.payment_status==='unpaid'&&s.currency==='usd'&&s.amount_total===o.expectedCents&&s.amount_subtotal===o.expectedCents&&s.metadata?.bfit_order_id===o.id&&s.metadata?.bfit_product_key===o.productKey&&s.client_reference_id===o.id&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url));
+ return !!(s&&s.livemode===false&&s.mode===(o.billing==='month'?'subscription':'payment')&&s.status==='open'&&s.payment_status==='unpaid'&&s.currency==='usd'&&s.amount_total===o.expectedCents&&s.amount_subtotal===o.expectedCents&&s.metadata?.bfit_order_id===o.id&&s.metadata?.bfit_product_key===o.productKey&&s.client_reference_id===o.id&&bfitExpVideoBinding_(o,s)&&/^cs_test_[A-Za-z0-9]+$/.test(s.id)&&typeof s.url==='string'&&/^https:\/\/checkout\.stripe\.com\//.test(s.url));
 }
 function bfitExpVerifyProvider_(ctx,r){
  bfitSandboxVerifyAccount_(ctx);
@@ -120,11 +123,12 @@ function bfitExpRecurringSession_(o,s,lines){
  if(s.status==='open'&&s.payment_status==='unpaid'||s.status==='complete'&&s.payment_status==='unpaid')return {state:'WAIT_PAYMENT'};
  if(!lines||lines.has_more!==false||!Array.isArray(lines.data)||lines.data.length!==1||!lines.data[0])return hold();
  const l=lines.data[0],p=l.price;
- if(s.status!=='complete'||s.payment_status!=='paid'||s.currency!=='usd'||s.amount_total!==o.expectedCents||s.amount_subtotal!==o.expectedCents||s.total_details?.amount_tax!==0||s.total_details?.amount_discount!==0||s.total_details?.amount_shipping!==0||s.customer_details?.email?.toLowerCase()!==o.email||!/^sub_[A-Za-z0-9]+$/.test(s.subscription)||!/^in_[A-Za-z0-9]+$/.test(s.invoice)||lines?.has_more!==false||lines.data.length!==1||l.quantity!==1||l.amount_total!==o.expectedCents||p?.id!==o.priceId||p.product!==o.productId||p.type!=='recurring'||p.currency!=='usd'||p.unit_amount!==o.expectedCents||p.recurring?.interval!=='month'||p.recurring?.interval_count!==1)return hold();
+ if(s.status!=='complete'||s.payment_status!=='paid'||s.currency!=='usd'||s.amount_total!==o.expectedCents||s.amount_subtotal!==o.expectedCents||s.total_details?.amount_tax!==0||s.total_details?.amount_discount!==0||s.total_details?.amount_shipping!==0||!bfitTestEmail(s.customer_details?.email)||s.customer_details.email.toLowerCase()!==o.email||typeof s.subscription!=='string'||typeof s.invoice!=='string'||!/^sub_[A-Za-z0-9]+$/.test(s.subscription)||!/^in_[A-Za-z0-9]+$/.test(s.invoice)||lines?.has_more!==false||lines.data.length!==1||l.quantity!==1||l.amount_total!==o.expectedCents||p?.id!==o.priceId||p.product!==o.productId||p.type!=='recurring'||p.currency!=='usd'||p.unit_amount!==o.expectedCents||p.recurring?.interval!=='month'||p.recurring?.interval_count!==1)return hold();
  return {state:'RECURRING_INVOICE_REVIEW_REQUIRED',subscriptionId:s.subscription,invoiceId:s.invoice,automaticEnrollment:false};
 }
 function bfitExpSnapshot_(ctx,o){
  const s=bfitSandboxStripe_(ctx,'get','/v1/checkout/sessions/'+o.sessionId);
+ if(!s||typeof s!=='object'||!bfitExpVideoBinding_(o,s))return {state:'HOLD',reason:'Session or video buyer/package metadata mismatch'};
  let lines=null,pi=null,ch=null;
  if(s.status==='complete'&&s.payment_status==='paid'){
   lines=bfitSandboxStripe_(ctx,'get','/v1/checkout/sessions/'+o.sessionId+'/line_items');
@@ -167,7 +171,7 @@ function bfitExpandedSendTestIntake(){
   const action=JSON.parse(ctx.props.getProperty('BFIT_EXPANDED_SEND_ACTION')||'null'),orders=bfitExpReadOrders_(ctx),o=orders.find(x=>x.id===action?.orderId);
   bfitExpAssert_(action?.ownerApproved===true&&action.fictionalOnly===true&&o?.state==='VERIFIED_PAID'&&o.billing==='one_time','Explicit one-time test send only; no subscription enrollment');
   const r=bfitExpRouteRead_(ctx,o.productKey,x=>FormApp.openById(x)),v=bfitExpCurrent_(ctx,o,r,orders);
-  bfitExpAssert_(v.state==='VERIFIED_PAID'&&v.paymentIntentId===o.paymentIntentId,'Payment changed; do not send');
+  if(v.state!=='VERIFIED_PAID'||v.paymentIntentId!==o.paymentIntentId){bfitExpSave_(ctx,{...o,state:'HOLD'});throw Error('Payment changed; held for reconciliation; do not send');}
   bfitExpAssert_(MailApp.getRemainingDailyQuota()>=1,'Mail quota unavailable');
   o.state='SENDING';o.sendAttemptedAt=new Date().toISOString();bfitExpSave_(ctx,o);ctx.props.deleteProperty('BFIT_EXPANDED_SEND_ACTION');
   try{
