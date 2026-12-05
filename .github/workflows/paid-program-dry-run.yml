@@ -4,6 +4,8 @@ on:
     paths:
       - 'scripts/paid-order-readiness-fixtures.mjs'
       - 'scripts/build-paid-catalog.mjs'
+      - 'scripts/sync-program-catalog.mjs'
+      - 'config/bfit-program-catalog.json'
       - 'scripts/split-paid-storefront.mjs'
       - 'scripts/package-commercial-storefront.mjs'
       - 'scripts/single-file-storefront.mjs'
@@ -29,6 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node scripts/sync-program-catalog.mjs --check
       - run: node scripts/paid-order-readiness-fixtures.mjs
       - run: node scripts/build-paid-catalog.mjs --test
       - run: node scripts/paid-intake-review-fixtures.mjs

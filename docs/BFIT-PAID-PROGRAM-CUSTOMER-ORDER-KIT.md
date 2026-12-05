@@ -23,7 +23,7 @@ Subject: BFit — your program request
 Thanks for submitting your request. I'll review your goals, current training and available time before sending an offer. [Specific necessary clarification, if any.] I'll contact you at this email about the next step.
 ### Suitable request / offer before payment
 Subject: Your BFit program offer — [order ID]
-I can put together [product] around [agreed goal and schedule]. You'll receive one personalized [four/eight]-week downloadable program for [exact total and currency, including applicable tax]. Delivery is within three business days after we have complete accepted information and confirmed payment. You'll have seven calendar days after delivery to email questions or request corrections. Ongoing coaching is separate.
+I can put together [product] around [agreed goal and schedule]. You'll receive one personalized [selected duration]-week downloadable program for [exact total and currency, including applicable tax]. Delivery is within three business days after we have complete accepted information and confirmed payment. You'll have seven calendar days after delivery to email questions or request corrections. Ongoing coaching is separate.
 Please review [exact approved terms/version] and [privacy notice/version]. Reply confirming the program, final price and terms before I send payment instructions.
 ### Payment invitation (after acknowledgement and all launch gates)
 Subject: BFit — payment for [order ID]
