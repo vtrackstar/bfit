@@ -1,9 +1,11 @@
+import {coachingBillingOptions} from "./bfit-coaching-billing-options.mjs";
 import {readFileSync} from "node:fs";
 import {withVideoReviewPreview} from "./video-review-preview.mjs";
 import {withProgramBrowsing} from "./program-browsing-preview.mjs";
 import {fullCatalog} from "./bfit-full-catalog.mjs";
 import {withPurchaseWalkthrough} from "./bfit-purchase-walkthrough.mjs";
 import {reviseStorefront} from "./bfit-storefront-journey.mjs";
+const coachingBillingConfig=JSON.parse(readFileSync(new URL("../config/bfit-coaching-billing-options.json",import.meta.url),"utf8"));
 const programCatalog=JSON.parse(readFileSync(new URL("../config/bfit-program-catalog.json",import.meta.url),"utf8"));
 const videoReviewConfig=JSON.parse(readFileSync(new URL("../config/bfit-video-review-catalog.json",import.meta.url),"utf8"));
 // One self-contained HTML, four independent hash-routed views. Generated from canonical pages.
@@ -44,7 +46,7 @@ export function singleFileStorefront(pages){
  const html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Personalized training programs and individual coaching with BFit."><title>Train with BFit</title><style>'+siteStyles+'</style><style id="coach-css" media="not all">'+coachStyles+'</style><style>'+extra+'</style></head><body><a class="skip" href="#top">Skip to main content</a><main id="top" tabindex="-1">'+nav+'<noscript><p>Enable JavaScript to use the page navigation and coaching demonstrations.</p></noscript>'+Object.keys(names).map(body).join("\n")+'<footer class="store-footer"><nav aria-label="Return navigation"><a href="#home">Storefront home</a><a href="https://vtrackstar.github.io/bfit/">BFit Hub</a><a href="#top">Back to top</a></nav></footer></main><button type="button" id="store-back-to-top" hidden>↑ Back to top</button><script>'+router+'</script><script>'+topControl+'</script><script>'+coachScripts[0]+'</script><script>'+pages["training-demo.js"]+'</script></body></html>';
  const closed=withPurchaseWalkthrough(withProgramBrowsing(withVideoReviewPreview(html,videoReviewConfig)),fullCatalog(programCatalog,videoReviewConfig));
  const copy=editorialPreviewCopy(closed);
- return copy.includes('data-interest-offer="coaching_premium"')?reviseStorefront(copy):copy;
+ return copy.includes('data-interest-offer="coaching_premium"')?coachingBillingOptions(reviseStorefront(copy),coachingBillingConfig):copy;
 }
 export function checkSingleFile(html){
  const markup=html.replace(/<script[^>]*>[\s\S]*?<\/script>/g,"").replace(/<style[^>]*>[\s\S]*?<\/style>/g,"");
