@@ -1,0 +1,54 @@
+// ECAS video-review preview: independent customer-visible journey checks. No submissions or payments.
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {mkdirSync} from 'node:fs';
+const browser=await chromium.launch({headless:true});
+const target=pathToFileURL(resolve('build/index.html')).href;
+const hub=pathToFileURL(resolve('index.html')).href;
+mkdirSync('qa-screenshots/video-review',{recursive:true});
+try{
+ for(const width of [320,390,768,1366]){
+  const page=await browser.newPage({viewport:{width,height:844}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(target);
+  await page.getByRole('navigation',{name:'Storefront navigation'}).getByRole('link',{name:'Video Reviews',exact:true}).click();
+  const view=page.locator('#video-reviews');
+  await view.waitFor({state:'visible'});
+  assert.equal(await page.locator('.store-view:visible').count(),1);
+  assert.equal(await page.locator('nav a[data-route="video-reviews"]').getAttribute('aria-current'),'page');
+  assert.match(await view.innerText(),/not accepting payments or videos yet/);
+  assert.equal(await view.locator('input,textarea,select,form,button,[role="button"],a[href*="stripe"],a[href*="forms.gle"],a[href*="docs.google.com/forms"]').count(),0);
+  assert.equal(await view.locator('.review-pack').count(),6);
+  for(const [id,prices] of [['exercise',[30,80,125]],['athletic',[55,145,225]]]){
+   const section=view.locator('#review-'+id);
+   assert.deepEqual((await section.locator('.review-pack .price').allTextContents()).map(x=>Number(x.match(/\$(\d+)/)[1])),prices);
+   assert.deepEqual(await section.locator('.review-pack h3').allTextContents(),['1 review','3 reviews','5 reviews']);
+   assert.equal(await section.locator('.review-pack a,.review-pack button,.review-pack [tabindex]').count(),0);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2),'storefront overflow '+width);
+  const action=view.getByRole('link',{name:'Exercise reviews',exact:true});
+  await action.focus();await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>location.hash==='#review-exercise');
+  assert.equal(await view.isVisible(),true);
+  const metrics=await action.boundingBox();assert.ok(metrics&&metrics.height>=44,'review navigation touch target '+width);
+  await page.screenshot({path:'qa-screenshots/video-review/storefront-'+width+'.png',fullPage:true});
+  await page.goto(target+'#review-athletic');await view.waitFor({state:'visible'});
+  await view.getByRole('link',{name:'Back to Home',exact:false}).click();
+  await page.locator('#home').waitFor({state:'visible'});
+  await page.goBack();await view.waitFor({state:'visible'});
+  assert.deepEqual(errors,[]);
+  await page.goto(hub);
+  const section=page.locator('#video-reviews');
+  await section.waitFor({state:'visible'});
+  assert.match(await section.innerText(),/orders and video submissions are closed/);
+  await section.locator('summary').focus();await page.keyboard.press('Enter');
+  assert.equal(await section.locator('details').getAttribute('open'),'');
+  assert.equal(await section.locator('a').getAttribute('href'),'https://bfittraining.tiiny.site/');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2),'hub overflow '+width);
+  await section.screenshot({path:'qa-screenshots/video-review/hub-'+width+'.png'});
+  await page.close();
+ }
+ console.log('Video review closed preview: four viewport routes, pack labels, keyboard, history, no purchase/submission controls and no overflow passed.');
+}finally{await browser.close()}
