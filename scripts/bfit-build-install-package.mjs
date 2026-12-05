@@ -55,6 +55,12 @@ assert.equal(extraMessages.sendEnabled,false);assert.ok(Object.values(extraMessa
 for(const [src,dst] of [['live-customer-copy.disabled.json','07-LIVE-CUSTOMER-COPY.disabled.json'],['service-fulfillment-checklists.disabled.json','08-SERVICE-FULFILLMENT.disabled.json'],['preview-and-customer-messages.disabled.json','09-CUSTOMER-JOURNEY-MESSAGES.disabled.json'],['PREVIEW-TO-LIVE-OPERATIONS.md','10-PREVIEW-TO-LIVE-OPERATIONS.md']])fs.copyFileSync(base+'/'+src,out+'/TEMP-LAUNCH-HANDOFF/'+dst);
 
 fs.copyFileSync(base+'/continuity-communications.draft.json',out+'/TEMP-LAUNCH-HANDOFF/continuity-communications.draft.json');
+const activationPreflight=JSON.parse(fs.readFileSync(base+'/service-activation-preflight.disabled.json','utf8'));
+assert.equal(activationPreflight.productionEnabled,false);assert.equal(activationPreflight.services.length,36);assert.equal(new Set(activationPreflight.services.map(x=>x.key)).size,36);
+for(const p of activationPreflight.services){const e=full.entries.find(e=>e.key===p.key);assert.ok(e&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.activationAllowed===false&&p.liveActivationApproved===false);}
+fs.copyFileSync(base+'/service-activation-preflight.disabled.json',out+'/TEMP-LAUNCH-HANDOFF/11-SERVICE-ACTIVATION-PREFLIGHT.disabled.json');
+fs.copyFileSync(base+'/WORKBOOK-RECONCILIATION.md',out+'/TEMP-LAUNCH-HANDOFF/12-WORKBOOK-RECONCILIATION.md');
+
 for(const n of ['communications.json','video-communications.draft.json','lifecycle-communications.draft.json','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md','EXPANDED-CHECKOUT-RUNBOOK.md'])fs.copyFileSync(base+'/'+n,out+'/TEMP-LAUNCH-HANDOFF/'+n);
 fs.copyFileSync(base+'/EXPANDED-CHECKOUT-RUNBOOK.md',out+'/EXPANDED-CHECKOUT-RUNBOOK.md');
 for(const name of ['full-catalog-copy-packet.draft.json','FULL-CATALOG-COPY-PASTE.md','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md'])fs.copyFileSync(base+'/'+name,out+'/'+name);
