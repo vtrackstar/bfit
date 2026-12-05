@@ -74,6 +74,16 @@ for(const p of crosswalk.services){
  assert.ok(p.storefrontUrl.startsWith('https://bfittraining.tiiny.site/#'));
  assert.ok(storefront.includes('id="'+p.storefrontUrl.split('#')[1]+'"'));
  assert.ok(storefront.includes('data-interest-offer="'+p.key+'"'));
+ // Closed storefront binding: public request and private payment are different actions.
+ const link=a.storefrontConnection;
+ assert.deepEqual(link,{publicAnchor:p.storefrontUrl.split('#')[1],ctaKey:e.key,currentAction:"interest_email_only",futureAction:e.kind==="coaching"?"coaching_inquiry_then_reviewed_full_intake":"service_request_then_owner_review",publicRequestUrl:null,publicRequestRouteReviewed:false,checkoutDelivery:"private_order_specific_checkout_after_owner_acceptance",checkoutMode:e.billing==="month"?"subscription":"payment",privateIntakeRoute:p.intakeFormKey,publicPaymentLinkAllowed:false,connectionEnabled:false});
+ assert.equal(a.actualProviderMappingVerifiedForLive,false);
+ const matches=[...storefront.matchAll(/<a\b[^>]*\bdata-interest-offer="([^"]+)"[^>]*>/g)].filter(m=>m[1]===e.key);
+ assert.equal(matches.length,1,"Each offering must have one interest CTA: "+e.key);
+ const href=matches[0][0].match(/href="([^"]+)"/)?.[1]?.replaceAll("&amp;","&");
+ assert.ok(href?.startsWith("mailto:trainwithbfit@gmail.com?"),"Closed CTA cannot be a checkout or form: "+e.key);
+ assert.equal(decodeURIComponent(href.match(/[?&]subject=([^&]*)/)?.[1]||""),"BFit interest — "+e.name);
+
  if(p.kind==='program')assert.ok(p.labReferences.length&&p.programWeeks===f.weeks);
 }
 assert.ok(!/https?:\/\/(?:buy|checkout)\.stripe\.com/i.test(storefront));
