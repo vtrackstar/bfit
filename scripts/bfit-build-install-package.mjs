@@ -79,6 +79,9 @@ for(const p of crosswalk.services){
 assert.ok(!/https?:\/\/(?:buy|checkout)\.stripe\.com/i.test(storefront));
 fs.copyFileSync(base+'/service-workbook-lab-crosswalk.disabled.json',out+'/TEMP-LAUNCH-HANDOFF/13-SERVICE-WORKBOOK-LAB-CROSSWALK.disabled.json');
 fs.copyFileSync('handoff/launch-2026-12-05/FINAL-WORK-PASS.md',out+'/TEMP-LAUNCH-HANDOFF/14-FINAL-WORK-PASS.md');
+fs.copyFileSync('docs/BFIT-PAID-PROGRAM-TERMS-PRIVACY-DRAFT.md',out+'/TEMP-LAUNCH-HANDOFF/15-PROGRAM-TERMS-PRIVACY-DRAFT.md');
+fs.copyFileSync(base+'/VIDEO-REVIEW-TERMS-DRAFT.md',out+'/TEMP-LAUNCH-HANDOFF/16-VIDEO-REVIEW-TERMS-DRAFT.md');
+fs.copyFileSync(base+'/lifecycle-forms-and-certificate.md',out+'/TEMP-LAUNCH-HANDOFF/17-FEEDBACK-RECOGNITION-AND-OFFER-DRAFT.md');
 
 
 for(const n of ['communications.json','video-communications.draft.json','lifecycle-communications.draft.json','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md','EXPANDED-CHECKOUT-RUNBOOK.md'])fs.copyFileSync(base+'/'+n,out+'/TEMP-LAUNCH-HANDOFF/'+n);
