@@ -268,9 +268,9 @@ try {
         assert.ok((await card.innerText()).includes(duration));
         await card.click();
         await page.waitForURL(storefront+'#'+key);
-        await page.locator('[data-view="programs"]:visible #'+key).waitFor();
+        await page.locator('[data-view="programs"]:visible [id="'+key+'"]').waitFor();
         assert.equal(await page.locator('.store-view:visible').count(),1);
-        const detail=await page.locator('#'+key).innerText();
+        const detail=await page.locator('[id="'+key+'"]').innerText();
         assert.ok(detail.includes(price));
         assert.match(detail,state==='launch-candidate'?/Requests will open/:/Not accepting requests/);
       }
