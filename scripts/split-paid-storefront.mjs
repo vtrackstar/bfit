@@ -1,7 +1,8 @@
 // Shared pure renderer. Canonical source is docs/paid-catalog-preview/index.html; deploy only build/.
 export function splitStorefront(html){
- const keys=["mobility","conditioning","weekend_warrior","glutes"];
- const names=["Mobility","Conditioning","Weekend Warrior","Glutes"];
+ const keys=[...html.matchAll(/<section class="detail" id="([\w-]+)">/g)].map(m=>m[1]);
+ const groupIds=[...html.matchAll(/<div class="program-group" id="group-([\w-]+)"/g)].map(m=>m[1]);
+ const groupNames=["General Fitness","Physical Development","Athletic Development","Specialized Sports Performance"];
  function take(pattern,label){const match=html.match(pattern);if(!match)throw Error("Missing "+label);return match[0]}
  function section(id){return take(new RegExp('<section[^>]*\\bid="'+id+'"[^>]*>[\\s\\S]*?<\\/section>'),id)}
  const header=take(/<header id="main-content"[\s\S]*?<\/header>/,"header");
@@ -11,7 +12,7 @@ export function splitStorefront(html){
  if(!footer.startsWith("<footer><nav"))throw Error("Missing footer");
  const value=take(/<section class="section-space" aria-labelledby="why-title">[\s\S]*?<\/section>/,"free-versus-paid");
  const nav='<nav aria-label="Page navigation"><strong>BFit Training Programs</strong><div class="nav-links"><a class="hub-return" href="https://vtrackstar.github.io/bfit/">BFit Hub</a><a href="index.html">Home</a><a href="programs.html">Programs</a><a href="how-it-works.html">How it works &amp; questions</a></div></nav>';
- const routes={programs:"index.html#programs",how:"how-it-works.html#how",faq:"how-it-works.html#faq",terms:"how-it-works.html#terms",privacy:"how-it-works.html#privacy",...Object.fromEntries(keys.map(k=>[k,"programs.html#"+k]))};
+ const routes={programs:"index.html#programs",how:"how-it-works.html#how",faq:"how-it-works.html#faq",terms:"how-it-works.html#terms",privacy:"how-it-works.html#privacy",...Object.fromEntries([...keys,...groupIds.map(k=>"group-"+k)].map(k=>[k,"programs.html#"+k]))};
  function page(file,title,description,body){
   const start=prefix.replace(/<title>[^<]*<\/title>/,`<title>${title} | BFit${notice?" — preview":""}</title><meta name="description" content="${description}">`).replace(/<nav aria-label="Page navigation">[\s\S]*?<\/nav>/,nav);
   const tail=footer.replace('href="https://vtrackstar.github.io/bfit/">Return to BFit</a>','href="index.html">Storefront home</a><a href="https://vtrackstar.github.io/bfit/">BFit Hub</a>');
@@ -19,16 +20,17 @@ export function splitStorefront(html){
  }
  function hero(title,description){return `<header id="main-content" tabindex="-1">${notice}<p class="eyebrow">Train with BFit · Personalized programs</p><h1>${title}</h1><p class="intro">${description}</p></header>`}
  const home=header+section("programs")+`<section class="section-space"><h2>Find the right kind of help</h2><p>The free guides help you learn and train independently. Personalized programs are written around your own goals and training week.</p><div class="actions"><a class="action" href="programs.html">Compare programs</a><a class="action" href="how-it-works.html">How it works &amp; questions</a></div></section>`;
- const programNav=`<nav aria-label="Jump to a program"><div class="actions">${keys.map((k,i)=>`<a class="action" href="#${k}">${names[i]}</a>`).join("")}</div></nav>`;
- const programs=hero("Explore the programs","Find out who each program is for, what you’ll receive and how it fits around the training you already do.")+programNav+keys.map(section).join("")+value+`<div class="actions"><a class="action" href="index.html#programs">Back to program cards</a><a class="action" href="how-it-works.html">How it works &amp; questions</a></div>`;
+ const programNav=`<nav aria-label="Jump to a program category"><div class="actions">${groupIds.map((k,i)=>`<a class="action" href="#group-${k}">${groupNames[i]}</a>`).join("")}</div></nav>`;
+ const programs=hero("Explore the programs","Find out who each program is for, what you’ll receive and how it fits around the training you already do.")+programNav+groupIds.map(k=>take(new RegExp("<!--program-group:"+k+"-->[\\s\\S]*?<!--/program-group:"+k+"-->"),k)).join("")+value+`<div class="actions"><a class="action" href="index.html#programs">Back to program cards</a><a class="action" href="how-it-works.html">How it works &amp; questions</a></div>`;
  const policyStart=html.indexOf('<section id="terms">');
  const policies=policyStart<0?"":html.slice(policyStart,html.indexOf("<footer><nav"));
  const how=hero("How it works &amp; questions","From choosing a program to receiving your personalized plan.")+`<div class="actions"><a class="action" href="#how">Purchase process</a><a class="action" href="#faq">Common questions</a></div>`+section("how").replace("<h2>How it works</h2>","<h2>From request to delivery</h2>")+section("faq")+policies+`<div class="actions"><a class="action" href="index.html#programs">Choose a program</a><a class="action" href="programs.html">Compare programs</a></div>`;
- return {"index.html":page("index.html","Training Programs","Personalized BFit programs for mobility, conditioning, busy weeks and glute training.",home),"programs.html":page("programs.html","Programs","Compare the four personalized training programs and what each includes.",programs),"how-it-works.html":page("how-it-works.html","How it works and questions","Learn about program requests, delivery, refunds and common questions.",how)};
+ return {"index.html":page("index.html","Training Programs","Personalized BFit fitness and athletic training program previews.",home),"programs.html":page("programs.html","Programs","Compare personalized training programs by category.",programs),"how-it-works.html":page("how-it-works.html","How it works and questions","Learn about program requests, delivery, refunds and common questions.",how)};
 }
 export function checkStorefront(pages,closed=true){
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
- const keys=["mobility","conditioning","weekend_warrior","glutes"];
+ const keys=[...pages["programs.html"].matchAll(/<section class="detail" id="([\w-]+)">/g)].map(m=>m[1]);
+ const groups=[...pages["programs.html"].matchAll(/<div class="program-group" id="(group-[\w-]+)"/g)].map(m=>m[1]);
  const filenames=["index.html","programs.html","how-it-works.html"];
  assert(Object.keys(pages).sort().join("|")===filenames.sort().join("|"),"Expected exactly three storefront pages");
  for(const [file,html] of Object.entries(pages)){
@@ -45,7 +47,9 @@ export function checkStorefront(pages,closed=true){
   }
   assert(closed?html.includes("Draft preview · Programs are not accepting orders yet.")&&!/forms\.gle\/|docs\.google\.com\/forms\//i.test(html):!html.includes("Draft preview · Programs are not accepting orders yet."),"Incorrect launch state "+file);
  }
- assert(keys.every(k=>pages["index.html"].includes(`href="programs.html#${k}"`)&&!pages["index.html"].includes(`id="${k}"`)),"Home cards must open program details");
+ assert(groups.length===4&&groups.every(k=>pages["index.html"].includes(`href="programs.html#${k}"`)&&!pages["index.html"].includes(`id="${k}"`)),"Home cards must open program categories");
+ assert(keys.length===28&&new Set(keys).size===28,"28 unique program previews required");
+ assert((pages["programs.html"].match(/Proposed program — scope and fulfillment still under review\. Not accepting requests\./g)||[]).length===24,"24 candidate programs must remain closed");
  assert(keys.every(k=>pages["programs.html"].includes(`id="${k}"`)),"Missing program detail");
  assert(pages["how-it-works.html"].includes('id="how"')&&pages["how-it-works.html"].includes('id="faq"'),"Help page incomplete");
  assert(!pages["index.html"].includes('id="faq"')&&!pages["programs.html"].includes('id="faq"'),"Duplicate FAQ");

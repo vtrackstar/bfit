@@ -1,14 +1,14 @@
 # BFit shared paid-program operations — v0.1 draft
-Status: operational design and synthetic readiness tests; no live orders, hosting, checkout, processor connection, real customer data or automatic fulfillment. Owner-selected catalog: Mobility $29/4 weeks, Conditioning $29/4 weeks, Weekend Warrior $29/4 weeks, Glutes $49/8 weeks. Stripe explicitly pending owner investigation. Manual-first; no programming rules inferred. Product-specific audits, intake branches and templates are separate work. Existing free routes and records remain intact.
+Status: operational design and synthetic readiness tests; no live orders, hosting, checkout, processor connection, real customer data or automatic fulfillment. Owner-selected catalog: Mobility, Conditioning, Weekend Warrior and Glutes: $39.99/4 weeks each (HO-026; supersedes older offers). Stripe explicitly pending owner investigation. Manual-first; no programming rules inferred. Product-specific audits, intake branches and templates are separate work. Existing free routes and records remain intact.
 
 ## Reuse existing private business records
 The BFit Master Acquisition Workbook remains the commercial source of truth. Do not create another sales ledger or overwrite existing service IDs. Reconciled additions to Service Catalog (2026-12-04):
 | ID | Service | Billing | Test price | Duration | Status |
 |---|---|---|---:|---|---|
-| S13 | Build Your Mobility | One-time | 29 | 4 weeks | In development |
-| S14 | Build Your Conditioning | One-time | 29 | 4 weeks | In development |
-| S15 | Weekend Warrior | One-time | 29 | 4 weeks | In development |
-| S16 | Build Your Glutes | One-time | 49 | 8 weeks | In development |
+| S13 | Build Your Mobility | One-time | 39.99 | 4 weeks | In development |
+| S14 | Build Your Conditioning | One-time | 39.99 | 4 weeks | In development |
+| S15 | Weekend Warrior | One-time | 39.99 | 4 weeks | In development |
+| S16 | Build Your Glutes | One-time | 39.99 | 4 weeks | In development |
 Retain S07 separately for broader custom programming research; do not silently redefine it or count these programs as subscriptions. Do not fabricate fulfillment estimates or receipts. S13–S16 were added to the original private acquisition workbook; existing values, formulas and validation rules were checked against the original before replacing the Drive file. Fulfillment minutes and gross hourly revenue remain blank pending real observations. No transaction records or MRR changes.
 Pipeline Inquiry ID, Buyer ID, service, source, next action and status track discovery; Order fulfillment uses Order ID, Buyer ID, Service ID, Billing type, payment date, gross collected, refunds, fees, fulfillment minutes, status, net receipts, source and notes. Record real transactions only, no test fixtures in real totals. Keep restricted payment reference, expected quote/currency, terms version, case/intake/program/version keys and delivery record in a separate access-controlled per-order record keyed by Order ID, not publicly and not as unstructured personal notes. Actual card/bank credentials remain at processor. Lab receives only permitted pseudonymous programming data; customer contact and private delivery links stay in restricted operations. No secondary-use data without explicit permission. Do not duplicate revenue between Pipeline, Order fulfillment, and Revenue & Retention; one-time orders are not MRR.
 
