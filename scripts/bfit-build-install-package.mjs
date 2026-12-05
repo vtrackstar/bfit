@@ -3,6 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {compactHandoffCatalog,fourFormExample} from './bfit-handoff-transport.mjs';
+import {fullCatalog} from './bfit-full-catalog.mjs';
 const base='ops/payment-intake',out='bfit-sandbox-install';
 const sources=['BFitSandboxPayment.gs','BFitHandoffSetup.gs','BFitDeploymentAssist.gs'];
 const code=sources.map(n=>'// BEGIN '+n+'\n'+fs.readFileSync(path.join(base,n),'utf8')+'\n// END '+n).join('\n');
@@ -13,6 +14,8 @@ assert.ok(!/(?:sk|rk)_(?:live|test)_[A-Za-z0-9_]{20,}/.test(code));
 fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/BFitSandboxInstall.gs',code);
 const canonical=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));
 const compact=compactHandoffCatalog(canonical),four=fourFormExample(input);
+fs.writeFileSync(out+'/full-offerings.disabled.json',JSON.stringify(fullCatalog(canonical,JSON.parse(fs.readFileSync('config/bfit-video-review-catalog.json','utf8'))),null,2)+'\n');
+fs.copyFileSync(base+'/FULL-CATALOG-LAUNCH-CHECKPOINT.md',out+'/FULL-CATALOG-LAUNCH-CHECKPOINT.md');
 const validateCatalog=new Function('catalog',code+'\nreturn bfitHandoffCatalog_(catalog);');
 assert.deepEqual(validateCatalog(compact),validateCatalog(canonical),'transport catalog must preserve entire closed catalog validation');
 for(const [name,object] of [['handoff-catalog.compact.json',compact],['handoff-input.four-forms.example.json',four]]){

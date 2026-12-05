@@ -19,3 +19,7 @@ Record actual evidence for payment/mapping/receipt/delivery, permission negative
 ### Original form discovery before key entry
 
 For the four existing closed drafts, install the optional BFitOptionalOriginalIntakeDiscovery.gs beside the existing core. Stage the disabled four-form example in BFIT_HANDOFF_INPUT only after checking for prior configuration. Run bfitDiscoverOriginalIntakes. It reads original product maps and checks item identity and common field types. Only the candidate property BFIT_HANDOFF_ORIGINAL_INTAKE_CANDIDATE receives private IDs. Review missing codes and the shared screen separately. Confirm wording, required fields, branch behavior and respondent access before using the regular discovery/preview procedure. Never apply an incomplete candidate. This helper has fictional source tests. Account-side execution remains pending.
+
+
+## Superseding owner instruction: all-offering preparation
+Read FULL-CATALOG-LAUNCH-CHECKPOINT.md first. Prior key-missing and unchanged-core statements are stale: Work reported config applied and Mobility paid/receipt/intake, and Endive compatibility patch is in source. Generated registry covers 36 disabled offerings and a public sample purchase walkthrough, not actual provider checkout. Keep scope/production gates; batch shared work, no unnecessary repeated tests.
