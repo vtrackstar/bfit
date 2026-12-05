@@ -276,7 +276,7 @@ try {
         assert.equal(await page.locator('.store-view:visible').count(),1);
         const detail=await page.locator('[id="'+key+'"]').innerText();
         assert.ok(detail.includes(price));
-        assert.match(detail,state==='launch-candidate'?/Requests will open/:/Not accepting requests/);
+        assert.match(detail,state==='launch-candidate'?/I’ll open checkout when this service is ready/:/Checkout is coming soon/);
       }
       await page.goto(host+'/');
       const coaching=page.locator('#individual-coaching > a.card');
