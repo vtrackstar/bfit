@@ -48,9 +48,10 @@
         "appropriate_marketing_permission",
         "unique_eligible_offer",
         "approved_commercial_disclosures",
-        "reserved_notice"
+        "reserved_notice",
+        "verified_month_to_month_offer_no_stacking"
       ],
-      "body": "Hey {first_name},\n\nIf you’d like ongoing help with your training, I’m offering 25% off your first month of Individual Coaching if you qualify. Premium is $149.25 for the first month, then $199/month; Elite is $374.25, then $499/month, with applicable tax intended to be included in these prices. I’ll confirm your final total and any required tax details before you pay. I’ll also check my availability and whether coaching is a good fit for you.\n\n{approved_offer_details}\n{coaching_inquiry_url}\n\nBryan | Train with BFit\n{approved_postal_address}\n{opt_out_instructions}"
+      "body": "Hey {first_name},\n\nIf you’d like ongoing help with your training, I’m offering 25% off your first month of month-to-month Individual Coaching if you qualify. This offer does not combine with longer billing-period discounts. Premium is $149.25 for the first month, then $199/month; Elite is $374.25, then $499/month, with applicable tax intended to be included in these prices. I’ll confirm your final total and any required tax details before you pay. I’ll also check my availability and whether coaching is a good fit for you.\n\n{approved_offer_details}\n{coaching_inquiry_url}\n\nBryan | Train with BFit\n{approved_postal_address}\n{opt_out_instructions}"
     },
     "unpaid_reminder_day3": {
       "subject": "A quick follow-up on your BFit request",
