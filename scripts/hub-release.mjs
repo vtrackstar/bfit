@@ -307,9 +307,14 @@ try {
       }
       await page.locator('.store-nav a[data-route="programs"]').click();
       assert.equal(await page.locator('#programs .store-local-nav a[href="#program-categories"]').count(),4);
+      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
       await page.locator('#group-sports-performance .store-local-nav a[href="#program-categories"]').click();
       await page.waitForURL(storefront+'#program-categories');
-      await page.waitForFunction(()=>Math.abs(document.getElementById('program-categories').getBoundingClientRect().top-20)<5);
+      await page.locator('#program-categories').waitFor({state:'visible'});
+      assert.equal(await page.locator('.program-group:visible').count(),0);
+      // Exercise the floating control on a genuinely long category, not the short category chooser.
+      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
+      await page.locator('#choices-sports-performance').waitFor({state:'visible'});
       await page.evaluate(()=>{const banner=document.createElement('div');banner.id='simulated-host-banner';banner.style.cssText='position:fixed;left:0;right:0;bottom:0;height:'+(innerWidth<=760?96:80)+'px;background:#ec4899;z-index:9999';document.body.appendChild(banner);window.scrollTo(0,document.body.scrollHeight)});
       const backTop=page.locator('#store-back-to-top');
       await backTop.waitFor({state:'visible'});
@@ -328,6 +333,7 @@ try {
       await page.locator('[data-view="programs"]:visible').waitFor();
       assert.equal(await page.locator('.program-directory').count(),4);
       assert.equal(await page.locator('[data-program-choice]').count(),28);
+      await page.locator('#program-categories a[href="#group-sports-performance"]').click();
       await page.locator('[data-program-choice="400m"]').click();
       await page.waitForURL(storefront+'#400m');
       assert.ok(await page.locator('[id="400m"]:visible').isVisible());
