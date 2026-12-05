@@ -22,3 +22,6 @@ Run `python -m technical.bfit.grandfathering` to model immutable price versions,
 
 ## Service mix and business intelligence
 Run `python -m technical.bfit.optimizer` for restricted exact service mix planning and `python -m technical.bfit.dashboard --html /tmp/bfit-synthetic.html` for local fictional BI report (JSON by default). See BI.md.
+
+## Acquisition intelligence
+Run `python -m technical.bfit.acquisition` for synthetic channel, campaign, resource, cost and repeat-purchase cohorts plus source-spike review. See ACQUISITION.md.
