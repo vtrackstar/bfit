@@ -30,7 +30,7 @@ try{
   for(const mode of ['hold','outside']){
    await root.locator('#purchase-preview-scenario').selectOption(mode);
    await next.click();assert.equal(await next.isDisabled(),true);
-   assert.match(await root.locator('#purchase-preview-output').innerText(),/No payment invitation/);
+   assert.match(await root.locator('#purchase-preview-output').innerText(),/No payment link will be sent/);
   }
   await root.locator('#purchase-preview-reset').click();
   await select.selectOption('coaching_elite');assert.match(await root.locator('#purchase-preview-price').innerText(),/499\.00 per month/);
@@ -50,5 +50,5 @@ try{
   await root.screenshot({path:'qa-screenshots/storefront-browsing/purchase-preview-'+width+'.png'});
   await page.close();
  }
- console.log('All 36 fictional purchase routes, stop branches, contextual selection, price labels and responsive checks passed');
+ console.log('All 36 sample purchase routes, stop branches, contextual selection, price labels and responsive checks passed');
 }finally{await b.close()}
