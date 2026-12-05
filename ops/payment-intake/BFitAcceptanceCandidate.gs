@@ -22,7 +22,8 @@ function bfitAcceptCandidate_(catalog,policy,request,snapshot,now){
  if(!snapshot||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0||!fresh(snapshot.checkedAt,policy.maxEvidenceAgeMs)||snapshot.complete!==true||snapshot.coachingCommitmentsIncluded!==true||!Array.isArray(snapshot.orders)||!Array.isArray(snapshot.tasks)||!Array.isArray(snapshot.days))return hold('CAPACITY_UNKNOWN');
  const active=new Set(['RESERVED','CREATING','CREATE_UNCERTAIN','OPEN','PAID','PAID_HOLD','FULFILLING']);
  const terminal=new Set(['EXPIRED_UNPAID_VERIFIED','CANCELLED_UNPAID_VERIFIED','DELIVERED_VERIFIED','REFUNDED_CLOSED_VERIFIED']);
- const seen=new Set(),screens=new Set(),tasks=snapshot.tasks.slice(),taskRefs=new Set(tasks.map(t=>t?.ref));
+ const seen=new Set(),screens=new Set(),usedOrderTasks=new Set(),tasks=snapshot.tasks.slice(),taskRefs=new Set(tasks.map(t=>t?.ref));
+ if(tasks.some(t=>!t||!text(t.ref))||taskRefs.size!==tasks.length)return hold('LEDGER_RECONCILIATION');
  let total=0,perService=0;
  for(const o of snapshot.orders){
   if(!o||!text(o.orderRef)||!text(o.screenRef)||seen.has(o.orderRef)||screens.has(o.screenRef)||!catalog.some(x=>x.key===o.key)||(!active.has(o.state)&&!terminal.has(o.state)))return hold('LEDGER_RECONCILIATION');
@@ -31,7 +32,8 @@ function bfitAcceptCandidate_(catalog,policy,request,snapshot,now){
   if(terminal.has(o.state)){if(o.closureVerified!==true||!text(o.closureEvidenceRef))return hold('UNVERIFIED_CLOSURE');continue;}
   if(o.state==='CREATING'||o.state==='CREATE_UNCERTAIN')return hold('AMBIGUOUS_PROVIDER_OPERATION');
   // Active order work already belongs in the existing due-window task list, exactly once.
-  if(!text(o.taskRef)||!taskRefs.has(o.taskRef)||tasks.filter(t=>t.ref===o.taskRef&&t.remainingMinutes>0).length!==1)return hold('MISSING_ORDER_WORK');
+  if(!text(o.taskRef)||!taskRefs.has(o.taskRef)||usedOrderTasks.has(o.taskRef)||tasks.filter(t=>t.ref===o.taskRef&&t.remainingMinutes>0).length!==1)return hold('MISSING_ORDER_WORK');
+  usedOrderTasks.add(o.taskRef);
   total++;if(o.key===e.key)perService++;
  }
  if(total>=policy.maxOpenOrders||perService>=svc.maxOpenOrders)return hold('CAPACITY_FULL');
@@ -50,7 +52,8 @@ function bfitAcceptReserveFixture_(catalog,policy,request,store,withLock,clock){
  return withLock(()=>{
   const result=bfitAcceptCandidate_(catalog,policy,request,store.read(),clock());
   if(result.state!=='FIXTURE_RESERVABLE')return result;
-  if(store.compareAndAppend(result.expectedRevision,result.reservation,result.task)!==true)return {state:'HOLD',reason:'LEDGER_CHANGED_RECONCILE',checkoutAllowed:false};
+  try{if(store.compareAndAppend(result.expectedRevision,result.reservation,result.task)!==true)return {state:'HOLD',reason:'LEDGER_CHANGED_RECONCILE',checkoutAllowed:false};}
+  catch(err){return {state:'HOLD',reason:'RESERVATION_WRITE_UNCERTAIN_RECONCILE',checkoutAllowed:false};}
   return {...result,state:'FIXTURE_RESERVED',checkoutAllowed:false};
  });
 }
