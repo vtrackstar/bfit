@@ -60,6 +60,26 @@ assert.equal(activationPreflight.productionEnabled,false);assert.equal(activatio
 for(const p of activationPreflight.services){const e=full.entries.find(e=>e.key===p.key);assert.ok(e&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.activationAllowed===false&&p.liveActivationApproved===false);}
 fs.copyFileSync(base+'/service-activation-preflight.disabled.json',out+'/TEMP-LAUNCH-HANDOFF/11-SERVICE-ACTIVATION-PREFLIGHT.disabled.json');
 fs.copyFileSync(base+'/WORKBOOK-RECONCILIATION.md',out+'/TEMP-LAUNCH-HANDOFF/12-WORKBOOK-RECONCILIATION.md');
+const crosswalk=JSON.parse(fs.readFileSync(base+'/service-workbook-lab-crosswalk.disabled.json','utf8'));
+assert.equal(crosswalk.productionEnabled,false);
+assert.equal(crosswalk.services.length,36);
+assert.equal(new Set(crosswalk.services.map(p=>p.key)).size,36);
+assert.equal(new Set(crosswalk.services.map(p=>p.proposedAcquisitionServiceId)).size,36);
+const storefront=fs.readFileSync('build/index.html','utf8');
+for(const p of crosswalk.services){
+ const e=full.entries.find(e=>e.key===p.key),a=activationPreflight.services.find(a=>a.key===p.key),f=fulfillment.services.find(f=>f.key===p.key);
+ assert.ok(e&&a&&f&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.activationAllowed===false);
+ assert.deepEqual(p.requiredFields,e.requiredFields);assert.equal(p.template,f.template);
+ if(a.existingAcquisitionServiceId)assert.equal(p.proposedAcquisitionServiceId,a.existingAcquisitionServiceId);
+ assert.ok(p.storefrontUrl.startsWith('https://bfittraining.tiiny.site/#'));
+ assert.ok(storefront.includes('id="'+p.storefrontUrl.split('#')[1]+'"'));
+ assert.ok(storefront.includes('data-interest-offer="'+p.key+'"'));
+ if(p.kind==='program')assert.ok(p.labReferences.length&&p.programWeeks===f.weeks);
+}
+assert.ok(!/https?:\/\/(?:buy|checkout)\.stripe\.com/i.test(storefront));
+fs.copyFileSync(base+'/service-workbook-lab-crosswalk.disabled.json',out+'/TEMP-LAUNCH-HANDOFF/13-SERVICE-WORKBOOK-LAB-CROSSWALK.disabled.json');
+fs.copyFileSync('handoff/launch-2026-12-05/FINAL-WORK-PASS.md',out+'/TEMP-LAUNCH-HANDOFF/14-FINAL-WORK-PASS.md');
+
 
 for(const n of ['communications.json','video-communications.draft.json','lifecycle-communications.draft.json','ECAS-FULL-CATALOG-REVIEW-2026-12-05.md','EXPANDED-CHECKOUT-RUNBOOK.md'])fs.copyFileSync(base+'/'+n,out+'/TEMP-LAUNCH-HANDOFF/'+n);
 fs.copyFileSync(base+'/EXPANDED-CHECKOUT-RUNBOOK.md',out+'/EXPANDED-CHECKOUT-RUNBOOK.md');
@@ -92,6 +112,7 @@ for(const n of ['RESUME-WORK-FIRST.md','QUICK-INSTALL.md','WORK-HANDOFF.md','WOR
  const extras=Object.entries(groups).map(([name,names])=>[name,names.map(n=>'// BEGIN '+n+'\n'+fs.readFileSync(path.join(base,n),'utf8')+'\n// END '+n).join('\n')]);
  for(const [name,source] of extras){new vm.Script(source,{filename:name});assert.ok(!/(?:sk|rk)_(?:live|test)_[A-Za-z0-9_]{20,}/.test(source));fs.writeFileSync(out+'/'+name,source);}
  new vm.Script([code,...extras.map(x=>x[1])].join('\n'),{filename:'BFitCombinedSyntaxCheck.gs'});
+ new vm.Script([code,expandedBundle,...extras.map(x=>x[1])].join('\n'),{filename:'BFitAllOptionalGroupsCombinedSyntaxCheck.gs'});
 
 console.log('PASS generated one source-derived restricted Sandbox installation bundle; disabled configuration; no credentials or account actions');
 
