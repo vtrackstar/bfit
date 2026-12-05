@@ -42,10 +42,10 @@ try{
   await page.goto(hub);
   const section=page.locator('#video-reviews');
   await section.waitFor({state:'visible'});
-  assert.match(await section.innerText(),/orders and video submissions are closed/);
+  assert.match(await section.innerText(),/Checkout coming soon.*not accepting videos yet/i);
   await section.locator('summary').focus();await page.keyboard.press('Enter');
   assert.equal(await section.locator('details').getAttribute('open'),'');
-  assert.equal(await section.locator('a').getAttribute('href'),'https://bfittraining.tiiny.site/');
+  assert.equal(await section.locator('a').getAttribute('href'),'https://bfittraining.tiiny.site/#video-reviews');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2),'hub overflow '+width);
   await section.screenshot({path:'qa-screenshots/video-review/hub-'+width+'.png'});
   await page.close();
