@@ -1,0 +1,143 @@
+{
+  "version": "handoff-v1",
+  "mode": "sandbox",
+  "sandboxAcknowledged": false,
+  "ownerControlsTestMailbox": false,
+  "accessReviewComplete": false,
+  "applyConfiguration": false,
+  "catalogVersion": "2026-12-04-journey-review",
+  "testEmail": "OWNER_TEST_MAILBOX",
+  "expectedStripeAccount": "REPLACE_WITH_EXPECTED_SANDBOX_ACCOUNT_ID",
+  "stripeApiVersion": "2026-11-18.endive",
+  "screenVersion": "TEST-screen-v1",
+  "termsVersion": "TEST-terms-v1",
+  "privacyVersion": "TEST-privacy-v1",
+  "screen": {
+    "formId": "REPLACE_PRIVATE_SCREEN_FORM_ID",
+    "version": "TEST-screen-v1",
+    "ownerControlledTestForm": false,
+    "accessReviewed": false,
+    "fictionalOnly": true,
+    "branchingReviewed": false,
+    "fields": {
+      "program_key": null,
+      "age_eligibility": null,
+      "us_eligibility": null,
+      "safety.urgent": null,
+      "safety.pain_or_uncertainty": null,
+      "safety.restrictions": null,
+      "privacy_notice_ack": null,
+      "terms_ack": null,
+      "order_contact": null
+    },
+    "acknowledgements": {
+      "privacy_notice_ack": "REPLACE_WITH_EXACT_FICTIONAL_ACK_LABEL",
+      "terms_ack": "REPLACE_WITH_EXACT_FICTIONAL_ACK_LABEL"
+    },
+    "routes": {
+      "mobility": {
+        "label": "Build Your Mobility"
+      },
+      "conditioning": {
+        "label": "Build Your Conditioning"
+      },
+      "weekend_warrior": {
+        "label": "Weekend Warrior"
+      },
+      "glutes": {
+        "label": "Build Your Glutes"
+      }
+    }
+  },
+  "intakeForms": [
+    {
+      "formId": "REPLACE_PRIVATE_GENERAL_FITNESS_TEST_FORM_ID",
+      "version": "TEST-form-v1",
+      "family": "general-fitness",
+      "ownerControlledTestForm": false,
+      "accessReviewed": false,
+      "fictionalOnly": true,
+      "branchingReviewed": false,
+      "postPaymentOnly": true,
+      "fields": {
+        "program_key": null,
+        "order_reference": null,
+        "order_contact": null,
+        "goal_text.primary": null,
+        "existing_training": null,
+        "calendar": null,
+        "equipment": null,
+        "safety.followup": null
+      },
+      "routes": {
+        "mobility": {
+          "label": "Build Your Mobility",
+          "sectionId": null,
+          "wholeBodyLabel": "Whole body",
+          "fields": {
+            "mobility_goal": null,
+            "mobility_task": null,
+            "mobility_side": null,
+            "mobility_ability": null,
+            "mobility_priority": null,
+            "mobility_current": null,
+            "mobility_setup": null,
+            "mobility_frequency_preference": null,
+            "mobility_familiarity": null
+          }
+        },
+        "conditioning": {
+          "label": "Build Your Conditioning",
+          "sectionId": null,
+          "fields": {
+            "cond_goal": null,
+            "cond_mode": null,
+            "cond_baseline": null,
+            "cond_week": null,
+            "cond_hard": null
+          }
+        },
+        "weekend_warrior": {
+          "label": "Weekend Warrior",
+          "sectionId": null,
+          "fields": {
+            "ww_priority": null,
+            "ww_access": null,
+            "ww_disrupted": null,
+            "ww_familiar": null,
+            "ww_cardio": null
+          }
+        },
+        "glutes": {
+          "label": "Build Your Glutes",
+          "sectionId": null,
+          "fields": {
+            "gl_goal": null,
+            "gl_current": null,
+            "gl_patterns": null,
+            "gl_access": null,
+            "gl_other": null
+          }
+        }
+      }
+    }
+  ],
+  "stripeProducts": {
+    "mobility": {
+      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
+      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+    },
+    "conditioning": {
+      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
+      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+    },
+    "weekend_warrior": {
+      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
+      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+    },
+    "glutes": {
+      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
+      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+    }
+  }
+}
