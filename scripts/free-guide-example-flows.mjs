@@ -62,6 +62,60 @@ try {
  for(const id of references){await refPage.goto(root+'/exercise-library/#'+id);await refPage.locator('#'+id).waitFor({state:'visible'});assert.equal(await refPage.locator('#'+id).count(),1,id+' reference resolves');}
  for(const slug of ['foundation','gamer-fit','run-strong']){const item=routes.find(r=>r.slug===slug);assert.equal(await refPage.locator('header a[href="../'+item.path+'"]').count(),1,'library primary guide link');}
  await refContext.close();
+ // Verify all revised entry points and retained legacy paid-preview links use the current store.
+ const storeHtml=fs.readFileSync('build/index.html','utf8');
+ const auditedPaths=[...routes.map(r=>r.path),'start/index.html','guides/weekend-warrior/index.html','guides/build-your-glutes/index.html'];
+ for(const path of auditedPaths){
+   const html=fs.readFileSync(path,'utf8');
+   assert.ok(!html.includes('bfithub.tiiny.site'),path+' obsolete storefront');
+   for(const match of html.matchAll(/https:\/\/bfittraining\.tiiny\.site\/#([a-z0-9_-]+)/g)){
+     assert.ok(storeHtml.includes('id="'+match[1]+'"'),path+' missing storefront section '+match[1]);
+   }
+ }
+ // With scripting unavailable, retain visible caution and disable any print control.
+ const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ const noPage=await noJS.newPage();
+ for(const item of routes){
+   await noPage.goto(root+'/'+item.path);
+   const notes=noPage.locator('[data-example-safety-note]');
+   assert.ok(await notes.count()>0,item.slug+' no-script caution missing');
+   for(const note of await notes.all()){
+     assert.ok(await note.isVisible(),item.slug+' no-script caution hidden');
+     assert.match(await note.textContent(),/Safety records have not been checked/);
+   }
+   for(const button of await noPage.locator('[data-print-guide]').all())assert.equal(await button.isDisabled(),true);
+ }
+ await noJS.close();
+ // Unavailable storage must not be mistaken for a clean safety record.
+ const blockedStorage=await browser.newContext();
+ await blockedStorage.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Unavailable test storage','SecurityError')}}));
+ const blockedPage=await blockedStorage.newPage();
+ for(const item of routes){
+   await blockedPage.goto(root+'/'+item.path);
+   await blockedPage.locator('html[data-example-safety="paused"]').waitFor();
+   for(const note of await blockedPage.locator('[data-example-safety-note]').all())assert.match(await note.textContent(),/Read this example only/);
+   for(const button of await blockedPage.locator('[data-print-guide]').all())assert.equal(await button.isDisabled(),true);
+ }
+ await blockedStorage.close();
+ // A broad synthetic hold follows all guide routes and remains visible in print media.
+ const printContext=await browser.newContext();
+ const printPage=await printContext.newPage();
+ await printPage.goto(root+'/guides/foundation/example-week.html');
+ await printPage.locator('#manual-safety select').selectOption('unsure');
+ for(const item of routes){
+   await printPage.goto(root+'/'+item.path);
+   await printPage.locator('html[data-example-safety="paused"]').waitFor();
+   await printPage.emulateMedia({media:'print'});
+   await printPage.evaluate(()=>dispatchEvent(new Event('beforeprint')));
+   for(const note of await printPage.locator('[data-example-safety-note]').all()){
+     assert.ok(await note.isVisible(),item.slug+' print caution hidden');
+     assert.match(await note.textContent(),/Read this example only/);
+   }
+   for(const button of await printPage.locator('[data-print-guide]').all())assert.equal(await button.isDisabled(),true);
+   await printPage.emulateMedia({media:'screen'});
+ }
+ await printContext.close();
+ console.log('PASS current storefront destinations, all seven no-script and unavailable-storage safety states, and broad hold print-media cautions');
  // Intentional safety reporting persists through refresh and cannot be cleared by reading.
  const context=await browser.newContext();
  const page=await context.newPage();await page.goto(root+'/guides/foundation/example-week.html');
