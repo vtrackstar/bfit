@@ -9,7 +9,7 @@ function bfitVideoProviderConfig_(cfg,ctx,effectiveEmail){
  a(ctx.cfg.mode==='sandbox'&&ctx.cfg.ownerControlsTestMailbox===true&&/^rk_test_/.test(ctx.key)&&bfitTestEmail(effectiveEmail)&&typeof cfg.ownerEmail==='string'&&cfg.ownerEmail.toLowerCase()===effectiveEmail.toLowerCase()&&typeof cfg.recipientEmail==='string'&&cfg.recipientEmail.toLowerCase()===ctx.cfg.testEmail.toLowerCase(),'Restricted Sandbox key and owner-controlled mailbox required');
  a(typeof cfg.storeFileId==='string'&&/^[A-Za-z0-9_-]{10,200}$/.test(cfg.storeFileId)&&cfg.products&&Object.keys(cfg.products).length>0&&Object.keys(cfg.products).every(k=>Object.prototype.hasOwnProperty.call(BFIT_VIDEO_SKUS,k)),'Explicit existing private store and reviewed video price mapping required');
  const prices=new Set(),products=new Set();
- for(const m of Object.values(cfg.products)){a(m&&/^price_[A-Za-z0-9]+$/.test(m.priceId)&&/^prod_[A-Za-z0-9]+$/.test(m.productId)&&!prices.has(m.priceId)&&!products.has(m.productId),'Invalid/duplicate video price/product mapping');prices.add(m.priceId);products.add(m.productId)}
+ for(const [sku,m] of Object.entries(cfg.products)){a(m&&/^price_[A-Za-z0-9]+$/.test(m.priceId)&&(/^prod_[A-Za-z0-9]+$/.test(m.productId)||bfitSandboxCustomProductId_(m.productId,sku))&&!prices.has(m.priceId)&&!products.has(m.productId),'Invalid/duplicate video price/product mapping');prices.add(m.priceId);products.add(m.productId)}
  for(const m of Object.values(ctx.cfg.products||{}))a(!prices.has(m.priceId)&&!products.has(m.productId),'Video cannot use fixed-duration program product/price');
  return cfg;
 }
