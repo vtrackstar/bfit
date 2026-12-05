@@ -8,6 +8,8 @@ on:
       - 'scripts/bfit-sandbox-screen-tests.mjs'
       - 'scripts/bfit-payment-backend-tests.mjs'
       - 'scripts/bfit-payment-worker-tests.mjs'
+      - 'scripts/bfit-payment-handoff-tests.mjs'
+      - 'config/bfit-program-catalog.json'
       - '.github/workflows/bfit-sandbox-payment.yml'
   workflow_dispatch:
 permissions:
@@ -25,3 +27,4 @@ jobs:
       - run: node scripts/bfit-sandbox-screen-tests.mjs
       - run: node scripts/bfit-payment-backend-tests.mjs
       - run: node scripts/bfit-payment-worker-tests.mjs
+      - run: node scripts/bfit-payment-handoff-tests.mjs
