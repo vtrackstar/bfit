@@ -18,5 +18,7 @@
   "unpaidInactiveDay": 14,
   "paidUnresolvedOwnerReviewDay": 14,
   "feedbackMaxReminders": 1,
-  "stopOnReply": true
+  "stopOnReply": true,
+  "feedbackReminderTiming": "owner-approved per invitation; no inferred fixed day",
+  "freeMilestoneAutomaticIssue": false
 }

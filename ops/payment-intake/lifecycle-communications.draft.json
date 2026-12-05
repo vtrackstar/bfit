@@ -77,6 +77,19 @@
         "reserved_notice"
       ],
       "body": "Hey {first_name},\n\nI wanted to check in once more about your {program} request. If you’d like to pick it back up, reply whenever you’re ready.\n\nBryan | Train with BFit"
+    },
+    "feedback_reminder": {
+      "subject": "How did your BFit program go?",
+      "requires": [
+        "verified_delivered_order",
+        "optional_feedback_pending",
+        "confirmed_permission",
+        "verified_recipient",
+        "owner_approved_due_day",
+        "no_reply_or_opt_out",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nIf you’d like to tell me how your program went, here’s the optional feedback form: {feedback_url}\n\nI’d like to know what worked for you and what I can make clearer. You don’t need to fill it out to receive your completion recognition or use BFit.\n\nBryan | Train with BFit"
     }
   }
 }
