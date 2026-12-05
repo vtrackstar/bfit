@@ -1,0 +1,54 @@
+{
+  "config": {
+    "mode": "sandbox",
+    "sandboxAcknowledged": false,
+    "ownerControlsTestMailbox": false,
+    "testEmail": "OWNER_TEST_MAILBOX",
+    "screenVersion": "TEST-screen-v1",
+    "termsVersion": "TEST-terms-v1",
+    "stripeApiVersion": "2026-11-18.endive",
+    "enableTestPolling": false,
+    "products": {
+      "mobility": {
+        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
+        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      },
+      "conditioning": {
+        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
+        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      },
+      "weekend_warrior": {
+        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
+        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      },
+      "glutes": {
+        "priceId": "REPLACE_WITH_TEST_PRICE_ID",
+        "productId": "REPLACE_WITH_TEST_PRODUCT_ID",
+        "formUrl": "REPLACE_WITH_OWNER_CONTROLLED_TEST_FORM",
+        "formVersion": "TEST-form-v1",
+        "ownerControlledTestForm": false
+      }
+    }
+  },
+  "fixture": {
+    "fixture": true,
+    "productKey": "glutes",
+    "screenVersion": "TEST-screen-v1",
+    "termsVersion": "TEST-terms-v1",
+    "adult": true,
+    "usEligible": true,
+    "safetyDisposition": "eligible",
+    "termsAccepted": true,
+    "privacyAcknowledged": true,
+    "ownerReviewedFixture": false
+  }
+}
