@@ -111,3 +111,9 @@ Actual live account readback: business_type individual (consistent with owner's 
 - Offline regressions verified extended billing, payment reconciliation, paid periods, reminder logic and video processing. The provider-backed video, extended coaching, invoice, renewal, failure, cancellation, refund, dispute, portal and notification runs remain open. The verified existing Programming Lab mapping is retained.
 - The six-option workbook migration candidate preserves the 15-sheet structure, existing formulas, validations, links and real metrics. Recalculation verified the normalized coaching amounts and continued paid-period obligations after cancellation. Native desktop Excel open and recalculation remain due on this candidate before replacing the original.
 - Real checkout and automated customer sending remain disabled. Confirm service-specific tax treatment and any actual registration, eligibility, terms, privacy, cancellation and notice requirements before separate per-service release approval.
+
+## Owner follow-through verified — December 5, 2026
+
+- Live Tiiny readback shows all 36 offers, all six coaching amounts and Coming Soon. The served page contains no direct Stripe checkout links.
+- The owner reported a clean desktop Excel open with no visible Dashboard errors. The reviewed workbook also passed independent formula checks and is set to recalculate on load. The six-option update replaced the original owner-only Drive workbook in place. The file readback matched the exact reviewed bytes and permissions.
+- Live Stripe account readback confirmed the BFit customer support email. Standard Stripe keys are present per owner report. The Apps Script expansion still requires a restricted key from the existing Sandbox, saved privately in the existing script property. Provider-backed sandbox tests and separate service-specific live approval remain open.
