@@ -116,7 +116,7 @@ def stress_report(template,opening_operating_cash,scenarios,*,synthetic=False):
         results.append(dict(name=s.name,assumptions=asdict(s),report=report,
             minimum_uncommitted_cash=min(r["uncommitted_cash"] for r in report["months"]),
             delayed_payout_cash=sum(mul(m.recurring_receipts+m.one_time_receipts,s.payout_delay_bps) for m in rows)))
-    return dict(status="scenario_for_owner_review",scenarios=results,auto_action=False,environment="synthetic",opening_operating_cash=opening_operating_cash)
+    return dict(status="scenario_for_owner_review",scenarios=results,auto_action=False,environment="synthetic",opening_operating_cash=opening_operating_cash,template=asdict(template))
 
 def transition_review(history,stress,*,monthly_personal_need=None,business_reserve_floor=None,
                       personal_cash_reserve=None,personal_reserve_floor=None,
@@ -149,6 +149,21 @@ def transition_review(history,stress,*,monthly_personal_need=None,business_reser
         return out|{"status":"hold_stress_not_linked_to_history"}
     if any(r["obligation_reserve"]<recent[-1]["obligation_reserve"] for s in stress["scenarios"] for r in s["report"]["months"]):
         return out|{"status":"hold_stress_understates_obligations"}
+    # Conservative baseline must not inflate recent receipts or suppress recent costs.
+    template=stress.get("template")
+    if not isinstance(template,dict):
+        return out|{"status":"hold_unverified_stress_baseline"}
+    try:
+        t=Month(**template)
+        expected=stress_report(t,recent[-1]["ending_operating_cash"],
+            [Stress(**s["assumptions"]) for s in stress["scenarios"]],synthetic=True)
+    except (TypeError,ValueError,KeyError,OverflowError):
+        return out|{"status":"hold_unverified_stress_baseline"}
+    if expected!=stress:
+        return out|{"status":"hold_unverified_stress_baseline"}
+    if any(template[k]>recent[-1][k] for k in ("recurring_receipts","one_time_receipts")) or any(
+        template[k]<recent[-1][k] for k in ("refunds","fees","operating_cash_costs","other_cash_costs","tax_reserve_transfer")):
+        return out|{"status":"hold_optimistic_stress_baseline"}
     if not any(a["recurring_bps"]<10000 or a["one_time_bps"]<10000 or a["refund_bps"]>0 or a["cost_increase_bps"]>0 or a["extra_cash_cost"]>0 or a["payout_delay_bps"]>0
         for a in (s["assumptions"] for s in stress["scenarios"])):
         return out|{"status":"hold_missing_downside_case"}

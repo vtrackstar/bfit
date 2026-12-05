@@ -45,6 +45,11 @@ class FinanceTests(unittest.TestCase):
         less_reserve=stress_report(replace(self.m,month="2026-07",obligation_reserve=0),2200000,[Stress("mild",9000,9000)],synthetic=True)
         self.assertEqual(transition_review(history,less_reserve,**kw)["status"],"hold_stress_understates_obligations")
         self.assertEqual(transition_review(history,good,**(kw|{"personal_cash_reserve":0}))["status"],"hold_reserve_shortfall")
+        optimistic=stress_report(replace(self.m,month="2026-07",recurring_receipts=900000),2200000,[Stress("mild",9000,9000)],synthetic=True)
+        self.assertEqual(transition_review(history,optimistic,**kw)["status"],"hold_optimistic_stress_baseline")
+        from copy import deepcopy
+        altered=deepcopy(good);altered["scenarios"][0]["minimum_uncommitted_cash"]=999999999
+        self.assertEqual(transition_review(history,altered,**kw)["status"],"hold_unverified_stress_baseline")
     def test_dashboard(self):
         r=build()
         self.assertIn("Financial intelligence",render(r))

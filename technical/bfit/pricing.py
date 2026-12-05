@@ -61,12 +61,12 @@ def persistence(weeks, *, clean_weeks_since_price_change=8):
     recent_demand=median(w.intents for w in normal)
     base_slots=median(w.slots for w in baseline)
     recent_slots=median(w.slots for w in normal)
-    pressure=sum(w.intents*10>=w.slots*11 for w in normal)
+    pressure=sum(w.slots>=base_slots and w.intents*10>=w.slots*11 for w in normal)
     stats=dict(pressure_weeks=pressure,normal_weeks=len(normal),baseline_demand=base_demand,
                recent_demand=recent_demand,baseline_slots=base_slots,recent_slots=recent_slots)
     if base_demand<=0:
         return out("hold_unestablished_baseline",**stats)
-    if recent_slots<base_slots:
+    if recent_slots<base_slots or sum(w.slots>=base_slots for w in normal)<6:
         return out("hold_capacity_decline_review",**stats)
     if pressure<6 or recent_demand*100<base_demand*115:
         return out("hold_no_sustained_pressure",**stats)

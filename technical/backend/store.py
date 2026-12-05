@@ -1,5 +1,5 @@
 """PostgreSQL local fixture store. Single database dedicated to disposable BFit data."""
-import os
+import os,json
 from pathlib import Path
 from hashlib import sha256
 import psycopg
@@ -38,7 +38,11 @@ def migrate(db):
     with db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(58241001)")
         db.execute("CREATE TABLE IF NOT EXISTS public.bfit_synthetic_migrations(version integer PRIMARY KEY,digest text NOT NULL)")
-        for path in sorted((Path(__file__).parent/"migrations").glob("*.sql")):
+        paths=sorted((Path(__file__).parent/"migrations").glob("*.sql"))
+        known={int(p.name.split("_")[0]) for p in paths}
+        applied={r["version"] for r in db.execute("SELECT version FROM public.bfit_synthetic_migrations")}
+        require(applied<=known and applied==set(range(1,len(applied)+1)),"migration_history_conflict")
+        for path in paths:
             version=int(path.name.split("_")[0]);body=path.read_text();digest=sha256(body.encode()).hexdigest()
             row=db.execute("SELECT digest FROM public.bfit_synthetic_migrations WHERE version=%s",(version,)).fetchone()
             if row:
@@ -50,7 +54,7 @@ def migrate(db):
 def summarize(db,revision=None):
     if revision is None:revision=db.execute("SELECT MAX(revision) AS n FROM bfit_synthetic.batches").fetchone()["n"]
     if revision is None:return {"status":"no_snapshot","actual_metrics":None}
-    b=db.execute("SELECT manifest FROM bfit_synthetic.batches WHERE revision=%s",(revision,)).fetchone()
+    b=db.execute("SELECT manifest,digest FROM bfit_synthetic.batches WHERE revision=%s",(revision,)).fetchone()
     if not b:return {"status":"no_snapshot","actual_metrics":None}
     counts={k:db.execute(sql.SQL("SELECT COUNT(*) n FROM bfit_synthetic.{} WHERE revision=%s").format(sql.Identifier(k)),(revision,)).fetchone()["n"] for k in FIELDS}
     r=db.execute("""SELECT COALESCE(SUM(gross_cents),0) gross_cents, COALESCE(SUM(refund_cents),0) refunds_cents,
@@ -60,6 +64,16 @@ def summarize(db,revision=None):
     m=db.execute("SELECT COALESCE(SUM(spend_cents),0) n FROM bfit_synthetic.marketing WHERE revision=%s",(revision,)).fetchone()["n"]
     actual=dict(counts=counts,**{k:int(r[k]) for k in ("gross_cents","refunds_cents","known_fee_cents","unknown_fees")},expense_cents=int(e),marketing_known_spend_cents=int(m))
     require(actual==b["manifest"],"sql_manifest_mismatch")
+    # Exact normalized source payload checksum, not merely aggregate control totals.
+    records={}
+    for k,fields in FIELDS.items():
+        q=sql.SQL("SELECT {} FROM bfit_synthetic.{} WHERE revision=%s ORDER BY {}").format(
+            sql.SQL(",").join(map(sql.Identifier,fields)),sql.Identifier(k),
+            sql.SQL(",").join(map(sql.Identifier,KEYS[k])))
+        records[k]=[dict(r) for r in db.execute(q,(revision,))]
+        records[k].sort(key=lambda r:tuple(r[f] for f in KEYS[k]))
+    payload=dict(environment="synthetic",schema="bfit-snapshot-v2",revision=revision,records=records,manifest=actual)
+    require(sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()==b["digest"],"snapshot_digest_mismatch")
     locked=db.execute("SELECT COALESCE(SUM(locked_monthly_cents),0) n FROM bfit_synthetic.subscriptions WHERE revision=%s AND status='active'",(revision,)).fetchone()["n"]
     return dict(status="synthetic_snapshot",revision=revision,manifest=actual,known_net_cents=int(r["known_net"]) if r["known_net"] is not None else None,
         complete_net_cents=int(r["known_net"] or 0) if r["unknown_fees"]==0 else None,locked_list_mrr_cents=int(locked),actual_metrics=None)
@@ -72,7 +86,7 @@ def ingest(db,b,*,fictional=False):
         db.execute("SELECT pg_advisory_xact_lock(58241002)")
         prior=db.execute("SELECT digest FROM bfit_synthetic.batches WHERE revision=%s",(rev,)).fetchone()
         if prior:
-            require(prior["digest"]==digest,"conflicting_revision");return "replay_noop"
+            require(prior["digest"]==digest,"conflicting_revision");summarize(db,rev);return "replay_noop"
         last=db.execute("SELECT COALESCE(MAX(revision),0) n FROM bfit_synthetic.batches").fetchone()["n"]
         require(rev==last+1,"revision_gap")
         # Immutable historical facts; no silent disappearance or repricing.

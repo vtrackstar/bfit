@@ -76,4 +76,14 @@ class DatabaseTests(unittest.TestCase):
             bad=copy.deepcopy(b3);bad["records"]["orders"][0]["fee_cents"]=151;bad["manifest"]=manifest(bad["records"])
             with self.assertRaises(Hold):ingest(db,bad,fictional=True)
             self.assertEqual(summarize(db)["revision"],3)
+            # Privileged alteration despite trigger protection: verify digest catches same-total changes.
+            class RollbackProbe(Exception):pass
+            with self.assertRaises(RollbackProbe):
+                with db.transaction():
+                    db.execute("ALTER TABLE bfit_synthetic.marketing DISABLE TRIGGER immutable_snapshot")
+                    db.execute("UPDATE bfit_synthetic.marketing SET qualified=11 WHERE revision=3")
+                    with self.assertRaisesRegex(Hold,"snapshot_digest_mismatch"):summarize(db,3)
+                    with self.assertRaisesRegex(Hold,"snapshot_digest_mismatch"):ingest(db,b3,fictional=True)
+                    raise RollbackProbe()
+            self.assertEqual(summarize(db)["revision"],3)
 if __name__=="__main__":unittest.main()

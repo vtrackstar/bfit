@@ -22,6 +22,14 @@ class PricingTests(unittest.TestCase):
         self.w=[replace(w,slots=15) if i>=12 else w for i,w in enumerate(self.w)]
         self.assertEqual(persistence(self.w)["status"],"hold_capacity_decline_review")
 
+    def test_temporary_capacity_decline_does_not_count_as_demand_pressure(self):
+        for i in range(12,14):
+            self.w[i]=replace(self.w[i],slots=10,intents=16)
+        for i in range(18,20):
+            self.w[i]=replace(self.w[i],intents=16)
+        r=persistence(self.w)
+        self.assertEqual(r["pressure_weeks"],4)
+        self.assertEqual(r["status"],"hold_no_sustained_pressure")
     def test_missing_history(self):
         self.assertEqual(persistence(self.w[:-1])["status"],"hold_insufficient_history")
         self.w[3]=replace(self.w[3],complete=False)
