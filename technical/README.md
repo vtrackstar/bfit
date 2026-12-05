@@ -45,3 +45,6 @@ Run `python -m technical.bfit.advanced_bi` for synthetic seasonal and marketing 
 
 ## First-customer measurement
 See PILOT_HANDOFF.md; run `python -m technical.bfit.pilot` for fictional stage-completeness and net-receipts checks. Reuse existing private workbook and Lab; no new ledger or customer-data import.
+
+## Data engineering
+Run `python -m technical.bfit.ingestion` for synthetic versioned full-snapshot imports, reconciliation and duplicate protection. See DATA_ENGINEERING.md.

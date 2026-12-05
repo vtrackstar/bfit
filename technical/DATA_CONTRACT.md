@@ -9,3 +9,6 @@ See TRAINING_DATA.md and SQL 011; fictional versioned plan records and separate 
 
 ## Production design draft
 See production/001_contract_draft.sql and production/openapi.draft.json; not executed or deployed. Existing private authorities preserved. See CONSOLIDATED_CLOSEOUT.md for remaining integration and verification.
+
+## Synthetic snapshot ingestion
+See DATA_ENGINEERING.md and SQL 014. Strict allowlisted fictional pilot-order/work data, versioned snapshots, unknown costs preserved, transactional rollback; no actual integration.
