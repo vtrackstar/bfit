@@ -27,3 +27,5 @@ jobs:
       - run: python -m technical.bfit.demo
 
       - run: python -m technical.bfit.simulator
+
+      - run: python -m technical.bfit.pricing

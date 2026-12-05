@@ -10,3 +10,6 @@ See ../docs/BFIT-TECHNICAL-AND-SCALABILITY-STANDARD.md and DATA_CONTRACT.md.
 
 ## Capacity stress simulator
 Run `python -m technical.bfit.simulator` for twelve fictional four-week scenarios (10/100/1,000 one-time requests, steady/burst arrivals, unrestricted/guarded acceptance). See SIMULATION.md for assumptions and limitations.
+
+## Pricing review
+Run `python -m technical.bfit.pricing` for fictional sustained-demand versus viral-shock and candidate-price comparisons. See PRICING.md. No price actions or real trials.

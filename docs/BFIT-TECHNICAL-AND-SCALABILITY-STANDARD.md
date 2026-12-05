@@ -27,3 +27,6 @@ Document runbooks for duplicate events, partial failures, outdated approvals, un
 
 ## Recurring review
 Extend existing daily ecosystem audit (no separate duplicate automation needed) to examine new code for shared interfaces, schema version/compatibility, environment separation, data leakage, provider failure/idempotency, workload implications, accessibility where applicable and test coverage. Review scaling triggers monthly alongside actual business metrics when available. No recurring task changes claimed by this document itself. Apply ECAS proportionally: document applicable domains, evidence, unresolved issues and exact revision. CI is not provider, human or production verification.
+
+## Pricing scalability
+Apply proposed BFIT-PRICING-AND-DEMAND-STANDARD.md: separate viral shocks, sustained demand, capacity and price response; use comparable mature cohorts and conservative contribution/capacity bounds; owner approves trials and price changes. Never use pricing recommendations as live activation authority.
