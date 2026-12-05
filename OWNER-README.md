@@ -199,7 +199,7 @@ Snapshot as of December 5, 2026. For current truth, check the linked records.
 | Private acquisition and Lab | Existing systems; latest Work handoff records reconciled workbook and program mapping. |
 | Stripe | 36 service products and 40 price options; 40 active Sandbox prices and 40 inactive live prices verified. Real checkout remains closed. |
 | Business Gmail | Business account access verified; existing Mobility practice questionnaire email confirmed sent and received. Completed-program delivery still needs verification. |
-| Forms and customer emails | Restricted draft routes and customer-message wording prepared, including coaching payment schedule preference and courtesy renewal reminder. Installed Forms, Apps Script ownership, longer-interval payment verification and actual sending still need review. No automatic customer emails enabled. |
+| Forms and customer emails | Restricted draft routes and customer-message wording prepared, including coaching payment schedule preference and courtesy renewal reminder. The extended 3/6-month Sandbox checkout and paid-period/reminder rules are source-tested; installed Forms, Apps Script ownership, actual provider invoices and actual sending still need review. No automatic customer emails enabled. |
 | Commercial implementation | Separate [PR #69 / latest handoff](https://github.com/vtrackstar/bfit/pull/69); draft, not a live launch. |
 | Python/SQL backend preparation | [PR #78](https://github.com/vtrackstar/bfit/pull/78) merged; tests passed. |
 | Product/revenue management preparation | [PR #79](https://github.com/vtrackstar/bfit/pull/79) merged; four post-merge workflows passed. |
