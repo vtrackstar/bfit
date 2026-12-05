@@ -10,7 +10,9 @@
         "verified_recipient",
         "incomplete_intake",
         "approved_reminder_policy",
-        "reserved_notice"
+        "reserved_notice",
+        "no_pending_reply",
+        "no_opt_out_or_delivery_concern"
       ],
       "body": "Hey {first_name},\n\nJust checking in on your {program} questionnaire. You can finish it here when you’re ready:\n{questionnaire_url}\n\nOrder reference: {order_reference}. I’ll use your answers to build the plan around your schedule, goals and equipment. If you’re unsure what a question means, reply and I’ll help.\n\nBryan | Train with BFit"
     },
@@ -21,7 +23,9 @@
         "verified_recipient",
         "incomplete_intake",
         "approved_reminder_policy",
-        "reserved_notice"
+        "reserved_notice",
+        "no_pending_reply",
+        "no_opt_out_or_delivery_concern"
       ],
       "body": "Hey {first_name},\n\nI’m still waiting on the details I need to put your {program} together. Here’s your questionnaire:\n{questionnaire_url}\n\nOrder reference: {order_reference}. If your plans have changed or you need help with the form, reply so we can figure out the next step.\n\nBryan | Train with BFit"
     },
@@ -47,6 +51,32 @@
         "reserved_notice"
       ],
       "body": "Hey {first_name},\n\nIf you’d like ongoing help with your training, I have a completion offer for eligible customers: 25% off the first month of Individual Coaching. Premium is $149.25 for the first month, then $199/month; Elite is $374.25, then $499/month, before applicable tax. Coaching availability and suitability review still apply.\n\n{approved_offer_details}\n{coaching_inquiry_url}\n\nBryan | Train with BFit\n{approved_postal_address}\n{opt_out_instructions}"
+    },
+    "unpaid_reminder_day3": {
+      "subject": "A quick follow-up on your BFit request",
+      "requires": [
+        "verified_current_unpaid_inquiry",
+        "current_eligibility",
+        "verified_recipient",
+        "approved_reminder_policy",
+        "no_pending_reply",
+        "no_opt_out_or_delivery_concern",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nJust checking in on your {program} request. If you’re still interested or have a question about the next step, reply and I’ll help.\n\nBryan | Train with BFit"
+    },
+    "unpaid_reminder_day7": {
+      "subject": "Checking in on your BFit request",
+      "requires": [
+        "verified_current_unpaid_inquiry",
+        "current_eligibility",
+        "verified_recipient",
+        "approved_reminder_policy",
+        "no_pending_reply",
+        "no_opt_out_or_delivery_concern",
+        "reserved_notice"
+      ],
+      "body": "Hey {first_name},\n\nI wanted to check in once more about your {program} request. If you’d like to pick it back up, reply whenever you’re ready.\n\nBryan | Train with BFit"
     }
   }
 }

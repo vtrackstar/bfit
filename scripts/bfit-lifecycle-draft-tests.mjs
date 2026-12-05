@@ -6,7 +6,7 @@ const communications=JSON.parse(fs.readFileSync('ops/payment-intake/lifecycle-co
 const suite=String.raw`
 let n=0;const eq=(a,b)=>{assert.equal(a,b);n++;};
 const p={...policy,sandboxEnabled:true}, c={environment:'sandbox',killSwitch:false,localDay:'2026-12-04',notices:[],certificates:[],redemptions:[]};
-const o={environment:'sandbox',orderId:'TEST-order',buyerId:'TEST-buyer',serviceId:'S13',formVersion:'v1',contactRef:'TEST-contact',paymentCurrentVerified:true,refunded:false,disputed:false,cancelled:false,safetyHold:false,clarificationOpen:false,recipientVerified:true,optOut:false,bounceOrDeliveryConcern:false,intakeState:'missing',initialNoticeAccepted:true,questionnaireNoticeDay:'2026-12-01',inquiryDay:'2026-12-01',paymentStatus:'verified_unpaid',activeClarification:false,delivered:true,ownerCompletionApproved:true,completionRuleVersion:'rule-v1',completionEvidenceRef:'TEST-proof',completedDay:'2026-12-01',offerOwnerApproved:true,coachingCapacityConfirmed:true,marketingPermissionConfirmed:true,offerApprovedDay:'2026-12-01'};
+const o={environment:'sandbox',orderId:'TEST-order',buyerId:'TEST-buyer',serviceId:'S13',formVersion:'v1',contactRef:'TEST-contact',paymentCurrentVerified:true,refunded:false,disputed:false,cancelled:false,safetyHold:false,clarificationOpen:false,replyPending:false,recipientVerified:true,optOut:false,bounceOrDeliveryConcern:false,intakeState:'missing',initialNoticeAccepted:true,questionnaireNoticeDay:'2026-12-01',inquiryDay:'2026-12-01',paymentStatus:'verified_unpaid',activeClarification:false,delivered:true,ownerCompletionApproved:true,completionRuleVersion:'rule-v1',completionEvidenceRef:'TEST-proof',completedDay:'2026-12-01',offerOwnerApproved:true,coachingCapacityConfirmed:true,marketingPermissionConfirmed:true,offerApprovedDay:'2026-12-01'};
 eq(bfitLifecycleReminders(o,policy,c).state,'WAIT');
 const d3=bfitLifecycleReminders(o,p,c);eq(d3.intent.kind,'intake_reminder_day3');eq(d3.automaticSend,false);
 eq(bfitLifecycleReminders(o,p,{...c,localDay:'2026-12-03'}).state,'WAIT');
@@ -40,6 +40,19 @@ eq(bfitLifecycleOffer(o,p,{...c,redemptions:[{buyerId:o.buyerId,state:'redeemed'
 for(const k of ['ownerCompletionApproved','offerOwnerApproved','coachingCapacityConfirmed','marketingPermissionConfirmed'])eq(bfitLifecycleOffer({...o,[k]:false},p,c).state,'HOLD');
 eq(bfitLifecycleOffer(o,policy,c).state,'WAIT');
 eq(bfitLifecycleCompletion({...o,feedbackPositive:false},p,c).state,'CERTIFICATE_REVIEW');
+const u={...o,requestVersion:'req-v1',requestNoticeDay:'2026-12-01',requestNoticeAccepted:true,eligibilityCurrent:true,declined:false,inquiryState:'awaiting_payment'};
+const u3=bfitLifecycleUnpaidReminder(u,p,c);eq(u3.intent.kind,'unpaid_reminder_day3');eq(u3.automaticSend,false);eq(u3.intent.noCheckoutReissue,true);
+eq(bfitLifecycleUnpaidReminder(u,policy,c).state,'WAIT');
+eq(bfitLifecycleUnpaidReminder(u,p,{...c,localDay:'2026-12-03'}).state,'WAIT');
+eq(bfitLifecycleUnpaidReminder(u,p,{...c,localDay:'2026-12-08'}).intent.kind,'unpaid_reminder_day7');
+eq(bfitLifecycleUnpaidReminder(u,p,{...c,localDay:'2026-12-15'}).state,'INACTIVE_REVIEW');
+eq(bfitLifecycleUnpaidReminder(u,p,{...c,notices:[{key:u3.intent.key,state:'accepted'}]}).state,'WAIT');
+eq(bfitLifecycleUnpaidReminder(u,p,{...c,notices:[{key:u3.intent.key,state:'uncertain'}]}).state,'HOLD');
+for(const k of ['replyPending','declined','optOut','safetyHold','activeClarification','cancelled','refunded','disputed','bounceOrDeliveryConcern'])eq(bfitLifecycleUnpaidReminder({...u,[k]:true},p,c).state,'HOLD');
+eq(bfitLifecycleUnpaidReminder({...u,paymentStatus:'paid'},p,c).state,'HOLD');
+eq(bfitLifecycleUnpaidReminder({...u,replyPending:undefined},p,c).state,'HOLD');
+eq(bfitLifecycleReminders({...o,replyPending:true},p,c).state,'HOLD');
+eq(bfitLifecycleInactive({...o,replyPending:true},p,{...c,localDay:'2026-12-15'}).state,'HOLD');
 eq(policy.sandboxEnabled,false);eq(policy.productionEnabled,false);eq(communications.sendEnabled,false);
 return n;
 `;

@@ -18,7 +18,7 @@ function bfitLifecycleReminders(o,p,c){
  if(!bfitLifecyclePolicy_(p))return wait('Draft policy disabled');
  if(!bfitLifecycleContext_(o,c)||!bfitLifecycleKey_(o.formVersion)||!bfitLifecycleKey_(o.contactRef))return hold('Missing trusted Sandbox context or paused');
  if(!Array.isArray(c.notices)||!c.notices.every(n=>n&&typeof n.key==='string'&&['reserved','accepted','received','uncertain','failed_review'].includes(n.state)))return hold('Invalid private notification register');
- if(!bfitLifecycleClear_(o)||o.clarificationOpen!==false||o.recipientVerified!==true||o.optOut!==false||o.bounceOrDeliveryConcern!==false)return hold('Payment, contact, safety or order exception');
+ if(!bfitLifecycleClear_(o)||o.clarificationOpen!==false||o.recipientVerified!==true||o.optOut!==false||o.bounceOrDeliveryConcern!==false||o.replyPending!==false)return hold('Payment, contact, safety or order exception');
  if(!['missing','incomplete'].includes(o.intakeState))return wait('No actionable incomplete intake');
  const start=bfitLifecycleDay_(o.questionnaireNoticeDay),now=bfitLifecycleDay_(c.localDay);
  if(start===null||now===null||now<start||o.initialNoticeAccepted!==true)return hold('No verified initial notice date');
@@ -36,7 +36,7 @@ function bfitLifecycleReminders(o,p,c){
 function bfitLifecycleInactive(o,p,c){
  const r=bfitLifecycleResult_;
  if(!bfitLifecyclePolicy_(p))return r('WAIT','Draft policy disabled');
- if(!bfitLifecycleContext_(o,c)||o.paymentStatus!=='verified_unpaid'||o.activeClarification!==false||o.safetyHold!==false)return r('HOLD','Not an eligible inactivity review');
+ if(!bfitLifecycleContext_(o,c)||o.paymentStatus!=='verified_unpaid'||o.activeClarification!==false||o.safetyHold!==false||o.replyPending!==false||o.cancelled!==false||o.refunded!==false||o.disputed!==false)return r('HOLD','Not an eligible inactivity review');
  const start=bfitLifecycleDay_(o.inquiryDay),now=bfitLifecycleDay_(c.localDay);
  if(start===null||now===null||now<start)return r('HOLD','Invalid inquiry clock');
  return now-start>=14?r('INACTIVE_REVIEW','Resumable; no reissue or email'):r('WAIT','Not due');
@@ -66,4 +66,28 @@ function bfitLifecycleOffer(o,p,c){
  if(!Array.isArray(c.redemptions)||!c.redemptions.every(x=>x&&bfitLifecycleKey_(x.buyerId)&&['reserved','issued','redeemed','uncertain','expired','void'].includes(x.state)))return r('HOLD','Missing private redemption register');
  if(c.redemptions.some(x=>x.buyerId===o.buyerId))return r('HOLD','Existing offer record; reconcile rather than duplicate');
  return r('OFFER_REVIEW','Draft quote only; separate coaching acceptance required',{kind:'offer_draft',key:'sandbox:'+o.buyerId+':completion_offer',firstChargePercent:25,quotes:[{serviceId:'S10',firstCents:14925,renewalCents:19900},{serviceId:'S11',firstCents:37425,renewalCents:49900}],requiresAtomicReservation:true,requiresManualCoachingAcceptance:true,requiresFinalCommercialApproval:true});
+}
+
+// Pure, disabled-by-default reminder intent for an unresolved unpaid inquiry/accepted offer.
+// Private adapter must verify current unpaid state, recent replies, eligibility, and recipient.
+// Does not create/reissue Checkout or send any message; a reply pauses notices.
+function bfitLifecycleUnpaidReminder(o,p,c){
+ const r=bfitLifecycleResult_,hold=x=>r('HOLD',x),wait=x=>r('WAIT',x);
+ if(!bfitLifecyclePolicy_(p)||p.unpaidReminderEmails!==true)return wait('Draft policy disabled');
+ if(!bfitLifecycleContext_(o,c)||!bfitLifecycleKey_(o.contactRef)||!bfitLifecycleKey_(o.requestVersion))return hold('Missing trusted Sandbox context or paused');
+ if(o.paymentStatus!=='verified_unpaid'||o.activeClarification!==false||o.safetyHold!==false||o.replyPending!==false||o.cancelled!==false||o.refunded!==false||o.disputed!==false||o.recipientVerified!==true||o.optOut!==false||o.bounceOrDeliveryConcern!==false||o.eligibilityCurrent!==true||o.declined!==false)return hold('Inquiry, eligibility, payment or contact exception');
+ if(!['awaiting_reply','awaiting_payment'].includes(o.inquiryState))return wait('No unresolved customer action');
+ if(!Array.isArray(c.notices)||!c.notices.every(n=>n&&typeof n.key==='string'&&['reserved','accepted','received','uncertain','failed_review'].includes(n.state)))return hold('Invalid private notification register');
+ const start=bfitLifecycleDay_(o.requestNoticeDay),now=bfitLifecycleDay_(c.localDay);
+ if(start===null||now===null||now<start||o.requestNoticeAccepted!==true)return hold('No verified initial request notice date');
+ const age=now-start;
+ if(age>=14)return r('INACTIVE_REVIEW','Resumable; no reissue or email');
+ const keys=[3,7].map(d=>['sandbox',o.orderId,'unpaid_reminder',o.requestVersion,p.version,'day'+d].join(':'));
+ const records=keys.map(k=>c.notices.filter(n=>n.key===k));
+ if(records.some(a=>a.length>1||a.some(n=>!['accepted','received'].includes(n.state))))return hold('Duplicate or unresolved send reservation; no retry');
+ const day=age>=7?7:age>=3?3:0;
+ if(!day)return wait('Not due');
+ const i=day===7?1:0;
+ if(records[i].length)return wait('Current reminder already recorded');
+ return r('PROPOSE_NOTICE','Owner-reviewed Sandbox test intent only',{kind:'unpaid_reminder_day'+day,key:keys[i],orderId:o.orderId,contactRef:o.contactRef,requestVersion:o.requestVersion,requiresAtomicReservation:true,requiresFreshRecheck:true,requiresVerifiedRecipient:true,noCheckoutReissue:true});
 }
