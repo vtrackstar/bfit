@@ -16,3 +16,6 @@ See FINANCE.md. Synthetic cash-flow reconciliation, reserve and draw distinction
 
 ## Cohort value and long-horizon capacity
 See cohort_value.py and CONSOLIDATED_CLOSEOUT.md. Finite-horizon fictional cohort contribution and nested retention, no extrapolated lifetime value or churn assumption to release capacity.
+
+## Seasonal and marketing scenario benchmarks
+See advanced_bi.py: synthetic annual seasonal-naive benchmark with temporal holdout, and bounded marketing allocation with independently verified incremental assumptions. No causal claim, spending or actual forecast.

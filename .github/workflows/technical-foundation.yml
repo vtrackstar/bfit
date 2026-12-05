@@ -53,3 +53,5 @@ jobs:
 
       - run: python -m technical.bfit.universal_builder
       - run: python -m technical.bfit.cohort_value
+
+      - run: python -m technical.bfit.advanced_bi

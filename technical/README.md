@@ -40,3 +40,5 @@ Run `python -m technical.bfit.training_data` for synthetic multimodal workload r
 
 ## Consolidated six-pass handoff
 Run `python -m technical.bfit.universal_builder` and `python -m technical.bfit.cohort_value`. See CONSOLIDATED_CLOSEOUT.md for executable scope, production design drafts and remaining dependencies.
+
+Run `python -m technical.bfit.advanced_bi` for synthetic seasonal and marketing allocation benchmarks.

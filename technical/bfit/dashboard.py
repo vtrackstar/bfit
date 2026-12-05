@@ -3,7 +3,7 @@ import argparse
 import html
 import json
 from pathlib import Path
-from . import optimizer, pricing, grandfathering, simulator, acquisition, forecast, finance, programming, cohort_value, universal_builder
+from . import optimizer, pricing, grandfathering, simulator, acquisition, forecast, finance, programming, cohort_value, universal_builder, advanced_bi
 from .portfolio import inventory
 
 def build():
@@ -16,7 +16,7 @@ def build():
                                 "actual_acquisition_cost_cents":None,"actual_retention":None},
                 catalog_count=len(inventory()),optimization=mix,
                 pricing={"viral":prices["viral"],"sustained":prices["sustained"]},
-                grandfathering=protected,stress=stress,acquisition=acquisition.demo(),forecasting=forecast.demo(),finance=finance.demo(),programming=programming.demo(),cohort_value=cohort_value.demo(),universal_program=universal_builder.example(),
+                grandfathering=protected,stress=stress,acquisition=acquisition.demo(),forecasting=forecast.demo(),finance=finance.demo(),programming=programming.demo(),cohort_value=cohort_value.demo(),universal_program=universal_builder.example(),advanced_bi=advanced_bi.demo(),
                 notes=["Separate fictional scenarios; do not sum their revenues.",
                        "No customer data, no live connection, no automatic pricing or enrollment."])
 
@@ -50,6 +50,7 @@ def render(report):
 <section><h2>Financial intelligence</h2><p>Separate fictional six-month cash stress scenarios. Not accounting profit or a tax calculation. Transition discussion: {esc(fin["transition"]["status"])}. No employment decision.</p><div class="scroll"><table><thead><tr><th scope="col">Scenario</th><th scope="col">Gross receipts</th><th scope="col">Ending operating cash</th><th scope="col">Minimum uncommitted cash</th></tr></thead><tbody>{finrows}</tbody></table></div></section>
 <section><h2>Programming intelligence</h2><p>Separate fictional coach-input example: {esc(report["programming"]["status"])}. No approved client plan, no automatic progression or delivery. Actual fulfillment savings not measured.</p></section>
 <section><h2>Cohort and universal program readiness</h2><p>Separate fictional cohort contribution: {money(report["cohort_value"]["cohort"]["contribution_cents"])} over three observed months. Lifetime value unknown. Long-horizon capacity: {esc(report["cohort_value"]["capacity"]["status"])}. Universal programming: {esc(report["universal_program"]["status"])}; no approved prescription.</p></section>
+<section><h2>Seasonality and marketing allocation</h2><p>Fictional seasonal benchmark: {esc(report["advanced_bi"]["seasonal"]["status"])}. Marketing scenario: {esc(report["advanced_bi"]["marketing"]["status"])}. Actual causal effects and seasonal patterns unknown; no spending or pricing actions.</p></section>
 <section><h2>Actual business data</h2><p>Not connected. Acquisition, conversion, actual revenue, retention and costs are unknown, not zero.</p><p>Catalog inventory: {report["catalog_count"]} intended offerings, not approved live sales.</p></section><small>Local prototype · no external scripts or customer data · see technical/BI.md for assumptions.</small></main></body></html>"""
 
 def main():

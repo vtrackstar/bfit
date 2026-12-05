@@ -58,8 +58,8 @@ def assemble(db,raw,sessions,*,suitability="unknown",payment_verified=False,inta
     out=dict(environment="synthetic",owner_approved=False,delivery_enabled=False,auto_progress=False,plan=None)
     # Safety priority even on otherwise incomplete fictional intake.
     safety=raw.get("safety") if isinstance(raw,dict) else None
-    if safety!="normal":
-        return out|{"status":{"urgent":"urgent_stop_and_emergency_guidance","pain":"stop_and_hcp_review","uncertain":"stop_and_hcp_review"}.get(safety,"hold_safety_or_recovery")}
+    if not isinstance(safety,str) or safety!="normal":
+        return out|{"status":{"urgent":"urgent_stop_and_emergency_guidance","pain":"stop_and_hcp_review","uncertain":"stop_and_hcp_review"}.get(safety if isinstance(safety,str) else None,"hold_safety_or_recovery")}
     c=normalize_intake(raw)
     if not c or not nonblank(plan_version):return out|{"status":"hold_invalid_or_incomplete_intake"}
     g=readiness(suitability=suitability,payment_verified=payment_verified,intake_accepted=intake_accepted,intake_version=c["intake_version"],approved_version=None,owner_approved=False)
