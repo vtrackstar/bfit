@@ -21,6 +21,7 @@ jobs:
         options: --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic" --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
+      BFIT_SYNTHETIC_READER_DSN: postgresql://bfit_fixture_reader:reader_fixture_only@127.0.0.1:5432/bfit_synthetic
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

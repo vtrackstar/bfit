@@ -1,11 +1,18 @@
 import copy,os,unittest,json,tempfile
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
+import psycopg
 from pathlib import Path
 from .source_adapter import read_fixture
 from fastapi.testclient import TestClient
 from .contracts import fixture,manifest,validate,Hold
 from .store import connect,migrate,ingest,summarize
 from .api import app
+TOKEN="fixture-only-not-a-real-secret-0000000000"
+AUTH={"Authorization":"Bearer "+TOKEN}
 class ContractTests(unittest.TestCase):
+    def setUp(self):
+        p=patch.dict(os.environ,{"BFIT_SYNTHETIC_API_TOKEN":TOKEN});p.start();self.addCleanup(p.stop)
     def test_contracts(self):
         b=fixture();validate(b)
         for group,field,value in [("invoices","gross_cents",1),("credit_events","units",999),("orders","payment_ref","SYN-pay-inv"),("training","order_id","SYN-v")]:
@@ -28,10 +35,15 @@ class ContractTests(unittest.TestCase):
     def test_api(self):
         with TestClient(app) as c:
             self.assertFalse(c.get("/health").json()["production_enabled"])
-            r=c.get("/v1/catalog");self.assertEqual(r.status_code,200);self.assertEqual(len(r.json()["data"]),36)
+            self.assertEqual(c.get("/v1/catalog").status_code,401)
+            self.assertEqual(c.get("/v1/catalog",headers={"Authorization":"Bearer wrong"}).status_code,401)
+            r=c.get("/v1/catalog",headers=AUTH);self.assertEqual(r.status_code,200);self.assertEqual(len(r.json()["data"]),36)
             self.assertEqual(c.post("/v1/snapshot",json={}).status_code,405)
-            self.assertEqual(c.get("/v1/programming/example").status_code,200)
-            self.assertEqual(c.get("/v1/bi/example").status_code,200)
+            self.assertEqual(c.get("/v1/programming/example",headers=AUTH).status_code,200)
+            self.assertEqual(c.get("/v1/bi/example",headers=AUTH).status_code,200)
+            self.assertEqual(c.get("/v1/portal",headers=AUTH).status_code,200)
+            self.assertEqual(c.get("/v1/catalog",headers=AUTH|{"Host":"unexpected.invalid"}).status_code,400)
+            self.assertEqual(r.headers["Cache-Control"],"no-store")
 @unittest.skipUnless(os.environ.get("BFIT_SYNTHETIC_DSN"),"requires dedicated local PostgreSQL")
 class DatabaseTests(unittest.TestCase):
     def test_end_to_end(self):
@@ -48,6 +60,20 @@ class DatabaseTests(unittest.TestCase):
             self.assertEqual(ingest(db,b2,fictional=True),"fictional_snapshot_imported")
             self.assertEqual(summarize(db)["complete_net_cents"],30899)
             self.assertIsNone(summarize(db,1)["complete_net_cents"])
-        with TestClient(app) as c:
-            r=c.get("/v1/snapshot");self.assertEqual(r.status_code,200);self.assertEqual(r.json()["data"]["revision"],2)
+            db.execute("ALTER ROLE bfit_fixture_reader LOGIN PASSWORD 'reader_fixture_only'")
+            with self.assertRaises(psycopg.Error):db.execute("UPDATE bfit_synthetic.orders SET fee_cents=0 WHERE revision=1")
+        with connect(reader=True) as reader:
+            self.assertEqual(summarize(reader)["revision"],2)
+            with self.assertRaises(psycopg.Error):reader.execute("DELETE FROM bfit_synthetic.orders WHERE revision=1")
+        b3=fixture(3);b3["records"]["orders"][0]["fee_cents"]=150;b3["manifest"]=manifest(b3["records"])
+        def submit(_):
+            with connect() as db:return ingest(db,b3,fictional=True)
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            self.assertEqual(sorted(ex.map(submit,range(2))),["fictional_snapshot_imported","replay_noop"])
+        with patch.dict(os.environ,{"BFIT_SYNTHETIC_API_TOKEN":TOKEN}),TestClient(app) as c:
+            r=c.get("/v1/snapshot",headers=AUTH);self.assertEqual(r.status_code,200);self.assertEqual(r.json()["data"]["revision"],3)
+        with connect() as db:
+            bad=copy.deepcopy(b3);bad["records"]["orders"][0]["fee_cents"]=151;bad["manifest"]=manifest(bad["records"])
+            with self.assertRaises(Hold):ingest(db,bad,fictional=True)
+            self.assertEqual(summarize(db)["revision"],3)
 if __name__=="__main__":unittest.main()

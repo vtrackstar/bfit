@@ -10,26 +10,43 @@ from psycopg.conninfo import conninfo_to_dict
 from .contracts import FIELDS,KEYS,Hold,validate,require,fixture
 from technical.bfit.portfolio import inventory
 
-def connect():
-    dsn=os.environ.get("BFIT_SYNTHETIC_DSN")
+def connect(*,reader=False):
+    dsn=os.environ.get("BFIT_SYNTHETIC_READER_DSN" if reader else "BFIT_SYNTHETIC_DSN")
     if not dsn:raise RuntimeError("Set dedicated local synthetic DSN")
     config=conninfo_to_dict(dsn)
     # Reject service/hostaddr overrides before opening a connection.
     if set(config)-{"host","port","dbname","user","password","connect_timeout"} or config.get("dbname")!="bfit_synthetic" or config.get("host") not in ("127.0.0.1","::1"):
         raise RuntimeError("Only dedicated local synthetic database allowed")
     # Explicit hostaddr prevents libpq environment from redirecting the connection.
-    return psycopg.connect(**config,hostaddr=config["host"],row_factory=dict_row,autocommit=True)
+    db=psycopg.connect(**config,hostaddr=config["host"],row_factory=dict_row,autocommit=True)
+    if reader:
+        try:
+            r=db.execute("""SELECT pg_has_role(current_user,'bfit_fixture_reader','MEMBER') member,
+              rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls elevated
+              FROM pg_roles WHERE rolname=current_user""").fetchone()
+            write=db.execute("""SELECT EXISTS(SELECT 1 FROM information_schema.tables
+              WHERE table_schema='bfit_synthetic' AND
+              has_table_privilege(current_user,quote_ident(table_schema)||'.'||quote_ident(table_name),'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')) AS allowed""").fetchone()
+            if not r or not r["member"] or r["elevated"] or write["allowed"]:
+                raise RuntimeError("Restricted reader required")
+            db.execute("SET default_transaction_read_only=on")
+        except Exception:
+            db.close();raise
+    return db
 def migrate(db):
-    path=Path(__file__).parent/"migrations"/"001_snapshot.sql";body=path.read_text();digest=sha256(body.encode()).hexdigest()
+    changed=False
     with db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(58241001)")
         db.execute("CREATE TABLE IF NOT EXISTS public.bfit_synthetic_migrations(version integer PRIMARY KEY,digest text NOT NULL)")
-        row=db.execute("SELECT digest FROM public.bfit_synthetic_migrations WHERE version=1").fetchone()
-        if row:
-            require(row["digest"]==digest,"migration_checksum_conflict");return "already_applied"
-        db.execute(body)
-        db.execute("INSERT INTO public.bfit_synthetic_migrations VALUES (1,%s)",(digest,))
-    return "applied"
+        for path in sorted((Path(__file__).parent/"migrations").glob("*.sql")):
+            version=int(path.name.split("_")[0]);body=path.read_text();digest=sha256(body.encode()).hexdigest()
+            row=db.execute("SELECT digest FROM public.bfit_synthetic_migrations WHERE version=%s",(version,)).fetchone()
+            if row:
+                require(row["digest"]==digest,"migration_checksum_conflict");continue
+            db.execute(body)
+            db.execute("INSERT INTO public.bfit_synthetic_migrations VALUES (%s,%s)",(version,digest))
+            changed=True
+    return "applied" if changed else "already_applied"
 def summarize(db,revision=None):
     if revision is None:revision=db.execute("SELECT MAX(revision) AS n FROM bfit_synthetic.batches").fetchone()["n"]
     if revision is None:return {"status":"no_snapshot","actual_metrics":None}
