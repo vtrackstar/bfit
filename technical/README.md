@@ -13,3 +13,6 @@ Run `python -m technical.bfit.simulator` for twelve fictional four-week scenario
 
 ## Pricing review
 Run `python -m technical.bfit.pricing` for fictional sustained-demand versus viral-shock and candidate-price comparisons. See PRICING.md. No price actions or real trials.
+
+## All-service pricing and shared capacity
+Run `python -m technical.bfit.portfolio`. All catalog services share one time budget; coaching starts reserve recurring time and require renewal evidence. See PORTFOLIO.md.
