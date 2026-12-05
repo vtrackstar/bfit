@@ -16,6 +16,7 @@ Think of BFit as a car dealership with a workshop and a back office.
 | Storefront | Product and price menu | Explain what personalized services cost and how to express interest. |
 | Questionnaires | Customer consultation | Learn what the person needs, whether the service fits and what must be considered before coaching. |
 | Stripe | Cash register | Process and verify payments when a service is authorized. Sandbox is practice mode. |
+| Business Gmail | Customer service desk | Receive inquiries and send reviewed order, questionnaire and delivery communications. |
 | Acquisition Workbook | Business logbook | Track inquiries, orders, marketing, revenue, commitments and fulfillment. |
 | Programming Lab | Coach's workshop | Organize training plans, exercise decisions, intake, evidence and feedback. |
 | Exercise Library | Instruction manual | Keep a consistent exercise reference across resources. |
@@ -196,7 +197,9 @@ Snapshot as of December 5, 2026. For current truth, check the linked records.
 | Storefront | Coming Soon preview preparation; current hosted parity should be verified when needed. |
 | 36-offer catalog | Public/planning catalog, not 36 sales approvals. |
 | Private acquisition and Lab | Existing systems; latest Work handoff records reconciled workbook and program mapping. |
-| Stripe and Forms | Sandbox catalog and selected actual test evidence recorded in Work; no real checkout release. Further provider and fulfillment reconciliation remains. |
+| Stripe | All 36 Sandbox offerings verified; 36 live offerings staged inactive according to the commercial handoff. Real checkout remains closed. |
+| Business Gmail | Business account access verified; existing Mobility practice questionnaire email confirmed sent and received. Completed-program delivery still needs verification. |
+| Forms and customer emails | Restricted draft routes and customer-message wording prepared; installed Forms, Apps Script ownership and actual automated sending still need review. No automatic customer emails enabled. |
 | Commercial implementation | Separate [PR #69 / latest handoff](https://github.com/vtrackstar/bfit/pull/69); draft, not a live launch. |
 | Python/SQL backend preparation | [PR #78](https://github.com/vtrackstar/bfit/pull/78) merged; tests passed. |
 | Product/revenue management preparation | [PR #79](https://github.com/vtrackstar/bfit/pull/79) merged; four post-merge workflows passed. |
