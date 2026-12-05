@@ -1,4 +1,6 @@
-import copy,os,unittest
+import copy,os,unittest,json,tempfile
+from pathlib import Path
+from .source_adapter import read_fixture
 from fastapi.testclient import TestClient
 from .contracts import fixture,manifest,validate,Hold
 from .store import connect,migrate,ingest,summarize
@@ -11,6 +13,18 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(Hold):validate(c)
         b["records"]["marketing"][0]["email"]="bad"
         with self.assertRaises(Hold):validate(b)
+    def test_file_adapter(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"fixture.json"
+            p.write_text(json.dumps(fixture()))
+            self.assertEqual(read_fixture(p)["revision"],1)
+            p.write_text('{"environment":"synthetic","environment":"live"}')
+            with self.assertRaises(Hold):read_fixture(p)
+    def test_local_connection_guard(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ,{"BFIT_SYNTHETIC_DSN":"postgresql://fixture@192.0.2.1/bfit_synthetic"}),patch("psycopg.connect") as connection:
+            with self.assertRaises(RuntimeError):connect()
+            connection.assert_not_called()
     def test_api(self):
         with TestClient(app) as c:
             self.assertFalse(c.get("/health").json()["production_enabled"])

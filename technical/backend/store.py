@@ -6,16 +6,19 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
 from .contracts import FIELDS,KEYS,Hold,validate,require,fixture
 from technical.bfit.portfolio import inventory
 
 def connect():
     dsn=os.environ.get("BFIT_SYNTHETIC_DSN")
     if not dsn:raise RuntimeError("Set dedicated local synthetic DSN")
-    db=psycopg.connect(dsn,row_factory=dict_row)
-    if db.info.dbname!="bfit_synthetic" or db.info.host not in ("localhost","127.0.0.1","::1"):
-        db.close();raise RuntimeError("Only dedicated local synthetic database allowed")
-    return db
+    config=conninfo_to_dict(dsn)
+    # Reject service/hostaddr overrides before opening a connection.
+    if set(config)-{"host","port","dbname","user","password","connect_timeout"} or config.get("dbname")!="bfit_synthetic" or config.get("host") not in ("127.0.0.1","::1"):
+        raise RuntimeError("Only dedicated local synthetic database allowed")
+    # Explicit hostaddr prevents libpq environment from redirecting the connection.
+    return psycopg.connect(**config,hostaddr=config["host"],row_factory=dict_row,autocommit=True)
 def migrate(db):
     path=Path(__file__).parent/"migrations"/"001_snapshot.sql";body=path.read_text();digest=sha256(body.encode()).hexdigest()
     with db.transaction():
@@ -76,8 +79,16 @@ def ingest(db,b,*,fictional=False):
 
 if __name__=="__main__":
     import argparse,json
-    p=argparse.ArgumentParser();p.add_argument("action",choices=("migrate","fixture","summary"));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("action",choices=("migrate","fixture","summary","import-fictional"));p.add_argument("--file");a=p.parse_args()
+    if a.action=="import-fictional":
+        if not a.file:p.error("--file required")
+        from .source_adapter import read_fixture
+        try:batch=read_fixture(Path(a.file))
+        except Hold as e:p.error(str(e))
     with connect() as db:
         if a.action=="migrate":print(migrate(db))
         elif a.action=="fixture":print(ingest(db,fixture(),fictional=True))
+        elif a.action=="import-fictional":
+            try:print(ingest(db,batch,fictional=True))
+            except Hold as e:p.error(str(e))
         else:print(json.dumps(summarize(db),indent=2))
