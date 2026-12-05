@@ -3,6 +3,7 @@ import {withVideoReviewPreview} from "./video-review-preview.mjs";
 import {withProgramBrowsing} from "./program-browsing-preview.mjs";
 import {fullCatalog} from "./bfit-full-catalog.mjs";
 import {withPurchaseWalkthrough} from "./bfit-purchase-walkthrough.mjs";
+import {reviseStorefront} from "./bfit-storefront-journey.mjs";
 const programCatalog=JSON.parse(readFileSync(new URL("../config/bfit-program-catalog.json",import.meta.url),"utf8"));
 const videoReviewConfig=JSON.parse(readFileSync(new URL("../config/bfit-video-review-catalog.json",import.meta.url),"utf8"));
 // One self-contained HTML, four independent hash-routed views. Generated from canonical pages.
@@ -42,7 +43,8 @@ export function singleFileStorefront(pages){
  const extra=`/* Reserve scroll space for the host's fixed branding without hiding it. */html{scroll-padding-bottom:100px}body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}@media(max-width:760px){body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}@media print{body{padding-bottom:0}}.store-local-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:18px 0}.store-local-nav .action,#store-back-to-top{min-height:44px;border:1px solid #75938b;border-radius:10px;background:#182630;color:#a7e3aa;font:650 14px/1.3 system-ui,sans-serif;text-decoration:none;padding:10px 14px}#store-back-to-top{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:20;cursor:pointer;box-shadow:0 3px 14px #10182080}#store-back-to-top:hover,.store-local-nav .action:hover{background:#253745}#store-back-to-top:focus-visible,.store-local-nav .action:focus-visible{outline:3px solid #b8ddf2;outline-offset:3px}@media(max-width:760px){#store-back-to-top{bottom:calc(108px + env(safe-area-inset-bottom,0px))}}@media print{#store-back-to-top,.store-local-nav{display:none!important}}[hidden]{display:none!important}.store-nav{justify-content:center!important;align-items:center!important;gap:16px!important;flex-wrap:wrap!important}.store-nav .nav-links{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}.store-nav a[aria-current="page"]{background:#a7e3aa!important;color:#14251a!important;border-color:#a7e3aa!important}.store-view{min-width:0}.store-view [id]{scroll-margin-top:20px}.store-view h1:focus{outline:none}.store-footer nav{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}.store-view .detail .eyebrow{color:var(--accent,#a7e3aa)}@media(max-width:680px){.store-nav .nav-links{width:100%}}`;
  const html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Personalized training programs and individual coaching with BFit."><title>Train with BFit</title><style>'+siteStyles+'</style><style id="coach-css" media="not all">'+coachStyles+'</style><style>'+extra+'</style></head><body><a class="skip" href="#top">Skip to main content</a><main id="top" tabindex="-1">'+nav+'<noscript><p>Enable JavaScript to use the page navigation and coaching demonstrations.</p></noscript>'+Object.keys(names).map(body).join("\n")+'<footer class="store-footer"><nav aria-label="Return navigation"><a href="#home">Storefront home</a><a href="https://vtrackstar.github.io/bfit/">BFit Hub</a><a href="#top">Back to top</a></nav></footer></main><button type="button" id="store-back-to-top" hidden>↑ Back to top</button><script>'+router+'</script><script>'+topControl+'</script><script>'+coachScripts[0]+'</script><script>'+pages["training-demo.js"]+'</script></body></html>';
  const closed=withPurchaseWalkthrough(withProgramBrowsing(withVideoReviewPreview(html,videoReviewConfig)),fullCatalog(programCatalog,videoReviewConfig));
- return editorialPreviewCopy(closed);
+ const copy=editorialPreviewCopy(closed);
+ return copy.includes('data-interest-offer="coaching_premium"')?reviseStorefront(copy):copy;
 }
 export function checkSingleFile(html){
  const markup=html.replace(/<script[^>]*>[\s\S]*?<\/script>/g,"").replace(/<style[^>]*>[\s\S]*?<\/style>/g,"");
@@ -50,8 +52,16 @@ export function checkSingleFile(html){
  for(const [,link] of markup.matchAll(/href="([^"]+)"/g)){if(link.startsWith("#")&&!ids.includes(link.slice(1)))throw Error("Missing anchor "+link);if(!/^(?:#|https:\/\/|mailto:)/.test(link))throw Error("External local dependency "+link);}
  if(/<script[^>]+\bsrc=|<link[^>]+rel="stylesheet"/i.test(html))throw Error("External file dependency");
  if((markup.match(/data-view="/g)||[]).length!==5)throw Error("Wrong view count");
- if((markup.match(/>← Back to Home<\/a>/g)||[]).length!==4)throw Error("Expected Home returns on all secondary views");
- if((markup.match(/href="#program-categories">↑ Browse categories<\/a>/g)||[]).length!==4)throw Error("Expected category returns for all four groups");
+ if(markup.includes('class="category-disclosure"')){
+  if((markup.match(/class="category-disclosure"/g)||[]).length!==4)throw Error("Expected four expandable program categories");
+  if((markup.match(/class="store-local-nav journey-back program-detail-back"/g)||[]).length!==28)throw Error("Expected immediate return controls for all 28 program details");
+  if((markup.match(/data-interest-offer="/g)||[]).length!==36)throw Error("Missing distinct service interest links");
+  if((markup.match(/>← Storefront Home<\/a>/g)||[]).length!==4||!markup.includes('id="ordering-return"'))throw Error("Missing return controls for the four service views");
+  if(!markup.includes('id="coaching-options"')||!markup.includes('id="coaching-comparison"')||!markup.includes('id="home-programs"'))throw Error("Missing stable coaching or home destination");
+ }else{
+  if((markup.match(/>← Back to Home<\/a>/g)||[]).length!==4)throw Error("Expected Home returns on all secondary views");
+  if((markup.match(/href="#program-categories">↑ Browse categories<\/a>/g)||[]).length!==4)throw Error("Expected category returns for all four groups");
+ }
  if(!markup.includes('id="store-back-to-top" hidden')||!html.includes("window.scrollY<480"))throw Error("Missing floating top control");
  if(!html.includes("wireDemo()")||!html.includes("training-scenario")||!html.includes("hashchange"))throw Error("Missing demos or router");
  if(/buy\.stripe\.com|checkout\.stripe\.com|sk_live_|sk_test_/.test(html))throw Error("Unsafe checkout");
