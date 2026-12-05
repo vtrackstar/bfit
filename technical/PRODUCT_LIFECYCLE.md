@@ -14,3 +14,6 @@ Run python -m technical.bfit.product_lifecycle. Tests exercise projection, unsup
 
 ## Pass 2 extension
 See REVENUE_STREAMS.md for model-specific adapter requirements, version-bound impact preview, historical accepted-term fixture receipt reconciliation, and protected-time portfolio comparison. Real provider/entitlement adapters and PostgreSQL quote migration remain future deployment work.
+
+## Pass 3 extension
+See PRODUCT_MANAGEMENT_CLOSEOUT.md. Local interactive dry-run console and exact preview confirmation, hardened time assumptions, tests and outstanding production gates. This supersedes the earlier statement that no local interface exists; still no real product-management control plane.

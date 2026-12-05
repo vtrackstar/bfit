@@ -63,3 +63,5 @@ jobs:
       - run: python -m technical.bfit.product_lifecycle
 
       - run: python -m technical.bfit.revenue_planning
+
+      - run: python -m technical.bfit.product_manager --demo

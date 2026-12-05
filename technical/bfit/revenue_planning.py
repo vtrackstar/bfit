@@ -96,9 +96,9 @@ def review(options,*,working_ceiling,protected_minutes,existing_minutes,admin_bu
             return hold("hold_horizon_mismatch")
         for e,s in zip(o.expected,o.stress):
             if not valid_week(e,o.model) or not valid_week(s,o.model):return hold("hold_invalid_week")
-            if s.minutes<e.minutes or s.gross_cents>e.gross_cents or s.cash_cost<e.cash_cost or s.work_units<e.work_units or s.groups<e.groups:
+            if s.gross_cents>e.gross_cents or any(getattr(s,k)<getattr(e,k) for k in asdict(e) if k!="gross_cents"):
                 return hold("hold_stress_not_conservative")
-        if o.model in ("individual_coaching","membership","group_coaching","licensing"):
+        if o.model not in ("individual_program","video_pack"):
             # Do not release recurring workload merely because the forecast ends.
             if o.ongoing_stress_weekly_minutes<o.stress[-1].delivery_minutes+o.stress[-1].support_minutes+o.stress[-1].maintenance_minutes+o.stress[-1].admin_minutes+o.stress[-1].rework_minutes:
                 return hold("hold_future_commitment_understated")
@@ -137,7 +137,7 @@ def demo():
     def weeks(gross,delivery,setup=0,support=0,maintenance=0,units=1):
         return tuple(Week(gross,0,100,100,100,setup if i==0 else 0,maintenance,support,delivery,10,10,units) for i in range(4))
     options=[Option("SYN-program","individual_program",weeks(4000,45),weeks(3500,60),True,0),
-        Option("SYN-template","digital_download",weeks(2500,0,120,5,10),weeks(1500,0,150,15,15),True,15)]
+        Option("SYN-template","digital_download",weeks(2500,0,120,5,10),weeks(1500,0,150,15,15),True,50)]
     return review(options,working_ceiling=[600]*4,protected_minutes=[120]*4,existing_minutes=[180]*4,
         admin_buffer_minutes=[60]*4,incremental_cash_budget_cents=10000,ongoing_available_minutes=60,
         minimum_contribution_cents=4000,obligations_verified=True,nonoverlap_verified=True,fictional=True)

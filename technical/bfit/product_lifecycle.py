@@ -44,7 +44,7 @@ class Terms:
     credits:int|None=None
     source_version:str="fictional-v1"
 def validate_terms(model,t):
-    require(model in MODELS and isinstance(t,Terms),"unknown_model_or_terms")
+    require(isinstance(model,str) and model in MODELS and isinstance(t,Terms),"unknown_model_or_terms")
     require(isinstance(t.label,str) and 0<len(t.label.strip())<=120 and isinstance(t.source_version,str) and 0<len(t.source_version)<=120,"invalid_terms")
     require(t.price_cents is None if model in ("affiliate","licensing") else integer(t.price_cents,1),"invalid_price")
     require(integer(t.weeks,1) if model=="individual_program" else t.weeks is None,"invalid_duration")
@@ -80,7 +80,8 @@ def change(db,key,expected_revision,*,state=None,terms=None,gates=None,reason,fi
         r=current(db,key)
         require(r is not None and r["revision"]==expected_revision,"stale_or_unknown_revision")
         old=Terms(**json.loads(r["terms_json"]))
-        target=state or r["state"]
+        require(state is None or isinstance(state,str),"invalid_state")
+        target=state if state is not None else r["state"]
         if terms is not None:
             require(r["state"] in ("proposed","review_ready","simulated_available","paused") and target=="proposed","revisions_require_new_review")
             require(terms!=old,"no_terms_change")
@@ -95,7 +96,7 @@ def change(db,key,expected_revision,*,state=None,terms=None,gates=None,reason,fi
             require(obligations_verified is True and open_commitments(db,key)==0,"outstanding_obligations")
         return write(db,key,expected_revision+1,r["model"],target,terms,reason)
 def accept(db,key,expected_revision,commitment_id,units=1,*,fictional=False):
-    require(fictional is True and sid(commitment_id) and integer(units,1),"invalid_fictional_commitment")
+    require(fictional is True and sid(commitment_id) and integer(units,1) and integer(expected_revision,1),"invalid_fictional_commitment")
     with db:
         r=current(db,key)
         require(r is not None and r["revision"]==expected_revision and r["state"]=="simulated_available","not_available_or_stale")
