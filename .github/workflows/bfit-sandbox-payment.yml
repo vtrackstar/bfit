@@ -4,6 +4,7 @@ on:
     paths:
       - 'ops/payment-intake/**'
       - 'scripts/bfit-sandbox-payment-tests.mjs'
+      - 'scripts/bfit-payment-operations-tests.mjs'
       - '.github/workflows/bfit-sandbox-payment.yml'
   workflow_dispatch:
 permissions:
@@ -17,3 +18,4 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/bfit-sandbox-payment-tests.mjs
+      - run: node scripts/bfit-payment-operations-tests.mjs
