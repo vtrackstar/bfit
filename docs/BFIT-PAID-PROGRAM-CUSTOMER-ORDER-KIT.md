@@ -27,14 +27,14 @@ I can put together [product] around [agreed goal and schedule]. You'll receive o
 Please review [exact approved terms/version] and [privacy notice/version]. Reply confirming the program, final price and terms before I send payment instructions.
 ### Payment invitation (after acknowledgement and all launch gates)
 Subject: BFit — payment for [order ID]
-Thanks for confirming. Your one-time total is [exact amount and currency]. Please use this payment invitation for this order: [verified order-specific Stripe link or invoice]. I'll begin preparing your program after payment is confirmed.
+Thanks for confirming. Your one-time total is [exact amount and currency]. Please use this payment invitation for this order: [verified order-specific Stripe link or invoice]. After I confirm payment, I’ll send the detailed questionnaire. I’ll begin writing your program once I’ve reviewed your complete answers and confirmed that we can proceed.
 ### Hold or unsuitable request
 Subject: BFit — your program request
 [If appropriate: Based on your answers, please stop the affected exercise or workout and obtain guidance from a qualified healthcare professional before returning to affected exercise. For emergency symptoms, seek emergency help immediately.] I won't request payment while suitability is unresolved. [When appropriate: a free resource may be enough for your current goal.] If your circumstances change, you may contact me for a new review.
 Do not diagnose, send urgent medical responses as a substitute for immediate guidance, request unnecessary medical information, or imply future clearance. Early hold branches normally have no contact collected; only send if customer supplied a suitable contact separately.
 ### Payment verified
 Subject: BFit — payment received for [order ID]
-I've confirmed payment of [amount/currency] for [product]. Your program is due by [specific date]. I'll email your private copy when it's ready.
+I've confirmed payment of [amount/currency] for [product]. [If detailed intake is not yet accepted: Please complete the private questionnaire at [verified form link] using [order reference]. I’ll review your answers before I start. The delivery window begins once I have the complete information I need and can accept it.] [If intake is already accepted: Your program is due by [specific date]. I’ll email your private copy when it’s ready.]
 ### Delivery
 Subject: Your [product] program — [order ID]
 Your plan is ready: [recipient-restricted delivery link or approved isolated attachment]. Download and save your copy. Start with the introduction and the first week's schedule; use the effort and adjustment guidance as you train. If you have questions about the instructions or need a correction to the original request, email me by [seven-calendar-day date]. If access fails, let me know.
@@ -53,3 +53,7 @@ No mass sending, no mailing list enrolment, no sensitive questionnaire details i
 
 ## D. Form preparation
 Existing owner-created forms remain unpublished/closed. stage-customer-copy.gs includes prepareBFitCustomerForms; fill approved notice/operator/versions only after actual privacy decision. It requires four existing saved v0.2 draft IDs/maps, unpublished empty forms and all preflight checks; updates copy, adds versioned request-review acknowledgement at start, preserves old contact item ID with validation and explicit optional feedback/preference, leaves secondary-use permission ungranted, and never publishes, sends email or creates payment links. No real run verified yet. It deliberately leaves “Requests closed” messaging; remove only during coordinated release with owner authorization. Real Forms branching and permission checks remain mandatory. The existing closed-preview function is optional and need not be run first. Do not run buildBFitDraftForms again or make a second project. Google methods checked against https://developers.google.com/apps-script/reference/forms/form and https://developers.google.com/apps-script/reference/forms/paragraph-text-validation-builder . Before publishing check agreement with approved notice; verify actual acknowledgement, hold/urgent/underage, stale branch, contact validation, optional preference, safe completion and private response handling. No customer requests until all gates pass.
+
+
+## Current implementation reconciliation — 2026-12-04
+Use [the pre-Work decision reconciliation](BFIT-PREWORK-DECISION-RECONCILIATION-2026-12-04.md) for the current restricted implementation sequence and policy status. Prior complete-intake-before-payment language is the conservative earlier contract, not an instruction to duplicate the new short-screen/detailed-intake workflow. The new route may be exercised with fictional Sandbox cases; the effective customer terms, final suitability/refund handling and release gate must be reconciled before real orders. No actual payment or collection is enabled by this document.
