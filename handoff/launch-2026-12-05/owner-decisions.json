@@ -7,7 +7,19 @@
     "state": "FL",
     "legalOperatorVerified": false,
     "publicContact": "trainwithbfit@gmail.com",
-    "remoteOnly": true
+    "remoteOnly": true,
+    "stripeAccountVerification": {
+      "observedDate": "2026-12-05",
+      "businessType": "individual",
+      "detailsSubmitted": true,
+      "chargesEnabled": true,
+      "payoutsEnabled": true,
+      "currentlyDue": 0,
+      "pastDue": 0,
+      "pendingVerification": 0,
+      "ownerReportsBusinessAccountSetup": true,
+      "bankAccountSetupIndependentlyVerified": false
+    }
   },
   "tax": {
     "registrationStatus": "unknown",
@@ -15,11 +27,31 @@
     "classificationVerified": false,
     "disclosureVerified": false,
     "productWritesAuthorized": false,
-    "ownerReportsNoFloridaDORRegistration": true,
+    "ownerReportsNoFloridaDORRegistration": "prior_report_not_reconfirmed_after_new_business_account_setup",
     "sandboxCatalogWritesAuthorized": true,
     "sandboxNoTaxTestingOnly": true,
     "sandboxAuthorizationDoesNotEstablishLegalExemption": true,
-    "liveProviderWritesAuthorized": false
+    "liveProviderWritesAuthorized": false,
+    "ownerPriorReportNoFloridaDORRegistration": true,
+    "stripeLiveConfiguration": {
+      "observedDate": "2026-12-05",
+      "status": "active",
+      "state": "FL",
+      "country": "US",
+      "floridaRegistrationRecord": "active",
+      "defaultTaxBehavior": "inclusive",
+      "defaultTaxCode": "txcd_20030000",
+      "defaultTaxCategory": "General - Services",
+      "activeProducts": 0,
+      "inactiveProducts": 36,
+      "activePrices": 0,
+      "inactivePrices": 40,
+      "explicitInclusivePrices": 40,
+      "productSpecificTaxCodesUnset": 36,
+      "defaultBehaviorWriteVerified": true,
+      "automaticTaxCheckoutVerified": false,
+      "stateRegistrationEvidenceVerified": false
+    }
   },
   "insurance": {
     "coverageConfirmed": false,
