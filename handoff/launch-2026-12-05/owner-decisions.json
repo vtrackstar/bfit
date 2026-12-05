@@ -27,12 +27,11 @@
     "classificationVerified": false,
     "disclosureVerified": false,
     "productWritesAuthorized": false,
-    "ownerReportsNoFloridaDORRegistration": "prior_report_not_reconfirmed_after_new_business_account_setup",
+    "ownerReportsNoFloridaDORRegistration": true,
     "sandboxCatalogWritesAuthorized": true,
     "sandboxNoTaxTestingOnly": true,
     "sandboxAuthorizationDoesNotEstablishLegalExemption": true,
     "liveProviderWritesAuthorized": false,
-    "ownerPriorReportNoFloridaDORRegistration": true,
     "stripeLiveConfiguration": {
       "observedDate": "2026-12-05",
       "status": "active",
@@ -51,7 +50,8 @@
       "defaultBehaviorWriteVerified": true,
       "automaticTaxCheckoutVerified": false,
       "stateRegistrationEvidenceVerified": false
-    }
+    },
+    "ownerReportStatus": "historical_report_not_reconfirmed_after_new_business_account_setup"
   },
   "insurance": {
     "coverageConfirmed": false,
