@@ -31,3 +31,6 @@ Run `python -m technical.bfit.forecast` for synthetic forecast backtesting, work
 
 ## Financial intelligence
 Run `python -m technical.bfit.finance` for fictional cash reconciliation, six-month downside scenarios and full-time transition discussion gates. See FINANCE.md.
+
+## Programming intelligence
+Run `python -m technical.bfit.programming` for a fictional coach-input-driven strength-week draft and workload checks. See PROGRAMMING.md. No client prescription or release.

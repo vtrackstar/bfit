@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'technical/**'
+      - 'exercise-library/catalog.json'
+      - 'docs/BFIT-PROGRAMMING-EVIDENCE.md'
       - 'config/bfit-program-catalog.json'
       - 'config/bfit-video-review-catalog.json'
       - '.github/workflows/technical-foundation.yml'
@@ -10,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'technical/**'
+      - 'exercise-library/catalog.json'
+      - 'docs/BFIT-PROGRAMMING-EVIDENCE.md'
       - 'config/bfit-program-catalog.json'
       - 'config/bfit-video-review-catalog.json'
       - '.github/workflows/technical-foundation.yml'
@@ -42,3 +46,5 @@ jobs:
       - run: python -m technical.bfit.forecast
 
       - run: python -m technical.bfit.finance
+
+      - run: python -m technical.bfit.programming

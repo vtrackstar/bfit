@@ -33,3 +33,6 @@ Apply proposed BFIT-PRICING-AND-DEMAND-STANDARD.md: separate viral shocks, susta
 
 ## Business intelligence and constrained service mix
 See technical/BI.md. Optimize incremental contribution only within explicit sustainable time, demand, cost and service minimum constraints; reserve protected commitments and grandfathered rates. Synthetic scenarios remain distinct; actual metrics unknown until verified private integration. No automatic price or customer actions.
+
+## Programming intelligence
+See technical/PROGRAMMING.md. Canonical programming/safety standards and manual-first private Lab remain authoritative. Synthetic coach-input-only planning and validation, no numerical rules approved, no client prescription or delivery. Require owner decision records, held-out cases and ECAS before any production scope.
