@@ -38,6 +38,7 @@ for(const n of ['START-HERE.md','OWNER-INPUTS.md','COPY-PASTE-ORDER.md','OWNER-D
 fs.copyFileSync(base+'/FULL-CATALOG-COPY-PASTE.md',out+'/TEMP-LAUNCH-HANDOFF/03-CUSTOMER-COPY.md');
 fs.copyFileSync(base+'/full-catalog-copy-packet.draft.json',out+'/TEMP-LAUNCH-HANDOFF/04-FORM-MAPPING.json');
 fs.copyFileSync('build/index.html',out+'/TEMP-LAUNCH-HANDOFF/05-STOREFRONT.html');
+fs.copyFileSync('config/bfit-coaching-billing-options.json',out+'/TEMP-LAUNCH-HANDOFF/18-COACHING-BILLING-OPTIONS.disabled.json');
 const stripeCopy=JSON.parse(fs.readFileSync(base+'/stripe-customer-copy.disabled.json','utf8'));
 assert.equal(stripeCopy.productionEnabled,false);assert.equal(stripeCopy.providerWriteAllowed,false);assert.equal(stripeCopy.products.length,36);
 for(const p of stripeCopy.products){const e=full.entries.find(e=>e.key===p.key);assert.ok(e&&p.name===e.name&&p.priceCents===e.cents&&p.billing===e.billing&&p.description&&p.purchaseEnabled===false&&p.providerWriteAllowed===false);}
