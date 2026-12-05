@@ -14,7 +14,12 @@
     "preferredPriceTreatment": "inclusive",
     "classificationVerified": false,
     "disclosureVerified": false,
-    "productWritesAuthorized": false
+    "productWritesAuthorized": false,
+    "ownerReportsNoFloridaDORRegistration": true,
+    "sandboxCatalogWritesAuthorized": true,
+    "sandboxNoTaxTestingOnly": true,
+    "sandboxAuthorizationDoesNotEstablishLegalExemption": true,
+    "liveProviderWritesAuthorized": false
   },
   "insurance": {
     "coverageConfirmed": false,
