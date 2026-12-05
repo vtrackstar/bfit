@@ -1,0 +1,15 @@
+# Acquisition Workbook preflight — read-only December 4, 2026
+
+The existing Master Acquisition Workbook is XLSX; connector text read confirms the Service Catalog and Order fulfillment headers. No worksheet or formula writes performed. Retain the native file and existing financial calculations. Verify formulas, validations, exact cell locations and rendered layout in owner-accessible Excel/Sheets before editing. Avoid converting the original.
+
+## Service IDs confirmed from actual Service Catalog
+S10 Premium coaching monthly $199; S11 Elite coaching monthly $499. S13 Build Your Mobility, S14 Build Your Conditioning, S15 Weekend Warrior, S16 Build Your Glutes: one-time $39.99/4wk, closed preview. Existing S16 row describes US adult women 18+; confirm eligibility/audience against latest approved catalog and screen before launching; a shared adult/US screen alone does not establish any additional service-specific criterion. Do not infer new exclusion rules without owner review.
+
+Service Catalog has six outdated storefront destinations using bfithub.tiiny.site, two coaching + four programs. Replace only the obsolete domain with bfittraining.tiiny.site while preserving anchors, hyperlinks, formulas and formatting. Verify current target and all six links. Launch control notes also report older test and upload state; revise to factual current evidence, distinguishing actual tests and remaining production gates. No live payment data should be populated.
+
+## Existing Order fulfillment header contract (exact text from workbook)
+Order ID | Buyer ID | Service ID | Billing type | Payment date | Gross collected | Refunds | Payment fees | Fulfillment minutes | Status | Credits sold | Credits used | Credits remaining | Net receipts | Acquisition source | Notes | Inquiry ID | Case ID | Intake complete date | Accepted date | Terms version | Stripe reference | Payment verification | Delivery due date | Delivered date | Clarification through | Next action | Follow-up date | Review flag
+
+Match one unique order/invoice and processor reference with existing buyer/inquiry/case identities. Preserve formulas for credits/net and any conditional status, lookup and reporting cells. Use actual gross, cumulative successful refunds, actual fees (unknown is not zero); one-time does not enter MRR. Delivery due date calculation must use approved policy: complete accepted intake plus verified payment, not checkout initiation. No invented payment date, fee, delivery time, records or administrative minutes. Keep fictional Sandbox rows outside real business revenue. Existing source register and Programming Lab remain coaching workspace. For actual paid customer records use access-controlled private state, never public or Script Properties alone. Reconcile before automated workbook writes; human/manual projection is acceptable in initial pilot.
+
+Text extraction verifies identifiers and header labels only, not workbook formulas, range boundaries, hyperlink targets as embedded metadata, permissions or visual rendering. Work must inspect those before any change. Do not replace, migrate or overwrite the workbook on the strength of this read.

@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const base='ops/payment-intake',out='bfit-sandbox-install';
+const sources=['BFitSandboxPayment.gs','BFitHandoffSetup.gs','BFitDeploymentAssist.gs'];
+const code=sources.map(n=>'// BEGIN '+n+'\n'+fs.readFileSync(path.join(base,n),'utf8')+'\n// END '+n).join('\n');
+new vm.Script(code,{filename:'BFitSandboxInstall.gs'});
+const input=JSON.parse(fs.readFileSync(base+'/handoff-input.example.json','utf8'));
+assert.equal(input.applyConfiguration,false);assert.equal(input.sandboxAcknowledged,false);assert.equal(input.accessReviewComplete,false);assert.equal(input.mode,'sandbox');assert.equal(input.ownerControlsTestMailbox,false);assert.ok(Object.values(input.stripeProducts).every(p=>/^price_[A-Za-z0-9]+$/.test(p.priceId)&&/^prod_[A-Za-z0-9]+$/.test(p.productId)));
+assert.ok(!/(?:sk|rk)_(?:live|test)_[A-Za-z0-9_]{20,}/.test(code));
+fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/BFitSandboxInstall.gs',code);
+for(const n of ['QUICK-INSTALL.md','WORK-HANDOFF.md','WORKBOOK-RECONCILIATION.md','handoff-input.example.json','communications.json','fictional-journey-matrix.json'])fs.copyFileSync(base+'/'+n,out+'/'+n);
+console.log('PASS generated one source-derived restricted Sandbox installation bundle; disabled configuration; no credentials or account actions');

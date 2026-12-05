@@ -9,6 +9,7 @@ on:
       - 'scripts/bfit-payment-backend-tests.mjs'
       - 'scripts/bfit-payment-worker-tests.mjs'
       - 'scripts/bfit-payment-handoff-tests.mjs'
+      - 'scripts/bfit-build-install-package.mjs'
       - 'config/bfit-program-catalog.json'
       - '.github/workflows/bfit-sandbox-payment.yml'
   workflow_dispatch:
@@ -28,3 +29,9 @@ jobs:
       - run: node scripts/bfit-payment-backend-tests.mjs
       - run: node scripts/bfit-payment-worker-tests.mjs
       - run: node scripts/bfit-payment-handoff-tests.mjs
+      - run: node scripts/bfit-build-install-package.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-sandbox-install
+          path: bfit-sandbox-install/
+          if-no-files-found: error

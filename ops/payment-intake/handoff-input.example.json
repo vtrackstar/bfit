@@ -47,6 +47,12 @@
       "glutes": {
         "label": "Build Your Glutes"
       }
+    },
+    "discoveryTitles": {
+      "age_eligibility": "Are you 18 or older?",
+      "safety.urgent": "Do you currently have severe or emergency symptoms, or are you unsure whether symptoms are urgent?",
+      "safety.pain_or_uncertainty": "Are you experiencing pain during exercise or unsure whether exercise is appropriate?",
+      "safety.restrictions": "Has a qualified healthcare professional advised you to avoid or modify exercise, or do you have relevant restrictions?"
     }
   },
   "intakeForms": [
@@ -84,6 +90,17 @@
             "mobility_setup": null,
             "mobility_frequency_preference": null,
             "mobility_familiarity": null
+          },
+          "discoveryTitles": {
+            "mobility_goal": "Movement area / whole body",
+            "mobility_task": "Describe the specific movement or everyday task that matters to you.",
+            "mobility_side": "Side of the target movement",
+            "mobility_ability": "Comfortable ability to enter, hold and leave the position; support needed, or not attempted. Do not test unfamiliar movement.",
+            "mobility_priority": "Main movement priority",
+            "mobility_current": "Current relevant exercises, sets/time and effort, or none/unknown",
+            "mobility_setup": "Stable support, floor access and equipment",
+            "mobility_frequency_preference": "Do you prefer shorter routines throughout the week or fewer longer sessions?",
+            "mobility_familiarity": "Experience with mobility or stretching routines"
           }
         },
         "conditioning": {
@@ -95,6 +112,13 @@
             "cond_baseline": null,
             "cond_week": null,
             "cond_hard": null
+          },
+          "discoveryTitles": {
+            "cond_goal": "Conditioning goal",
+            "cond_mode": "Familiar available activity",
+            "cond_baseline": "Recent comfortable activity, duration, effort and optional pace/distance; unknown is acceptable",
+            "cond_week": "Recent conditioning sessions: number or range, days, activity, total/work minutes, effort and work/rest if known; none or unknown is valid",
+            "cond_hard": "Are you accustomed to more demanding exercise? (Your earlier restrictions answer remains separate.)"
           }
         },
         "weekend_warrior": {
@@ -106,6 +130,13 @@
             "ww_disrupted": null,
             "ww_familiar": null,
             "ww_cardio": null
+          },
+          "discoveryTitles": {
+            "ww_priority": "Primary goal",
+            "ww_access": "Where can you realistically train?",
+            "ww_disrupted": "Available days and minutes in an unusually busy week, or none",
+            "ww_familiar": "Familiar strength movements and equipment, or none/unsure",
+            "ww_cardio": "Comfortable cardio activity and duration, or none/unsure"
           }
         },
         "glutes": {
@@ -117,27 +148,41 @@
             "gl_patterns": null,
             "gl_access": null,
             "gl_other": null
+          },
+          "discoveryTitles": {
+            "gl_goal": "Primary goal",
+            "gl_current": "Current leg days, exercises, sets/reps, load and effort if known",
+            "gl_patterns": "Familiar squat, hinge, hip thrust and single-leg movements, or none/unsure",
+            "gl_access": "Equipment and alternatives",
+            "gl_other": "Other sport, lifting or cardio affecting leg recovery"
           }
         }
+      },
+      "discoveryTitles": {
+        "goal_text.primary": "What would you like to improve?",
+        "existing_training": "Current workouts, sports, physical work: days, duration, effort; none or unknown is valid",
+        "calendar": "Available days and minutes for each, including variable weeks",
+        "equipment": "Available location, equipment and practical limitations",
+        "safety.followup": "Did any of your answers raise pain, concerning symptoms, or uncertainty about exercise suitability?"
       }
     }
   ],
   "stripeProducts": {
     "mobility": {
-      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
-      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+      "priceId": "price_1Uj6tLEOxamxct57i6KkCxZW",
+      "productId": "prod_VkXgHPXZSs64lS"
     },
     "conditioning": {
-      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
-      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+      "priceId": "price_1Uj6tMEOxamxct57wnWX6HaC",
+      "productId": "prod_VkXjud2K6ZmQPy"
     },
     "weekend_warrior": {
-      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
-      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+      "priceId": "price_1Uj6tsEOxamxct577nwWDdaS",
+      "productId": "prod_VkXkmdoc1llfrl"
     },
     "glutes": {
-      "priceId": "COPY_VERIFIED_PRICE_FROM_SANDBOX_CONFIG",
-      "productId": "COPY_VERIFIED_PRODUCT_FROM_SANDBOX_CONFIG"
+      "priceId": "price_1Uj6tuEOxamxct57FEIRRcFu",
+      "productId": "prod_VkXkpmKhuRNZNW"
     }
   }
 }

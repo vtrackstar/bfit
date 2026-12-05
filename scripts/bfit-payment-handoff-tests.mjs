@@ -7,6 +7,7 @@ const example=JSON.parse(fs.readFileSync(new URL('../ops/payment-intake/handoff-
 const comm=JSON.parse(fs.readFileSync(new URL('../ops/payment-intake/communications.json',import.meta.url),'utf8'));
 const canonicalPath=new URL('../config/bfit-program-catalog.json',import.meta.url);
 const actualCatalog=fs.existsSync(canonicalPath)?JSON.parse(fs.readFileSync(canonicalPath,'utf8')):null;
+const deploy=fs.readFileSync(new URL('../ops/payment-intake/BFitDeploymentAssist.gs',import.meta.url),'utf8');
 const suite=String.raw`
 let n=0;
 const eq=(a,b,label)=>{assert.equal(a,b,label);n++;};
@@ -114,7 +115,51 @@ eq(bfitHandoffIntakeResponse_(mobAnswers,spec,mob).state,'MATCHED_TEST_INTAKE_CO
 fails(()=>bfitHandoffIntakeResponse_({...mobAnswers,mobility_goal:'Hip movement'},spec,mob),'targeted fields required');
 eq(comm.sendEnabled,false,'draft templates only');eq(comm.defaultReminderSchedule,null,'no invented cadence');eq(Object.keys(comm.templates).length,8,'eight customer messages');
 for(const [key,t] of Object.entries(comm.templates)){eq(typeof t.subject,'string',key+' subject');eq(typeof t.body,'string',key+' body');eq(t.requires.includes('verified_recipient'),true,key+' recipient guard');}
+const MailApp={getRemainingDailyQuota:()=>10};
+
+input=setup();
+const titled=(spec,form)=>{spec.discoveryTitles={};for(const [k,id] of Object.entries(spec.fields)){const title='Exact '+k;spec.discoveryTitles[k]=title;form.items[id].getTitle=()=>title;}};
+for(const s of [input.screen,...input.intakeForms]){
+ const f=forms[s.formId];titled(s,f);
+ for(const [k,route] of Object.entries(s.routes))if(route.fields)titled(route,f);
+ for(const i of Object.values(f.items))if(!i.getTitle)i.getTitle=()=>'Section';
+ f.getItems=()=>Object.values(f.items);
+}
+const filled=copy(input);
+for(const s of [input.screen,...input.intakeForms]){
+ for(const k of Object.keys(s.fields))s.fields[k]=null;
+ for(const route of Object.values(s.routes))if(route.fields){for(const k of Object.keys(route.fields))route.fields[k]=null;route.sectionId=null;}
+}
+let discovery=bfitDeployDiscover_(input,id=>forms[id]);
+eq(discovery.issues.length,0,'unique exact title and route discovery');
+eq(discovery.draft.screen.fields.program_key,filled.screen.fields.program_key,'screen ID');
+eq(discovery.draft.intakeForms[0].routes.mobility.fields.mobility_goal,filled.intakeForms[0].routes.mobility.fields.mobility_goal,'product ID');
+eq(discovery.draft.intakeForms[0].routes.mobility.sectionId,filled.intakeForms[0].routes.mobility.sectionId,'actual route target');
+eq(discovery.draft.applyConfiguration,false,'never automatically apply');
+eq(input.screen.fields.program_key,null,'does not mutate input');
+input.screen.discoveryTitles.program_key='Changed title';discovery=bfitDeployDiscover_(input,id=>forms[id]);eq(discovery.issues.includes('screen:program_key:TITLE_NOT_FOUND'),true,'missing exact title held');
+input.screen.discoveryTitles.program_key=filled.screen.discoveryTitles.program_key;
+const f=forms[input.screen.formId],other=item(999,'MULTIPLE_CHOICE');other.getTitle=()=>input.screen.discoveryTitles.program_key;f.items[999]=other;
+eq(bfitDeployDiscover_(input,id=>forms[id]).issues.includes('screen:program_key:AMBIGUOUS_TITLE'),true,'duplicate title held');
+delete f.items[999];
+input.screen.ownerControlledTestForm=false;eq(bfitDeployDiscover_(input,id=>forms[id]).issues.includes('screen:REVIEW_PRIVATE_FORM_ACCESS'),true,'no private access acknowledgement held');
+input.screen.ownerControlledTestForm=true;input.intakeForms[0].routes.glutes.sectionId=12345;eq(bfitDeployDiscover_(input,id=>forms[id]).issues.includes('intake1:glutes:BRANCH_CHANGED'),true,'existing branch mismatch held');
+input.intakeForms[0].routes.glutes.sectionId=null;
+props.BFIT_HANDOFF_INPUT=JSON.stringify(input);eq(bfitDeployDiscover().state,'DRAFT_MAPPED_REVIEW_REQUIRED','private proposal saved');
+eq(JSON.parse(props.BFIT_HANDOFF_DISCOVERY_DRAFT).applyConfiguration,false,'saved proposal disabled');
+eq(props.BFIT_SANDBOX_CONFIG,undefined,'discovery never applies config');
+eq(logLines.some(x=>x.includes(input.testEmail)||x.includes(input.screen.formId)),false,'no private IDs in discovery logs');
+props.BFIT_HANDOFF_INPUT=JSON.stringify(filled);
+let diag=bfitDeployDiagnostics();
+eq(diag.checks.formMappings,'PASS','mapping diagnostics');
+eq(diag.checks.stripe_mobility,'PASS','provider diagnostics');
+eq(diag.checks.mailQuota,'AVAILABLE','mail quota only');
+eq(diag.checks.configuration,'NOT_APPLIED_OR_CHANGED','not applied');
+eq(diag.actualReceiptAndSubmissionTestRequired,true,'real test remains');
+providerMode='drift';diag=bfitDeployDiagnostics();eq(diag.checks.stripe_glutes,'REVIEW_ACCOUNT_OR_PRICE','Stripe drift diagnostic');eq(diag.checks.mailQuota,'AVAILABLE','other checks still reported');
+delete props.BFIT_SANDBOX_STRIPE_KEY;diag=bfitDeployDiagnostics();eq(diag.checks.testKey,'MISSING_OR_INVALID','missing test key');eq(diag.checks.formMappings,'NOT_RUN','no access without key');
+eq(props.BFIT_SANDBOX_CONFIG,undefined,'diagnostics read-only');
 return n;
 `;
-const n=new Function('assert','createHash','example','comm','actualCatalog',bridge+'\n'+helper+'\n'+suite)(assert,createHash,example,comm,actualCatalog);
+const n=new Function('assert','createHash','example','comm','actualCatalog',bridge+'\n'+helper+'\n'+deploy+'\n'+suite)(assert,createHash,example,comm,actualCatalog);
 console.log(n+' handoff, mapping and communication assertions passed (mocked Forms and Stripe, no account writes).');
