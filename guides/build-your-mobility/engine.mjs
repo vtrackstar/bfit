@@ -192,6 +192,18 @@ export function sessionFeedback(plan,hold,index,result,recovered=false,goalMet=f
  });
  return {plan:next,hold:{date,key:item.key,side:item.side,reason:result},accepted:true};
 }
+// Candidate budget guard: preserve practice credit and the current roster; never block symptom reporting.
+export function budgetedSessionFeedback(plan,hold,index,result,recovered=false,goalMet=false,date=new Date().toISOString(),budgetSeconds=null){
+ const q=sessionFeedback(plan,hold,index,result,recovered,goalMet,date);
+ if(!q.accepted||q.hold)return q;
+ const old=plan[index],next=q.plan[index];
+ const advanced=next.level>old.level||next.reps>old.reps;
+ const total=q.plan.reduce((a,i)=>a+(i.paused?0:estimateSeconds(i)),0);
+ if(advanced&&Number.isFinite(budgetSeconds)&&budgetSeconds>0&&total>budgetSeconds){
+  return {...q,budgetDeferred:true,plan:q.plan.map((i,j)=>j===index?{...i,level:old.level,reps:old.reps,streak:Math.min(1,old.streak),budgetDeferred:true}:i)};
+ }
+ return {...q,plan:q.plan.map((i,j)=>j===index?{...i,budgetDeferred:false}:i)};
+}
 export function interruptSession(plan,hold,date=new Date().toISOString()){
  if(hold)return {plan,hold,accepted:false};
  const day=date.slice(0,10);
