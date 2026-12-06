@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {catalog,extendStorefront,validateSelfDirectedRelease} from "./build-self-directed-storefront.mjs";
+import {catalog,extendStorefront,validateSelfDirectedRelease,reviewSelfDirectedCheckout} from "./build-self-directed-storefront.mjs";
 import {directCheckout} from "./build-live-storefront.mjs";
 const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 const source=read("../build/index.html");
@@ -26,4 +26,16 @@ test("release holds every missing approval, stale evidence, invalid links, amoun
  for(const change of [{cents:1},{currency:"eur"},{billing_type:"recurring"},{active:false},{quantity:2},{livemode:true},{url:Object.values(old)[0]},{url:"https://example.invalid"},{acknowledgment_route_verified:false},{private_delivery_route_verified:false},{exact_plan_approval_ref:""}])assert.throws(()=>run({...approved,products:[{...approved.products[0],...change},approved.products[1]]}));
  assert.throws(()=>run({...approved,products:[approved.products[0],approved.products[0]]}));
  assert.throws(()=>validateSelfDirectedRelease({...approved,environment:"live",products:approved.products.map(p=>({...p,livemode:true}))},old,now));
+});
+
+test("checkout review binds exact one-time item and selected schedule, never sends or authorizes delivery",()=>{
+ const m={key:"premade-hypertrophy",payment_link_id:"SYN-link",price_id:"SYN-price",product_id:"SYN-prod",cents:2999,livemode:false};
+ const e={environment:"sandbox_fixture",provider_retrieved:true,payment_intent_verified:true,refund_cents:0,disputed:false,prior_delivery_checked:true,prior_delivery_exists:false,owner_reviewed:true,verified_at:now.toISOString(),checkout_session_id:"cs_test_SYN",payment_intent_id:"pi_SYN",recipient_email:"owner@example.invalid"};
+ const s={id:e.checkout_session_id,livemode:false,payment_intent:e.payment_intent_id,payment_link:m.payment_link_id,metadata:{bfit_service:m.key},mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_total:2999,customer_details:{email:e.recipient_email},line_items:{has_more:false,data:[{quantity:1,price:{id:m.price_id,product:m.product_id,currency:"usd",type:"one_time",unit_amount:2999}}]},custom_fields:[{key:"trainingschedule",type:"dropdown",dropdown:{value:"3days"}}]};
+ const r=(ss=s,ee=e,mm=m)=>reviewSelfDirectedCheckout(ss,mm,ee,now,{fixture:true});
+ assert.equal(r().status,"ready_for_owner_suitability_review");assert.equal(r().days,3);assert.equal(r().product,"hypertrophy");assert.equal(r().send_allowed,false);assert.equal(r().delivery_authorized,false);
+ assert.equal(r({...s,custom_fields:[{key:"trainingschedule",type:"dropdown",dropdown:{value:"4days"}}]}).days,4);
+ for(const change of [{payment_status:"unpaid"},{amount_total:3499},{livemode:true},{custom_fields:[]},{line_items:{...s.line_items,has_more:true}},{customer_email:"other@example.invalid"},{payment_link:"other"}])assert.equal(r({...s,...change}).status,"held");
+ for(const change of [{refund_cents:1},{disputed:true},{prior_delivery_exists:true},{owner_reviewed:false},{verified_at:"2026-12-06T14:00:00Z"},{payment_intent_id:"other"}])assert.equal(r(s,{...e,...change}).status,"held");
+ assert.equal(reviewSelfDirectedCheckout(s,m,e,now).status,"held");
 });

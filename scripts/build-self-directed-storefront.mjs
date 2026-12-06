@@ -45,6 +45,29 @@ export function extendStorefront(original,existingLinks,snapshot,now=new Date(),
  if(actions.length!==38||new Set(actions.map(a=>a[1])).size!==38||actions.filter(a=>a[2].startsWith("https://buy.stripe.com/")).length!==30||catalog.products.some(p=>!actions.some(a=>a[1]===p.key&&a[2]===links.get(p.key))))throw Error("38-offering route validation failed");
  return h;
 }
+
+/** Review an already retrieved exact checkout. No send, delivery, claim, or payment authorization. */
+export function reviewSelfDirectedCheckout(session, mapping, review, now=new Date(), {fixture=false}={}){
+ const hold=reason=>({status:"held",reason,send_allowed:false,delivery_authorized:false});
+ const product=catalog.products.find(p=>p.key===mapping?.key);
+ if(!product||!nonblank(mapping.payment_link_id)||!nonblank(mapping.price_id)||!nonblank(mapping.product_id)||mapping.cents!==product.cents||mapping.livemode!==!fixture)return hold("mapping");
+ if(!review||review.environment!==(fixture?"sandbox_fixture":"live")||review.provider_retrieved!==true||review.payment_intent_verified!==true||review.refund_cents!==0||review.disputed!==false||review.prior_delivery_checked!==true||review.prior_delivery_exists!==false||review.owner_reviewed!==true)return hold("payment_or_owner_review");
+ const checked=Date.parse(review.verified_at);
+ if(!Number.isFinite(checked)||!Number.isFinite(+now)||checked>+now||+now-checked>900000)return hold("stale_evidence");
+ if(!session||session.livemode!==!fixture||!nonblank(session.id)||!session.id.startsWith(fixture?"cs_test_":"cs_live_")||session.id!==review.checkout_session_id||session.payment_intent!==review.payment_intent_id||!nonblank(session.payment_intent)||session.payment_link!==mapping.payment_link_id||session.metadata?.bfit_service!==product.key||session.mode!=="payment"||session.status!=="complete"||session.payment_status!=="paid"||session.currency!=="usd"||session.amount_total!==product.cents||(!fixture&&session.consent?.terms_of_service!=="accepted"))return hold("checkout_mismatch");
+ const items=session.line_items;
+ const item=items?.data?.[0];
+ if(items?.has_more!==false||items.data?.length!==1||item?.quantity!==1||item.price?.id!==mapping.price_id||item.price?.product!==mapping.product_id||item.price?.currency!=="usd"||item.price?.type!=="one_time"||item.price?.unit_amount!==product.cents)return hold("line_item_mismatch");
+ const email=session.customer_details?.email;
+ if(typeof email!=="string"||!(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/).test(email)||email.trim().toLowerCase()!==String(review.recipient_email??"").trim().toLowerCase()||(session.customer_email&&session.customer_email.trim().toLowerCase()!==email.toLowerCase()))return hold("recipient_mismatch");
+ const fields=Array.isArray(session.custom_fields)?session.custom_fields.filter(f=>f.key==="trainingschedule"):[];
+ const value=fields[0]?.dropdown?.value;
+ if(fields.length!==1||fields[0].type!=="dropdown"||!["3days","4days"].includes(value))return hold("schedule_missing");
+ const days=value==="3days"?3:4;
+ // Receipt wording is for manual review only; no automated send or enrollment.
+ return {status:"ready_for_owner_suitability_review",product:product.delivery_product,days,gross_cents:product.cents,currency:"usd",order_id:session.id,payment_ref:session.payment_intent,recipient_email:email,terms_version:catalog.terms_version,privacy_version:catalog.privacy_version,subject_preview:"BFit — "+product.name+": your next steps",body_preview:"Thanks for choosing BFit! I've verified your payment of $"+(product.cents/100).toFixed(2)+" for your "+days+"-day, 12-week program. Before I prepare your copy, I'll confirm your selected schedule and whether the program fits your current training circumstances. Please reply if you have questions about the equipment or the program. There is no need to perform an exercise test or send medical records.\n\nThanks,\nCoach Bryan\nBFit Training",send_allowed:false,delivery_authorized:false};
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [existing,release,output]=process.argv.slice(2);
  if(!existing||!release||!output||process.argv.length!==5)throw Error("Usage: node scripts/build-self-directed-storefront.mjs /private/existing-links.json /private/approved-release.json /private/index.html");
