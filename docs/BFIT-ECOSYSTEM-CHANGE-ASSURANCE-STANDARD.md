@@ -37,6 +37,10 @@ Pass 3 — Skeptical verification and release: independently compare implementat
 
 The passes describe coverage, not mandatory separate chats, PRs or serial rounds. Small low-risk changes may satisfy all applicable passes in one compact review; high-impact changes require appropriate depth. Do not repeat unchanged unrelated audits or reopen settled decisions without a trigger. Batch corrections and re-run affected checks. No material in-scope release blockers may be silently waived.
 
+### Mandatory final language gate (December 6 owner addition)
+
+All three passes include the [comprehensive final language gate](BFIT-HUMAN-LANGUAGE-STANDARD.md#mandatory-comprehensive-final-language-gate--owner-direction-december-6-2026). Before publishing, inspect exact generated and delivered client copy, including conditional states, provider checkout/forms, messages, workout tracking and offline files. Reconcile promises and next actions across the entire affected journey. Record coverage and unresolved evidence in the same release record. Repeat affected checks after a copy or provider change; keep independent beginner feedback distinct from assistant review. The existing daily audit carries forward open language findings. Do not block unrelated approved releases with optional-feature findings.
+
 ## 4. Evidence and release record
 
 Maintain one change record per release or coordinated change set with unique ID, owner request/approval and date, source baseline and actual target, affected resources/dependencies, intended outcome, risk level, applicability matrix, decision IDs, evidence links, actual tests and revisions, findings/changes, unresolved risks, owner decisions required, rollback/recovery, actual deployment status and post-release checks. Keep private service records in the appropriate private system; public documentation is non-sensitive. Explicitly label each item: not started, in progress, proposed, pass, fail, blocked, not applicable (reason), not verified, approved, implemented, deployed, verified. Approval, implementation, deployment and verification are separate axes.
