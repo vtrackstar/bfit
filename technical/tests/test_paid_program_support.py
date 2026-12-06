@@ -1,9 +1,12 @@
 """Synthetic acceptance tests for the isolated support rules; no real sends."""
 import json
+import csv
+import io
 import unittest
 from datetime import date
 from technical.bfit.paid_program_support import (
-    Session, Entry, completion_review, schedule_events, render_preview, LIBRARY
+    Session, Entry, completion_review, schedule_events, render_preview, LIBRARY,
+    review_csv_report, CSV_HEADER
 )
 
 
@@ -112,3 +115,33 @@ class PaidProgramSupportTests(unittest.TestCase):
         self.assertIn("Paper is fine",paper)
         with self.assertRaises(ValueError):
             render_preview("unknown",12,0)
+
+    def test_csv_contract_and_paper_equivalence(self):
+        def report(source, required="true", duplicate=False):
+            output = io.StringIO(newline="")
+            writer = csv.writer(output)
+            writer.writerow(CSV_HEADER)
+            row = ["a","1","1",required,"completed","2026-12-01",
+                   "2026-12-06T00:00:00.000Z","2026-12-06T00:00:00.000Z",
+                   source,"device","A, B\nC é"]
+            writer.writerow(row)
+            writer.writerow(["b","1","2","false","not_started","","","","","unknown",""])
+            if duplicate:
+                writer.writerow(row)
+            return output.getvalue()
+        schedule = [Session("a"),Session("b",False)]
+        def review(raw):
+            return review_csv_report(raw,schedule,as_of=self.today,schedule_verified=True)
+        result = review(report("paper"))
+        self.assertEqual(result,review(report("native")))
+        self.assertEqual(result["status"],"eligible_for_owner_review")
+        self.assertFalse(result["coupon_authorized"])
+        self.assertIn("required_status_mismatch",review(report("paper","false"))["issues"])
+        self.assertIn("duplicate_entry",review(report("paper",duplicate=True))["issues"])
+        self.assertIn("invalid_report_header",review("wrong")["issues"])
+
+    def test_csv_untouched_required_session(self):
+        raw = ",".join(CSV_HEADER)+"\n"+"a,1,1,true,not_started,,,,,unknown,\n"
+        result = review_csv_report(raw,[Session("a")],as_of=self.today,schedule_verified=True)
+        self.assertEqual(result["status"],"not_yet_eligible")
+        self.assertEqual(result["completed"],0)
