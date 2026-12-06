@@ -3,7 +3,7 @@
   "signature": "Coach Bryan | BFit Training",
   "greeting": "Hey {{first_name}},",
   "greetingFallback": "Hey there,",
-  "renderRules": "Render plain text with subject BFit | Week N — {weekly subject}; use the weekly opening, program-specific tip at index N-1, and general action only when that week is not in omitGeneralActionWeeks and no midpoint or late-stage encouragement applies. Final week uses final subject/opening/action, index 11 program reflection, final encouragement, then final close. On non-final milestone weeks, append the applicable encouragement before the signature instead of the generic action. Resolve milestone overlap by final, midpoint, late priority. Use the approved greeting fallback for absent or malformed names. No repeated tip rotation. A scheduled week is not evidence of workout completion. Never activate before exact product/duration/delivery eligibility and release gates. Completion reward block is disabled by default and must never render unless separate eligibility, approved terms, verified links and commercial-message gates pass; actual code sent separately after verification.",
+  "renderRules": "Render plain text with subject BFit | Week N — {weekly subject}; use the weekly opening, program-specific tip at index N-1, and general action only when that week is not in omitGeneralActionWeeks and no midpoint or late-stage encouragement applies. Final week uses final subject/opening/action, index 11 program reflection, final encouragement, then final close. On non-final milestone weeks, append the applicable encouragement before the signature instead of the generic action. Resolve milestone overlap by final, midpoint, late priority. Use the approved greeting fallback for absent or malformed names. No repeated tip rotation. A scheduled week is not evidence of workout completion. Never activate before exact product/duration/delivery eligibility and release gates. Completion reward block is disabled by default and must never render unless separate eligibility, approved terms, verified links and commercial-message gates pass; actual code sent separately after verification. Day-one welcome is a distinct week-0 event, once per eligible order; use dayOne rendering and gates. Keep existing immediate purchase acknowledgement and merge with program delivery only when timing coincides.",
   "weeks": [
     {
       "week": 1,
@@ -500,7 +500,7 @@
       "Review habits and strength trends without expecting a particular change in appearance."
     ]
   },
-  "sequenceVersion": "2026-12-06-v4",
+  "sequenceVersion": "2026-12-06-v5",
   "omitGeneralActionWeeks": {
     "weekend_warrior": [
       2,
@@ -582,5 +582,31 @@
       "owner-only verification"
     ],
     "policy": "COMPLETION-REWARD.md"
+  },
+  "dayOne": {
+    "status": "draft-disabled",
+    "subject": "BFit | Let's get started",
+    "trigger": "Once per verified eligible paid program order on confirmed program start date (day 1 / week 0); combine with the delivery email if delivery and start coincide, otherwise send separately. Never start weekly reminders before confirmed start. Not once per daily workout.",
+    "opening": "Welcome to BFit! Before your first workout, take a few minutes to look through your program. Think about what made you decide to start and what you'd like to get out of your training.",
+    "gettingStarted": "Start with the schedule and exercise instructions. Use the weights, effort and recovery guidance in your plan rather than trying to do everything at once.",
+    "tracking": "Mark each workout complete when you finish, or keep a paper log and enter it later using the dates you trained. The tracker saves your completion dates and when you log them. You can correct entries and export your log whenever you need it.",
+    "trackingFallback": "Keep a dated record of the workouts you complete, using the BFit log provided with your program. Paper is fine too; you can transfer your notes into the same format later.",
+    "weeklySupport": "Each week, I'll share a few tips and reminders to help you make the most of your program.",
+    "safety": "If an exercise causes pain, stop that exercise and seek guidance from a qualified healthcare professional. If you're unsure about a symptom, seek guidance before continuing; urgent symptoms need urgent medical care.",
+    "close": "You don't have to get everything right on day one. Give yourself time to learn and build a routine that works for you.",
+    "reward": {
+      "status": "draft-disabled",
+      "heading": "A reward for your consistency",
+      "text": "Complete at least 80% of your required workouts and submit your dated workout log through the completion form. You can request 25% off your first month of Individual Coaching, subject to eligibility and coaching acceptance. Paper logs count too. No need to make up missed sessions just to qualify.",
+      "terms": "One use per eligible customer, valid for 30 days after issuance. Regular monthly coaching price applies after the first month. Full terms and completion form must be verified before rendering.",
+      "requiredBeforeEnable": [
+        "all completionReward gates",
+        "verified terms and accepted evidence format disclosed at or before purchase for new orders",
+        "tracker or equivalent log provided at start",
+        "commercial email compliance and suppression",
+        "owner-only test"
+      ]
+    },
+    "renderRules": "Use approved greeting then opening, gettingStarted, exactly one tracking variant matching delivered functionality, weeklySupport only if the sequence is enabled, safety, close and signature. Append optional reward section after signature only when all gates pass and customer can receive promotional mail; use verified links and terms. Keep non-promotional welcome available for suppressed recipients. Never claim a tracker, export or weekly emails exist before verifying those features. State actual storage/submission behavior in linked tracker instructions. No automation disclaimer or implied personalized progress review."
   }
 }
