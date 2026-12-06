@@ -114,7 +114,7 @@
     "ownerBusinessSetupTargetDate": "2026-12-31",
     "targetIsNotAutomaticActivation": true,
     "technicalSetupIndependentOfInsurance": true,
-    "publicMode": "coming_soon_prices_visible_interest_by_email",
+    "publicMode": "inquiry_first_private_checkout_after_clearance",
     "liveCheckoutVisible": false,
     "manualFulfillmentApproved": true,
     "automationRequiredForManualRelease": false,
@@ -154,10 +154,15 @@
       "eligiblePriceOptions": 36,
       "stagedLivePriceCount": 42,
       "archivedPriceOptions": 6,
-      "activePrices": 0,
+      "activePrices": 36,
       "publicCheckoutEnabled": false,
       "requiresCopyTermsAndManualRouteReconciliation": true,
-      "hideLegacyOptionsFromAllCustomerFacingMaterials": true
+      "hideLegacyOptionsFromAllCustomerFacingMaterials": true,
+      "activePaymentLinks": 0,
+      "priceActivationAuthorizedByOwner": true,
+      "priceActivationVerifiedDate": "2026-12-05",
+      "priceActivationIsNotCommercialClearance": true,
+      "storefrontPurchaseMode": "inquiry_first_private_stripe_payment_after_acceptance_and_applicable_requirements"
     }
   },
   "unchanged": {
