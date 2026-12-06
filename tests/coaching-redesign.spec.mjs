@@ -60,7 +60,7 @@ test('pricing, roles, anchors, keyboard and viewport',async({page})=>{
   await expect(page.locator('[data-billing-option$="_3m"], [data-billing-option$="_6m"]')).toHaveCount(0);
   await expect(page.locator('.coaching-table')).toContainText('Up to two short exercise clips');
   await expect(page.locator('.coaching-table')).toContainText('Up to four short clips');
-  await expect(page.locator('a.coaching-cta[href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"]')).toHaveCount(2);
+  await expect(page.locator('a.coaching-cta[href="https://docs.google.com/forms/d/e/1FAIpQLSee5GS6iR-x2fJWDPmnKjL1-Aip5hxS4qSaDjH13gv9VcvV0g/viewform"]')).toHaveCount(2);
   await expect(page.locator('#nutrition-qualifications h3')).toHaveCount(2);
   await page.locator('#coaching-dashboard summary').click();
   await page.locator('#training-scenario').focus();await page.keyboard.press('ArrowDown');await expect(page.locator('#training-scenario')).toHaveValue('difficulty');
