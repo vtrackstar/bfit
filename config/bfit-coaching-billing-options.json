@@ -1,6 +1,6 @@
 {
   "schema": "bfit-coaching-billing-options-v1",
-  "version": "2026-12-05-v1",
+  "version": "2026-12-05-v2",
   "currency": "usd",
   "productionEnabled": false,
   "priceTaxBehavior": "inclusive",
@@ -52,11 +52,9 @@
   },
   "inquiry": {
     "fieldKey": "billing_schedule_preference",
-    "label": "How often would you prefer to pay?",
+    "label": "Coaching is paid every 30 days. Is that a good fit for you?",
     "choices": [
-      "Monthly",
-      "Every 3 months (paid upfront)",
-      "Every 6 months (paid upfront)",
+      "Every 30 days",
       "Not sure yet"
     ],
     "required": false,
@@ -69,5 +67,15 @@
     "formsInstalled": false,
     "remindersInstalled": false,
     "actualRenewalsVerified": false
+  },
+  "publicLaunch": {
+    "interval": "day",
+    "intervalCount": 30,
+    "maximumPrepaidServiceDays": 30,
+    "visibleBillingOptions": [
+      "coaching_premium_30d",
+      "coaching_elite_30d"
+    ],
+    "legacySchedulesInternalOnly": true
   }
 }
