@@ -9,6 +9,9 @@ CREATE TABLE ledger (
     billing_type TEXT, disputed INTEGER NOT NULL, direct_expenses_cents INTEGER
 );
 
+-- Optional single report date; the read-only report supplies this before querying.
+CREATE TABLE report_cutoff (as_of TEXT NOT NULL);
+
 CREATE VIEW reconciliation AS
 WITH duplicate_orders AS (
     SELECT order_id FROM ledger WHERE order_id IS NOT NULL GROUP BY order_id HAVING COUNT(*) > 1
@@ -24,6 +27,7 @@ SELECT l.*,
         WHEN payment_ref IS NULL OR paid_date IS NULL OR gross_cents IS NULL OR gross_cents <= 0
             THEN 'Missing payment evidence'
         WHEN refunds_cents > gross_cents THEN 'Refund exceeds payment'
+        WHEN paid_date > (SELECT MIN(as_of) FROM report_cutoff) THEN 'Payment date after report date'
     END AS payment_hold
 FROM ledger l;
 
@@ -31,7 +35,7 @@ CREATE VIEW verified_orders AS
 SELECT *,
        CASE WHEN refunds_cents IS NOT NULL AND fees_cents IS NOT NULL AND disputed = 0
             THEN gross_cents - refunds_cents - fees_cents END AS net_cents,
-       CASE WHEN credits_used BETWEEN 0 AND credits_sold THEN credits_sold - credits_used END AS available_credits
+       CASE WHEN credits_sold > 0 AND credits_used BETWEEN 0 AND credits_sold THEN credits_sold - credits_used END AS available_credits
 FROM reconciliation
 WHERE payment_hold IS NULL;
 
@@ -136,7 +140,8 @@ SELECT v.*, p.result AS provider_result, q.result AS questionnaire_result,
             ELSE 'Program or other one-time order' END AS work_type,
        CASE WHEN v.status IN ('Refunded','Cancelled') OR v.refunds_cents = v.gross_cents THEN 1
             ELSE 0 END AS closed,
-       CASE WHEN v.available_credits > 0 OR (v.delivered_date IS NULL AND COALESCE(v.status,'') <> 'Delivered')
+       CASE WHEN (v.billing_type = 'Pack' OR v.credits_sold IS NOT NULL) AND (v.available_credits IS NULL OR v.available_credits > 0) THEN 1
+            WHEN v.available_credits > 0 OR (v.delivered_date IS NULL AND COALESCE(v.status,'') <> 'Delivered')
             THEN 1 ELSE 0 END AS undelivered
 FROM verified_orders v
 LEFT JOIN payment_comparison p USING(row_number)

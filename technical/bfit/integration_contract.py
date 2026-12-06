@@ -176,8 +176,15 @@ def reserve_paid_reward(db, *, environment, buyer_id, campaign_id, order_id,
         return denied | {"status":"hold_unverified_reward"}
     try:
         with db:
-            cur=db.execute("""INSERT INTO paid_reward_claims VALUES (?,?,?,'reserved',NULL)
-                              ON CONFLICT DO NOTHING""",(buyer_id,campaign_id,order_id))
+            # The current approved-in-principle offer is once per buyer,
+            # not once per arbitrary campaign string. Hold older claims.
+            cur=db.execute("""INSERT INTO paid_reward_claims
+                              SELECT ?,?,?,'reserved',NULL WHERE NOT EXISTS
+                                (SELECT 1 FROM paid_reward_claims WHERE buyer_id=? AND campaign_id<>?)
+                              ON CONFLICT DO NOTHING""",(buyer_id,campaign_id,order_id,buyer_id,campaign_id))
+            if db.execute("SELECT 1 FROM paid_reward_claims WHERE buyer_id=? AND campaign_id<>?",
+                          (buyer_id,campaign_id)).fetchone():
+                return denied | {"status":"hold_prior_campaign"}
             if cur.rowcount==1:
                 return denied | {"status":"reserved","sandbox_reserved":True}
             state=db.execute("SELECT state FROM paid_reward_claims WHERE buyer_id=? AND campaign_id=?",
@@ -243,6 +250,30 @@ def reconcile_paid_support_receipt(db, *, environment, key, receipt,
             prior=db.execute("""SELECT state,receipt FROM paid_support_claims
               WHERE order_id=? AND sequence_instance_id=? AND kind=? AND week_index=?""",key).fetchone()
             if prior and tuple(prior)==("sent",receipt):
+                return "already_reconciled"
+            return "hold_conflicting_or_missing_claim"
+    except sqlite3.OperationalError:
+        return "hold_store_unavailable"
+
+
+def reconcile_paid_reward_receipt(db, *, environment, buyer_id, campaign_id, order_id,
+                                receipt, owner_reviewed=False, exact_match=False):
+    """Confirm a positive matching test receipt, never reset or authorize issuance."""
+    if (environment!="sandbox" or not all(nonblank(x) for x in (buyer_id,campaign_id,order_id,receipt))
+        or owner_reviewed is not True or exact_match is not True):
+        return "hold_unverified_receipt"
+    try:
+        with db:
+            cur=db.execute("""UPDATE paid_reward_claims SET state='issued',receipt=?
+                WHERE buyer_id=? AND campaign_id=? AND order_id=?
+                  AND state IN ('reserved','uncertain')
+                  AND NOT EXISTS(SELECT 1 FROM paid_reward_claims WHERE receipt=?)""",
+                (receipt,buyer_id,campaign_id,order_id,receipt))
+            if cur.rowcount==1:
+                return "issued"
+            prior=db.execute("""SELECT state,receipt,order_id FROM paid_reward_claims
+              WHERE buyer_id=? AND campaign_id=?""",(buyer_id,campaign_id)).fetchone()
+            if prior and tuple(prior)==("issued",receipt,order_id):
                 return "already_reconciled"
             return "hold_conflicting_or_missing_claim"
     except sqlite3.OperationalError:

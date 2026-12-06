@@ -213,3 +213,20 @@ class OperationalReportTests(unittest.TestCase):
             self.assertEqual(covered["coverage"]["payment_export"],"supplied_unattested")
             self.assertEqual(covered["coverage"]["questionnaire_export"],"supplied_unattested")
             self.assertIsNone(covered["coverage"]["actual_gross_target_gap_cents"])
+
+    def test_future_payment_excluded_from_as_of_totals_and_buyer_counts(self):
+        r=summarize([self.row(2),self.row(3,**{"Payment date":"2026-12-06"})],self.today)
+        self.assertEqual(r["this_month"]["gross_cents"],3999)
+        self.assertEqual(r["recorded_buyer_counts"]["repeat_buyers"],0)
+        self.assertEqual(r["payment_holds"],[{"row_number":3,"payment_hold":"Payment date after report date"}])
+
+    def test_unknown_video_balance_is_not_completed_or_zero_capacity(self):
+        r=summarize([self.row(2,**{"Billing type":"Pack","Delivered date":"2026-12-04","Status":"Delivered","Credits sold":"3"}),
+                     self.row(3,**{"Billing type":"Pack","Credits sold":"3","Credits used":"1","Delivered date":"2026-12-04"}),
+                     self.row(4,**{"Billing type":"Pack","Credits sold":"3","Credits used":"4"}),
+                     self.row(5,**{"Billing type":"Pack","Credits sold":"3","Refunds":"39.99"})],self.today)
+        self.assertEqual(r["capacity_review"]["orders_with_unknown_review_balance"],2)
+        self.assertEqual(r["capacity_review"]["known_remaining_review_credits"],2)
+        self.assertEqual(r["capacity_review"]["recorded_open_noncoaching_orders"],3)
+        self.assertIsNone(r["capacity_review"]["actual_remaining_service_minutes"])
+        self.assertEqual([q["row_number"] for q in r["owner_queue"] if q["action"]=="Reconcile video credit balance"],[2,4])

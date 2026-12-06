@@ -194,6 +194,7 @@ def summarize(records, today, *, payments=None, questionnaires=None, reminders_a
     with closing(sqlite3.connect(":memory:")) as db:
         db.row_factory = sqlite3.Row
         db.executescript((ROOT / "technical/sql/016_workbook_operations.sql").read_text(encoding="utf8"))
+        db.execute("INSERT INTO report_cutoff VALUES (?)", (today.isoformat(),))
         for row_no, cells, epoch in records:
             try:
                 row = ledger_row(row_no, cells, epoch)
@@ -289,6 +290,16 @@ def summarize(records, today, *, payments=None, questionnaires=None, reminders_a
                        "gap_to_15000_cents": max(1500000-gross, 0)},
         "payment_holds": holds, "owner_queue": queue, "incomplete_rows": malformed,
         "seven_day_fulfillment_workload": workload,
+        "capacity_review": {
+            "recorded_open_noncoaching_orders": sum(x["open_orders"] for x in workload),
+            "recorded_overdue_orders": sum(x["overdue"] for x in workload),
+            "recorded_due_next_seven_days": sum(x["due_next_seven_days"] for x in workload),
+            "recorded_orders_without_deadline": sum(x["no_recorded_deadline"] for x in workload),
+            "known_remaining_review_credits": sum(x["remaining_recorded_review_credits"] or 0 for x in workload),
+            "orders_with_unknown_review_balance": sum(x["orders_with_unknown_review_balance"] for x in workload),
+            "actual_remaining_service_minutes": None,
+            "reason": "Recorded noncoaching obligations only; requires measured remaining work, complete provider evidence and coaching capacity before estimating actual hours.",
+        },
         "recorded_buyer_counts": buyer_counts, "recorded_coaching_commitments": coaching,
         "provider_payment_evidence": provider_report, "questionnaire_evidence": response_report,
         "questionnaire_reminder_review": reminders,
@@ -305,6 +316,7 @@ def fulfillment_queue(db, today, compare_payments, compare_responses):
                     WHEN disputed THEN 'Review dispute'
                     WHEN refunds_cents IS NULL THEN 'Reconcile refunds'
                     WHEN closed THEN NULL
+                    WHEN work_type = 'Video review' AND available_credits IS NULL THEN 'Reconcile video credit balance'
                     WHEN :compare_payments AND provider_result <> 'Matched' THEN 'Reconcile Stripe evidence'
                     WHEN work_type = 'Coaching' AND period_end IS NULL THEN 'Verify paid coaching period'
                     WHEN :compare_responses AND work_type <> 'Coaching' AND undelivered
@@ -338,7 +350,8 @@ def fulfillment_queue(db, today, compare_payments, compare_responses):
                COUNT(CASE WHEN due_date < :today THEN 1 END) AS overdue,
                COUNT(CASE WHEN due_date BETWEEN :today AND DATE(:today, '+7 days') THEN 1 END) AS due_next_seven_days,
                COUNT(CASE WHEN due_date IS NULL THEN 1 END) AS no_recorded_deadline,
-               SUM(CASE WHEN work_type = 'Video review' THEN available_credits END) AS remaining_recorded_review_credits
+               SUM(CASE WHEN work_type = 'Video review' THEN available_credits END) AS remaining_recorded_review_credits,
+               COUNT(CASE WHEN work_type = 'Video review' AND available_credits IS NULL THEN 1 END) AS orders_with_unknown_review_balance
         FROM fulfillment_evidence
         WHERE NOT closed AND undelivered AND work_type <> 'Coaching' AND paid_date <= :today
         GROUP BY service_id, work_type ORDER BY service_id, work_type

@@ -55,12 +55,14 @@ export function reviewSelfDirectedCheckout(session, mapping, review, now=new Dat
  const checked=Date.parse(review.verified_at);
  if(!Number.isFinite(checked)||!Number.isFinite(+now)||checked>+now||+now-checked>900000)return hold("stale_evidence");
  if(!session||session.livemode!==!fixture||!nonblank(session.id)||!session.id.startsWith(fixture?"cs_test_":"cs_live_")||session.id!==review.checkout_session_id||session.payment_intent!==review.payment_intent_id||!nonblank(session.payment_intent)||session.payment_link!==mapping.payment_link_id||session.metadata?.bfit_service!==product.key||session.mode!=="payment"||session.status!=="complete"||session.payment_status!=="paid"||session.currency!=="usd"||session.amount_total!==product.cents||(!fixture&&session.consent?.terms_of_service!=="accepted"))return hold("checkout_mismatch");
+ if(!fixture&&(review.terms_version!==catalog.terms_version||review.privacy_version!==catalog.privacy_version||review.accepted_version_verified!==true))return hold("terms_version_unverified");
  const items=session.line_items;
- const item=items?.data?.[0];
+ if(!Array.isArray(items?.data))return hold("line_item_mismatch");
+ const item=items.data[0];
  if(items?.has_more!==false||items.data?.length!==1||item?.quantity!==1||item.price?.id!==mapping.price_id||item.price?.product!==mapping.product_id||item.price?.currency!=="usd"||item.price?.type!=="one_time"||item.price?.unit_amount!==product.cents)return hold("line_item_mismatch");
  const email=session.customer_details?.email;
- if(typeof email!=="string"||!(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/).test(email)||email.trim().toLowerCase()!==String(review.recipient_email??"").trim().toLowerCase()||(session.customer_email&&session.customer_email.trim().toLowerCase()!==email.toLowerCase()))return hold("recipient_mismatch");
- const fields=Array.isArray(session.custom_fields)?session.custom_fields.filter(f=>f.key==="trainingschedule"):[];
+ if(typeof email!=="string"||!(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/).test(email)||email.trim().toLowerCase()!==String(review.recipient_email??"").trim().toLowerCase()||(session.customer_email!=null&&(typeof session.customer_email!=="string"||session.customer_email.trim().toLowerCase()!==email.toLowerCase())))return hold("recipient_mismatch");
+ const fields=Array.isArray(session.custom_fields)?session.custom_fields.filter(f=>f?.key==="trainingschedule"):[];
  const value=fields[0]?.dropdown?.value;
  if(fields.length!==1||fields[0].type!=="dropdown"||!["3days","4days"].includes(value))return hold("schedule_missing");
  const days=value==="3days"?3:4;

@@ -41,3 +41,11 @@ test("aggregate quota and overlapping sequence hold",()=>{
  const next={...enrollment,sequence_instance_id:"B"},e3={...event,sequence_instance_id:"B"};
  assert.ok(c.bfitPlanDryRun_([event,e3],[enrollment,next],now,3).every(x=>x.reason==="duplicate_snapshot"));
 });
+
+test("mixed prior event inventory holds even if its enrollment is absent",()=>{
+ const old={...event,sequence_instance_id:"B",state:"sent"};
+ const r=c.bfitPlanDryRun_([event,old],[enrollment],now,2);
+ assert.ok(r.every(x=>x.reason==="duplicate_snapshot"&&!x.sendAllowed));
+ assert.equal(decide({},{payment_state:"partially_refunded"}).state,"suppressed");
+ for(const limit of [0,16,NaN,Infinity])assert.equal(c.bfitDecideEvent_(event,enrollment,now,1,limit).reason,"invalid_freshness_limit");
+});

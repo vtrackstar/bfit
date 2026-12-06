@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 from technical.bfit.integration_contract import (
     prepare_paid_support_store,reserve_paid_support,finish_paid_support,
-    reserve_paid_reward,finish_paid_reward,reconcile_paid_support_receipt,
+    reserve_paid_reward,finish_paid_reward,reconcile_paid_support_receipt,reconcile_paid_reward_receipt,
 )
 
 
@@ -99,3 +99,18 @@ class PaidSupportClaimsTests(unittest.TestCase):
         reserve_paid_reward(self.db,**(self.reward|{"buyer_id":"SYN-B2"}))
         self.assertEqual(finish_paid_reward(self.db,buyer_id="SYN-B",campaign_id="C",receipt="SYN-reward"),"issued")
         self.assertEqual(finish_paid_reward(self.db,buyer_id="SYN-B2",campaign_id="C",receipt="SYN-reward"),"hold_missing_or_resolved_claim")
+
+    def test_reward_prior_campaign_and_positive_receipt_reconciliation(self):
+        reserve_paid_reward(self.db,**self.reward)
+        self.assertEqual(reserve_paid_reward(self.db,**(self.reward|{"campaign_id":"D"}))["status"],"hold_prior_campaign")
+        finish_paid_reward(self.db,buyer_id="SYN-B",campaign_id="C")
+        e=dict(environment="sandbox",buyer_id="SYN-B",campaign_id="C",order_id="SYN-1",
+               receipt="SYN-positive",owner_reviewed=True,exact_match=True)
+        self.assertEqual(reconcile_paid_reward_receipt(self.db,**(e|{"order_id":"SYN-2"})),"hold_conflicting_or_missing_claim")
+        for patch in ({"environment":"live"},{"owner_reviewed":False},{"exact_match":False}):
+            self.assertEqual(reconcile_paid_reward_receipt(self.db,**(e|patch)),"hold_unverified_receipt")
+        self.assertEqual(reconcile_paid_reward_receipt(self.db,**e),"issued")
+        self.assertEqual(reconcile_paid_reward_receipt(self.db,**e),"already_reconciled")
+        self.assertEqual(reserve_paid_reward(self.db,**self.reward)["status"],"already_issued")
+        reserve_paid_reward(self.db,**(self.reward|{"buyer_id":"SYN-B2"}))
+        self.assertEqual(reconcile_paid_reward_receipt(self.db,**(e|{"buyer_id":"SYN-B2"})),"hold_conflicting_or_missing_claim")

@@ -10,7 +10,7 @@ function bfitDecideEvent_(event, enrollment, nowIso, remaining, maxAgeMinutes) {
       event.order_id !== enrollment.order_id ||
       event.sequence_instance_id !== enrollment.sequence_instance_id)
     return hold("identity_mismatch");
-  if (enrollment.payment_state === "refunded" || enrollment.payment_state === "disputed")
+  if (enrollment.payment_state === "refunded" || enrollment.payment_state === "disputed" || enrollment.payment_state === "partially_refunded")
     return suppress("payment_exception");
   if (enrollment.support_opt_out === true) return suppress("support_opt_out");
   if (enrollment.paused === true) return hold("paused");
@@ -19,6 +19,7 @@ function bfitDecideEvent_(event, enrollment, nowIso, remaining, maxAgeMinutes) {
       enrollment.start_confirmed !== true || enrollment.support_opt_out !== false ||
       enrollment.paused !== false) return hold("unverified_enrollment");
   if (event.state !== "queued") return hold("reconcile_existing_state");
+  if (!Number.isFinite(maxAgeMinutes) || maxAgeMinutes <= 0 || maxAgeMinutes > 15) return hold("invalid_freshness_limit");
   const now = Date.parse(nowIso), due = Date.parse(event.due_at_utc),
     verified = Date.parse(enrollment.verified_at), start = Date.parse(enrollment.start_at_utc);
   if (![now,due,verified,start].every(Number.isFinite) || verified > now ||
@@ -51,7 +52,10 @@ function bfitPlanDryRun_(events,enrollments,nowIso,remaining) {
     if(!sequencesByOrder.has(e.order_id))sequencesByOrder.set(e.order_id,new Set());
     sequencesByOrder.get(e.order_id).add(e.sequence_instance_id);
   }
-  for(const e of events){const k=bfitEventKey_(e);keys.set(k,(keys.get(k)||0)+1);}
+  for(const e of events){const k=bfitEventKey_(e);keys.set(k,(keys.get(k)||0)+1);
+    if(!sequencesByOrder.has(e.order_id))sequencesByOrder.set(e.order_id,new Set());
+    sequencesByOrder.get(e.order_id).add(e.sequence_instance_id);
+  }
   return events.map(e=>{
     const k=JSON.stringify([e.order_id,e.sequence_instance_id]);
     const decision=duplicates.has(k)||keys.get(bfitEventKey_(e))>1||sequencesByOrder.get(e.order_id)?.size>1?

@@ -35,7 +35,17 @@ test("checkout review binds exact one-time item and selected schedule, never sen
  const r=(ss=s,ee=e,mm=m)=>reviewSelfDirectedCheckout(ss,mm,ee,now,{fixture:true});
  assert.equal(r().status,"ready_for_owner_suitability_review");assert.equal(r().days,3);assert.equal(r().product,"hypertrophy");assert.equal(r().send_allowed,false);assert.equal(r().delivery_authorized,false);
  assert.equal(r({...s,custom_fields:[{key:"trainingschedule",type:"dropdown",dropdown:{value:"4days"}}]}).days,4);
- for(const change of [{payment_status:"unpaid"},{amount_total:3499},{livemode:true},{custom_fields:[]},{line_items:{...s.line_items,has_more:true}},{customer_email:"other@example.invalid"},{payment_link:"other"}])assert.equal(r({...s,...change}).status,"held");
+ for(const change of [{payment_status:"unpaid"},{amount_total:3499},{livemode:true},{custom_fields:[]},{custom_fields:[null]},{line_items:{...s.line_items,has_more:true}},{line_items:{has_more:false,data:{"0":s.line_items.data[0],length:1}}},{customer_email:"other@example.invalid"},{customer_email:42},{payment_link:"other"},{custom_fields:[...s.custom_fields,...s.custom_fields]},{metadata:{bfit_service:"premade-body-recomposition"}}])assert.equal(r({...s,...change}).status,"held");
  for(const change of [{refund_cents:1},{disputed:true},{prior_delivery_exists:true},{owner_reviewed:false},{verified_at:"2026-12-06T14:00:00Z"},{payment_intent_id:"other"}])assert.equal(r(s,{...e,...change}).status,"held");
  assert.equal(reviewSelfDirectedCheckout(s,m,e,now).status,"held");
+});
+
+test("live checkout review holds missing or mismatched accepted version, never authorizes delivery",()=>{
+ const p=catalog.products[1],m={key:p.key,payment_link_id:"plink_SYN",price_id:"price_SYN",product_id:"prod_SYN",cents:p.cents,livemode:true};
+ const e={environment:"live",provider_retrieved:true,payment_intent_verified:true,refund_cents:0,disputed:false,prior_delivery_checked:true,prior_delivery_exists:false,owner_reviewed:true,verified_at:now.toISOString(),checkout_session_id:"cs_live_SYN",payment_intent_id:"pi_SYN",recipient_email:"owner@example.invalid",accepted_version_verified:true,terms_version:catalog.terms_version,privacy_version:catalog.privacy_version};
+ const s={id:e.checkout_session_id,livemode:true,payment_intent:e.payment_intent_id,payment_link:m.payment_link_id,metadata:{bfit_service:m.key},mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_total:p.cents,consent:{terms_of_service:"accepted"},customer_details:{email:e.recipient_email},line_items:{has_more:false,data:[{quantity:1,price:{id:m.price_id,product:m.product_id,currency:"usd",type:"one_time",unit_amount:p.cents}}]},custom_fields:[{key:"trainingschedule",type:"dropdown",dropdown:{value:"4days"}}]};
+ assert.equal(reviewSelfDirectedCheckout(s,m,e,now).days,4);
+ assert.equal(reviewSelfDirectedCheckout(s,m,e,now).delivery_authorized,false);
+ for(const patch of [{terms_version:"old"},{privacy_version:"old"},{accepted_version_verified:false}])assert.equal(reviewSelfDirectedCheckout(s,m,{...e,...patch},now).reason,"terms_version_unverified");
+ assert.equal(reviewSelfDirectedCheckout({...s,consent:{}},m,e,now).status,"held");
 });
