@@ -27,3 +27,6 @@ Framework and draft contracts/copy are ready to start implementation. No baselin
 
 ## Consolidated implementation handoff
 Use the [master implementation specification](MASTER-IMPLEMENTATION-SPEC.md) and [44-case acceptance matrix](IMPLEMENTATION-ACCEPTANCE-MATRIX.md) as the build and test contracts. Combine passes in five batches A=1, B=2/3/5, C=4/6, D=7, E=8/9. The nine individual gates remain in force; validate each feature and shared dependencies before moving on. No new design round for routine work; verify existing private systems and escalate only unresolved material owner decisions or actual capability/safety/privacy/financial blockers. All new matrix cases are unexecuted until exact evidence is recorded.
+
+## Mandatory final client-language verification
+Apply the [Human Language Standard final gate](../../docs/BFIT-HUMAN-LANGUAGE-STANDARD.md#mandatory-comprehensive-final-language-gate--owner-direction-december-6-2026) in existing gates 1, 8 and 9. Review exact rendered/private/provider client copy, error and safety paths, and consistent commercial and delivery promises. No Tiiny artifact considered final without affected copy parity and approved terms. Recheck actual hosted copy after owner upload. Record missing actual provider, native-device or independent reader evidence honestly. This adds coverage, not extra serial passes or a new ledger.

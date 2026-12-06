@@ -109,7 +109,13 @@ class PaidProgramSupportTests(unittest.TestCase):
         self.assertNotIn("Each week",default)
         with_tracker = render_preview(profile,12,0,tracker_verified=True,
                                       weekly_support_verified=True)["body"]
-        self.assertIn("tracker saves",with_tracker)
+        self.assertIn("Record each workout when you finish or stop",with_tracker)
+        self.assertIn("Save backups",with_tracker)
+        self.assertIn("review instructions",with_tracker)
+        self.assertNotIn("Record each workout when you finish or stop",default)
+        self.assertNotIn("Save backups",default)
+        self.assertNotIn("correct entries",with_tracker)
+        self.assertNotIn("25%",with_tracker)
         self.assertIn("Each week",with_tracker)
         paper = render_preview(profile,12,0,paper_log_verified=True)["body"]
         self.assertIn("Paper is fine",paper)

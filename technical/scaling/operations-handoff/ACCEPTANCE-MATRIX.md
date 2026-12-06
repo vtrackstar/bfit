@@ -54,5 +54,7 @@ All OPS cases below NOT RUN for this new handoff. Existing CI and prior provider
 | OPS-E05 | Rollback after failed write or notification release, existing obligations and history | Safe revert/disable only affected feature, preserve real orders, reconcile unknown sends, no blind retry |
 | OPS-E06 | Public guides, Hub, Tiiny and all existing paid offers unaffected | No unexplained layout/route/price/terms change; if affected, apply full #96 visual and ECAS gates |
 
+| OPS-E07 | Exact rendered copy across affected Hub, Tiiny, Stripe, Forms, email, private workout/print/backup and offline states | Beginner understands offer, next step and exceptions; exact approved terms, safety, reward and storage semantics match; no stale unavailable/unsupported promises; record independent reader and provider evidence separately. |
+
 ## Release rule
 Each case classified applicable / not applicable with reason, then pass/fail/blocked/not run. No material in-scope blocker waived. Separate code merge, owner-only activation, live automated writes, live reminder and actual customer verification. A dry-run merge is not authorization to send or charge. Existing launch terms/legal requirements remain independent. No automatic promotion based on this matrix.
