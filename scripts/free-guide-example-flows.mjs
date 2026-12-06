@@ -25,7 +25,9 @@ try {
    const card=page.locator('#guides a[href="'+item.path+'"]');
    assert.equal(await card.count(),1,item.slug+' card');
    await card.click();assert.equal(new URL(page.url()).pathname,'/'+item.path);
-   await page.locator('#manual-safety select').waitFor();
+   await page.locator('#manual-safety select').waitFor({state:'attached'});
+   await page.locator('html[data-book-mode="contents"]').waitFor();
+   assert.equal(await page.locator('[data-book-chapter]:visible').count(),0,'contents must not expose all lessons');
    assert.equal(await page.locator('h1').count(),1);
    await page.keyboard.press('Tab');
    // Verify the skip target is keyboard-focusable, independently of the initial focus order.
@@ -41,7 +43,65 @@ try {
    assert.ok(await page.locator('nav[aria-label="Contents"] a').evaluateAll(as=>as.every(a=>a.textContent.trim().length>0)));
    for(const table of await page.locator('.week-table').all()) assert.equal(await table.getAttribute('tabindex'),'0','scrollable table keyboard focus');
    const links=await page.locator('nav[aria-label="Contents"] a').evaluateAll(as=>as.map(a=>a.hash));
-   for(const hash of links){await page.locator('nav[aria-label="Contents"] a[href="'+hash+'"]').click();assert.equal(new URL(page.url()).hash,hash);assert.ok(await page.locator(hash).isVisible());}
+   for(const hash of links){
+    const card=page.locator('nav[aria-label="Contents"] a[href="'+hash+'"]');const box=await card.boundingBox();
+    assert.ok(box&&box.height>=44&&box.width>=44,item.slug+' chapter card target');
+    await card.click();await page.locator(hash).waitFor();
+    assert.equal(new URL(page.url()).hash,hash);assert.equal(await page.locator('[data-book-chapter]:visible').count(),1,'only selected chapter visible');
+    assert.equal(await page.locator('#guide-contents').isVisible(),false);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' chapter overflow '+width+' '+hash);
+    const choice=page.locator(hash+' .book-choice a');
+    const options=await choice.evaluateAll(as=>as.map(a=>a.hash));
+    for(const option of options){
+     await page.locator(hash+' .book-choice a[href="'+option+'"]').click();await page.locator(option).waitFor();
+     assert.equal(await page.locator(hash+' > section:visible').count(),1,'only selected lesson/example');
+     if(await page.locator(option).getAttribute('data-book-option')!==null)assert.equal(await page.locator(hash+' [data-book-option]:visible').count(),1,'only selected example article');
+     assert.ok(await page.locator(hash+' .book-choice a[href="'+option+'"]').getAttribute('aria-current'));
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' option overflow '+width);
+    }
+    if(width===390&&hash===links[0])await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-chapter.png',fullPage:false});
+    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
+    assert.equal(await page.locator('[data-book-chapter]:visible').count(),0);
+   }
+   // Skeptical review: an example opened directly must retain the existing preparation.
+   if(item.slug==='athleticism'){
+    for(const section of ['speed','jump','court','multi']){
+     await page.goto(root+'/'+item.path+'#'+section);
+     const prep=page.locator('#'+section+' [data-example-preparation]');
+     await prep.waitFor({state:'visible'});
+     assert.match(await prep.innerText(),/already comfortable running/);
+     assert.match(await prep.innerText(),/3 × 15 m gradually faster runs/);
+     assert.match(await prep.innerText(),/90–120 seconds between lifting sets/);
+     assert.equal(await prep.locator('a[href="#safety"]').count(),1);
+     if(section==='multi')assert.match(await prep.innerText(),/On Wednesday, use the 5-minute easy walk or cycle/);
+    }
+    await page.goto(root+'/'+item.path+'#book-chapter-6');
+    assert.equal(await page.locator('#book-chapter-6 > section:visible').count(),0,'long chapter opens its lesson choices');
+    assert.equal(await page.locator('#book-chapter-6 .book-choice a').count(),3);
+    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+    await page.locator('#guide-contents').waitFor();
+   }
+   if(item.slug==='run-strong'){
+    await page.goto(root+'/'+item.path+'#steady-week');
+    assert.match(await page.locator('#steady-week').innerText(),/Warm up with 5–8 min walking\/easy jogging/);
+    assert.match(await page.locator('#steady-week').innerText(),/cool down with 5 min walking/);
+    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+    await page.locator('#guide-contents').waitFor();
+   }
+   // Pager, history and direct legacy section URLs preserve the selected view.
+   await page.locator('nav[aria-label="Contents"] a').first().click();await page.locator(links[0]).waitFor();
+   await page.locator('[data-book-pager] a.primary').click();await page.locator(links[1]).waitFor();
+   await page.goBack();await page.locator(links[0]).waitFor();
+   await page.goForward();await page.locator(links[1]).waitFor();
+   await page.reload();await page.locator(links[1]).waitFor();assert.equal(await page.locator('[data-book-chapter]:visible').count(),1);
+   const legacy=await page.locator('[data-book-chapter] > section[id]').evaluateAll(es=>es.map(e=>e.id));
+   for(const id of legacy){await page.goto(root+'/'+item.path+'#'+id);await page.locator('#'+id).waitFor();assert.equal(await page.locator('[data-book-chapter]:visible').count(),1,item.slug+' legacy anchor '+id);}
+   await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
+   await page.locator('[data-book-safety-directory]').click();await page.locator('#manual-safety select').waitFor();
+   await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
+   await page.locator('#guide-contents a[href="#full-guide"]').click();await page.locator('#full-guide').waitFor();
+   assert.equal(await page.locator('[data-book-chapter]:visible').count(),await page.locator('[data-book-chapter]').count(),'explicit full-guide mode');
+   await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
    assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before,'reading must not write plan state');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' overflow at '+width);
    await page.reload();
@@ -54,6 +114,42 @@ try {
   assert.deepEqual(errors,[],'page errors at '+width);
   await context.close();
  }
+ // Cross-guide reading: follow actual contextual links, not just raw URL existence.
+ const referencesToLessons=[
+  ['foundation/example-week.html#strength-lessons','../understanding-macros/#macros','understanding-macros/#macros'],
+  ['athleticism/example-week.html#multi','../foundation/example-week.html#week','foundation/example-week.html#week'],
+  ['run-strong/example-week.html#strength','../foundation/example-week.html#week','foundation/example-week.html#week'],
+  ['conditioning/example-week.html#conditioning-effort','../run-strong/example-week.html#zones','run-strong/example-week.html#zones'],
+  ['mobility/example-week.html#methods','../gamer-fit/walkthrough.html#screen-movement','gamer-fit/walkthrough.html#screen-movement'],
+  ['gamer-fit/walkthrough.html#book-one','../understanding-macros/#sources','understanding-macros/#sources'],
+  ['gamer-fit/walkthrough.html#screen-movement','../mobility/example-week.html#week','mobility/example-week.html#week']
+ ];
+ for(const width of [320,390]){
+  const reading=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+  await reading.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+  const reader=await reading.newPage();
+  for(const [from,href,to] of referencesToLessons){
+   await reader.goto(root+'/guides/'+from);
+   const section=from.split('#')[1],target=to.split('#')[1];
+   await reader.locator('#'+section).waitFor({state:'visible'});
+   const ref=reader.locator('#'+section+' a[href="'+href+'"]').first();
+   assert.equal(await ref.getAttribute('target'),'_blank');
+   assert.match(await ref.getAttribute('rel'),/\bnoopener\b/);
+   assert.match(await ref.innerText(),/new tab/i);
+   const before=reader.url();
+   const stateBefore=await reader.evaluate(()=>JSON.stringify({...localStorage}));
+   const [popup]=await Promise.all([reader.waitForEvent('popup'),ref.click()]);
+   await popup.waitForURL(root+'/guides/'+to);
+   await popup.locator('#'+target).waitFor({state:'visible'});
+   if(!to.startsWith('understanding-macros/'))assert.equal(await popup.locator('[data-book-chapter]:visible').count(),1,'destination chapter alone is visible');
+   assert.ok(await popup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'cross-reference overflow '+to+' '+width);
+   assert.equal(reader.url(),before,'original reading location preserved');
+   assert.equal(await reader.evaluate(()=>JSON.stringify({...localStorage})),stateBefore,'reference reading must not mutate saved state');
+   await popup.close();
+  }
+  await reading.close();
+ }
+ console.log('PASS contextual chapter links and original reading position at 320/390px');
  // Verify every distinct deep-linked exercise opens from the bundled catalog, even with a conflicting saved search.
  const references=new Set();for(const item of routes){const html=fs.readFileSync(item.path,'utf8');for(const match of html.matchAll(/exercise-library\/#(BFIT-\d+)/g))references.add(match[1]);}
  const refContext=await browser.newContext({viewport:{width:390,height:844}});const refPage=await refContext.newPage();
@@ -100,12 +196,13 @@ try {
  // A broad synthetic hold follows all guide routes and remains visible in print media.
  const printContext=await browser.newContext();
  const printPage=await printContext.newPage();
- await printPage.goto(root+'/guides/foundation/example-week.html');
+ await printPage.goto(root+'/guides/foundation/example-week.html#safety');
  await printPage.locator('#manual-safety select').selectOption('unsure');
  for(const item of routes){
-   await printPage.goto(root+'/'+item.path);
+   await printPage.goto(root+'/'+item.path+'#book-chapter-1');
    await printPage.locator('html[data-example-safety="paused"]').waitFor();
    await printPage.emulateMedia({media:'print'});
+   assert.equal(await printPage.locator('[data-book-chapter]:visible').count(),await printPage.locator('[data-book-chapter]').count(),'print all chapters from chapter view');
    await printPage.evaluate(()=>dispatchEvent(new Event('beforeprint')));
    for(const note of await printPage.locator('[data-example-safety-note]').all()){
      assert.ok(await note.isVisible(),item.slug+' print caution hidden');
@@ -118,7 +215,7 @@ try {
  console.log('PASS current storefront destinations, all seven no-script and unavailable-storage safety states, and broad hold print-media cautions');
  // Intentional safety reporting persists through refresh and cannot be cleared by reading.
  const context=await browser.newContext();
- const page=await context.newPage();await page.goto(root+'/guides/foundation/example-week.html');
+ const page=await context.newPage();await page.goto(root+'/guides/foundation/example-week.html#safety');
  await page.locator('#manual-safety select').selectOption('pain');
  await page.getByRole('heading',{name:'Your training is paused',exact:true}).waitFor();
  const held=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bfit-safety-v1:hold:')).length);assert.equal(held,1);
@@ -129,16 +226,17 @@ try {
  await page.goto(root+'/guides/foundation/example-week.html#learn');assert.ok(await page.locator('#learn').isVisible());
  assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bfit-safety-v1:hold:')).length),held);
  // Check local scope relationships and origin-only return; all records are synthetic in an isolated context.
- await page.goto(root+'/guides/mobility/example-week.html');
+ await page.goto(root+'/guides/mobility/example-week.html#safety');
  await page.locator('#manual-safety select').selectOption('pain');
  assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).inspect('build-mobility').blocked),true);
  assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).inspect('build-conditioning').blocked),false);
  assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).resolveOwn('build-mobility',{advice:true,safeNow:true}).ok),false);
- await page.goto(root+'/guides/conditioning/example-week.html');
+ await page.goto(root+'/guides/conditioning/example-week.html#safety');
  await page.locator('#manual-safety select').selectOption('unsure');
  assert.equal(await page.evaluate(()=>BFitSafetyLedger.createStore(localStorage).inspect('first-5k').blocked),true);
- await page.goto(root+'/guides/athleticism/example-week.html');
+ await page.goto(root+'/guides/athleticism/example-week.html#book-chapter-1');
+ assert.match(await page.locator('#book-safety-link').innerText(),/paused/);
  assert.equal(await page.locator('html').getAttribute('data-example-safety'),'paused');
  await context.close();
- console.log('PASS candidate education entry, legacy access, local state preservation, contents, responsive layout and safety report persistence');
+ console.log('PASS chapter isolation, selected example, pager, history, reload, all old section anchors, full guide, responsive layout and safety report persistence');
 } finally {if(browser)await browser.close();server.kill();}

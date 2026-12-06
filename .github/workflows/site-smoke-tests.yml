@@ -35,6 +35,8 @@ jobs:
         run: |
           node scripts/audit-milestones.mjs
           node milestones/first-pull-up/test-engine.cjs
+      - name: Check free adaptive programming regression scenarios
+        run: node scripts/audit-free-programming-scenarios.mjs
       - name: Validate athletic training workload data and Starter totals
         run: node scripts/audit-program-data.mjs
       - name: Install headless browser
