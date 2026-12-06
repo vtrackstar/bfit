@@ -29,6 +29,13 @@
       "registeredTradeNameNotClaimed": true,
       "bfitBrandNotSeparateSeller": true,
       "actualCheckoutReceiptAndDescriptorReviewRequired": true
+    },
+    "operatingLocation": {
+      "city": "Miami",
+      "state": "FL",
+      "county": "Miami-Dade",
+      "source": "owner-confirmed 2026-12-05",
+      "municipalityBoundaryVerified": false
     }
   },
   "tax": {
@@ -120,7 +127,7 @@
       "notAuthorizationToMisrepresentEligibilityOrBypassVerifiedPaymentAndConsumerTerms": true
     },
     "outstandingActualRequirements": {
-      "localBusinessTaxReceipt": "Verify actual operating jurisdiction and applicable receipt/exemption; Jacksonville support profile, not verified operating location; https://taxcollector.jacksonville.gov/taxes/local-business-tax",
+      "localBusinessTaxReceipt": "Owner confirmed Miami, Florida, not Jacksonville. Verify exact municipality and applicable Miami-Dade County and municipal Local Business Tax Receipts or exemption, plus applicable use/zoning requirements. County: https://www.miamidade.gov/taxcollector/ ; City of Miami if within city limits: https://www.miami.gov/Business/Business-Tax-Receipt-BTR . No actual receipt verified.",
       "prepaidCoaching": "Verify Florida Health Studio Act applicability and required compliance for services rendered >30 days after payment; https://www.fdacs.gov/Business-Services/Health-Studios/I-am-a-personal-trainer.-Do-I-need-to-register",
       "tax": "Determine applicable service-specific sales-tax treatment and registration if required; federal income/self-employment tax separate",
       "manualRoute": "Actual live checkout, effective service terms, scope/capacity and private customer intake/delivery access; not automated delivery",
