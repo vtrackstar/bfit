@@ -49,11 +49,15 @@ def workbook_records(path):
         for row in ET.fromstring(source.read(location)).find(XML + "sheetData"):
             row_no = int(row.attrib["r"])
             values = {}
+            unsafe_columns = set()
             for cell in row:
                 column = re.match(r"[A-Z]+", cell.attrib["r"]).group()
                 if row_no != 1 and column not in columns:
                     continue
                 kind = cell.get("t")
+                # Ledger input cells must be literal evidence, not cached formula results or Excel errors.
+                if cell.find(XML + "f") is not None or kind == "e":
+                    unsafe_columns.add(column)
                 value = cell.findtext(XML + "v")
                 if kind == "s" and value is not None:
                     value = strings[int(value)]
@@ -62,10 +66,14 @@ def workbook_records(path):
                 values[column] = value
             if row_no == 1:
                 columns = {column: value for column, value in values.items() if value in FIELDS}
-                if len(set(columns.values())) != len(columns) or set(FIELDS) - OPTIONAL - set(columns.values()):
+                if unsafe_columns.intersection(columns) or len(set(columns.values())) != len(columns) or set(FIELDS) - OPTIONAL - set(columns.values()):
                     raise ValueError("Missing or duplicate required ledger header")
                 continue
             clean = {name: values.get(col) for col, name in columns.items()}
+            if unsafe_columns.intersection(columns):
+                # Keep cached identity values solely for duplicate-reference quarantine.
+                # Never count the row or use formula/error cells as verified payment evidence.
+                clean["_unsafe_ledger_cell"] = True
             if any(v not in (None, "") for v in clean.values()):
                 yield row_no, clean, epoch
 
@@ -91,6 +99,9 @@ def recorded_date(value, epoch):
 
 
 def ledger_row(row_no, cells, epoch):
+    if cells.get("_unsafe_ledger_cell"):
+        raise ValueError("Ledger input contains a formula or Excel error")
+
     def field(name):
         return (cells.get(name) or "").strip() or None
 
