@@ -74,8 +74,8 @@
   ],
   "final": {
     "subject": "Review your training block",
-    "opening": "As you reach the end of the scheduled training block, take a moment to look back. If you needed more time, that's okay.",
-    "action": "If you have sessions left, follow the remaining schedule in your plan.",
+    "opening": "As you reach the end of the scheduled training block, take a moment to look back. It's fine if you need more time.",
+    "action": "If you still have workouts left, follow your plan's missed-workout and recovery guidance. There's no need to rush.",
     "close": "Thanks for training with BFit."
   },
   "programTips": {
@@ -87,7 +87,7 @@
       "Breathe normally during holds; you don't need to brace against a stretch.",
       "Use the support or easier variation in your plan if balance limits the movement.",
       "Compare your range with your own earlier practice, not somebody else's.",
-      "If a movement hurts, stop that exercise and seek qualified healthcare guidance.",
+      "If a movement causes pain, stop that exercise and seek qualified healthcare guidance before continuing it.",
       "Keep the rest of your training in mind before adding more mobility work.",
       "Notice whether a movement feels different after warming up.",
       "For repeat checks, keep the same body position and support.",
@@ -379,7 +379,7 @@
       "Inspect the mat, uprights and approach surface before event practice.",
       "Use the approach length specified in your plan.",
       "Record your approach setup before measuring results.",
-      "Use qualified supervision for technical practice when needed.",
+      "Use appropriate qualified supervision for event-specific jumping practice.",
       "Follow the planned number of attempts rather than chasing a higher bar.",
       "Stop painful jumping and seek qualified healthcare guidance.",
       "Use the warm-up included in the plan.",
@@ -441,7 +441,7 @@
       "Use consistent drill markings for repeat comparisons.",
       "Keep your skill practice and conditioning goals distinct.",
       "Use the schedule alternatives in your plan when fixtures change.",
-      "Review which workouts fit your football or soccer commitments."
+      "Review which workouts fit alongside your soccer practices and matches."
     ],
     "volleyball": [
       "Include team jump practice when reviewing your training week.",
@@ -464,7 +464,7 @@
       "Use the planned work-to-rest pattern for conditioning.",
       "Set up a clear space for independent movement drills.",
       "Follow the strength progression in your plan instead of testing maximums on hard practice days.",
-      "Keep meals and hydration practical around training; avoid rapid weight-cutting methods.",
+      "Keep meals and hydration practical around training. Avoid rapid weight-cutting methods.",
       "Stop painful movements and seek qualified healthcare guidance.",
       "Use consistent exercise setups when comparing strength results.",
       "Leave contact drills to appropriate supervised practice.",
@@ -494,13 +494,13 @@
       "Choose the cardio intensity listed in the plan instead of making every session harder.",
       "Notice your sleep, energy and recovery when reviewing your routine.",
       "If training causes pain, stop the affected exercise and seek qualified healthcare guidance.",
-      "Avoid skipping meals to compensate for a day of eating differently than planned.",
+      "Keep regular meals that fit your needs, even on days when your usual routine changes.",
       "If you track measurements, use consistent conditions and treat them as optional information.",
       "Keep the planned workout volume rather than adding sessions to offset food.",
       "Review habits and strength trends without expecting a particular change in appearance."
     ]
   },
-  "sequenceVersion": "2026-12-06-v5",
+  "sequenceVersion": "2026-12-06-v6",
   "omitGeneralActionWeeks": {
     "weekend_warrior": [
       2,
@@ -572,7 +572,7 @@
   "completionReward": {
     "status": "draft-disabled",
     "placement": "At very end of final message, after normal encouragement and signature as a clearly separate optional invitation. Only after policy approval and commercial email gates, for eligible non-suppressed recipients. No coupon code in weekly email.",
-    "invitation": "If you'd like more personalized support with your next goal, you can request 25% off your first month of Individual Coaching. Complete at least 80% of your planned workouts and send in your BFit workout log through the completion form. No need to rush to finish. The form also has space to tell me what worked and what could be better.",
+    "invitation": "If you'd like more personalized support with your next goal, you can request 25% off your first 30 days of Individual Coaching. Complete at least 80% of your required workouts and submit your dated workout log and completion form. Paper logs count too. No need to rush to finish. If you'd like, you can also tell me what worked and what could be better.",
     "requiredBeforeEnable": [
       "owner approval of proposed 80% threshold and log rule",
       "verified completion form and terms URLs",
@@ -588,17 +588,17 @@
     "subject": "BFit | Let's get started",
     "trigger": "Once per verified eligible paid program order on confirmed program start date (day 1 / week 0); combine with the delivery email if delivery and start coincide, otherwise send separately. Never start weekly reminders before confirmed start. Not once per daily workout.",
     "opening": "Welcome to BFit! Before your first workout, take a few minutes to look through your program. Think about what made you decide to start and what you'd like to get out of your training.",
-    "gettingStarted": "Start with the schedule and exercise instructions. Use the weights, effort and recovery guidance in your plan rather than trying to do everything at once.",
+    "gettingStarted": "Start with the schedule and exercise instructions. Follow the amounts, effort, rest and recovery guidance in your plan.",
     "tracking": "Mark each workout complete when you finish, or keep a paper log and enter it later using the dates you trained. The tracker saves your completion dates and when you log them. You can correct entries and export your log whenever you need it.",
     "trackingFallback": "Keep a dated record of the workouts you complete, using the BFit log provided with your program. Paper is fine too; you can transfer your notes into the same format later.",
     "weeklySupport": "Each week, I'll share a few tips and reminders to help you make the most of your program.",
-    "safety": "If an exercise causes pain, stop that exercise and seek guidance from a qualified healthcare professional. If you're unsure about a symptom, seek guidance before continuing; urgent symptoms need urgent medical care.",
+    "safety": "If an exercise causes pain or you're unsure about a symptom, stop the affected exercise and seek guidance from a qualified healthcare professional before continuing it. Seek urgent medical care for urgent symptoms.",
     "close": "You don't have to get everything right on day one. Give yourself time to learn and build a routine that works for you.",
     "reward": {
       "status": "draft-disabled",
       "heading": "A reward for your consistency",
-      "text": "Complete at least 80% of your required workouts and submit your dated workout log through the completion form. You can request 25% off your first month of Individual Coaching, subject to eligibility and coaching acceptance. Paper logs count too. No need to make up missed sessions just to qualify.",
-      "terms": "One use per eligible customer, valid for 30 days after issuance. Regular monthly coaching price applies after the first month. Full terms and completion form must be verified before rendering.",
+      "text": "If you complete at least 80% of your required workouts, submit your dated workout log and completion form to request 25% off your first 30 days of Individual Coaching, subject to eligibility and coaching acceptance. Paper logs count too. No need to make up missed sessions just to qualify.",
+      "terms": "One use per eligible customer, valid for 30 days after issuance. Your regular coaching price applies every 30 days after the first charge. Full terms and completion form must be verified before rendering.",
       "requiredBeforeEnable": [
         "all completionReward gates",
         "verified terms and accepted evidence format disclosed at or before purchase for new orders",
