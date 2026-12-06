@@ -1,4 +1,4 @@
-import {emptyLog,loadLog,saveLog,editEntry,progress,backupJSON,restoreJSON,exportCSV,localDate,storageKey,safetySourceForPlan,preserveInterruptions} from "./workout-tracker.mjs";
+import {emptyLog,loadLog,saveLog,editEntry,progress,backupJSON,restoreJSON,exportCSV,localDate,storageKey,safetySourceForPlan,preserveInterruptions,ensureCanClear} from "./workout-tracker.mjs";
 
 const el=(tag,text,attrs={})=>{
   const node=document.createElement(tag);
@@ -28,7 +28,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
   const meter=el("progress",null,{"aria-label":"Required workouts completed"});
   const message=el("p","",{"role":"status","aria-live":"polite","data-message":""});
   const intro=el("p","Mark workouts complete as you go, or enter earlier workouts from your paper log. Optional workouts do not count toward your required total.");
-  const privacy=el("p","Your log saves the date you trained and the time you enter it, using your device clock. It stays in this browser unless you download and share it. Download a backup before switching devices or clearing your browser.");
+  const privacy=el("p","Your log saves the date you trained and the time you enter it, using your device clock. It stays in this browser unless you download and share it. Download a backup before switching devices or clearing your browser. Safety pauses are local to this browser and may not carry over to another device or backup. If you stopped because of symptoms, follow the advice you received before returning to training.");
   const controls=el("div",null,{"class":"tracker-actions"});
   const backup=el("button","Download backup",{type:"button"});
   const csv=el("button","Download workout log",{type:"button"});
@@ -89,7 +89,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       for(const [value,label] of [["not_started","Not yet completed"],["missed","Missed"],["completed","Completed"],["adapted","Completed with a planned adjustment"],["interrupted","Interrupted — no completion credit"]]){
         status.append(el("option",label,{value}));
       }
-      status.value=e.status;
+      status.value=e.status;status.disabled=e.status==="interrupted";
       const date=el("input",null,{type:"date",id:"date-"+s.session_id,max:localDate(clock())});date.value=e.completed_on;
       const source=el("select",null,{id:"source-"+s.session_id});
       for(const [value,label] of [["native","Logged today"],["historical","Earlier workout"],["paper","Paper log"],["import","Imported log"]])source.append(el("option",label,{value}));
@@ -103,7 +103,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
         const current=log.entries.find(x=>x.session_id===s.session_id);
         check.checked=["completed","adapted"].includes(current.status);check.disabled=current.status==="interrupted";
         dateSummary.textContent=dateCopy(current);
-        status.value=current.status;date.value=current.completed_on;source.value=current.entry_source||"historical";notes.value=current.notes;
+        status.value=current.status;status.disabled=current.status==="interrupted";date.value=current.completed_on;source.value=current.entry_source||"historical";notes.value=current.notes;
         stamp.textContent=current.recorded_at?"First entered: "+new Date(current.recorded_at).toLocaleString()+" (device time)":"Not logged yet.";
       };
       check.addEventListener("change",()=>{
@@ -125,7 +125,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
     updateSummary();renderRows();const blocked=safetyBlocked();
     csv.disabled=storageBlocked;backup.disabled=storageBlocked;
     for(const field of list.querySelectorAll("fieldset"))field.disabled=storageBlocked||blocked;
-    file.disabled=blocked;clear.disabled=blocked;
+    file.disabled=blocked;clear.disabled=blocked||(!storageBlocked&&log.entries.some(e=>e.status==="interrupted"));
     interruptedControls.hidden=!blocked;
     interruptedButton.disabled=storageBlocked||!safety;
     if(!safety){safetyHost.textContent="The safety check is unavailable for this plan. Training and editing are paused; previous records remain available.";}
@@ -159,7 +159,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
   });
   clear.addEventListener("click",()=>{
     if(!window.confirm("Clear this program's saved progress from this device? Download a backup first if you want to keep it."))return;
-    try{ensureSafety();ensureCurrent();storage.removeItem(storageKey(plan));observedRaw=null;log=emptyLog(plan);storageBlocked=false;refresh();announce("Saved progress cleared from this device.");}
+    try{ensureSafety();ensureCurrent();ensureCanClear(plan,log);storage.removeItem(storageKey(plan));if(storage.getItem(storageKey(plan))!==null)throw Error("Clearing could not be confirmed. Reload before editing.");observedRaw=null;log=emptyLog(plan);storageBlocked=false;refresh();announce("Saved progress cleared from this device.");}
     catch(err){announce("Saved progress could not be cleared. "+err.message);}
   });
   mountSafety();refresh();

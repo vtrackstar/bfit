@@ -97,6 +97,10 @@ export function preserveInterruptions(plan,current,replacement) {
   }
   return replacement;
 }
+export function ensureCanClear(plan,log) {
+  validateLog(plan,log);
+  if(log.entries.some(e=>e.status==="interrupted"))throw Error("This log contains interrupted workouts. Download your records and contact Coach Bryan before replacing them.");
+}
 export function storageKey(plan) {
   validatePlan(plan);
   return "bfit-workout-v1:"+[plan.plan_id,plan.plan_version,plan.plan_instance_id].join(":");

@@ -69,6 +69,18 @@ try{
   await page.reload();await page.getByRole("heading",{name:"Training paused for safety"}).waitFor();
   assert.equal(await second.getByRole("checkbox").isDisabled(),true);
   assert.match(await page.locator("[data-summary]").innerText(),/1 of 3/);
+  // Later return must not turn a symptom-interrupted row back into completion credit.
+  await page.clock.setFixedTime(new Date(await page.evaluate(()=>Date.now())+86400000));
+  await page.getByLabel(/I consulted a qualified healthcare professional/).check();
+  await page.getByLabel(/I have no concerning symptoms now/).check();
+  await page.getByRole("button",{name:"Record my return after getting advice"}).click();
+  await page.getByRole("heading",{name:"Before and during your workout"}).waitFor();
+  assert.equal(await second.getByRole("checkbox").isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"Clear saved progress"}).isDisabled(),true);
+  assert.equal(await first.getByRole("checkbox").isDisabled(),false);
+  await page.getByLabel("Restore a BFit backup").setInputFiles({name:"old.json",mimeType:"application/json",buffer:backupText});
+  await page.getByText(/Backup not restored.*replace an interrupted workout/).waitFor();
+  assert.match(await page.locator("[data-summary]").innerText(),/1 of 3/);
   await page.evaluate(()=>{localStorage.setItem(Object.keys(localStorage).find(k=>k.startsWith("bfit-workout-v1:")),"broken");});
   await page.reload();
   await page.getByText("Saved progress is unavailable.").waitFor();

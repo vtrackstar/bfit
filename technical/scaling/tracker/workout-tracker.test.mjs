@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {emptyLog,editEntry,progress,validatePlan,validateLog,storageKey,saveLog,loadLog,backupJSON,restoreJSON,exportCSV,HEADER,localDate,safetySourceForPlan,preserveInterruptions} from "./workout-tracker.mjs";
+import {emptyLog,editEntry,progress,validatePlan,validateLog,storageKey,saveLog,loadLog,backupJSON,restoreJSON,exportCSV,HEADER,localDate,safetySourceForPlan,preserveInterruptions,ensureCanClear} from "./workout-tracker.mjs";
 const plan={plan_id:"synthetic",plan_version:"v1",plan_instance_id:"fixture",sessions:[
  {session_id:"W01-D01",planned_week:1,planned_day:1,required:true,label:"One"},
  {session_id:"W01-D02",planned_week:1,planned_day:2,required:true,label:"Two"},
@@ -93,4 +93,11 @@ test("interruption removes credit, preserves notes and cannot be overwritten by 
  assert.throws(()=>preserveInterruptions(plan,stopped,before),/replace an interrupted workout/);
  assert.deepEqual(preserveInterruptions(plan,stopped,stopped),stopped);
  assert.match(exportCSV(plan,stopped),/"interrupted"/);
+});
+
+test("clearing an interrupted log is not a workaround after return",()=>{
+ assert.doesNotThrow(()=>ensureCanClear(plan,emptyLog(plan)));
+ const interrupted=editEntry(plan,emptyLog(plan),"W01-D01",{status:"interrupted",notes:"Stopped"},t1);
+ assert.throws(()=>ensureCanClear(plan,interrupted),/interrupted workouts/);
+ assert.throws(()=>preserveInterruptions(plan,interrupted,emptyLog(plan)),/replace an interrupted workout/);
 });
