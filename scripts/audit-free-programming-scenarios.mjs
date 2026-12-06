@@ -65,3 +65,22 @@ assert.equal(E.reentry(E.byId('C5'),30).action,'reassess');
 assert.equal(E.distanceCaution(1100,1000),'within-reference');
 assert.equal(E.distanceCaution(1101,1000),'review');
 console.log('5K core checks: 7');
+
+// Actual public 5K feature engine, with its calculator dependency.
+const gg={};Function('globalThis',readFileSync(new URL('../shared/running-calculator.js',import.meta.url),'utf8'))(gg);
+Function('globalThis',readFileSync(new URL('../milestones/first-5k/browser-engine.js',import.meta.url),'utf8'))(gg);
+const R=gg.BFit5K,K=gg.BFit5KCore;
+let publicCases=0;
+for(const goal of ['runwalk','continuous'])for(const days of [2,3])for(const walkMin of [10,30]){
+ let st=R.start({goal,days,walkMin},[],0);
+ for(let day=1;day<=105;day++){
+  const q=R.next(st,st.history,day,{symptoms:'none',recovery:'normal'});
+  if(!q.workout)continue;
+  const p=q.workout;
+  const rec={day,lane:p.lane,prescriptionId:p.id,runSec:p.runSec,mainSec:p.mainSec,totalSec:p.totalSec,longestBout:p.longestBout,fasterSec:p.fasterSec,mainDistanceM:null,runningDistanceM:null,continuousDistanceM:null,strategy:K.strategy(p),check:K.successCheck,completed:true};
+  st=R.log(q.state,rec,q);
+  assert.ok(!st.completed); // no measured 5K
+ }
+ assert.ok(st.level>=8);assert.equal(st.days,days);publicCases++;
+}
+console.log('Public 5K 15-week scenarios:',publicCases);
