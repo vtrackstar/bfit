@@ -39,6 +39,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
     announce("Saved progress could not be loaded. Restore a backup or clear saved progress to start again. Your existing saved data has not been replaced.");
   }
   function updateSummary(){
+    if(storageBlocked){summary.textContent="Saved progress is unavailable.";meter.hidden=true;return;}
     const p=progress(plan,log);
     summary.textContent=p.required? p.completed+" of "+p.required+" required workouts marked complete ("+Math.floor(p.percent)+"%)":"This plan has no required workouts.";
     meter.hidden=!p.required;meter.max=p.required||1;meter.value=p.completed;
@@ -63,6 +64,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       check.checked=["completed","adapted"].includes(e.status);
       const checkLabel=el("label","Mark workout complete",{for:check.id});
       const row=el("div",null,{"class":"tracker-check"});row.append(check,checkLabel);field.append(row);
+      const dateSummary=el("p",e.completed_on?"Date trained: "+e.completed_on:check.checked?"Date trained: not entered":"");field.append(dateSummary);
       const details=el("details",null);details.append(el("summary","Edit workout details or log an earlier workout"));
       const status=el("select",null,{id:"status-"+s.session_id});
       for(const [value,label] of [["not_started","Not yet completed"],["missed","Missed"],["completed","Completed"],["adapted","Completed with a planned adjustment"]]){
@@ -75,16 +77,22 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       source.value=e.entry_source||"historical";
       const notes=el("textarea",null,{id:"notes-"+s.session_id,maxlength:"1000",rows:"2"});notes.value=e.notes;
       for(const [label,control] of [["Workout status",status],["Date you trained (leave blank if unknown)",date],["How you're entering this workout",source],["Training notes (optional)",notes]])details.append(el("label",label,{for:control.id}),control);
-      details.append(el("p",e.recorded_at?"First entered: "+new Date(e.recorded_at).toLocaleString()+" (device time)":"Not logged yet."));
+      const stamp=el("p",e.recorded_at?"First entered: "+new Date(e.recorded_at).toLocaleString()+" (device time)":"Not logged yet.");details.append(stamp);
       const save=el("button","Save workout details",{type:"button"});
       details.append(save);field.append(details);group.append(field);
-      const refresh=()=>{renderRows();root.querySelector("[data-session='"+s.session_id+"'] input[type=checkbox]")?.focus();};
+      const refresh=()=>{
+        const current=log.entries.find(x=>x.session_id===s.session_id);
+        check.checked=["completed","adapted"].includes(current.status);
+        dateSummary.textContent=current.completed_on?"Date trained: "+current.completed_on:check.checked?"Date trained: not entered":"";
+        status.value=current.status;date.value=current.completed_on;source.value=current.entry_source||"historical";notes.value=current.notes;
+        stamp.textContent=current.recorded_at?"First entered: "+new Date(current.recorded_at).toLocaleString()+" (device time)":"Not logged yet.";
+      };
       check.addEventListener("change",()=>{
         try{
           const patch={status:check.checked?"completed":"not_started",entry_source:"native"};
           const next=editEntry(plan,log,s.session_id,patch,clock());
-          if(commit(next))refresh();else check.checked=["completed","adapted"].includes(e.status);
-        }catch(err){announce(err.message);check.checked=["completed","adapted"].includes(e.status);}
+          if(commit(next))refresh();else check.checked=["completed","adapted"].includes(log.entries.find(x=>x.session_id===s.session_id).status);
+        }catch(err){announce(err.message);check.checked=["completed","adapted"].includes(log.entries.find(x=>x.session_id===s.session_id).status);}
       });
       save.addEventListener("click",()=>{
         try{
@@ -94,7 +102,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       });
     }
   }
-  function refresh(){updateSummary();renderRows();csv.disabled=storageBlocked;backup.disabled=storageBlocked;}
+  function refresh(){updateSummary();renderRows();csv.disabled=storageBlocked;backup.disabled=storageBlocked;for(const field of list.querySelectorAll("fieldset"))field.disabled=storageBlocked;}
   csv.addEventListener("click",()=>download(exportCSV(plan,log),"bfit-workout-log.csv","text/csv;charset=utf-8"));
   backup.addEventListener("click",()=>download(backupJSON(plan,log),"bfit-workout-backup.json","application/json"));
   file.addEventListener("change",async()=>{
