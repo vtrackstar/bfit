@@ -1,3 +1,4 @@
+import {freezePrescription,evaluatePrescription} from "./private-plan-adapter.mjs";
 // Staging-only adapter for the existing safety ledger and tracker. No customer delivery,
 // provider calls, diagnosis, automatic clearance or coupon authority.
 import {validatePlan,loadLog,saveLog,editEntry,restoreJSON,progress,storageKey,preserveInterruptions,ensureCanClear,classifyWorkingSets,safetySourceForPlan} from "./workout-tracker.mjs";
@@ -23,6 +24,8 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
   validatePlan(plan);
   const source=paidSafetySource(plan.plan_id);
   if(safetySourceForPlan(plan)!==source)throw Error("Safety source mismatch.");
+  const fixture=plan.plan_instance_id==="fixture"&&plan.plan_version==="v1";
+  if(!fixture&&plan.private_manifest_bound!==true)throw Error("Bind the actual delivered private manifest first.");
   const activeKey="bfit-paid-attempt-v1:active:"+source;
   const planFields=["plan_id","plan_version","plan_instance_id"];
   const identity=Object.fromEntries(planFields.map(k=>[k,plan[k]]));
@@ -39,7 +42,7 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     const raw=storage.getItem(activeKey);
     if(raw===null)return null;
     const a=JSON.parse(raw);
-    if(!a||Object.keys(a).length!==5||!Array.isArray(a.holdHistory)||a.holdHistory.some(x=>typeof x!=="string")||!planFields.every(k=>idOK(a[k]))||!idOK(a.session_id)||paidSafetySource(a.plan_id)!==source)fail("Invalid active workout record. Stop training.");
+    if(!a||Object.keys(a).length!==6||!Array.isArray(a.prescription)||!Array.isArray(a.holdHistory)||a.holdHistory.some(x=>typeof x!=="string")||!planFields.every(k=>idOK(a[k]))||!idOK(a.session_id)||paidSafetySource(a.plan_id)!==source)fail("Invalid active workout record. Stop training.");
     return a;
   }
   function writeVerified(key,value){
@@ -69,20 +72,25 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
       return {blocked:blocked||conflicts.length>0,active:a,log,conflicts,progress:conflicts.length?null:progress(plan,log,clock())};
     }catch(e){failed=true;return {blocked:true,active:a,log,conflicts:[],progress:null,error:"Records unavailable. Stop training."};}
   }
-  function begin(id){
+  function begin(id,choices={}){
     session(id);assertUsable();
     const a=active(),log=getLog();
     if(a||interrupted(id)||log.entries.find(e=>e.session_id===id).status==="interrupted"||complete(log.entries.find(e=>e.session_id===id)))throw Error("Finish or review the previous workout record first.");
     const q=ledger.inspect(source);if(!q.ok||q.blocked||!Array.isArray(q.history))throw Error("Safety record unavailable.");
-    const next={...identity,session_id:id,holdHistory:q.history};
+    const prescription=fixture&&!session(id).working_sets?[]:freezePrescription(session(id),choices);
+    const next={...identity,session_id:id,holdHistory:q.history,prescription};
     assertUsable();if(active())throw Error("Another workout is already active.");
     writeVerified(activeKey,JSON.stringify(next));
     return inspect();
   }
   function finish(id,{status="completed",notes="",work}={}){
-    session(id);assertUsable();inspect();
+    session(id);assertUsable();const inspected=inspect();if(inspected.blocked)throw Error("Review conflicting workout records before completing.");
     const a=active();if(!matches(a)||a.session_id!==id||interrupted(id))throw Error("This workout cannot be marked complete. Review the interrupted or active attempt.");
-    if(!["completed","adapted","partial"].includes(status))throw Error("Invalid completion status.");
+    if(a.prescription.length){
+      const result=evaluatePrescription(a.prescription,work);
+      status=result.credit===1?(result.adapted?"adapted":"completed"):result.credit===0.5?"partial":"incomplete";work=result.work;
+    }else if(!fixture&&session(id).required)throw Error("Prescribed working sets are unavailable.");
+    if(!["completed","adapted","partial","incomplete"].includes(status))throw Error("Invalid completion status.");
     const raw=storage.getItem(storageKey(plan)),log=getLog();
     if(complete(log.entries.find(e=>e.session_id===id)))throw Error("Workout is already recorded.");
     if(status==="partial"&&classifyWorkingSets(work).credit!==0.5)throw Error("Partial credit requires 75–99% of prescribed work.");
@@ -106,7 +114,8 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     // Keep actual work as notes, not as a completed or adapted workout.
     const raw=storage.getItem(storageKey(plan)),log=getLog(),old=log.entries.find(e=>e.session_id===a.session_id);
     if(!old||complete(old))throw Error("Existing completion requires review; nothing has been overwritten.");
-    const next=editEntry(plan,log,a.session_id,{status:interrupted(a.session_id)?"interrupted":"not_started",work:interrupted(a.session_id)?work:undefined,notes:[old.notes,notes].filter(Boolean).join("\n").slice(0,1000),entry_source:"native"},clock());
+    const stopped=interrupted(a.session_id);if(work!==undefined&&a.prescription.length)work=evaluatePrescription(a.prescription,work).work;
+    const next=editEntry(plan,log,a.session_id,{status:stopped?"interrupted":"not_started",work:stopped?work:undefined,notes:[old.notes,notes].filter(Boolean).join("\n").slice(0,1000),entry_source:"native"},clock());
     ensureActive(a);ensureCurrent(raw);
     try{saveLog(plan,next,storage);}catch(e){failed=true;throw e;}
     clearActive(a);return inspect();

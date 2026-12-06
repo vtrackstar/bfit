@@ -1,10 +1,10 @@
 // Isolated, offline-capable tracking contract. No network, account, or reward authority.
 export const HEADER = ["session_id","planned_week","planned_day","required","status","completed_on","recorded_at","updated_at","entry_source","timestamp_provenance","notes"];
-const statuses = ["not_started","missed","completed","adapted","interrupted","partial"];
+const statuses = ["not_started","missed","completed","adapted","interrupted","partial","incomplete"];
 const sources = ["native","historical","paper","import"];
 const safeId = x => typeof x === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(x);
 const isDone = status => status === "completed" || status === "adapted";
-const hasDate = status => isDone(status)||status==="partial";
+const hasDate = status => isDone(status)||status==="partial"||status==="incomplete";
 // A required slot represents a working-set prescription; extra sets in a slot
 // cannot offset missing work in another. The caller binds planned counts to the
 // approved delivered session and its preselected training option.
@@ -59,8 +59,8 @@ export function validateLog(plan,log) {
       || typeof e.notes!=="string" || e.notes.length>1000 || !["device","unknown"].includes(e.timestamp_provenance))
       throw Error("The log contains an invalid or repeated workout.");
     if(e.status==="partial"&&(!e.completed_on||classifyWorkingSets(e.work).credit!==0.5))throw Error("Partial workout requires a dated 75–99% working-set record.");
-    if(e.work!==undefined&&e.status!=="partial"&&e.status!=="interrupted")throw Error("Unexpected partial work evidence.");
-    if(e.status==="interrupted"&&e.work!==undefined)classifyWorkingSets(e.work);
+    if(e.status==="incomplete"&&(!e.completed_on||classifyWorkingSets(e.work).credit!==0))throw Error("Incomplete workout requires a dated record below 75%.");
+    if(e.work!==undefined){const credit=classifyWorkingSets(e.work).credit;if(isDone(e.status)&&credit!==1)throw Error("Work record is not fully completed.");if(!hasDate(e.status)&&e.status!=="interrupted")throw Error("Unexpected work evidence.");}
     if(e.recorded_at==="") {
       if(e.updated_at!=="" || e.entry_source!=="" || e.timestamp_provenance!=="unknown" ||
         e.status!=="not_started" || e.completed_on!=="" || e.notes!=="") throw Error("Missing entry details.");
@@ -86,7 +86,7 @@ export function editEntry(plan,log,id,patch,now=new Date()) {
   const source=patch.entry_source??(old.entry_source||"native");
   const next={...old,status,completed_on,entry_source:source,notes:patch.notes??old.notes,
     recorded_at:old.recorded_at||now.toISOString(),updated_at:now.toISOString(),timestamp_provenance:"device"};
-  if(status==="partial"||status==="interrupted"){if(patch.work!==undefined)next.work=patch.work;}else delete next.work;
+  if(hasDate(status)||status==="interrupted"){if(patch.work!==undefined)next.work=patch.work;else if(status!==old.status&&status!=="interrupted")delete next.work;}else delete next.work;
   const updated={...log,entries:log.entries.map(e=>e.session_id===id?next:e)};
   return validateLog(plan,updated);
 }

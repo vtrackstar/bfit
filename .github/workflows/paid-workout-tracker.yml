@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test technical/scaling/tracker/workout-tracker.test.mjs technical/scaling/tracker/paid-session-guard.test.mjs technical/scaling/apps-script/support-dry-run.test.mjs technical/scaling/apps-script/owner-smoke.test.mjs
+      - run: node --test technical/scaling/tracker/workout-tracker.test.mjs technical/scaling/tracker/paid-session-guard.test.mjs technical/scaling/tracker/private-plan-adapter.test.mjs technical/scaling/apps-script/support-dry-run.test.mjs technical/scaling/apps-script/owner-smoke.test.mjs
       - run: npm install --no-save --package-lock=false playwright
       - run: sudo apt-get update
       - run: npx playwright install --with-deps chromium

@@ -14,7 +14,7 @@ import unicodedata
 
 LIBRARY = Path(__file__).resolve().parents[1] / "scaling" / "weekly-program-message-library.json"
 DURATIONS = (4, 8, 12)
-STATUSES = ("not_started", "missed", "completed", "adapted", "interrupted", "partial")
+STATUSES = ("not_started", "missed", "completed", "adapted", "interrupted", "partial", "incomplete")
 SOURCES = ("native", "historical", "paper", "import")
 CSV_HEADER = ("session_id", "planned_week", "planned_day", "required", "status",
               "completed_on", "recorded_at", "updated_at", "entry_source",
@@ -94,6 +94,12 @@ def completion_review(schedule, entries, *, as_of, schedule_verified=False, part
             if type(e.completed_on) is not date or e.completed_on > as_of:
                 issues.add("completion_date_review")
                 continue
+            if e.work:
+                try:
+                    if working_set_credit(e.work)!=1:
+                        issues.add("inconsistent_work_record"); continue
+                except ValueError:
+                    issues.add("invalid_work_record"); continue
             if e.status == "adapted" and e.adaptation_reviewed is not True:
                 issues.add("adaptation_review")
                 continue
@@ -108,6 +114,12 @@ def completion_review(schedule, entries, *, as_of, schedule_verified=False, part
             if not valid_partial or partial_policy_approved is not True or e.partial_reviewed is not True:
                 issues.add("partial_work_review"); continue
             completed += 0.5 * int(ids[e.session_id])
+        elif e.status == "incomplete":
+            try:
+                if type(e.completed_on) is not date or e.completed_on>as_of or working_set_credit(e.work)!=0:
+                    issues.add("inconsistent_work_record")
+            except ValueError:
+                issues.add("invalid_work_record")
         elif e.completed_on is not None:
             issues.add("inconsistent_status_date")
     # An incomplete submission can be reviewed; absent rows are not
@@ -208,6 +220,8 @@ def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
     entries = []
     approved = set(approved_adaptations)
     approved_partial_work = approved_partial_work or {}
+    if not isinstance(approved_partial_work,dict):
+        return hold("invalid_owner_review")
     try:
         reader = csv.reader(io.StringIO(raw.removeprefix("\ufeff"), newline=""), strict=True)
         header = tuple(next(reader, []))
