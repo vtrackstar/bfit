@@ -75,7 +75,7 @@
     "preserveOutstandingCredits": true
   },
   "release": {
-    "intent": "prepare_everything_collect_interest_now_enable_checkout_only_after_separate_approval",
+    "intent": "prioritize_paid_manual_launch_per_service_after_applicable_verified_gates_and_separate_activation_approval",
     "feedbackPreviewAllowed": true,
     "productionEnabled": false,
     "requiresVerifiedGatesAndExplicitReleaseApproval": true,
@@ -83,7 +83,23 @@
     "targetIsNotAutomaticActivation": true,
     "technicalSetupIndependentOfInsurance": true,
     "publicMode": "coming_soon_prices_visible_interest_by_email",
-    "liveCheckoutVisible": false
+    "liveCheckoutVisible": false,
+    "manualFulfillmentApproved": true,
+    "automationRequiredForManualRelease": false,
+    "manualSalesOperatingMode": "owner_operated_verified_checkout_intake_and_delivery_after_service_specific_release",
+    "manualReleaseLimits": {
+      "preserveApprovedPurchaseSequence": true,
+      "manualDeliveryAllowed": true,
+      "manualNotificationAllowed": true,
+      "manualRenewalReviewAllowed": true,
+      "manualLedgerAllowed": true,
+      "verifiedPaymentRequired": true,
+      "applicableServiceSpecificCommercialAndPrivacyGatesRequired": true,
+      "actualManualRouteVerificationRequired": true,
+      "automaticSendingEnabled": false,
+      "automaticFulfillmentEnabled": false,
+      "noDuplicateOrdersOrPayments": true
+    }
   },
   "unchanged": {
     "programs": "one_time_personalized",
