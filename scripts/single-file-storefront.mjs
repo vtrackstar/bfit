@@ -282,7 +282,7 @@ function withInquiryCopy(html){
   ],
   [
     "Before orders open, I’ll explain who can purchase, how to send your video privately, how long you have to use your reviews, and what happens if you cancel or request a refund. I won’t share your footage publicly without separate permission.",
-    "Before accepting a review order, I’ll confirm eligibility, private video delivery, credit validity and cancellation or refund terms. I won’t share your footage publicly without separate permission."
+    "Before accepting a review order, I’ll confirm eligibility, private video delivery and cancellation or refund terms. All purchased reviews must be completed within 30 days of payment. I won’t share your footage publicly without separate permission."
   ],
   [
     "Send a coaching inquiry and complete the private questionnaire. I’ll review your goals and availability before confirming the monthly coaching offer. Once I’ve confirmed your first payment, we’ll get started and arrange your check-ins.",
