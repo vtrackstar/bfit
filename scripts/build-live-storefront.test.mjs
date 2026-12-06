@@ -31,3 +31,5 @@ test("reject missing, duplicate, wrong-key, and unsafe routes",()=>{
 });
 
 test("live candidate contains no leftover development wording",()=>{const h=directCheckout(source,links);assert.doesNotMatch(h,/ · in development|These are still being developed\.|I’m still putting these programs together\./);});
+
+test("video review copy describes an agreed schedule and does not promise an unapproved resend or turnaround",()=>{const h=directCheckout(source,links);assert.match(h,/when you’ll send your clips and when you’ll receive feedback/);assert.match(h,/All purchased reviews and included follow-up must fit within 30 days of payment/);assert.doesNotMatch(h,/I plan to let you resend it|I’m making sure I have enough time|I’ll agree on a schedule that completes the service within 30 days of payment/);assert.match(h,/I’ll confirm the delivery date for your program/);});
