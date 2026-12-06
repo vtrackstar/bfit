@@ -284,7 +284,7 @@ try {
       const coaching=page.locator('#individual-coaching a[href="'+storefront+'#coaching"]');
       assert.equal(await coaching.count(),1);
       assert.equal(await coaching.getAttribute('href'),storefront+'#coaching');
-      assert.match(await page.locator('#individual-coaching').innerText(),/\$199\/month/);
+      assert.match(await page.locator('#individual-coaching').innerText(),/\$199 every 30 days/);
       await coaching.click();
       await page.waitForURL(storefront+'#coaching');
       await page.locator('[data-view="coaching"]:visible').waitFor();
