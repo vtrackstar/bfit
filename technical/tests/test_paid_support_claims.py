@@ -88,3 +88,14 @@ class PaidSupportClaimsTests(unittest.TestCase):
                 outcomes=list(pool.map(claim,["A","B"]))
             self.assertCountEqual([r["status"] for r in outcomes],["reserved","hold_prior_sequence"])
             self.assertTrue(all(not r["send_allowed"] for r in outcomes))
+
+    def test_direct_result_cannot_reuse_receipt_for_another_claim(self):
+        for w in (1,2):
+            reserve_paid_support(self.db,**(self.event|{"week_index":w}))
+        self.assertEqual(finish_paid_support(self.db,key=("SYN-1","A","weekly",1),receipt="SYN-one"),"sent")
+        self.assertEqual(finish_paid_support(self.db,key=("SYN-1","A","weekly",2),receipt="SYN-one"),"hold_missing_or_resolved_claim")
+        self.assertEqual(self.db.execute("SELECT state FROM paid_support_claims WHERE week_index=2").fetchone()[0],"reserved")
+        reserve_paid_reward(self.db,**self.reward)
+        reserve_paid_reward(self.db,**(self.reward|{"buyer_id":"SYN-B2"}))
+        self.assertEqual(finish_paid_reward(self.db,buyer_id="SYN-B",campaign_id="C",receipt="SYN-reward"),"issued")
+        self.assertEqual(finish_paid_reward(self.db,buyer_id="SYN-B2",campaign_id="C",receipt="SYN-reward"),"hold_missing_or_resolved_claim")

@@ -273,6 +273,17 @@ def summarize(records, today, *, payments=None, questionnaires=None, reminders_a
             """, (cutoff.isoformat(timespec="microseconds"), today.isoformat()))]
     return {
         "source": SHEET, "as_of": today.isoformat(),
+        # A normalized file is not a signed, complete or fresh provider snapshot.
+        # Keep recorded metrics for compatibility; explicitly separate their
+        # coverage from actual business-wide results and target attainment.
+        "coverage": {
+            "workbook": "recorded_rows_only",
+            "payment_export": "supplied_unattested" if payments is not None else "not_supplied",
+            "questionnaire_export": "supplied_unattested" if questionnaires is not None else "not_supplied",
+            "all_source_business_revenue": "not_established",
+            "actual_gross_target_gap_cents": None,
+            "reminder_authorized": False,
+        },
         "recorded_receipts_by_service_and_collection_month": by_service,
         "this_month": {"gross_cents": gross, "gap_to_10000_cents": max(1000000-gross, 0),
                        "gap_to_15000_cents": max(1500000-gross, 0)},

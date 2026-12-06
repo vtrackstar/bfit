@@ -65,3 +65,12 @@ class NotificationClaimTests(unittest.TestCase):
             self.assertEqual(reconcile_notification_receipt(db,**evidence),"sent")
             self.assertEqual(reconcile_notification_receipt(db,**evidence),"already_reconciled")
             self.assertEqual(reserve_notification(db,event,order_id="SYN-order",kind="acknowledgement",paid_verified=True)["status"],"already_sent")
+
+    def test_direct_notification_receipt_cannot_be_reused(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            prepare_notification_store(db)
+            for n in (1,2):
+                reserve_notification(db,Event("sandbox","stripe",f"SYN-{n}",str(n),True),
+                    order_id=f"SYN-order-{n}",kind="acknowledgement",paid_verified=True)
+            self.assertEqual(record_notification_result(db,order_id="SYN-order-1",kind="acknowledgement",event_id="SYN-1",receipt="SYN-R"),"sent")
+            self.assertEqual(record_notification_result(db,order_id="SYN-order-2",kind="acknowledgement",event_id="SYN-2",receipt="SYN-R"),"hold_missing_or_resolved_claim")

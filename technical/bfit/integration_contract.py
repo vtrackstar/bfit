@@ -83,7 +83,9 @@ def record_notification_result(db, *, order_id, kind, event_id, receipt=None):
         result = db.execute("""
             UPDATE notification_claims SET state=?, receipt=?
             WHERE order_id=? AND kind=? AND event_id=? AND state='reserved'
-        """, (state, receipt if state == "sent" else None, order_id, kind, event_id))
+              AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM notification_claims WHERE receipt=?))
+        """, (state, receipt if state == "sent" else None, order_id, kind, event_id,
+              receipt if state == "sent" else None,receipt if state == "sent" else None))
     return state if result.rowcount == 1 else "hold_missing_or_resolved_claim"
 
 def delivery_review(*,payment_verified=False,intake_accepted=False,safety="unknown",plan_digest=None,review_digest=None,recipient_verified=False,scope_verified=False):
@@ -155,7 +157,10 @@ def finish_paid_support(db, *, key, receipt=None):
     with db:
         result=db.execute("""UPDATE paid_support_claims SET state=?,receipt=?
           WHERE order_id=? AND sequence_instance_id=? AND kind=? AND week_index=?
-            AND state='reserved'""",(state,receipt if state=="sent" else None,*key))
+            AND state='reserved'
+            AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM paid_support_claims WHERE receipt=?))""",
+            (state,receipt if state=="sent" else None,*key,
+             receipt if state=="sent" else None,receipt if state=="sent" else None))
     return state if result.rowcount==1 else "hold_missing_or_resolved_claim"
 
 
@@ -186,8 +191,10 @@ def finish_paid_reward(db, *, buyer_id, campaign_id, receipt=None):
     state="issued" if nonblank(receipt) else "uncertain"
     with db:
         result=db.execute("""UPDATE paid_reward_claims SET state=?,receipt=?
-            WHERE buyer_id=? AND campaign_id=? AND state='reserved'""",
-            (state,receipt if state=="issued" else None,buyer_id,campaign_id))
+            WHERE buyer_id=? AND campaign_id=? AND state='reserved'
+            AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM paid_reward_claims WHERE receipt=?))""",
+            (state,receipt if state=="issued" else None,buyer_id,campaign_id,
+             receipt if state=="issued" else None,receipt if state=="issued" else None))
     return state if result.rowcount==1 else "hold_missing_or_resolved_claim"
 
 

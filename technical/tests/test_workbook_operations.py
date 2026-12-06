@@ -196,3 +196,20 @@ class OperationalReportTests(unittest.TestCase):
         self.assertEqual(report["questionnaire_reminder_review"], [
             {"row_number": 2, "service_id": "S13", "due_date": None},
         ])
+
+    def test_zero_recorded_receipts_do_not_claim_complete_business_coverage(self):
+        report=summarize([],self.today)
+        self.assertEqual(report["this_month"]["gross_cents"],0)
+        self.assertEqual(report["coverage"]["workbook"],"recorded_rows_only")
+        self.assertEqual(report["coverage"]["all_source_business_revenue"],"not_established")
+        self.assertIsNone(report["coverage"]["actual_gross_target_gap_cents"])
+        self.assertFalse(report["coverage"]["reminder_authorized"])
+        with TemporaryDirectory() as directory:
+            p=Path(directory)/"payments.csv"
+            p.write_text("payment_ref,service_id,gross_cents,currency,status,livemode\n",encoding="utf8")
+            r=Path(directory)/"responses.csv"
+            r.write_text("response_id,order_id,buyer_id,service_id\n",encoding="utf8")
+            covered=summarize([],self.today,payments=p,questionnaires=r)
+            self.assertEqual(covered["coverage"]["payment_export"],"supplied_unattested")
+            self.assertEqual(covered["coverage"]["questionnaire_export"],"supplied_unattested")
+            self.assertIsNone(covered["coverage"]["actual_gross_target_gap_cents"])
