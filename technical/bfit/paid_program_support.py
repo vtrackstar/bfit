@@ -14,7 +14,7 @@ import unicodedata
 
 LIBRARY = Path(__file__).resolve().parents[1] / "scaling" / "weekly-program-message-library.json"
 DURATIONS = (4, 8, 12)
-STATUSES = ("not_started", "missed", "completed", "adapted", "interrupted")
+STATUSES = ("not_started", "missed", "completed", "adapted", "interrupted", "partial")
 SOURCES = ("native", "historical", "paper", "import")
 CSV_HEADER = ("session_id", "planned_week", "planned_day", "required", "status",
               "completed_on", "recorded_at", "updated_at", "entry_source",
@@ -34,9 +34,25 @@ class Entry:
     completed_on: date | None = None
     entry_source: str = "native"
     adaptation_reviewed: bool = False
+    work: tuple = ()
+    partial_reviewed: bool = False
 
 
-def completion_review(schedule, entries, *, as_of, schedule_verified=False):
+def working_set_credit(slots):
+    """Counts are capped per exercise slot; not a physiological dose equivalence."""
+    if not isinstance(slots, (tuple,list)) or not 1 <= len(slots) <= 100:
+        raise ValueError("invalid work record")
+    ids=set(); planned=done=0
+    for s in slots:
+        if (not isinstance(s,dict) or not isinstance(s.get("id"),str) or not s["id"]
+            or s["id"] in ids or type(s.get("planned")) is not int or not 1<=s["planned"]<=100
+            or type(s.get("done")) is not int or not 0<=s["done"]<=100):
+            raise ValueError("invalid work record")
+        ids.add(s["id"]); planned+=s["planned"]; done+=min(s["done"],s["planned"])
+    return 1 if done==planned else 0.5 if 4*done>=3*planned else 0
+
+
+def completion_review(schedule, entries, *, as_of, schedule_verified=False, partial_policy_approved=False):
     """Return an evidence review, never a fraud finding or coupon authorization.
 
     The caller must establish the delivered plan version and order identity.
@@ -82,6 +98,16 @@ def completion_review(schedule, entries, *, as_of, schedule_verified=False):
                 issues.add("adaptation_review")
                 continue
             completed += int(ids[e.session_id])
+        elif e.status == "partial":
+            if type(e.completed_on) is not date or e.completed_on > as_of:
+                issues.add("completion_date_review"); continue
+            try:
+                valid_partial = working_set_credit(e.work)==0.5
+            except ValueError:
+                valid_partial = False
+            if not valid_partial or partial_policy_approved is not True or e.partial_reviewed is not True:
+                issues.add("partial_work_review"); continue
+            completed += 0.5 * int(ids[e.session_id])
         elif e.completed_on is not None:
             issues.add("inconsistent_status_date")
     # An incomplete submission can be reviewed; absent rows are not
@@ -163,7 +189,7 @@ def render_preview(profile, duration, week, *, name=None, tracker_verified=False
 
 
 def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
-                      approved_adaptations=()):
+                      approved_adaptations=(), approved_partial_work=None, partial_policy_approved=False):
     """Read standardized tracker CSV in memory; private caller must match order/version.
 
     Canonical schedule determines required status; report metadata cannot override it.
@@ -181,14 +207,16 @@ def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
     expected = {s.session_id: s.required for s in schedule}
     entries = []
     approved = set(approved_adaptations)
+    approved_partial_work = approved_partial_work or {}
     try:
         reader = csv.reader(io.StringIO(raw.removeprefix("\ufeff"), newline=""), strict=True)
-        if tuple(next(reader, [])) != CSV_HEADER:
+        header = tuple(next(reader, []))
+        if header not in (CSV_HEADER, CSV_HEADER + ("work_evidence",)):
             return hold("invalid_report_header")
         for row in reader:
-            if len(row) != len(CSV_HEADER) or len(entries) >= 1000:
+            if len(row) != len(header) or len(entries) >= 1000:
                 return hold("invalid_report_row")
-            data = dict(zip(CSV_HEADER, row))
+            data = dict(zip(header, row))
             sid = data["session_id"]
             required = data["required"]
             if required not in ("true", "false") or (sid in expected and
@@ -198,9 +226,17 @@ def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
             trained = date.fromisoformat(day) if day else None
             if trained is not None and trained.isoformat() != day:
                 return hold("invalid_completion_date")
+            work = json.loads(data["work_evidence"]) if data.get("work_evidence") else []
+            # Owner approval is exact evidence, not a customer-supplied Boolean or total.
+            # For paper logs the owner can transcribe the reviewed evidence separately.
+            approval = approved_partial_work.get(sid)
+            if not work and data["status"]=="partial" and isinstance(approval,dict):
+                work=approval.get("work",[])
+            reviewed = (isinstance(approval,dict) and approval.get("completed_on")==day
+                        and approval.get("work")==work and bool(work))
             entries.append(Entry(sid, data["status"], trained, data["entry_source"],
-                                 sid in approved))
+                                 sid in approved, work, reviewed))
     except (csv.Error, ValueError, OverflowError):
         return hold("invalid_report_row")
     return completion_review(schedule, entries, as_of=as_of,
-                             schedule_verified=schedule_verified)
+                             schedule_verified=schedule_verified,partial_policy_approved=partial_policy_approved)

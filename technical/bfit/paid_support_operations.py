@@ -109,7 +109,7 @@ def enrollment_review(order, evidence, *, now):
 
 
 def claim_review(order, claim, manifest, raw_report, *, expected_digest, as_of,
-                 approved_adaptations=()):
+                 approved_adaptations=(),approved_partial_work=None,partial_policy_approved=False):
     """Form counts are informational. Match against actual plan and verified purchase."""
     def hold(reason):
         return {"status":"needs_clarification","issues":[reason],"coupon_authorized":False}
@@ -124,5 +124,6 @@ def claim_review(order, claim, manifest, raw_report, *, expected_digest, as_of,
         or claim.get("plan_version")!=manifest.get("plan_version")):
         return hold("unverified_claim_evidence")
     result=review_bound_report(raw_report,manifest,expected_digest=expected_digest,
-                               as_of=as_of,order_matched=True,approved_adaptations=approved_adaptations)
+                               as_of=as_of,order_matched=True,approved_adaptations=approved_adaptations,
+                               approved_partial_work=approved_partial_work,partial_policy_approved=partial_policy_approved)
     return result  # optional feedback and self-reported totals never determine eligibility

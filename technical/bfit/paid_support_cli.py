@@ -70,7 +70,9 @@ def main():
             raise ValueError("Use a standard CSV or Sessions XLSX report")
         result=claim_review(order,claim,m,raw_report,
             expected_digest=claim["approved_manifest_digest"],as_of=date.fromisoformat(args.as_of),
-            approved_adaptations=claim.get("approved_adaptations",[]))
+            approved_adaptations=claim.get("approved_adaptations",[]),
+            approved_partial_work=claim.get("approved_partial_work",{}),
+            partial_policy_approved=claim.get("partial_policy_approved",False))
         write_new(args.output,json.dumps(result,indent=2,ensure_ascii=False))
     print("Private review output saved. No email, coupon or workbook changes performed.")
 

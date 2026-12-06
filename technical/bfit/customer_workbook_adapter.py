@@ -151,14 +151,14 @@ def blank_report(manifest):
 
 
 def review_bound_report(raw, manifest, *, expected_digest, as_of, order_matched=False,
-                        approved_adaptations=()):
+                        approved_adaptations=(),approved_partial_work=None,partial_policy_approved=False):
     """Use the approved private manifest, not the customer's reported totals."""
     if order_matched is not True or manifest_digest(manifest)!=expected_digest:
         return {"status":"needs_clarification","issues":["unmatched_order_or_plan"],
                 "coupon_authorized":False}
     schedule=[Session(s["session_id"],s["required"]) for s in manifest["sessions"]]
     return review_csv_report(raw,schedule,as_of=as_of,schedule_verified=True,
-                             approved_adaptations=approved_adaptations)
+                             approved_adaptations=approved_adaptations,approved_partial_work=approved_partial_work,partial_policy_approved=partial_policy_approved)
 
 
 def read_xlsx_report(path):
@@ -187,12 +187,13 @@ def read_xlsx_report(path):
             strings=["".join(t.text or "" for t in si.iter(XML+"t"))
                      for si in ET.fromstring(z.read("xl/sharedStrings.xml"))]
         rows=_read_rows(z,loc,strings)
-    columns=[chr(65+i) for i in range(len(CSV_HEADER))]
-    if not rows or tuple(rows[0].get(k) for k in columns)!=CSV_HEADER:
+    header=CSV_HEADER+(("work_evidence",) if rows and rows[0].get("L")=="work_evidence" else ())
+    columns=[chr(65+i) for i in range(len(header))]
+    if not rows or tuple(rows[0].get(k) for k in columns)!=header:
         raise ValueError("Sessions headers do not match the BFit report")
     out=io.StringIO(newline="")
     writer=csv.writer(out)
-    writer.writerow(CSV_HEADER)
+    writer.writerow(header)
     count=0
     for row in rows[1:]:
         if any(v is None for v in row.values()):

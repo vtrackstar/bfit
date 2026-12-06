@@ -6,7 +6,7 @@ import unittest
 from datetime import date
 from technical.bfit.paid_program_support import (
     Session, Entry, completion_review, schedule_events, render_preview, LIBRARY,
-    review_csv_report, CSV_HEADER
+    review_csv_report, CSV_HEADER, working_set_credit
 )
 
 
@@ -152,3 +152,27 @@ class PaidProgramSupportTests(unittest.TestCase):
         self.assertEqual(result["completed"],0)
         self.assertEqual(result["status"],"not_yet_eligible")
         self.assertFalse(result["coupon_authorized"])
+
+    def test_partial_weight_and_review_boundaries(self):
+        work=[{"id":"a","planned":12,"done":9}]
+        self.assertEqual(working_set_credit(work),0.5)
+        self.assertEqual(working_set_credit([{"id":"a","planned":6,"done":12},{"id":"b","planned":6,"done":0}]),0)
+        schedule=[Session(str(i)) for i in range(48)]
+        entries=[Entry(str(i),"completed",self.today) if i<35 else Entry(str(i),"partial",self.today,"paper",False,work,True) if i<43 else Entry(str(i),"missed") for i in range(48)]
+        r=completion_review(schedule,entries,as_of=self.today,schedule_verified=True,partial_policy_approved=True)
+        self.assertEqual(r["completed"],39)
+        self.assertEqual(r["status"],"eligible_for_owner_review")
+        self.assertFalse(r["coupon_authorized"])
+        self.assertEqual(completion_review(schedule,entries,as_of=self.today,schedule_verified=True)["status"],"needs_clarification")
+        entries[42]=Entry("42","missed")
+        self.assertEqual(completion_review(schedule,entries,as_of=self.today,schedule_verified=True,partial_policy_approved=True)["status"],"not_yet_eligible")
+
+    def test_csv_partial_requires_matched_owner_evidence(self):
+        work=[{"id":"a","planned":4,"done":3}]
+        out=io.StringIO(); w=csv.writer(out);w.writerow(CSV_HEADER+("work_evidence",));w.writerow(["a","1","1","true","partial",self.today.isoformat(),"","","paper","unknown","",json.dumps(work)])
+        raw=out.getvalue();schedule=[Session("a")]
+        opts=dict(as_of=self.today,schedule_verified=True,partial_policy_approved=True)
+        self.assertEqual(review_csv_report(raw,schedule,**opts)["status"],"needs_clarification")
+        r=review_csv_report(raw,schedule,approved_partial_work={"a":{"completed_on":self.today.isoformat(),"work":work}},**opts)
+        self.assertEqual(r["completed"],0.5)
+        self.assertFalse(r["coupon_authorized"])

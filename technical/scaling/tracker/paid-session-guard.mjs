@@ -72,7 +72,7 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
   function begin(id){
     session(id);assertUsable();
     const a=active(),log=getLog();
-    if(a||interrupted(id)||complete(log.entries.find(e=>e.session_id===id)))throw Error("Finish or review the previous workout record first.");
+    if(a||interrupted(id)||log.entries.find(e=>e.session_id===id).status==="interrupted"||complete(log.entries.find(e=>e.session_id===id)))throw Error("Finish or review the previous workout record first.");
     const q=ledger.inspect(source);if(!q.ok||q.blocked||!Array.isArray(q.history))throw Error("Safety record unavailable.");
     const next={...identity,session_id:id,holdHistory:q.history};
     assertUsable();if(active())throw Error("Another workout is already active.");
@@ -102,11 +102,11 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     return inspect();
   }
   function abandon(notes="",work){
-    const a=active();if(!matches(a))throw Error("Review the active workout in its original schedule.");
+    inspect();const a=active();if(!matches(a))throw Error("Review the active workout in its original schedule.");
     // Keep actual work as notes, not as a completed or adapted workout.
     const raw=storage.getItem(storageKey(plan)),log=getLog(),old=log.entries.find(e=>e.session_id===a.session_id);
     if(!old||complete(old))throw Error("Existing completion requires review; nothing has been overwritten.");
-    const next=editEntry(plan,log,a.session_id,{status:interrupted(a.session_id)?"interrupted":"not_started",work,notes:[old.notes,notes].filter(Boolean).join("\n").slice(0,1000),entry_source:"native"},clock());
+    const next=editEntry(plan,log,a.session_id,{status:interrupted(a.session_id)?"interrupted":"not_started",work:interrupted(a.session_id)?work:undefined,notes:[old.notes,notes].filter(Boolean).join("\n").slice(0,1000),entry_source:"native"},clock());
     ensureActive(a);ensureCurrent(raw);
     try{saveLog(plan,next,storage);}catch(e){failed=true;throw e;}
     clearActive(a);return inspect();
