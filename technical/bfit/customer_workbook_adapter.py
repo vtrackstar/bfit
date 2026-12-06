@@ -151,14 +151,28 @@ def blank_report(manifest):
 
 
 def review_bound_report(raw, manifest, *, expected_digest, as_of, order_matched=False,
-                        approved_adaptations=(),approved_partial_work=None,partial_policy_approved=False):
+                        approved_adaptations=(),approved_partial_work=None,partial_policy_approved=False,earliest_training_date=None):
     """Use the approved private manifest, not the customer's reported totals."""
     if order_matched is not True or manifest_digest(manifest)!=expected_digest:
         return {"status":"needs_clarification","issues":["unmatched_order_or_plan"],
                 "coupon_authorized":False}
-    schedule=[Session(s["session_id"],s["required"]) for s in manifest["sessions"]]
+    try:
+        schedule=[]
+        for s in manifest["sessions"]:
+            slots=s.get("working_sets",[])
+            if manifest.get("private_manifest_bound") is True and s["required"]:
+                if (not isinstance(slots,list) or not slots or any(not isinstance(x,dict) or not isinstance(x.get("id"),str) or not x["id"] or
+                    any(type(x.get(k)) is not int or not 1<=x[k]<=100 for k in ("standard","entry","recovery")) or
+                    x["entry"]>x["standard"] or x["recovery"]>x["standard"] for x in slots) or len({x["id"] for x in slots})!=len(slots)):
+                    raise ValueError("Invalid delivered working sets")
+            elif slots:
+                raise ValueError("Unbound working sets")
+            schedule.append(Session(s["session_id"],s["required"],tuple(slots)))
+    except (KeyError,TypeError,ValueError):
+        return {"status":"needs_clarification","issues":["invalid_delivered_schedule"],"coupon_authorized":False}
     return review_csv_report(raw,schedule,as_of=as_of,schedule_verified=True,
-                             approved_adaptations=approved_adaptations,approved_partial_work=approved_partial_work,partial_policy_approved=partial_policy_approved)
+                             approved_adaptations=approved_adaptations,approved_partial_work=approved_partial_work,partial_policy_approved=partial_policy_approved,
+                             earliest_training_date=earliest_training_date)
 
 
 def read_xlsx_report(path):

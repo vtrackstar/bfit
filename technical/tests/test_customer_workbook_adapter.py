@@ -199,3 +199,18 @@ class OperationsAdapterTests(unittest.TestCase):
         self.assertEqual(run(events=[r["events"][0]|{"sequence_instance_id":"old"}])["status"],"held")
         self.assertEqual(run(events=[r["events"][0],r["events"][0]])["status"],"held")
         self.assertEqual(run(events=[r["events"][0]|{"state":"uncertain"}])["events"][0]["state"],"uncertain")
+
+    def test_bound_partial_evidence_cannot_shrink_denominator(self):
+        m={"plan_id":"SYN","plan_version":"v1","plan_instance_id":"SYN-instance","private_manifest_bound":True,
+           "sessions":[{"session_id":"W1","required":True,"planned_week":1,"working_sets":[{"id":"a","standard":4,"entry":2,"recovery":2}]}]}
+        def check(work,day="2026-12-04"):
+            out=io.StringIO();w=csv.writer(out);w.writerow(CSV_HEADER+("work_evidence",))
+            w.writerow(["W1","1","1","true","partial",day,"","","paper","unknown","",json.dumps(work)])
+            return review_bound_report(out.getvalue(),m,expected_digest=manifest_digest(m),as_of=self.now.date(),order_matched=True,
+                         approved_partial_work={"W1":{"completed_on":day,"work":work}},partial_policy_approved=True,
+                         earliest_training_date=date(2026,12,3))
+        valid=[{"id":"a","planned":4,"done":3,"mode":"standard"}]
+        self.assertEqual(check(valid)["completed"],0.5)
+        self.assertIn("training_date_before_delivery",check(valid,"2026-12-02")["issues"])
+        for work in ([{"id":"a","planned":8,"done":6,"mode":"standard"}], [{"id":"other","planned":4,"done":3,"mode":"standard"}]):
+            self.assertIn("work_prescription_mismatch",check(work)["issues"])

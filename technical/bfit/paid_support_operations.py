@@ -123,9 +123,16 @@ def claim_review(order, claim, manifest, raw_report, *, expected_digest, as_of,
         or claim.get("plan_instance_id")!=manifest.get("plan_instance_id")
         or claim.get("plan_version")!=manifest.get("plan_version")):
         return hold("unverified_claim_evidence")
+    try:
+        delivered=date.fromisoformat(order["delivered_date"])
+        if type(as_of) is not date or delivered>as_of:
+            return hold("invalid_delivery_date")
+    except (ValueError,TypeError,KeyError):
+        return hold("invalid_delivery_date")
     result=review_bound_report(raw_report,manifest,expected_digest=expected_digest,
                                as_of=as_of,order_matched=True,approved_adaptations=approved_adaptations,
-                               approved_partial_work=approved_partial_work,partial_policy_approved=partial_policy_approved)
+                               approved_partial_work=approved_partial_work,partial_policy_approved=partial_policy_approved,
+                               earliest_training_date=delivered)
     return result  # optional feedback and self-reported totals never determine eligibility
 
 

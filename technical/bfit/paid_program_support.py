@@ -25,6 +25,7 @@ CSV_HEADER = ("session_id", "planned_week", "planned_day", "required", "status",
 class Session:
     session_id: str
     required: bool = True
+    working_sets: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -201,7 +202,8 @@ def render_preview(profile, duration, week, *, name=None, tracker_verified=False
 
 
 def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
-                      approved_adaptations=(), approved_partial_work=None, partial_policy_approved=False):
+                      approved_adaptations=(), approved_partial_work=None, partial_policy_approved=False,
+                      earliest_training_date=None):
     """Read standardized tracker CSV in memory; private caller must match order/version.
 
     Canonical schedule determines required status; report metadata cannot override it.
@@ -217,6 +219,9 @@ def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
     if any(not isinstance(s, Session) for s in schedule):
         return hold("invalid_schedule")
     expected = {s.session_id: s.required for s in schedule}
+    prescribed = {s.session_id:s.working_sets for s in schedule}
+    if earliest_training_date is not None and (type(earliest_training_date) is not date or earliest_training_date>as_of):
+        return hold("invalid_delivery_date")
     entries = []
     approved = set(approved_adaptations)
     approved_partial_work = approved_partial_work or {}
@@ -240,12 +245,27 @@ def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
             trained = date.fromisoformat(day) if day else None
             if trained is not None and trained.isoformat() != day:
                 return hold("invalid_completion_date")
+            if trained is not None and earliest_training_date is not None and trained<earliest_training_date:
+                return hold("training_date_before_delivery")
             work = json.loads(data["work_evidence"]) if data.get("work_evidence") else []
             # Owner approval is exact evidence, not a customer-supplied Boolean or total.
             # For paper logs the owner can transcribe the reviewed evidence separately.
             approval = approved_partial_work.get(sid)
             if not work and data["status"]=="partial" and isinstance(approval,dict):
                 work=approval.get("work",[])
+            slots=prescribed.get(sid,())
+            if slots and (work or data["status"]=="partial"):
+                if not isinstance(work,list) or len(work)!=len(slots) or any(not isinstance(w,dict) for w in work):
+                    return hold("work_prescription_mismatch")
+                for slot in slots:
+                    matches=[w for w in work if w.get("id")==slot["id"]]
+                    if len(matches)!=1 or matches[0].get("mode") not in ("standard","entry","recovery"):
+                        return hold("work_prescription_mismatch")
+                    w=matches[0]
+                    if type(w.get("planned")) is not int or w["planned"]!=slot[w["mode"]]:
+                        return hold("work_prescription_mismatch")
+                if data["status"] in ("completed","adapted") and ((data["status"]=="adapted")!=any(w["mode"]!="standard" for w in work)):
+                    return hold("work_adaptation_mismatch")
             reviewed = (isinstance(approval,dict) and approval.get("completed_on")==day
                         and approval.get("work")==work and bool(work))
             entries.append(Entry(sid, data["status"], trained, data["entry_source"],
