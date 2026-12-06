@@ -3,7 +3,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 from datetime import date, datetime
 import json
-from .customer_workbook_adapter import read_schedule, make_manifest, manifest_digest, blank_report
+from .customer_workbook_adapter import read_schedule, make_manifest, manifest_digest, blank_report, read_xlsx_report
 from .paid_support_operations import read_private_orders, enrollment_review, claim_review
 
 
@@ -61,7 +61,14 @@ def main():
         m=read_json(args.approved_manifest)["manifest"]
         order=read_private_orders(private_path(args.master_workbook)).get(claim["order_id"])
         # Digest comes from the matched private order record, not the submitted file.
-        result=claim_review(order,claim,m,private_path(args.submitted_csv).read_text(encoding="utf-8-sig"),
+        report=private_path(args.submitted_csv)
+        if report.suffix.lower() == ".xlsx":
+            raw_report=read_xlsx_report(report)
+        elif report.suffix.lower() == ".csv":
+            raw_report=report.read_text(encoding="utf-8-sig")
+        else:
+            raise ValueError("Use a standard CSV or Sessions XLSX report")
+        result=claim_review(order,claim,m,raw_report,
             expected_digest=claim["approved_manifest_digest"],as_of=date.fromisoformat(args.as_of),
             approved_adaptations=claim.get("approved_adaptations",[]))
         write_new(args.output,json.dumps(result,indent=2,ensure_ascii=False))
