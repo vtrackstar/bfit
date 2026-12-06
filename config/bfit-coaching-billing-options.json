@@ -1,0 +1,73 @@
+{
+  "schema": "bfit-coaching-billing-options-v1",
+  "version": "2026-12-05-v1",
+  "currency": "usd",
+  "productionEnabled": false,
+  "priceTaxBehavior": "inclusive",
+  "tiers": [
+    {
+      "key": "coaching_premium",
+      "serviceId": "S10",
+      "name": "Premium",
+      "monthlyCents": 19900
+    },
+    {
+      "key": "coaching_elite",
+      "serviceId": "S11",
+      "name": "Elite",
+      "monthlyCents": 49900
+    }
+  ],
+  "schedules": [
+    {
+      "months": 1,
+      "discountPercent": 0
+    },
+    {
+      "months": 3,
+      "discountPercent": 5
+    },
+    {
+      "months": 6,
+      "discountPercent": 10
+    }
+  ],
+  "billing": {
+    "interval": "month",
+    "paidUpfront": true,
+    "autoRenew": true,
+    "manualAcceptanceRequired": true,
+    "cancellationAtPeriodEnd": true,
+    "earlyTerminationAndRefundTerms": "review-required",
+    "stackPromotions": false
+  },
+  "reminders": {
+    "daysBefore": [
+      30,
+      7
+    ],
+    "courtesyBodyIncludesPrice": false,
+    "sendEnabled": false,
+    "requiresApplicableBillingDisclosures": true
+  },
+  "inquiry": {
+    "fieldKey": "billing_schedule_preference",
+    "label": "How often would you prefer to pay?",
+    "choices": [
+      "Monthly",
+      "Every 3 months (paid upfront)",
+      "Every 6 months (paid upfront)",
+      "Not sure yet"
+    ],
+    "required": false,
+    "preferenceOnly": true
+  },
+  "verification": {
+    "sandboxPricesCreated": true,
+    "livePricesStagedInactive": true,
+    "checkoutEnabled": false,
+    "formsInstalled": false,
+    "remindersInstalled": false,
+    "actualRenewalsVerified": false
+  }
+}
