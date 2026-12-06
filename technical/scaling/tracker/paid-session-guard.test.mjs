@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {createPaidSessionGuard,paidSafetySource} from "./paid-session-guard.mjs";
+import {backupJSON,emptyLog,editEntry,storageKey,loadLog} from "./workout-tracker.mjs";
+const require=createRequire(import.meta.url);
+const {createStore}=require("../../../shared/safety-ledger.js");
+function fixture(){
+ const m=new Map(); const storage={get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let day="2026-12-06",n=0;
+ const ledger=createStore(storage,{today:()=>day,makeId:()=>("synthetic-event-"+(++n).toString().padStart(8,"0"))});
+ const plan=(kind="hypertrophy",split=3)=>({plan_id:"bfit-premade-"+kind+"-"+split+"d",plan_version:"v1",plan_instance_id:"fixture",sessions:[{session_id:"w01-d01",planned_week:1,planned_day:1,required:true,label:"One"},{session_id:"w01-d02",planned_week:1,planned_day:2,required:true,label:"Two"}]});
+ const g=p=>createPaidSessionGuard({plan:p,storage,ledger,clock:()=>new Date(day+"T12:00:00")});
+ return {storage,ledger,plan,g,next:()=>{day="2026-12-07"}};
+}
+test("stable source across frequencies, overlapping local hold and broad hold",()=>{
+ const f=fixture(),a=f.g(f.plan()),b=f.g(f.plan("body-recomposition",4));
+ assert.equal(paidSafetySource(f.plan("hypertrophy",4).plan_id),a.source);
+ a.report("pain");
+ assert.equal(a.inspect().blocked,true);assert.equal(b.inspect().blocked,true);
+ assert.equal(f.ledger.inspect("foundation").blocked,false);
+ assert.equal(f.ledger.resolveOwn(b.source,{advice:true,safeNow:true}).ok,false);
+ assert.equal(f.ledger.resolveOwn(a.source,{advice:true,safeNow:true}).ok,false);
+ f.next();assert.equal(f.ledger.resolveOwn(a.source,{advice:true,safeNow:true}).ok,true);
+ assert.equal(b.inspect().blocked,false);
+ b.report("unsure");assert.equal(f.ledger.inspect("foundation").blocked,true);
+});
+test("normal completion and active attempt cannot move across splits",()=>{
+ const f=fixture(),p=f.plan(),a=f.g(p),b=f.g(f.plan("hypertrophy",4));
+ a.begin("w01-d01");assert.equal(b.inspect().blocked,true);
+ assert.throws(()=>b.begin("w01-d02"));assert.throws(()=>b.finish("w01-d01"));
+ assert.equal(a.finish("w01-d01").progress.completed,1);
+ assert.equal(b.inspect().blocked,false);
+ assert.throws(()=>a.begin("w01-d01"));
+});
+test("interrupted attempt preserved without credit; old backup cannot grant credit",()=>{
+ const f=fixture(),p=f.plan(),a=f.g(p);
+ a.begin("w01-d01");a.finish("w01-d01");
+ a.begin("w01-d02");a.report("pain");
+ assert.throws(()=>a.finish("w01-d02"));
+ assert.throws(()=>a.restore(backupJSON(p,emptyLog(p))));
+ a.abandon("Actual partial work retained");
+ assert.equal(loadLog(p,f.storage).entries[1].notes,"Actual partial work retained");
+ assert.equal(a.inspect().progress.completed,1);
+ f.next();f.ledger.resolveOwn(a.source,{advice:true,safeNow:true});
+ assert.throws(()=>a.begin("w01-d02"));
+ const improper=editEntry(p,loadLog(p,f.storage),"w01-d02",{status:"completed"},new Date(2026,11,7,12));
+ const before=f.storage.getItem(storageKey(p));
+ assert.throws(()=>a.restore(backupJSON(p,improper)),/interrupted workout/);
+ assert.equal(f.storage.getItem(storageKey(p)),before);
+ assert.equal(f.g(p).inspect().progress.completed,1);
+});
+test("foreign safety hold interrupts active attempt on inspection",()=>{
+ const f=fixture(),p=f.plan(),a=f.g(p);
+ a.begin("w01-d01");f.ledger.report("foundation","broad");
+ assert.equal(a.inspect().blocked,true);assert.throws(()=>a.finish("w01-d01"));
+ a.abandon("Stopped");f.next();f.ledger.resolveOwn("foundation",{advice:true,safeNow:true});
+ assert.throws(()=>f.g(p).begin("w01-d01"));
+});
+test("malformed storage and unrecognized programs fail closed",()=>{
+ const f=fixture(),a=f.g(f.plan());
+ f.storage.setItem("bfit-paid-attempt-v1:active:paid-hypertrophy","bad json");
+ assert.equal(a.inspect().blocked,true);assert.throws(()=>a.begin("w01-d01"));
+ assert.throws(()=>paidSafetySource("foundation"));
+});
