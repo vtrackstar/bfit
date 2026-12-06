@@ -83,7 +83,18 @@
     "serviceSpecificApprovalRequired": true,
     "capacity": "manual_acceptance_based_on_availability",
     "paymentOptionCount": 42,
-    "initialLaunchPaymentOptionCount": 36
+    "initialLaunchPaymentOptionCount": 36,
+    "standaloneProgramPolicy": {
+      "ownerConfirmedDate": "2026-12-05",
+      "keepExistingFourEightTwelveWeekDurationsAndPrices": true,
+      "oneTimeDelivery": true,
+      "ongoingCheckInsIncluded": false,
+      "programDurationNotServiceDuration": true,
+      "deliveryAndAnyPromisedClarificationWithin30DaysOfPayment": true,
+      "existingPersonalizedCatalogDescriptionsPreserved": true,
+      "doNotAdvertisePremadeInstantDeliveryWithoutActualAssetAndOfferMatch": true,
+      "legalClassificationIndependentlyVerified": false
+    }
   },
   "videoCredits": {
     "preferredValidityMonths": null,
