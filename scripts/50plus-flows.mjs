@@ -107,23 +107,25 @@ try{
  await check('108 age, support, time, and strength combinations generate appropriate output',async p=>{
   await open(p,'plan/');
   let checked=0;
+  const baseline=await p.evaluate(()=>JSON.parse(localStorage.getItem('bfit-50plus-v1')));
   for(const age of ['50-64','65-plus'])for(const risk of ['steady','support','review'])for(const days of ['2','3','4','5','6','7'])for(const style of ['machines','dumbbells','home']){
-   await p.evaluate(args=>{
-    // Each combination represents an independent new participant, not a return from a prior concern.
-    const state=JSON.parse(localStorage.getItem('bfit-50plus-v1'));
-    localStorage.clear();
-    state.reviewRequired=false;
-    state.ageGroup=args[0];state.confidence=args[1];state.days=args[2];state.strengthStyle=args[3];
-    localStorage.setItem('bfit-50plus-v1',JSON.stringify(state));
-   },[age,risk,days,style]);
-   await p.reload();
-   const cards=await p.locator('#weekPlan .day').count();
-   assert.equal(cards,risk==='review'?2:Number(days),[age,risk,days,style].join('/'));
-   const summary=await p.locator('#planSummary').innerText();
-   if(risk==='review')assert.match(summary,/healthcare professional|physical therapist/i);
-   else assert.match(summary,/Your starting week/);
-   assert.equal(await p.inputValue('#strengthStyle'),style);
-   checked++;
+   // A genuinely fresh browser context per independent participant. Do not clear
+   // storage under a running page: that can race its cross-tab safety/conflict guard.
+   const context=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const seeded={...baseline,reviewRequired:false,ageGroup:age,confidence:risk,days,strengthStyle:style};
+    await context.addInitScript(state=>{if(location.pathname.endsWith('/plan/'))localStorage.setItem('bfit-50plus-v1',JSON.stringify(state));},seeded);
+    const participant=await context.newPage();const errors=[];participant.on('pageerror',e=>errors.push(e.message));
+    await open(participant,'plan/');
+    const cards=await participant.locator('#weekPlan .day').count();
+    const summary=await participant.locator('#planSummary').innerText();
+    assert.equal(cards,risk==='review'?2:Number(days),[age,risk,days,style].join('/')+' — '+summary);
+    if(risk==='review')assert.match(summary,/healthcare professional|physical therapist/i);
+    else assert.match(summary,/Your starting week/);
+    assert.equal(await participant.inputValue('#strengthStyle'),style);
+    assert.deepEqual(errors,[]);
+    checked++;
+   }finally{await context.close();}
   }
   assert.equal(checked,108);
  });
