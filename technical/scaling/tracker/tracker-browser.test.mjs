@@ -1,0 +1,52 @@
+import {chromium} from "playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+const browser=await chromium.launch({headless:true});
+const base="http://127.0.0.1:8765/technical/scaling/tracker/preview.html";
+await fs.mkdir("tracker-qa",{recursive:true});
+try{
+ for(const width of [320,390,768,1280]){
+  const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true});
+  const page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(base);await page.getByRole("heading",{name:"Your workout progress"}).waitFor();
+  const first=page.locator('[data-session="W01-D01"]'),second=page.locator('[data-session="W01-D02"]'),optional=page.locator('[data-session="W01-D04"]');
+  assert.match(await page.locator("[data-summary]").innerText(),/0 of 3/);
+  await page.screenshot({path:`tracker-qa/${width}-initial.png`,fullPage:true});
+  await first.getByRole("checkbox").focus();await page.keyboard.press("Space");
+  assert.match(await page.locator("[data-summary]").innerText(),/1 of 3/);
+  await optional.getByRole("checkbox").check();
+  assert.match(await page.locator("[data-summary]").innerText(),/1 of 3/);
+  await second.locator("summary").click();
+  await second.getByLabel("Workout status").selectOption("completed");
+  await second.getByLabel("Date you trained").fill("2026-01-01");
+  await second.getByLabel("How you're entering").selectOption("paper");
+  await second.getByRole("button",{name:"Save workout details"}).click();
+  assert.match(await page.locator("[data-summary]").innerText(),/2 of 3/);
+  await page.screenshot({path:`tracker-qa/${width}-historical.png`,fullPage:true});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+  await page.reload();await second.getByRole("checkbox").waitFor();
+  assert.match(await page.locator("[data-summary]").innerText(),/2 of 3/);
+  assert.equal(await second.getByRole("checkbox").isChecked(),true);
+  const [csv]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download workout log"}).click()]);
+  const csvText=await fs.readFile(await csv.path(),"utf8");
+  assert.ok(csvText.includes('"W01-D02"'));assert.ok(csvText.includes('"paper"'));
+  const [backup]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download backup"}).click()]);
+  const backupText=await fs.readFile(await backup.path());
+  page.once("dialog",d=>d.accept());
+  await page.getByRole("button",{name:"Clear saved progress"}).click();
+  assert.match(await page.locator("[data-summary]").innerText(),/0 of 3/);
+  page.once("dialog",d=>d.accept());
+  await page.getByLabel("Restore a BFit backup").setInputFiles({name:"backup.json",mimeType:"application/json",buffer:backupText});
+  await page.waitForFunction(()=>document.querySelector("[data-summary]").textContent.includes("2 of 3"));
+  await first.getByRole("checkbox").uncheck();
+  assert.match(await page.locator("[data-summary]").innerText(),/1 of 3/);
+  await page.evaluate(()=>{localStorage.setItem(Object.keys(localStorage).find(k=>k.startsWith("bfit-workout-v1:")),"broken");});
+  await page.reload();
+  await page.getByText("Saved progress is unavailable.").waitFor();
+  assert.equal(await first.getByRole("checkbox").isDisabled(),true);
+  assert.deepEqual(errors,[]);
+  await context.close();
+  console.log(`PASS tracker width ${width}: checkbox, paper history, persistence, exports, restore, corrupt storage, no overflow`);
+ }
+}finally{await browser.close();}

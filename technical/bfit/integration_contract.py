@@ -93,3 +93,87 @@ def delivery_review(*,payment_verified=False,intake_accepted=False,safety="unkno
         return out|{"status":"hold_unverified_source"}
     if not nonblank(plan_digest) or plan_digest!=review_digest:return out|{"status":"hold_stale_review"}
     return out|{"status":"fictional_manual_review_only"}
+
+
+# Local Sandbox only. These tables are not the operational workbook.
+def prepare_paid_support_store(db):
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS paid_support_claims (
+            order_id TEXT NOT NULL, sequence_instance_id TEXT NOT NULL,
+            kind TEXT NOT NULL, week_index INTEGER NOT NULL,
+            state TEXT NOT NULL CHECK(state IN ('reserved','sent','uncertain')),
+            receipt TEXT, PRIMARY KEY(order_id,sequence_instance_id,kind,week_index)
+        );
+        CREATE TABLE IF NOT EXISTS paid_reward_claims (
+            buyer_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+            order_id TEXT NOT NULL,
+            state TEXT NOT NULL CHECK(state IN ('reserved','issued','uncertain')),
+            receipt TEXT, PRIMARY KEY(buyer_id,campaign_id)
+        );
+    """)
+
+
+def reserve_paid_support(db, *, environment, order_id, sequence_instance_id, kind,
+                         week_index, duration_weeks, snapshot_ready=False):
+    """Reserve one fictional event. Copy version never creates a new send key."""
+    denied = {"sandbox_reserved": False, "send_allowed": False}
+    if (environment != "sandbox" or snapshot_ready is not True
+        or not all(nonblank(x) for x in (order_id, sequence_instance_id))
+        or type(week_index) is not int or type(duration_weeks) is not int
+        or duration_weeks not in (4,8,12) or not 0 <= week_index <= duration_weeks
+        or kind != ("welcome" if week_index == 0 else
+                    "final" if week_index == duration_weeks else "weekly")):
+        return denied | {"status": "hold_unverified_event"}
+    key = (order_id,sequence_instance_id,kind,week_index)
+    try:
+        with db:
+            cur = db.execute("""INSERT INTO paid_support_claims VALUES (?,?,?,?,'reserved',NULL)
+                                ON CONFLICT DO NOTHING""", key)
+            if cur.rowcount == 1:
+                return denied | {"status":"reserved","sandbox_reserved":True}
+            state = db.execute("""SELECT state FROM paid_support_claims WHERE
+                      order_id=? AND sequence_instance_id=? AND kind=? AND week_index=?""",key).fetchone()[0]
+            return denied | {"status":"already_sent" if state=="sent" else "reconcile_existing_claim"}
+    except sqlite3.OperationalError:
+        return denied | {"status":"hold_store_unavailable"}
+
+
+def finish_paid_support(db, *, key, receipt=None):
+    state = "sent" if nonblank(receipt) else "uncertain"
+    with db:
+        result=db.execute("""UPDATE paid_support_claims SET state=?,receipt=?
+          WHERE order_id=? AND sequence_instance_id=? AND kind=? AND week_index=?
+            AND state='reserved'""",(state,receipt if state=="sent" else None,*key))
+    return state if result.rowcount==1 else "hold_missing_or_resolved_claim"
+
+
+def reserve_paid_reward(db, *, environment, buyer_id, campaign_id, order_id,
+                        completion_reviewed=False, owner_approved=False,
+                        paid_verified=False, coaching_accepted=False,
+                        terms_verified=False, prior_reward_clear=False):
+    """One fictional reservation per buyer/campaign, irrespective of order."""
+    denied={"sandbox_reserved":False,"coupon_authorized":False}
+    if (environment!="sandbox" or not all(nonblank(x) for x in (buyer_id,campaign_id,order_id))
+        or not all(x is True for x in (completion_reviewed,owner_approved,paid_verified,
+                                      coaching_accepted,terms_verified,prior_reward_clear))):
+        return denied | {"status":"hold_unverified_reward"}
+    try:
+        with db:
+            cur=db.execute("""INSERT INTO paid_reward_claims VALUES (?,?,?,'reserved',NULL)
+                              ON CONFLICT DO NOTHING""",(buyer_id,campaign_id,order_id))
+            if cur.rowcount==1:
+                return denied | {"status":"reserved","sandbox_reserved":True}
+            state=db.execute("SELECT state FROM paid_reward_claims WHERE buyer_id=? AND campaign_id=?",
+                             (buyer_id,campaign_id)).fetchone()[0]
+            return denied | {"status":"already_issued" if state=="issued" else "reconcile_existing_claim"}
+    except sqlite3.OperationalError:
+        return denied | {"status":"hold_store_unavailable"}
+
+
+def finish_paid_reward(db, *, buyer_id, campaign_id, receipt=None):
+    state="issued" if nonblank(receipt) else "uncertain"
+    with db:
+        result=db.execute("""UPDATE paid_reward_claims SET state=?,receipt=?
+            WHERE buyer_id=? AND campaign_id=? AND state='reserved'""",
+            (state,receipt if state=="issued" else None,buyer_id,campaign_id))
+    return state if result.rowcount==1 else "hold_missing_or_resolved_claim"
