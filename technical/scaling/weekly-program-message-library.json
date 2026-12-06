@@ -3,7 +3,7 @@
   "signature": "Coach Bryan | BFit Training",
   "greeting": "Hey {{first_name}},",
   "greetingFallback": "Hey there,",
-  "renderRules": "Use one weekly action and one rotating program tip (alternate A/B; do not repeat consecutive tips). Final week overrides regular topic. Never imply completion or personal review. Resolve actual program-specific instruction conflicts before release. Replace repeated tips with reviewed additional variants for 8/12-week release; not complete final copy.",
+  "renderRules": "Use the specific program tip at index week minus one for each non-final week; final week uses the common final message and program-specific reflection at index 11. Never rotate or repeat tips within a sequence. Use plain-text rendering; keep source library draft-not-enabled until plan compatibility, product mapping, sender and private delivery gates pass.",
   "weeks": [
     {
       "week": 1,
@@ -20,8 +20,8 @@
     {
       "week": 3,
       "subject": "Notice the little things",
-      "opening": "Think about what feels more familiar now: the setup, the movements or the schedule.",
-      "action": "Keep a simple record of the workouts you complete."
+      "opening": "Progress isn't always about doing more. Sometimes it's getting comfortable with the exercises and finding a routine you can stick with.",
+      "action": "Think about one part of your training that feels more familiar, if any."
     },
     {
       "week": 4,
@@ -39,7 +39,7 @@
       "week": 6,
       "subject": "Make room for recovery",
       "opening": "A busy week outside the gym can affect training too.",
-      "action": "Make time for meals, sleep and the recovery your plan calls for."
+      "action": "Check the recovery guidance in your plan before changing your training."
     },
     {
       "week": 7,
@@ -73,131 +73,432 @@
     }
   ],
   "final": {
-    "subject": "Take a look at what you've built",
-    "opening": "You’re reaching the end of your scheduled training block. Whether you followed every week or needed more time, take a moment to look back at your routine.",
-    "action": "Compare your own notes and choose a habit or goal you want to keep working on. If you need more time to finish, follow the schedule and guidance in your program.",
+    "subject": "Review your training block",
+    "opening": "As you reach the end of the scheduled training block, take a moment to look back. If you needed more time, that's okay.",
+    "action": "If you have sessions left, follow the remaining schedule in your plan.",
     "close": "Thanks for training with BFit."
   },
   "programTips": {
     "mobility": [
       "Move slowly enough to stay in control. Work within a comfortable range rather than forcing a stretch.",
-      "Notice which everyday movements feel easier; use the same setup when comparing your practice."
+      "Notice which everyday movements feel easier; use the same setup when comparing your practice.",
+      "Pick a familiar position and notice where you first feel a stretch without pushing farther.",
+      "Try the prescribed movement on a day when you have time to set up properly.",
+      "Breathe normally during holds; you don't need to brace against a stretch.",
+      "Use the support or easier variation in your plan if balance limits the movement.",
+      "Compare your range with your own earlier practice, not somebody else's.",
+      "If a movement hurts, stop that exercise and seek qualified healthcare guidance.",
+      "Keep the rest of your training in mind before adding more mobility work.",
+      "Notice whether a movement feels different after warming up.",
+      "For repeat checks, keep the same body position and support.",
+      "Choose one everyday movement you want to keep practicing."
     ],
     "conditioning": [
       "Use the effort guidance in your plan rather than racing every interval.",
-      "Give yourself the listed recovery time; you should not have to turn every session into a test."
+      "Give yourself the listed recovery time; you should not have to turn every session into a test.",
+      "Set up a timer before intervals so you can focus on the movement.",
+      "Use the same equipment settings when you compare repeat sessions.",
+      "Record how hard a session felt, not just how long it lasted.",
+      "Have water available and plan around hot conditions.",
+      "Do not add intervals just because a session went well.",
+      "If fatigue builds, use the recovery guidance in your plan.",
+      "Check whether your other activities are making recovery harder.",
+      "Practice transitions between exercises before a timed session.",
+      "Keep an easier session within its intended effort.",
+      "Look back at which session format was easiest to fit into your routine."
     ],
     "weekend_warrior": [
       "Use the shorter workout option on busy days if your plan includes one.",
-      "Keep your next scheduled workout instead of doubling up after a missed day."
+      "Keep your next scheduled workout instead of doubling up after a missed day.",
+      "Put your planned workouts on your calendar before the week gets busy.",
+      "Set out the equipment or clothing you need the night before.",
+      "Pick a regular place to train so setup takes less time.",
+      "Use the session order in your plan instead of improvising when rushed.",
+      "Keep a note of the workouts that fit your busiest days.",
+      "Don't turn your weekend into a catch-up marathon.",
+      "If work disrupts sleep, use the recovery options in your plan.",
+      "Leave time to eat and recover between activities.",
+      "Check equipment availability before heading to the gym.",
+      "Identify the time slot that you could realistically keep using."
     ],
     "glutes": [
       "Keep the movement steady and use the range you can control.",
-      "Record your reps and weights so you can compare the same exercise next time."
+      "Record your reps and weights so you can compare the same exercise next time.",
+      "Check your setup before the first working set; small changes in position can change how a movement feels.",
+      "Follow the progression rules in your plan instead of adding exercises because you saw them online.",
+      "Keep the prescribed rest between challenging sets.",
+      "A burning feeling is not required for a productive set.",
+      "Compare repetitions using the same exercise variation and setup.",
+      "If you feel pain, stop the affected exercise and seek qualified healthcare guidance.",
+      "Give your lower body the recovery time your plan calls for.",
+      "Keep your feet and equipment secure during loaded movements.",
+      "Notice which movements you can perform more confidently without changing the dose.",
+      "Review the weights and reps you recorded rather than judging progress by soreness."
     ],
     "foundation": [
       "Get familiar with each movement before increasing weight.",
-      "Write down the exercise, weight and reps so you know where to start next time."
+      "Write down the exercise, weight and reps so you know where to start next time.",
+      "Read the exercise instructions before the first set.",
+      "Set up a training area with enough space for the movement.",
+      "Use the rest times in the plan rather than rushing between sets.",
+      "Choose a consistent way to record completed sessions.",
+      "If you miss a workout, follow the missed-session instructions instead of doubling up.",
+      "Check whether you understand the goal of each exercise before changing it.",
+      "If a movement causes pain, stop it and seek qualified healthcare guidance.",
+      "Keep the listed order of exercises when possible.",
+      "Use the easier option in your plan when you need it.",
+      "Notice which training habits you can carry into your next routine."
     ],
     "return-to-fitness": [
       "Use the starting level in your plan rather than comparing yourself with your old routine.",
-      "Leave time to recover before adding work."
+      "Leave time to recover before adding work.",
+      "Set a realistic training time around your current responsibilities.",
+      "Record how a session felt before comparing it with past performance.",
+      "Use the exercise variation that your current plan specifies.",
+      "Allow yourself to take the listed rest even if you used to train faster.",
+      "Avoid trying to make up for time away by adding extra sets.",
+      "If you have pain or are unsure about a symptom, seek qualified healthcare guidance before continuing affected work.",
+      "Make room for sleep and meals on training days.",
+      "Notice how your energy outside training changes from week to week.",
+      "Compare similar sessions under similar conditions.",
+      "Pick a habit you can continue even when your schedule changes."
     ],
     "active-after-50": [
       "Keep a sturdy support nearby for balance exercises when your plan calls for one.",
-      "Notice how training relates to everyday tasks, such as getting up from a chair or carrying groceries."
+      "Notice how training relates to everyday tasks, such as getting up from a chair or carrying groceries.",
+      "Keep the floor clear of loose items before starting.",
+      "Take time to read the setup for a new exercise.",
+      "Use a chair or wall for support when your plan calls for it.",
+      "Record which everyday tasks feel familiar or challenging.",
+      "Allow the listed recovery time between exercises.",
+      "Avoid forcing a movement to match someone else's range.",
+      "If you experience pain or are unsure about a symptom, seek qualified healthcare guidance.",
+      "Choose a training time when you can focus without rushing.",
+      "Keep commonly used equipment where you can reach it safely.",
+      "Think about one everyday activity you would like training to support."
     ],
     "strength": [
       "Use the rest times in your plan so you can give each working set your attention.",
-      "Compare the same lift and setup when tracking progress."
+      "Compare the same lift and setup when tracking progress.",
+      "Record the equipment setup along with your working weight.",
+      "Make sure safeties or a suitable spotter are in place for lifts that require them.",
+      "Keep warm-up work separate from your recorded working sets.",
+      "A difficult day does not mean you need to test a new maximum.",
+      "Use the effort and progression guidance in your plan.",
+      "If a lift hurts, stop the affected exercise and seek qualified healthcare guidance.",
+      "Compare performance after similar rest periods.",
+      "Keep the prescribed exercise order rather than chasing a favorite lift.",
+      "Plan around demanding work or sports sessions when reviewing recovery.",
+      "Review changes in repetitions and load without assuming every week must be a personal record."
     ],
     "physique": [
       "Use a weight that lets you complete the planned reps with control.",
-      "Track the same exercises over time; a good workout does not need to leave you especially sore."
+      "Track the same exercises over time; a good workout does not need to leave you especially sore.",
+      "Record the exercise variation so you compare like with like.",
+      "Use the prescribed rest periods even if the workout feels long.",
+      "Follow the progression rules rather than adding weight every session.",
+      "A muscle burn is not a requirement for growth.",
+      "Keep the planned number of sets instead of adding work on a good day.",
+      "Include regular meals that fit your needs and training schedule.",
+      "If a movement hurts, stop it and seek qualified healthcare guidance.",
+      "Use a consistent range of motion when comparing sets.",
+      "Give yourself time to recover between hard training days.",
+      "Review performance trends alongside any appearance-related goals you choose to track."
     ],
     "endurance": [
       "Follow the planned effort rather than trying to beat your pace every time.",
-      "Compare sessions on similar routes or equipment when checking progress."
+      "Compare sessions on similar routes or equipment when checking progress.",
+      "Plan a route that suits the session and available daylight.",
+      "Use the session's prescribed duration rather than adding distance automatically.",
+      "Record weather or terrain if it changes the effort required.",
+      "Have water available when conditions and session length warrant it.",
+      "Avoid turning an easy session into a race with somebody else.",
+      "Take account of other activity when reviewing your recovery.",
+      "If pain develops, stop the affected activity and seek qualified healthcare guidance.",
+      "Keep your usual equipment consistent when comparing sessions.",
+      "For interval work, follow the listed recovery instead of shortening it to go faster.",
+      "Look for changes across comparable sessions rather than one unusually good or bad day."
     ],
     "speed": [
       "Give yourself the full recovery listed between fast efforts.",
-      "Choose a clear training surface with enough room to slow down safely."
+      "Choose a clear training surface with enough room to slow down safely.",
+      "Check the running surface before starting fast work.",
+      "Follow the warm-up in your plan before accelerating.",
+      "Use consistent start positions when the workout calls for comparisons.",
+      "Stop chasing a faster time if the session calls for controlled practice.",
+      "Keep the prescribed number of repetitions rather than adding more.",
+      "If running causes pain, stop the affected exercise and seek qualified healthcare guidance.",
+      "Record the surface and conditions alongside any times.",
+      "Allow space between athletes if practicing with others.",
+      "Include your other running or sport sessions when reviewing the week.",
+      "Reflect on which parts of the start or acceleration feel more familiar."
     ],
     "jump": [
       "Make room for a controlled landing on every jump.",
-      "Keep jump practice within the planned amount rather than adding extra attempts."
+      "Keep jump practice within the planned amount rather than adding extra attempts.",
+      "Check the surface and nearby obstacles before practicing.",
+      "Use the approach or standing setup specified in your plan.",
+      "Record the jump variation, not just the distance or height.",
+      "Take the recovery listed between efforts.",
+      "Avoid adding repeated attempts to chase a single better result.",
+      "Stop a painful jump and seek qualified healthcare guidance.",
+      "Use the easier variation in the plan when appropriate.",
+      "Keep other sports and jump sessions in mind when reviewing workload.",
+      "If measuring jumps, use a consistent method.",
+      "Review your practice notes before deciding what to work on next."
     ],
     "agility": [
       "Give yourself room to slow down before changing direction.",
-      "Practice the planned movement at a level you can control."
+      "Practice the planned movement at a level you can control.",
+      "Check that your shoes and training surface are suitable for changes of direction.",
+      "Set markers before starting the session.",
+      "Follow the planned direction-change angles rather than making the drill harder.",
+      "Take the listed rest before the next effort.",
+      "Practice the footwork pattern before increasing speed if your plan calls for it.",
+      "If a change of direction hurts, stop the affected exercise and seek qualified healthcare guidance.",
+      "Include team practice when reviewing how much work you have done.",
+      "Keep enough room between people sharing the training area.",
+      "Compare the same drill setup when tracking performance.",
+      "Notice which movement patterns are becoming more familiar."
     ],
     "athleticism": [
       "Keep track of the sport and training sessions already in your week.",
-      "Follow the order in your plan so demanding practice gets the attention it needs."
+      "Follow the order in your plan so demanding practice gets the attention it needs.",
+      "Identify whether the session focuses on strength, speed, movement practice or conditioning.",
+      "Keep the planned rest for the quality you are training.",
+      "Record other physical activities alongside your workouts.",
+      "Avoid adding extra drills simply because a session felt short.",
+      "Use the warm-up included in the plan.",
+      "When pain occurs, stop the affected movement and seek qualified healthcare guidance.",
+      "Keep the same drill setup when comparing results.",
+      "Check upcoming competitions before rearranging training using your plan's options.",
+      "Allow time to learn unfamiliar movements rather than rushing them.",
+      "Review which training quality matters most for your current goal."
     ],
     "power": [
       "Give fast, controlled movements the attention they deserve rather than rushing through reps.",
-      "Use the listed recovery between efforts."
+      "Use the listed recovery between efforts.",
+      "Check equipment and floor space before explosive exercises.",
+      "Use the exercise variation and load specified by your plan.",
+      "Record the load or drill setup when you compare efforts.",
+      "Avoid adding repetitions just to feel tired.",
+      "Follow the warm-up and working-set order in your plan.",
+      "If a movement hurts, stop it and seek qualified healthcare guidance.",
+      "Take other fast or explosive sport practice into account.",
+      "Keep measurements consistent if your plan uses them.",
+      "Notice changes in coordination as well as output.",
+      "Review the sessions you could perform without rushing."
     ],
     "hybrid-athlete": [
       "Keep easy sessions easy enough to fit alongside your harder training.",
-      "Include your other training when you review your weekly schedule."
+      "Include your other training when you review your weekly schedule.",
+      "Put both lifting and endurance sessions on your calendar.",
+      "Record the purpose of each session so easy work stays easy.",
+      "Use the session order and recovery periods in your plan.",
+      "Don't make up a missed endurance session by piling it onto hard lifting.",
+      "Make meals and hydration practical around longer days.",
+      "If pain develops, stop the affected exercise and seek qualified healthcare guidance.",
+      "Compare strength and endurance sessions separately when tracking results.",
+      "Note other demanding activities before choosing a schedule alternative.",
+      "Check whether training equipment and routes are available in advance.",
+      "Review which schedule helped you balance both types of training."
     ],
     "horizontal-jumps": [
       "Use a consistent approach setup for practice comparisons.",
-      "Keep the landing area clear and follow the planned jump count."
+      "Keep the landing area clear and follow the planned jump count.",
+      "Check the runway and landing area before approach practice.",
+      "Keep the approach length specified in your plan.",
+      "Record the run-up setup alongside measured jumps.",
+      "Take the prescribed recovery between efforts.",
+      "Don't add full-approach attempts when the session calls for shorter practice.",
+      "If a jump or run-up hurts, stop the affected exercise and seek qualified healthcare guidance.",
+      "Use proper landing facilities for the event being practiced.",
+      "Include other sprint and jump work when reviewing your week.",
+      "Compare practice marks only under similar conditions.",
+      "Review approach consistency rather than relying on your single longest jump."
     ],
     "vertical-jump-performance": [
       "Use the same setup when comparing jump measurements.",
-      "Take the planned rest so jump practice does not turn into a conditioning test."
+      "Take the planned rest so jump practice does not turn into a conditioning test.",
+      "Clear overhead space and check the landing area.",
+      "Use the jump variation specified rather than mixing standing and approach tests.",
+      "Record your measurement method and footwear if tracking height.",
+      "Do not add attempts just to chase a better reading.",
+      "Follow the warm-up in your plan.",
+      "Stop painful jumps and seek qualified healthcare guidance.",
+      "Consider team practices or other jump work when reviewing recovery.",
+      "Choose a clear, suitable surface for the planned drill.",
+      "Keep the prescribed jump volume even on a good day.",
+      "Review comparable measurements and movement practice together."
     ],
     "short-sprints": [
       "Use a clear running lane and enough space to slow down.",
-      "Take the recovery listed for fast repetitions."
+      "Take the recovery listed for fast repetitions.",
+      "Check the track or field before your warm-up.",
+      "Keep the start type consistent when comparing times.",
+      "Use the distances specified in the session.",
+      "Record wind or surface conditions if they affect comparisons.",
+      "Don't add extra maximal attempts after a good repetition.",
+      "Stop painful running and seek qualified healthcare guidance.",
+      "Include other sprint and sport work in your weekly review.",
+      "Use safe spacing if you share a lane or training area.",
+      "Follow the warm-up rather than starting with an all-out sprint.",
+      "Review start practice separately from longer sprint efforts."
     ],
     "400m": [
       "Follow the effort target for each session; not every rep is a race.",
-      "Track split times only when the plan calls for them."
+      "Track split times only when the plan calls for them.",
+      "Read the session purpose before choosing how hard to run.",
+      "Record the distance and recovery along with any times.",
+      "Use the prescribed pace instead of chasing a teammate.",
+      "Plan your warm-up before faster work.",
+      "Keep easier running at the effort called for in the plan.",
+      "If running hurts, stop the affected exercise and seek qualified healthcare guidance.",
+      "Account for meets and other hard sessions when reviewing recovery.",
+      "Use a consistent timing method when the plan calls for splits.",
+      "Do not add repetitions just because the first ones went well.",
+      "Compare sessions with similar distances, efforts and recoveries."
     ],
     "800m": [
       "Keep easier running within the planned effort.",
-      "Use the rest and pacing guidance for your faster repetitions."
+      "Use the rest and pacing guidance for your faster repetitions.",
+      "Read the pacing target before beginning intervals.",
+      "Record the distance and recovery alongside any times.",
+      "Avoid racing the first repetition of a paced workout.",
+      "Use a safe route or track that suits the planned session.",
+      "Make food and hydration practical around longer sessions.",
+      "If running hurts, stop the affected exercise and seek qualified healthcare guidance.",
+      "Account for races and other hard running when reviewing the week.",
+      "Compare splits only across similar sessions.",
+      "Keep your easier runs within their intended purpose.",
+      "Review pacing consistency as well as overall times."
     ],
     "high-jump": [
       "Practice only with suitable equipment and a clear landing area.",
-      "Keep your approach marks consistent when the session calls for approach practice."
+      "Keep your approach marks consistent when the session calls for approach practice.",
+      "Inspect the mat, uprights and approach surface before event practice.",
+      "Use the approach length specified in your plan.",
+      "Record your approach setup before measuring results.",
+      "Use qualified supervision for technical practice when needed.",
+      "Follow the planned number of attempts rather than chasing a higher bar.",
+      "Stop painful jumping and seek qualified healthcare guidance.",
+      "Use the warm-up included in the plan.",
+      "Keep other jump and sprint work in mind when reviewing recovery.",
+      "Separate approach practice notes from clearance results.",
+      "Review the parts of the approach that feel more familiar."
     ],
     "distance-running": [
       "Follow the planned easy effort instead of chasing a faster time every run.",
-      "Track route, duration and how the session felt."
+      "Track route, duration and how the session felt.",
+      "Choose a route that fits the planned duration and conditions.",
+      "Record hills or weather when they affect your usual pace.",
+      "Use the effort target in the plan when running with others.",
+      "Plan suitable footwear and hydration for the session.",
+      "Don't increase distance to compensate for a missed run.",
+      "If running hurts, stop the affected exercise and seek qualified healthcare guidance.",
+      "Use the prescribed recovery after demanding sessions.",
+      "Compare runs on similar routes when possible.",
+      "Keep any strength work in mind when reviewing your week.",
+      "Review how your routine fits your schedule alongside running results."
     ],
     "football": [
       "Include team practices and games when reviewing your weekly workload.",
-      "Use a clear area and the planned recovery for sprint and direction-change work."
+      "Use a clear area and the planned recovery for sprint and direction-change work.",
+      "Check the field and training area before movement practice.",
+      "Follow your plan's strength and conditioning priorities rather than adding random drills.",
+      "Record game or practice demands alongside workouts.",
+      "Use the planned work and recovery periods during conditioning.",
+      "Do not add contact work to an independent session.",
+      "Stop painful movements and seek qualified healthcare guidance.",
+      "Keep the same setup for speed or agility comparisons.",
+      "Use suitable equipment and supervision when a drill requires it.",
+      "Consider your position's demands when reviewing the plan's stated goals.",
+      "Review which training sessions fit alongside team commitments."
     ],
     "basketball": [
       "Count your court practices and games when planning the rest of your week.",
-      "Keep jump and direction-change practice within the planned amount."
+      "Keep jump and direction-change practice within the planned amount.",
+      "Check the court surface and space before movement drills.",
+      "Follow the planned rest for faster or more explosive work.",
+      "Record court time alongside your strength sessions.",
+      "Keep shooting or skill practice separate from comparisons of strength performance.",
+      "Avoid adding extra jumps to chase a better result.",
+      "Stop painful running or jumping and seek qualified healthcare guidance.",
+      "Use consistent drill markers when tracking movement practice.",
+      "Keep the plan's exercise order rather than rushing through it before a game.",
+      "Use the schedule alternatives in your plan when games move.",
+      "Review which training habits fit your basketball week."
     ],
     "soccer": [
       "Take matches and team training into account when scheduling extra workouts.",
-      "Give fast running and direction changes enough space."
+      "Give fast running and direction changes enough space.",
+      "Check the field surface and available space before fast drills.",
+      "Record minutes of team practice or match play alongside workouts.",
+      "Use the planned recovery between faster efforts.",
+      "Keep easy conditioning at the effort specified.",
+      "Don't add sprints to compensate for a missed session.",
+      "Stop painful running or direction changes and seek qualified healthcare guidance.",
+      "Use consistent drill markings for repeat comparisons.",
+      "Keep your skill practice and conditioning goals distinct.",
+      "Use the schedule alternatives in your plan when fixtures change.",
+      "Review which workouts fit your football or soccer commitments."
     ],
     "volleyball": [
       "Include team jump practice when reviewing your training week.",
-      "Use a suitable landing surface and follow the planned jump count."
+      "Use a suitable landing surface and follow the planned jump count.",
+      "Check court conditions and overhead space before drills.",
+      "Use the planned approach or standing jump variation.",
+      "Record court practice alongside strength work.",
+      "Take the prescribed rest during explosive exercises.",
+      "Avoid extra repeated jumps to chase a better height.",
+      "Stop painful movements and seek qualified healthcare guidance.",
+      "Keep the same measurement setup for jump comparisons.",
+      "Use a suitable surface and equipment for planned landing practice.",
+      "Account for tournaments when using schedule options in your plan.",
+      "Review your training routine alongside team practice demands."
     ],
     "wrestling": [
       "Count hard mat sessions when reviewing your weekly training.",
-      "Focus on the planned strength work without adding extra conditioning to make up for a missed session."
+      "Focus on the planned strength work without adding extra conditioning to make up for a missed session.",
+      "Record mat practice alongside strength and conditioning sessions.",
+      "Use the planned work-to-rest pattern for conditioning.",
+      "Set up a clear space for independent movement drills.",
+      "Follow the strength progression in your plan instead of testing maximums on hard practice days.",
+      "Keep meals and hydration practical around training; avoid rapid weight-cutting methods.",
+      "Stop painful movements and seek qualified healthcare guidance.",
+      "Use consistent exercise setups when comparing strength results.",
+      "Leave contact drills to appropriate supervised practice.",
+      "Use schedule alternatives in your plan when meets or tournaments change.",
+      "Review how your training fits alongside mat work and recovery."
     ],
     "premade-hypertrophy": [
       "Record your weight and reps for the same exercises.",
-      "Use the progression instructions in your plan rather than forcing heavier weights every session."
+      "Use the progression instructions in your plan rather than forcing heavier weights every session.",
+      "Use the same exercise setup when comparing your repetitions.",
+      "Take the rest listed between sets instead of making every workout a race.",
+      "A muscle does not need to burn or feel sore for training to be useful.",
+      "Keep the planned number of sets rather than adding extra work on a good day.",
+      "Include protein-containing foods and regular meals that fit your needs.",
+      "If an exercise hurts, stop it and seek qualified healthcare guidance.",
+      "Compare similar sets instead of judging progress by one difficult session.",
+      "Follow the plan's recovery guidance before increasing training.",
+      "Pick exercise substitutions only from the options your plan provides.",
+      "Review your training records and choose a habit to keep."
     ],
     "premade-body-recomposition": [
       "Track strength and everyday habits alongside any body-weight measurements you choose to use.",
-      "A single weigh-in can change with fluid and food; compare trends under similar conditions rather than reacting to one day."
+      "A single weigh-in can change with fluid and food; compare trends under similar conditions rather than reacting to one day.",
+      "Keep a simple record of your training performance, even if you choose not to weigh yourself.",
+      "Include protein-containing foods in meals that fit your preferences and needs.",
+      "Use the resistance-training progression in your plan rather than chasing calorie burn.",
+      "Choose the cardio intensity listed in the plan instead of making every session harder.",
+      "Notice your sleep, energy and recovery when reviewing your routine.",
+      "If training causes pain, stop the affected exercise and seek qualified healthcare guidance.",
+      "Avoid skipping meals to compensate for a day of eating differently than planned.",
+      "If you track measurements, use consistent conditions and treat them as optional information.",
+      "Keep the planned workout volume rather than adding sessions to offset food.",
+      "Review habits and strength trends without expecting a particular change in appearance."
     ]
-  }
+  },
+  "sequenceVersion": "2026-12-06-v2"
 }
