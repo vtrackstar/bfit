@@ -8,12 +8,16 @@ PR #85 merged at fa1000219fcacfe6b7685cd28ce3d214ec73a9fe after six passing PR w
 
 Reuse the existing private Acquisition Workbook, Programming Lab, Forms, Apps Script and [PR #69 evidence](https://github.com/vtrackstar/bfit/pull/69). Earlier inquiry-first and longer billing assumptions are superseded.
 
+## Owner's technology preference — Dec 5, 2026
+
+Prioritize pivot tables, SQL and Python before new JavaScript. Work should deliver functional improvements and owner-readable examples, not another architecture plan. Use pivot tables in the existing private workbook for order, fulfillment, revenue, exception and capacity summaries; reconcile the underlying records before trusting totals. Use SQL for joins, unique identities, duplicate detection, payment/refund reconciliation, status and time-window queries. Use Python for validation, transformations, program draft preparation, capacity and profitability calculations, tests and reusable reporting. Keep Zapier as the existing event/email automation layer. Reuse already installed scripts and existing Python/SQL modules; introduce new JavaScript/Apps Script only if a specific necessary integration cannot be achieved more simply, securely and economically with the preferred tools. Explain the specific gap and trade-offs before adding it. Avoid new paid infrastructure, avoid unnecessary migration, protect private data, and preserve manual professional review. Sequence implementation according to dependency (clean records before reports), not language for its own sake.
+
 ## Work priorities
 
 1. Reconcile Stripe payments, form responses and existing workbook with stable order/session IDs; never put private data, secrets or provider mappings in GitHub.
 2. Implement unique event/order keys, atomic claim before sending, safe retries, ambiguous email delivery reconciliation, delayed payment success/failure, refunds/disputes, missing or invalid email, and mismatched responses. A durable step alone does not prove cross-event duplicate prevention.
 3. Prepare draft plans using the existing Programming Lab and evidence standards; professional review and approval before delivery. Keep footage private, coaching acceptance manual and paid-period obligations accurate. Track actual time, capacity, deadlines, revenue and quality.
-4. Consider one 72-hour missing-questionnaire reminder as described below; do not build fallback guides. Prefer existing native Google automation; verify installed script, account, authorization and limits. Preserve current live acknowledgement.
+4. Consider one 72-hour missing-questionnaire reminder as described below; do not build fallback guides. Prefer the existing Zapier/workbook integration and proven free-compatible tools; use existing native Google automation only where needed, with installed script, account, authorization and limits verified. Preserve current live acknowledgement.
 5. Build owner exception queue, recovery, backups, versioned product mappings, contribution/capacity reporting and product lifecycle. Reuse existing technical modules; no unnecessary backend migration.
 
 ## Missing questionnaires — simple follow-up (not live)
