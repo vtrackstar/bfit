@@ -1,0 +1,82 @@
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from technical.bfit.operations import summarize
+
+
+class OperationalReportTests(unittest.TestCase):
+    def setUp(self):
+        self.epoch = date(1899, 12, 30)
+        self.today = date(2026, 12, 5)
+
+    def row(self, n, **kwargs):
+        fields = {
+            "Order ID": f"SYN-order-{n}", "Stripe reference": f"SYN-pay-{n}",
+            "Payment verification": "Verified", "Service ID": "S13", "Buyer ID": "SYN-buyer",
+            "Payment date": "2026-12-01", "Gross collected": "39.99", "Refunds": "0",
+            "Payment fees": "1.50", "Fulfillment minutes": "30",
+        }
+        return n, fields | kwargs, self.epoch
+
+    def test_counts_cash_and_work_without_treating_unknown_fees_as_zero(self):
+        data = [self.row(2), self.row(3, **{"Payment fees": ""})]
+        result = summarize(data, self.today)
+        totals = result["recorded_receipts_by_service_and_collection_month"][0]
+        self.assertEqual(totals["gross_cents"], 7998)
+        self.assertEqual(totals["known_net_cents"], 3849)
+        self.assertEqual(totals["net_per_logged_hour_cents"], 7698)
+        self.assertIsNone(totals["complete_net_cents"])
+        self.assertEqual(result["recorded_buyer_counts"]["repeat_buyers"], 1)
+
+    def test_duplicate_even_when_other_row_is_malformed(self):
+        rows = [self.row(2), self.row(3, **{"Stripe reference": "SYN-pay-2", "Payment fees": "unknown"})]
+        result = summarize(rows, self.today)
+        self.assertEqual(result["incomplete_rows"], [3])
+        self.assertEqual(result["this_month"]["gross_cents"], 0)
+        self.assertEqual(len(result["payment_holds"]), 2)
+
+    def test_queue_uses_deadlines_and_does_not_remind_after_refund(self):
+        rows = [
+            self.row(2), self.row(3, **{"Refunds": "39.99"}),
+            self.row(4, **{"Delivery due date": "2026-12-04"}),
+            self.row(5, **{"Intake complete date": "2026-12-04"}),
+            self.row(6, **{"Payment verification": "Failed"}),
+        ]
+        result = summarize(rows, self.today)
+        self.assertEqual({r["row_number"]: r["action"] for r in result["owner_queue"]}, {
+            2: "Review missing questionnaire", 4: "Delivery overdue", 5: "Review questionnaire",
+        })
+        self.assertEqual(result["payment_holds"][0]["row_number"], 6)
+
+    def test_period_end_counts_once_and_dispute_holds_net(self):
+        coaching = {"Billing type": "Monthly", "Subscription reference": "SYN-sub", "Invoice period end": "2026-12-08"}
+        rows = [self.row(2, **coaching), self.row(3, **coaching), self.row(4, **{"Dispute status": "Open"})]
+        result = summarize(rows, self.today)
+        self.assertEqual(result["recorded_coaching_commitments"], {"paid_through": 1, "period_ends_within_week": 1})
+        self.assertEqual(result["recorded_receipts_by_service_and_collection_month"][0]["incomplete_net_orders"], 1)
+        self.assertIn("Review dispute", [r["action"] for r in result["owner_queue"]])
+
+    def test_private_source_comparison_holds_mismatch_and_duplicate(self):
+        with TemporaryDirectory() as directory:
+            payments = Path(directory) / "payments.csv"
+            payments.write_text(
+                "payment_ref,service_id,gross_cents,currency,status,livemode\n"
+                "SYN-pay-2,S13,3999,usd,paid,true\n"
+                "SYN-pay-3,S13,3998,usd,paid,true\n"
+                "SYN-orphan,S13,3999,usd,paid,true\n", encoding="utf8",
+            )
+            responses = Path(directory) / "questionnaires.csv"
+            responses.write_text(
+                "response_id,order_id,buyer_id,service_id\n"
+                "SYN-r1,SYN-order-2,SYN-buyer,S13\n"
+                "SYN-r1,SYN-order-3,SYN-buyer,S13\n", encoding="utf8",
+            )
+            result = summarize([self.row(2), self.row(3)], self.today,
+                               payments=payments, questionnaires=responses)
+        self.assertEqual(result["provider_payment_evidence"]["paid_references_missing_from_workbook"], 1)
+        self.assertEqual(result["provider_payment_evidence"]["workbook_comparison"][1]["result"],
+                         "Provider service or amount mismatch")
+        self.assertTrue(all(r["result"] == "Response identity or service mismatch"
+                            for r in result["questionnaire_evidence"]["workbook_comparison"]))

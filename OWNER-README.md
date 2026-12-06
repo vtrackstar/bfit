@@ -226,3 +226,11 @@ For coaching, review the inquiry and availability first, agree on the applicable
 ## Work session focus
 
 Start with the existing workbook and its data quality: pivot tables for the business dashboard, SQL for reconciliation and unique records, and Python for repeatable analysis, validation and program preparation. Zapier remains the current event/email bridge. Add JavaScript or new Apps Script only for a specific necessary gap that cannot be met by the simpler existing tools. See [scaling backlog](technical/scaling/AUTOMATION-BACKLOG.md). Keep all customer data private; examples used for learning or public portfolios must be synthetic or appropriately de-identified.
+
+## Check the books and work queue
+
+Use one row per verified payment or invoice in **Orders & Fulfillment**. Keep the same buyer ID on repeat purchases. Record the provider reference, service, amount, payment date and actual minutes as they become known. Record a zero refund or fee only when Stripe confirms zero. Record open disputes for review and keep the paid-through date for coaching.
+
+Open **Dashboard** for current-month verified collections and the gaps to $10,000 and $15,000. Refresh the receipt and workload pivot after editing the ledger. Run the [private workbook report](technical/README.md#private-workbook-reconciliation) when checking duplicate references, waiting questionnaires, approaching deadlines or refund and fee gaps. Compare Stripe and Forms evidence when available. The report links exceptions to Excel row numbers and keeps the business workbook as the record you edit.
+
+Keep both current Zapier notifications active. Until cross-event claiming is verified in the actual email workflow, check Sent against the order reference before retrying an ambiguous acknowledgement. For missing paid questionnaires, review the order and the private response record before one manual reminder. You still decide safety, fit, coaching acceptance, final programming, delivery and refunds.

@@ -1,6 +1,7 @@
 """Synthetic preflight for provider event identity and exact revision review. No network."""
 from dataclasses import dataclass
 from .coach_registry import nonblank
+import sqlite3
 
 @dataclass(frozen=True)
 class Event:
@@ -21,6 +22,69 @@ def replay_review(events):
             duplicates+=1
         else:seen[k]=e.payload_digest
     return dict(status="fictional_replay_review",unique=len(seen),duplicates=duplicates,auto_action=False)
+
+
+def prepare_notification_store(db):
+    """Install the local Sandbox claim tables. The live Zapier workflow does not use them."""
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS notification_events (
+            provider TEXT NOT NULL, event_id TEXT NOT NULL, digest TEXT NOT NULL,
+            order_id TEXT NOT NULL, kind TEXT NOT NULL,
+            PRIMARY KEY(provider,event_id)
+        );
+        CREATE TABLE IF NOT EXISTS notification_claims (
+            order_id TEXT NOT NULL, kind TEXT NOT NULL, event_id TEXT NOT NULL,
+            state TEXT NOT NULL CHECK(state IN ('reserved','sent','uncertain')),
+            receipt TEXT,
+            PRIMARY KEY(order_id,kind)
+        );
+    """)
+
+
+def reserve_notification(db, event, *, order_id, kind, paid_verified, response_matched=None):
+    """Atomically claim a send by order and purpose before a provider call."""
+    out = {"send_allowed": False}
+    blocked = (event.environment != "sandbox" or event.verified is not True or paid_verified is not True
+               or kind not in ("acknowledgement", "questionnaire_reminder")
+               or not all(nonblank(v) for v in (event.provider, event.event_id, event.payload_digest, order_id))
+               or kind == "questionnaire_reminder" and response_matched is not False)
+    if blocked:
+        return out | {"status": "hold_unverified_order_or_response"}
+    binding = (event.payload_digest, order_id, kind)
+    try:
+        # Using the first write to acquire SQLite's write lock serializes overlapping events.
+        with db:
+            db.execute("""
+                INSERT INTO notification_events VALUES (?,?,?,?,?)
+                ON CONFLICT(provider,event_id) DO NOTHING
+            """, (event.provider, event.event_id, *binding))
+            prior = db.execute("""
+                SELECT digest,order_id,kind FROM notification_events WHERE provider=? AND event_id=?
+            """, (event.provider, event.event_id)).fetchone()
+            if tuple(prior) != binding:
+                return out | {"status": "hold_conflicting_event"}
+            claim = db.execute("""
+                INSERT INTO notification_claims VALUES (?,?,?,'reserved',NULL)
+                ON CONFLICT(order_id,kind) DO NOTHING
+            """, (order_id, kind, event.event_id))
+            if claim.rowcount == 1:
+                return {"status": "reserved", "send_allowed": True}
+            state = db.execute("SELECT state FROM notification_claims WHERE order_id=? AND kind=?",
+                               (order_id, kind)).fetchone()[0]
+            return out | {"status": "already_sent" if state == "sent" else "reconcile_existing_claim"}
+    except sqlite3.OperationalError:
+        return out | {"status": "hold_store_unavailable"}
+
+
+def record_notification_result(db, *, order_id, kind, event_id, receipt=None):
+    """A missing or ambiguous delivery result blocks retry until the owner reconciles the mailbox."""
+    state = "sent" if nonblank(receipt) else "uncertain"
+    with db:
+        result = db.execute("""
+            UPDATE notification_claims SET state=?, receipt=?
+            WHERE order_id=? AND kind=? AND event_id=? AND state='reserved'
+        """, (state, receipt if state == "sent" else None, order_id, kind, event_id))
+    return state if result.rowcount == 1 else "hold_missing_or_resolved_claim"
 
 def delivery_review(*,payment_verified=False,intake_accepted=False,safety="unknown",plan_digest=None,review_digest=None,recipient_verified=False,scope_verified=False):
     out=dict(delivery_enabled=False,production_enabled=False)
