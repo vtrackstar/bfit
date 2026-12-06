@@ -27,7 +27,8 @@ function test(api){
  assert(!a.resolve('first-push-up',local.hold.id,{advice:true,safeNow:true}).ok,'cannot resolve twice');
  const paid=a.report('paid-hypertrophy','local');
  assert(paid.ok&&b.inspect('paid-hypertrophy').blocked,'paid local concern across instances');
- assert(!b.inspect('paid-body-recomposition').blocked,'other product local scope distinct');
+ assert(b.inspect('paid-body-recomposition').blocked,'overlapping paid resistance products share local concern');
+ assert(!b.inspect('foundation').blocked,'unrelated local scope unchanged');
  day='2026-12-05';assert(a.resolve('paid-hypertrophy',paid.hold.id,{advice:true,safeNow:true}).ok,'paid origin return');
  assert(!a.report('unknown','broad').ok,'unknown source rejected');
  assert(!a.inspect('unknown').ok,'unknown source read denied');

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {emptyLog,editEntry,progress,validatePlan,validateLog,storageKey,saveLog,loadLog,backupJSON,restoreJSON,exportCSV,HEADER,localDate,safetySourceForPlan,preserveInterruptions,ensureCanClear} from "./workout-tracker.mjs";
+import {emptyLog,editEntry,progress,validatePlan,validateLog,storageKey,saveLog,loadLog,backupJSON,restoreJSON,exportCSV,HEADER,localDate,safetySourceForPlan,preserveInterruptions,ensureCanClear,classifyWorkingSets} from "./workout-tracker.mjs";
 const plan={plan_id:"synthetic",plan_version:"v1",plan_instance_id:"fixture",sessions:[
  {session_id:"W01-D01",planned_week:1,planned_day:1,required:true,label:"One"},
  {session_id:"W01-D02",planned_week:1,planned_day:2,required:true,label:"Two"},
@@ -100,4 +100,27 @@ test("clearing an interrupted log is not a workaround after return",()=>{
  const interrupted=editEntry(plan,emptyLog(plan),"W01-D01",{status:"interrupted",notes:"Stopped"},t1);
  assert.throws(()=>ensureCanClear(plan,interrupted),/interrupted workouts/);
  assert.throws(()=>preserveInterruptions(plan,interrupted,emptyLog(plan)),/replace an interrupted workout/);
+});
+
+test("working-set half credit boundaries and extra sets cannot replace missing slots",()=>{
+ const slots=Array.from({length:4},(_,i)=>({id:"E"+i,planned:3,done:3}));
+ for(const [d,credit] of [[0,0],[2,0.5],[3,1]]) {
+  const work=slots.map((s,i)=>({...s,done:i===0?d:i===1&&d===0?2:s.done}));
+  assert.equal(classifyWorkingSets(work).credit,credit);
+ }
+ assert.equal(classifyWorkingSets([{id:"a",planned:6,done:12},{id:"b",planned:6,done:0}]).credit,0);
+ assert.equal(classifyWorkingSets([{id:"a",planned:12,done:9}]).credit,0.5);
+ assert.equal(classifyWorkingSets([{id:"a",planned:12,done:8}]).credit,0);
+ assert.throws(()=>classifyWorkingSets([{id:"a",planned:0,done:0}]));
+ assert.throws(()=>classifyWorkingSets([{id:"a",planned:2,done:2},{id:"a",planned:2,done:2}]));
+ const work=[{id:"a",planned:12,done:9}];
+ const log=editEntry(plan,emptyLog(plan),"W01-D01",{status:"partial",work},t1);
+ assert.equal(progress(plan,log,t1).completed,0.5);
+ assert.equal(restoreJSON(plan,backupJSON(plan,log),t1).entries[0].status,"partial");
+ assert.match(exportCSV(plan,log),/work_evidence/);
+ assert.throws(()=>editEntry(plan,emptyLog(plan),"W01-D01",{status:"partial",work:[{id:"a",planned:12,done:8}]},t1));
+ const stopped=editEntry(plan,log,"W01-D01",{status:"interrupted"},t1);
+ assert.equal(progress(plan,stopped,t1).completed,0);
+ assert.deepEqual(stopped.entries[0].work,work);
+ assert.throws(()=>preserveInterruptions(plan,stopped,log));
 });

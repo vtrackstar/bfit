@@ -14,6 +14,8 @@ function download(text,name,type){
 }
 // Mount only inside the delivered Train/Track surface, never inside a free learning guide.
 export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
+  // This sample is intentionally not the delivered paid Train adapter. Prevent a parallel unguarded paid tracker.
+  if(safetySourceForPlan(plan)!=="paid-tracker-preview")throw Error("Use the guarded paid Train interface for delivered programs.");
   let log=emptyLog(plan),storageBlocked=false,observedRaw=null,hasSnapshot=false;
   let safety=null;
   const safetyHost=el("section",null,{"aria-label":"Training safety"});

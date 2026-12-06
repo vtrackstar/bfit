@@ -1,9 +1,23 @@
 // Isolated, offline-capable tracking contract. No network, account, or reward authority.
 export const HEADER = ["session_id","planned_week","planned_day","required","status","completed_on","recorded_at","updated_at","entry_source","timestamp_provenance","notes"];
-const statuses = ["not_started","missed","completed","adapted","interrupted"];
+const statuses = ["not_started","missed","completed","adapted","interrupted","partial"];
 const sources = ["native","historical","paper","import"];
 const safeId = x => typeof x === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(x);
 const isDone = status => status === "completed" || status === "adapted";
+const hasDate = status => isDone(status)||status==="partial";
+// A required slot represents a working-set prescription; extra sets in a slot
+// cannot offset missing work in another. The caller binds planned counts to the
+// approved delivered session and its preselected training option.
+export function classifyWorkingSets(slots) {
+  if(!Array.isArray(slots)||!slots.length||slots.length>100)throw Error("Record the prescribed working sets.");
+  const ids=new Set();let planned=0,done=0;
+  for(const s of slots){
+    if(!s||!safeId(s.id)||ids.has(s.id)||!Number.isInteger(s.planned)||s.planned<1||s.planned>100||
+       !Number.isInteger(s.done)||s.done<0||s.done>100)throw Error("Invalid working-set record.");
+    ids.add(s.id);planned+=s.planned;done+=Math.min(s.done,s.planned);
+  }
+  return {planned,done,credit:done===planned?1:4*done>=3*planned?0.5:0};
+}
 export function localDate(d = new Date()) {
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 }
@@ -41,9 +55,12 @@ export function validateLog(plan,log) {
   const expected=new Set(plan.sessions.map(s=>s.session_id));
   for(const e of log.entries) {
     if(!e || !expected.delete(e.session_id) || !statuses.includes(e.status)
-      || (e.completed_on!=="" && (!isDone(e.status)||!dateValid(e.completed_on)))
+      || (e.completed_on!=="" && (!hasDate(e.status)||!dateValid(e.completed_on)))
       || typeof e.notes!=="string" || e.notes.length>1000 || !["device","unknown"].includes(e.timestamp_provenance))
       throw Error("The log contains an invalid or repeated workout.");
+    if(e.status==="partial"&&(!e.completed_on||classifyWorkingSets(e.work).credit!==0.5))throw Error("Partial workout requires a dated 75–99% working-set record.");
+    if(e.work!==undefined&&e.status!=="partial"&&e.status!=="interrupted")throw Error("Unexpected partial work evidence.");
+    if(e.status==="interrupted"&&e.work!==undefined)classifyWorkingSets(e.work);
     if(e.recorded_at==="") {
       if(e.updated_at!=="" || e.entry_source!=="" || e.timestamp_provenance!=="unknown" ||
         e.status!=="not_started" || e.completed_on!=="" || e.notes!=="") throw Error("Missing entry details.");
@@ -63,12 +80,13 @@ export function editEntry(plan,log,id,patch,now=new Date()) {
   // Keep an interrupted attempt out of completion credit until reviewed separately.
   if(old.status==="interrupted"&&status!=="interrupted")throw Error("This interrupted workout remains in your history. Ask Coach Bryan about recording a later attempt separately.");
   let completed_on=patch.completed_on??old.completed_on;
-  if(!isDone(status)) completed_on="";
-  if(isDone(status)&&patch.completed_on===undefined&&!isDone(old.status)) completed_on=localDate(now);
+  if(!hasDate(status)) completed_on="";
+  if(hasDate(status)&&patch.completed_on===undefined&&!hasDate(old.status)) completed_on=localDate(now);
   if(completed_on!==""&&(!dateValid(completed_on)||completed_on>localDate(now))) throw Error("Enter the date you trained, not a future date.");
   const source=patch.entry_source??(old.entry_source||"native");
   const next={...old,status,completed_on,entry_source:source,notes:patch.notes??old.notes,
     recorded_at:old.recorded_at||now.toISOString(),updated_at:now.toISOString(),timestamp_provenance:"device"};
+  if(status==="partial"||status==="interrupted"){if(patch.work!==undefined)next.work=patch.work;}else delete next.work;
   const updated={...log,entries:log.entries.map(e=>e.session_id===id?next:e)};
   return validateLog(plan,updated);
 }
@@ -78,7 +96,7 @@ export function progress(plan,log,now=new Date()) {
   const today=localDate(now);
   const byId=new Map(log.entries.map(e=>[e.session_id,e]));
   const required=plan.sessions.filter(s=>s.required);
-  const completed=required.filter(s=>{const e=byId.get(s.session_id);return isDone(e.status)&&(!e.completed_on||e.completed_on<=today);}).length;
+  const completed=required.reduce((sum,s)=>{const e=byId.get(s.session_id);return sum+(e.completed_on&&e.completed_on>today?0:isDone(e.status)?1:e.status==="partial"?0.5:0);},0);
   return {completed,required:required.length,percent:required.length?100*completed/required.length:null};
 }
 export function safetySourceForPlan(plan) {
@@ -132,8 +150,9 @@ function cell(x) {
 export function exportCSV(plan,log) {
   validateLog(plan,log);
   const byId=new Map(log.entries.map(e=>[e.session_id,e]));
-  return [HEADER.join(","),...plan.sessions.map(s=>{
+  const header=log.entries.some(e=>e.work!==undefined)?[...HEADER,"work_evidence"]:HEADER;
+  return [header.join(","),...plan.sessions.map(s=>{
     const row={...s,...byId.get(s.session_id)};
-    return HEADER.map(k=>cell(row[k])).join(",");
+    return header.map(k=>cell(k==="work_evidence"?(row.work===undefined?"":JSON.stringify(row.work)):row[k])).join(",");
   })].join("\r\n")+"\r\n";
 }
