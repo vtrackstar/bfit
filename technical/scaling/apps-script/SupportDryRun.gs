@@ -14,6 +14,7 @@ function bfitDecideEvent_(event, enrollment, nowIso, remaining, maxAgeMinutes) {
     return suppress("payment_exception");
   if (enrollment.support_opt_out === true) return suppress("support_opt_out");
   if (enrollment.paused === true) return hold("paused");
+  if (enrollment.safety_hold !== false) return hold("safety_hold_or_unknown");
   if (enrollment.payment_state !== "paid" || enrollment.eligible !== true ||
       enrollment.recipient_verified !== true || enrollment.delivered !== true ||
       enrollment.start_confirmed !== true || enrollment.support_opt_out !== false ||
@@ -70,7 +71,7 @@ function bfitDryRunSelfTest() {
   const now="2026-12-06T15:00:00.000Z";
   const enrollment={order_id:"SYN-1",sequence_instance_id:"A",payment_state:"paid",
     eligible:true,recipient_verified:true,delivered:true,start_confirmed:true,support_opt_out:false,
-    paused:false,verified_at:now,start_at_utc:"2026-12-06T14:00:00.000Z",
+    paused:false,safety_hold:false,verified_at:now,start_at_utc:"2026-12-06T14:00:00.000Z",
     duration_weeks:4,sequence_approved:true};
   const event={order_id:"SYN-1",sequence_instance_id:"A",kind:"welcome",week_index:0,
     due_at_utc:now,state:"queued",copy_approved:true,links_verified:true,promotional:false};
