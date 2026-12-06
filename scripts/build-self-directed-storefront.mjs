@@ -30,7 +30,7 @@ const digest=h=>createHash("sha256").update(h,"utf8").digest("hex");
 /** Keep the owner's actual reviewed 36-offering HTML and terms intact. */
 export function reviewedBase(original,existingLinks,snapshot,{fixture=false}={}){
  if(typeof original!=="string"||snapshot?.existing_storefront_reviewed!==true||typeof snapshot.existing_storefront_sha256!=="string"||!/^[a-f0-9]{64}$/.test(snapshot.existing_storefront_sha256)||digest(original)!==snapshot.existing_storefront_sha256||!nonblank(snapshot.existing_storefront_approval_ref))throw Error("Exact reviewed storefront evidence required");
- if(!original.includes('id="terms"')||!original.includes('id="privacy"')||!original.includes("Coach Bryan · BFit Training")||/Hi%20Bryan%2C|coming soon|in development|the proposed policy/i.test(original)||/sk_live_|sk_test_|rk_live_|rk_test_/.test(original))throw Error("Reviewed policy and identity copy required");
+ if(!original.includes('id="terms"')||!original.includes('id="privacy"')||!original.includes("Coach Bryan · BFit Training")||/Hi%20Bryan%2C|coming soon|in development|the proposed policy|owner approval notes|owner review copy|owner review section|not effective or published|\[owner verification:/i.test(original)||/sk_live_|sk_test_|rk_live_|rk_test_/.test(original))throw Error("Reviewed policy and identity copy required");
  const entries=actionEntries(original), keys=new Set(entries.map(([k])=>k));
  const expected=JSON.parse(readFileSync(new URL("../config/bfit-program-catalog.json",import.meta.url),"utf8")).groups.flatMap(g=>g.items.map(p=>p.id));
  const videos=JSON.parse(readFileSync(new URL("../config/bfit-video-review-catalog.json",import.meta.url),"utf8")).families.flatMap(f=>f.prices.map(p=>p.sku));
