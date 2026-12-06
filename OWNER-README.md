@@ -180,7 +180,7 @@ Snapshot as of December 5, 2026. Verify current provider records before action.
 
 | Area | Status |
 |---|---|
-| Hub and guides | Commercial synchronization in [PR #85](https://github.com/vtrackstar/bfit/pull/85); publish only after all applicable release checks pass. |
+| Hub and guides | [PR #85](https://github.com/vtrackstar/bfit/pull/85) merged; all six pre-merge and four post-merge workflows passed. Independent hosted deployment verification remains outstanding. |
 | Storefront | Owner confirmed upload of language-revised HTML; independent hosted verification outstanding. |
 | Catalog and Stripe | 34 one-time live links and two 30-day coaching prices verified previously; no public longer prepaid coaching. |
 | Forms | One coaching inquiry and nine post-payment questionnaires published and revised for natural language. |
@@ -190,7 +190,7 @@ Snapshot as of December 5, 2026. Verify current provider records before action.
 | Python/SQL backend preparation | [PR #78](https://github.com/vtrackstar/bfit/pull/78) merged; tests passed. |
 | Product/revenue management preparation | [PR #79](https://github.com/vtrackstar/bfit/pull/79) merged; tests passed. |
 | Real backend and customer portal | Not deployed. |
-| Launch verification | Actual paid-customer journey, checkout terms acceptance, tax, registration and insurance verification remain outstanding. |
+| Launch verification | Actual paid-customer journey, checkout terms acceptance, tax, registration and insurance verification remain outstanding. Standalone terms/privacy candidate is in [draft PR #86](https://github.com/vtrackstar/bfit/pull/86). |
 
 The next Work session should integrate existing systems for fulfillment, central tracking and scaling; do not recreate checkout links, questionnaires or active email workflows. [Historical implementation evidence](https://github.com/vtrackstar/bfit/pull/69) remains useful, but older billing and inquiry-first instructions are superseded by the current model. Keep live provider records and customer data private.
 
@@ -209,3 +209,20 @@ Maintain this guide as a navigation map, not a duplicate source of terms. Update
 ## Manual work while BFit scales
 
 The owner reviews suitability, accepts individual coaching clients, writes or approves personalized programs, manages video reviews, resolves exceptions and records delivery. Purchase acknowledgement and coaching inquiry alerts already run automatically. Consolidate the existing private business logbook with payments and questionnaires before expanding automation. Work should reuse the existing [scaling backlog](technical/scaling/AUTOMATION-BACKLOG.md), not restart the commercial setup. Do not expose private records or assume provider limits are guaranteed; maintain the free-plan constraint where feasible.
+
+## First customer — practical checklist
+
+Before accepting orders, verify applicable business requirements, current public terms, private response/file access, and your ability to fulfill the service within its applicable window. Checkout being technically active is not proof of those conditions.
+
+For a one-time purchase:
+1. Check Stripe for the actual paid order, product, amount, email and payment date. Verify it is not pending, refunded or disputed.
+2. Check the purchase acknowledgement in the business inbox and locate the existing questionnaire response by order reference and email. If missing after three days, send one friendly reminder manually; no automated reminder or substitute guide is currently enabled.
+3. Record the order, payment reference, questionnaire status, due date and fulfillment status in the existing private Acquisition Workbook. Do not duplicate an order or assume the response is matched by name alone.
+4. Review suitability and all answers. Stop and resolve pain, restrictions, uncertainty, eligibility or mismatched records before preparing anything. Obtain any necessary guidance or missing information.
+5. Use the Programming Lab and approved exercise/evidence standards to prepare and review the program, or arrange private footage submission for a video review. Deliver through authorized private channels and record delivery, included follow-up, actual time and any corrections. Resolve exceptions before the applicable deadline.
+
+For coaching, review the inquiry and availability first, agree on the applicable service terms, and only then send private payment instructions. Verify the paid 30-day period before starting. No automatic acceptance or checkout links for coaching have been configured.
+
+## Work session focus
+
+Start with the existing workbook and its data quality: pivot tables for the business dashboard, SQL for reconciliation and unique records, and Python for repeatable analysis, validation and program preparation. Zapier remains the current event/email bridge. Add JavaScript or new Apps Script only for a specific necessary gap that cannot be met by the simpler existing tools. See [scaling backlog](technical/scaling/AUTOMATION-BACKLOG.md). Keep all customer data private; examples used for learning or public portfolios must be synthetic or appropriately de-identified.
