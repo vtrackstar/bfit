@@ -4,11 +4,25 @@ Input snapshots must be privately matched to provider evidence by the owner.
 No network, writes to the master, trigger install, or customer email.
 """
 from collections import Counter
+import json
+from pathlib import Path
 from datetime import datetime, date, time, timezone, timedelta
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .operations import workbook_records, ledger_row
 from .paid_program_support import schedule_events, render_preview
 from .customer_workbook_adapter import manifest_digest, review_bound_report
+
+
+CATALOG = Path(__file__).resolve().parents[2] / "config" / "bfit-program-catalog.json"
+
+def catalog_profile_review(catalog_id, profile_id, duration_weeks):
+    """Catalog identity is separate from private Stripe service mapping.
+    New programs remain excluded until independently released and catalogued.
+    """
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    matches = [(p["id"],g["weeks"]) for g in catalog["groups"] for p in g["items"]
+               if p["id"] == catalog_id]
+    return len(matches) == 1 and matches[0] == (profile_id,duration_weeks)
 
 
 def order_index(records):
@@ -61,7 +75,8 @@ def enrollment_review(order, evidence, *, now):
     if (order.get("status")!="Delivered" or not order.get("delivered_date")
         or evidence.get("eligible_service") is not True or evidence.get("recipient_verified") is not True
         or evidence.get("plan_verified") is not True or evidence.get("start_confirmed") is not True
-        or evidence.get("sequence_approved") is not True):
+        or evidence.get("sequence_approved") is not True
+        or evidence.get("service_catalog_mapping_verified") is not True):
         return hold("delivery_or_approval_missing")
     if evidence.get("support_opt_out") is not False or evidence.get("paused") is not False:
         return hold("opt_out_or_pause")
@@ -75,6 +90,9 @@ def enrollment_review(order, evidence, *, now):
         tz=ZoneInfo(evidence.get("timezone") or "America/New_York")
         if not paid<=delivered<=start or delivered>now.astimezone(tz).date():
             return hold("inconsistent_dates")
+        if not catalog_profile_review(evidence.get("catalog_id"),evidence.get("profile_id"),
+                                      evidence.get("duration_weeks")):
+            return hold("catalog_profile_duration_mismatch")
         events=schedule_events(start,evidence["duration_weeks"],order_id=order["order_id"],
                                sequence_instance_id=evidence["sequence_instance_id"])
         for event in events:
@@ -85,7 +103,7 @@ def enrollment_review(order, evidence, *, now):
             preview=render_preview(evidence["profile_id"],evidence["duration_weeks"],event["week"])
             event["subject_preview"]=preview["subject"]
             event["send_allowed"]=False
-    except (KeyError,ValueError,TypeError,OverflowError):
+    except (KeyError,ValueError,TypeError,OverflowError,ZoneInfoNotFoundError):
         return hold("invalid_schedule_or_profile")
     return {"status":"ready_for_owner_review","events":events,"send_allowed":False}
 
