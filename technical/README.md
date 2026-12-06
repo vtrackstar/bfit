@@ -69,6 +69,8 @@ Use `missing_payment_reference_details` to look up verified live USD payment ref
 
 The Sandbox claim helper in [integration_contract.py](bfit/integration_contract.py) reserves one notification per order and purpose in a transaction. A replay or a different event for the same order cannot claim a second send. A process crash after reservation or a missing delivery receipt requires mailbox reconciliation before retry. Concurrency, isolated backup/restore and duplicate tests use fictional inputs. The live workflow is not wired to this helper.
 
+For manual 72-hour questionnaire reminder review, use fresh, complete Stripe and Forms extracts. Append the optional `paid_at` column to the Stripe headers and use the confirmed payment completion timestamp with seconds and an offset. Leave unavailable timestamps blank. Pass `--reminders-at 2026-12-06T09:00:00-05:00`, replacing the example with the current time and local offset. This sets the report date unless you also supply a matching `--as-of`. The `questionnaire_reminder_review` list contains workbook row numbers for paid one-time orders with matching Stripe evidence, no recorded follow-up, and no matching or conflicting response in the Forms extract after 72 elapsed hours. The general owner queue still flags missing intake by calendar date for investigation. Before sending a single manual reminder, recheck the live payment, response and Sent folder, confirm the recipient, then record the follow-up date after sending. The report neither sends email nor tracks mail receipts.
+
 ## Data engineering
 Run `python -m technical.bfit.ingestion` for synthetic versioned full-snapshot imports, reconciliation and duplicate protection. See DATA_ENGINEERING.md.
 

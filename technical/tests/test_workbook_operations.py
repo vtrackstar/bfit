@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -163,3 +163,36 @@ class OperationalReportTests(unittest.TestCase):
                                 encoding="utf8")
             report = summarize([self.row(2)], self.today, questionnaires=response)
         self.assertEqual(report["owner_queue"][0]["action"], "Record matched questionnaire in workbook")
+
+    def test_manual_reminder_requires_72_elapsed_hours_and_current_matching_evidence(self):
+        paid = {"Billing type": "One-time", "Status": "Paid"}
+        exceptions = {
+            2: {}, 3: {}, 4: {}, 5: {"Refunds": "1"}, 6: {"Dispute status": "Open"},
+            7: {"Follow-up date": "2026-12-04"}, 8: {"Billing type": "Pack"},
+            9: {"Billing type": "Monthly"}, 10: {"Intake complete date": "2026-12-04"},
+            11: {"Status": "In progress"}, 12: {}, 13: {}, 14: {}, 15: {},
+        }
+        rows = [self.row(n, **(paid | fields)) for n, fields in exceptions.items()]
+        with TemporaryDirectory() as directory:
+            payments = Path(directory) / "payments.csv"
+            responses = Path(directory) / "responses.csv"
+            stripe_rows = ["payment_ref,service_id,gross_cents,currency,status,livemode,paid_at"]
+            for n in exceptions:
+                timestamp = {3: "2026-12-02T17:00:00.000001Z", 15: ""}.get(n, "2026-12-02T12:00:00-05:00")
+                status = "pending" if n == 12 else "paid"
+                stripe_rows.append(f"SYN-pay-{n},S13,3999,usd,{status},true,{timestamp}")
+            stripe_rows.append("SYN-pay-13,S13,3999,usd,paid,true,2026-12-02T17:00:00Z")
+            payments.write_text("\n".join(stripe_rows), encoding="utf8")
+            responses.write_text(
+                "response_id,order_id,buyer_id,service_id\n"
+                "SYN-r4,SYN-order-4,SYN-buyer,S13\n"
+                "SYN-r14,SYN-order-14,SYN-other,S13\n", encoding="utf8",
+            )
+            report = summarize(rows, self.today, payments=payments, questionnaires=responses,
+                               reminders_at=datetime.fromisoformat("2026-12-05T12:00:00-05:00"))
+            with self.assertRaisesRegex(ValueError, "requires both exports"):
+                summarize(rows, self.today, payments=payments,
+                          reminders_at=datetime.fromisoformat("2026-12-05T12:00:00-05:00"))
+        self.assertEqual(report["questionnaire_reminder_review"], [
+            {"row_number": 2, "service_id": "S13", "due_date": None},
+        ])
