@@ -89,6 +89,42 @@ try {
   assert.deepEqual(errors,[],'page errors at '+width);
   await context.close();
  }
+ // Cross-guide reading: follow actual contextual links, not just raw URL existence.
+ const referencesToLessons=[
+  ['foundation/example-week.html#strength-lessons','../understanding-macros/#macros','understanding-macros/#macros'],
+  ['athleticism/example-week.html#multi','../foundation/example-week.html#week','foundation/example-week.html#week'],
+  ['run-strong/example-week.html#strength','../foundation/example-week.html#week','foundation/example-week.html#week'],
+  ['conditioning/example-week.html#conditioning-effort','../run-strong/example-week.html#zones','run-strong/example-week.html#zones'],
+  ['mobility/example-week.html#methods','../gamer-fit/walkthrough.html#screen-movement','gamer-fit/walkthrough.html#screen-movement'],
+  ['gamer-fit/walkthrough.html#book-one','../understanding-macros/#sources','understanding-macros/#sources'],
+  ['gamer-fit/walkthrough.html#screen-movement','../mobility/example-week.html#week','mobility/example-week.html#week']
+ ];
+ for(const width of [320,390]){
+  const reading=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+  await reading.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+  const reader=await reading.newPage();
+  for(const [from,href,to] of referencesToLessons){
+   await reader.goto(root+'/guides/'+from);
+   const section=from.split('#')[1],target=to.split('#')[1];
+   await reader.locator('#'+section).waitFor({state:'visible'});
+   const ref=reader.locator('#'+section+' a[href="'+href+'"]').first();
+   assert.equal(await ref.getAttribute('target'),'_blank');
+   assert.match(await ref.getAttribute('rel'),/\bnoopener\b/);
+   assert.match(await ref.innerText(),/new tab/i);
+   const before=reader.url();
+   const stateBefore=await reader.evaluate(()=>JSON.stringify({...localStorage}));
+   const [popup]=await Promise.all([reader.waitForEvent('popup'),ref.click()]);
+   await popup.waitForURL(root+'/guides/'+to);
+   await popup.locator('#'+target).waitFor({state:'visible'});
+   if(!to.startsWith('understanding-macros/'))assert.equal(await popup.locator('[data-book-chapter]:visible').count(),1,'destination chapter alone is visible');
+   assert.ok(await popup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'cross-reference overflow '+to+' '+width);
+   assert.equal(reader.url(),before,'original reading location preserved');
+   assert.equal(await reader.evaluate(()=>JSON.stringify({...localStorage})),stateBefore,'reference reading must not mutate saved state');
+   await popup.close();
+  }
+  await reading.close();
+ }
+ console.log('PASS contextual chapter links and original reading position at 320/390px');
  // Verify every distinct deep-linked exercise opens from the bundled catalog, even with a conflicting saved search.
  const references=new Set();for(const item of routes){const html=fs.readFileSync(item.path,'utf8');for(const match of html.matchAll(/exercise-library\/#(BFIT-\d+)/g))references.add(match[1]);}
  const refContext=await browser.newContext({viewport:{width:390,height:844}});const refPage=await refContext.newPage();
