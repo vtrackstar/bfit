@@ -3,7 +3,7 @@
   "signature": "Coach Bryan | BFit Training",
   "greeting": "Hey {{first_name}},",
   "greetingFallback": "Hey there,",
-  "renderRules": "Render plain text with subject BFit | Week N — {weekly subject}; use the weekly opening, program-specific tip at index N-1, and general action only when that week is not in omitGeneralActionWeeks and no midpoint or late-stage encouragement applies. Final week uses final subject/opening/action, index 11 program reflection, final encouragement, then final close. On non-final milestone weeks, append the applicable encouragement before the signature instead of the generic action. Resolve milestone overlap by final, midpoint, late priority. Use the approved greeting fallback for absent or malformed names. No repeated tip rotation. A scheduled week is not evidence of workout completion. Never activate before exact product/duration/delivery eligibility and release gates.",
+  "renderRules": "Render plain text with subject BFit | Week N — {weekly subject}; use the weekly opening, program-specific tip at index N-1, and general action only when that week is not in omitGeneralActionWeeks and no midpoint or late-stage encouragement applies. Final week uses final subject/opening/action, index 11 program reflection, final encouragement, then final close. On non-final milestone weeks, append the applicable encouragement before the signature instead of the generic action. Resolve milestone overlap by final, midpoint, late priority. Use the approved greeting fallback for absent or malformed names. No repeated tip rotation. A scheduled week is not evidence of workout completion. Never activate before exact product/duration/delivery eligibility and release gates. Completion reward block is disabled by default and must never render unless separate eligibility, approved terms, verified links and commercial-message gates pass; actual code sent separately after verification.",
   "weeks": [
     {
       "week": 1,
@@ -500,7 +500,7 @@
       "Review habits and strength trends without expecting a particular change in appearance."
     ]
   },
-  "sequenceVersion": "2026-12-06-v3",
+  "sequenceVersion": "2026-12-06-v4",
   "omitGeneralActionWeeks": {
     "weekend_warrior": [
       2,
@@ -568,5 +568,19 @@
       "weekRule": "durationWeeks",
       "text": "Keep making time for yourself. Consistency matters more than getting every workout right."
     }
+  },
+  "completionReward": {
+    "status": "draft-disabled",
+    "placement": "At very end of final message, after normal encouragement and signature as a clearly separate optional invitation. Only after policy approval and commercial email gates, for eligible non-suppressed recipients. No coupon code in weekly email.",
+    "invitation": "If you'd like more personalized support with your next goal, you can request 25% off your first month of Individual Coaching. Complete at least 80% of your planned workouts and send in your BFit workout log through the completion form. No need to rush to finish. The form also has space to tell me what worked and what could be better.",
+    "requiredBeforeEnable": [
+      "owner approval of proposed 80% threshold and log rule",
+      "verified completion form and terms URLs",
+      "exact eligible product and current coaching prices",
+      "one-use 30-day customer-specific reward controls",
+      "commercial email address and opt-out checks",
+      "owner-only verification"
+    ],
+    "policy": "COMPLETION-REWARD.md"
   }
 }
