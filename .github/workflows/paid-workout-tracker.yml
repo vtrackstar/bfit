@@ -17,6 +17,7 @@ jobs:
           node-version: '22'
       - run: node --test technical/scaling/tracker/workout-tracker.test.mjs
       - run: npm install --no-save --package-lock=false playwright
+      - run: sudo apt-get update
       - run: npx playwright install --with-deps chromium
       - name: Browser checks and screenshots
         run: |
