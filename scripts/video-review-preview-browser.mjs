@@ -19,14 +19,24 @@ try{
   await view.waitFor({state:'visible'});
   assert.equal(await page.locator('.store-view:visible').count(),1);
   assert.equal(await page.locator('nav a[data-route="video-reviews"]').getAttribute('aria-current'),'page');
-  assert.match(await view.innerText(),/not accepting payments or videos yet/);
+  assert.match(await view.innerText(),/confirm availability and the terms before accepting payment/);
   assert.equal(await view.locator('input,textarea,select,form,button,[role="button"],a[href*="stripe"],a[href*="forms.gle"],a[href*="docs.google.com/forms"]').count(),0);
   assert.equal(await view.locator('.review-pack').count(),6);
   for(const [id,prices] of [['exercise',[30,80,125]],['athletic',[55,145,225]]]){
    const section=view.locator('#review-'+id);
    assert.deepEqual((await section.locator('.review-pack .price').allTextContents()).map(x=>Number(x.match(/\$(\d+)/)[1])),prices);
    assert.deepEqual(await section.locator('.review-pack h3').allTextContents(),['1 review','3 reviews','5 reviews']);
-   assert.equal(await section.locator('.review-pack a,.review-pack button,.review-pack [tabindex]').count(),0);
+   // The inquiry-first design places one nonbinding email-interest link inside each pack.
+   const packs=section.locator('.review-pack');
+   for(const [index,units] of [1,3,5].entries()){
+    const pack=packs.nth(index),link=pack.locator('a[data-interest-offer]');
+    assert.equal(await pack.locator('a').count(),1,'One nonbinding interest link per pack');
+    assert.equal(await link.count(),1);
+    assert.equal(await link.getAttribute('data-interest-offer'),'video-'+id+'-'+units);
+    const href=await link.getAttribute('href');
+    assert.ok(href.startsWith('mailto:trainwithbfit@gmail.com?subject=')&&href.includes('BFit%20interest'),'Email interest only, never checkout');
+    assert.equal(await pack.locator('button,form,input,textarea,select,[role="button"],[tabindex]').count(),0);
+   }
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2),'storefront overflow '+width);
   const action=view.getByRole('link',{name:'Exercise reviews',exact:true});
@@ -36,7 +46,7 @@ try{
   const metrics=await action.boundingBox();assert.ok(metrics&&metrics.height>=44,'review navigation touch target '+width);
   await page.screenshot({path:'qa-screenshots/video-review/storefront-'+width+'.png',fullPage:true});
   await page.goto(target+'#review-athletic');await view.waitFor({state:'visible'});
-  await view.getByRole('link',{name:'Back to Home',exact:false}).click();
+  await view.locator('.journey-back a[href="#home"]').click();
   await page.locator('#home').waitFor({state:'visible'});
   await page.goBack();await view.waitFor({state:'visible'});
   assert.deepEqual(errors,[]);
@@ -45,7 +55,7 @@ try{
   await page.goto(services+'#video-reviews');
   const section=page.locator('#video-reviews');
   await section.waitFor({state:'visible'});
-  assert.match(await page.locator('main .notice').innerText(),/Checkout coming soon/i);
+  assert.match(await page.locator('main .notice').innerText(),/confirm fit, availability and next steps before you pay/i);
   assert.match(await section.innerText(),/From \$30/);
   const reviewLink=section.getByRole('link',{name:'Explore video reviews'});
   assert.equal(await reviewLink.getAttribute('href'),'https://bfittraining.tiiny.site/#video-reviews');

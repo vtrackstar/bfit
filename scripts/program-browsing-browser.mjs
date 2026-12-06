@@ -12,37 +12,60 @@ try{
   const visible=sel=>page.locator(sel).count();
   await page.goto(url+'#programs');
   await page.locator('#program-categories').waitFor({state:'visible'});
-  assert.equal(await visible('.program-goal-card:visible'),4);
-  assert.equal(await visible('.program-group:visible'),0);
+  assert.equal(await visible('.category-summary:visible'),4);
+  assert.equal(await visible('.program-choice-card:visible'),0);
+  assert.equal(await visible('.program-group section.detail:visible'),0);
   for(const [group,count] of [['general-fitness',7],['physical-development',3],['athletic-development',6],['sports-performance',12]]){
-   await page.locator('#program-categories a[href="#group-'+group+'"]').click();
+   const summary=page.locator('#group-'+group+' .category-summary');
+   await summary.click();
    await page.locator('#choices-'+group).waitFor({state:'visible'});
-   assert.equal(await visible('.program-group:visible'),1);
+   assert.equal(await visible('.category-summary:visible'),4);
+   assert.equal(await visible('.category-disclosure[open]:visible'),1);
    assert.equal(await visible('.program-choice-card:visible'),count);
    assert.equal(await visible('.program-group section.detail:visible'),0);
    const ids=await page.locator('#choices-'+group+' [data-program-choice]').evaluateAll(es=>es.map(x=>x.dataset.programChoice));
+   assert.equal(new Set(ids).size,count);
    for(const id of ids){
-    await page.locator('#choices-'+group+' [data-program-choice="'+id+'"]').click();
-    await page.locator('[id="'+id+'"]').waitFor({state:'visible'});
+    const choice=page.locator('#choices-'+group+' [data-program-choice="'+id+'"]');
+    await choice.click();
+    const detail=page.locator('[id="'+id+'"]');
+    await detail.waitFor({state:'visible'});
     assert.equal(await visible('.program-group section.detail:visible'),1);
     assert.equal(await visible('.program-choice-card:visible'),0);
-    assert.match(await page.locator('[id="'+id+'"]').innerText(),/not accepting requests|Requests will open/i);
-    assert.equal(await page.locator('[id="'+id+'"] a[href="#program-workbook"]').count(),1);
+    assert.match(await detail.innerText(),/request required before payment/i);
+    assert.equal(await detail.locator('a[href="#program-workbook"]').count(),1);
+    assert.equal(await detail.locator('[data-interest-offer="'+id+'"]').count(),1);
+    assert.equal(await detail.locator('a[href*="checkout.stripe.com"],a[href*="buy.stripe.com"]').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2));
-    await page.locator('[id="'+id+'"] a[href="#choices-'+group+'"]').click();
+    await detail.locator('.program-detail-back [data-return-category]').click();
     await page.locator('#choices-'+group).waitFor({state:'visible'});
+    assert.equal(await visible('.category-summary:visible'),4);
+    assert.equal(await visible('.category-disclosure[open]:visible'),1);
+    assert.equal(await visible('.program-choice-card:visible'),count);
+    await page.waitForFunction(id=>document.activeElement?.dataset.programChoice===id,id);
    }
-   await page.locator('#group-'+group+' a[href="#program-categories"]').click();
-   await page.locator('#program-categories').waitFor({state:'visible'});
   }
+  // Legacy anchors and browser history still work with the new category disclosure.
   await page.goto(url+'#mobility');
+  await page.locator('#mobility').waitFor({state:'visible'});
   assert.equal(await visible('.program-group section.detail:visible'),1);
   await page.locator('#mobility a[href="#program-workbook"]').click();
   await page.locator('#program-workbook').waitFor({state:'visible'});
   await page.goBack();await page.locator('#mobility').waitFor({state:'visible'});
   assert.equal(await visible('.program-group section.detail:visible'),1);
-  await page.locator('#mobility a[href="#choices-general-fitness"]').focus();
+  const backToChoices=page.locator('#mobility .program-detail-back [data-return-category]');
+  await page.waitForFunction(()=>document.activeElement?.closest('.program-detail-back')!==null);
+  await backToChoices.focus();
+  assert.equal(await backToChoices.evaluate(a=>document.activeElement===a),true);
   await page.keyboard.press('Enter');await page.locator('#choices-general-fitness').waitFor({state:'visible'});
+  assert.equal(await visible('.category-summary:visible'),4);
+  await page.locator('#choices-general-fitness [data-program-choice="mobility"]').click();
+  await page.locator('#mobility .program-detail-back [data-all-categories]').click();
+  await page.locator('#program-categories').waitFor({state:'visible'});
+  assert.equal(await visible('.category-disclosure[open]:visible'),0);
+  const first=page.locator('#group-general-fitness .category-summary');
+  await first.focus();await page.keyboard.press('Enter');
+  await page.locator('#choices-general-fitness').waitFor({state:'visible'});
   await page.screenshot({path:'qa-screenshots/storefront-browsing/category-'+width+'.png',fullPage:true});
   assert.deepEqual(errors,[]);await page.close();
  }
@@ -52,8 +75,11 @@ try{
  assert.equal(await fallback.locator('#video-reviews').isVisible(),true);
  assert.equal(await fallback.locator('#program-workbook').isVisible(),true);
  assert.equal(await fallback.locator('#coaching').isVisible(),true);
- await fallback.locator('#program-categories a[href="#group-general-fitness"]').click();
- assert.match(fallback.url(),/#group-general-fitness$/);
+ const summary=fallback.locator('#group-general-fitness .category-summary');
+ if(!(await fallback.locator('#group-general-fitness .category-disclosure').getAttribute('open')!==null))await summary.click();
+ await fallback.locator('#choices-general-fitness [data-program-choice="mobility"]').waitFor({state:'visible'});
+ await fallback.locator('#choices-general-fitness [data-program-choice="mobility"]').click();
+ assert.match(fallback.url(),/#mobility$/);
  await fallback.close();
- console.log('Storefront: 28 program routes, 4 categories, mobile/desktop, history, keyboard and no-script fallback verified.');
+ console.log('Storefront: 28 program routes, 4 collapsible categories, mobile/desktop, history, keyboard, restored focus, closed checkout and no-script fallback verified.');
 }finally{await browser.close()}
