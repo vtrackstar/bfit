@@ -1,0 +1,156 @@
+"""Draft paid-program rules: pure Python, no provider calls, no live authorization.
+
+This module is a staging reference for adapters, not a workout tracker UI or
+a production scheduler. Do not give it customer data in public CI.
+"""
+from dataclasses import dataclass
+from datetime import date, timedelta
+from collections import Counter
+from pathlib import Path
+import json
+import unicodedata
+
+LIBRARY = Path(__file__).resolve().parents[1] / "scaling" / "weekly-program-message-library.json"
+DURATIONS = (4, 8, 12)
+STATUSES = ("not_started", "missed", "completed", "adapted")
+SOURCES = ("native", "historical", "paper", "import")
+
+
+@dataclass(frozen=True)
+class Session:
+    session_id: str
+    required: bool = True
+
+
+@dataclass(frozen=True)
+class Entry:
+    session_id: str
+    status: str
+    completed_on: date | None = None
+    entry_source: str = "native"
+    adaptation_reviewed: bool = False
+
+
+def completion_review(schedule, entries, *, as_of, schedule_verified=False):
+    """Return an evidence review, never a fraud finding or coupon authorization.
+
+    The caller must establish the delivered plan version and order identity.
+    Entry timestamps are deliberately not an eligibility discriminator.
+    """
+    base = {"coupon_authorized": False, "required": None,
+            "completed": None, "threshold": None, "issues": []}
+    if schedule_verified is not True or type(as_of) is not date:
+        return base | {"status": "needs_clarification", "issues": ["unverified_schedule"]}
+    schedule, entries = list(schedule), list(entries)
+    if any(not isinstance(s, Session) or not isinstance(s.session_id, str)
+           or not s.session_id.strip() or type(s.required) is not bool for s in schedule):
+        return base | {"status": "needs_clarification", "issues": ["invalid_schedule"]}
+    ids = {s.session_id: s.required for s in schedule}
+    if len(ids) != len(schedule):
+        return base | {"status": "needs_clarification", "issues": ["duplicate_schedule"]}
+    n = sum(ids.values())
+    if n == 0:
+        return base | {"status": "not_applicable", "required": 0}
+    threshold = (4*n + 4)//5
+    valid = [e for e in entries if isinstance(e, Entry) and isinstance(e.session_id, str)]
+    counts = Counter(e.session_id for e in valid)
+    issues = set()
+    if len(valid) != len(entries):
+        issues.add("invalid_entry")
+    completed = 0
+    for e in valid:
+        if e.session_id not in ids:
+            issues.add("unknown_session")
+            continue
+        if counts[e.session_id] > 1:
+            issues.add("duplicate_entry")
+            continue
+        if e.status not in STATUSES or e.entry_source not in SOURCES:
+            issues.add("invalid_entry")
+            continue
+        if e.status in ("completed", "adapted"):
+            if type(e.completed_on) is not date or e.completed_on > as_of:
+                issues.add("completion_date_review")
+                continue
+            if e.status == "adapted" and e.adaptation_reviewed is not True:
+                issues.add("adaptation_review")
+                continue
+            completed += int(ids[e.session_id])
+        elif e.completed_on is not None:
+            issues.add("inconsistent_status_date")
+    # An incomplete submission can be reviewed; absent rows are not
+    # automatically evidence of missed workouts.
+    if any(key not in counts for key, required in ids.items() if required):
+        issues.add("missing_required_entries")
+    status = ("needs_clarification" if issues else
+              "eligible_for_owner_review" if completed >= threshold else "not_yet_eligible")
+    return base | {"status": status, "required": n, "completed": completed,
+                   "threshold": threshold, "issues": sorted(issues)}
+
+
+def schedule_events(start_date, duration_weeks, *, order_id, sequence_instance_id):
+    """Calendar dates only. Provider adapter owns local time and pause/resume.
+    Copy version is intentionally not part of the stable event identity.
+    """
+    if (type(start_date) is not date or type(duration_weeks) is not int
+        or duration_weeks not in DURATIONS or not all(isinstance(x,str) and x.strip()
+        for x in (order_id, sequence_instance_id))):
+        raise ValueError("confirmed start, supported duration and stable identity required")
+    return [{"key": (order_id, sequence_instance_id, kind, week),
+             "week": week, "kind": kind,
+             "due_local_date": (start_date + timedelta(days=7*week)).isoformat()}
+            for week in range(duration_weeks+1)
+            for kind in ["welcome" if week == 0 else "final" if week == duration_weeks else "weekly"]]
+
+
+def greeting(name, library):
+    if isinstance(name, str):
+        name = name.strip()
+        if 0 < len(name) <= 60 and name[0].isalpha() and all(
+            unicodedata.category(c)[0] in ("L","M") or c in " .’'-" for c in name
+        ):
+            return "Hey " + name + ","
+    return library["greetingFallback"]
+
+
+def render_preview(profile, duration, week, *, name=None, tracker_verified=False,
+                   paper_log_verified=False, weekly_support_verified=False, library=None):
+    """Offline preview only. Commercial reward section intentionally disabled.
+    No unverified feature claims, no address collection, no provider calls.
+    """
+    if library is None:
+        library = json.loads(LIBRARY.read_text(encoding="utf-8"))
+    if (type(duration) is not int or duration not in DURATIONS
+        or type(week) is not int or not 0 <= week <= duration
+        or profile not in library["programTips"]):
+        raise ValueError("unsupported program or week")
+    parts = [greeting(name, library)]
+    if week == 0:
+        w = library["dayOne"]
+        subject = w["subject"]
+        parts += [w["opening"], w["gettingStarted"]]
+        if tracker_verified is True:
+            parts.append(w["tracking"])
+        elif paper_log_verified is True:
+            parts.append(w["trackingFallback"])
+        else:
+            parts.append("Keep a dated record of the workouts you complete.")
+        if weekly_support_verified is True:
+            parts.append(w["weeklySupport"])
+        parts += [w["safety"], w["close"]]
+    else:
+        final = week == duration
+        milestone = ("final" if final else "midpoint" if week == (duration+1)//2
+                     else "late" if week == duration-1 else None)
+        w = library["final"] if final else library["weeks"][week-1]
+        subject = f"BFit | Week {week} — {w['subject']}"
+        parts += [w["opening"], library["programTips"][profile][11 if final else week-1]]
+        if final or (milestone is None and week not in library["omitGeneralActionWeeks"].get(profile, [])):
+            parts.append(w["action"])
+        if milestone:
+            parts.append(library["encouragement"][milestone]["text"])
+        if final:
+            parts.append(w["close"])
+    parts.append(library["signature"])
+    return {"subject": subject, "body": "\n\n".join(parts),
+            "preview_only": True, "send_allowed": False}
