@@ -66,3 +66,6 @@ See REVENUE_STREAMS.md and run `python -m technical.bfit.revenue_planning` for b
 
 ## Local product management console
 Run `python -m technical.bfit.product_manager --interactive` (disposable local fixture) or `--demo`. See PRODUCT_MANAGEMENT_CLOSEOUT.md. No live product updates or persistent customer records.
+
+## Deferred launch automation
+See [scaling/AUTOMATION-BACKLOG.md](scaling/AUTOMATION-BACKLOG.md). Manual paid operation and separate service-specific approval do not require completion of all automation; preserve the existing approved purchase flow and verified actual manual service requirements.
