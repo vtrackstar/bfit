@@ -63,7 +63,7 @@ GROUP BY buyer_id;
 
 CREATE TABLE provider_payments (
     payment_ref TEXT NOT NULL, service_id TEXT NOT NULL, gross_cents INTEGER NOT NULL,
-    currency TEXT NOT NULL, status TEXT NOT NULL, livemode INTEGER NOT NULL
+    currency TEXT NOT NULL, status TEXT NOT NULL, livemode INTEGER NOT NULL, paid_at TEXT
 );
 CREATE TABLE questionnaire_responses (
     response_id TEXT NOT NULL, order_id TEXT NOT NULL, buyer_id TEXT NOT NULL,
@@ -141,3 +141,16 @@ SELECT v.*, p.result AS provider_result, q.result AS questionnaire_result,
 FROM verified_orders v
 LEFT JOIN payment_comparison p USING(row_number)
 LEFT JOIN questionnaire_comparison q USING(row_number);
+
+-- The independent match also proves there is exactly one payment export row.
+CREATE VIEW questionnaire_reminder_evidence AS
+SELECT f.row_number, f.service_id, f.due_date, f.paid_date, p.paid_at
+FROM fulfillment_evidence f
+JOIN provider_payments p USING(payment_ref)
+WHERE f.provider_result = 'Matched'
+  AND f.questionnaire_result = 'No matching response reference'
+  AND f.billing_type = 'One-time' AND f.work_type = 'Program or other one-time order'
+  AND f.status = 'Paid' AND f.refunds_cents = 0 AND f.disputed = 0
+  AND f.buyer_id IS NOT NULL
+  AND f.intake_date IS NULL AND f.accepted_date IS NULL AND f.delivered_date IS NULL
+  AND f.follow_up_date IS NULL;

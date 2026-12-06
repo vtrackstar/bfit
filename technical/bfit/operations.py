@@ -1,7 +1,7 @@
 """Read-only operating report from the existing private BFit Excel workbook."""
 from argparse import ArgumentParser
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from posixpath import normpath
@@ -112,20 +112,33 @@ def ledger_row(row_no, cells, epoch):
     )
 
 
-def csv_rows(path, headers):
+def csv_rows(path, headers, *, optional_last=None):
     with path.open(newline="", encoding="utf-8-sig") as handle:
         rows = DictReader(handle)
-        if rows.fieldnames != list(headers):
+        has_optional = optional_last is not None and rows.fieldnames == [*headers, optional_last]
+        if rows.fieldnames != list(headers) and not has_optional:
             raise ValueError("Evidence export headers do not match the expected fields")
         for row in rows:
-            if None in row or any(not row[h] or not row[h].strip() for h in headers):
+            if None in row or (has_optional and row[optional_last] is None) or any(
+                    not row[h] or not row[h].strip() for h in headers):
                 raise ValueError(f"Incomplete evidence export at CSV row {rows.line_num}")
-            yield tuple(row[h].strip() for h in headers)
+            values = tuple(row[h].strip() for h in headers)
+            yield (*values, row.get(optional_last, "").strip()) if optional_last else values
 
 
-def summarize(records, today, *, payments=None, questionnaires=None):
+def evidence_timestamp(value):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})", value):
+        raise ValueError("Expected a payment or report timestamp with seconds and a UTC offset")
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def summarize(records, today, *, payments=None, questionnaires=None, reminders_at=None):
     if not isinstance(today, date):
         raise ValueError("Expected a report date")
+    if reminders_at is not None and (
+            reminders_at.utcoffset() is None or reminders_at.date() != today
+            or payments is None or questionnaires is None):
+        raise ValueError("Reminder review requires both exports and an offset-bearing timestamp on the report date")
     malformed = []
     with closing(sqlite3.connect(":memory:")) as db:
         db.row_factory = sqlite3.Row
@@ -165,12 +178,15 @@ def summarize(records, today, *, payments=None, questionnaires=None):
         """, {"today": today.isoformat()}).fetchone())
         provider_report = None
         if payments is not None:
-            for ref, service, cents, currency, status, live in csv_rows(
-                    payments, ("payment_ref", "service_id", "gross_cents", "currency", "status", "livemode")):
+            for ref, service, cents, currency, status, live, paid_at in csv_rows(
+                    payments, ("payment_ref", "service_id", "gross_cents", "currency", "status", "livemode"),
+                    optional_last="paid_at"):
                 if live not in ("true", "false"):
                     raise ValueError("Expected true or false in payment export livemode")
-                db.execute("INSERT INTO provider_payments VALUES (?,?,?,?,?,?)",
-                           (ref, service, amount(cents), currency.lower(), status.lower(), live == "true"))
+                timestamp = evidence_timestamp(paid_at).astimezone(timezone.utc) if paid_at else None
+                db.execute("INSERT INTO provider_payments VALUES (?,?,?,?,?,?,?)",
+                           (ref, service, amount(cents), currency.lower(), status.lower(), live == "true",
+                            timestamp.isoformat(timespec="microseconds") if timestamp else None))
             unlinked_payments = [dict(r) for r in db.execute(
                 "SELECT * FROM unlinked_provider_payments ORDER BY payment_ref"
             )]
@@ -194,6 +210,15 @@ def summarize(records, today, *, payments=None, questionnaires=None):
                 )],
             }
         queue, workload = fulfillment_queue(db, today, payments is not None, questionnaires is not None)
+        reminders = None
+        if reminders_at is not None:
+            cutoff = reminders_at.astimezone(timezone.utc) - timedelta(hours=72)
+            reminders = [dict(row) for row in db.execute("""
+                SELECT row_number, service_id, due_date
+                FROM questionnaire_reminder_evidence
+                WHERE paid_at <= ? AND paid_date <= ?
+                ORDER BY paid_at, row_number
+            """, (cutoff.isoformat(timespec="microseconds"), today.isoformat()))]
     return {
         "source": SHEET, "as_of": today.isoformat(),
         "recorded_receipts_by_service_and_collection_month": by_service,
@@ -203,6 +228,7 @@ def summarize(records, today, *, payments=None, questionnaires=None):
         "seven_day_fulfillment_workload": workload,
         "recorded_buyer_counts": buyer_counts, "recorded_coaching_commitments": coaching,
         "provider_payment_evidence": provider_report, "questionnaire_evidence": response_report,
+        "questionnaire_reminder_review": reminders,
     }
 
 
@@ -260,12 +286,15 @@ def fulfillment_queue(db, today, compare_payments, compare_responses):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("workbook", type=Path, help="Local copy of the current private .xlsx file")
-    parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    parser.add_argument("--as-of", type=date.fromisoformat)
     parser.add_argument("--payments", type=Path, help="Optional private normalized Stripe evidence CSV")
     parser.add_argument("--questionnaires", type=Path, help="Optional private normalized response evidence CSV")
+    parser.add_argument("--reminders-at", type=evidence_timestamp,
+                        help="Report timestamp with UTC offset for manual 72-hour reminder review")
     args = parser.parse_args()
-    print(json.dumps(summarize(workbook_records(args.workbook), args.as_of,
-                               payments=args.payments, questionnaires=args.questionnaires), indent=2))
+    today = args.as_of or (args.reminders_at.date() if args.reminders_at else date.today())
+    print(json.dumps(summarize(workbook_records(args.workbook), today, payments=args.payments,
+                               questionnaires=args.questionnaires, reminders_at=args.reminders_at), indent=2))
 
 
 if __name__ == "__main__":
