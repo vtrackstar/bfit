@@ -1,0 +1,57 @@
+// Separate extension: the existing 36-offer generator remains the default.
+import {readFileSync,writeFileSync,realpathSync} from "node:fs";
+import {resolve,relative,dirname,isAbsolute,sep} from "node:path";
+import {fileURLToPath} from "node:url";
+import {directCheckout} from "./build-live-storefront.mjs";
+export const catalog=JSON.parse(readFileSync(new URL("../config/bfit-self-directed-release-candidate.json",import.meta.url),"utf8"));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nonblank=x=>typeof x==="string"&&x.trim().length>0;
+const url=x=>typeof x==="string"&&/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]+$/.test(x);
+const safeEvidence=["commercial_approved","qualified_exercise_review_complete","actual_timing_review_complete","independent_usability_review_complete","native_delivery_review_complete","applicable_terms_privacy_tax_insurance_confirmed","owner_manual_fulfillment_verified","checkout_terms_verified"];
+export function validateSelfDirectedRelease(snapshot,existingLinks,now=new Date(),{fixture=false}={}){
+ if(!snapshot||snapshot.environment!==(fixture?"sandbox_fixture":"live")||snapshot.terms_version!==catalog.terms_version||snapshot.privacy_version!==catalog.privacy_version||!nonblank(snapshot.approval_ref)||!safeEvidence.every(k=>snapshot[k]===true))throw Error("Missing actual release approval");
+ const checked=Date.parse(snapshot.verified_at);
+ if(!Number.isFinite(checked)||!Number.isFinite(+now)||+now<checked||+now-checked>15*60*1000)throw Error("Refresh provider mapping evidence");
+ if(!Array.isArray(snapshot.products)||snapshot.products.length!==2)throw Error("Two exact self-directed product mappings required");
+ const seen=new Set(Object.values(existingLinks)),keys=new Set(),prices=new Set(),products=new Set();
+ for(const p of catalog.products){
+  const matches=snapshot.products.filter(x=>x?.key===p.key);
+  if(matches.length!==1)throw Error("Missing or duplicate self-directed mapping");
+  const x=matches[0];
+  if(x.cents!==p.cents||x.currency!=="usd"||x.billing_type!=="one_time"||x.active!==true||x.quantity!==1||x.livemode!==!fixture||!url(x.url)||seen.has(x.url)||!nonblank(x.price_id)||!nonblank(x.product_id)||prices.has(x.price_id)||products.has(x.product_id)||x.acknowledgment_route_verified!==true||x.private_delivery_route_verified!==true||!nonblank(x.exact_plan_approval_ref))throw Error("Unverified product, checkout or fulfillment mapping");
+  if(!fixture&&/synthetic|fixture|test/i.test(x.url+" "+x.price_id+" "+x.product_id))throw Error("Fictional mapping cannot be released");
+  seen.add(x.url);keys.add(x.key);prices.add(x.price_id);products.add(x.product_id);
+ }
+ return new Map(snapshot.products.map(x=>[x.key,x.url]));
+}
+export function extendStorefront(original,existingLinks,snapshot,now=new Date(),options={}){
+ const links=validateSelfDirectedRelease(snapshot,existingLinks,now,options);
+ let h=directCheckout(original,existingLinks);
+ const replace=(a,b)=>{if(h.split(a).length!==2)throw Error("Unexpected storefront marker");h=h.replace(a,()=>b)};
+ const group="self-directed",groupId="group-"+group,choices="choices-"+group;
+ const home='<section class="section-space panel" aria-labelledby="self-directed-home-title"><p class="eyebrow">Two self-directed programs</p><h2 id="self-directed-home-title">Train independently with a ready-made plan</h2><p>Choose a 12-week gym program without paying for personalized coaching. Select three or four training days per week.</p><div class="actions"><a class="action" href="#'+groupId+'">Explore self-directed programs</a></div></section>';
+ const choice=catalog.products.map(p=>'<a class="card program-choice-card" data-program-choice="'+p.key+'" href="#'+p.key+'"><h3>'+esc(p.name)+'</h3><p class="description">'+esc(p.description)+'</p><p class="muted">$'+(p.cents/100).toFixed(2)+' one-time</p><span class="card-action">View program details</span></a>').join("");
+ const details=catalog.products.map(p=>'<section class="detail" id="'+p.key+'"><div class="store-local-nav journey-back program-detail-back"><a class="action" href="#'+groupId+'" data-return-category="'+group+'">← Back to self-directed programs</a><a class="action" href="#programs" data-all-categories="true">All categories</a></div><p class="eyebrow">12-week self-directed plan · $'+(p.cents/100).toFixed(2)+' one-time</p><h2>'+esc(p.name)+'</h2><p>'+esc(p.description)+'</p><h3>Who it is for</h3><p>'+esc(catalog.audience)+'</p><h3>What you receive</h3><p>One selected three-day or four-day gym schedule, exercise instructions, training guidance, workout tracking, printable records and downloadable backups. Not a personalized plan, medical service or ongoing coaching.</p><p>Read the <a href="#self-directed-terms">self-directed program terms and privacy information</a> before paying.</p><div class="actions"><a class="action bfit-interest" data-interest-offer="'+p.key+'" href="'+links.get(p.key)+'" target="_blank" rel="noopener noreferrer">Pay with Stripe</a><a class="action" href="#self-directed-terms">Ordering and terms</a></div><p class="muted">After verified payment, I’ll confirm your schedule and suitability before preparing your private copy.</p></section>').join("");
+ const section='<div class="program-group" id="'+groupId+'" aria-labelledby="'+groupId+'-title"><details class="category-disclosure" name="program-categories"><summary class="category-summary"><span class="category-title" id="'+groupId+'-title">Self-directed gym programs</span><span class="category-description">Ready-made training with your choice of schedule.</span><span class="category-count">2 programs · 12 weeks</span><span class="category-price">From $29.99</span></summary><nav class="program-directory" id="'+choices+'" aria-label="Self-directed program choices"><h3>Choose your program</h3><div class="grid program-choice-grid">'+choice+'</div></nav></details>'+details+'</div>';
+ const terms='<section id="self-directed-terms" class="section-space"><h2>Self-directed program ordering, terms and privacy</h2>'+catalog.terms.map(t=>'<p>'+esc(t)+'</p>').join("")+'<p>Terms version: '+esc(catalog.terms_version)+'</p><div class="actions"><a class="action" href="#'+groupId+'">Compare self-directed programs</a></div></section>';
+ replace('<div class="store-local-nav"><a class="action" href="#how">How ordering works',home+'<div class="store-local-nav"><a class="action" href="#how">How ordering works');
+ replace("28 personalized programs. Expand a category to find the right fit.","28 personalized programs and two self-directed gym programs. Expand a category to find the right fit.");
+ replace('<section id="program-list-help"',section+'<section id="program-list-help"');
+ replace('<h3 id="order-coaching">',terms+'<h3 id="order-coaching">');
+ // Terms wording is proposed until the exact approved version is supplied.
+ // The source stays fixed so any edit to it needs a new terms version and review.
+ h=h.replaceAll("Proposed delivery target:","Delivery target:").replaceAll("Proposed cancellation policy:","Cancellation policy:").replaceAll("Proposed review of identifiable","Review of identifiable");
+ const actions=[...h.matchAll(/data-interest-offer="([^"]+)" href="([^"]+)"/g)];
+ if(actions.length!==38||new Set(actions.map(a=>a[1])).size!==38||actions.filter(a=>a[2].startsWith("https://buy.stripe.com/")).length!==30||catalog.products.some(p=>!actions.some(a=>a[1]===p.key&&a[2]===links.get(p.key))))throw Error("38-offering route validation failed");
+ return h;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const [existing,release,output]=process.argv.slice(2);
+ if(!existing||!release||!output||process.argv.length!==5)throw Error("Usage: node scripts/build-self-directed-storefront.mjs /private/existing-links.json /private/approved-release.json /private/index.html");
+ const root=realpathSync(fileURLToPath(new URL("../",import.meta.url)));
+ const outside=p=>{const r=relative(root,p);return r===".."||r.startsWith(".."+sep)||isAbsolute(r)};
+ if(!outside(realpathSync(resolve(existing)))||!outside(realpathSync(resolve(release)))||!outside(realpathSync(dirname(resolve(output)))))throw Error("Keep verified links, approval evidence and output outside GitHub");
+ const fixture=readFileSync(new URL("../build/index.html",import.meta.url),"utf8");
+ writeFileSync(resolve(output),extendStorefront(fixture,JSON.parse(readFileSync(existing,"utf8")),JSON.parse(readFileSync(release,"utf8"))),{flag:"wx"});
+ console.log("38-offer candidate prepared. Verify hosted page and actual fulfillment before accepting purchases.");
+}

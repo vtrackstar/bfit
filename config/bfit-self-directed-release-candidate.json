@@ -1,0 +1,36 @@
+{
+  "status": "proposed_not_released",
+  "terms_version": "self-directed-proposed-2026-12-06-v1",
+  "privacy_version": "self-directed-proposed-2026-12-06-v1",
+  "currency": "usd",
+  "duration_weeks": 12,
+  "days": [
+    3,
+    4
+  ],
+  "audience": "US adults aged 18 or older who are new to, returning to, or establishing regular gym training.",
+  "products": [
+    {
+      "key": "premade-hypertrophy",
+      "delivery_product": "hypertrophy",
+      "name": "Hypertrophy — Build Muscle",
+      "cents": 2999,
+      "description": "A structured resistance-training program to help you build muscle, with a choice of three full-body days or four upper/lower days each week."
+    },
+    {
+      "key": "premade-body-recomposition",
+      "delivery_product": "body-recomposition",
+      "name": "Body Recomposition — Build Muscle and Reduce Body Fat",
+      "cents": 3499,
+      "description": "A structured resistance-training program with general nutrition and activity education to support body composition goals, without a prescribed diet or guaranteed weight or fat loss."
+    }
+  ],
+  "terms": [
+    "One-time purchase; choose one of the two schedules. Receive a private downloadable HTML program to follow independently, not a personalized plan or ongoing coaching. Save your own copy and backups; workout and safety records stay on the browser/device you use.",
+    "After payment, Coach Bryan verifies your order, schedule choice and suitability before sending your file privately. Proposed delivery target: three business days after verified payment and receipt of the required information. If the service cannot be provided, arrange an appropriate refund.",
+    "Proposed cancellation policy: full refund if canceled before delivery; after delivery, requests are reviewed individually, including problems with access or defects. Applicable consumer rights are not limited. Email trainwithbfit@gmail.com for help or cancellation.",
+    "Personal use only; do not redistribute or resell. Results vary. This is fitness education and programming, not medical diagnosis, treatment or rehabilitation. Stop affected exercise if pain or concerning symptoms occur and obtain appropriate healthcare guidance; seek emergency help for emergency symptoms.",
+    "BFit uses order, contact and suitability information to fulfill the purchase, communicate, resolve issues and maintain required business records. Stripe handles payment processing; Google services support private records and delivery. Do not send payment card details or medical records by email. Contact trainwithbfit@gmail.com for privacy requests. Proposed review of identifiable nonessential fitness records 90 days after the training block ends, subject to legal obligations and provider retention capabilities. No automatic deletion promise.",
+    "No recurring support emails or completion discounts are included in this initial offer. Ongoing personalized coaching is a separate service."
+  ]
+}
