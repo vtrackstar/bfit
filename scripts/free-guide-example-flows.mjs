@@ -63,6 +63,31 @@ try {
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
     assert.equal(await page.locator('[data-book-chapter]:visible').count(),0);
    }
+   // Skeptical review: an example opened directly must retain the existing preparation.
+   if(item.slug==='athleticism'){
+    for(const section of ['speed','jump','court','multi']){
+     await page.goto(root+'/'+item.path+'#'+section);
+     const prep=page.locator('#'+section+' [data-example-preparation]');
+     await prep.waitFor({state:'visible'});
+     assert.match(await prep.innerText(),/already comfortable running/);
+     assert.match(await prep.innerText(),/3 × 15 m gradually faster runs/);
+     assert.match(await prep.innerText(),/90–120 seconds between lifting sets/);
+     assert.equal(await prep.locator('a[href="#safety"]').count(),1);
+     if(section==='multi')assert.match(await prep.innerText(),/On Wednesday, use the 5-minute easy walk or cycle/);
+    }
+    await page.goto(root+'/'+item.path+'#book-chapter-6');
+    assert.equal(await page.locator('#book-chapter-6 > section:visible').count(),0,'long chapter opens its lesson choices');
+    assert.equal(await page.locator('#book-chapter-6 .book-choice a').count(),3);
+    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+    await page.locator('#guide-contents').waitFor();
+   }
+   if(item.slug==='run-strong'){
+    await page.goto(root+'/'+item.path+'#steady-week');
+    assert.match(await page.locator('#steady-week').innerText(),/Warm up with 5–8 min walking\/easy jogging/);
+    assert.match(await page.locator('#steady-week').innerText(),/cool down with 5 min walking/);
+    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+    await page.locator('#guide-contents').waitFor();
+   }
    // Pager, history and direct legacy section URLs preserve the selected view.
    await page.locator('nav[aria-label="Contents"] a').first().click();await page.locator(links[0]).waitFor();
    await page.locator('[data-book-pager] a.primary').click();await page.locator(links[1]).waitFor();
