@@ -104,9 +104,15 @@ for(const width of [320,390,1366]){
  await integrated.goto(base+'/');
  assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
  assert.equal(await integrated.locator('#paid-program-disclosure').getAttribute('open'),null);
- assert.equal(await integrated.locator('#more-training-plans .cards .card[data-paid-program]').count(),28);
- assert.equal(await integrated.locator('#more-training-plans .cards .card').count(),28);
- assert.deepEqual(await integrated.locator('#more-training-plans .cards .card').evaluateAll(cards=>cards.map(c=>c.getAttribute('href')).slice(0,4)),['https://bfittraining.tiiny.site/#mobility','https://bfittraining.tiiny.site/#conditioning','https://bfittraining.tiiny.site/#weekend_warrior','https://bfittraining.tiiny.site/#glutes']);
+ // The Hub is free-first; paid choices are reached through Personalized Services.
+ assert.equal(await integrated.locator('#more-training-plans [data-paid-program]').count(),0);
+ assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),1);
+ await integrated.locator('#more-training-plans a[href="services/"]').click();
+ await integrated.waitForURL('**/services/');
+ for(const fragment of ['programs','video-reviews','coaching','how'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
+ assert.equal(await integrated.locator('a[href="../coaching/"]').count(),1);
+ assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'services overflow at '+width);
+ await integrated.goto(base+'/');
  assert.ok(await integrated.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)));
  assert.equal(await integrated.locator('#your-first .cards .card').count(),6);
  assert.equal(await integrated.locator('#your-first a[href="guides/build-your-conditioning/"] h2').innerText(),"Your First Conditioning Workout");
