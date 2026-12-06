@@ -8,12 +8,17 @@ from datetime import date, timedelta
 from collections import Counter
 from pathlib import Path
 import json
+import csv
+import io
 import unicodedata
 
 LIBRARY = Path(__file__).resolve().parents[1] / "scaling" / "weekly-program-message-library.json"
 DURATIONS = (4, 8, 12)
 STATUSES = ("not_started", "missed", "completed", "adapted")
 SOURCES = ("native", "historical", "paper", "import")
+CSV_HEADER = ("session_id", "planned_week", "planned_day", "required", "status",
+              "completed_on", "recorded_at", "updated_at", "entry_source",
+              "timestamp_provenance", "notes")
 
 
 @dataclass(frozen=True)
@@ -65,7 +70,8 @@ def completion_review(schedule, entries, *, as_of, schedule_verified=False):
         if counts[e.session_id] > 1:
             issues.add("duplicate_entry")
             continue
-        if e.status not in STATUSES or e.entry_source not in SOURCES:
+        if e.status not in STATUSES or (e.entry_source not in SOURCES and not
+                (e.entry_source == "" and e.status == "not_started")):
             issues.add("invalid_entry")
             continue
         if e.status in ("completed", "adapted"):
@@ -154,3 +160,47 @@ def render_preview(profile, duration, week, *, name=None, tracker_verified=False
     parts.append(library["signature"])
     return {"subject": subject, "body": "\n\n".join(parts),
             "preview_only": True, "send_allowed": False}
+
+
+def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
+                      approved_adaptations=()):
+    """Read standardized tracker CSV in memory; private caller must match order/version.
+
+    Canonical schedule determines required status; report metadata cannot override it.
+    Notes and timestamp patterns do not affect the decision. No coupon/send authority.
+    """
+    def hold(reason):
+        return {"status": "needs_clarification", "issues": [reason],
+                "required": None, "completed": None, "threshold": None,
+                "coupon_authorized": False}
+    if not isinstance(raw, str) or len(raw) > 3_000_000:
+        return hold("invalid_report")
+    schedule = list(schedule)
+    if any(not isinstance(s, Session) for s in schedule):
+        return hold("invalid_schedule")
+    expected = {s.session_id: s.required for s in schedule}
+    entries = []
+    approved = set(approved_adaptations)
+    try:
+        reader = csv.reader(io.StringIO(raw.removeprefix("\ufeff"), newline=""), strict=True)
+        if tuple(next(reader, [])) != CSV_HEADER:
+            return hold("invalid_report_header")
+        for row in reader:
+            if len(row) != len(CSV_HEADER) or len(entries) >= 1000:
+                return hold("invalid_report_row")
+            data = dict(zip(CSV_HEADER, row))
+            sid = data["session_id"]
+            required = data["required"]
+            if required not in ("true", "false") or (sid in expected and
+                (required == "true") != expected[sid]):
+                return hold("required_status_mismatch")
+            day = data["completed_on"]
+            trained = date.fromisoformat(day) if day else None
+            if trained is not None and trained.isoformat() != day:
+                return hold("invalid_completion_date")
+            entries.append(Entry(sid, data["status"], trained, data["entry_source"],
+                                 sid in approved))
+    except (csv.Error, ValueError, OverflowError):
+        return hold("invalid_report_row")
+    return completion_review(schedule, entries, as_of=as_of,
+                             schedule_verified=schedule_verified)
