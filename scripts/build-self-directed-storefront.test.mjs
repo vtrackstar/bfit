@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {catalog,extendStorefront,validateSelfDirectedRelease,reviewSelfDirectedCheckout} from "./build-self-directed-storefront.mjs";
 import {directCheckout} from "./build-live-storefront.mjs";
 const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
@@ -48,4 +49,18 @@ test("live checkout review holds missing or mismatched accepted version, never a
  assert.equal(reviewSelfDirectedCheckout(s,m,e,now).delivery_authorized,false);
  for(const patch of [{terms_version:"old"},{privacy_version:"old"},{accepted_version_verified:false}])assert.equal(reviewSelfDirectedCheckout(s,m,{...e,...patch},now).reason,"terms_version_unverified");
  assert.equal(reviewSelfDirectedCheckout({...s,consent:{}},m,e,now).status,"held");
+});
+
+test("exact reviewed baseline preserves all 36 existing routes and approved policy sections",()=>{
+ const base=directCheckout(source,old).replaceAll("Hi%20Bryan%2C","Hi%20Coach%20Bryan%2C").replace('<h3 id="order-coaching">','<section id="terms"><h2>Existing service terms</h2><p>Preserve exact wording.</p></section><section id="privacy"><h2>Existing privacy notice</h2><p>Preserve exact wording.</p></section><h3 id="order-coaching">').replace('<footer class="store-footer">','<footer class="store-footer"><p>Coach Bryan · BFit Training</p>');
+ const snapshot={...approved,existing_storefront_reviewed:true,existing_storefront_approval_ref:"SYN-owner-review",existing_storefront_sha256:createHash("sha256").update(base,"utf8").digest("hex")};
+ const h=extendStorefront(base,old,snapshot,now,{fixture:true,reviewedBase:true});
+ assert.equal(Object.keys(actions(h)).length,38);
+ for(const [k,v] of Object.entries(actions(base)))assert.equal(actions(h)[k],v);
+ assert.ok(h.includes('<section id="terms"><h2>Existing service terms</h2><p>Preserve exact wording.</p></section>'));
+ assert.ok(h.includes('<section id="privacy"><h2>Existing privacy notice</h2><p>Preserve exact wording.</p></section>'));
+ for(const patch of [{existing_storefront_reviewed:false},{existing_storefront_sha256:"0".repeat(64)},{existing_storefront_approval_ref:""}])assert.throws(()=>extendStorefront(base,old,{...snapshot,...patch},now,{fixture:true,reviewedBase:true}));
+ assert.throws(()=>extendStorefront(base+" ",old,snapshot,now,{fixture:true,reviewedBase:true}));
+ const bad=base.replace(Object.values(old)[0],"https://buy.stripe.com/WRONG_EXISTING");
+ assert.throws(()=>extendStorefront(bad,old,{...snapshot,existing_storefront_sha256:createHash("sha256").update(bad).digest("hex")},now,{fixture:true,reviewedBase:true}));
 });
