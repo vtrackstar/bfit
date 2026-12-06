@@ -69,11 +69,13 @@ export function editEntry(plan,log,id,patch,now=new Date()) {
   const updated={...log,entries:log.entries.map(e=>e.session_id===id?next:e)};
   return validateLog(plan,updated);
 }
-export function progress(plan,log) {
+export function progress(plan,log,now=new Date()) {
+  if(!(now instanceof Date)||!Number.isFinite(+now)) throw Error("Check your device date and time.");
+  const today=localDate(now);
   validateLog(plan,log);
   const byId=new Map(log.entries.map(e=>[e.session_id,e]));
   const required=plan.sessions.filter(s=>s.required);
-  const completed=required.filter(s=>isDone(byId.get(s.session_id).status)).length;
+  const completed=required.filter(s=>{const e=byId.get(s.session_id);return isDone(e.status)&&(!e.completed_on||e.completed_on<=today);}).length;
   return {completed,required:required.length,percent:required.length?100*completed/required.length:null};
 }
 export function storageKey(plan) {
@@ -91,9 +93,12 @@ export function saveLog(plan,log,storage) {
 export function backupJSON(plan,log) {
   return JSON.stringify(validateLog(plan,log),null,2);
 }
-export function restoreJSON(plan,raw) {
+export function restoreJSON(plan,raw,now=new Date()) {
+  if(!(now instanceof Date)||!Number.isFinite(+now)) throw Error("Check your device date and time.");
   if(typeof raw!=="string"||raw.length>3000000) throw Error("Choose a valid BFit backup.");
-  return validateLog(plan,JSON.parse(raw));
+  const log=validateLog(plan,JSON.parse(raw));
+  if(log.entries.some(e=>e.completed_on&&e.completed_on>localDate(now))) throw Error("The backup contains a future workout date. Check your device date and the backup before restoring. Your saved progress is unchanged.");
+  return log;
 }
 // Neutralize spreadsheet formulas in text fields; JSON is the lossless backup format.
 function cell(x) {

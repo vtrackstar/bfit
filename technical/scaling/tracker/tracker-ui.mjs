@@ -40,8 +40,9 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
   }
   function updateSummary(){
     if(storageBlocked){summary.textContent="Saved progress is unavailable.";meter.hidden=true;return;}
-    const p=progress(plan,log);
+    const p=progress(plan,log,clock());
     summary.textContent=p.required? p.completed+" of "+p.required+" required workouts marked complete ("+Math.floor(p.percent)+"%)":"This plan has no required workouts.";
+    if(log.entries.some(e=>e.completed_on&&e.completed_on>localDate(clock()))) summary.textContent+=" Some workout dates are in the future and are not counted. Check your device date or correct those entries.";
     meter.hidden=!p.required;meter.max=p.required||1;meter.value=p.completed;
   }
   function commit(next){
@@ -109,7 +110,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
     const chosen=file.files?.[0];if(!chosen)return;
     try{
       if(chosen.size>3000000)throw Error("Choose a valid BFit backup.");
-      const next=restoreJSON(plan,await chosen.text());
+      const next=restoreJSON(plan,await chosen.text(),clock());
       if(!window.confirm("Replace this program's saved progress with this backup?"))return;
       saveLog(plan,next,storage);log=next;storageBlocked=false;refresh();announce("Backup restored.");
     }catch(err){announce("Backup not restored. "+err.message);}
