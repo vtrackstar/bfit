@@ -3,7 +3,7 @@
   "signature": "Coach Bryan | BFit Training",
   "greeting": "Hey {{first_name}},",
   "greetingFallback": "Hey there,",
-  "renderRules": "Use the specific program tip at index week minus one for each non-final week; final week uses the common final message and program-specific reflection at index 11. Never rotate or repeat tips within a sequence. Use plain-text rendering; keep source library draft-not-enabled until plan compatibility, product mapping, sender and private delivery gates pass.",
+  "renderRules": "Render plain text with subject BFit | Week N — {weekly subject}; use the weekly opening, program-specific tip at index N-1, and general action only when that week is not in omitGeneralActionWeeks. Final week uses final subject/opening/action, index 11 program reflection and final close. Use the approved greeting fallback for absent or malformed names. No repeated tip rotation. A scheduled week is not evidence of workout completion. Never activate before exact product/duration/delivery eligibility and release gates.",
   "weeks": [
     {
       "week": 1,
@@ -14,14 +14,14 @@
     {
       "week": 2,
       "subject": "Finding your rhythm",
-      "opening": "Look back at the workouts you managed to fit in. What helped you make time?",
+      "opening": "A routine that fits your life is easier to come back to.",
       "action": "If you missed a session, return to the next workout according to your plan."
     },
     {
       "week": 3,
       "subject": "Notice the little things",
       "opening": "Progress isn't always about doing more. Sometimes it's getting comfortable with the exercises and finding a routine you can stick with.",
-      "action": "Think about one part of your training that feels more familiar, if any."
+      "action": "Think about one part of your training that feels more familiar."
     },
     {
       "week": 4,
@@ -44,13 +44,13 @@
     {
       "week": 7,
       "subject": "Look at the bigger picture",
-      "opening": "Compare similar sessions rather than judging your training from one workout.",
+      "opening": "One workout doesn't tell the whole story.",
       "action": "If you have to adjust your schedule, use the alternatives included in your plan."
     },
     {
       "week": 8,
       "subject": "Check your habits",
-      "opening": "Think about which habits have helped you keep training.",
+      "opening": "Take a moment to think about the habits that help you train.",
       "action": "Keep the notes that will make your next training block easier to plan."
     },
     {
@@ -68,7 +68,7 @@
     {
       "week": 11,
       "subject": "Finish at your pace",
-      "opening": "As you approach the end of your program, keep following the planned work rather than trying to squeeze in extra sessions.",
+      "opening": "There's no need to rush through the last stretch of a program.",
       "action": "Look back at your records and identify something you want to keep working on."
     }
   ],
@@ -500,5 +500,58 @@
       "Review habits and strength trends without expecting a particular change in appearance."
     ]
   },
-  "sequenceVersion": "2026-12-06-v2"
+  "sequenceVersion": "2026-12-06-v2",
+  "omitGeneralActionWeeks": {
+    "weekend_warrior": [
+      2,
+      10
+    ],
+    "foundation": [
+      5
+    ],
+    "strength": [
+      5,
+      7
+    ],
+    "physique": [
+      5,
+      6
+    ],
+    "premade-hypertrophy": [
+      5,
+      6
+    ],
+    "premade-body-recomposition": [
+      6
+    ],
+    "endurance": [
+      7
+    ],
+    "distance-running": [
+      7,
+      10
+    ],
+    "hybrid-athlete": [
+      5,
+      10
+    ],
+    "athleticism": [
+      5
+    ],
+    "mobility": [
+      9
+    ],
+    "return-to-fitness": [
+      6
+    ],
+    "basketball": [
+      10
+    ],
+    "soccer": [
+      10
+    ],
+    "wrestling": [
+      10
+    ]
+  }
 }
