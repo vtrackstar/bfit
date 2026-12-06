@@ -24,7 +24,7 @@ export function coachingBillingOptions(html,config){
   else {const old=new RegExp('<div class="bfit-billing-row" data-billing-option="'+key+'_1m">[\\s\\S]*?</div><div class="bfit-billing-row" data-billing-option="'+key+'_3m">[\\s\\S]*?</div><div class="bfit-billing-row" data-billing-option="'+key+'_6m">[\\s\\S]*?</div>','g');if((html.match(old)||[]).length!==1)throw Error("Missing tier "+tier.name);html=html.replace(old,row);}
  }
  const disclosure='<p class="bfit-billing-disclosure">Coaching is paid in advance every 30 days and renews automatically unless canceled. I’ll confirm availability and terms before you pay.</p>';
- if(html.includes('class="bfit-billing-disclosure"'))html=html.replace(/<p class="bfit-billing-disclosure">[^<]*<\\/p>/g,disclosure);
+ if(html.includes('class="bfit-billing-disclosure"'))html=html.replace(/<p class="bfit-billing-disclosure">[^<]*<\/p>/g,disclosure);
  else {const marker='</article></div>',start=html.indexOf('data-billing-option="coaching_elite_30d"'),end=html.indexOf(marker,start);if(start<0||end<0)throw Error("Missing coaching grid");html=html.slice(0,end+marker.length)+disclosure+html.slice(end+marker.length);}
  html=html.replaceAll("$199/month","$199 every 30 days").replaceAll("$499/month","$499 every 30 days").replaceAll("per month.","per 30-day period.").replaceAll("A monthly written summary","A written summary each 30-day period").replaceAll("A monthly recorded walkthrough","A recorded walkthrough each 30-day period");
  if((html.match(/data-billing-option="/g)||[]).length!==2||/data-billing-option="[^"]+_[136]m"|Three- and six-month plans/.test(html))throw Error("Unexpected public billing options");
