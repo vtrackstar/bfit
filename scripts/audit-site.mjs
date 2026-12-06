@@ -121,6 +121,14 @@ for (const [path, html] of pages) {
 }
 // Keep discovery documents synchronized with published homepage cards.
 const hub = pages.get('index.html');
+// Homepage discovery: free starting point remains internal; both explicit paid-service actions use Tiiny.
+const hubMarkup=staticMarkup(hub);
+const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(m=>m[0]);
+const freeEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery"')&&s.includes('href="start/"')).map(s=>[s]);
+const storeEntry=discoveryAnchors.filter(s=>s.includes('href="https://bfittraining.tiiny.site/"')&&s.includes('Explore personalized services')).map(s=>[s]);
+if(freeEntry.length!==1||!freeEntry[0][0].includes('Help me get started'))add('index.html','missing free internal starting-point action');
+if(storeEntry.length!==2||!storeEntry.some(m=>m[0].includes('personalized-discovery'))||!storeEntry.some(m=>m[0].includes('>Explore personalized services</a>')))add('index.html','both explicit service actions must lead to Tiiny');
+
 const catalog = fs.readFileSync('README.md','utf8');
 const sitemap = fs.readFileSync('sitemap.xml','utf8');
 // Search discovery contract: require accurate, distinct metadata for all sitemap URLs.
