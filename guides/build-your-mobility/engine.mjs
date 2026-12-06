@@ -151,7 +151,7 @@ export function buildPlan({mode='general',area='hips',difficulty='active',minute
  if(!prior)return {key:m.key,side:s,level:m.strength?0:level,reps:4,streak:0,paused:false,maintain:difficulty==='maintain',goalDifficulty:difficulty,goalLevel:level,controlOnly,history:[]};
  const last=prior.history.at(-1);
  const gap=last?(Date.parse(now)-Date.parse(last.date))/86400000:0;
- const changedGoal=prior.goalDifficulty!=null&&prior.goalDifficulty!==difficulty; const maintain=difficulty==='maintain'||(!changedGoal&&!!prior.maintain); return {...prior,maintain,goalDifficulty:difficulty,goalLevel:level,controlOnly,streak:gap>=7||prior.maintain!==maintain||prior.controlOnly!==controlOnly||changedGoal?0:prior.streak,recheck:prior.recheck||gap>=14};
+ const changedGoal=prior.goalDifficulty!=null&&prior.goalDifficulty!==difficulty; const maintain=difficulty==='maintain'||(!changedGoal&&!!prior.maintain); return {...prior,budgetDeferred:false,maintain,goalDifficulty:difficulty,goalLevel:level,controlOnly,streak:gap>=7||prior.maintain!==maintain||prior.controlOnly!==controlOnly||changedGoal?0:prior.streak,recheck:prior.recheck||gap>=14};
  });
  const cost=group.reduce((a,i)=>a+(i.paused?0:estimateSeconds(i)),0);
  if(spent+cost>budget)continue;
@@ -211,7 +211,7 @@ export function interruptSession(plan,hold,date=new Date().toISOString()){
 }
 export function resumeSession(plan,hold,confirmation,date=new Date().toISOString()){
  if(!hold||confirmation?.advice!==true||confirmation?.safeNow!==true||date.slice(0,10)<=hold.date.slice(0,10))return {plan,hold,accepted:false};
- return {plan:plan.map(p=>({...p,paused:false,streak:0,recheck:true,level:Math.max(0,p.level-1),reps:Math.max(2,Math.min(p.reps,4))})),hold:null,accepted:true};
+ return {plan:plan.map(p=>({...p,paused:false,budgetDeferred:false,streak:0,recheck:true,level:Math.max(0,p.level-1),reps:Math.max(2,Math.min(p.reps,4))})),hold:null,accepted:true};
 }
 export function instruction(item){const m=movements.find(m=>m.key===item.key);if(!m)return '';const base=item.level>=2?m.steps[1]+' '+m.steps[item.level]:m.steps[item.level];return base+(item.controlOnly?' Stay within your familiar comfortable range; do not aim for extra depth.':'');}
 export function needsRecheck(item,now=new Date().toISOString()){const last=item.history.at(-1);return !!item.recheck||!!last&&(Date.parse(now)-Date.parse(last.date))/86400000>=14;}
