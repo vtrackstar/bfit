@@ -98,7 +98,15 @@ try {
           assert.ok(await page.locator('#'+fragment).isVisible(), 'Section not visible: '+fragment);
         }
         assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
-        assert.equal(await page.locator('.collection-nav.paid-store-link a[href="services/"]').count(),1);
+        assert.equal(await page.locator('.collection-nav.paid-store-link a[href="https://bfittraining.tiiny.site/"]').count(),1);
+        const discovery=page.locator('.discovery-paths a');
+        assert.equal(await discovery.count(),2);
+        assert.equal(await discovery.first().getAttribute('href'),'start/');
+        assert.equal(await discovery.last().getAttribute('href'),'https://bfittraining.tiiny.site/');
+        const [freeBox,paidBox]=await Promise.all([discovery.first().boundingBox(),discovery.last().boundingBox()]);
+        for(const box of [freeBox,paidBox])assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Discovery card clipped or too small');
+        if(screen.width<=680)assert.ok(paidBox.y>=freeBox.y+freeBox.height-1,'Mobile discovery cards must stack free-first');
+        else assert.ok(paidBox.x>=freeBox.x+freeBox.width-1,'Wide discovery cards must sit side by side');
         assert.equal(await page.locator('nav a[href="services/"]').count(),1);
         assert.equal(await page.locator('[data-paid-program]').count(),0);
         assert.equal(await page.locator('.combine-guides summary').count(),0);
@@ -199,7 +207,7 @@ try {
       await page.goto(host+'/');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
-      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/','#guides','#your-first','#your-first','guides/foundation/example-week.html']){
+      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/','https://bfittraining.tiiny.site/','#guides','#your-first','#your-first','guides/foundation/example-week.html']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
@@ -263,7 +271,17 @@ try {
       assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Want personalized help?');
       assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),0);
       assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
-      await page.locator('.collection-nav.paid-store-link a').click();await page.waitForURL(host+'/services/');
+      for(const selector of ['.personalized-discovery','.collection-nav.paid-store-link a']){
+        await page.goto(host+'/');
+        await page.locator(selector).click();
+        await page.waitForURL(url=>url.origin===new URL(storefront).origin&&url.pathname==='/',{waitUntil:'domcontentloaded'});
+        await page.locator('[data-view="home"]:visible').waitFor();
+        assert.equal(await page.locator('#home .service-card:visible').count(),3);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Storefront home overflow');
+      }
+      // Preserve the legacy navigation route and its service cards.
+      await page.goto(host+'/');
+      await page.locator('nav a[href="services/"]').click();await page.waitForURL(host+'/services/');
       assert.equal(await page.locator('.card').count(),3);
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
       assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);
