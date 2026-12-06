@@ -3,7 +3,7 @@
   "signature": "Coach Bryan | BFit Training",
   "greeting": "Hey {{first_name}},",
   "greetingFallback": "Hey there,",
-  "renderRules": "Render plain text with subject BFit | Week N — {weekly subject}; use the weekly opening, program-specific tip at index N-1, and general action only when that week is not in omitGeneralActionWeeks. Final week uses final subject/opening/action, index 11 program reflection and final close. Use the approved greeting fallback for absent or malformed names. No repeated tip rotation. A scheduled week is not evidence of workout completion. Never activate before exact product/duration/delivery eligibility and release gates.",
+  "renderRules": "Render plain text with subject BFit | Week N — {weekly subject}; use the weekly opening, program-specific tip at index N-1, and general action only when that week is not in omitGeneralActionWeeks and no midpoint or late-stage encouragement applies. Final week uses final subject/opening/action, index 11 program reflection, final encouragement, then final close. On non-final milestone weeks, append the applicable encouragement before the signature instead of the generic action. Resolve milestone overlap by final, midpoint, late priority. Use the approved greeting fallback for absent or malformed names. No repeated tip rotation. A scheduled week is not evidence of workout completion. Never activate before exact product/duration/delivery eligibility and release gates.",
   "weeks": [
     {
       "week": 1,
@@ -68,7 +68,7 @@
     {
       "week": 11,
       "subject": "Finish at your pace",
-      "opening": "There's no need to rush through the last stretch of a program.",
+      "opening": "As the scheduled block winds down, keep using the training guidance in your plan.",
       "action": "Look back at your records and identify something you want to keep working on."
     }
   ],
@@ -500,7 +500,7 @@
       "Review habits and strength trends without expecting a particular change in appearance."
     ]
   },
-  "sequenceVersion": "2026-12-06-v2",
+  "sequenceVersion": "2026-12-06-v3",
   "omitGeneralActionWeeks": {
     "weekend_warrior": [
       2,
@@ -553,5 +553,20 @@
     "wrestling": [
       10
     ]
+  },
+  "encouragement": {
+    "placement": "After the actionable content and before the signature. Midpoint and late-stage encouragement replace the generic action (not the specific tip). If milestones overlap, final takes priority, then midpoint, then late-stage; at most one encouragement per email. Applies to verified program duration, not assumed progress.",
+    "midpoint": {
+      "weekRule": "ceil(durationWeeks / 2), non-final only",
+      "text": "Take a moment to remember why you started. It's okay if that reason has changed along the way."
+    },
+    "late": {
+      "weekRule": "durationWeeks - 1, non-final only",
+      "text": "You don't need a perfect week to keep moving forward. Just keep coming back to your routine when you can."
+    },
+    "final": {
+      "weekRule": "durationWeeks",
+      "text": "Keep making time for yourself. Consistency matters more than getting every workout right."
+    }
   }
 }
