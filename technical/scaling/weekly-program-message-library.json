@@ -1,0 +1,203 @@
+{
+  "status": "draft-not-enabled",
+  "signature": "Coach Bryan | BFit Training",
+  "greeting": "Hey {{first_name}},",
+  "greetingFallback": "Hey there,",
+  "renderRules": "Use one weekly action and one rotating program tip (alternate A/B; do not repeat consecutive tips). Final week overrides regular topic. Never imply completion or personal review. Resolve actual program-specific instruction conflicts before release. Replace repeated tips with reviewed additional variants for 8/12-week release; not complete final copy.",
+  "weeks": [
+    {
+      "week": 1,
+      "subject": "Getting started",
+      "opening": "If you're still settling into your routine, focus on learning the exercises and finding a time that works for you.",
+      "action": "Set aside a few minutes to look over the next workout before you start."
+    },
+    {
+      "week": 2,
+      "subject": "Finding your rhythm",
+      "opening": "Look back at the workouts you managed to fit in. What helped you make time?",
+      "action": "If you missed a session, return to the next workout according to your plan."
+    },
+    {
+      "week": 3,
+      "subject": "Notice the little things",
+      "opening": "Think about what feels more familiar now: the setup, the movements or the schedule.",
+      "action": "Keep a simple record of the workouts you complete."
+    },
+    {
+      "week": 4,
+      "subject": "Review your routine",
+      "opening": "Take a moment to look back at your first few weeks.",
+      "action": "What part of your routine would you like to make easier to stick with?"
+    },
+    {
+      "week": 5,
+      "subject": "Keep your focus",
+      "opening": "As you work through this part of your program, focus on the goal of each workout.",
+      "action": "Follow the progression guidance in your plan instead of changing several things at once."
+    },
+    {
+      "week": 6,
+      "subject": "Make room for recovery",
+      "opening": "A busy week outside the gym can affect training too.",
+      "action": "Make time for meals, sleep and the recovery your plan calls for."
+    },
+    {
+      "week": 7,
+      "subject": "Look at the bigger picture",
+      "opening": "Compare similar sessions rather than judging your training from one workout.",
+      "action": "If you have to adjust your schedule, use the alternatives included in your plan."
+    },
+    {
+      "week": 8,
+      "subject": "Check your habits",
+      "opening": "Think about which habits have helped you keep training.",
+      "action": "Keep the notes that will make your next training block easier to plan."
+    },
+    {
+      "week": 9,
+      "subject": "Keep practicing",
+      "opening": "Give yourself time to practice the details that matter to your goal.",
+      "action": "Return to the exercise instructions if a movement or setup is unfamiliar."
+    },
+    {
+      "week": 10,
+      "subject": "Work with your schedule",
+      "opening": "Take a look at the week ahead and make room for your planned sessions.",
+      "action": "Use the recovery and missed-session guidance already in your program."
+    },
+    {
+      "week": 11,
+      "subject": "Finish at your pace",
+      "opening": "As you approach the end of your program, keep following the planned work rather than trying to squeeze in extra sessions.",
+      "action": "Look back at your records and identify something you want to keep working on."
+    }
+  ],
+  "final": {
+    "subject": "Take a look at what you've built",
+    "opening": "You’re reaching the end of your scheduled training block. Whether you followed every week or needed more time, take a moment to look back at your routine.",
+    "action": "Compare your own notes and choose a habit or goal you want to keep working on. If you need more time to finish, follow the schedule and guidance in your program.",
+    "close": "Thanks for training with BFit."
+  },
+  "programTips": {
+    "mobility": [
+      "Move slowly enough to stay in control. Work within a comfortable range rather than forcing a stretch.",
+      "Notice which everyday movements feel easier; use the same setup when comparing your practice."
+    ],
+    "conditioning": [
+      "Use the effort guidance in your plan rather than racing every interval.",
+      "Give yourself the listed recovery time; you should not have to turn every session into a test."
+    ],
+    "weekend_warrior": [
+      "Use the shorter workout option on busy days if your plan includes one.",
+      "Keep your next scheduled workout instead of doubling up after a missed day."
+    ],
+    "glutes": [
+      "Keep the movement steady and use the range you can control.",
+      "Record your reps and weights so you can compare the same exercise next time."
+    ],
+    "foundation": [
+      "Get familiar with each movement before increasing weight.",
+      "Write down the exercise, weight and reps so you know where to start next time."
+    ],
+    "return-to-fitness": [
+      "Use the starting level in your plan rather than comparing yourself with your old routine.",
+      "Leave time to recover before adding work."
+    ],
+    "active-after-50": [
+      "Keep a sturdy support nearby for balance exercises when your plan calls for one.",
+      "Notice how training relates to everyday tasks, such as getting up from a chair or carrying groceries."
+    ],
+    "strength": [
+      "Use the rest times in your plan so you can give each working set your attention.",
+      "Compare the same lift and setup when tracking progress."
+    ],
+    "physique": [
+      "Use a weight that lets you complete the planned reps with control.",
+      "Track the same exercises over time; a good workout does not need to leave you especially sore."
+    ],
+    "endurance": [
+      "Follow the planned effort rather than trying to beat your pace every time.",
+      "Compare sessions on similar routes or equipment when checking progress."
+    ],
+    "speed": [
+      "Give yourself the full recovery listed between fast efforts.",
+      "Choose a clear training surface with enough room to slow down safely."
+    ],
+    "jump": [
+      "Make room for a controlled landing on every jump.",
+      "Keep jump practice within the planned amount rather than adding extra attempts."
+    ],
+    "agility": [
+      "Give yourself room to slow down before changing direction.",
+      "Practice the planned movement at a level you can control."
+    ],
+    "athleticism": [
+      "Keep track of the sport and training sessions already in your week.",
+      "Follow the order in your plan so demanding practice gets the attention it needs."
+    ],
+    "power": [
+      "Give fast, controlled movements the attention they deserve rather than rushing through reps.",
+      "Use the listed recovery between efforts."
+    ],
+    "hybrid-athlete": [
+      "Keep easy sessions easy enough to fit alongside your harder training.",
+      "Include your other training when you review your weekly schedule."
+    ],
+    "horizontal-jumps": [
+      "Use a consistent approach setup for practice comparisons.",
+      "Keep the landing area clear and follow the planned jump count."
+    ],
+    "vertical-jump-performance": [
+      "Use the same setup when comparing jump measurements.",
+      "Take the planned rest so jump practice does not turn into a conditioning test."
+    ],
+    "short-sprints": [
+      "Use a clear running lane and enough space to slow down.",
+      "Take the recovery listed for fast repetitions."
+    ],
+    "400m": [
+      "Follow the effort target for each session; not every rep is a race.",
+      "Track split times only when the plan calls for them."
+    ],
+    "800m": [
+      "Keep easier running within the planned effort.",
+      "Use the rest and pacing guidance for your faster repetitions."
+    ],
+    "high-jump": [
+      "Practice only with suitable equipment and a clear landing area.",
+      "Keep your approach marks consistent when the session calls for approach practice."
+    ],
+    "distance-running": [
+      "Follow the planned easy effort instead of chasing a faster time every run.",
+      "Track route, duration and how the session felt."
+    ],
+    "football": [
+      "Include team practices and games when reviewing your weekly workload.",
+      "Use a clear area and the planned recovery for sprint and direction-change work."
+    ],
+    "basketball": [
+      "Count your court practices and games when planning the rest of your week.",
+      "Keep jump and direction-change practice within the planned amount."
+    ],
+    "soccer": [
+      "Take matches and team training into account when scheduling extra workouts.",
+      "Give fast running and direction changes enough space."
+    ],
+    "volleyball": [
+      "Include team jump practice when reviewing your training week.",
+      "Use a suitable landing surface and follow the planned jump count."
+    ],
+    "wrestling": [
+      "Count hard mat sessions when reviewing your weekly training.",
+      "Focus on the planned strength work without adding extra conditioning to make up for a missed session."
+    ],
+    "premade-hypertrophy": [
+      "Record your weight and reps for the same exercises.",
+      "Use the progression instructions in your plan rather than forcing heavier weights every session."
+    ],
+    "premade-body-recomposition": [
+      "Track strength and everyday habits alongside any body-weight measurements you choose to use.",
+      "A single weigh-in can change with fluid and food; compare trends under similar conditions rather than reacting to one day."
+    ]
+  }
+}
