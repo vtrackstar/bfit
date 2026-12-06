@@ -26,7 +26,7 @@ assert.ok(!inquiryPage.includes('The coaching examples below use fictional clien
 assert.match(inquiryPage, /I’ll personally review your answers and follow up about the next steps\./, 'coaching inquiry must explain individual review and follow-up');
 assert.doesNotMatch(inquiryPage, /(?:guaranteed|automatic)\s+(?:enrollment|acceptance)|(?:you(?:’|')ll|you will)\s+(?:be\s+)?(?:automatically|immediately)\s+(?:enroll(?:ed)?|accept(?:ed)?)/i, 'coaching inquiry must not promise automatic enrollment');
 assert.doesNotMatch(inquiryPage, /submitting an inquiry doesn[’']t commit/i, 'avoid unsolicited inquiry disclaimer');
-assert.ok(inquiryPage.includes('href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"'), 'approved inquiry link missing');
+assert.ok(inquiryPage.includes('href="https://docs.google.com/forms/d/e/1FAIpQLSee5GS6iR-x2fJWDPmnKjL1-Aip5hxS4qSaDjH13gv9VcvV0g/viewform"'), 'approved inquiry link missing');
 assert.ok(!foundation.includes('See the coaching questionnaire'), 'stale Foundation price comparison');
 assert.ok(!athleticism.includes('Use these four weeks to practice the movements and track how you respond.'), 'duplicated Week 4 text');
 const boxCount=[...gamer.matchAll(/class="tldr-box\b/g)].length;
