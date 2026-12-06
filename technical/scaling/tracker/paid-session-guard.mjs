@@ -1,7 +1,7 @@
 import {freezePrescription,evaluatePrescription} from "./private-plan-adapter.mjs";
 // Staging-only adapter for the existing safety ledger and tracker. No customer delivery,
 // provider calls, diagnosis, automatic clearance or coupon authority.
-import {validatePlan,loadLog,saveLog,editEntry,restoreJSON,progress,storageKey,preserveInterruptions,ensureCanClear,classifyWorkingSets,safetySourceForPlan} from "./workout-tracker.mjs";
+import {validatePlan,loadLog,saveLog,editEntry,restoreJSON,progress,storageKey,preserveInterruptions,ensureCanClear,classifyWorkingSets,safetySourceForPlan,appendReviewRecord} from "./workout-tracker.mjs";
 
 const SOURCE_MAP=Object.freeze({
   "bfit-premade-hypertrophy-3d":"paid-hypertrophy",
@@ -77,7 +77,7 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
   function begin(id,choices={}){
     session(id);assertUsable();if(inspect().blocked)throw Error("Review conflicting workout records first.");
     const a=active(),log=getLog();
-    if(a||interrupted(id)||["interrupted","incomplete"].includes(log.entries.find(e=>e.session_id===id).status)||complete(log.entries.find(e=>e.session_id===id)))throw Error("Finish or review the previous workout record first.");
+    if(a||interrupted(id)||log.review_history?.some(r=>r.session_id===id)||["interrupted","incomplete"].includes(log.entries.find(e=>e.session_id===id).status)||complete(log.entries.find(e=>e.session_id===id)))throw Error("Finish or review the previous workout record first.");
     const q=ledger.inspect(source);if(!q.ok||q.blocked||!Array.isArray(q.history))throw Error("Safety record unavailable.");
     const prescription=fixture&&!session(id).working_sets?[]:freezePrescription(session(id),choices);
     const next={...identity,session_id:id,holdHistory:q.history,prescription};
@@ -123,6 +123,19 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     try{writeLog(next);}catch(e){failed=true;throw e;}
     clearActive(a);return inspect();
   }
+  function requestReview(id,details){
+    session(id);
+    // Recording a retrospective report is not training. Do not clear or
+    // resolve safety holds. Never edit or replace an active attempt.
+    const inspected=inspect();
+    if(failed||!inspected.log||!inspected.progress||active())throw Error("Close or review the active workout before recording history.");
+    const raw=storage.getItem(storageKey(plan)),log=getLog();
+    const next=appendReviewRecord(plan,log,id,details,clock());
+    if(active())throw Error("A workout started before review was recorded.");
+    ensureCurrent(raw);
+    try{writeLog(next);}catch(e){failed=true;throw e;}
+    return inspect();
+  }
   function restore(raw){
     assertUsable();if(active())throw Error("Close or review the active workout before restoring.");
     const previous=storage.getItem(storageKey(plan));
@@ -140,5 +153,5 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     if(storage.getItem(storageKey(plan))!==null)fail("Could not confirm clear.");
     return inspect();
   }
-  return Object.freeze({source,inspect,begin,finish,report,abandon,restore,clear});
+  return Object.freeze({source,inspect,begin,finish,report,abandon,requestReview,restore,clear});
 }

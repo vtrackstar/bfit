@@ -90,3 +90,33 @@ test("bound prescription evidence survives save and rejects fabricated smaller o
  a.begin("w01-d02",{"e":"entry"});
  assert.equal(a.finish("w01-d02",{work:[{id:"e",planned:2,done:2}]}).progress.completed,1.5);
 });
+
+
+test("pending historical corrections and later attempts preserve original evidence and credits",()=>{
+ const f=fixture(),p={...f.plan(),plan_version:"private-test",plan_instance_id:"owner-test",private_manifest_bound:true};
+ p.sessions=p.sessions.map(s=>({...s,working_sets:[{id:"e",standard:4,entry:2,recovery:2}]}));
+ const a=f.g(p),id="w01-d01";a.begin(id);
+ a.finish(id,{work:[{id:"e",planned:4,done:2}]});const before=loadLog(p,f.storage);
+ f.next();
+ const review={review_id:"SYN-review-1",kind:"later_attempt",training_date:"2026-12-07",note:"Report later completed work for coach review",work:[{id:"e",mode:"standard",planned:4,done:4}]};
+ assert.throws(()=>a.requestReview(id,{...review,training_date:"2026-12-08"}),/future date/);
+ assert.throws(()=>a.requestReview(id,{...review,training_date:"2026-12-06"}),/later training date/);
+ assert.throws(()=>a.requestReview(id,{...review,work:[{id:"e",mode:"standard",planned:2,done:2}]}),/selected prescription/);
+ const result=a.requestReview(id,review);
+ assert.equal(result.progress.completed,0);assert.deepEqual(result.log.entries,before.entries);
+ assert.equal(result.log.review_history[0].state,"pending_owner_review");
+ assert.throws(()=>a.requestReview(id,review),/Invalid workout review record/);
+ assert.throws(()=>a.restore(backupJSON(p,before)),/pending workout review history/);
+ assert.throws(()=>a.clear());assert.throws(()=>a.begin(id));
+ const raw=backupJSON(p,result.log);assert.equal(a.restore(raw).log.review_history.length,1);
+ const corrupted=JSON.parse(raw);corrupted.review_history[0].original.notes="changed";
+ assert.throws(()=>a.restore(JSON.stringify(corrupted)),/original workout was changed/);
+});
+test("historical entry during safety hold is review-only; it cannot release a hold",()=>{
+ const f=fixture(),p={...f.plan(),plan_version:"private-test",plan_instance_id:"owner-test",private_manifest_bound:true};
+ p.sessions=p.sessions.map(s=>({...s,working_sets:[{id:"e",standard:4,entry:2,recovery:2}]}));
+ const a=f.g(p);a.report("pain");
+ const r=a.requestReview("w01-d01",{review_id:"SYN-historical",kind:"historical_entry",training_date:"2026-12-05",source:"paper",note:"Previously reported work; date to be reviewed",work:[{id:"e",mode:"entry",planned:2,done:2}]});
+ assert.equal(r.blocked,true);assert.equal(r.progress.completed,0);assert.equal(r.log.entries[0].status,"not_started");
+ f.next();f.ledger.resolveOwn(a.source,{advice:true,safeNow:true});assert.throws(()=>a.begin("w01-d01"));
+});
