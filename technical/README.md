@@ -46,6 +46,25 @@ Run `python -m technical.bfit.advanced_bi` for synthetic seasonal and marketing 
 ## First-customer measurement
 See PILOT_HANDOFF.md; run `python -m technical.bfit.pilot` for fictional stage-completeness and net-receipts checks. Reuse existing private workbook and Lab; no new ledger or customer-data import.
 
+## Private workbook reconciliation
+
+Run from the repository root with a local copy of the existing Excel master. Python uses the standard library, opens the workbook read-only, and keeps the SQL tables in memory.
+
+```sh
+python -m technical.bfit.operations "/private/path/BFit Master Acquisition Workbook.xlsx"
+```
+
+The report uses the **Orders & Fulfillment** tab. It holds all copies of duplicate order IDs or payment references. The money section shows verified collections by service and original collection month. Recorded refunds are grouped with their original purchase because the workbook does not date each refund separately. Incomplete refund or fee records and unresolved disputes keep complete net receipts blank. Contribution deducts documented direct order expenses from net receipts. Leave expenses blank when unknown. The hourly figure uses only rows with both known net receipts and positive measured minutes. Business profit also needs overhead and any other expenses that are outside this ledger. The report counts an active, recorded coaching entitlement once per subscription and shows paid periods ending within seven days. Use that list and your available hours to decide whether to accept a new client.
+
+For an independent comparison, pass optional private CSV extracts that cover the same orders and period as the workbook. Headers are:
+
+- `--payments` uses `payment_ref,service_id,gross_cents,currency,status,livemode`. Normalize Stripe payment identity to the exact reference used in the workbook, match service through the approved private mapping, and use integers in cents, `usd`, `paid` and `true` for a verified live payment. Keep failures and test payments labeled as such. Missing comparisons are only meaningful within the export's coverage.
+- `--questionnaires` uses `response_id,order_id,buyer_id,service_id`. Confirm the order reference and customer identity privately before assigning the workbook buyer ID. Export identities only. Do not include email addresses, health answers or footage. Duplicate response IDs and mismatched buyer or service IDs stay in the review queue.
+
+The [SQL](sql/016_workbook_operations.sql) groups duplicate keys before it sums receipts. It uses a left join for payment and response evidence so missing records are visible. The [Python CLI](bfit/operations.py) reads only the required columns and returns amounts in cents and Excel row numbers for follow-up. Keep any extracts and report output in private storage. Refresh the existing Excel PivotTable after entering verified rows. The Python report and Excel pivot do not write to Zapier, send emails, create orders or replace the workbook.
+
+The Sandbox claim helper in [integration_contract.py](bfit/integration_contract.py) reserves one notification per order and purpose in a transaction. A replay or a different event for the same order cannot claim a second send. A process crash after reservation or a missing delivery receipt requires mailbox reconciliation before retry. Concurrency, isolated backup/restore and duplicate tests use fictional inputs. The live workflow is not wired to this helper.
+
 ## Data engineering
 Run `python -m technical.bfit.ingestion` for synthetic versioned full-snapshot imports, reconciliation and duplicate protection. See DATA_ENGINEERING.md.
 

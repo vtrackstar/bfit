@@ -1,0 +1,103 @@
+-- Runtime-only projection of the existing Excel ledger. No provider records are written.
+CREATE TABLE ledger (
+    row_number INTEGER PRIMARY KEY,
+    order_id TEXT, buyer_id TEXT, service_id TEXT, payment_ref TEXT,
+    verified INTEGER NOT NULL, paid_date TEXT, gross_cents INTEGER, refunds_cents INTEGER,
+    fees_cents INTEGER, minutes INTEGER, intake_date TEXT, accepted_date TEXT,
+    due_date TEXT, delivered_date TEXT, follow_up_date TEXT, status TEXT,
+    credits_sold INTEGER, credits_used INTEGER, subscription_ref TEXT, period_end TEXT,
+    billing_type TEXT, disputed INTEGER NOT NULL, direct_expenses_cents INTEGER
+);
+
+CREATE VIEW reconciliation AS
+WITH duplicate_orders AS (
+    SELECT order_id FROM ledger WHERE order_id IS NOT NULL GROUP BY order_id HAVING COUNT(*) > 1
+), duplicate_payments AS (
+    SELECT payment_ref FROM ledger WHERE payment_ref IS NOT NULL GROUP BY payment_ref HAVING COUNT(*) > 1
+)
+SELECT l.*,
+    CASE
+        WHEN order_id IN (SELECT order_id FROM duplicate_orders) THEN 'Duplicate order ID'
+        WHEN payment_ref IN (SELECT payment_ref FROM duplicate_payments) THEN 'Duplicate payment reference'
+        WHEN order_id IS NULL OR service_id IS NULL THEN 'Missing order or service ID'
+        WHEN verified = 0 THEN 'Payment review required'
+        WHEN payment_ref IS NULL OR paid_date IS NULL OR gross_cents IS NULL OR gross_cents <= 0
+            THEN 'Missing payment evidence'
+        WHEN refunds_cents > gross_cents THEN 'Refund exceeds payment'
+    END AS payment_hold
+FROM ledger l;
+
+CREATE VIEW verified_orders AS
+SELECT *,
+       CASE WHEN refunds_cents IS NOT NULL AND fees_cents IS NOT NULL AND disputed = 0
+            THEN gross_cents - refunds_cents - fees_cents END AS net_cents,
+       CASE WHEN credits_used BETWEEN 0 AND credits_sold THEN credits_sold - credits_used END AS available_credits
+FROM reconciliation
+WHERE payment_hold IS NULL;
+
+CREATE VIEW receipt_rollup AS
+SELECT SUBSTR(paid_date, 1, 7) AS collection_month, service_id,
+       COUNT(*) AS verified_orders, SUM(gross_cents) AS gross_cents,
+       SUM(refunds_cents) AS recorded_refunds_cents, SUM(fees_cents) AS recorded_fees_cents,
+       SUM(net_cents) AS known_net_cents,
+       CASE WHEN COUNT(net_cents) = COUNT(*) THEN SUM(net_cents) END AS complete_net_cents,
+       COUNT(*) - COUNT(net_cents) AS incomplete_net_orders,
+       SUM(CASE WHEN net_cents IS NOT NULL THEN direct_expenses_cents END) AS recorded_direct_expenses_cents,
+       SUM(net_cents - direct_expenses_cents) AS known_contribution_cents,
+       CASE WHEN COUNT(net_cents - direct_expenses_cents) = COUNT(*)
+            THEN SUM(net_cents - direct_expenses_cents) END AS complete_contribution_cents,
+       SUM(minutes) AS logged_minutes,
+       COUNT(minutes) AS orders_with_logged_time,
+       ROUND(60.0 * SUM(CASE WHEN minutes > 0 THEN net_cents END)
+             / NULLIF(SUM(CASE WHEN net_cents IS NOT NULL AND minutes > 0 THEN minutes END), 0), 0)
+         AS net_per_logged_hour_cents
+FROM verified_orders
+GROUP BY SUBSTR(paid_date, 1, 7), service_id;
+
+CREATE VIEW returning_buyers AS
+SELECT buyer_id, COUNT(DISTINCT order_id) AS orders, COUNT(DISTINCT service_id) AS services,
+       MIN(paid_date) AS first_payment_date, MAX(paid_date) AS last_payment_date
+FROM verified_orders
+WHERE buyer_id IS NOT NULL AND disputed = 0 AND refunds_cents < gross_cents
+GROUP BY buyer_id;
+
+CREATE TABLE provider_payments (
+    payment_ref TEXT NOT NULL, service_id TEXT NOT NULL, gross_cents INTEGER NOT NULL,
+    currency TEXT NOT NULL, status TEXT NOT NULL, livemode INTEGER NOT NULL
+);
+CREATE TABLE questionnaire_responses (
+    response_id TEXT NOT NULL, order_id TEXT NOT NULL, buyer_id TEXT NOT NULL,
+    service_id TEXT NOT NULL
+);
+
+CREATE VIEW payment_comparison AS
+WITH evidence AS (
+    SELECT payment_ref, COUNT(*) AS copies, MIN(service_id) AS service_id,
+           MIN(gross_cents) AS gross_cents, MIN(currency) AS currency,
+           MIN(status) AS status, MIN(livemode) AS livemode
+    FROM provider_payments GROUP BY payment_ref
+)
+SELECT l.row_number,
+       CASE WHEN e.payment_ref IS NULL THEN 'Payment reference absent from export'
+            WHEN e.copies <> 1 THEN 'Duplicate provider payment reference'
+            WHEN e.livemode <> 1 OR e.status <> 'paid' OR e.currency <> 'usd' THEN 'Provider payment is unverified'
+            WHEN e.service_id <> l.service_id OR e.gross_cents <> l.gross_cents THEN 'Provider service or amount mismatch'
+            ELSE 'Matched' END AS result
+FROM verified_orders l LEFT JOIN evidence e USING(payment_ref);
+
+CREATE VIEW questionnaire_comparison AS
+WITH candidates AS (
+    SELECT v.row_number, COUNT(r.response_id) AS responses,
+        SUM(CASE WHEN r.buyer_id = v.buyer_id AND r.service_id = v.service_id
+                  AND (SELECT COUNT(*) FROM questionnaire_responses x WHERE x.response_id = r.response_id) = 1
+                 THEN 1 ELSE 0 END) AS matched
+    FROM verified_orders v LEFT JOIN questionnaire_responses r USING(order_id)
+    WHERE v.billing_type IS NULL OR v.billing_type <> 'Monthly'
+    GROUP BY v.row_number
+)
+SELECT row_number,
+       CASE WHEN responses = 0 THEN 'No matching response reference'
+            WHEN responses <> 1 THEN 'Multiple responses require review'
+            WHEN matched <> 1 THEN 'Response identity or service mismatch'
+            ELSE 'Matched' END AS result
+FROM candidates;

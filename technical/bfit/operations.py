@@ -1,0 +1,236 @@
+"""Read-only operating report from the existing private BFit Excel workbook."""
+from argparse import ArgumentParser
+from contextlib import closing
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from posixpath import normpath
+import json
+import re
+import sqlite3
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+from csv import DictReader
+
+from .core import ROOT
+
+XML = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+REL_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+SHEET = "Orders & Fulfillment"
+FIELDS = (
+    "Order ID", "Buyer ID", "Service ID", "Stripe reference", "Payment verification",
+    "Payment date", "Gross collected", "Refunds", "Payment fees", "Fulfillment minutes",
+    "Intake complete date", "Accepted date", "Delivery due date", "Delivered date",
+    "Follow-up date", "Status", "Credits sold", "Credits used", "Subscription reference",
+    "Invoice period end", "Billing type", "Dispute status", "Direct order expenses",
+)
+OPTIONAL = {"Dispute status", "Direct order expenses"}
+
+
+def workbook_records(path):
+    """Read cells from one worksheet without saving or evaluating workbook formulas."""
+    with ZipFile(path) as source:
+        book = ET.fromstring(source.read("xl/workbook.xml"))
+        sheet = next(s for s in book.find(XML + "sheets") if s.get("name") == SHEET)
+        relations = ET.fromstring(source.read("xl/_rels/workbook.xml.rels"))
+        binding = next(r for r in relations if r.get("Id") == sheet.get(REL_ID))
+        target = binding.attrib["Target"]
+        location = target.lstrip("/") if target.startswith("/") else normpath("xl/" + target)
+        if not location.startswith("xl/worksheets/") or binding.get("TargetMode") == "External":
+            raise ValueError("Expected a local Excel worksheet")
+        string_path = "xl/sharedStrings.xml"
+        strings = []
+        if string_path in source.namelist():
+            strings = ["".join(t.text or "" for t in row.iter(XML + "t"))
+                       for row in ET.fromstring(source.read(string_path))]
+        settings = book.find(XML + "workbookPr")
+        epoch = date(1904, 1, 1) if settings is not None and settings.get("date1904") in ("true", "1") else date(1899, 12, 30)
+        columns = {}
+        for row in ET.fromstring(source.read(location)).find(XML + "sheetData"):
+            row_no = int(row.attrib["r"])
+            values = {}
+            for cell in row:
+                column = re.match(r"[A-Z]+", cell.attrib["r"]).group()
+                if row_no != 1 and column not in columns:
+                    continue
+                kind = cell.get("t")
+                value = cell.findtext(XML + "v")
+                if kind == "s" and value is not None:
+                    value = strings[int(value)]
+                elif kind == "inlineStr":
+                    value = "".join(t.text or "" for t in cell.iter(XML + "t"))
+                values[column] = value
+            if row_no == 1:
+                columns = {column: value for column, value in values.items() if value in FIELDS}
+                if len(set(columns.values())) != len(columns) or set(FIELDS) - OPTIONAL - set(columns.values()):
+                    raise ValueError("Missing or duplicate required ledger header")
+                continue
+            clean = {name: values.get(col) for col, name in columns.items()}
+            if any(v not in (None, "") for v in clean.values()):
+                yield row_no, clean, epoch
+
+
+def amount(value, scale=1):
+    if value in (None, ""):
+        return None
+    scaled = Decimal(value) * scale
+    if not scaled.is_finite() or scaled < 0 or scaled > 10**12 or scaled != scaled.to_integral_value():
+        raise ValueError("Expected a nonnegative amount at the recorded precision")
+    return int(scaled)
+
+
+def recorded_date(value, epoch):
+    if value in (None, ""):
+        return None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T.*)?", value):
+        return date.fromisoformat(value[:10]).isoformat()
+    serial = Decimal(value)
+    if not serial.is_finite() or not 0 < serial <= 150000:
+        raise ValueError("Invalid Excel date")
+    return (epoch + timedelta(days=int(serial))).isoformat()
+
+
+def ledger_row(row_no, cells, epoch):
+    def field(name):
+        return (cells.get(name) or "").strip() or None
+
+    def day(name):
+        return recorded_date(field(name), epoch)
+
+    return (
+        row_no, field("Order ID"), field("Buyer ID"), field("Service ID"),
+        field("Stripe reference"), field("Payment verification") == "Verified",
+        day("Payment date"), amount(field("Gross collected"), 100),
+        amount(field("Refunds"), 100), amount(field("Payment fees"), 100),
+        amount(field("Fulfillment minutes")), day("Intake complete date"),
+        day("Accepted date"), day("Delivery due date"), day("Delivered date"),
+        day("Follow-up date"), field("Status"), amount(field("Credits sold")),
+        amount(field("Credits used")), field("Subscription reference"),
+        day("Invoice period end"), field("Billing type"),
+        int(field("Dispute status") not in (None, "None", "Won")),
+        amount(field("Direct order expenses"), 100),
+    )
+
+
+def csv_rows(path, headers):
+    with path.open(newline="", encoding="utf-8-sig") as handle:
+        rows = DictReader(handle)
+        if rows.fieldnames != list(headers):
+            raise ValueError("Evidence export headers do not match the expected fields")
+        for row in rows:
+            if None in row or any(not row[h] or not row[h].strip() for h in headers):
+                raise ValueError(f"Incomplete evidence export at CSV row {rows.line_num}")
+            yield tuple(row[h].strip() for h in headers)
+
+
+def summarize(records, today, *, payments=None, questionnaires=None):
+    if not isinstance(today, date):
+        raise ValueError("Expected a report date")
+    malformed = []
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.row_factory = sqlite3.Row
+        db.executescript((ROOT / "technical/sql/016_workbook_operations.sql").read_text(encoding="utf8"))
+        for row_no, cells, epoch in records:
+            try:
+                row = ledger_row(row_no, cells, epoch)
+            except (ValueError, InvalidOperation, OverflowError):
+                malformed.append(row_no)
+                # Keep identity keys so a malformed duplicate also holds its valid-looking twin.
+                db.execute(
+                    "INSERT INTO ledger(row_number,order_id,payment_ref,verified,disputed) VALUES (?,?,?,0,0)",
+                    (row_no, (cells.get("Order ID") or "").strip() or None,
+                     (cells.get("Stripe reference") or "").strip() or None),
+                )
+                continue
+            db.execute("INSERT INTO ledger VALUES (" + ",".join("?" for _ in row) + ")", row)
+        by_service = [dict(row) for row in db.execute(
+            "SELECT * FROM receipt_rollup ORDER BY collection_month DESC, gross_cents DESC, service_id"
+        )]
+        month = today.isoformat()[:7]
+        gross = sum(r["gross_cents"] for r in by_service if r["collection_month"] == month)
+        holds = [dict(row) for row in db.execute(
+            "SELECT row_number, payment_hold FROM reconciliation WHERE payment_hold IS NOT NULL ORDER BY row_number"
+        )]
+        queue = [dict(row) for row in db.execute("""
+            WITH review AS (
+                SELECT row_number, service_id, due_date,
+                    CASE
+                        WHEN disputed THEN 'Review dispute'
+                        WHEN refunds_cents IS NULL THEN 'Reconcile refunds'
+                        WHEN refunds_cents = gross_cents OR status IN ('Refunded','Cancelled') THEN NULL
+                        WHEN follow_up_date <= :today THEN 'Follow-up due'
+                        WHEN billing_type = 'Monthly' AND period_end IS NULL THEN 'Verify paid coaching period'
+                        WHEN delivered_date IS NOT NULL THEN NULL
+                        WHEN due_date < :today THEN 'Delivery overdue'
+                        WHEN due_date <= DATE(:today, '+2 days') THEN 'Delivery due soon'
+                        WHEN intake_date IS NULL AND paid_date <= DATE(:today, '-3 days') THEN 'Review missing questionnaire'
+                        WHEN intake_date IS NOT NULL AND accepted_date IS NULL THEN 'Review questionnaire'
+                        WHEN accepted_date IS NOT NULL AND due_date IS NULL THEN 'Record delivery deadline'
+                    END AS action
+                FROM verified_orders
+            )
+            SELECT * FROM review WHERE action IS NOT NULL ORDER BY due_date IS NULL, due_date, row_number
+        """, {"today": today.isoformat()})]
+        buyer_counts = dict(db.execute("""
+            SELECT COUNT(*) AS matched_buyers, COUNT(CASE WHEN orders > 1 THEN 1 END) AS repeat_buyers
+            FROM returning_buyers
+        """).fetchone())
+        coaching = dict(db.execute("""
+            SELECT COUNT(DISTINCT CASE WHEN period_end > :today THEN subscription_ref END) AS paid_through,
+                   COUNT(DISTINCT CASE WHEN period_end > :today AND period_end <= DATE(:today, '+7 days')
+                                       THEN subscription_ref END) AS period_ends_within_week
+            FROM verified_orders
+            WHERE subscription_ref IS NOT NULL AND disputed = 0
+                AND refunds_cents < gross_cents AND paid_date <= :today
+        """, {"today": today.isoformat()}).fetchone())
+        provider_report = None
+        if payments is not None:
+            for ref, service, cents, currency, status, live in csv_rows(
+                    payments, ("payment_ref", "service_id", "gross_cents", "currency", "status", "livemode")):
+                if live not in ("true", "false"):
+                    raise ValueError("Expected true or false in payment export livemode")
+                db.execute("INSERT INTO provider_payments VALUES (?,?,?,?,?,?)",
+                           (ref, service, amount(cents), currency.lower(), status.lower(), live == "true"))
+            provider_report = {
+                "workbook_comparison": [dict(r) for r in db.execute("SELECT * FROM payment_comparison ORDER BY row_number")],
+                "paid_references_missing_from_workbook": db.execute("""
+                    SELECT COUNT(DISTINCT p.payment_ref) FROM provider_payments p
+                    WHERE p.livemode = 1 AND p.status = 'paid' AND p.currency = 'usd'
+                    AND NOT EXISTS (SELECT 1 FROM ledger l WHERE l.payment_ref=p.payment_ref)
+                """).fetchone()[0],
+            }
+        response_report = None
+        if questionnaires is not None:
+            db.executemany("INSERT INTO questionnaire_responses VALUES (?,?,?,?)",
+                           csv_rows(questionnaires, ("response_id", "order_id", "buyer_id", "service_id")))
+            response_report = {
+                "workbook_comparison": [dict(r) for r in db.execute("SELECT * FROM questionnaire_comparison ORDER BY row_number")],
+                "unlinked_responses": db.execute("""
+                    SELECT COUNT(*) FROM questionnaire_responses r
+                    WHERE NOT EXISTS (SELECT 1 FROM ledger l WHERE l.order_id=r.order_id)
+                """).fetchone()[0],
+            }
+    return {
+        "source": SHEET, "as_of": today.isoformat(),
+        "recorded_receipts_by_service_and_collection_month": by_service,
+        "this_month": {"gross_cents": gross, "gap_to_10000_cents": max(1000000-gross, 0),
+                       "gap_to_15000_cents": max(1500000-gross, 0)},
+        "payment_holds": holds, "owner_queue": queue, "incomplete_rows": malformed,
+        "recorded_buyer_counts": buyer_counts, "recorded_coaching_commitments": coaching,
+        "provider_payment_evidence": provider_report, "questionnaire_evidence": response_report,
+    }
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("workbook", type=Path, help="Local copy of the current private .xlsx file")
+    parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    parser.add_argument("--payments", type=Path, help="Optional private normalized Stripe evidence CSV")
+    parser.add_argument("--questionnaires", type=Path, help="Optional private normalized response evidence CSV")
+    args = parser.parse_args()
+    print(json.dumps(summarize(workbook_records(args.workbook), args.as_of,
+                               payments=args.payments, questionnaires=args.questionnaires), indent=2))
+
+
+if __name__ == "__main__":
+    main()
