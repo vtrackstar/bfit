@@ -22,6 +22,10 @@ export function directCheckout(original,map){
  replace("Find the service that fits your goals. Send me a request and I’ll confirm fit and availability. Once the service opens and I accept your request, I’ll send your private Stripe payment instructions.","Pay for a training program through Stripe. For video reviews, ask about availability first. For individual coaching, start with the questionnaire.",1);
  replace("Each program is a separate one-time plan for US adults 18 and older. I review requests before accepting orders.","Each program is a separate one-time plan for US adults aged 18 and older. Read the program details and ordering information before paying; complete your intake afterward.",1);
  replace("Ask about availability","One-time purchase",28);
+ // Apply only to the explicitly approved live generator, never the closed fixture.
+ replace(" · in development","",24);
+ replace("These are still being developed.","Choose another program that matches your goals.",1);
+ replace("I’m still putting these programs together. Here’s what I plan to offer.","Choose the program that best matches your main training goal.",3);
  replace("Start here if one of these programs matches your goals. Email me to discuss availability.","Start here if one of these programs matches your goals. Email me before paying if you are unsure which program fits.",1);
  replace("I’ll confirm whether I can offer this program for your needs before accepting your request.","After payment, I’ll contact you for the information I need to write your program. If I can’t provide the service, I’ll contact you about a refund.",24);
  replace("I’ll confirm fit, availability and the final terms before accepting your request.","After payment, I’ll contact you for the information I need to write your program. If I can’t provide the service, I’ll contact you about a refund.",4);

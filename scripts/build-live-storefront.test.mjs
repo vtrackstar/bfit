@@ -29,3 +29,5 @@ test("reject missing, duplicate, wrong-key, and unsafe routes",()=>{
  assert.throws(()=>directCheckout(source,{...missing,[video[0]]:links[programs[0]]}));
  assert.throws(()=>directCheckout(source,{...missing,unexpected:links[programs[0]]}));
 });
+
+test("live candidate contains no leftover development wording",()=>{const h=directCheckout(source,links);assert.doesNotMatch(h,/ · in development|These are still being developed\.|I’m still putting these programs together\./);});

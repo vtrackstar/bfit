@@ -15,7 +15,7 @@ test("38 offers retain all existing 36 exact routes, add only two approved synth
  assert.equal(Object.keys(next).length,38);for(const [k,v] of Object.entries(base))assert.equal(next[k],v);
  assert.equal(Object.values(next).filter(v=>v.startsWith("https://buy.stripe.com/")).length,30);
  assert.match(h,/12-week self-directed plan · \$29\.99 one-time/);assert.match(h,/12-week self-directed plan · \$34\.99 one-time/);
- assert.match(h,/No recurring support emails or completion discounts are included/);
+ assert.match(h,/Weekly support emails, completion discounts and ongoing personalized coaching are not included/);
  const ids=[...h.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(new Set(ids).size,ids.length);
  const anchors=[...h.matchAll(/href="#([^"]+)"/g)].map(x=>x[1]);for(const a of anchors)assert.ok(ids.includes(a),a);
  assert.ok(!directCheckout(source,old).includes("premade-hypertrophy"));
