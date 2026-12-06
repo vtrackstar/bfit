@@ -122,10 +122,10 @@ class OperationsAdapterTests(unittest.TestCase):
         self.evidence={**{k:self.order[k] for k in ("order_id","buyer_id","service_id","payment_ref","gross_cents")},
               "payment_state":"paid","currency":"usd","livemode":True,"refund_cents":0,"disputed":False,
               "eligible_service":True,"recipient_verified":True,"plan_verified":True,"start_confirmed":True,
-              "sequence_approved":True,"support_opt_out":False,"paused":False,
+              "sequence_approved":True,"service_catalog_mapping_verified":True,"catalog_id":"mobility","support_opt_out":False,"paused":False,
               "verified_at":self.now.isoformat(),"start_date":"2026-12-07","duration_weeks":4,
               "timezone":"America/New_York","sequence_instance_id":"A",
-              "profile_id":next(iter(json.loads(LIBRARY.read_text())["programTips"]))}
+              "profile_id":"mobility"}
 
     def test_enrollment_and_future_start(self):
         result=enrollment_review(self.order,self.evidence,now=self.now)
@@ -148,3 +148,8 @@ class OperationsAdapterTests(unittest.TestCase):
         epoch=date(1899,12,30)
         rows=[(2,{"Order ID":"A","Stripe reference":"P"},epoch),(3,{"Order ID":"B","Stripe reference":"P"},epoch)]
         self.assertTrue(all(v["hold"]=="duplicate_or_missing_identity" for v in order_index(rows).values()))
+
+    def test_mismatched_product_or_duration_held(self):
+        for patch in ({"profile_id":"speed"},{"duration_weeks":8},{"catalog_id":"premade-hypertrophy"},
+                      {"catalog_id":"coaching"},{"service_catalog_mapping_verified":False}):
+            self.assertEqual(enrollment_review(self.order,self.evidence|patch,now=self.now)["status"],"held")
