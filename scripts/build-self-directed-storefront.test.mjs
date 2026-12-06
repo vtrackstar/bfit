@@ -52,7 +52,8 @@ test("live checkout review holds missing or mismatched accepted version, never a
 });
 
 test("exact reviewed baseline preserves all 36 existing routes and approved policy sections",()=>{
- const base=directCheckout(source,old).replaceAll("Hi%20Bryan%2C","Hi%20Coach%20Bryan%2C").replace('<h3 id="order-coaching">','<section id="terms"><h2>Existing service terms</h2><p>Preserve exact wording.</p></section><section id="privacy"><h2>Existing privacy notice</h2><p>Preserve exact wording.</p></section><h3 id="order-coaching">').replace('<footer class="store-footer">','<footer class="store-footer"><p>Coach Bryan · BFit Training</p>');
+ // Synthetic reviewed fixture only: remove the known legacy proposed-policy label without weakening the production gate.
+ const base=directCheckout(source,old).replace("The proposed policy is","The fixture policy is").replaceAll("Hi%20Bryan%2C","Hi%20Coach%20Bryan%2C").replace('<h3 id="order-coaching">','<section id="terms"><h2>Existing service terms</h2><p>Preserve exact wording.</p></section><section id="privacy"><h2>Existing privacy notice</h2><p>Preserve exact wording.</p></section><h3 id="order-coaching">').replace('<footer class="store-footer">','<footer class="store-footer"><p>Coach Bryan · BFit Training</p>');
  const snapshot={...approved,existing_storefront_reviewed:true,existing_storefront_approval_ref:"SYN-owner-review",existing_storefront_sha256:createHash("sha256").update(base,"utf8").digest("hex")};
  const h=extendStorefront(base,old,snapshot,now,{fixture:true,reviewedBase:true});
  assert.equal(Object.keys(actions(h)).length,38);
@@ -61,6 +62,9 @@ test("exact reviewed baseline preserves all 36 existing routes and approved poli
  assert.ok(h.includes('<section id="privacy"><h2>Existing privacy notice</h2><p>Preserve exact wording.</p></section>'));
  for(const patch of [{existing_storefront_reviewed:false},{existing_storefront_sha256:"0".repeat(64)},{existing_storefront_approval_ref:""}])assert.throws(()=>extendStorefront(base,old,{...snapshot,...patch},now,{fixture:true,reviewedBase:true}));
  assert.throws(()=>extendStorefront(base+" ",old,snapshot,now,{fixture:true,reviewedBase:true}));
+ const unreviewed=base.replace("The fixture policy is","The proposed policy is");
+ assert.notEqual(unreviewed,base);
+ assert.throws(()=>extendStorefront(unreviewed,old,{...snapshot,existing_storefront_sha256:createHash("sha256").update(unreviewed).digest("hex")},now,{fixture:true,reviewedBase:true}),/Reviewed policy and identity copy required/);
  const bad=base.replace(Object.values(old)[0],"https://buy.stripe.com/WRONG_EXISTING");
  assert.throws(()=>extendStorefront(bad,old,{...snapshot,existing_storefront_sha256:createHash("sha256").update(bad).digest("hex")},now,{fixture:true,reviewedBase:true}));
 });
