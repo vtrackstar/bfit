@@ -22,9 +22,9 @@ FIELDS = (
     "Payment date", "Gross collected", "Refunds", "Payment fees", "Fulfillment minutes",
     "Intake complete date", "Accepted date", "Delivery due date", "Delivered date",
     "Follow-up date", "Status", "Credits sold", "Credits used", "Subscription reference",
-    "Invoice period end", "Billing type", "Dispute status",
+    "Invoice period end", "Billing type", "Dispute status", "Direct order expenses",
 )
-OPTIONAL = {"Dispute status"}
+OPTIONAL = {"Dispute status", "Direct order expenses"}
 
 
 def workbook_records(path):
@@ -108,6 +108,7 @@ def ledger_row(row_no, cells, epoch):
         amount(field("Credits used")), field("Subscription reference"),
         day("Invoice period end"), field("Billing type"),
         int(field("Dispute status") not in (None, "None", "Won")),
+        amount(field("Direct order expenses"), 100),
     )
 
 

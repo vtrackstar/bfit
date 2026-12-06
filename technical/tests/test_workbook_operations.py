@@ -28,7 +28,14 @@ class OperationalReportTests(unittest.TestCase):
         self.assertEqual(totals["known_net_cents"], 3849)
         self.assertEqual(totals["net_per_logged_hour_cents"], 7698)
         self.assertIsNone(totals["complete_net_cents"])
+        self.assertIsNone(totals["complete_contribution_cents"])
         self.assertEqual(result["recorded_buyer_counts"]["repeat_buyers"], 1)
+
+    def test_order_contribution_deducts_direct_expenses(self):
+        result = summarize([self.row(2, **{"Direct order expenses": "5.00"})], self.today)
+        totals = result["recorded_receipts_by_service_and_collection_month"][0]
+        self.assertEqual(totals["complete_net_cents"], 3849)
+        self.assertEqual(totals["complete_contribution_cents"], 3349)
 
     def test_duplicate_even_when_other_row_is_malformed(self):
         rows = [self.row(2), self.row(3, **{"Stripe reference": "SYN-pay-2", "Payment fees": "unknown"})]

@@ -229,7 +229,7 @@ Start with the existing workbook and its data quality: pivot tables for the busi
 
 ## Check the books and work queue
 
-Use one row per verified payment or invoice in **Orders & Fulfillment**. Keep the same buyer ID on repeat purchases. Record the provider reference, service, amount, payment date and actual minutes as they become known. Record a zero refund or fee only when Stripe confirms zero. Record open disputes for review and keep the paid-through date for coaching.
+Use one row per verified payment or invoice in **Orders & Fulfillment**. Keep the same buyer ID on repeat purchases. Record the provider reference, service, amount, payment date, direct order expenses and actual minutes as they become known. Enter a zero only when you know the amount is zero. Record open disputes for review and keep the paid-through date for coaching.
 
 Open **Dashboard** for current-month verified collections and the gaps to $10,000 and $15,000. Refresh the receipt and workload pivot after editing the ledger. Run the [private workbook report](technical/README.md#private-workbook-reconciliation) when checking duplicate references, waiting questionnaires, approaching deadlines or refund and fee gaps. Compare Stripe and Forms evidence when available. The report links exceptions to Excel row numbers and keeps the business workbook as the record you edit.
 

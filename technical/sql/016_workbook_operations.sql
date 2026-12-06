@@ -6,7 +6,7 @@ CREATE TABLE ledger (
     fees_cents INTEGER, minutes INTEGER, intake_date TEXT, accepted_date TEXT,
     due_date TEXT, delivered_date TEXT, follow_up_date TEXT, status TEXT,
     credits_sold INTEGER, credits_used INTEGER, subscription_ref TEXT, period_end TEXT,
-    billing_type TEXT, disputed INTEGER NOT NULL
+    billing_type TEXT, disputed INTEGER NOT NULL, direct_expenses_cents INTEGER
 );
 
 CREATE VIEW reconciliation AS
@@ -42,6 +42,10 @@ SELECT SUBSTR(paid_date, 1, 7) AS collection_month, service_id,
        SUM(net_cents) AS known_net_cents,
        CASE WHEN COUNT(net_cents) = COUNT(*) THEN SUM(net_cents) END AS complete_net_cents,
        COUNT(*) - COUNT(net_cents) AS incomplete_net_orders,
+       SUM(CASE WHEN net_cents IS NOT NULL THEN direct_expenses_cents END) AS recorded_direct_expenses_cents,
+       SUM(net_cents - direct_expenses_cents) AS known_contribution_cents,
+       CASE WHEN COUNT(net_cents - direct_expenses_cents) = COUNT(*)
+            THEN SUM(net_cents - direct_expenses_cents) END AS complete_contribution_cents,
        SUM(minutes) AS logged_minutes,
        COUNT(minutes) AS orders_with_logged_time,
        ROUND(60.0 * SUM(CASE WHEN minutes > 0 THEN net_cents END)
