@@ -132,6 +132,57 @@ def evidence_timestamp(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def payment_entry_review(db, today, report_at=None):
+    """Private, read-only proposals; never treat an export as authorization to write."""
+    from zoneinfo import ZoneInfo
+    local_zone = ZoneInfo("America/New_York")
+    entries, holds = [], []
+    for row in db.execute("""
+        SELECT p.payment_ref, COUNT(*) AS copies,
+               MIN(p.service_id) AS service_id, MIN(p.gross_cents) AS gross_cents,
+               MIN(p.paid_at) AS paid_at,
+               MIN(CASE WHEN p.livemode = 1 AND p.status = 'paid'
+                         AND p.currency = 'usd' THEN 1 ELSE 0 END) AS all_paid
+        FROM provider_payments p
+        WHERE NOT EXISTS (SELECT 1 FROM ledger l WHERE l.payment_ref = p.payment_ref)
+        GROUP BY p.payment_ref
+        ORDER BY p.payment_ref
+    """):
+        ref = row["payment_ref"]
+        reason = None
+        if row["copies"] != 1:
+            reason = "Conflicting or duplicate provider reference"
+        elif not row["all_paid"]:
+            reason = "Not verified live paid USD"
+        elif not row["gross_cents"] or not row["paid_at"]:
+            reason = "Missing positive payment amount or completion timestamp"
+        else:
+            timestamp = evidence_timestamp(row["paid_at"])
+            local_day = timestamp.astimezone(local_zone).date()
+            if local_day > today or (report_at is not None and timestamp > report_at):
+                reason = "Payment timestamp after report"
+        if reason:
+            holds.append({"payment_ref": ref, "reason": reason})
+            continue
+        entries.append({
+            "payment_ref": ref,
+            "paid_at": row["paid_at"],
+            "proposed_workbook_fields": {
+                "Stripe reference": ref,
+                "Service ID": row["service_id"],
+                "Payment date": local_day.isoformat(),
+                "Gross collected": format(Decimal(row["gross_cents"]) / 100, ".2f"),
+            },
+            "owner_must_confirm": [
+                "Live payment and exact service mapping, including refund or dispute evidence",
+                "Unique Order ID matching the questionnaire reference and stable Buyer ID",
+                "Billing type, payment verification, fees, refund and fulfillment status",
+            ],
+        })
+    return {"entry_candidates": entries, "held_references": holds,
+            "writes_enabled": False, "requires_private_owner_review": True}
+
+
 def summarize(records, today, *, payments=None, questionnaires=None, reminders_at=None):
     if not isinstance(today, date):
         raise ValueError("Expected a report date")
@@ -194,6 +245,7 @@ def summarize(records, today, *, payments=None, questionnaires=None, reminders_a
                 "workbook_comparison": [dict(r) for r in db.execute("SELECT * FROM payment_comparison ORDER BY row_number")],
                 "paid_references_missing_from_workbook": len(unlinked_payments),
                 "missing_payment_reference_details": unlinked_payments,
+                "entry_review": payment_entry_review(db, today, reminders_at),
             }
         response_report = None
         if questionnaires is not None:
