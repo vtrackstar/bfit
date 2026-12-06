@@ -123,6 +123,36 @@ for (const [path, html] of pages) {
 const hub = pages.get('index.html');
 const catalog = fs.readFileSync('README.md','utf8');
 const sitemap = fs.readFileSync('sitemap.xml','utf8');
+// Search discovery contract: require accurate, distinct metadata for all sitemap URLs.
+// This verifies repository source, not hosted indexing or ranking.
+const seoUrls=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1].trim());
+const seenUrls=new Set(),seenTitles=new Set(),seenDescriptions=new Set();
+for(const url of seoUrls){
+  if(seenUrls.has(url))add('sitemap.xml','duplicate URL: '+url);
+  seenUrls.add(url);
+  if(!url.startsWith(base)){add('sitemap.xml','unexpected URL: '+url);continue;}
+  const path=url.slice(base.length)+(url.endsWith('/')?'index.html':'');
+  const html=pages.get(path);
+  if(!html){add('sitemap.xml','missing source page: '+url);continue;}
+  const head=html.split(/<\/head>/i)[0];
+  const titles=[...head.matchAll(/<title>([^<]+)<\/title>/gi)].map(m=>m[1].trim());
+  const descriptions=[...head.matchAll(/<meta\b[^>]*>/gi)].filter(m=>attr(m[0],'name')?.toLowerCase()==='description').map(m=>attr(m[0],'content')?.trim());
+  const robots=[...head.matchAll(/<meta\b[^>]*>/gi)].filter(m=>['robots','googlebot'].includes(attr(m[0],'name')?.toLowerCase())).map(m=>attr(m[0],'content')||'');
+  if(titles.length!==1||!titles[0])add(path,'missing or ambiguous SEO title');
+  else if(seenTitles.has(titles[0]))add(path,'duplicate sitemap title');
+  else seenTitles.add(titles[0]);
+  if(descriptions.length!==1||!descriptions[0])add(path,'missing or ambiguous meta description');
+  else if(seenDescriptions.has(descriptions[0]))add(path,'duplicate sitemap description');
+  else seenDescriptions.add(descriptions[0]);
+  if(robots.some(v=>/\b(?:noindex|none)\b/i.test(v)))add(path,'non-indexable page in sitemap');
+  if(canonicalFor(path)!==url)add(path,'sitemap and canonical path mismatch');
+}
+if(!seoUrls.length)add('sitemap.xml','empty sitemap');
+for(const [path,html] of pages){
+  for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
+    try {JSON.parse(m[1]);}catch(e){add(path,'invalid structured metadata: '+e.message);}
+  }
+}
 const publicLinks = fs.readFileSync('scripts/public-links.mjs','utf8');
 const milestoneReadme = fs.readFileSync('milestones/README.md','utf8');
 for (const match of hub.matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="((?:guides|milestones)\/[^"]+(?:\/|\.html))"/g)) {
