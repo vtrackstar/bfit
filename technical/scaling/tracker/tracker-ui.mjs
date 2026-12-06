@@ -82,7 +82,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       check.checked=["completed","adapted"].includes(e.status);check.disabled=e.status==="interrupted";
       const checkLabel=el("label","Mark workout complete",{for:check.id});
       const row=el("div",null,{"class":"tracker-check"});row.append(check,checkLabel);field.append(row);
-      const dateCopy=e=>e.completed_on?"Date trained: "+e.completed_on+(e.completed_on>localDate(clock())?" — future date; not counted. Correct the date.":""):["completed","adapted"].includes(e.status)?"Date trained: not entered":"";
+      const dateCopy=e=>e.status==="interrupted"?"Interrupted workout — no completion credit.":e.completed_on?"Date trained: "+e.completed_on+(e.completed_on>localDate(clock())?" — future date; not counted. Correct the date.":""):["completed","adapted"].includes(e.status)?"Date trained: not entered":"";
       const dateSummary=el("p",dateCopy(e));field.append(dateSummary);
       const details=el("details",null);details.append(el("summary","Edit workout details or log an earlier workout"));
       const status=el("select",null,{id:"status-"+s.session_id});
@@ -101,7 +101,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       details.append(save);field.append(details);group.append(field);
       const refresh=()=>{
         const current=log.entries.find(x=>x.session_id===s.session_id);
-        check.checked=["completed","adapted"].includes(current.status);
+        check.checked=["completed","adapted"].includes(current.status);check.disabled=current.status==="interrupted";
         dateSummary.textContent=dateCopy(current);
         status.value=current.status;date.value=current.completed_on;source.value=current.entry_source||"historical";notes.value=current.notes;
         stamp.textContent=current.recorded_at?"First entered: "+new Date(current.recorded_at).toLocaleString()+" (device time)":"Not logged yet.";
@@ -131,7 +131,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
     if(!safety){safetyHost.textContent="The safety check is unavailable for this plan. Training and editing are paused; previous records remain available.";}
   }
   function mountSafety(){
-    if(safety)safety.mount(safetyHost,{onStop:()=>refresh(),onReturn:()=>{mountSafety();refresh();}});
+    if(safety)safety.mount(safetyHost,{onStop:()=>{mountSafety();refresh();},onReturn:()=>{mountSafety();refresh();}});
   }
   interruptedButton.addEventListener("click",()=>{
     if(!safetyBlocked()||!safety||storageBlocked)return;
@@ -150,7 +150,8 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
     const chosen=file.files?.[0];if(!chosen)return;
     try{
       if(chosen.size>3000000)throw Error("Choose a valid BFit backup.");
-      ensureSafety();const next=preserveInterruptions(plan,log,restoreJSON(plan,await chosen.text(),clock()));
+      ensureSafety();const restored=restoreJSON(plan,await chosen.text(),clock());
+      const next=preserveInterruptions(plan,log,restored);
       if(!window.confirm("Replace this program's saved progress with this backup?"))return;
       ensureSafety();persist(next);log=next;storageBlocked=false;refresh();announce("Backup restored.");
     }catch(err){announce("Backup not restored. "+err.message);}

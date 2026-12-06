@@ -52,6 +52,11 @@ try{
   await other.close();
   await first.getByRole("checkbox").uncheck();
   assert.match(await page.locator("[data-summary]").innerText(),/2 of 3/);
+  const safetyTab=await context.newPage();await safetyTab.goto(base);await safetyTab.locator("[data-summary]").waitFor();
+  await safetyTab.getByLabel("Report a safety concern").selectOption("pain");
+  await page.getByRole("heading",{name:"Training paused for safety"}).waitFor();
+  await safetyTab.close();
+  // Repeat the report locally to verify the immediate acknowledgement UI.
   await page.getByLabel("Report a safety concern").selectOption("pain");
   await page.getByRole("heading",{name:"Your training is paused"}).waitFor();
   assert.equal(await second.getByRole("checkbox").isDisabled(),true);
@@ -60,6 +65,7 @@ try{
   await page.getByLabel("Workout interrupted by symptoms").selectOption("W01-D02");
   await page.getByRole("button",{name:"Record interrupted workout"}).click();
   assert.match(await page.locator("[data-summary]").innerText(),/1 of 3/);
+  await second.getByText("Interrupted workout — no completion credit.").waitFor();
   await page.reload();await page.getByRole("heading",{name:"Training paused for safety"}).waitFor();
   assert.equal(await second.getByRole("checkbox").isDisabled(),true);
   assert.match(await page.locator("[data-summary]").innerText(),/1 of 3/);
