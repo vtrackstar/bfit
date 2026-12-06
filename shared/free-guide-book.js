@@ -1,0 +1,41 @@
+/* Shared reading router. Uses URL fragments only; never writes training/safety state. */
+(()=>{
+"use strict";
+const root=document.documentElement,main=document.getElementById('main'),directory=document.getElementById('guide-contents'),full=document.getElementById('full-guide'),toolbar=document.querySelector('[data-book-toolbar]'),pager=document.querySelector('[data-book-pager]');
+if(!main||!directory||!full||!toolbar||!pager)return;
+const groups=[...full.querySelectorAll(':scope > [data-book-chapter]')],lessons=groups.filter(g=>g.dataset.bookChapter==='lesson'),extras=[...document.querySelectorAll('[data-book-end]')];
+if(!groups.length||groups.some(g=>!g.id||!g.querySelector('h2')))return;
+const name=document.querySelector('h1')?.textContent.trim()||document.title,originalTitle=document.title;
+const hide=(element,yes)=>element.toggleAttribute('data-book-hide',Boolean(yes));
+const focus=el=>{if(!el)return;el.tabIndex=-1;el.focus({preventScroll:true});};
+const link=(label,id,primary=false)=>{const a=document.createElement('a');a.className='bfit-nav-chip'+(primary?' primary':'');a.href='#'+id;a.textContent=label;return a;};
+function target(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return null;}return id?document.getElementById(id):null;}
+function render(moveFocus=false){
+ const dest=target(),selected=groups.find(g=>g===dest||g.contains(dest)),all=dest===full;
+ const mode=all?'full':selected?'chapter':'contents';
+ root.dataset.bookReady='true';root.dataset.bookMode=mode;
+ hide(directory,mode!=='contents');hide(full,mode==='contents');for(const extra of extras)hide(extra,mode==='chapter');
+ for(const group of groups){
+  hide(group,!all&&group!==selected);
+  const choose=group.hasAttribute('data-book-choose'),parts=[...group.querySelectorAll(':scope > section')];
+  const part=choose&&selected===group?parts.find(s=>s===dest||s.contains(dest)):null;
+  for(const section of parts)hide(section,choose&&!all&&selected===group&&section!==part);
+  const choices=group.querySelector('.book-choice');if(choices){for(const a of choices.querySelectorAll('a')){const current=part&&a.hash==='#'+part.id;if(current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}}
+ }
+ for(const a of toolbar.querySelectorAll('a')){if(a.hash==='#guide-contents'&&mode==='contents'||a.hash==='#full-guide'&&all||a.id==='book-safety-link'&&selected?.id==='book-safety')a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}
+ pager.replaceChildren();hide(pager,mode!=='chapter');
+ if(selected){const i=lessons.indexOf(selected);if(i>0)pager.append(link('Previous: '+lessons[i-1].dataset.bookTitle,lessons[i-1].id));pager.append(link('Contents','guide-contents'));if(i>=0&&i<lessons.length-1)pager.append(link('Next: '+lessons[i+1].dataset.bookTitle,lessons[i+1].id,true));else if(i===lessons.length-1)pager.append(link('Next steps','book-next-steps',true));}
+ document.title=selected?selected.dataset.bookTitle+' | '+name:originalTitle;
+ const heading=selected?.querySelector('.book-chapter-title')||directory.querySelector('h2');
+ if(moveFocus){const actual=selected&&dest!==selected&&dest?dest.querySelector('h2,h3,h4')||dest:heading;focus(actual);}
+ if(selected&&dest!==selected&&dest){dest.scrollIntoView({block:'start'});}else if(moveFocus||selected||all)window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>render(true));
+document.addEventListener('click',event=>{
+ const a=event.target.closest('a[href^="#"]');if(!a||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ if(a.hash==='#main'&&a.classList.contains('skip')){event.preventDefault();focus(main);return;}
+ if(a.hash==='#top'||a.hash==='#bfit-page-top'){event.preventDefault();window.scrollTo(0,0);focus(document.querySelector('h1'));return;}
+ if(a.hash===location.hash){event.preventDefault();render(true);}
+});
+render(Boolean(location.hash));
+})();
