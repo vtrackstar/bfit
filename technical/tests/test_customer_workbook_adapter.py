@@ -9,7 +9,7 @@ from zipfile import ZipFile
 from xml.sax.saxutils import escape
 from technical.bfit.customer_workbook_adapter import (
     read_schedule,make_manifest,manifest_digest,blank_report,review_bound_report,read_xlsx_report)
-from technical.bfit.paid_support_operations import order_index,enrollment_review,claim_review
+from technical.bfit.paid_support_operations import order_index,enrollment_review,claim_review,prepare_dispatch_review
 from technical.bfit.paid_program_support import LIBRARY, CSV_HEADER
 from technical.bfit.paid_support_cli import private_path, REPO_ROOT
 
@@ -179,3 +179,23 @@ class OperationsAdapterTests(unittest.TestCase):
         for patch in ({"profile_id":"speed"},{"duration_weeks":8},{"catalog_id":"premade-hypertrophy"},
                       {"catalog_id":"coaching"},{"service_catalog_mapping_verified":False}):
             self.assertEqual(enrollment_review(self.order,self.evidence|patch,now=self.now)["status"],"held")
+
+    def test_dispatch_contract_exact_manifest_and_replay(self):
+        manifest={"plan_id":"SYN-plan","plan_version":"v1","plan_instance_id":"SYN-instance",
+                  "sessions":[{"session_id":f"W{i}","required":True,"planned_week":i} for i in range(1,5)]}
+        digest=manifest_digest(manifest)
+        evidence=self.evidence|{k:manifest[k] for k in ("plan_id","plan_version","plan_instance_id")}|{
+             "approved_manifest_digest":digest,"delivery_binding_verified":True,"event_inventory_complete":True,
+             "copy_approved":True,"links_verified":True}
+        def run(e=evidence,m=manifest,events=()):
+            return prepare_dispatch_review(self.order,e,m,expected_digest=digest,now=self.now,existing_events=events)
+        r=run();self.assertEqual(r["status"],"ready_for_dry_run");self.assertEqual(len(r["events"]),5)
+        self.assertFalse(r["send_allowed"]);self.assertFalse(r["events"][0]["send_allowed"])
+        self.assertEqual(r["events"][0]["week_index"],0)
+        self.assertEqual(r["enrollments"][0]["start_at_utc"],"2026-12-07T05:00:00+00:00")
+        for key in ("delivery_binding_verified","event_inventory_complete"):
+            self.assertEqual(run(evidence|{key:False})["status"],"held")
+        self.assertEqual(run(m=manifest|{"plan_version":"v2"})["status"],"held")
+        self.assertEqual(run(events=[r["events"][0]|{"sequence_instance_id":"old"}])["status"],"held")
+        self.assertEqual(run(events=[r["events"][0],r["events"][0]])["status"],"held")
+        self.assertEqual(run(events=[r["events"][0]|{"state":"uncertain"}])["events"][0]["state"],"uncertain")

@@ -43,17 +43,21 @@ function bfitEventKey_(event) {
 }
 /** Read-only planning helper; never writes, calls Gmail or creates a trigger. */
 function bfitPlanDryRun_(events,enrollments,nowIso,remaining) {
-  const counts={}; const orders=new Map(),duplicates=new Set(),keys=new Map();
+  const orders=new Map(),duplicates=new Set(),keys=new Map(),sequencesByOrder=new Map();
+  let available=Number.isInteger(remaining)&&remaining>=0?remaining:0;
   for(const e of enrollments){
     const k=JSON.stringify([e.order_id,e.sequence_instance_id]);
     if(orders.has(k))duplicates.add(k); else orders.set(k,e);
+    if(!sequencesByOrder.has(e.order_id))sequencesByOrder.set(e.order_id,new Set());
+    sequencesByOrder.get(e.order_id).add(e.sequence_instance_id);
   }
   for(const e of events){const k=bfitEventKey_(e);keys.set(k,(keys.get(k)||0)+1);}
   return events.map(e=>{
     const k=JSON.stringify([e.order_id,e.sequence_instance_id]);
-    const decision=duplicates.has(k)||keys.get(bfitEventKey_(e))>1?
+    const decision=duplicates.has(k)||keys.get(bfitEventKey_(e))>1||sequencesByOrder.get(e.order_id)?.size>1?
       {state:"held",reason:"duplicate_snapshot",sendAllowed:false}:
-      bfitDecideEvent_(e,orders.get(k),nowIso,remaining,15);
+      bfitDecideEvent_(e,orders.get(k),nowIso,available,15);
+    if(decision.state==="ready_for_review")available--;
     return {event_key:bfitEventKey_(e),...decision};
   });
 }

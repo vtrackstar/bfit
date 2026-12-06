@@ -32,3 +32,12 @@ test("stable keys and duplicate holds",()=>{
  for(const [events,orders] of [[[event,event],[enrollment]],[[event],[enrollment,enrollment]]])
   assert.ok(c.bfitPlanDryRun_(events,orders,now,1).every(x=>x.reason==="duplicate_snapshot"&&!x.sendAllowed));
 });
+
+test("aggregate quota and overlapping sequence hold",()=>{
+ const other={...enrollment,order_id:"SYN-2"},e2={...event,order_id:"SYN-2"};
+ const r=c.bfitPlanDryRun_([event,e2],[enrollment,other],now,1);
+ assert.equal(r[0].state,"ready_for_review");assert.equal(r[1].reason,"quota");
+ assert.ok(r.every(x=>!x.sendAllowed));
+ const next={...enrollment,sequence_instance_id:"B"},e3={...event,sequence_instance_id:"B"};
+ assert.ok(c.bfitPlanDryRun_([event,e3],[enrollment,next],now,3).every(x=>x.reason==="duplicate_snapshot"));
+});

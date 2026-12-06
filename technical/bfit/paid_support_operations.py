@@ -127,3 +127,66 @@ def claim_review(order, claim, manifest, raw_report, *, expected_digest, as_of,
                                as_of=as_of,order_matched=True,approved_adaptations=approved_adaptations,
                                approved_partial_work=approved_partial_work,partial_policy_approved=partial_policy_approved)
     return result  # optional feedback and self-reported totals never determine eligibility
+
+
+def prepare_dispatch_review(order, evidence, manifest, *, expected_digest, now, existing_events=()):
+    """Bridge approved private delivery evidence to the existing Apps Script dry run.
+
+    No writes, no live authorization. The digest and identity must originate in
+    the privately matched order record, not a submitted report. Existing event
+    states must be supplied from the approved claim/receipt authority.
+    """
+    def hold(reason):
+        return {"status":"held","reason":reason,"events":[],"enrollments":[],"send_allowed":False}
+    review=enrollment_review(order,evidence,now=now)
+    if review["status"]!="ready_for_owner_review":
+        return hold(review["reason"])
+    if not isinstance(manifest,dict) or not isinstance(expected_digest,str) or len(expected_digest)!=64:
+        return hold("missing_delivered_manifest")
+    try:
+        if (manifest_digest(manifest)!=expected_digest or
+            any(not isinstance(manifest.get(k),str) or not manifest[k].strip() or manifest[k]!=evidence.get(k)
+                for k in ("plan_id","plan_version","plan_instance_id")) or
+            evidence.get("approved_manifest_digest")!=expected_digest or
+            evidence.get("delivery_binding_verified") is not True or
+            evidence.get("event_inventory_complete") is not True):
+            return hold("unverified_delivery_binding")
+        sessions=manifest["sessions"]
+        if (not isinstance(sessions,list) or not sessions or
+            any(not isinstance(s,dict) or not isinstance(s.get("session_id"),str) or not s["session_id"].strip()
+                or type(s.get("required")) is not bool or type(s.get("planned_week")) is not int for s in sessions) or
+            len({s["session_id"] for s in sessions})!=len(sessions) or
+            {s["planned_week"] for s in sessions if s["required"]}!=set(range(1,evidence["duration_weeks"]+1))):
+            return hold("invalid_delivered_schedule")
+        start=datetime.combine(date.fromisoformat(evidence["start_date"]),time.min,
+                               tzinfo=ZoneInfo(evidence.get("timezone") or "America/New_York"))
+        oid=order["order_id"]; seq=evidence["sequence_instance_id"]
+        states={}
+        for e in existing_events:
+            if e["order_id"]!=oid: continue
+            if e["sequence_instance_id"]!=seq:
+                return hold("prior_sequence_requires_reconciliation")
+            key=(e["kind"],e["week_index"])
+            if key in states or e["state"] not in ("queued","reserved","sent","uncertain","suppressed"):
+                return hold("conflicting_event_inventory")
+            states[key]=e["state"]
+        events=[]
+        valid_keys={(e["kind"],e["week"]) for e in review["events"]}
+        if set(states)-valid_keys:
+            return hold("conflicting_event_inventory")
+        for e in review["events"]:
+            key=(e["kind"],e["week"])
+            events.append({"order_id":oid,"sequence_instance_id":seq,"kind":key[0],
+                           "week_index":key[1],"due_at_utc":e["due_at_utc"],
+                           "state":states.get(key,"queued"),
+                           "copy_approved":evidence.get("copy_approved") is True,
+                           "links_verified":evidence.get("links_verified") is True,
+                           "promotional":False,"send_allowed":False})
+        enrollment={"order_id":oid,"sequence_instance_id":seq,"payment_state":"paid","eligible":True,
+                    "recipient_verified":True,"delivered":True,"start_confirmed":True,
+                    "support_opt_out":False,"paused":False,"verified_at":evidence["verified_at"],
+                    "start_at_utc":start.astimezone(timezone.utc).isoformat(),"duration_weeks":evidence["duration_weeks"],
+                    "sequence_approved":True}
+    except (KeyError,TypeError,ValueError,OverflowError,ZoneInfoNotFoundError):
+        return hold("invalid_dispatch_evidence")
+    return {"status":"ready_for_dry_run","events":events,"enrollments":[enrollment],"send_allowed":False}

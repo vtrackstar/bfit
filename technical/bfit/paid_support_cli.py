@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import date, datetime
 import json
 from .customer_workbook_adapter import read_schedule, make_manifest, manifest_digest, blank_report, read_xlsx_report
-from .paid_support_operations import read_private_orders, enrollment_review, claim_review
+from .paid_support_operations import read_private_orders, enrollment_review, claim_review, prepare_dispatch_review
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +33,7 @@ def main():
     b.add_argument("manifest_output");b.add_argument("blank_report_output")
     e=sub.add_parser("enrollment");e.add_argument("master_workbook");e.add_argument("verified_snapshot")
     e.add_argument("as_of");e.add_argument("output")
+    d=sub.add_parser("dispatch-review");d.add_argument("master_workbook");d.add_argument("verified_snapshot");d.add_argument("approved_manifest");d.add_argument("existing_events");d.add_argument("as_of");d.add_argument("output")
     c=sub.add_parser("claim");c.add_argument("master_workbook");c.add_argument("matched_claim")
     c.add_argument("approved_manifest");c.add_argument("submitted_csv");c.add_argument("as_of");c.add_argument("output")
     args=p.parse_args()
@@ -55,6 +56,13 @@ def main():
         evidence=read_json(args.verified_snapshot)
         order=read_private_orders(private_path(args.master_workbook)).get(evidence["order_id"])
         result=enrollment_review(order,evidence,now=datetime.fromisoformat(args.as_of.replace("Z","+00:00")))
+        write_new(args.output,json.dumps(result,indent=2,ensure_ascii=False))
+    elif args.command=="dispatch-review":
+        evidence=read_json(args.verified_snapshot)
+        order=read_private_orders(private_path(args.master_workbook)).get(evidence["order_id"])
+        m=read_json(args.approved_manifest)["manifest"]
+        result=prepare_dispatch_review(order,evidence,m,expected_digest=evidence["approved_manifest_digest"],
+            now=datetime.fromisoformat(args.as_of.replace("Z","+00:00")),existing_events=read_json(args.existing_events))
         write_new(args.output,json.dumps(result,indent=2,ensure_ascii=False))
     elif args.command=="claim":
         claim=read_json(args.matched_claim)
