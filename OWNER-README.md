@@ -2,7 +2,7 @@
 
 **Read this first.** This is the plain-English map of BFit: what each part does, how the parts work together, what is ready, and what still needs to happen. You do not need to read the code to understand how the business operates.
 
-Last reviewed: December 5, 2026, for the owner-confirmed Tiiny upload and current commercial synchronization in PR #85. Hub publication is still subject to release checks. This is an orientation guide, not a legal approval or a new source of product terms. Check current records before taking action.
+Last reviewed: December 6, 2026, through merged Work PR #91, SEO PR #88 and the current homepage release candidate PR #92. The major build is substantially complete; operational integration and launch verification remain separate from the code being ready. This is an orientation guide, not a legal approval or a new source of product terms. Check current records before taking action.
 
 [Open the Hub](https://vtrackstar.github.io/bfit/) · [Open the storefront](https://bfittraining.tiiny.site/) · [Repository home](README.md)
 
@@ -20,7 +20,7 @@ Think of BFit as a car dealership with a workshop and a back office.
 | Acquisition Workbook | Business logbook | Track inquiries, orders, marketing, revenue, commitments and fulfillment. |
 | Programming Lab | Coach's workshop | Organize training plans, exercise decisions, intake, evidence and feedback. |
 | Exercise Library | Instruction manual | Keep a consistent exercise reference across resources. |
-| Python, SQL and API | Future back-office machinery | Analyze business data, plan capacity, validate records and support repeatable decisions. |
+| Python, SQL and API | Back-office machinery | Run private workbook reports and reconciliation locally; use the synthetic planning/backend tools to rehearse future scaling. |
 | Standards and tests | Quality-control checklist | Make sure changes work, make sense and do not break existing services. |
 
 The goal is to make the business easier to operate as it grows, not to make it more complicated or replace the coach. The free resources and commercial preparation can operate without deploying the new backend.
@@ -47,7 +47,7 @@ Social content / search / referral
                  Delivery and follow-up
 ```
 
-The one-time payment and questionnaire emails are enabled and owner-only tests passed. The coaching questionnaire comes before acceptance and payment. Payment is not clearance to train: review suitability and follow safety holds before authoring or reviewing a movement. Central tracking and full real-payment journey verification are still outstanding.
+The one-time payment and questionnaire emails are enabled and owner-only tests passed. The coaching questionnaire comes before acceptance and payment. Payment is not clearance to train: review suitability and follow safety holds before authoring or reviewing a movement. The existing Excel master and local reconciliation report support central tracking; automatic provider ingestion and full real-payment journey verification remain outstanding.
 
 ## 3. What customers can find
 
@@ -60,7 +60,7 @@ The one-time payment and questionnaire emails are enabled and owner-only tests p
 | Everyday fitness | Gamer Fit; Keep Moving 50+ |
 | Nutrition education | Understanding Macros |
 
-The example-week pages teach how training works and offer a complete example to try. Gamer Fit's three-book walkthrough is a reading experience, not a required assessment. The Hub is not a mandatory funnel: people should be able to learn independently.
+The example-week pages teach how training works and offer a complete example to try. Gamer Fit's three-book walkthrough is a reading experience, not a required assessment. The Hub is not a mandatory funnel: people should be able to learn independently. The approved homepage change in PR #92 adds a secondary personalized-help card near the free finder and sends both explicit service buttons directly to Tiiny; it is not live until release checks pass. Existing Services and coaching education routes remain available.
 
 ### Free milestones: practice toward a goal
 
@@ -74,7 +74,7 @@ The [library](exercise-library/) gives exercises consistent identities, instruct
 
 ### Paid service catalog: current commercial model
 
-The current catalog has **36 offerings**: 28 personalized programs, six video review packs and two coaching tiers. The owner uploaded the storefront with 34 live one-time checkout destinations; independent hosted verification and launch/compliance checks remain outstanding.
+The current catalog has **36 offerings**: 28 personalized programs, six video review packs and two coaching tiers. The owner uploaded the storefront with 34 live one-time checkout destinations, all verified active in Stripe on December 6. Independent hosted verification and launch/compliance checks remain outstanding. Keep all 36 offerings, prices and descriptions unchanged unless actual demand, workload or a material defect justifies an owner-approved change.
 
 | Program group | Duration | Price | Programs |
 |---|---:|---:|---|
@@ -142,7 +142,7 @@ The [technical folder](technical/README.md) is the deeper technical index. The f
 
 Revenue is money collected before costs. Net receipts subtract payment fees and refunds. Contribution subtracts modeled direct cash and acquisition costs; it is not the same as full business profit, taxable income or money available for personal spending. A low-maintenance product still needs setup, updates, support and failure handling.
 
-**Current limit:** these tools use fictional data. The product console is a disposable local rehearsal, not a live control panel. Six prospective revenue models have contracts/requirements, not implemented live adapters. Actual prices, owner-hour limits, demand and fulfillment time must be supplied from verified records. Real data integration, authentication, tenant separation, production backups and recovery, provider connections and actual customer portal remain future work.
+**Current limit:** the scaling simulations and backend tests use fictional data. The private workbook report can read the owner's actual Excel master and compare authorized exports locally; it does not automatically fetch provider data, write orders, send notifications or deliver programs. The product console is a disposable local rehearsal, not a live control panel. Six prospective revenue models have contracts/requirements, not implemented live adapters. Actual prices, owner-hour limits, demand and fulfillment time must be supplied from verified records. Real data integration, authentication, tenant separation, production backups and recovery, provider connections and actual customer portal remain future work.
 
 [Scalability closeout](technical/SCALABILITY_AUDIT_CLOSEOUT.md) · [Product management closeout](technical/PRODUCT_MANAGEMENT_CLOSEOUT.md) · [Revenue models and time](technical/REVENUE_STREAMS.md)
 
@@ -176,25 +176,30 @@ The existing daily ecosystem audit monitors meaningful changes and unresolved de
 
 ## 9. What is ready right now?
 
-Snapshot as of December 5, 2026. Verify current provider records before action.
+Snapshot as of December 6, 2026. Verify current provider records before action.
 
 | Area | Status |
 |---|---|
-| Hub and guides | [PR #85](https://github.com/vtrackstar/bfit/pull/85) merged; all six pre-merge and four post-merge workflows passed. Independent hosted deployment verification remains outstanding. |
+| Hub and guides | PR #85 and [SEO PR #88](https://github.com/vtrackstar/bfit/pull/88) merged; all eight SEO pre-merge and six post-merge checks passed. [Homepage PR #92](https://github.com/vtrackstar/bfit/pull/92) remains unmerged: the revised candidate has three passing checks and one failing site smoke check. Do not treat it as published. |
+| Organic acquisition | [Free acquisition](technical/acquisition/README.md) and [Search Intent Register](technical/acquisition/SEARCH-INTENT-REGISTER.md) cover all 18 sitemap URLs; Google Search Console verification and Bing import remain owner actions. No measured search volumes, rankings or conversion data yet. Optional paid opportunities are deferred in [paid/](technical/acquisition/paid/README.md). |
 | Storefront | Owner confirmed upload of language-revised HTML; independent hosted verification outstanding. |
-| Catalog and Stripe | 34 one-time live links and two 30-day coaching prices verified previously; no public longer prepaid coaching. |
+| Catalog and Stripe | All 34 one-time live links verified active December 6; two 30-day coaching prices previously verified; no public longer prepaid coaching. Mandatory checkout terms acceptance not yet enabled. |
 | Forms | One coaching inquiry and nine post-payment questionnaires published and revised for natural language. |
 | Gmail and Zapier | Paid-order acknowledgement routes to the appropriate questionnaire; coaching inquiry notifies the owner. Both enabled; fictional owner-only tests passed. |
-| Private acquisition and Lab | Existing systems; live order and questionnaire consolidation not yet completed. Reuse them rather than create duplicates. |
+| Private acquisition and Lab | Excel master and Lab verified owner-only; coaching responses restricted to authorized users, with no public link access. Existing workbook includes receipt/workload pivot and revenue targets. [PRs #87](https://github.com/vtrackstar/bfit/pull/87), [#89](https://github.com/vtrackstar/bfit/pull/89), [#90](https://github.com/vtrackstar/bfit/pull/90) and [#91](https://github.com/vtrackstar/bfit/pull/91) merged for read-only local reporting, evidence matching, workload and manual reminder candidates. Automatic provider ingestion and live duplicate-notification protection are not verified. |
 | Fulfillment | Owner reviews questionnaires, writes and delivers programs, arranges private video submission and accepts coaching clients. |
 | Python/SQL backend preparation | [PR #78](https://github.com/vtrackstar/bfit/pull/78) merged; tests passed. |
 | Product/revenue management preparation | [PR #79](https://github.com/vtrackstar/bfit/pull/79) merged; tests passed. |
 | Real backend and customer portal | Not deployed. |
-| Launch verification | Actual paid-customer journey, checkout terms acceptance, tax, registration and insurance verification remain outstanding. Standalone terms/privacy candidate is in [draft PR #86](https://github.com/vtrackstar/bfit/pull/86). |
+| Launch verification | Actual paid-customer journey, checkout terms acceptance, private footage/response handling, applicable registration, tax and insurance verification remain outstanding. Standalone terms/privacy candidate is in [draft PR #86](https://github.com/vtrackstar/bfit/pull/86), pending approved hosting location and actual privacy practices. Active checkout does not certify commercial readiness. |
 
-The next Work session should integrate existing systems for fulfillment, central tracking and scaling; do not recreate checkout links, questionnaires or active email workflows. [Historical implementation evidence](https://github.com/vtrackstar/bfit/pull/69) remains useful, but older billing and inquiry-first instructions are superseded by the current model. Keep live provider records and customer data private.
+Continue the existing Work implementation only where needed: actual provider reconciliation, safe notification retries and fulfillment support. Do not create another Work session, checkout system, workbook, questionnaire, dashboard or new framework simply to duplicate completed work. Prioritize operating BFit over expanding infrastructure; no additional spending on optional acquisition or automation. [Historical implementation evidence](https://github.com/vtrackstar/bfit/pull/69) remains useful, but older billing and inquiry-first instructions are superseded by the current model. Keep live provider records and customer data private.
 
 ## 10. The owner's short checklist
+
+**Remaining owner actions:** verify Google Search Console using the Hub URL-prefix property, submit the sitemap, then import into Bing Webmaster Tools. Confirm applicable Florida registration, tax and insurance requirements and public terms/privacy before treating the business as launch-ready. Verify the actual customer journey without an unnecessary live charge. The existing Daily BFit Ecosystem Audit (9 a.m. Eastern) tracks release health and SEO; monthly programming/evidence reviews remain active. Search performance review is monthly when authorized exports are available. Keep the Hub educational and commercial transactions on Tiiny/Stripe; check host terms before expansion. No paid advertising, additional hosting purchase or optional subscription is approved.
+
+Use [the free acquisition instructions](technical/acquisition/README.md) for search setup and the existing private workbook, SQL and Python for measured performance. Search Console supports discovery/indexing checks and reporting, not guaranteed rankings. Unknown traffic or conversion values stay unknown.
 
 When operating BFit: check open obligations first, handle safety and payment exceptions, complete approved work, record real minutes and outcomes, and review whether the system is saving time. When deciding to grow: ask whether demand is sustained, whether quality will remain high, how much work the offer creates, and whether a simpler option earns enough with fewer hours. Keep a reserve for rest and unexpected work. Before spending on new infrastructure, verify the actual bottleneck and the benefit of the upgrade.
 
