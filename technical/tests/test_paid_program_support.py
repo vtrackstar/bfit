@@ -145,3 +145,10 @@ class PaidProgramSupportTests(unittest.TestCase):
         result = review_csv_report(raw,[Session("a")],as_of=self.today,schedule_verified=True)
         self.assertEqual(result["status"],"not_yet_eligible")
         self.assertEqual(result["completed"],0)
+
+    def test_interrupted_never_earns_completion_credit(self):
+        result = completion_review([Session("a")],[Entry("a","interrupted")],
+                                   as_of=self.today,schedule_verified=True)
+        self.assertEqual(result["completed"],0)
+        self.assertEqual(result["status"],"not_yet_eligible")
+        self.assertFalse(result["coupon_authorized"])

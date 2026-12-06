@@ -11,6 +11,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 details label{display:block;margin-top:12px}details select,details input,details textarea{display:block;width:100%;border:1px solid #83998a;padding:8px;border-radius:6px}details button{margin-top:12px}summary{cursor:pointer;padding:8px 0}
 progress{width:100%;height:14px;accent-color:#276749}.tracker-actions{display:grid;gap:10px;margin-top:16px}.tracker-actions input{width:100%}[data-message]{min-height:1.5em;overflow-wrap:anywhere}
 </style></head><body><main><h1>BFit workout tracker</h1><p>Sample program for testing only. Do not enter real client information.</p><section id="tracker" aria-label="Workout tracker"></section></main>
+<script src="../../../shared/safety-ledger.js"></script><script src="../../../shared/manual-safety.js"></script>
 <script type="module">
 import {mountTracker} from "./tracker-ui.mjs";
 const sessions=[{session_id:"W01-D01",planned_week:1,planned_day:1,required:true,label:"Day 1 — Upper body"},{session_id:"W01-D02",planned_week:1,planned_day:2,required:true,label:"Day 2 — Lower body"},{session_id:"W01-D03",planned_week:1,planned_day:3,required:true,label:"Day 3 — Full body"},{session_id:"W01-D04",planned_week:1,planned_day:4,required:false,label:"Day 4 — Optional activity"}];

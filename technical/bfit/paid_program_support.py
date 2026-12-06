@@ -14,7 +14,7 @@ import unicodedata
 
 LIBRARY = Path(__file__).resolve().parents[1] / "scaling" / "weekly-program-message-library.json"
 DURATIONS = (4, 8, 12)
-STATUSES = ("not_started", "missed", "completed", "adapted")
+STATUSES = ("not_started", "missed", "completed", "adapted", "interrupted")
 SOURCES = ("native", "historical", "paper", "import")
 CSV_HEADER = ("session_id", "planned_week", "planned_day", "required", "status",
               "completed_on", "recorded_at", "updated_at", "entry_source",

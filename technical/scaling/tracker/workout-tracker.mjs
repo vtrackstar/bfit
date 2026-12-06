@@ -1,6 +1,6 @@
 // Isolated, offline-capable tracking contract. No network, account, or reward authority.
 export const HEADER = ["session_id","planned_week","planned_day","required","status","completed_on","recorded_at","updated_at","entry_source","timestamp_provenance","notes"];
-const statuses = ["not_started","missed","completed","adapted"];
+const statuses = ["not_started","missed","completed","adapted","interrupted"];
 const sources = ["native","historical","paper","import"];
 const safeId = x => typeof x === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(x);
 const isDone = status => status === "completed" || status === "adapted";
@@ -59,6 +59,9 @@ export function editEntry(plan,log,id,patch,now=new Date()) {
   const old=log.entries.find(e=>e.session_id===id);
   if(!old) throw Error("Workout not found.");
   const status=patch.status??old.status;
+  // The current single-row contract cannot represent a later independent attempt.
+  // Keep an interrupted attempt out of completion credit until reviewed separately.
+  if(old.status==="interrupted"&&status!=="interrupted")throw Error("This interrupted workout remains in your history. Ask Coach Bryan about recording a later attempt separately.");
   let completed_on=patch.completed_on??old.completed_on;
   if(!isDone(status)) completed_on="";
   if(isDone(status)&&patch.completed_on===undefined&&!isDone(old.status)) completed_on=localDate(now);
@@ -77,6 +80,22 @@ export function progress(plan,log,now=new Date()) {
   const required=plan.sessions.filter(s=>s.required);
   const completed=required.filter(s=>{const e=byId.get(s.session_id);return isDone(e.status)&&(!e.completed_on||e.completed_on<=today);}).length;
   return {completed,required:required.length,percent:required.length?100*completed/required.length:null};
+}
+export function safetySourceForPlan(plan) {
+  validatePlan(plan);
+  if(/^bfit-premade-hypertrophy-[34]d$/.test(plan.plan_id))return "paid-hypertrophy";
+  if(/^bfit-premade-body-recomposition-[34]d$/.test(plan.plan_id))return "paid-body-recomposition";
+  // Synthetic test surface only; never use this source to enroll a customer.
+  if(plan.plan_id==="synthetic"&&plan.plan_version==="v1"&&plan.plan_instance_id==="fixture")return "paid-tracker-preview";
+  return null;
+}
+export function preserveInterruptions(plan,current,replacement) {
+  validateLog(plan,current);validateLog(plan,replacement);
+  for(const prior of current.entries.filter(e=>e.status==="interrupted")){
+    const next=replacement.entries.find(e=>e.session_id===prior.session_id);
+    if(JSON.stringify(prior)!==JSON.stringify(next))throw Error("This backup would replace an interrupted workout. Keep both records and ask Coach Bryan for help.");
+  }
+  return replacement;
 }
 export function storageKey(plan) {
   validatePlan(plan);

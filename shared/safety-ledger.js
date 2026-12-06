@@ -7,7 +7,7 @@
 (function(root){
 'use strict';
 const PREFIX='bfit-safety-v1:';
-const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education']);
+const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education','paid-hypertrophy','paid-body-recomposition','paid-tracker-preview']);
 // Related education/first-routine surfaces share affected local concerns without changing the origin or return authorization.
 const RELATED=Object.freeze([Object.freeze(['mobility-education','build-mobility']),Object.freeze(['conditioning-education','build-conditioning'])]);
 const related=(a,b)=>a===b||RELATED.some(group=>group.includes(a)&&group.includes(b));

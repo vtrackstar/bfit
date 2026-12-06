@@ -1,4 +1,4 @@
-import {emptyLog,loadLog,saveLog,editEntry,progress,backupJSON,restoreJSON,exportCSV,localDate,storageKey} from "./workout-tracker.mjs";
+import {emptyLog,loadLog,saveLog,editEntry,progress,backupJSON,restoreJSON,exportCSV,localDate,storageKey,safetySourceForPlan,preserveInterruptions} from "./workout-tracker.mjs";
 
 const el=(tag,text,attrs={})=>{
   const node=document.createElement(tag);
@@ -15,6 +15,14 @@ function download(text,name,type){
 // Mount only inside the delivered Train/Track surface, never inside a free learning guide.
 export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
   let log=emptyLog(plan),storageBlocked=false,observedRaw=null,hasSnapshot=false;
+  let safety=null;
+  const safetyHost=el("section",null,{"aria-label":"Training safety"});
+  const interruptedPicker=el("select",null,{"aria-label":"Workout interrupted by symptoms"});
+  interruptedPicker.append(el("option","Choose the workout you stopped (optional)",{value:""}));
+  for(const s of plan.sessions)interruptedPicker.append(el("option","Week "+s.planned_week+" — "+s.label,{value:s.session_id}));
+  const interruptedButton=el("button","Record interrupted workout",{type:"button"});
+  const interruptedHelp=el("p","Stop exercising first. If you interrupted a workout, you can record it here without earning completion credit. Previous notes are retained.");
+  const interruptedControls=el("div",null);interruptedControls.append(interruptedHelp,interruptedPicker,interruptedButton);
   const heading=el("h2","Your workout progress");
   const summary=el("p",null,{"aria-live":"polite","data-summary":""});
   const meter=el("progress",null,{"aria-label":"Required workouts completed"});
@@ -29,10 +37,12 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
   const clear=el("button","Clear saved progress",{type:"button"});
   controls.append(csv,backup,restoreLabel,file,clear);
   const list=el("div",null,{"class":"tracker-sessions"});
-  root.replaceChildren(heading,intro,summary,meter,message,list,privacy,controls);
+  root.replaceChildren(heading,safetyHost,interruptedControls,intro,summary,meter,message,list,privacy,controls);
   function announce(text){message.textContent=text;}
   try {
     storage??=window.localStorage;
+    const source=safetySourceForPlan(plan);
+    if(source&&globalThis.BFitManualSafety)safety=globalThis.BFitManualSafety.create(source,storage,{today:()=>localDate(clock())});
     observedRaw=storage.getItem(storageKey(plan));hasSnapshot=true;
     log=observedRaw===null?emptyLog(plan):loadLog(plan,storage);
     if(storage.getItem(storageKey(plan))!==observedRaw)throw Error("Saved progress changed.");
@@ -49,10 +59,12 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
   function ensureCurrent(){
     if(!hasSnapshot||storage.getItem(storageKey(plan))!==observedRaw)throw Error("Saved progress changed in another tab. Reload before editing, restoring or clearing your log.");
   }
+  function safetyBlocked(){return !safety||!safety.canTrain();}
+  function ensureSafety(){if(safetyBlocked())throw Error("Training is paused. Previous records remain available. Follow the safety guidance before editing or restoring progress.");}
   function persist(next){ensureCurrent();saveLog(plan,next,storage);observedRaw=JSON.stringify(next);if(storage.getItem(storageKey(plan))!==observedRaw)throw Error("Saved progress could not be confirmed. Reload before editing.");}
   function commit(next){
     if(storageBlocked){announce("Restore a backup or clear saved progress before editing.");return false;}
-    try { persist(next);log=next;updateSummary();announce("Progress saved on this device.");return true; }
+    try { ensureSafety();persist(next);log=next;updateSummary();announce("Progress saved on this device.");return true; }
     catch (err) {announce("Progress could not be saved. "+err.message);return false;}
   }
   function renderRows(){
@@ -67,14 +79,14 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       const field=el("fieldset",null,{"data-session":s.session_id});
       field.append(el("legend",s.label+(s.required?"":" (optional)")));
       const check=el("input",null,{type:"checkbox",id:"check-"+s.session_id});
-      check.checked=["completed","adapted"].includes(e.status);
+      check.checked=["completed","adapted"].includes(e.status);check.disabled=e.status==="interrupted";
       const checkLabel=el("label","Mark workout complete",{for:check.id});
       const row=el("div",null,{"class":"tracker-check"});row.append(check,checkLabel);field.append(row);
       const dateCopy=e=>e.completed_on?"Date trained: "+e.completed_on+(e.completed_on>localDate(clock())?" — future date; not counted. Correct the date.":""):["completed","adapted"].includes(e.status)?"Date trained: not entered":"";
       const dateSummary=el("p",dateCopy(e));field.append(dateSummary);
       const details=el("details",null);details.append(el("summary","Edit workout details or log an earlier workout"));
       const status=el("select",null,{id:"status-"+s.session_id});
-      for(const [value,label] of [["not_started","Not yet completed"],["missed","Missed"],["completed","Completed"],["adapted","Completed with a planned adjustment"]]){
+      for(const [value,label] of [["not_started","Not yet completed"],["missed","Missed"],["completed","Completed"],["adapted","Completed with a planned adjustment"],["interrupted","Interrupted — no completion credit"]]){
         status.append(el("option",label,{value}));
       }
       status.value=e.status;
@@ -109,23 +121,45 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       });
     }
   }
-  function refresh(){updateSummary();renderRows();csv.disabled=storageBlocked;backup.disabled=storageBlocked;for(const field of list.querySelectorAll("fieldset"))field.disabled=storageBlocked;}
+  function refresh(){
+    updateSummary();renderRows();const blocked=safetyBlocked();
+    csv.disabled=storageBlocked;backup.disabled=storageBlocked;
+    for(const field of list.querySelectorAll("fieldset"))field.disabled=storageBlocked||blocked;
+    file.disabled=blocked;clear.disabled=blocked;
+    interruptedControls.hidden=!blocked;
+    interruptedButton.disabled=storageBlocked||!safety;
+    if(!safety){safetyHost.textContent="The safety check is unavailable for this plan. Training and editing are paused; previous records remain available.";}
+  }
+  function mountSafety(){
+    if(safety)safety.mount(safetyHost,{onStop:()=>refresh(),onReturn:()=>{mountSafety();refresh();}});
+  }
+  interruptedButton.addEventListener("click",()=>{
+    if(!safetyBlocked()||!safety||storageBlocked)return;
+    if(!interruptedPicker.value){announce("Choose the workout you stopped.");return;}
+    try{
+      const next=editEntry(plan,log,interruptedPicker.value,{status:"interrupted"},clock());
+      persist(next);log=next;refresh();announce("Interrupted workout recorded. It does not count toward completion. Previous notes are retained.");
+    }catch(err){announce("Interrupted workout could not be saved. "+err.message);}
+  });
+  window.addEventListener("storage",event=>{
+    if(event.key===null||event.key?.startsWith("bfit-safety-v1:")){mountSafety();refresh();}
+  });
   csv.addEventListener("click",()=>download(exportCSV(plan,log),"bfit-workout-log.csv","text/csv;charset=utf-8"));
   backup.addEventListener("click",()=>download(backupJSON(plan,log),"bfit-workout-backup.json","application/json"));
   file.addEventListener("change",async()=>{
     const chosen=file.files?.[0];if(!chosen)return;
     try{
       if(chosen.size>3000000)throw Error("Choose a valid BFit backup.");
-      const next=restoreJSON(plan,await chosen.text(),clock());
+      ensureSafety();const next=preserveInterruptions(plan,log,restoreJSON(plan,await chosen.text(),clock()));
       if(!window.confirm("Replace this program's saved progress with this backup?"))return;
-      persist(next);log=next;storageBlocked=false;refresh();announce("Backup restored.");
+      ensureSafety();persist(next);log=next;storageBlocked=false;refresh();announce("Backup restored.");
     }catch(err){announce("Backup not restored. "+err.message);}
     finally{file.value="";}
   });
   clear.addEventListener("click",()=>{
     if(!window.confirm("Clear this program's saved progress from this device? Download a backup first if you want to keep it."))return;
-    try{ensureCurrent();storage.removeItem(storageKey(plan));observedRaw=null;log=emptyLog(plan);storageBlocked=false;refresh();announce("Saved progress cleared from this device.");}
+    try{ensureSafety();ensureCurrent();storage.removeItem(storageKey(plan));observedRaw=null;log=emptyLog(plan);storageBlocked=false;refresh();announce("Saved progress cleared from this device.");}
     catch(err){announce("Saved progress could not be cleared. "+err.message);}
   });
-  refresh();
+  mountSafety();refresh();
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {emptyLog,editEntry,progress,validatePlan,validateLog,storageKey,saveLog,loadLog,backupJSON,restoreJSON,exportCSV,HEADER,localDate} from "./workout-tracker.mjs";
+import {emptyLog,editEntry,progress,validatePlan,validateLog,storageKey,saveLog,loadLog,backupJSON,restoreJSON,exportCSV,HEADER,localDate,safetySourceForPlan,preserveInterruptions} from "./workout-tracker.mjs";
 const plan={plan_id:"synthetic",plan_version:"v1",plan_instance_id:"fixture",sessions:[
  {session_id:"W01-D01",planned_week:1,planned_day:1,required:true,label:"One"},
  {session_id:"W01-D02",planned_week:1,planned_day:2,required:true,label:"Two"},
@@ -75,4 +75,22 @@ test("future dates remain visible but are excluded; restore cannot overwrite a v
  const corrected=editEntry(plan,future,"W01-D01",{completed_on:localDate(t1)},t1);
  assert.equal(progress(plan,corrected,t1).completed,1);
  assert.throws(()=>progress(plan,corrected,new Date(NaN)),/device date/);
+});
+
+test("proposed program safety identity spans schedules; unknown plans fail closed",()=>{
+ for(const days of [3,4]){
+  assert.equal(safetySourceForPlan({...plan,plan_id:"bfit-premade-hypertrophy-"+days+"d"}),"paid-hypertrophy");
+  assert.equal(safetySourceForPlan({...plan,plan_id:"bfit-premade-body-recomposition-"+days+"d"}),"paid-body-recomposition");
+ }
+ assert.equal(safetySourceForPlan({...plan,plan_id:"unverified"}),null);
+});
+test("interruption removes credit, preserves notes and cannot be overwritten by old backup",()=>{
+ const before=editEntry(plan,emptyLog(plan),"W01-D01",{status:"completed",notes:"Actual work noted"},t1);
+ const stopped=editEntry(plan,before,"W01-D01",{status:"interrupted"},t1);
+ assert.equal(stopped.entries[0].notes,"Actual work noted");
+ assert.equal(progress(plan,stopped,t1).completed,0);
+ assert.throws(()=>editEntry(plan,stopped,"W01-D01",{status:"completed"},t2),/interrupted workout/);
+ assert.throws(()=>preserveInterruptions(plan,stopped,before),/replace an interrupted workout/);
+ assert.deepEqual(preserveInterruptions(plan,stopped,stopped),stopped);
+ assert.match(exportCSV(plan,stopped),/"interrupted"/);
 });
