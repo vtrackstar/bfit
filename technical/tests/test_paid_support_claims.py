@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 from technical.bfit.integration_contract import (
     prepare_paid_support_store,reserve_paid_support,finish_paid_support,
-    reserve_paid_reward,finish_paid_reward,
+    reserve_paid_reward,finish_paid_reward,reconcile_paid_support_receipt,
 )
 
 
@@ -48,3 +48,43 @@ class PaidSupportClaimsTests(unittest.TestCase):
         reserve_paid_reward(self.db,**self.reward)
         self.assertEqual(finish_paid_reward(self.db,buyer_id="SYN-B",campaign_id="C"),"uncertain")
         self.assertEqual(reserve_paid_reward(self.db,**(self.reward|{"order_id":"SYN-2"}))["status"],"reconcile_existing_claim")
+
+
+    def test_prior_sequence_held_even_if_week_is_different(self):
+        self.assertTrue(reserve_paid_support(self.db,**self.event)["sandbox_reserved"])
+        for changes in ({"sequence_instance_id":"B"}, {"sequence_instance_id":"B","kind":"welcome","week_index":0}):
+            result=reserve_paid_support(self.db,**(self.event|changes))
+            self.assertEqual(result["status"],"hold_prior_sequence")
+            self.assertFalse(result["send_allowed"])
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM paid_support_claims").fetchone()[0],1)
+
+    def test_uncertain_support_only_positive_exact_receipt_can_reconcile(self):
+        reserve_paid_support(self.db,**self.event)
+        key=("SYN-1","A","weekly",1)
+        finish_paid_support(self.db,key=key)
+        evidence=dict(environment="sandbox",key=key,receipt="SYN-receipt",owner_reviewed=True,exact_match=True)
+        for changes in ({"environment":"live"},{"owner_reviewed":False},{"exact_match":False},{"receipt":""}):
+            self.assertEqual(reconcile_paid_support_receipt(self.db,**(evidence|changes)),"hold_unverified_receipt")
+        self.assertEqual(reconcile_paid_support_receipt(self.db,**evidence),"sent")
+        self.assertEqual(reconcile_paid_support_receipt(self.db,**evidence),"already_reconciled")
+        self.assertEqual(reserve_paid_support(self.db,**self.event)["status"],"already_sent")
+        self.assertTrue(reserve_paid_support(self.db,**(self.event|{"week_index":2}))["sandbox_reserved"])
+        self.assertEqual(reconcile_paid_support_receipt(self.db,**(evidence|{"key":("SYN-1","A","weekly",2)})),"hold_conflicting_or_missing_claim")
+        self.assertEqual(self.db.execute("SELECT state FROM paid_support_claims WHERE week_index=2").fetchone()[0],"reserved")
+
+    def test_parallel_new_sequences_only_one_can_reserve(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from contextlib import closing
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"claims.sqlite"
+            with closing(sqlite3.connect(path)) as db:
+                prepare_paid_support_store(db)
+            def claim(seq):
+                with closing(sqlite3.connect(path)) as db:
+                    return reserve_paid_support(db,**(self.event|{"sequence_instance_id":seq}))
+            with ThreadPoolExecutor(2) as pool:
+                outcomes=list(pool.map(claim,["A","B"]))
+            self.assertCountEqual([r["status"] for r in outcomes],["reserved","hold_prior_sequence"])
+            self.assertTrue(all(not r["send_allowed"] for r in outcomes))

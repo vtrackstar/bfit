@@ -127,8 +127,20 @@ def reserve_paid_support(db, *, environment, order_id, sequence_instance_id, kin
     key = (order_id,sequence_instance_id,kind,week_index)
     try:
         with db:
-            cur = db.execute("""INSERT INTO paid_support_claims VALUES (?,?,?,?,'reserved',NULL)
-                                ON CONFLICT DO NOTHING""", key)
+            # The first write obtains the database write lock before checking
+            # earlier sequences. Do not split this into a read then a write.
+            cur = db.execute("""INSERT INTO paid_support_claims
+                                SELECT ?,?,?,?,'reserved',NULL
+                                WHERE NOT EXISTS (
+                                  SELECT 1 FROM paid_support_claims
+                                  WHERE order_id=? AND sequence_instance_id<>?
+                                ) ON CONFLICT DO NOTHING""",
+                             (*key,order_id,sequence_instance_id))
+            other = db.execute("""SELECT 1 FROM paid_support_claims
+                                WHERE order_id=? AND sequence_instance_id<>?
+                                LIMIT 1""",(order_id,sequence_instance_id)).fetchone()
+            if other:
+                return denied | {"status":"hold_prior_sequence"} 
             if cur.rowcount == 1:
                 return denied | {"status":"reserved","sandbox_reserved":True}
             state = db.execute("""SELECT state FROM paid_support_claims WHERE
@@ -177,3 +189,54 @@ def finish_paid_reward(db, *, buyer_id, campaign_id, receipt=None):
             WHERE buyer_id=? AND campaign_id=? AND state='reserved'""",
             (state,receipt if state=="issued" else None,buyer_id,campaign_id))
     return state if result.rowcount==1 else "hold_missing_or_resolved_claim"
+
+
+# Sandbox-only owner-reviewed reconciliation. These functions can confirm a
+# matched positive receipt; they never reset a reservation or authorize retry.
+# The caller must supply independently checked evidence, not a guessed receipt.
+def reconcile_notification_receipt(db, *, environment, order_id, kind, event_id,
+                                   receipt, owner_reviewed=False, exact_match=False):
+    if (environment!="sandbox" or kind not in ("acknowledgement","questionnaire_reminder")
+        or not all(nonblank(x) for x in (order_id,event_id,receipt))
+        or owner_reviewed is not True or exact_match is not True):
+        return "hold_unverified_receipt"
+    try:
+        with db:
+            cur=db.execute("""UPDATE notification_claims SET state='sent',receipt=?
+                WHERE order_id=? AND kind=? AND event_id=?
+                  AND state IN ('reserved','uncertain')
+                  AND NOT EXISTS(SELECT 1 FROM notification_claims
+                    WHERE receipt=?)""",(receipt,order_id,kind,event_id,receipt))
+            if cur.rowcount==1:
+                return "sent"
+            prior=db.execute("""SELECT state,receipt,event_id FROM notification_claims
+              WHERE order_id=? AND kind=?""",(order_id,kind)).fetchone()
+            if prior and tuple(prior)==("sent",receipt,event_id):
+                return "already_reconciled"
+            return "hold_conflicting_or_missing_claim"
+    except sqlite3.OperationalError:
+        return "hold_store_unavailable"
+
+
+def reconcile_paid_support_receipt(db, *, environment, key, receipt,
+                                    owner_reviewed=False, exact_match=False):
+    if (environment!="sandbox" or not isinstance(key,(tuple,list)) or len(key)!=4
+        or not all(nonblank(x) for x in key[:3]) or type(key[3]) is not int
+        or not nonblank(receipt) or owner_reviewed is not True or exact_match is not True):
+        return "hold_unverified_receipt"
+    try:
+        with db:
+            cur=db.execute("""UPDATE paid_support_claims SET state='sent',receipt=?
+                WHERE order_id=? AND sequence_instance_id=? AND kind=? AND week_index=?
+                  AND state IN ('reserved','uncertain')
+                  AND NOT EXISTS(SELECT 1 FROM paid_support_claims WHERE receipt=?)""",
+                (receipt,*key,receipt))
+            if cur.rowcount==1:
+                return "sent"
+            prior=db.execute("""SELECT state,receipt FROM paid_support_claims
+              WHERE order_id=? AND sequence_instance_id=? AND kind=? AND week_index=?""",key).fetchone()
+            if prior and tuple(prior)==("sent",receipt):
+                return "already_reconciled"
+            return "hold_conflicting_or_missing_claim"
+    except sqlite3.OperationalError:
+        return "hold_store_unavailable"
