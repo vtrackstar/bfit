@@ -16,7 +16,7 @@ for(const [path,html] of Object.entries(pages)){
 }
 const services=fs.readFileSync('services/index.html','utf8');
 assert.ok(services.includes('href="../coaching/"')&&services.includes('For individual coaching, complete the questionnaire first so I can review fit and availability before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and distinguish one-time checkout from coaching review');
-assert.ok(services.includes('pay through Stripe, then complete your intake.')&&hub.includes('pay through Stripe and complete your intake.'),'Commercial purchase sequence must match Tiiny');
+assert.ok(services.includes('pay through Stripe, then complete your questionnaire.')&&hub.includes('pay through Stripe and complete your questionnaire.'),'Commercial purchase sequence must match Tiiny');
 assert.ok(hub.includes('What’s the difference?')&&hub.includes('Explore personalized services')&&!hub.includes('data-paid-program='),'Hub must remain a concise free-first entry point');
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
