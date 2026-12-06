@@ -19,6 +19,16 @@
       "pendingVerification": 0,
       "ownerReportsBusinessAccountSetup": true,
       "bankAccountSetupIndependentlyVerified": false
+    },
+    "sellerNamePolicy": {
+      "ownerApproved": true,
+      "mode": "individual_legal_name_only",
+      "nameFromVerifiedProviderProfile": true,
+      "verifiedProfileMatchesOwner": true,
+      "observedDate": "2026-12-05",
+      "registeredTradeNameNotClaimed": true,
+      "bfitBrandNotSeparateSeller": true,
+      "actualCheckoutReceiptAndDescriptorReviewRequired": true
     }
   },
   "tax": {
