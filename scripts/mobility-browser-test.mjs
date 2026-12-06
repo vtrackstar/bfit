@@ -58,13 +58,19 @@ assert.ok((await snapshot()).archive.some(i=>i.history.some(h=>h.interrupted)),'
 await page.locator('header a[href="../mobility/example-week.html"]').click();
 await page.waitForURL('**/guides/mobility/example-week.html');
 assert.equal(await page.locator('#methods').count(),1);
+// Open the actual chapter before following its contextual reference.
+await page.locator('nav[aria-label="Contents"] a[href="#book-chapter-2"]').click();
+await page.locator('#methods').waitFor({state:"visible"});
+assert.equal(await page.locator('[data-book-chapter]:visible').count(),1);
 // Contextual reading opens separately; keep the original lesson and saved plan available.
-const related=page.locator('a[href="../gamer-fit/walkthrough.html"][target="_blank"]').first();
+const related=page.locator('a[href="../gamer-fit/walkthrough.html#screen-movement"][target="_blank"]').first();
 assert.match(await related.innerText(),/new tab/i);
 assert.match(await related.getAttribute('rel'),/\bnoopener\b/);
 const lessonURL=page.url();
 const [gamer]=await Promise.all([page.waitForEvent('popup'),related.click()]);
-await gamer.waitForURL('**/guides/gamer-fit/walkthrough.html',{waitUntil:'domcontentloaded'});
+await gamer.waitForURL('**/guides/gamer-fit/walkthrough.html#screen-movement',{waitUntil:'domcontentloaded'});
+await gamer.locator('#screen-movement').waitFor({state:'visible'});
+assert.equal(await gamer.locator('[data-book-chapter]:visible').count(),1);
 assert.equal(await gamer.locator('a[href="https://vtrackstar.github.io/bfit/guides/build-your-mobility/"]').count()>0,true);
 assert.ok((await gamer.locator('a[href="https://vtrackstar.github.io/bfit/guides/build-your-mobility/"]').allTextContents()).every(t=>t.trim()==="Your First Mobility Routine"));
 assert.equal(page.url(),lessonURL,'Optional reading must preserve the original lesson');
