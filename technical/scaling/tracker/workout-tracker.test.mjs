@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {emptyLog,editEntry,progress,validatePlan,validateLog,storageKey,saveLog,loadLog,backupJSON,restoreJSON,exportCSV,HEADER,localDate} from "./workout-tracker.mjs";
+const plan={plan_id:"synthetic",plan_version:"v1",plan_instance_id:"fixture",sessions:[
+ {session_id:"W01-D01",planned_week:1,planned_day:1,required:true,label:"One"},
+ {session_id:"W01-D02",planned_week:1,planned_day:2,required:true,label:"Two"},
+ {session_id:"W01-D03",planned_week:1,planned_day:3,required:false,label:"Optional"}]};
+const t1=new Date(2026,11,6,10,0),t2=new Date(2026,11,7,11,0);
+function store(){const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}}
+test("one check, correction, undo, recheck and first timestamp",()=>{
+ let log=editEntry(plan,emptyLog(plan),"W01-D01",{status:"completed"},t1);
+ assert.equal(log.entries[0].completed_on,localDate(t1));
+ assert.equal(log.entries[0].recorded_at,t1.toISOString());
+ log=editEntry(plan,log,"W01-D01",{completed_on:"2026-12-01",entry_source:"paper"},t2);
+ assert.equal(log.entries[0].recorded_at,t1.toISOString());
+ assert.equal(log.entries[0].updated_at,t2.toISOString());
+ log=editEntry(plan,log,"W01-D01",{status:"not_started"},t2);
+ assert.equal(log.entries[0].completed_on,"");
+ assert.equal(progress(plan,log).completed,0);
+ log=editEntry(plan,log,"W01-D01",{status:"completed"},t2);
+ assert.equal(log.entries[0].recorded_at,t1.toISOString());
+ assert.equal(progress(plan,log).completed,1);
+});
+test("historical paper, unknown date and optional sessions",()=>{
+ let log=editEntry(plan,emptyLog(plan),"W01-D01",{status:"completed",completed_on:"2026-11-15",entry_source:"paper"},t1);
+ log=editEntry(plan,log,"W01-D02",{status:"adapted",completed_on:"",entry_source:"historical"},t1);
+ log=editEntry(plan,log,"W01-D03",{status:"completed"},t1);
+ assert.deepEqual(progress(plan,log),{completed:2,required:2,percent:100});
+ assert.equal(log.entries[0].recorded_at,t1.toISOString());
+ assert.equal(log.entries[1].completed_on,"");
+});
+test("invalid date, repeated schedule, unknown session and malformed backup",()=>{
+ const log=emptyLog(plan);
+ for(const bad of ["2026-12-08","2026-02-30","2026-2-1"])
+  assert.throws(()=>editEntry(plan,log,"W01-D01",{status:"completed",completed_on:bad},t1));
+ assert.throws(()=>editEntry(plan,log,"unknown",{status:"completed"},t1));
+ assert.throws(()=>validatePlan({...plan,sessions:[plan.sessions[0],plan.sessions[0]]}));
+ assert.throws(()=>validateLog(plan,{...log,entries:[log.entries[0],log.entries[0],log.entries[2]]}));
+ assert.throws(()=>restoreJSON({...plan,plan_version:"v2"},backupJSON(plan,log)));
+ assert.throws(()=>restoreJSON(plan,"invalid"));
+});
+test("reload, lost storage, restore and clock change",()=>{
+ const s=store();
+ let log=editEntry(plan,emptyLog(plan),"W01-D01",{status:"completed",notes:"A, B\nC \"quoted\" é"},t2);
+ saveLog(plan,log,s);
+ assert.deepEqual(loadLog(plan,s),log);
+ const backup=backupJSON(plan,log);
+ s.removeItem(storageKey(plan));
+ assert.equal(progress(plan,loadLog(plan,s)).completed,0);
+ log=restoreJSON(plan,backup);saveLog(plan,log,s);
+ assert.deepEqual(loadLog(plan,s),log);
+ log=editEntry(plan,log,"W01-D01",{completed_on:"2026-12-01"},t1);
+ assert.equal(log.entries[0].timestamp_provenance,"device");
+ assert.equal(log.entries[0].recorded_at,t2.toISOString());
+ assert.throws(()=>saveLog(plan,log,{setItem(){throw Error("quota")}}));
+});
+test("readable CSV including formula-like and multiline notes; backup lossless",()=>{
+ let log=editEntry(plan,emptyLog(plan),"W01-D01",{status:"completed",notes:" =SUM(1,2)"},t1);
+ log=editEntry(plan,log,"W01-D02",{status:"completed",notes:"A, B\nC \"quoted\" é"},t1);
+ const csv=exportCSV(plan,log);
+ assert.ok(csv.startsWith(HEADER.join(",")+"\r\n"));
+ assert.ok(csv.includes("\"' =SUM(1,2)\""));
+ assert.ok(csv.includes("\"A, B\nC \"\"quoted\"\" é\""));
+ assert.ok(csv.includes('"W01-D03"'));
+ assert.deepEqual(restoreJSON(plan,backupJSON(plan,log)),log);
+});
