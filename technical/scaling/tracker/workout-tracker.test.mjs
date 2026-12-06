@@ -16,16 +16,16 @@ test("one check, correction, undo, recheck and first timestamp",()=>{
  assert.equal(log.entries[0].updated_at,t2.toISOString());
  log=editEntry(plan,log,"W01-D01",{status:"not_started"},t2);
  assert.equal(log.entries[0].completed_on,"");
- assert.equal(progress(plan,log).completed,0);
+ assert.equal(progress(plan,log,t2).completed,0);
  log=editEntry(plan,log,"W01-D01",{status:"completed"},t2);
  assert.equal(log.entries[0].recorded_at,t1.toISOString());
- assert.equal(progress(plan,log).completed,1);
+ assert.equal(progress(plan,log,t2).completed,1);
 });
 test("historical paper, unknown date and optional sessions",()=>{
  let log=editEntry(plan,emptyLog(plan),"W01-D01",{status:"completed",completed_on:"2026-11-15",entry_source:"paper"},t1);
  log=editEntry(plan,log,"W01-D02",{status:"adapted",completed_on:"",entry_source:"historical"},t1);
  log=editEntry(plan,log,"W01-D03",{status:"completed"},t1);
- assert.deepEqual(progress(plan,log),{completed:2,required:2,percent:100});
+ assert.deepEqual(progress(plan,log,t2),{completed:2,required:2,percent:100});
  assert.equal(log.entries[0].recorded_at,t1.toISOString());
  assert.equal(log.entries[1].completed_on,"");
 });
@@ -47,7 +47,7 @@ test("reload, lost storage, restore and clock change",()=>{
  const backup=backupJSON(plan,log);
  s.removeItem(storageKey(plan));
  assert.equal(progress(plan,loadLog(plan,s)).completed,0);
- log=restoreJSON(plan,backup);saveLog(plan,log,s);
+ log=restoreJSON(plan,backup,t2);saveLog(plan,log,s);
  assert.deepEqual(loadLog(plan,s),log);
  log=editEntry(plan,log,"W01-D01",{completed_on:"2026-12-01"},t1);
  assert.equal(log.entries[0].timestamp_provenance,"device");
@@ -62,5 +62,17 @@ test("readable CSV including formula-like and multiline notes; backup lossless",
  assert.ok(csv.includes("\"' =SUM(1,2)\""));
  assert.ok(csv.includes("\"A, B\nC \"\"quoted\"\" é\""));
  assert.ok(csv.includes('"W01-D03"'));
- assert.deepEqual(restoreJSON(plan,backupJSON(plan,log)),log);
+ assert.deepEqual(restoreJSON(plan,backupJSON(plan,log),t2),log);
+});
+
+test("future dates remain visible but are excluded; restore cannot overwrite a valid log",()=>{
+ const future=editEntry(plan,emptyLog(plan),"W01-D01",{status:"completed"},t2);
+ assert.equal(progress(plan,future,t1).completed,0);
+ assert.equal(progress(plan,future,t2).completed,1);
+ assert.equal(validateLog(plan,future).entries[0].completed_on,localDate(t2));
+ assert.throws(()=>restoreJSON(plan,backupJSON(plan,future),t1),/future training date/);
+ assert.deepEqual(restoreJSON(plan,backupJSON(plan,future),t2),future);
+ const corrected=editEntry(plan,future,"W01-D01",{completed_on:localDate(t1)},t1);
+ assert.equal(progress(plan,corrected,t1).completed,1);
+ assert.throws(()=>progress(plan,corrected,new Date(NaN)),/device date/);
 });

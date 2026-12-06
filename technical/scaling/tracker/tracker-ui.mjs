@@ -14,7 +14,7 @@ function download(text,name,type){
 }
 // Mount only inside the delivered Train/Track surface, never inside a free learning guide.
 export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
-  let log=emptyLog(plan),storageBlocked=false;
+  let log=emptyLog(plan),storageBlocked=false,observedRaw=null,hasSnapshot=false;
   const heading=el("h2","Your workout progress");
   const summary=el("p",null,{"aria-live":"polite","data-summary":""});
   const meter=el("progress",null,{"aria-label":"Required workouts completed"});
@@ -33,21 +33,27 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
   function announce(text){message.textContent=text;}
   try {
     storage??=window.localStorage;
-    log=loadLog(plan,storage);
+    observedRaw=storage.getItem(storageKey(plan));hasSnapshot=true;
+    log=observedRaw===null?emptyLog(plan):loadLog(plan,storage);
+    if(storage.getItem(storageKey(plan))!==observedRaw)throw Error("Saved progress changed.");
   } catch {
     storageBlocked=true;
     announce("Saved progress could not be loaded. Restore a backup or clear saved progress to start again. Your existing saved data has not been replaced.");
   }
   function updateSummary(){
     if(storageBlocked){summary.textContent="Saved progress is unavailable.";meter.hidden=true;return;}
-    const p=progress(plan,log);
+    const p=progress(plan,log,clock());
     summary.textContent=p.required? p.completed+" of "+p.required+" required workouts marked complete ("+Math.floor(p.percent)+"%)":"This plan has no required workouts.";
     meter.hidden=!p.required;meter.max=p.required||1;meter.value=p.completed;
   }
+  function ensureCurrent(){
+    if(!hasSnapshot||storage.getItem(storageKey(plan))!==observedRaw)throw Error("Saved progress changed in another tab. Reload before editing, restoring or clearing your log.");
+  }
+  function persist(next){ensureCurrent();saveLog(plan,next,storage);observedRaw=JSON.stringify(next);if(storage.getItem(storageKey(plan))!==observedRaw)throw Error("Saved progress could not be confirmed. Reload before editing.");}
   function commit(next){
     if(storageBlocked){announce("Restore a backup or clear saved progress before editing.");return false;}
-    try { saveLog(plan,next,storage);log=next;updateSummary();announce("Progress saved on this device.");return true; }
-    catch {announce("Progress could not be saved. Your previous log is unchanged. Try freeing browser storage or downloading a backup.");return false;}
+    try { persist(next);log=next;updateSummary();announce("Progress saved on this device.");return true; }
+    catch (err) {announce("Progress could not be saved. "+err.message);return false;}
   }
   function renderRows(){
     list.replaceChildren();
@@ -64,7 +70,8 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       check.checked=["completed","adapted"].includes(e.status);
       const checkLabel=el("label","Mark workout complete",{for:check.id});
       const row=el("div",null,{"class":"tracker-check"});row.append(check,checkLabel);field.append(row);
-      const dateSummary=el("p",e.completed_on?"Date trained: "+e.completed_on:check.checked?"Date trained: not entered":"");field.append(dateSummary);
+      const dateCopy=e=>e.completed_on?"Date trained: "+e.completed_on+(e.completed_on>localDate(clock())?" — future date; not counted. Correct the date.":""):["completed","adapted"].includes(e.status)?"Date trained: not entered":"";
+      const dateSummary=el("p",dateCopy(e));field.append(dateSummary);
       const details=el("details",null);details.append(el("summary","Edit workout details or log an earlier workout"));
       const status=el("select",null,{id:"status-"+s.session_id});
       for(const [value,label] of [["not_started","Not yet completed"],["missed","Missed"],["completed","Completed"],["adapted","Completed with a planned adjustment"]]){
@@ -83,7 +90,7 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
       const refresh=()=>{
         const current=log.entries.find(x=>x.session_id===s.session_id);
         check.checked=["completed","adapted"].includes(current.status);
-        dateSummary.textContent=current.completed_on?"Date trained: "+current.completed_on:check.checked?"Date trained: not entered":"";
+        dateSummary.textContent=dateCopy(current);
         status.value=current.status;date.value=current.completed_on;source.value=current.entry_source||"historical";notes.value=current.notes;
         stamp.textContent=current.recorded_at?"First entered: "+new Date(current.recorded_at).toLocaleString()+" (device time)":"Not logged yet.";
       };
@@ -109,16 +116,16 @@ export function mountTracker(root,plan,{storage,clock=()=>new Date()}={}){
     const chosen=file.files?.[0];if(!chosen)return;
     try{
       if(chosen.size>3000000)throw Error("Choose a valid BFit backup.");
-      const next=restoreJSON(plan,await chosen.text());
+      const next=restoreJSON(plan,await chosen.text(),clock());
       if(!window.confirm("Replace this program's saved progress with this backup?"))return;
-      saveLog(plan,next,storage);log=next;storageBlocked=false;refresh();announce("Backup restored.");
+      persist(next);log=next;storageBlocked=false;refresh();announce("Backup restored.");
     }catch(err){announce("Backup not restored. "+err.message);}
     finally{file.value="";}
   });
   clear.addEventListener("click",()=>{
     if(!window.confirm("Clear this program's saved progress from this device? Download a backup first if you want to keep it."))return;
-    try{storage.removeItem(storageKey(plan));log=emptyLog(plan);storageBlocked=false;refresh();announce("Saved progress cleared from this device.");}
-    catch{announce("Saved progress could not be cleared. Your previous log is unchanged.");}
+    try{ensureCurrent();storage.removeItem(storageKey(plan));observedRaw=null;log=emptyLog(plan);storageBlocked=false;refresh();announce("Saved progress cleared from this device.");}
+    catch(err){announce("Saved progress could not be cleared. "+err.message);}
   });
   refresh();
 }
