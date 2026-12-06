@@ -2,7 +2,7 @@
 
 **Read this first.** This is the plain-English map of BFit: what each part does, how the parts work together, what is ready, and what still needs to happen. You do not need to read the code to understand how the business operates.
 
-Last reviewed: December 5, 2026, against the published Hub release `76c66d9`. This is an orientation guide, not a live launch approval or a new source of product terms. Check current records before taking action.
+Last reviewed: December 5, 2026, for the owner-confirmed Tiiny upload and current commercial synchronization in PR #85. Hub publication is still subject to release checks. This is an orientation guide, not a legal approval or a new source of product terms. Check current records before taking action.
 
 [Open the Hub](https://vtrackstar.github.io/bfit/) · [Open the storefront](https://bfittraining.tiiny.site/) · [Repository home](README.md)
 
@@ -13,10 +13,10 @@ Think of BFit as a car dealership with a workshop and a back office.
 | Part of BFit | Think of it as | Its job |
 |---|---|---|
 | Training Hub | Showroom and learning center | Help people learn, choose a starting point and build confidence for free. |
-| Storefront | Product and price menu | Explain what personalized services cost and how to express interest. |
-| Questionnaires | Customer consultation | Learn what the person needs, whether the service fits and what must be considered before coaching. |
+| Storefront | Product and price menu | Explain what paid services cost, route one-time purchases to Stripe and coaching inquiries to the questionnaire. |
+| Questionnaires | Customer consultation | Learn what the person needs and review suitability: after one-time payment, before individual coaching acceptance. |
 | Stripe | Cash register | Process and verify payments when a service is authorized. Sandbox is practice mode. |
-| Business Gmail | Customer service desk | Receive inquiries and send reviewed order, questionnaire and delivery communications. |
+| Business Gmail | Customer service desk | Automatically acknowledge recognized paid one-time orders and send their questionnaire; notify the owner of coaching inquiries. Fulfillment and coaching acceptance remain manual. |
 | Acquisition Workbook | Business logbook | Track inquiries, orders, marketing, revenue, commitments and fulfillment. |
 | Programming Lab | Coach's workshop | Organize training plans, exercise decisions, intake, evidence and feedback. |
 | Exercise Library | Instruction manual | Keep a consistent exercise reference across resources. |
@@ -27,40 +27,27 @@ The goal is to make the business easier to operate as it grows, not to make it m
 
 ## 2. The map: how someone moves through BFit
 
-```text
+ ```text
 Social content / search / referral
-                |
-                v
-         Free Training Hub
-         /               \\
- Learn, practice,        Want individual help?
- track progress          |
-         |               v
- Exercise Library      Storefront / coaching inquiry
-                         |
-                         v
-                   Service fit review
-                         |
-        Only for an approved, open service
-                         |
-                         v
-                   Verified payment*
-                         |
-                         v
-                 Detailed private intake*
-                         |
-                         v
-               Coaching / program / review
-                         |
-                         v
-                  Delivery and follow-up
-
-Private workbook: business records across the journey
-Programming Lab: training decisions and program records
-Future backend: analysis and validation of approved data
+                 |
+          Free Training Hub
+          /              \
+  Learn independently     Storefront
+                            /    \
+              Programs / reviews  Individual coaching
+                     |                    |
+              Stripe payment        Questionnaire
+                     |                    |
+              Automatic email        Owner review
+                     |                    |
+              Questionnaire          Accepted? Pay
+                     |                    |
+              Owner reviews and fulfills service
+                           |
+                 Delivery and follow-up
 ```
 
-*For a one-time individualized program, the prepared route is short suitability screening, coach review of fit and accepted terms, verified payment, then detailed intake and fresh review before authoring. Coaching and video reviews have their own payment, intake and entitlement requirements. A safety hold takes priority; do not treat a paid order as clearance to train. The diagram describes the intended process, not an active checkout.
+The one-time payment and questionnaire emails are enabled and owner-only tests passed. The coaching questionnaire comes before acceptance and payment. Payment is not clearance to train: review suitability and follow safety holds before authoring or reviewing a movement. Central tracking and full real-payment journey verification are still outstanding.
 
 ## 3. What customers can find
 
@@ -85,9 +72,9 @@ The older self-directed Weekend Warrior and Build Your Glutes routes are retaine
 
 The [library](exercise-library/) gives exercises consistent identities, instructions and references. This is where a guide can send someone who needs to learn a movement. It is not a diagnosis tool or a guarantee against injury.
 
-### Paid service catalog: prepared, not all open
+### Paid service catalog: current commercial model
 
-The current catalog has **36 intended offerings**: 28 personalized programs, six video review packs and two coaching tiers. Prices are published planning/preview prices, not a statement that sales are open.
+The current catalog has **36 offerings**: 28 personalized programs, six video review packs and two coaching tiers. The owner uploaded the storefront with 34 live one-time checkout destinations; independent hosted verification and launch/compliance checks remain outstanding.
 
 | Program group | Duration | Price | Programs |
 |---|---:|---:|---|
@@ -96,7 +83,7 @@ The current catalog has **36 intended offerings**: 28 personalized programs, six
 | Athletic Development | 8 weeks | $89.99 | Speed, Jump, Agility, Athleticism, Power, Hybrid Athlete |
 | Specialized Sports Performance | 12 weeks | $119.99 | Horizontal Jumps, Vertical Jump, 100m/200m, 400m, Speed-Based 800m, High Jump, Distance Running, Football, Basketball, Soccer, Volleyball, Wrestling |
 
-Video reviews: exercise packs of 1/3/5 credits at $30/$80/$125; athletic packs of 1/3/5 at $55/$145/$225. A credit is a review of one movement, not a program week. Individual coaching has two tiers and six payment options: Premium $199 monthly, $567.15 every 3 months or $1,074.60 every 6 months; Elite $499 monthly, $1,422.15 every 3 months or $2,694.60 every 6 months. Three-month billing saves 5%; six-month billing saves 10%. All are paid upfront for the billing period and renew automatically unless canceled. These are staged prices, not an open purchase. The 36 service identities have 40 payment options. Refer to the current service description for benefits and actual approved terms. The initial program candidates are Mobility, Conditioning, Weekend Warrior and Glutes. Approval of a catalog description does not approve a service for real sale.
+Video reviews: exercise packs of 1/3/5 at $30/$80/$125; athletic packs of 1/3/5 at $55/$145/$225. A credit is a review of one movement, not a program week. Individual coaching is Premium $199 or Elite $499 every 30 days, renewing automatically unless canceled. Longer prepaid coaching options are excluded from current client-facing material. Coaching requires manual review and acceptance before payment. One-time programs and reviews have direct checkout followed by a questionnaire. Refer to current service descriptions and applicable terms; do not assume that a paid order is suitable or that catalog activation proves legal compliance.
 
 [Program catalog](config/bfit-program-catalog.json) · [Video review catalog](config/bfit-video-review-catalog.json) · [Services](services/) · [Coaching](coaching/)
 
@@ -189,24 +176,23 @@ The existing daily ecosystem audit monitors meaningful changes and unresolved de
 
 ## 9. What is ready right now?
 
-Snapshot as of December 5, 2026. For current truth, check the linked records.
+Snapshot as of December 5, 2026. Verify current provider records before action.
 
 | Area | Status |
 |---|---|
-| Hub source and free resources | On main; specific device/reader and hosted checks are separate. |
-| Storefront | Coming Soon preview preparation; current hosted parity should be verified when needed. |
-| 36-offer catalog | Public/planning catalog, not 36 sales approvals. |
-| Private acquisition and Lab | Existing systems; latest Work handoff records reconciled workbook and program mapping. |
-| Stripe | 36 service products and 40 price options; 40 active Sandbox prices and 40 inactive live prices verified. Real checkout remains closed. |
-| Business Gmail | Business account access verified; existing Mobility practice questionnaire email confirmed sent and received. One owner-only Mobility plan delivery was verified in Sent and Inbox and recorded in the existing ledger. |
-| Forms and customer emails | Restricted draft routes and customer-message wording prepared, including coaching payment schedule preference and courtesy renewal reminder. The extended 3/6-month Sandbox checkout and paid-period/reminder rules are source-tested; installed Forms, Apps Script ownership, actual provider invoices and actual sending still need review. No automatic customer emails enabled. |
-| Commercial implementation | Separate [PR #69 / latest handoff](https://github.com/vtrackstar/bfit/pull/69); draft, not a live launch. |
+| Hub and guides | Commercial synchronization in [PR #85](https://github.com/vtrackstar/bfit/pull/85); publish only after all applicable release checks pass. |
+| Storefront | Owner confirmed upload of language-revised HTML; independent hosted verification outstanding. |
+| Catalog and Stripe | 34 one-time live links and two 30-day coaching prices verified previously; no public longer prepaid coaching. |
+| Forms | One coaching inquiry and nine post-payment questionnaires published and revised for natural language. |
+| Gmail and Zapier | Paid-order acknowledgement routes to the appropriate questionnaire; coaching inquiry notifies the owner. Both enabled; fictional owner-only tests passed. |
+| Private acquisition and Lab | Existing systems; live order and questionnaire consolidation not yet completed. Reuse them rather than create duplicates. |
+| Fulfillment | Owner reviews questionnaires, writes and delivers programs, arranges private video submission and accepts coaching clients. |
 | Python/SQL backend preparation | [PR #78](https://github.com/vtrackstar/bfit/pull/78) merged; tests passed. |
-| Product/revenue management preparation | [PR #79](https://github.com/vtrackstar/bfit/pull/79) merged; four post-merge workflows passed. |
+| Product/revenue management preparation | [PR #79](https://github.com/vtrackstar/bfit/pull/79) merged; tests passed. |
 | Real backend and customer portal | Not deployed. |
-| Actual sales activation | Separate service-specific approval and applicable business, terms, privacy, tax, coverage, provider and delivery checks. |
+| Launch verification | Actual paid-customer journey, checkout terms acceptance, tax, registration and insurance verification remain outstanding. |
 
-For current commercial tasks, use the latest [Work handoff](https://github.com/vtrackstar/bfit/blob/bfit/sandbox-payment-intake-2026-12-04/handoff/launch-2026-12-05/FINAL-WORK-PASS.md). Do not rely on an old status paragraph to repeat an already completed test or decide a live action.
+The next Work session should integrate existing systems for fulfillment, central tracking and scaling; do not recreate checkout links, questionnaires or active email workflows. [Historical implementation evidence](https://github.com/vtrackstar/bfit/pull/69) remains useful, but older billing and inquiry-first instructions are superseded by the current model. Keep live provider records and customer data private.
 
 ## 10. The owner's short checklist
 
@@ -220,15 +206,6 @@ Do not put customer identities, health answers, footage, payment credentials, pr
 
 Maintain this guide as a navigation map, not a duplicate source of terms. Update the review date and changed status rows when a material release or owner decision changes the ecosystem. Preserve private details outside GitHub.
 
-## Verified December 5 release status
+## Manual work while BFit scales
 
-The Hub coaching page is published with two tiers and three billing schedules per tier. The exact Tiiny update is ready for the existing storefront. Until it is uploaded, the hosted storefront shows the previous coaching layout.
-
-The fictional Mobility test is complete. The original private workbook contains the approved plan, one owner-only test email was delivered, and the delivery was recorded. Review the existing evidence before repeating any Sandbox action.
-
-The coaching inquiry accepts an optional billing preference. The existing Apps Script core passed diagnostics, and the reviewed expansion code is installed. Private test mappings, provider-backed video and extended coaching verification, automatic emails and live release still have open steps. The billing update to the Acquisition Workbook has a verified candidate awaiting a desktop Excel check before the original is replaced.
-
-[Current implementation evidence](https://github.com/vtrackstar/bfit/blob/bfit/sandbox-payment-intake-2026-12-04/handoff/launch-2026-12-05/FINAL-WORK-PASS.md) · [Published Hub coaching update](https://github.com/vtrackstar/bfit/pull/81)
-
-## Manual operation while BFit scales
-Owner decision December 5: run approved paid services manually first, then add automation as needed. You verify payments in Stripe, send the existing private questionnaires, prepare and deliver the service, record the transaction in the existing workbook and track due follow-ups yourself. The approved service-specific purchase sequence stays the same. No service is open merely because it has a price; applicable requirements and verified manual payment/fulfillment remain necessary. Deferred automation is now in [the scaling backlog](technical/scaling/AUTOMATION-BACKLOG.md); use the latest commercial handoff for actual launch evidence.
+The owner reviews suitability, accepts individual coaching clients, writes or approves personalized programs, manages video reviews, resolves exceptions and records delivery. Purchase acknowledgement and coaching inquiry alerts already run automatically. Consolidate the existing private business logbook with payments and questionnaires before expanding automation. Work should reuse the existing [scaling backlog](technical/scaling/AUTOMATION-BACKLOG.md), not restart the commercial setup. Do not expose private records or assume provider limits are guaranteed; maintain the free-plan constraint where feasible.

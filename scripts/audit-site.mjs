@@ -42,7 +42,7 @@ for (const [path, html] of pages) {
   if (/https:\/\/forms\.gle\/f11PGA7PCUKaxrgq9/.test(html)) add(path, 'old form linked directly; use coaching page');
   if (path === 'coaching/index.html') {
     if (!/accepting individual coaching inquiries/i.test(html)) add(path, 'coaching inquiry notice missing');
-    if (!html.includes('href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"')) add(path, 'current inquiry link missing');
+    if (!html.includes('href="https://docs.google.com/forms/d/e/1FAIpQLSee5GS6iR-x2fJWDPmnKjL1-Aip5hxS4qSaDjH13gv9VcvV0g/viewform"')) add(path, 'current inquiry link missing');
   } else if (sharedFooter) for (const required of [
     'https://www.instagram.com/_trainwithbfit/',
     'https://www.tiktok.com/@_trainwithbfit',

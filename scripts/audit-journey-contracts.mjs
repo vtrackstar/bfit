@@ -21,7 +21,7 @@ for(const path of ['guides/conditioning/index.html','guides/build-your-condition
  assert.doesNotMatch(html,/Chair stand in Build Your Glutes/);
 }
 const coaching=read('coaching/index.html');
-const links=[...coaching.matchAll(/href=["'](https:\/\/forms\.gle\/[^"']+)["']/g)].map(m=>m[1]);
+const links=[...coaching.matchAll(/href=["'](https:\/\/(?:forms\.gle\/[^"']+|docs\.google\.com\/forms\/[^"']+))["']/g)].map(m=>m[1]);
 assert.ok(links.length>0);
 assert.ok(links.every(x=>x===INQUIRY_URL),'Coaching CTA differs from approved inquiry contract');
 assert.ok(!read('scripts/public-links.mjs').includes('f11PGA7PCUKaxrgq9'),'Public probe targets retired form');

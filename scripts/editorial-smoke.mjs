@@ -15,7 +15,8 @@ for(const [path,html] of Object.entries(pages)){
   assert.ok(!html.includes('https://forms.gle/f11PGA7PCUKaxrgq9'),path+' links directly to a closed inquiry form');
 }
 const services=fs.readFileSync('services/index.html','utf8');
-assert.ok(services.includes('href="../coaching/"')&&services.includes('I’ll confirm fit, availability and next steps before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and explain review before payment');
+assert.ok(services.includes('href="../coaching/"')&&services.includes('For individual coaching, complete the questionnaire first so I can review fit and availability before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and distinguish one-time checkout from coaching review');
+assert.ok(services.includes('pay through Stripe, then complete your questionnaire.')&&hub.includes('pay through Stripe and complete your questionnaire.'),'Commercial purchase sequence must match Tiiny');
 assert.ok(hub.includes('What’s the difference?')&&hub.includes('Explore personalized services')&&!hub.includes('data-paid-program='),'Hub must remain a concise free-first entry point');
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
@@ -25,7 +26,7 @@ assert.ok(!inquiryPage.includes('The coaching examples below use fictional clien
 assert.match(inquiryPage, /I’ll personally review your answers and follow up about the next steps\./, 'coaching inquiry must explain individual review and follow-up');
 assert.doesNotMatch(inquiryPage, /(?:guaranteed|automatic)\s+(?:enrollment|acceptance)|(?:you(?:’|')ll|you will)\s+(?:be\s+)?(?:automatically|immediately)\s+(?:enroll(?:ed)?|accept(?:ed)?)/i, 'coaching inquiry must not promise automatic enrollment');
 assert.doesNotMatch(inquiryPage, /submitting an inquiry doesn[’']t commit/i, 'avoid unsolicited inquiry disclaimer');
-assert.ok(inquiryPage.includes('href="https://forms.gle/LXbaWcNQ5RuFjdWQ7"'), 'approved inquiry link missing');
+assert.ok(inquiryPage.includes('href="https://docs.google.com/forms/d/e/1FAIpQLSee5GS6iR-x2fJWDPmnKjL1-Aip5hxS4qSaDjH13gv9VcvV0g/viewform"'), 'approved inquiry link missing');
 assert.ok(!foundation.includes('See the coaching questionnaire'), 'stale Foundation price comparison');
 assert.ok(!athleticism.includes('Use these four weeks to practice the movements and track how you respond.'), 'duplicated Week 4 text');
 const boxCount=[...gamer.matchAll(/class="tldr-box\b/g)].length;
@@ -43,5 +44,7 @@ const coachingPage=fs.readFileSync('coaching/index.html','utf8');
 const coachingOrder=['id="coaching-dashboard"','id="nutrition-section-title"','id="nutrition-coaching"','id="nutrition-example"','id="nutrition-qualifications"','What happens when we start?','id="coaching-options"','id="coach-qualifications"'];
 for(let i=0;i<coachingOrder.length;i++){assert.ok(coachingPage.includes(coachingOrder[i]),'Missing coaching section '+coachingOrder[i]);if(i)assert.ok(coachingPage.indexOf(coachingOrder[i-1])<coachingPage.indexOf(coachingOrder[i]),'Coaching section order changed');}
 for(const id of ['demoRows','demoOutput','demoCharts','demoTargets','nutrition-example','nutrition-coaching','nutrition-qualifications'])assert.equal(coachingPage.split('id="'+id+'"').length-1,1,'Duplicate or missing coaching anchor '+id);
-assert.ok(coachingPage.includes('$199/month')&&coachingPage.includes('$499/month'));
+assert.ok(coachingPage.includes('$199 every 30 days')&&coachingPage.includes('$499 every 30 days'));
+assert.equal((coachingPage.match(/data-billing-option="/g)||[]).length,2);
+assert.ok(!/data-billing-option="[^"]+_[136]m"|Three- and six-month plans/.test(coachingPage));
 console.log('PASS coaching nutrition sequence, example anchors and prices');

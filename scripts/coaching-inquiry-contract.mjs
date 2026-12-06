@@ -1,5 +1,5 @@
 // Independent expected public inquiry destination. Update with the approved owner CTA.
-export const INQUIRY_URL = 'https://forms.gle/LXbaWcNQ5RuFjdWQ7';
+export const INQUIRY_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSee5GS6iR-x2fJWDPmnKjL1-Aip5hxS4qSaDjH13gv9VcvV0g/viewform';
 export function classifyInquiry({text='', finalUrl='', status, premiumVisible, eliteVisible, signInObstacle}) {
   let url; try { url=new URL(finalUrl); } catch { return 'review'; }
   // Provider-specific definitive closure; generic bot/network errors remain inconclusive.

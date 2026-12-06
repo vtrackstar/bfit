@@ -282,7 +282,7 @@ function withInquiryCopy(html){
   ],
   [
     "Before orders open, I’ll explain who can purchase, how to send your video privately, how long you have to use your reviews, and what happens if you cancel or request a refund. I won’t share your footage publicly without separate permission.",
-    "Before accepting a review order, I’ll confirm eligibility, private video delivery, credit validity and cancellation or refund terms. I won’t share your footage publicly without separate permission."
+    "Before accepting a review order, I’ll confirm eligibility, private video delivery and cancellation or refund terms. All purchased reviews must be completed within 30 days of payment. I won’t share your footage publicly without separate permission."
   ],
   [
     "Send a coaching inquiry and complete the private questionnaire. I’ll review your goals and availability before confirming the monthly coaching offer. Once I’ve confirmed your first payment, we’ll get started and arrange your check-ins.",
@@ -402,5 +402,40 @@ function withInquiryCopy(html){
   ]
 ];
  for(const [before,after] of changes)html=html.replaceAll(before,after);
+ const manualLaunchCopy=[
+  [
+    "Find the service that fits your goals. Send me a request and I’ll confirm whether I can help, my availability and the next steps before you pay.",
+    "Find the service that fits your goals. Send me a request and I’ll confirm fit and availability. Once the service opens and I accept your request, I’ll send your private Stripe payment instructions."
+  ],
+  [
+    "I’ll review your request, confirm availability, and explain the price and terms before you pay. If the program isn’t a good fit or I need more information, I’ll hold off.",
+    "I’ll review your request and confirm fit, availability, price and terms. If I accept your order once payments open, I’ll send a private Stripe payment invitation."
+  ],
+  [
+    "My target is three business days after verified payment and acceptance of your complete questionnaire, with seven calendar days after delivery for questions and corrections. I’ll confirm the delivery date and terms before you pay.",
+    "My target is three business days after verified payment and acceptance of your complete questionnaire, with seven calendar days after delivery for questions and corrections. I’ll agree on a schedule that completes the service within 30 days of payment. The four-, eight- or twelve-week training plan is yours to follow independently; ongoing check-ins are not included."
+  ],
+  [
+    "Send a coaching inquiry and complete the private questionnaire. I’ll review your goals and availability before confirming your coaching plan and billing schedule. Once I’ve confirmed your first payment, we’ll get started and arrange your check-ins.",
+    "Send a coaching inquiry and complete the private questionnaire. I’ll review your goals and availability before accepting you and sending a private Stripe payment invitation once payments open. Premium is $199 and Elite is $499 every 30 days. After I confirm payment, we’ll begin the agreed 30-day coaching period and arrange your check-ins."
+  ],
+  [
+    "All purchased reviews must be completed within 30 days of payment.",
+    "All purchased reviews and included follow-up must be completed within 30 days of payment."
+  ],
+  [
+    "Choose a review package and tell me which familiar movement you want feedback on. I’ll confirm whether I can help before you pay. Once payment is confirmed, I’ll explain how to send your video privately. You’ll receive recorded feedback and a short written summary, with one follow-up question per review.",
+    "Choose a review package and tell me which familiar movement you want feedback on. I’ll confirm fit, availability and a schedule to complete the reviews and follow-up within 30 days of payment. Once payments open, I’ll send a private Stripe payment invitation for accepted requests. After payment, I’ll explain how to send footage privately. You’ll receive recorded feedback and a short written summary, with one follow-up question per review."
+  ],
+  [
+    "Is this monthly coaching?",
+    "Is this ongoing coaching?"
+  ],
+  [
+    "Monthly coaching is a separate service.",
+    "Ongoing coaching is a separate service."
+  ]
+];
+ for(const [before,after] of manualLaunchCopy){if(!html.includes(before))throw Error('Missing manual launch copy: '+before.slice(0,80));html=html.replaceAll(before,after);}
  return html;
 }

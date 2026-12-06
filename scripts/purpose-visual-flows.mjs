@@ -62,7 +62,7 @@ try{
          }
        }
        if(group.id==='conditioning-builder-entry')assert.equal(items[0].href,'#plan');
-       if(group.id==='coaching-entry')assert.equal(items[0].href,'https://forms.gle/LXbaWcNQ5RuFjdWQ7');
+       if(group.id==='coaching-entry')assert.equal(items[0].href,'https://docs.google.com/forms/d/e/1FAIpQLSee5GS6iR-x2fJWDPmnKjL1-Aip5hxS4qSaDjH13gv9VcvV0g/viewform');
        if(await page.locator(selectors[0]).count()===1&&await page.locator(selectors[0]).isVisible())await page.locator(selectors[0]).scrollIntoViewIfNeeded();
        await page.screenshot({path:output+'/'+group.id+'-'+width+'.png',animations:'disabled'});
        if(group.verifyCancel){assert.equal(await page.evaluate(()=>document.activeElement.id),'keepChoices');await page.locator('#keepChoices').click();assert.equal(await page.locator('#resetPanel').isVisible(),false);assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before,'Cancel reset altered saved records');}

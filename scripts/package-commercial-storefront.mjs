@@ -12,7 +12,7 @@ export function packageCommercialPages(pages,coaching,demo){
   }
   out[name]=h;
  }
- if(!coaching.includes('content="noindex,follow"')||!coaching.includes('src="training-demo.js"')||!coaching.includes('https://forms.gle/LXbaWcNQ5RuFjdWQ7'))throw Error("Review coaching source changes before mirroring.");
+ if(!coaching.includes('content="noindex,follow"')||!coaching.includes('src="training-demo.js"')||!coaching.includes('https://docs.google.com/forms/d/e/1FAIpQLSee5GS6iR-x2fJWDPmnKjL1-Aip5hxS4qSaDjH13gv9VcvV0g/viewform'))throw Error("Review coaching source changes before mirroring.");
  let c=once(coaching,coaching.match(/<nav>[\s\S]*?<\/nav>/)?.[0]??"",nav);
  c=c.replace(/href="\.\.\//g,'href="https://vtrackstar.github.io/bfit/');
  c=c.replace("</style>",'.nav-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.nav-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #75938b;border-radius:10px;background:#182630;color:#a7e3aa;text-decoration:none;font-weight:650}nav[aria-label="Page navigation"]{flex-wrap:wrap;gap:12px} @media(max-width:680px){nav[aria-label="Page navigation"]{align-items:center;justify-content:center}.nav-links{width:100%}}\n</style>');
