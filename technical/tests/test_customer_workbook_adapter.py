@@ -8,9 +8,10 @@ from datetime import date,datetime,timezone
 from zipfile import ZipFile
 from xml.sax.saxutils import escape
 from technical.bfit.customer_workbook_adapter import (
-    read_schedule,make_manifest,manifest_digest,blank_report,review_bound_report)
+    read_schedule,make_manifest,manifest_digest,blank_report,review_bound_report,read_xlsx_report)
 from technical.bfit.paid_support_operations import order_index,enrollment_review,claim_review
-from technical.bfit.paid_program_support import LIBRARY
+from technical.bfit.paid_program_support import LIBRARY, CSV_HEADER
+from technical.bfit.paid_support_cli import private_path, REPO_ROOT
 
 NS="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -111,6 +112,31 @@ class WorkbookAdapterTests(unittest.TestCase):
         self.assertFalse(result["coupon_authorized"])
         self.assertEqual(claim_review(order,claim|{"purchase_email_matched":False},
                          m,out.getvalue(),**args)["status"],"needs_clarification")
+
+
+    def test_standard_xlsx_report(self):
+        m=self.manifest()
+        rows=list(csv.reader(io.StringIO(blank_report(m))))
+        for row in rows[1:]:
+            if row[3]=="true":
+                row[4:10]=["completed","2026-12-01","","","paper","unknown"]
+        report=Path(self.tmp.name)/"report.xlsx"
+        def build(rows):
+            with ZipFile(report,"w") as z:
+                z.writestr("xl/workbook.xml",f'<workbook xmlns="{NS}" xmlns:r="{REL}"><sheets><sheet name="Sessions" sheetId="1" r:id="rId1"/></sheets></workbook>')
+                z.writestr("xl/_rels/workbook.xml.rels",f'<Relationships xmlns="{PKG}"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+                z.writestr("xl/worksheets/sheet1.xml",sheet(rows))
+        build(rows)
+        result=review_bound_report(read_xlsx_report(report),m,expected_digest=manifest_digest(m),
+                      as_of=date(2026,12,6),order_matched=True)
+        self.assertEqual(result["status"],"eligible_for_owner_review")
+        rows[1][5]="46200"
+        build(rows)
+        with self.assertRaises(ValueError):read_xlsx_report(report)
+
+    def test_private_path_protection(self):
+        with self.assertRaises(ValueError):private_path(REPO_ROOT/"private-client.xlsx")
+        self.assertEqual(private_path(self.path),self.path.resolve())
 
 
 class OperationsAdapterTests(unittest.TestCase):
