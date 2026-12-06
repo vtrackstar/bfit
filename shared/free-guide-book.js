@@ -19,14 +19,18 @@ function render(moveFocus=false){
   hide(group,!all&&group!==selected);
   const choose=group.hasAttribute('data-book-choose'),parts=[...group.querySelectorAll(':scope > section')];
   const part=choose&&selected===group?parts.find(s=>s===dest||s.contains(dest)):null;
-  for(const section of parts)hide(section,choose&&!all&&selected===group&&section!==part);
-  const choices=group.querySelector('.book-choice');if(choices){for(const a of choices.querySelectorAll('a')){const current=part&&a.hash==='#'+part.id;if(current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}}
+  for(const section of parts){
+   hide(section,choose&&!all&&selected===group&&section!==part);
+   const options=[...section.querySelectorAll('[data-book-option]')],option=options.find(o=>o===dest||o.contains(dest));
+   for(const o of options)hide(o,!all&&selected===group&&Boolean(option)&&o!==option);
+  }
+  const choices=group.querySelector('.book-choice');if(choices){for(const a of choices.querySelectorAll('a')){const aTarget=document.getElementById(a.hash.slice(1));const current=part&&aTarget&&(aTarget===dest||aTarget===part||aTarget.contains(dest));if(current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}}
  }
  for(const a of toolbar.querySelectorAll('a')){if(a.hash==='#guide-contents'&&mode==='contents'||a.hash==='#full-guide'&&all||a.id==='book-safety-link'&&selected?.id==='book-safety')a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}
  pager.replaceChildren();hide(pager,mode!=='chapter');
  if(selected){const i=lessons.indexOf(selected);if(i>0)pager.append(link('Previous: '+lessons[i-1].dataset.bookTitle,lessons[i-1].id));pager.append(link('Contents','guide-contents'));if(i>=0&&i<lessons.length-1)pager.append(link('Next: '+lessons[i+1].dataset.bookTitle,lessons[i+1].id,true));else if(i===lessons.length-1)pager.append(link('Next steps','book-next-steps',true));}
  document.title=selected?selected.dataset.bookTitle+' | '+name:originalTitle;
- const heading=selected?.querySelector('.book-chapter-title')||directory.querySelector('h2');
+ const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):directory.querySelector('h2'));
  if(moveFocus){const actual=selected&&dest!==selected&&dest?dest.querySelector('h2,h3,h4')||dest:heading;focus(actual);}
  if(selected&&dest!==selected&&dest){dest.scrollIntoView({block:'start'});}else if(moveFocus||selected||all)window.scrollTo(0,0);
 }
