@@ -31,8 +31,11 @@ function render(moveFocus=false){
  if(selected){const i=lessons.indexOf(selected);if(i>0)pager.append(link('Previous: '+lessons[i-1].dataset.bookTitle,lessons[i-1].id));pager.append(link('Contents','guide-contents'));if(i>=0&&i<lessons.length-1)pager.append(link('Next: '+lessons[i+1].dataset.bookTitle,lessons[i+1].id,true));else if(i===lessons.length-1)pager.append(link('Next steps','book-next-steps',true));}
  document.title=selected?selected.dataset.bookTitle+' | '+name:originalTitle;
  const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):directory.querySelector('h2'));
- if(moveFocus){const actual=selected&&dest!==selected&&dest?dest.querySelector('h2,h3,h4')||dest:heading;focus(actual);}
- if(selected&&dest!==selected&&dest){dest.scrollIntoView({block:'start'});}else if(moveFocus||selected||all)window.scrollTo(0,0);
+ // For an example selected inside a shared section, begin with its common
+ // safety and preparation instructions rather than jumping past them.
+ const entry=dest?.hasAttribute('data-book-option')?dest.closest('section'):dest;
+ if(moveFocus){const actual=selected&&entry!==selected&&entry?entry.querySelector('h2,h3,h4')||entry:heading;focus(actual);}
+ if(selected&&entry!==selected&&entry){entry.scrollIntoView({block:'start'});}else if(moveFocus||selected||all)window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',()=>render(true));
 document.addEventListener('click',event=>{
