@@ -85,6 +85,16 @@ SELECT l.row_number,
             ELSE 'Matched' END AS result
 FROM verified_orders l LEFT JOIN evidence e USING(payment_ref);
 
+CREATE VIEW unlinked_provider_payments AS
+SELECT p.payment_ref, COUNT(*) AS copies,
+       CASE WHEN COUNT(*) = 1 THEN MIN(p.service_id) END AS service_id,
+       CASE WHEN COUNT(*) > 1 THEN 'Review duplicate Stripe evidence'
+            ELSE 'Check paid order before recording it' END AS action
+FROM provider_payments p
+WHERE NOT EXISTS (SELECT 1 FROM ledger l WHERE l.payment_ref = p.payment_ref)
+GROUP BY p.payment_ref
+HAVING COUNT(CASE WHEN p.livemode = 1 AND p.status = 'paid' AND p.currency = 'usd' THEN 1 END) > 0;
+
 CREATE VIEW questionnaire_comparison AS
 WITH candidates AS (
     SELECT v.row_number, COUNT(r.response_id) AS responses,
@@ -101,6 +111,21 @@ SELECT row_number,
             WHEN matched <> 1 THEN 'Response identity or service mismatch'
             ELSE 'Matched' END AS result
 FROM candidates;
+
+CREATE VIEW unlinked_questionnaire_responses AS
+WITH response_counts AS (
+    SELECT response_id, COUNT(*) AS copies FROM questionnaire_responses GROUP BY response_id
+), order_counts AS (
+    SELECT order_id, COUNT(*) AS copies FROM questionnaire_responses GROUP BY order_id
+)
+SELECT DISTINCT r.response_id, r.order_id,
+       CASE WHEN rc.copies > 1 THEN 'Review duplicate response reference'
+            WHEN oc.copies > 1 THEN 'Review multiple responses for order'
+            ELSE 'Find the order before linking the response' END AS action
+FROM questionnaire_responses r
+JOIN response_counts rc USING(response_id)
+JOIN order_counts oc USING(order_id)
+WHERE NOT EXISTS (SELECT 1 FROM ledger l WHERE l.order_id = r.order_id);
 
 -- Start with verified workbook orders and add the independent export results.
 -- The caller decides whether an export covers the reported period.

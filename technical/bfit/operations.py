@@ -171,13 +171,13 @@ def summarize(records, today, *, payments=None, questionnaires=None):
                     raise ValueError("Expected true or false in payment export livemode")
                 db.execute("INSERT INTO provider_payments VALUES (?,?,?,?,?,?)",
                            (ref, service, amount(cents), currency.lower(), status.lower(), live == "true"))
+            unlinked_payments = [dict(r) for r in db.execute(
+                "SELECT * FROM unlinked_provider_payments ORDER BY payment_ref"
+            )]
             provider_report = {
                 "workbook_comparison": [dict(r) for r in db.execute("SELECT * FROM payment_comparison ORDER BY row_number")],
-                "paid_references_missing_from_workbook": db.execute("""
-                    SELECT COUNT(DISTINCT p.payment_ref) FROM provider_payments p
-                    WHERE p.livemode = 1 AND p.status = 'paid' AND p.currency = 'usd'
-                    AND NOT EXISTS (SELECT 1 FROM ledger l WHERE l.payment_ref=p.payment_ref)
-                """).fetchone()[0],
+                "paid_references_missing_from_workbook": len(unlinked_payments),
+                "missing_payment_reference_details": unlinked_payments,
             }
         response_report = None
         if questionnaires is not None:
@@ -189,6 +189,9 @@ def summarize(records, today, *, payments=None, questionnaires=None):
                     SELECT COUNT(*) FROM questionnaire_responses r
                     WHERE NOT EXISTS (SELECT 1 FROM ledger l WHERE l.order_id=r.order_id)
                 """).fetchone()[0],
+                "unlinked_response_details": [dict(r) for r in db.execute(
+                    "SELECT * FROM unlinked_questionnaire_responses ORDER BY order_id, response_id"
+                )],
             }
         queue, workload = fulfillment_queue(db, today, payments is not None, questionnaires is not None)
     return {

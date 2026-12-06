@@ -235,4 +235,6 @@ Open **Dashboard** for current-month verified collections and the gaps to $10,00
 
 Use the report's seven-day workload before taking on more work. Start with overdue items and upcoming delivery dates, then record missing deadlines. Check remaining credits on partially delivered video packs. If the report finds a questionnaire in an export, update the workbook before considering a reminder. Resolve payment or response mismatches before preparing the order in the Programming Lab.
 
+When the report shows evidence missing from the workbook, use the listed Stripe payment or Forms response reference to find the original record. Confirm the order and resolve duplicates before adding a payment or linking an intake.
+
 Keep both current Zapier notifications active. Until cross-event claiming is verified in the actual email workflow, check Sent against the order reference before retrying an ambiguous acknowledgement. For missing paid questionnaires, review the order and the private response record before one manual reminder. You still decide safety, fit, coaching acceptance, final programming, delivery and refunds.

@@ -111,6 +111,51 @@ class OperationalReportTests(unittest.TestCase):
         self.assertEqual(sum(r["due_next_seven_days"] for r in workload), 2)
         self.assertEqual(workload[1]["remaining_recorded_review_credits"], 2)
 
+    def test_unlinked_exports_show_actionable_references_without_creating_orders(self):
+        with TemporaryDirectory() as directory:
+            payments = Path(directory) / "payments.csv"
+            payments.write_text(
+                "payment_ref,service_id,gross_cents,currency,status,livemode\n"
+                "SYN-pay-2,S13,3999,usd,paid,true\n"
+                "SYN-duplicate,S13,3999,usd,paid,true\n"
+                "SYN-duplicate,S99,3999,usd,pending,true\n"
+                "SYN-missing,S13,3999,usd,paid,true\n"
+                "SYN-test,S13,3999,usd,paid,false\n"
+                "SYN-pending,S13,3999,usd,pending,true\n"
+                "SYN-foreign,S13,3999,eur,paid,true\n",
+                encoding="utf8",
+            )
+            responses = Path(directory) / "responses.csv"
+            responses.write_text(
+                "response_id,order_id,buyer_id,service_id\n"
+                "SYN-shared,SYN-order-2,SYN-buyer,S13\n"
+                "SYN-shared,SYN-A,SYN-buyer,S13\n"
+                "SYN-shared,SYN-A,SYN-buyer,S13\n"
+                "SYN-b1,SYN-B,SYN-buyer,S13\n"
+                "SYN-b2,SYN-B,SYN-buyer,S13\n"
+                "SYN-c1,SYN-C,SYN-buyer,S13\n",
+                encoding="utf8",
+            )
+            result = summarize([self.row(2)], self.today, payments=payments, questionnaires=responses)
+        stripe = result["provider_payment_evidence"]
+        self.assertEqual(stripe["paid_references_missing_from_workbook"], 2)
+        self.assertEqual(stripe["missing_payment_reference_details"], [
+            {"payment_ref": "SYN-duplicate", "copies": 2, "service_id": None,
+             "action": "Review duplicate Stripe evidence"},
+            {"payment_ref": "SYN-missing", "copies": 1, "service_id": "S13",
+             "action": "Check paid order before recording it"},
+        ])
+        forms = result["questionnaire_evidence"]
+        self.assertEqual(forms["unlinked_responses"], 5)
+        self.assertEqual(forms["unlinked_response_details"], [
+            {"response_id": "SYN-shared", "order_id": "SYN-A", "action": "Review duplicate response reference"},
+            {"response_id": "SYN-b1", "order_id": "SYN-B", "action": "Review multiple responses for order"},
+            {"response_id": "SYN-b2", "order_id": "SYN-B", "action": "Review multiple responses for order"},
+            {"response_id": "SYN-c1", "order_id": "SYN-C", "action": "Find the order before linking the response"},
+        ])
+        self.assertEqual(result["this_month"]["gross_cents"], 3999)
+        self.assertEqual(result["owner_queue"][0]["action"], "Reconcile questionnaire evidence")
+
     def test_matched_response_export_suppresses_missing_questionnaire_reminder(self):
         with TemporaryDirectory() as directory:
             response = Path(directory) / "responses.csv"
