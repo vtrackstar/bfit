@@ -65,6 +65,11 @@ test("exact reviewed baseline preserves all 36 existing routes and approved poli
  const unreviewed=base.replace("The fixture policy is","The proposed policy is");
  assert.notEqual(unreviewed,base);
  assert.throws(()=>extendStorefront(unreviewed,old,{...snapshot,existing_storefront_sha256:createHash("sha256").update(unreviewed).digest("hex")},now,{fixture:true,reviewedBase:true}),/Reviewed policy and identity copy required/);
+ for(const note of ["Owner approval notes","Owner review copy","Owner review section","Not effective or published","[Owner verification: check facts]"]){
+  const leaked=base.replace("Preserve exact wording.","Preserve exact wording. "+note);
+  assert.notEqual(leaked,base);
+  assert.throws(()=>extendStorefront(leaked,old,{...snapshot,existing_storefront_sha256:createHash("sha256").update(leaked).digest("hex")},now,{fixture:true,reviewedBase:true}),/Reviewed policy and identity copy required/);
+ }
  const bad=base.replace(Object.values(old)[0],"https://buy.stripe.com/WRONG_EXISTING");
  assert.throws(()=>extendStorefront(bad,old,{...snapshot,existing_storefront_sha256:createHash("sha256").update(bad).digest("hex")},now,{fixture:true,reviewedBase:true}));
 });
