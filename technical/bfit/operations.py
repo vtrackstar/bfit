@@ -221,16 +221,17 @@ def fulfillment_queue(db, today, compare_payments, compare_responses):
                     WHEN :compare_responses AND work_type <> 'Coaching' AND undelivered
                          AND questionnaire_result = 'No matching response reference'
                          AND (intake_date IS NOT NULL OR accepted_date IS NOT NULL) THEN 'Reconcile questionnaire evidence'
+                    WHEN status = 'Delivered' AND delivered_date IS NULL THEN 'Record delivery date'
                     WHEN follow_up_date <= :today THEN 'Follow-up due'
                     WHEN NOT undelivered OR work_type = 'Coaching' THEN NULL
+                    WHEN accepted_date IS NOT NULL AND (intake_date IS NULL OR accepted_date < intake_date
+                         OR intake_date < paid_date OR accepted_date > :today) THEN 'Reconcile acceptance dates'
                     WHEN due_date < :today THEN 'Delivery overdue'
                     WHEN due_date <= DATE(:today, '+2 days') THEN 'Delivery due soon'
                     WHEN :compare_responses AND questionnaire_result = 'Matched'
                          AND intake_date IS NULL THEN 'Record matched questionnaire in workbook'
                     WHEN intake_date IS NULL AND paid_date <= DATE(:today, '-3 days') THEN 'Review missing questionnaire'
                     WHEN intake_date IS NOT NULL AND accepted_date IS NULL THEN 'Review questionnaire'
-                    WHEN accepted_date IS NOT NULL AND (intake_date IS NULL OR accepted_date < intake_date
-                         OR intake_date < paid_date OR accepted_date > :today) THEN 'Reconcile acceptance dates'
                     WHEN accepted_date IS NOT NULL AND due_date IS NULL THEN 'Record delivery deadline'
                     WHEN accepted_date IS NOT NULL AND work_type = 'Video review' THEN 'Review private video delivery'
                     WHEN accepted_date IS NOT NULL THEN 'Prepare program for coach review'

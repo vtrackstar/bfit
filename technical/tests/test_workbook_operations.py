@@ -100,12 +100,14 @@ class OperationalReportTests(unittest.TestCase):
             self.row(4, **accepted, **{"Billing type": "Pack", "Delivered date": "2026-12-04",
                                       "Credits sold": "3", "Credits used": "3"}),
             self.row(5, **accepted, **{"Delivery due date": "2026-12-20", "Refunds": "39.99"}),
+            self.row(6, **accepted, **{"Delivery due date": "2026-12-10", "Status": "Delivered"}),
         ]
         result = summarize(rows, self.today)
         self.assertEqual({r["row_number"]: r["action"] for r in result["owner_queue"]}, {
-            2: "Prepare program for coach review", 3: "Review private video delivery",
+            2: "Prepare program for coach review", 3: "Review private video delivery", 6: "Record delivery date",
         })
         workload = result["seven_day_fulfillment_workload"]
+        self.assertEqual(sum(r["open_orders"] for r in workload), 2)
         self.assertEqual(sum(r["due_next_seven_days"] for r in workload), 2)
         self.assertEqual(workload[1]["remaining_recorded_review_credits"], 2)
 

@@ -111,7 +111,8 @@ SELECT v.*, p.result AS provider_result, q.result AS questionnaire_result,
             ELSE 'Program or other one-time order' END AS work_type,
        CASE WHEN v.status IN ('Refunded','Cancelled') OR v.refunds_cents = v.gross_cents THEN 1
             ELSE 0 END AS closed,
-       CASE WHEN v.delivered_date IS NULL OR v.available_credits > 0 THEN 1 ELSE 0 END AS undelivered
+       CASE WHEN v.available_credits > 0 OR (v.delivered_date IS NULL AND COALESCE(v.status,'') <> 'Delivered')
+            THEN 1 ELSE 0 END AS undelivered
 FROM verified_orders v
 LEFT JOIN payment_comparison p USING(row_number)
 LEFT JOIN questionnaire_comparison q USING(row_number);
