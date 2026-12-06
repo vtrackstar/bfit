@@ -109,6 +109,22 @@
       "automaticSendingEnabled": false,
       "automaticFulfillmentEnabled": false,
       "noDuplicateOrdersOrPayments": true
+    },
+    "ownerRequestedAllPublicPayments": {
+      "requestedDate": "2026-12-05",
+      "serviceCount": 36,
+      "paymentOptionCount": 40,
+      "manualFulfillment": true,
+      "ownerAuthorizesCommercialLaunchObjective": true,
+      "notEvidenceOfApplicableRegistrationOrCoverage": true,
+      "notAuthorizationToMisrepresentEligibilityOrBypassVerifiedPaymentAndConsumerTerms": true
+    },
+    "outstandingActualRequirements": {
+      "localBusinessTaxReceipt": "Verify actual operating jurisdiction and applicable receipt/exemption; Jacksonville support profile, not verified operating location; https://taxcollector.jacksonville.gov/taxes/local-business-tax",
+      "prepaidCoaching": "Verify Florida Health Studio Act applicability and required compliance for services rendered >30 days after payment; https://www.fdacs.gov/Business-Services/Health-Studios/I-am-a-personal-trainer.-Do-I-need-to-register",
+      "tax": "Determine applicable service-specific sales-tax treatment and registration if required; federal income/self-employment tax separate",
+      "manualRoute": "Actual live checkout, effective service terms, scope/capacity and private customer intake/delivery access; not automated delivery",
+      "coverage": "Verify applicable requirements and documented permitted risk decision if uninsured"
     }
   },
   "unchanged": {
