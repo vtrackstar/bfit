@@ -7,13 +7,21 @@ from .customer_workbook_adapter import read_schedule, make_manifest, manifest_di
 from .paid_support_operations import read_private_orders, enrollment_review, claim_review
 
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+def private_path(path):
+    resolved = Path(path).expanduser().resolve()
+    if resolved == REPO_ROOT or REPO_ROOT in resolved.parents:
+        raise ValueError("Use private input/output paths outside the repository.")
+    return resolved
+
 def read_json(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return json.loads(private_path(path).read_text(encoding="utf-8"))
 
 
 def write_new(path, content):
     # No overwrite of a prior approved artifact.
-    with Path(path).open("x",encoding="utf-8",newline="") as f:
+    with private_path(path).open("x",encoding="utf-8",newline="") as f:
         f.write(content)
 
 
@@ -29,31 +37,31 @@ def main():
     c.add_argument("approved_manifest");c.add_argument("submitted_csv");c.add_argument("as_of");c.add_argument("output")
     args=p.parse_args()
     if args.command=="inspect":
-        result=read_schedule(args.customer_workbook)
+        result=read_schedule(private_path(args.customer_workbook))
         write_new(args.output,json.dumps(result,indent=2,ensure_ascii=False))
     elif args.command=="prepare":
         m=read_json(args.approved_mapping)
-        manifest=make_manifest(read_schedule(args.customer_workbook),m["decisions"],
+        manifest=make_manifest(read_schedule(private_path(args.customer_workbook)),m["decisions"],
             plan_id=m["plan_id"],plan_version=m["plan_version"],plan_instance_id=m["plan_instance_id"],
             coach_verified=m.get("coach_verified",False))
         # The private digest must be recorded against the original delivered order.
         result={"manifest":manifest,"digest":manifest_digest(manifest)}
-        if Path(args.manifest_output).exists() or Path(args.blank_report_output).exists() or (
-                Path(args.manifest_output).resolve()==Path(args.blank_report_output).resolve()):
+        if private_path(args.manifest_output).exists() or private_path(args.blank_report_output).exists() or (
+                private_path(args.manifest_output)==private_path(args.blank_report_output)):
             raise FileExistsError("Use two distinct new output paths")
         write_new(args.manifest_output,json.dumps(result,indent=2,ensure_ascii=False))
         write_new(args.blank_report_output,blank_report(manifest))
     elif args.command=="enrollment":
         evidence=read_json(args.verified_snapshot)
-        order=read_private_orders(args.master_workbook).get(evidence["order_id"])
+        order=read_private_orders(private_path(args.master_workbook)).get(evidence["order_id"])
         result=enrollment_review(order,evidence,now=datetime.fromisoformat(args.as_of.replace("Z","+00:00")))
         write_new(args.output,json.dumps(result,indent=2,ensure_ascii=False))
     elif args.command=="claim":
         claim=read_json(args.matched_claim)
         m=read_json(args.approved_manifest)["manifest"]
-        order=read_private_orders(args.master_workbook).get(claim["order_id"])
+        order=read_private_orders(private_path(args.master_workbook)).get(claim["order_id"])
         # Digest comes from the matched private order record, not the submitted file.
-        result=claim_review(order,claim,m,Path(args.submitted_csv).read_text(encoding="utf-8-sig"),
+        result=claim_review(order,claim,m,private_path(args.submitted_csv).read_text(encoding="utf-8-sig"),
             expected_digest=claim["approved_manifest_digest"],as_of=date.fromisoformat(args.as_of),
             approved_adaptations=claim.get("approved_adaptations",[]))
         write_new(args.output,json.dumps(result,indent=2,ensure_ascii=False))
