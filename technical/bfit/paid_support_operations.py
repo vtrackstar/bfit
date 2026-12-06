@@ -58,8 +58,10 @@ def enrollment_review(order, evidence, *, now):
     """Fresh provider evidence plus confirmed delivered plan; no inferred start."""
     def hold(reason):
         return {"status":"held","reason":reason,"events":[],"send_allowed":False}
-    if not order or order.get("hold"):
+    if not order or order.get("hold") or not isinstance(evidence,dict):
         return hold("unmatched_or_conflicting_order")
+    if order.get("billing_type")!="One-time":
+        return hold("ineligible_or_unknown_billing_type")
     if not isinstance(now,datetime) or now.utcoffset() is None:
         return hold("invalid_review_time")
     required=("order_id","buyer_id","service_id","payment_ref")
@@ -78,8 +80,8 @@ def enrollment_review(order, evidence, *, now):
         or evidence.get("sequence_approved") is not True
         or evidence.get("service_catalog_mapping_verified") is not True):
         return hold("delivery_or_approval_missing")
-    if evidence.get("support_opt_out") is not False or evidence.get("paused") is not False:
-        return hold("opt_out_or_pause")
+    if evidence.get("support_opt_out") is not False or evidence.get("paused") is not False or evidence.get("safety_hold") is not False:
+        return hold("opt_out_pause_or_safety_hold")
     try:
         checked=datetime.fromisoformat(evidence["verified_at"].replace("Z","+00:00"))
         if checked.utcoffset() is None or not timedelta(0)<=now-checked<=timedelta(minutes=15):
@@ -113,10 +115,16 @@ def claim_review(order, claim, manifest, raw_report, *, expected_digest, as_of,
     """Form counts are informational. Match against actual plan and verified purchase."""
     def hold(reason):
         return {"status":"needs_clarification","issues":[reason],"coupon_authorized":False}
-    if not order or order.get("hold") or any(not order.get(k) or claim.get(k)!=order[k]
-                                           for k in ("order_id","buyer_id","service_id")):
+    if not order or order.get("hold") or not isinstance(claim,dict) or not isinstance(manifest,dict) or any(
+            not order.get(k) or claim.get(k)!=order[k]
+            for k in ("order_id","buyer_id","service_id","payment_ref")):
         return hold("unmatched_order")
-    if (order.get("verified") is not True or order.get("disputed") or order.get("refund_cents")!=0
+    if (order.get("verified") is not True or order.get("disputed") is not False or order.get("refund_cents")!=0
+        or order.get("billing_type")!="One-time" or type(order.get("gross_cents")) is not int or order["gross_cents"]<=0
+        or claim.get("gross_cents")!=order["gross_cents"] or claim.get("payment_state")!="paid"
+        or claim.get("livemode") is not True or claim.get("currency")!="usd"
+        or claim.get("refund_cents")!=0 or claim.get("disputed") is not False
+        or claim.get("safety_hold") is not False
         or order.get("status")!="Delivered" or not order.get("delivered_date")
         or claim.get("paid_rechecked") is not True or claim.get("eligible_service") is not True
         or claim.get("purchase_email_matched") is not True or claim.get("attested") is not True
@@ -125,7 +133,8 @@ def claim_review(order, claim, manifest, raw_report, *, expected_digest, as_of,
         return hold("unverified_claim_evidence")
     try:
         delivered=date.fromisoformat(order["delivered_date"])
-        if type(as_of) is not date or delivered>as_of:
+        paid=date.fromisoformat(order["paid_date"])
+        if type(as_of) is not date or not paid<=delivered<=as_of:
             return hold("invalid_delivery_date")
     except (ValueError,TypeError,KeyError):
         return hold("invalid_delivery_date")
@@ -191,7 +200,7 @@ def prepare_dispatch_review(order, evidence, manifest, *, expected_digest, now, 
                            "promotional":False,"send_allowed":False})
         enrollment={"order_id":oid,"sequence_instance_id":seq,"payment_state":"paid","eligible":True,
                     "recipient_verified":True,"delivered":True,"start_confirmed":True,
-                    "support_opt_out":False,"paused":False,"verified_at":evidence["verified_at"],
+                    "support_opt_out":False,"paused":False,"safety_hold":False,"verified_at":evidence["verified_at"],
                     "start_at_utc":start.astimezone(timezone.utc).isoformat(),"duration_weeks":evidence["duration_weeks"],
                     "sequence_approved":True}
     except (KeyError,TypeError,ValueError,OverflowError,ZoneInfoNotFoundError):
