@@ -82,14 +82,18 @@
     "prepareCount": 36,
     "serviceSpecificApprovalRequired": true,
     "capacity": "manual_acceptance_based_on_availability",
-    "paymentOptionCount": 40
+    "paymentOptionCount": 42,
+    "initialLaunchPaymentOptionCount": 36
   },
   "videoCredits": {
-    "preferredValidityMonths": 12,
+    "preferredValidityMonths": null,
     "legalApplicabilityVerified": false,
-    "commencementAndBoundaryRuleApproved": false,
+    "commencementAndBoundaryRuleApproved": true,
     "automaticExpiryEnabled": false,
-    "preserveOutstandingCredits": true
+    "preserveOutstandingCredits": true,
+    "maximumServiceDaysFromPayment": 30,
+    "ownerApprovedDate": "2026-12-05",
+    "deliveryRule": "Accept only work that can be completed within 30 calendar days of actual payment, including contracted follow-up. Handle unused or delayed reviews with appropriate refund or other lawful remedy, not automatic forfeiture."
   },
   "release": {
     "intent": "prioritize_paid_manual_launch_per_service_after_applicable_verified_gates_and_separate_activation_approval",
@@ -128,10 +132,21 @@
     },
     "outstandingActualRequirements": {
       "localBusinessTaxReceipt": "Owner confirmed Miami, Florida, not Jacksonville. Verify exact municipality and applicable Miami-Dade County and municipal Local Business Tax Receipts or exemption, plus applicable use/zoning requirements. County: https://www.miamidade.gov/taxcollector/ ; City of Miami if within city limits: https://www.miami.gov/Business/Business-Tax-Receipt-BTR . No actual receipt verified.",
-      "prepaidCoaching": "Verify Florida Health Studio Act applicability and required compliance for services rendered >30 days after payment; https://www.fdacs.gov/Business-Services/Health-Studios/I-am-a-personal-trainer.-Do-I-need-to-register",
+      "prepaidCoaching": "Owner chose a maximum 30-day prepaid service period for initial launch, including video reviews; defer monthly-calendar and three/six-month prices, remove all legacy options from customer-facing material. Verify actual delivery/renewal dates and remaining personal trainer exemption conditions. Do not treat policy as verified exemption or auto-forfeit unused credits.",
       "tax": "Determine applicable service-specific sales-tax treatment and registration if required; federal income/self-employment tax separate",
       "manualRoute": "Actual live checkout, effective service terms, scope/capacity and private customer intake/delivery access; not automated delivery",
       "coverage": "Verify applicable requirements and documented permitted risk decision if uninsured"
+    },
+    "initialLaunchPaymentScope": {
+      "ownerApprovedDate": "2026-12-05",
+      "maximumPrepaidServiceDays": 30,
+      "eligiblePriceOptions": 36,
+      "stagedLivePriceCount": 42,
+      "archivedPriceOptions": 6,
+      "activePrices": 0,
+      "publicCheckoutEnabled": false,
+      "requiresCopyTermsAndManualRouteReconciliation": true,
+      "hideLegacyOptionsFromAllCustomerFacingMaterials": true
     }
   },
   "unchanged": {
@@ -152,8 +167,20 @@
   },
   "coachingBillingOptions": {
     "source": "config/bfit-coaching-billing-options.json",
-    "status": "approved_preparation_only",
+    "status": "owner_approved_30_day_initial_launch_only",
     "liveCheckoutEnabled": false,
-    "earlyTerminationRefundTermsApproved": false
+    "earlyTerminationRefundTermsApproved": false,
+    "initialInterval": "day",
+    "initialIntervalCount": 30,
+    "initialPricesCents": {
+      "coaching_premium": 19900,
+      "coaching_elite": 49900
+    },
+    "initialLivePriceIds": {
+      "coaching_premium": "price_1UjTtoLCCtsGHlMx3ISYtgbQ",
+      "coaching_elite": "price_1UjTtqLCCtsGHlMxAgjP7Nyh"
+    },
+    "calendarMonthAndThreeSixMonthPrices": "retained_inactive_internal_only_never_customer_facing",
+    "renewalRule": "No advance payment for services rendered beyond 30 days from actual successful payment; no early collection; late/failed payment requires review, pause and reanchor rather than extend prepaid service."
   }
 }
