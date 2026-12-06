@@ -99,8 +99,10 @@ class WorkbookAdapterTests(unittest.TestCase):
                 row[4:10]=["completed","2026-12-01","","","paper","unknown"]
         out=io.StringIO();csv.writer(out).writerows(rows)
         order={"order_id":"SYN-1","buyer_id":"SYN-B","service_id":"SYN-S","verified":True,
-               "disputed":False,"refund_cents":0,"status":"Delivered","delivered_date":"2026-11-01"}
-        claim={**{k:order[k] for k in ("order_id","buyer_id","service_id")},
+               "disputed":False,"refund_cents":0,"status":"Delivered","delivered_date":"2026-11-01",
+               "paid_date":"2026-10-31","payment_ref":"SYN-P","billing_type":"One-time","gross_cents":3999}
+        claim={**{k:order[k] for k in ("order_id","buyer_id","service_id","payment_ref","gross_cents")},
+               "payment_state":"paid","livemode":True,"currency":"usd","refund_cents":0,"disputed":False,"safety_hold":False,
                "paid_rechecked":True,"eligible_service":True,"purchase_email_matched":True,
                "attested":True,"plan_instance_id":"SYN-instance","plan_version":"v1",
                "reported_total":999,"feedback":"Negative"}
@@ -112,6 +114,13 @@ class WorkbookAdapterTests(unittest.TestCase):
         self.assertFalse(result["coupon_authorized"])
         self.assertEqual(claim_review(order,claim|{"purchase_email_matched":False},
                          m,out.getvalue(),**args)["status"],"needs_clarification")
+        for key,value in (("payment_ref","SYN-other"),("gross_cents",3998),("payment_state","pending"),
+                          ("refund_cents",1),("disputed",True),("safety_hold",True),("safety_hold",None),
+                          ("livemode",False),("currency","eur")):
+            self.assertEqual(claim_review(order,claim|{key:value},m,out.getvalue(),**args)["status"],"needs_clarification")
+        for key,value in (("billing_type","Monthly"),("billing_type","Pack"),("billing_type",None),
+                          ("paid_date","2026-11-02"),("gross_cents",0),("disputed",None)):
+            self.assertEqual(claim_review(order|{key:value},claim,m,out.getvalue(),**args)["status"],"needs_clarification")
 
 
     def test_standard_xlsx_report(self):
@@ -144,12 +153,12 @@ class OperationsAdapterTests(unittest.TestCase):
         self.now=datetime(2026,12,6,15,tzinfo=timezone.utc)
         self.order={"order_id":"SYN-1","buyer_id":"SYN-B","service_id":"SYN-S","payment_ref":"SYN-P",
                     "verified":True,"paid_date":"2026-12-01","gross_cents":10000,"refund_cents":0,
-                    "delivered_date":"2026-12-03","status":"Delivered","disputed":False}
+                    "delivered_date":"2026-12-03","status":"Delivered","disputed":False,"billing_type":"One-time"}
         self.evidence={**{k:self.order[k] for k in ("order_id","buyer_id","service_id","payment_ref","gross_cents")},
               "payment_state":"paid","currency":"usd","livemode":True,"refund_cents":0,"disputed":False,
               "eligible_service":True,"recipient_verified":True,"plan_verified":True,"start_confirmed":True,
               "sequence_approved":True,"service_catalog_mapping_verified":True,"catalog_id":"mobility","support_opt_out":False,"paused":False,
-              "verified_at":self.now.isoformat(),"start_date":"2026-12-07","duration_weeks":4,
+              "safety_hold":False,"verified_at":self.now.isoformat(),"start_date":"2026-12-07","duration_weeks":4,
               "timezone":"America/New_York","sequence_instance_id":"A",
               "profile_id":"mobility"}
 
@@ -161,11 +170,12 @@ class OperationsAdapterTests(unittest.TestCase):
         self.assertFalse(result["send_allowed"])
 
     def test_all_payment_and_delivery_holds(self):
-        for k,v in [("refund_cents",1),("delivered_date",None),("verified",False),("disputed",True)]:
+        for k,v in [("refund_cents",1),("delivered_date",None),("verified",False),("disputed",True),
+                    ("billing_type","Monthly"),("billing_type","Pack"),("billing_type",None)]:
             self.assertEqual(enrollment_review(self.order|{k:v},self.evidence,now=self.now)["status"],"held")
         for k,v in [("eligible_service",False),("recipient_verified",False),("paid_date",""),
                     ("verified_at","2026-12-06T14:00:00Z"),("start_confirmed",False),
-                    ("paused",True),("support_opt_out",True),("payment_state","refunded"),
+                    ("paused",True),("support_opt_out",True),("payment_state","refunded"),("safety_hold",True),("safety_hold",None),
                     ("start_date","2026-12-02"),("timezone","Invalid/Zone")]:
             if k=="paid_date": continue
             self.assertEqual(enrollment_review(self.order,self.evidence|{k:v},now=self.now)["status"],"held")
