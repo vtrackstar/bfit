@@ -151,26 +151,6 @@ def summarize(records, today, *, payments=None, questionnaires=None):
         holds = [dict(row) for row in db.execute(
             "SELECT row_number, payment_hold FROM reconciliation WHERE payment_hold IS NOT NULL ORDER BY row_number"
         )]
-        queue = [dict(row) for row in db.execute("""
-            WITH review AS (
-                SELECT row_number, service_id, due_date,
-                    CASE
-                        WHEN disputed THEN 'Review dispute'
-                        WHEN refunds_cents IS NULL THEN 'Reconcile refunds'
-                        WHEN refunds_cents = gross_cents OR status IN ('Refunded','Cancelled') THEN NULL
-                        WHEN follow_up_date <= :today THEN 'Follow-up due'
-                        WHEN billing_type = 'Monthly' AND period_end IS NULL THEN 'Verify paid coaching period'
-                        WHEN delivered_date IS NOT NULL THEN NULL
-                        WHEN due_date < :today THEN 'Delivery overdue'
-                        WHEN due_date <= DATE(:today, '+2 days') THEN 'Delivery due soon'
-                        WHEN intake_date IS NULL AND paid_date <= DATE(:today, '-3 days') THEN 'Review missing questionnaire'
-                        WHEN intake_date IS NOT NULL AND accepted_date IS NULL THEN 'Review questionnaire'
-                        WHEN accepted_date IS NOT NULL AND due_date IS NULL THEN 'Record delivery deadline'
-                    END AS action
-                FROM verified_orders
-            )
-            SELECT * FROM review WHERE action IS NOT NULL ORDER BY due_date IS NULL, due_date, row_number
-        """, {"today": today.isoformat()})]
         buyer_counts = dict(db.execute("""
             SELECT COUNT(*) AS matched_buyers, COUNT(CASE WHEN orders > 1 THEN 1 END) AS repeat_buyers
             FROM returning_buyers
@@ -210,15 +190,67 @@ def summarize(records, today, *, payments=None, questionnaires=None):
                     WHERE NOT EXISTS (SELECT 1 FROM ledger l WHERE l.order_id=r.order_id)
                 """).fetchone()[0],
             }
+        queue, workload = fulfillment_queue(db, today, payments is not None, questionnaires is not None)
     return {
         "source": SHEET, "as_of": today.isoformat(),
         "recorded_receipts_by_service_and_collection_month": by_service,
         "this_month": {"gross_cents": gross, "gap_to_10000_cents": max(1000000-gross, 0),
                        "gap_to_15000_cents": max(1500000-gross, 0)},
         "payment_holds": holds, "owner_queue": queue, "incomplete_rows": malformed,
+        "seven_day_fulfillment_workload": workload,
         "recorded_buyer_counts": buyer_counts, "recorded_coaching_commitments": coaching,
         "provider_payment_evidence": provider_report, "questionnaire_evidence": response_report,
     }
+
+
+def fulfillment_queue(db, today, compare_payments, compare_responses):
+    params = {"today": today.isoformat(), "compare_payments": compare_payments,
+              "compare_responses": compare_responses}
+    queue = [dict(row) for row in db.execute("""
+        WITH review AS (
+            SELECT row_number, service_id, due_date, work_type,
+                CASE
+                    WHEN disputed THEN 'Review dispute'
+                    WHEN refunds_cents IS NULL THEN 'Reconcile refunds'
+                    WHEN closed THEN NULL
+                    WHEN :compare_payments AND provider_result <> 'Matched' THEN 'Reconcile Stripe evidence'
+                    WHEN work_type = 'Coaching' AND period_end IS NULL THEN 'Verify paid coaching period'
+                    WHEN :compare_responses AND work_type <> 'Coaching' AND undelivered
+                         AND questionnaire_result IS NOT NULL AND questionnaire_result <> 'Matched'
+                         AND questionnaire_result <> 'No matching response reference' THEN 'Reconcile questionnaire evidence'
+                    WHEN :compare_responses AND work_type <> 'Coaching' AND undelivered
+                         AND questionnaire_result = 'No matching response reference'
+                         AND (intake_date IS NOT NULL OR accepted_date IS NOT NULL) THEN 'Reconcile questionnaire evidence'
+                    WHEN follow_up_date <= :today THEN 'Follow-up due'
+                    WHEN NOT undelivered OR work_type = 'Coaching' THEN NULL
+                    WHEN due_date < :today THEN 'Delivery overdue'
+                    WHEN due_date <= DATE(:today, '+2 days') THEN 'Delivery due soon'
+                    WHEN :compare_responses AND questionnaire_result = 'Matched'
+                         AND intake_date IS NULL THEN 'Record matched questionnaire in workbook'
+                    WHEN intake_date IS NULL AND paid_date <= DATE(:today, '-3 days') THEN 'Review missing questionnaire'
+                    WHEN intake_date IS NOT NULL AND accepted_date IS NULL THEN 'Review questionnaire'
+                    WHEN accepted_date IS NOT NULL AND (intake_date IS NULL OR accepted_date < intake_date
+                         OR intake_date < paid_date OR accepted_date > :today) THEN 'Reconcile acceptance dates'
+                    WHEN accepted_date IS NOT NULL AND due_date IS NULL THEN 'Record delivery deadline'
+                    WHEN accepted_date IS NOT NULL AND work_type = 'Video review' THEN 'Review private video delivery'
+                    WHEN accepted_date IS NOT NULL THEN 'Prepare program for coach review'
+                END AS action
+            FROM fulfillment_evidence WHERE paid_date <= :today
+        )
+        SELECT row_number, service_id, due_date, work_type, action FROM review
+        WHERE action IS NOT NULL ORDER BY due_date IS NULL, due_date, row_number
+    """, params)]
+    workload = [dict(row) for row in db.execute("""
+        SELECT service_id, work_type, COUNT(*) AS open_orders,
+               COUNT(CASE WHEN due_date < :today THEN 1 END) AS overdue,
+               COUNT(CASE WHEN due_date BETWEEN :today AND DATE(:today, '+7 days') THEN 1 END) AS due_next_seven_days,
+               COUNT(CASE WHEN due_date IS NULL THEN 1 END) AS no_recorded_deadline,
+               SUM(CASE WHEN work_type = 'Video review' THEN available_credits END) AS remaining_recorded_review_credits
+        FROM fulfillment_evidence
+        WHERE NOT closed AND undelivered AND work_type <> 'Coaching' AND paid_date <= :today
+        GROUP BY service_id, work_type ORDER BY service_id, work_type
+    """, params)]
+    return queue, workload
 
 
 def main():

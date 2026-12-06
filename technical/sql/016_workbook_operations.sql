@@ -101,3 +101,17 @@ SELECT row_number,
             WHEN matched <> 1 THEN 'Response identity or service mismatch'
             ELSE 'Matched' END AS result
 FROM candidates;
+
+-- Start with verified workbook orders and add the independent export results.
+-- The caller decides whether an export covers the reported period.
+CREATE VIEW fulfillment_evidence AS
+SELECT v.*, p.result AS provider_result, q.result AS questionnaire_result,
+       CASE WHEN v.billing_type = 'Monthly' OR v.subscription_ref IS NOT NULL THEN 'Coaching'
+            WHEN v.billing_type = 'Pack' OR v.credits_sold IS NOT NULL THEN 'Video review'
+            ELSE 'Program or other one-time order' END AS work_type,
+       CASE WHEN v.status IN ('Refunded','Cancelled') OR v.refunds_cents = v.gross_cents THEN 1
+            ELSE 0 END AS closed,
+       CASE WHEN v.delivered_date IS NULL OR v.available_credits > 0 THEN 1 ELSE 0 END AS undelivered
+FROM verified_orders v
+LEFT JOIN payment_comparison p USING(row_number)
+LEFT JOIN questionnaire_comparison q USING(row_number);

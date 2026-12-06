@@ -4,7 +4,7 @@ Updated December 5, 2026. This is a Work handoff, not permission to deploy untes
 
 ## Reuse the working systems
 
-PR #85 merged at fa1000219fcacfe6b7685cd28ce3d214ec73a9fe after six passing PR workflows. Owner confirmed the language-revised Tiiny upload; independent hosted verification remains outstanding. Verified 34 active one-time links (28 programs, six video reviews), 36 active prices, nine post-payment forms and one coaching inquiry. Premium $199 and Elite $499 every 30 days; no longer prepaid options. Only coaching requires questionnaire and owner acceptance before payment. Both existing email workflows are active and passed owner-only fictional tests. Preserve their one-action design; verify actual free-plan limits. No duplicate catalog, forms, workbook, scripts or paid-plan dependency.
+PR #85 merged at fa1000219fcacfe6b7685cd28ce3d214ec73a9fe after six passing PR workflows. The hosted Hub and Tiiny journeys were subsequently verified. The 34 active one-time links (28 programs and six video reviews), 36 active prices, nine post-payment forms and one coaching inquiry were confirmed. Premium is $199 and Elite is $499 every 30 days. Coaching requires the questionnaire and owner acceptance before payment. Both existing email workflows are active and passed owner-only fictional tests. Preserve their one-action design and verify actual free-plan limits.
 
 Reuse the existing private Acquisition Workbook, Programming Lab, Forms, Apps Script and [PR #69 evidence](https://github.com/vtrackstar/bfit/pull/69). Earlier inquiry-first and longer billing assumptions are superseded.
 
@@ -32,4 +32,6 @@ Supplemental educational guides remain an optional future product idea only if a
 
 ## Launch verification separate from scaling
 
-Hosted Hub/Tiiny browser verification remains inaccessible here. Stripe public terms/privacy settings require owner configuration; 0 of 34 links currently require terms checkbox. Verify approved public terms and effective disclosure before enabling. Registration, taxes and insurance remain independently unverified. Actual paid customer journey and secure fulfillment must be verified separately; synthetic tests are not real-order proof. No live charges, external test sends or synthetic rows in real ledger.
+Stripe public terms and privacy settings require owner access. At the last provider check, none of the 34 links required a terms checkbox. Verify approved public terms and effective disclosure before enabling it. Registration, taxes and insurance remain independently unverified. Use actual paid-order evidence to verify the live journey. The master workbook contains no fictional orders.
+
+The [private workbook report](../README.md#private-workbook-reconciliation) now uses available Stripe and Forms evidence in the owner queue and summarizes the next seven days of delivery work and remaining recorded review credits. Keep the existing workbook as the source you update and refresh its PivotTable. Notification claims are still proven only in the local Sandbox fixture. The live Zapier workflows and manual questionnaire follow-up remain in use.
