@@ -112,8 +112,19 @@ for(const width of [320,390,1366]){
  assert.equal(await integrated.locator('#paid-program-disclosure').getAttribute('open'),null);
  // The Hub is free-first; paid choices are reached through Personalized Services.
  assert.equal(await integrated.locator('#more-training-plans [data-paid-program]').count(),0);
- assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),1);
- await integrated.locator('#more-training-plans a[href="services/"]').click();
+ // PR #92 deliberately routes explicit shopping actions directly to Tiiny.
+ const directStore='https://bfittraining.tiiny.site/';
+ const lowerAction=integrated.locator('#more-training-plans a[href="'+directStore+'"]');
+ const heroAction=integrated.locator('a.personalized-discovery[href="'+directStore+'"]');
+ assert.equal(await lowerAction.count(),1,'Lower shopping action must go directly to Tiiny');
+ assert.equal(await heroAction.count(),1,'Hero shopping action must go directly to Tiiny');
+ assert.equal(await lowerAction.isVisible(),true);
+ assert.equal(await heroAction.isVisible(),true);
+ assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),0);
+ // Keep testing the independent service education route through its retained navigation.
+ const serviceNav=integrated.locator('nav[aria-label="Training Hub navigation"] a[href="services/"]');
+ assert.equal(await serviceNav.count(),1);
+ await serviceNav.click();
  await integrated.waitForURL('**/services/');
  for(const fragment of ['programs','video-reviews','coaching','how'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
  assert.equal(await integrated.locator('a[href="../coaching/"]').count(),1);
