@@ -7,9 +7,10 @@
 (function(root){
 'use strict';
 const PREFIX='bfit-safety-v1:';
-const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education']);
-// Related education/first-routine surfaces share affected local concerns without changing the origin or return authorization.
-const RELATED=Object.freeze([Object.freeze(['mobility-education','build-mobility']),Object.freeze(['conditioning-education','build-conditioning'])]);
+const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education','paid-hypertrophy','paid-body-recomposition']);
+// Related surfaces share affected local concerns without changing the origin or return authorization.
+// Both paid resistance programs overlap substantially; conservatively share local holds across them and all splits. Review before release.
+const RELATED=Object.freeze([Object.freeze(['mobility-education','build-mobility']),Object.freeze(['conditioning-education','build-conditioning']),Object.freeze(['paid-hypertrophy','paid-body-recomposition'])]);
 const related=(a,b)=>a===b||RELATED.some(group=>group.includes(a)&&group.includes(b));
 const sourceOK=s=>SOURCES.includes(s);
 const idOK=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{16,100}$/.test(s);
