@@ -61,6 +61,17 @@ export function validateLog(plan,log) {
     if(e.status==="partial"&&(!e.completed_on||classifyWorkingSets(e.work).credit!==0.5))throw Error("Partial workout requires a dated 75–99% working-set record.");
     if(e.status==="incomplete"&&(!e.completed_on||classifyWorkingSets(e.work).credit!==0))throw Error("Incomplete workout requires a dated record below 75%.");
     if(e.work!==undefined){const credit=classifyWorkingSets(e.work).credit;if(isDone(e.status)&&credit!==1)throw Error("Work record is not fully completed.");if(!hasDate(e.status)&&e.status!=="interrupted")throw Error("Unexpected work evidence.");}
+    if(plan.private_manifest_bound===true){
+      const session=plan.sessions.find(s=>s.session_id===e.session_id);
+      if(session.required&&(hasDate(e.status)||e.work!==undefined)){
+        if(!Array.isArray(e.work)||e.work.length!==session.working_sets.length)throw Error("Work evidence does not match the delivered prescription.");
+        for(const slot of session.working_sets){
+          const w=e.work.find(x=>x.id===slot.id);
+          if(!w||!["standard","entry","recovery"].includes(w.mode)||w.planned!==slot[w.mode])throw Error("Work evidence does not match the selected prescription.");
+        }
+        if(isDone(e.status)&&((e.status==="adapted")!==e.work.some(w=>w.mode!=="standard")))throw Error("Workout adaptation status does not match the selected prescription.");
+      }
+    }
     if(e.recorded_at==="") {
       if(e.updated_at!=="" || e.entry_source!=="" || e.timestamp_provenance!=="unknown" ||
         e.status!=="not_started" || e.completed_on!=="" || e.notes!=="") throw Error("Missing entry details.");

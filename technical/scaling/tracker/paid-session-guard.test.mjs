@@ -77,3 +77,16 @@ test("half credit through guarded finish; interrupted attempt cannot earn it",()
  a.begin("w01-d02");a.report("pain");assert.throws(()=>a.finish("w01-d02",{status:"partial",work}));
  a.abandon("Work retained",work);assert.equal(a.inspect().progress.completed,0.5);
 });
+
+test("bound prescription evidence survives save and rejects fabricated smaller or missing work",()=>{
+ const f=fixture(),p={...f.plan(),plan_version:"private-test",plan_instance_id:"owner-test",private_manifest_bound:true};
+ p.sessions=p.sessions.map(s=>({...s,working_sets:[{id:"e",standard:4,entry:2,recovery:2}]}));
+ const a=f.g(p);a.begin("w01-d01");
+ assert.throws(()=>a.finish("w01-d01",{work:[{id:"e",planned:2,done:2}]}));
+ const r=a.finish("w01-d01",{work:[{id:"e",planned:4,done:3}]});
+ assert.equal(r.progress.completed,0.5);assert.equal(r.log.entries[0].work[0].mode,"standard");
+ const bad=JSON.parse(JSON.stringify(r.log));bad.entries[0].work=[{id:"e",planned:8,done:6,mode:"standard"}];
+ assert.throws(()=>a.restore(JSON.stringify(bad)),/selected prescription/);
+ a.begin("w01-d02",{"e":"entry"});
+ assert.equal(a.finish("w01-d02",{work:[{id:"e",planned:2,done:2}]}).progress.completed,1.5);
+});

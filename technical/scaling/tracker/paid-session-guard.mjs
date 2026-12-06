@@ -57,6 +57,7 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
   function interrupted(id){return storage.getItem(keyFor({...identity,session_id:id}))!==null;}
   function session(id){const s=plan.sessions.find(x=>x.session_id===id);if(!s)throw Error("Unknown workout.");return s;}
   function getLog(){return loadLog(plan,storage);}
+  function writeLog(next){saveLog(plan,next,storage);if(storage.getItem(storageKey(plan))!==JSON.stringify(next))fail("Could not confirm saved workout log.");}
   function ensureCurrent(raw){if(storage.getItem(storageKey(plan))!==raw)throw Error("Workout log changed. Reopen before editing.");}
   function ensureActive(a){if(JSON.stringify(active())!==JSON.stringify(a))throw Error("Active workout changed. Reopen before editing.");}
   function inspect(){
@@ -69,13 +70,14 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
       blocked=failed||!q?.ok||q.blocked||(a!==null&&!matches(a));
       const conflicts=log.entries.filter(e=>complete(e)&&interrupted(e.session_id)).map(e=>e.session_id);
       // Preserve raw records and fail review closed rather than hiding historical conflicts.
-      return {blocked:blocked||conflicts.length>0,active:a,log,conflicts,progress:conflicts.length?null:progress(plan,log,clock())};
+      const interruptedActive=!!a&&matches(a)&&interrupted(a.session_id);
+      return {blocked:blocked||conflicts.length>0||interruptedActive,interruptedActive,active:a,log,conflicts,progress:conflicts.length?null:progress(plan,log,clock())};
     }catch(e){failed=true;return {blocked:true,active:a,log,conflicts:[],progress:null,error:"Records unavailable. Stop training."};}
   }
   function begin(id,choices={}){
-    session(id);assertUsable();
+    session(id);assertUsable();if(inspect().blocked)throw Error("Review conflicting workout records first.");
     const a=active(),log=getLog();
-    if(a||interrupted(id)||log.entries.find(e=>e.session_id===id).status==="interrupted"||complete(log.entries.find(e=>e.session_id===id)))throw Error("Finish or review the previous workout record first.");
+    if(a||interrupted(id)||["interrupted","incomplete"].includes(log.entries.find(e=>e.session_id===id).status)||complete(log.entries.find(e=>e.session_id===id)))throw Error("Finish or review the previous workout record first.");
     const q=ledger.inspect(source);if(!q.ok||q.blocked||!Array.isArray(q.history))throw Error("Safety record unavailable.");
     const prescription=fixture&&!session(id).working_sets?[]:freezePrescription(session(id),choices);
     const next={...identity,session_id:id,holdHistory:q.history,prescription};
@@ -96,7 +98,7 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     if(status==="partial"&&classifyWorkingSets(work).credit!==0.5)throw Error("Partial credit requires 75–99% of prescribed work.");
     const next=editEntry(plan,log,id,{status,notes,work,entry_source:"native"},clock());
     assertUsable();ensureActive(a);ensureCurrent(raw);
-    try{saveLog(plan,next,storage);}catch(e){failed=true;throw e;}
+    try{writeLog(next);}catch(e){failed=true;throw e;}
     // If a hold appears while saving, quarantine the attempt; do not issue a completion claim.
     const q=ledger.inspect(source);
     if(!q?.ok||q.blocked||JSON.stringify(q.history)!==JSON.stringify(a.holdHistory)){markInterrupted(a);return inspect();}
@@ -114,10 +116,11 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     // Keep actual work as notes, not as a completed or adapted workout.
     const raw=storage.getItem(storageKey(plan)),log=getLog(),old=log.entries.find(e=>e.session_id===a.session_id);
     if(!old||complete(old))throw Error("Existing completion requires review; nothing has been overwritten.");
-    const stopped=interrupted(a.session_id);if(work!==undefined&&a.prescription.length)work=evaluatePrescription(a.prescription,work).work;
+    const stopped=interrupted(a.session_id);if(!stopped&&work!==undefined)throw Error("Use Finish and log actual work when stopping for ordinary schedule reasons.");
+    if(work!==undefined&&a.prescription.length)work=evaluatePrescription(a.prescription,work).work;
     const next=editEntry(plan,log,a.session_id,{status:stopped?"interrupted":"not_started",work:stopped?work:undefined,notes:[old.notes,notes].filter(Boolean).join("\n").slice(0,1000),entry_source:"native"},clock());
     ensureActive(a);ensureCurrent(raw);
-    try{saveLog(plan,next,storage);}catch(e){failed=true;throw e;}
+    try{writeLog(next);}catch(e){failed=true;throw e;}
     clearActive(a);return inspect();
   }
   function restore(raw){
@@ -126,7 +129,7 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
     const next=preserveInterruptions(plan,getLog(),restoreJSON(plan,raw,clock()));
     if(next.entries.some(e=>complete(e)&&interrupted(e.session_id)))throw Error("Backup includes an interrupted workout. Keep the current log for review.");
     assertUsable();if(active())throw Error("Workout started before restore.");ensureCurrent(previous);
-    try{saveLog(plan,next,storage);}catch(e){failed=true;throw e;}
+    try{writeLog(next);}catch(e){failed=true;throw e;}
     return inspect();
   }
   function clear(){

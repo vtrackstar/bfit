@@ -45,7 +45,7 @@ export function evaluatePrescription(prescription,work){
   const rows=prescription.map(p=>{
     const matches=work.filter(w=>w?.id===p.id);
     if(matches.length!==1||matches[0].planned!==p.planned)throw Error("Workout does not match the selected prescription.");
-    return {id:p.id,planned:p.planned,done:matches[0].done};
+    return {id:p.id,planned:p.planned,done:matches[0].done,mode:p.mode};
   });
   return {...classifyWorkingSets(rows),work:rows,adapted:prescription.some(p=>p.mode!=="standard")};
 }
