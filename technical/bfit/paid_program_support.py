@@ -4,7 +4,7 @@ This module is a staging reference for adapters, not a workout tracker UI or
 a production scheduler. Do not give it customer data in public CI.
 """
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from collections import Counter
 from pathlib import Path
 import json
@@ -274,3 +274,55 @@ def review_csv_report(raw, schedule, *, as_of, schedule_verified=False,
         return hold("invalid_report_row")
     return completion_review(schedule, entries, as_of=as_of,
                              schedule_verified=schedule_verified,partial_policy_approved=partial_policy_approved)
+
+
+def review_reward_offer(quote, *, now):
+    """Validate a normalized, privately reviewed test quote; never issue a code.
+
+    The proposed initial reward is one first-charge discount per accepted
+    customer. Actual provider identity, scope, expiry and prior redemption
+    evidence are required independently; a dictionary is not that evidence.
+    """
+    def hold(reason):
+        return {"status":"held","reason":reason,"coupon_authorized":False}
+    if not isinstance(quote,dict) or not isinstance(now,datetime) or now.utcoffset() is None:
+        return hold("invalid_review")
+    prices={"coaching_premium":19900,"coaching_elite":49900}
+    key=quote.get("coaching_key")
+    if not isinstance(key,str) or key not in prices:
+        return hold("coaching_offer")
+    price=prices[key]
+    first=price*75//100
+    if quote.get("environment")!="sandbox_fixture" or not all(
+            quote.get(k) is True for k in ("owner_reviewed","eligibility_verified",
+            "coaching_accepted","approved_terms_verified","provider_mapping_verified",
+            "customer_matched","prior_reward_clear","commercial_message_permitted")):
+        return hold("unverified_offer")
+    if not all(isinstance(quote.get(k),str) and quote[k].strip() for k in
+            ("buyer_id","customer_ref","approved_price_ref","order_id","approval_ref")):
+        return hold("missing_identity")
+    if (quote.get("currency")!="usd" or quote.get("interval_unit")!="day"
+        or type(quote.get("interval_count")) is not int or quote["interval_count"]!=30
+        or type(quote.get("regular_cents")) is not int or quote["regular_cents"]!=price
+        or type(quote.get("first_charge_cents")) is not int or quote["first_charge_cents"]!=first
+        or type(quote.get("percent_off")) is not int or quote["percent_off"]!=25
+        or quote.get("discount_duration")!="once"
+        or type(quote.get("max_redemptions")) is not int or quote["max_redemptions"]!=1
+        or quote.get("customer_restricted") is not True
+        or quote.get("coaching_product_restricted") is not True
+        or quote.get("stacking_allowed") is not False):
+        return hold("incorrect_discount_terms")
+    try:
+        checked,issued,expires=(datetime.fromisoformat(quote[k].replace("Z","+00:00"))
+                               for k in ("verified_at","issued_at","expires_at"))
+        if any(t.utcoffset() is None for t in (checked,issued,expires)):
+            return hold("invalid_dates")
+        if not timedelta(0)<=now-checked<=timedelta(minutes=15):
+            return hold("stale_evidence")
+        if issued>now or now>=expires or expires-issued!=timedelta(days=30):
+            return hold("incorrect_expiry")
+    except (KeyError,AttributeError,TypeError,ValueError,OverflowError):
+        return hold("invalid_dates")
+    return {"status":"ready_for_owner_review","coaching_key":key,"first_charge_cents":first,
+            "renewal_cents":price,"currency":"usd","renewal_interval_days":30,
+            "expires_at":expires.isoformat(),"coupon_authorized":False,"send_allowed":False}

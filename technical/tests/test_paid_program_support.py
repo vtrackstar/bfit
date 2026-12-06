@@ -3,10 +3,10 @@ import json
 import csv
 import io
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone, timedelta
 from technical.bfit.paid_program_support import (
     Session, Entry, completion_review, schedule_events, render_preview, LIBRARY,
-    review_csv_report, CSV_HEADER, working_set_credit
+    review_csv_report, CSV_HEADER, working_set_credit, review_reward_offer
 )
 
 
@@ -182,3 +182,34 @@ class PaidProgramSupportTests(unittest.TestCase):
         r=review_csv_report(raw,schedule,approved_partial_work={"a":{"completed_on":self.today.isoformat(),"work":work}},**opts)
         self.assertEqual(r["completed"],0.5)
         self.assertFalse(r["coupon_authorized"])
+
+
+    def test_reward_quote_checks_exact_first_charge_renewal_restrictions_and_expiry(self):
+        now=datetime(2026,12,6,15,tzinfo=timezone.utc)
+        q=dict(environment="sandbox_fixture",owner_reviewed=True,eligibility_verified=True,
+            coaching_accepted=True,approved_terms_verified=True,provider_mapping_verified=True,
+            customer_matched=True,prior_reward_clear=True,commercial_message_permitted=True,
+            buyer_id="SYN-B",customer_ref="SYN-C",approved_price_ref="SYN-P",
+            order_id="SYN-O",approval_ref="SYN-A",coaching_key="coaching_premium",
+            currency="usd",interval_unit="day",interval_count=30,regular_cents=19900,
+            first_charge_cents=14925,percent_off=25,discount_duration="once",max_redemptions=1,
+            customer_restricted=True,coaching_product_restricted=True,stacking_allowed=False,
+            verified_at=now.isoformat(),issued_at=now.isoformat(),
+            expires_at=(now+timedelta(days=30)).isoformat())
+        for key,regular,first in (("coaching_premium",19900,14925),("coaching_elite",49900,37425)):
+            result=review_reward_offer(q|{"coaching_key":key,"regular_cents":regular,"first_charge_cents":first},now=now)
+            self.assertEqual(result["status"],"ready_for_owner_review")
+            self.assertEqual(result["first_charge_cents"],first)
+            self.assertEqual(result["renewal_cents"],regular)
+            self.assertFalse(result["coupon_authorized"])
+            self.assertFalse(result["send_allowed"])
+        for key,value in (("environment","live"),("prior_reward_clear",False),
+                ("coaching_accepted",False),("commercial_message_permitted",False),
+                ("percent_off",20),("first_charge_cents",14924),("regular_cents",49900),
+                ("interval_unit","month"),("discount_duration","forever"),("max_redemptions",True),
+                ("customer_restricted",False),("coaching_product_restricted",False),
+                ("stacking_allowed",True),("coaching_key","premade-hypertrophy"),
+                ("expires_at",(now+timedelta(days=31)).isoformat()),
+                ("verified_at",(now-timedelta(minutes=16)).isoformat())):
+            self.assertEqual(review_reward_offer(q|{key:value},now=now)["status"],"held")
+        self.assertEqual(review_reward_offer(q,now=now+timedelta(days=30))["status"],"held")
