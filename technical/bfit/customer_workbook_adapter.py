@@ -159,3 +159,57 @@ def review_bound_report(raw, manifest, *, expected_digest, as_of, order_matched=
     schedule=[Session(s["session_id"],s["required"]) for s in manifest["sessions"]]
     return review_csv_report(raw,schedule,as_of=as_of,schedule_verified=True,
                              approved_adaptations=approved_adaptations)
+
+
+def read_xlsx_report(path):
+    """Normalize a standardized, private Sessions worksheet to the CSV contract.
+
+    This is a report reader, not a general workbook converter. Dates must be ISO
+    text; do not guess Excel serial dates or infer timestamps from file metadata.
+    Formula cells are rejected. Other sheets and any external content are ignored.
+    """
+    with ZipFile(path) as z:
+        names=z.namelist()
+        if len(names)!=len(set(names)) or sum(x.file_size for x in z.infolist())>50_000_000:
+            raise ValueError("Unexpected workbook structure")
+        book=ET.fromstring(z.read("xl/workbook.xml"))
+        sheets=[s for s in book.find(XML+"sheets") if s.get("name")=="Sessions"]
+        if len(sheets)!=1:
+            raise ValueError("Expected one Sessions worksheet")
+        rel={r.get("Id"):r for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+        binding=rel[sheets[0].get(REL_ID)]
+        target=binding.get("Target")
+        loc=target.lstrip("/") if target.startswith("/") else normpath("xl/"+target)
+        if binding.get("TargetMode")=="External" or not loc.startswith("xl/worksheets/"):
+            raise ValueError("Expected a local Sessions worksheet")
+        strings=[]
+        if "xl/sharedStrings.xml" in names:
+            strings=["".join(t.text or "" for t in si.iter(XML+"t"))
+                     for si in ET.fromstring(z.read("xl/sharedStrings.xml"))]
+        rows=_read_rows(z,loc,strings)
+    columns=[chr(65+i) for i in range(len(CSV_HEADER))]
+    if not rows or tuple(rows[0].get(k) for k in columns)!=CSV_HEADER:
+        raise ValueError("Sessions headers do not match the BFit report")
+    out=io.StringIO(newline="")
+    writer=csv.writer(out)
+    writer.writerow(CSV_HEADER)
+    count=0
+    for row in rows[1:]:
+        if any(v is None for v in row.values()):
+            raise ValueError("Use literal values, not formulas, in the report")
+        if not any(row.values()):
+            continue
+        if any(v and k not in columns for k,v in row.items()):
+            raise ValueError("Unexpected extra report column")
+        values=[row.get(k,"") for k in columns]
+        if values[3] in ("TRUE","1"):
+            values[3]="true"
+        elif values[3] in ("FALSE","0"):
+            values[3]="false"
+        if values[5] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}",values[5]):
+            raise ValueError("Enter the workout date as YYYY-MM-DD text")
+        count+=1
+        if count>1000:
+            raise ValueError("Report too large")
+        writer.writerow(values)
+    return out.getvalue()
