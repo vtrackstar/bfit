@@ -6,13 +6,14 @@ const c=vm.createContext({console});
 vm.runInContext(readFileSync(new URL("./SupportDryRun.gs",import.meta.url),"utf8"),c);
 const now="2026-12-06T15:00:00.000Z";
 const enrollment={order_id:"SYN-1",sequence_instance_id:"A",payment_state:"paid",eligible:true,recipient_verified:true,
- delivered:true,start_confirmed:true,support_opt_out:false,paused:false,verified_at:now,start_at_utc:"2026-12-06T14:00:00.000Z",duration_weeks:4,sequence_approved:true};
+ delivered:true,start_confirmed:true,support_opt_out:false,paused:false,safety_hold:false,verified_at:now,start_at_utc:"2026-12-06T14:00:00.000Z",duration_weeks:4,sequence_approved:true};
 const event={order_id:"SYN-1",sequence_instance_id:"A",kind:"welcome",week_index:0,due_at_utc:now,state:"queued",copy_approved:true,links_verified:true,promotional:false};
 const decide=(e={},o={},quota=1)=>c.bfitDecideEvent_({...event,...e},{...enrollment,...o},now,quota,15);
 test("ready is review only, no email authority",()=>{assert.equal(decide().state,"ready_for_review");assert.equal(decide().sendAllowed,false);c.bfitDryRunSelfTest();});
 test("suppression and pause",()=>{
  for(const payment_state of ["refunded","disputed"])assert.equal(decide({},{payment_state}).state,"suppressed");
  assert.equal(decide({},{support_opt_out:true}).state,"suppressed");assert.equal(decide({},{paused:true}).reason,"paused");
+ for(const safety_hold of [true,null,undefined,"false"])assert.equal(decide({},{safety_hold}).reason,"safety_hold_or_unknown");
 });
 test("missing delivery, start, approval, freshness or quota blocks",()=>{
  for(const k of ["eligible","recipient_verified","delivered","start_confirmed"])assert.equal(decide({},{[k]:false}).reason,"unverified_enrollment");
