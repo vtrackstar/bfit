@@ -36,7 +36,7 @@ const radio=(p,form,name,value)=>p.locator(form+' input[name="'+name+'"][value="
 async function install(p){await p.goto(base+'install.html');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);}
 const route=(p,guide,hash)=>p.goto(base+'milestones/'+guide+'/#'+hash);
 const options={
- 'first-push-up':{key:'bfit-first-pushup-v1',input:'#importFile',download:'Download backup to restore later',form:'#logForm',pause:async p=>{await p.locator('#pain').selectOption('unsure');}},
+ 'first-push-up':{key:'bfit-first-pushup-v1',input:'#importFile',download:'Download backup',form:'#logForm',pause:async p=>{await p.locator('#pain').selectOption('unsure');}},
  'first-pull-up':{key:'bfit-first-pullup-v1',input:'#restore',download:'Download backup',form:'#workout',pause:async p=>{await radio(p,'#setup','pain','unsure');}}
 };
 async function initial(p,guide){
@@ -60,7 +60,7 @@ async function workout(p,guide){
   await radio(p,'#workout','effort','steady');await radio(p,'#workout','recovery','ready');await radio(p,'#workout','pain','no');await radio(p,'#workout','changed','no');await p.locator('#note').fill('Synthetic offline test');await p.getByRole('button',{name:'Save session',exact:true}).click();
  }
 }
-async function exportBackup(p,guide){await route(p,guide,'progress');const pending=p.waitForEvent('download');await p.getByRole('button',{name:options[guide].download,exact:true}).click();const file=await pending;return readFileSync(await file.path());}
+async function exportBackup(p,guide){await route(p,guide,'progress');const button=p.getByRole('button',{name:options[guide].download,exact:true});await button.waitFor({state:'visible',timeout:10000});assert.equal(await button.count(),1);const [file]=await Promise.all([p.waitForEvent('download',{timeout:15000}),button.click({timeout:10000})]);return readFileSync(await file.path());}
 async function preview(p,guide,backup){
  await route(p,guide,'progress');await p.locator(options[guide].input).setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:backup});
  await p.getByRole('button',{name:'Replace with this backup',exact:true}).waitFor();
@@ -78,7 +78,7 @@ try{for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
    const stale=await ctx.newPage();await route(stale,guide,'workout');await stale.locator(form).waitFor();
    phase='offline workout save';await workout(p,guide);await waitState(p,key,'history');const newer=await raw(p,key);assert.notEqual(newer,older);
    const saved=JSON.parse(newer);assert.deepEqual(saved.history[0].reps,guide==='first-push-up'?[2,2]:[3,3]);assert.equal(saved.history[0].pain,'no');
-   const backup=await exportBackup(p,guide);assert.deepEqual(substantive(JSON.parse(backup.toString()),guide),substantive(saved,guide));
+   phase='offline backup download';const backup=await exportBackup(p,guide);assert.deepEqual(substantive(JSON.parse(backup.toString()),guide),substantive(saved,guide));
    report.results.push({browser:browserName,guide,mode:'actual-offline-check-workout-export',pass:true});
    phase='stale-tab refusal';await route(stale,guide,'setup');await stale.getByRole('heading',{name:'Review your saved progress',exact:true}).waitFor();assert.equal(await raw(p,key),newer);await stale.close();
    report.results.push({browser:browserName,guide,mode:'sequential-stale-tab-preserves-newer-record',pass:true});
