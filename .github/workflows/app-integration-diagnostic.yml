@@ -38,3 +38,38 @@ jobs:
           persist-credentials: false
       - name: Run native-source diagnostics (not release approval)
         run: node technical/app-integration/pinned-paid-adapter-probe.mjs native-source
+  storage-safety:
+    if: github.ref == 'refs/heads/design/app-coaching-integration-2026-12-07'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Same-origin cooperating writer diagnostics
+        run: node technical/app-integration/check-coordinated-writer.mjs
+      - name: Checkout exact offline pilot
+        if: always() && !cancelled()
+        uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Reproduce snapshot restore blockers and verify safety interaction
+        if: always() && !cancelled()
+        run: node technical/app-integration/pinned-snapshot-safety-probe.mjs offline-source
+      - name: Retain diagnostic evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-snapshot-safety-evidence
+          path: offline-source/offline-pilot-evidence/
+          if-no-files-found: warn
+          retention-days: 14
