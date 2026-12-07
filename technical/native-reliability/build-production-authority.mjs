@@ -5,9 +5,9 @@ import {join} from "node:path";
 import {productionBoundary as boundary} from "../app-integration/local-production-isolation.mjs";
 const source=readFileSync(new URL("./common-transaction.fixture.mjs",import.meta.url),"utf8");
 function section(a,b){const i=source.indexOf(a),j=source.indexOf(b,i+1);assert(i>=0&&j>i,a);assert.equal(source.split(a).length,2,a);return source.slice(i,j);}
-const nativeKeys=["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt"];
+const nativeKeys=["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"];
 const schema=section("function valid(s){","async function connection(");
-const scope='(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-personalized-v1","bfit-fixture-video-v1","bfit-fixture-coaching-v1"].includes(pair[0]))';
+const scope='(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1","bfit-fixture-personalized-v1","bfit-fixture-video-v1","bfit-fixture-coaching-v1"].includes(pair[0]))';
 assert.equal(schema.split(scope).length,2,"Review schema row allowlist");
 const scoped=schema.replace(scope,'(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||'+JSON.stringify(nativeKeys)+'.includes(pair[0]))');
 const connection=section("async function connection(","async function run(");
