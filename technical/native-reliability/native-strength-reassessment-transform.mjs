@@ -103,12 +103,13 @@ export function transformStrengthReassessmentUI(html,guide){
  `;
  // Safety-return controls are mounted only in the originating guide's confirmed hold panel.
  rep("const r=await rt.report(answer,native);","const r=await rt.report(answer,native,captureSafetyInterruption());");
+ rep("msg(r.nativePreserved?", "msg((r.nativePreserved||r.formPreserved)?");
  rep("button('Report safety uncertainty',()=>reportDiagnostic('unsure'));","button('Report safety uncertainty',()=>reportDiagnostic('unsure'));mountStrengthReturn(view);");
  c+=`
  function captureSafetyInterruption(){
   const f=$('${push?"logForm":"workout"}')||$('${push?"setupForm":"setup"}')||$('${push?"checkArea":"check"}');
   const stage=$('${push?"logForm":"workout"}')?'workout':$('${push?"checkReps":"check"}')?'check':'setup';
-  const entries=${push?"stage==='check'?[['checkReps',$('checkReps')?.value??null],['checkResult',$('checkResult')?.value??null]]:f?fields(f):[]":"f?fields(f):[]"};
+  const entries=${push?"stage==='check'?[['checkReps',$('checkReps')?.value??null],['checkResult',$('checkResult')?.value??null]]:f?.elements?fields(f):[]":"f?.elements?fields(f):[]"};
   return {expected:rt.current.raw,validate:${push?"validState":"valid"},stage,entries};
  }
  function mountStrengthReturn(host){
