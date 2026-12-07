@@ -7,6 +7,7 @@ on:
       - 'exercise-library/**'
       - 'scripts/guide-navigation-probes.mjs'
       - '.github/workflows/guide-navigation.yml'
+      - '.github/qa-locks/site/**'
 permissions:
   contents: read
 jobs:
@@ -14,10 +15,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm install --no-save playwright
-      - run: npx playwright install --with-deps chromium firefox webkit
+          package-manager-cache: false
+      - name: Install locked browser tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - run: npx --no-install playwright install --with-deps chromium firefox webkit
       - run: node scripts/guide-navigation-probes.mjs

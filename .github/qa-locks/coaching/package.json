@@ -1,0 +1,8 @@
+{
+  "name": "bfit-qa-coaching",
+  "version": "1.0.0",
+  "devDependencies": {
+    "@playwright/test": "1.64.0"
+  },
+  "private": true
+}

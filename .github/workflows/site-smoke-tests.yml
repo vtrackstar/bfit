@@ -15,11 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out site
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+          package-manager-cache: false
       - name: Check pages, inline scripts, JSON and internal links
         run: |
           node scripts/audit-site.mjs
@@ -41,8 +44,12 @@ jobs:
         run: node scripts/audit-program-data.mjs
       - name: Install headless browser
         run: |
-          npm install --no-save playwright @axe-core/playwright
-          npx playwright install --with-deps chromium
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
       - name: Check shared design across all public pages
         run: node scripts/bfit-design-browser.mjs
       - name: Check desktop and mobile page loads
@@ -69,7 +76,7 @@ jobs:
         run: node scripts/coaching-form-readonly.mjs
       - name: Save screenshots for manual review
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bfit-qa-screenshots
           path: |
@@ -81,15 +88,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+          package-manager-cache: false
       - name: Install headless browser
         id: browser_install
         run: |
-          npm install --no-save playwright @axe-core/playwright
-          npx playwright install --with-deps chromium
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
       - name: Verify independent public user journeys
         run: node scripts/purpose-journey-flows.mjs
       - name: Measure contextual visual priorities
@@ -100,7 +113,7 @@ jobs:
         run: node scripts/purpose-closeout-flows.mjs
       - name: Save purpose audit evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bfit-purpose-qa
           path: |
@@ -114,22 +127,28 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out site
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+          package-manager-cache: false
       - name: Run 5K simulated interface checks
         run: node milestones/first-5k/test-interface-flow.cjs
       - name: Install headless browser
         run: |
-          npm install --no-save playwright @axe-core/playwright
-          npx playwright install --with-deps chromium
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
       - name: Test 5K in Chromium
         run: node scripts/first-5k-flows.mjs
       - name: Save 5K browser evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bfit-first-5k-qa
           path: qa-screenshots/first-5k/
