@@ -133,6 +133,8 @@ try {
             if(await page.getByLabel('Show fitness term definitions').isChecked())throw Error('Preference not shared across guides');
             await page.getByLabel('Show fitness term definitions').check();
           }
+          // Return to the named guide before capturing its evidence.
+          await page.goto(host+guide.url);await page.locator(guide.selector).waitFor();
         }
         await page.screenshot({path:path.join(folder,guide.name.toLowerCase().replaceAll(' ','-')+'-'+screen.name+'.png'),animations:'disabled'});
         if(pageErrors.length)throw Error('JavaScript runtime error(s): '+pageErrors.slice(0,3).join(' | '));

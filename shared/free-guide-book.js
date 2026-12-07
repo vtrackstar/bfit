@@ -6,6 +6,13 @@ if(!main||!directory||!full||!toolbar||!pager)return;
 const groups=[...full.querySelectorAll(':scope > [data-book-chapter]')],lessons=groups.filter(g=>g.dataset.bookChapter==='lesson'),extras=[...document.querySelectorAll('[data-book-end]')];
 if(!groups.length||groups.some(g=>!g.id||!g.querySelector('h2')))return;
 const name=document.querySelector('h1')?.textContent.trim()||document.title,originalTitle=document.title;
+// Move only generic reading utilities, never eligibility or safety guidance.
+const header=main.querySelector('header#top'),directoryCards=directory.querySelector('nav[aria-label="Contents"]');
+const genericNote=[...header.querySelectorAll(':scope > p')].find(p=>p.textContent.trim().startsWith('One example week is a starting point.'));
+const printUtility=header.querySelector('[data-book-print]');
+const movable=[genericNote,printUtility].filter(Boolean).map(element=>{const marker=document.createComment('original reading utility location');element.before(marker);return {element,marker};});
+function placeUtilities(mode){for(const {element,marker} of movable){if(mode==='contents'&&directoryCards){element.classList.toggle('book-directory-note',element===genericNote);directory.append(element);}else{element.classList.remove('book-directory-note');marker.after(element);}}}
+
 const hide=(element,yes)=>element.toggleAttribute('data-book-hide',Boolean(yes));
 const focus=el=>{if(!el)return;el.tabIndex=-1;el.focus({preventScroll:true});};
 const link=(label,id,primary=false)=>{const a=document.createElement('a');a.className='bfit-nav-chip'+(primary?' primary':'');a.href='#'+id;a.textContent=label;return a;};
@@ -14,6 +21,7 @@ function render(moveFocus=false){
  const dest=target(),selected=groups.find(g=>g===dest||g.contains(dest)),all=dest===full;
  const mode=all?'full':selected?'chapter':'contents';
  root.dataset.bookReady='true';root.dataset.bookMode=mode;
+ placeUtilities(mode);
  hide(directory,mode!=='contents');hide(full,mode==='contents');for(const extra of extras)hide(extra,mode==='chapter');
  for(const group of groups){
   hide(group,!all&&group!==selected);
@@ -28,7 +36,7 @@ function render(moveFocus=false){
  }
  for(const a of toolbar.querySelectorAll('a')){if(a.hash==='#guide-contents'&&mode==='contents'||a.hash==='#full-guide'&&all||a.id==='book-safety-link'&&selected?.id==='book-safety')a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}
  pager.replaceChildren();hide(pager,mode!=='chapter');
- if(selected){const i=lessons.indexOf(selected);if(i>0)pager.append(link('Previous: '+lessons[i-1].dataset.bookTitle,lessons[i-1].id));pager.append(link('Contents','guide-contents'));if(i>=0&&i<lessons.length-1)pager.append(link('Next: '+lessons[i+1].dataset.bookTitle,lessons[i+1].id,true));else if(i===lessons.length-1)pager.append(link('Next steps','book-next-steps',true));}
+ if(selected){const i=lessons.indexOf(selected);if(i>0)pager.append(link('Previous: '+lessons[i-1].dataset.bookTitle,lessons[i-1].id));pager.append(link('Contents','guide-contents'));if(i>=0&&i<lessons.length-1)pager.append(link('Next: '+lessons[i+1].dataset.bookTitle,lessons[i+1].id,true));else if(i===lessons.length-1)pager.append(link('Next steps','book-next-steps',true));const utilities=document.createElement('div');utilities.className='book-pager-utilities';utilities.append(link('Back to top','top'));const hub=main.querySelector('a.bfit-common-hub');if(hub){const a=document.createElement('a');a.className='bfit-nav-chip';a.href=hub.href;a.textContent='BFit Hub';utilities.append(a);}pager.append(utilities);}
  document.title=selected?selected.dataset.bookTitle+' | '+name:originalTitle;
  const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):directory.querySelector('h2'));
  // For an example selected inside a shared section, begin with its common

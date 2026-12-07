@@ -29,6 +29,12 @@ try {
    await page.locator('html[data-book-mode="contents"]').waitFor();
    assert.equal(await page.locator('[data-book-chapter]:visible').count(),0,'contents must not expose all lessons');
    assert.equal(await page.locator('h1').count(),1);
+   const firstCard=page.locator('nav[aria-label="Contents"] a').first();
+   const geometry=await firstCard.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,viewport:innerHeight}));
+   assert.equal(geometry.columns,3,item.slug+' chapter arrow must retain its own grid column');
+   if(width<=390)assert.ok(geometry.bottom<=geometry.viewport,item.slug+' first chapter should fit in initial phone viewport');
+   for(const button of await page.locator('[data-book-print]').all())assert.ok(await button.evaluate(el=>Boolean(el.closest('#guide-contents'))),item.slug+' print utility follows reading choices');
+   await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-entry-'+width+'.png',fullPage:false});
    await page.keyboard.press('Tab');
    // Verify the skip target is keyboard-focusable, independently of the initial focus order.
    await page.locator('a.skip').focus();await page.keyboard.press('Enter');
@@ -88,6 +94,19 @@ try {
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
     await page.locator('#guide-contents').waitFor();
    }
+   // Every selected chapter has a bottom return path; keep the chapter selected when returning to top.
+   await page.locator('nav[aria-label="Contents"] a').first().click();
+   await page.locator(links[0]).waitFor();
+   const returnTop=page.locator('[data-book-pager] a[href="#top"]');
+   const returnHub=page.locator('[data-book-pager] a[href="https://vtrackstar.github.io/bfit/"]');
+   for(const control of [returnTop,returnHub]){const box=await control.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44,item.slug+' bottom return target');}
+   const chapterUrl=page.url();await returnTop.click();
+   assert.equal(page.url(),chapterUrl,'back to top retains selected chapter');
+   assert.equal(await page.evaluate(()=>document.activeElement.tagName),'H1');
+   assert.equal(await page.locator('[data-book-chapter]:visible').count(),1);
+   await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
+   assert.equal(await page.locator('nav[data-book-end][aria-label="Return to hub"]').isVisible(),false,'duplicate return row hidden');
+   assert.equal(await page.locator('nav[data-book-end][aria-label="End of guide"] a[href="https://vtrackstar.github.io/bfit/"]').isVisible(),true,'remaining footer return works');
    // Pager, history and direct legacy section URLs preserve the selected view.
    await page.locator('nav[aria-label="Contents"] a').first().click();await page.locator(links[0]).waitFor();
    await page.locator('[data-book-pager] a.primary').click();await page.locator(links[1]).waitFor();
@@ -113,6 +132,22 @@ try {
   }
   assert.deepEqual(errors,[],'page errors at '+width);
   await context.close();
+ }
+ // Capture actual canonical adaptive and nutrition entries, not legacy or cross-navigation screens.
+ const entries=[['macros','guides/understanding-macros/','Understanding Macros'],['push-up','milestones/first-push-up/','push-up'],['pull-up','milestones/first-pull-up/','pull-up'],['pistol-squat','milestones/first-pistol-squat/','pistol squat'],['5k','milestones/first-5k/','5K'],['mobility-routine','guides/build-your-mobility/','mobility'],['conditioning-workout','guides/build-your-conditioning/','conditioning']];
+ for(const width of [320,390,768,1366]){
+  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+  await ctx.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+  const entry=await ctx.newPage(),entryErrors=[];entry.on('pageerror',e=>entryErrors.push(e.message));
+  for(const [slug,path,title] of entries){
+   await entry.goto(root+'/'+path);await entry.locator('h1').first().waitFor({state:'visible'});
+   assert.equal(new URL(entry.url()).pathname,'/'+path,slug+' screenshot route');
+   assert.ok((await entry.title()).toLowerCase().includes(title.toLowerCase()),slug+' screenshot title');
+   assert.ok(await entry.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),slug+' entry overflow '+width);
+   if(slug==='5k'&&width<=390){const cta=await entry.locator('header a.cta[href="#startHere"]').boundingBox();assert.ok(cta&&cta.y+cta.height<=844,'5K primary action first screen');}
+   await entry.screenshot({path:'qa-screenshots/free-guides/'+slug+'-entry-'+width+'.png',fullPage:false});
+  }
+  assert.deepEqual(entryErrors,[],'canonical entry page errors '+width);await ctx.close();
  }
  // Cross-guide reading: follow actual contextual links, not just raw URL existence.
  const referencesToLessons=[
