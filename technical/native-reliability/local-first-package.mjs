@@ -50,6 +50,21 @@ export function inventoryLocalPackage(out){
   entries.push({path,bytes:b.length,gzipBytes,sha256});
   const group=byDigest.get(sha256)||[];group.push(path);byDigest.set(sha256,group);
  }
+ // Verify direct generated HTML script/style dependencies. Internal navigation and
+ // dynamically loaded modules are covered separately by isolated browser checks.
+ const inventoryPaths=new Set(paths);
+ for(const path of paths.filter(p=>p.endsWith(".html"))){
+  const html=readFileSync(join(out,path),"utf8");
+  for(const match of html.matchAll(/<(script|link)\b[^>]*>/gi)){
+   const tag=match[0],script=match[1].toLowerCase()==="script";
+   if(!script&&!/\brel\s*=\s*["']stylesheet["']/i.test(tag))continue;
+   const m=tag.match(script?/\bsrc\s*=\s*["']([^"']+)["']/i:/\bhref\s*=\s*["']([^"']+)["']/i);
+   if(!m||m[1].startsWith("data:"))continue;
+   const target=new URL(m[1],"http://127.0.0.1:8765/app-assembled/"+path);
+   assert(target.origin==="http://127.0.0.1:8765"&&target.pathname.startsWith("/app-assembled/"),"Non-local runtime dependency "+path+" "+m[1]);
+   assert(inventoryPaths.has(target.pathname.slice("/app-assembled/".length)),"Missing script/style "+path+" "+m[1]);
+  }
+ }
  const duplicateGroups=[...byDigest.values()].filter(g=>g.length>1);
  const byPath=new Map(entries.map(e=>[e.path,e]));
  const stats={files:entries.length,bytes:entries.reduce((a,e)=>a+e.bytes,0),gzipBytesEstimate:entries.reduce((a,e)=>a+e.gzipBytes,0),identicalDuplicateBytes:duplicateGroups.reduce((a,g)=>a+(g.length-1)*byPath.get(g[0]).bytes,0),runtimeFiles:entries.filter(e=>e.path.startsWith("runtime/")).length};
