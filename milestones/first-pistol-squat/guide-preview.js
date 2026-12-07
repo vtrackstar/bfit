@@ -245,6 +245,7 @@ function updateWorkoutShortcut(health=ledgerStatus()){
  else if(state?.history.some(h=>h.date===today())){label="Review today’s practice";target="#progress";}
  else if(state)label="Review my routine";
  n.textContent=label;n.setAttribute("href",target);n.className=prominent?"button primary":"button";
+ const assess=document.getElementById("journey-assess-build");if(assess){const unavailable=health.blocked||blocked||Boolean(storageIssue)||Boolean(referral);assess.hidden=unavailable;assess.setAttribute("style",unavailable?"display:none":"");}
 }
 function render(){const id=location.hash.slice(1)||"learn",health=ledgerStatus();updateWorkoutShortcut(health);if(health.blocked&&["assessment","workout","log","return-check"].includes(id)){
  const own=health.ok&&!foreignHold(health),localReferral=state&&sides.some(x=>state.legProgress[x].referralRequired);

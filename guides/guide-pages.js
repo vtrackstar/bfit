@@ -38,8 +38,8 @@
       }
     }
     if (focusHeading) {
-      const target = destination === contents ? contents : heading;
-      target.tabIndex = -1;
+      const target = destination === contents ? contents : chapter && destination !== chapter ? (destination.matches('summary,button,input,select,textarea,a[href]') ? destination : destination.querySelector('h2,h3,h4,summary') || destination) : heading;
+      if (!target.matches('summary,button,input,select,textarea,a[href]')) target.tabIndex = -1;
       target.focus({preventScroll:true});
     }
     if (chapter && destination !== chapter) {
