@@ -62,3 +62,16 @@ jobs:
           print("BFIT_SIZE_DELTA "+json.dumps(q["size_changes"],ensure_ascii=True))
           print("BFIT_HYGIENE "+json.dumps(q["hygiene"],ensure_ascii=True))
           PY
+  browser-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install exact browser test dependency
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Local-only advisory performance measurements
+        run: node scripts/maintenance/browser_baseline.mjs
