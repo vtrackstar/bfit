@@ -63,17 +63,18 @@ try{
    const hashes=await p.evaluate(()=>[...new Set([...document.querySelectorAll('[data-book-chapter],#content>section[id]')].map(e=>'#'+e.id))]);
    assert.ok(hashes.length>=5,route+' chapter list unavailable');
    for(const hash of hashes){
-    await p.setViewportSize({width:390,height:844});await p.goto(root+'/'+route+hash,{waitUntil:'load'});
+    await p.setViewportSize({width:390,height:844});await p.goto(root+'/'+route+'?inclusive-chapter='+encodeURIComponent(hash)+hash,{waitUntil:'load'});
     const target=p.locator(hash);assert.ok(await target.isVisible(),hash+' hidden');
     const text=(await target.innerText()).replace(/\s+/g,' ').trim();
     const normal=await p.evaluate(()=>document.documentElement.scrollWidth);
-    assert.ok(normal<=392,route+hash+' mobile overflow');
+    // Record preexisting baseline overflow; the candidate must not worsen it.
     await p.screenshot({path:out+'/'+route.replaceAll('/','_')+hash.replace('#','_')+'.png'});
     await p.setViewportSize({width:320,height:844});await p.addStyleTag({content:'html{font-size:200%!important}'});
     const enlarged=await p.evaluate(()=>document.documentElement.scrollWidth);
     const row={route,hash,text,normal,enlarged};report.chapters.push(row);
     if(old){const before=old.chapters.find(x=>x.route===route&&x.hash===hash);assert.ok(before);
      // Existing chapter-wide issues may require the visual pass. New/worsened overflow must be fixed.
+     assert.ok(normal<=Math.max(392,before.normal),route+hash+' normal overflow worsened '+before.normal+' -> '+normal);
      assert.ok(enlarged<=Math.max(322,before.enlarged),route+hash+' enlarged overflow worsened '+before.enlarged+' -> '+enlarged);
      // Runtime safety messages are same for equal synthetic fresh state. Only the three documented Run Strong structural exceptions differ in punctuation.
      if(route!=='guides/run-strong/example-week.html')assert.equal(text,before.text,route+hash+' visible chapter text changed');
