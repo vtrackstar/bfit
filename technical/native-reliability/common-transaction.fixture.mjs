@@ -5,7 +5,7 @@ class MissingAuthority extends Error{}
 function valid(s){
  if(!s||Object.keys(s).sort().join(",")!=="quarantined,revision,rows,schema"||s.schema!==1||!Number.isSafeInteger(s.revision)||s.revision<0||typeof s.quarantined!=="boolean"||!Array.isArray(s.rows)||s.rows.length>10000)fail("Invalid diagnostic authority");
  let size=0;const seen=new Set();
- for(const pair of s.rows){if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=="string"||typeof pair[1]!=="string"||!(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-personalized-v1","bfit-fixture-video-v1","bfit-fixture-coaching-v1"].includes(pair[0]))||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);size+=pair[0].length+pair[1].length;if(size>8000000)fail("Diagnostic record limit");}
+ for(const pair of s.rows){if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=="string"||typeof pair[1]!=="string"||!(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1","bfit-fixture-personalized-v1","bfit-fixture-video-v1","bfit-fixture-coaching-v1"].includes(pair[0]))||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);size+=pair[0].length+pair[1].length;if(size>8000000)fail("Diagnostic record limit");}
  return s;
 }
 async function connection(idb,{create=true}={}){
