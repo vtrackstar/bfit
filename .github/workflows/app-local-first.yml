@@ -110,3 +110,4 @@ jobs:
           node technical/native-reliability/assembled-app-offline-browser.mjs
           node technical/native-reliability/assembled-app-lean-browser.mjs
           node technical/native-reliability/assembled-app-local-record-browser.mjs
+          node technical/native-reliability/assembled-app-presentation-browser.mjs
