@@ -8,9 +8,10 @@ function snapshotCheck(s){
  validateFixtureSnapshot(s);
  // No paid/coaching/video diagnostic records in the local-first backup.
  for(const [k,v] of s.rows){
-  if(!(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt"].includes(k)))throw Error("Non-local record");
+  if(!(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"].includes(k)))throw Error("Non-local record");
   const record=JSON.parse(v); // structural check only; native domain validation remains mandatory for any restore.
   if(!record||typeof record!=="object"||Array.isArray(record))throw Error("Invalid local record shape");
+  if(k==="bfit-fixture-cutover-baseline-v1"&&(!exact(record,["version","sha256"])||record.version!==1||!/^[a-f0-9]{64}$/.test(record.sha256)))throw Error("Invalid legacy baseline evidence");
   if(k.startsWith("bfit-fixture-receipt:")){
    const id=k.slice("bfit-fixture-receipt:".length);
    if(!/^[a-f0-9-]{36}$/.test(id)||record.id!==id||typeof record.action!=="string"||record.action.length>32000||!Number.isSafeInteger(record.revision)||record.revision<1||record.revision>s.revision)throw Error("Invalid local action receipt");
