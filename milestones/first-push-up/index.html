@@ -223,4 +223,4 @@ function downloadCertificate(){if(!state.plan.milestone){msg('Record your first 
 function startTimer(){if(!currentRecord()||!sharedReady()||state.plan.paused)return;prepareTimerSound();timerEnd=Date.now()+120000;updateTimer()}
 function updateTimer(){if(timerEnd&&(!currentRecord()||!sharedReady()||state.plan.paused))timerEnd=0;const el=$('timer');if(!el)return;let sec=timerEnd?Math.max(0,Math.ceil((timerEnd-Date.now())/1000)):120;el.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(timerEnd&&sec===0){timerEnd=0;playTimerSound();msg('Rest timer finished. Take longer if you need it.');}}
 setInterval(updateTimer,500);page=routePage();if(page==='completionDraft'&&!state.plan.milestone)page='progress';history.replaceState(null,'','#'+page);render();$('scriptNotice').hidden=true;
-</script></body></html>
+</script><script src="../../shared/guide-navigation.js" defer></script></body></html>

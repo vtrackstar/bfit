@@ -153,5 +153,5 @@ function certificateCanvas(name,date){const c=document.createElement('canvas');c
 function downloadCertificate(name){if(!state.milestone)return;const date=new Date(state.milestoneDate+'T12:00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}),c=certificateCanvas(name,date),binary=atob(c.toDataURL('image/jpeg',.95).split(',')[1]),bytes=Uint8Array.from(binary,v=>v.charCodeAt(0));downloadFile('BFit-First-Pullup-Certificate.pdf',jpegPDF(bytes,c.width,c.height),'application/pdf');msg('Your certificate is ready. If it opens in a preview, use Share or Save to Files.');}
 window.addEventListener?.('storage',e=>{if(e.key===KEY||e.key===null){if(!currentRecord()){stopTimer();render();}}if(e.key===null||e.key?.startsWith('bfit-safety-v1:')){stopTimer();applySharedStop();render();}});
 window.addEventListener('hashchange',()=>{msg('');render();});render();
-</script></body></html>
+</script><script src="../../shared/guide-navigation.js" defer></script></body></html>
 
