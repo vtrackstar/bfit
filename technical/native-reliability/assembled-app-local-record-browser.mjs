@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import {chromium,firefox,webkit} from "playwright";
+import {readFileSync} from "node:fs";
+const base="http://127.0.0.1:8765",url=base+"/app-assembled/app/index.html";
+let checks=0;const check=(v,n)=>{assert(v,n);checks++};
+for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
+ const browser=await type.launch();
+ try{
+  const ctx=await browser.newContext({viewport:{width:390,height:844}});
+  const p=await ctx.newPage();const errors=[];p.on("pageerror",e=>errors.push(String(e)));
+  await ctx.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  const btn=n=>p.getByRole("button",{name:n,exact:true});
+  const read=()=>p.evaluate(async()=>{const {inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");return inspectFixture(indexedDB);});
+  await p.goto(url);await btn("Initialize fictional app records").waitFor();
+  check((await read()).status==="missing",engine+" missing distinct from damaged");
+  await btn("More").click();await btn("Check browser storage").click();
+  await p.locator("#status").filter({hasText:"not a backup or guarantee"}).waitFor();
+  check((await read()).status==="missing",engine+" storage health never initializes");
+  await btn("Today").click();await btn("Initialize fictional app records").click();
+  await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+  const before=await read();
+  await btn("More").click();
+  const [download]=await Promise.all([p.waitForEvent("download"),btn("Create checked evidence file").click()]);
+  const bytes=readFileSync(await download.path());
+  check(download.suggestedFilename()==="bfit-fictional-local-evidence-v1.json",engine+" checked evidence file");
+  const parsed=JSON.parse(bytes);
+  check(parsed.payload.restoreAuthorized===false&&parsed.payload.trainingAuthorized===false,engine+" no authorization implied");
+  const input=p.locator('input[type=file]');
+  await input.setInputFiles({name:"valid.json",mimeType:"application/json",buffer:bytes});
+  await p.locator("#status").filter({hasText:"identical"}).waitFor();
+  check(JSON.stringify(await read())===JSON.stringify(before),engine+" identical review read-only");
+  const corrupt=Buffer.from(bytes.toString().replace('"revision":0','"revision":1'));
+  await input.setInputFiles({name:"corrupt.json",mimeType:"application/json",buffer:corrupt});
+  await p.locator("#status").filter({hasText:"could not be verified"}).waitFor();
+  check(JSON.stringify(await read())===JSON.stringify(before),engine+" corrupt file leaves history");
+  const withHold=await p.evaluate(async()=>{const {mutateFixture,inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");await mutateFixture(indexedDB,{expectedRevision:0,decide:s=>BFitSafetyLedger.createStore(s).report("first-push-up","broad")});return inspectFixture(indexedDB);});
+  check(withHold.snapshot.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:")),engine+" existing hold");
+  await input.setInputFiles({name:"older.json",mimeType:"application/json",buffer:bytes});
+  await p.locator("#status").filter({hasText:"different"}).waitFor();
+  check(JSON.stringify(await read())===JSON.stringify(withHold),engine+" older evidence cannot erase hold");
+  const other=await browser.newContext();const q=await other.newPage();await q.goto(url);await q.getByRole("button",{name:"More",exact:true}).click();
+  await q.locator('input[type=file]').setInputFiles({name:"valid.json",mimeType:"application/json",buffer:bytes});
+  await q.locator("#status").filter({hasText:"destination-missing"}).waitFor();
+  check(await q.evaluate(async()=>{const {inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");return (await inspectFixture(indexedDB)).status==="missing";}),engine+" empty destination review does not import");await other.close();
+  const growth=await p.evaluate(async()=>{
+   const {mutateFixture,inspectFixture,exportFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs"),out=[];
+   for(const target of [100,1000,5000]){
+    let s=await inspectFixture(indexedDB),t=performance.now();
+    const result=await mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:store=>{for(let i=0;i<target;i++){const k="bfit-fixture-receipt:growth-"+i;if(store.getItem(k)===null)store.setItem(k,JSON.stringify({kind:"synthetic-growth",i}));}return {ok:true};}});
+    if(!result.ok)throw Error("Synthetic growth rejected");
+    const writeMs=performance.now()-t,times=[];for(let i=0;i<9;i++){t=performance.now();s=await inspectFixture(indexedDB);times.push(performance.now()-t);}
+    times.sort((a,b)=>a-b);const e=await exportFixture(indexedDB,true);out.push({target,rows:e.snapshot.rows.length,bytes:new TextEncoder().encode(JSON.stringify(e)).length,writeMs,readMedianMs:times[4],readMaxMs:times[8]});
+   }return out;
+  });
+  check(growth.every((x,i)=>x.rows>=x.target&&x.bytes>0&&(i===0||x.bytes>growth[i-1].bytes)),engine+" measured growth baseline");
+  console.log("LOCAL-GROWTH "+JSON.stringify({engine,scope:"synthetic receipt rows, not workouts or physical device",growth}));
+  const blocked=await p.evaluate(async()=>{const {mutateFixture,inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");const s=await inspectFixture(indexedDB);await mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:()=>({ok:false,quarantine:true})});return inspectFixture(indexedDB);});
+  check(blocked.status==="quarantined",engine+" quarantine distinguished");
+  await btn("Today").click();await btn("Check records again").waitFor();
+  check(await btn("Initialize fictional app records").count()===0,engine+" no fresh setup on quarantine");
+  check(JSON.stringify(await read())===JSON.stringify(blocked),engine+" quarantined records preserved");
+  check(errors.length===0,engine+" no page errors "+errors.join(";"));await ctx.close();
+ }finally{await browser.close();}
+}
+console.log(JSON.stringify({checks,scope:"local data reliability diagnostic",releaseAdmission:false}));
