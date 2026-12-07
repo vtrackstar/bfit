@@ -32,6 +32,7 @@ jobs:
       - run: python -m unittest technical.backend.test_scale -v
       - run: python -m unittest technical.backend.test_app_delivery -v
       - run: python -m unittest technical.backend.test_private_http -v
+      - run: python -m unittest technical.backend.test_private_intent -v
       - name: Benchmark synthetic growth scenarios
         run: python -m technical.backend.scale_benchmark | tee "$RUNNER_TEMP/bfit-benchmark.json"
         shell: bash

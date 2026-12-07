@@ -3,6 +3,8 @@ import json,re,secrets,time
 from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from .app_intent import record_admission
+from .contracts import Hold
 
 ID=re.compile(r"fixture-[a-z0-9-]{1,62}\Z")
 TOKEN=re.compile(r"[a-f0-9]{64}\Z")
@@ -22,7 +24,7 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
     app=FastAPI(title="BFit private fixture",docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
@@ -83,6 +85,15 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             else:
                 if not coach or any(e.get(k) is not True for k in ("evidenceMatched","safetyClear","humanApproved")):return deny(404)
                 if route=="delivery" and (e.get("deliveryState")!="not-sent" or any(e.get(k) is not True for k in ("recipientMatched","claimVerified"))):return deny(404)
-            return reply(200,{"status":"fictional-intent-admitted","revision":o["revision"],"committed":False,"sent":False})
+            admission=None
+            if record_intents is True:
+                # Only independently supplied, exact synthetic evidence metadata. Not a delivery or domain write.
+                if not token(e.get("evidenceDigest")):return deny(404)
+                row=dict(tenant=s["tenant"],intent=body["intent"],actor=s["actor"],object_id=object_id,revision=o["revision"],action=route,evidence_digest=e["evidenceDigest"])
+                try:admission=record_admission(row,fictional=True)
+                except Hold:return reply(409,{"error":"Admission evidence needs review","committed":False,"sent":False})
+            response={"status":"fictional-intent-admitted","revision":o["revision"],"committed":False,"sent":False}
+            if admission is not None:response["admission"]=admission
+            return reply(200,response)
         except Exception:return deny(404)
     return app
