@@ -21,8 +21,8 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const cachesBefore=await p.evaluate(async()=>{const list=[];for(const n of await caches.keys()){const c=await caches.open(n);for(const req of await c.keys())list.push(req.url);}return list;});
   check(cachesBefore.every(u=>!u.includes("/milestones/")&&!u.includes("/technical/")&&!u.includes("/private/")&&!u.includes("/paid/")),name+" no training or private cached paths");
   check(await p.evaluate(()=>!!navigator.serviceWorker.controller),name+" actual worker controls downloads");
-  // Origin requests blocked, rather than relying on HTTP cache or browser-specific raw fetch semantics.
-  await ctx.route("**/*",r=>r.abort());
+  // Actual browser offline mode. The verified service worker supplies the selected release.
+  await ctx.setOffline(true);
   await p.getByRole("link",{name:"Open Exercise Library",exact:true}).click();
   await p.locator("#search").fill("squat");
   check(await p.locator("article.movement").count()>0,name+" disconnected native catalog search");
@@ -36,7 +36,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("link",{name:"Open Mobility",exact:true}).waitFor({state:"detached"});
   check(await p.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),name+" removing one retains other");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0&&Object.keys(sessionStorage).length===0),name+" no legacy records");
-  await ctx.unroute("**/*");
+  await ctx.setOffline(false);
   await p.goto(app);await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   const after=await p.evaluate(async()=>{const {exportFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");return exportFixture(indexedDB,true);});
   check(JSON.stringify(snapshot)===JSON.stringify(after),name+" downloads never change training authority");
