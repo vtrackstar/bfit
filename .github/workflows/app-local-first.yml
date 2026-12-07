@@ -9,6 +9,7 @@ on:
       - 'technical/native-reliability/website-carryover.fixture.mjs'
       - 'technical/native-reliability/website-entry-bridge.mjs'
       - 'technical/native-reliability/website-cutover-monitor.fixture.mjs'
+      - 'technical/native-reliability/legacy-baseline.fixture.mjs'
       - 'technical/native-reliability/build-production-authority.mjs'
       - 'technical/native-reliability/build-production-writer.mjs'
       - 'technical/native-reliability/build-controller-integration.mjs'
@@ -162,3 +163,4 @@ jobs:
           node technical/native-reliability/assembled-app-cutover-browser.mjs
           node technical/native-reliability/assembled-app-website-carryover-browser.mjs
           node technical/native-reliability/assembled-app-shared-entry-browser.mjs
+          node technical/native-reliability/assembled-app-durable-baseline-browser.mjs
