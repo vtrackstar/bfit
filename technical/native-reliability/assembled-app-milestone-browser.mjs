@@ -63,7 +63,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   check(d.history.length===2&&same(d.history.slice(0,1),s.history)&&d.milestoneDate===m.milestoneDate,label+" real post-achievement workout retains previous history");
   check(push?same(last.floorReps,[1,1,1])&&last.negative==="replaced":last.singles&&same(last.reps,[1,1])&&last.lowerings===0&&same(d.targets,[2,1]),label+" native progression and no extra lowerings");
   // A concern after earning the milestone must not permanently block assisted rechecks.
-  await p.clock.setSystemTime(new Date("2026-12-14T12:00:00Z"));await p.reload();
+  await p.clock.setSystemTime(new Date("2026-12-14T12:00:00Z"));await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open "+title,exact:true}).click();
   if(push)await radio("#logForm","logPainChoice","yes");else await p.locator('#workout input[name="pain"][value="yes"]').click();
   await p.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
   const held=row(await read(p),key);check(held.milestoneDate===m.milestoneDate&&same(held.history,d.history),label+" concern does not erase award or history");
