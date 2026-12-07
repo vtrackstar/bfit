@@ -26,7 +26,8 @@ assert.equal(git(paid,"hash-object","shared/safety-ledger.js"),"d057eff304eadd83
 assert.equal(git(run,"hash-object","milestones/first-5k/workout.js"),"daf6b3b6d2384020c418ef046276575fc399b500");
 assert(!existsSync(out),"Refuse to replace an existing generated tree");
 mkdirSync(out);
-for(const path of ["shared","assets","exercise-library","guides","milestones"]){if(existsSync(main+"/"+path))cpSync(main+"/"+path,out+"/"+path,{recursive:true,errorOnExist:true});}
+// Do not package unconverted training guides alongside the new authority.
+for(const path of ["shared","assets","exercise-library","milestones/first-push-up","milestones/first-pull-up","milestones/first-pistol-squat","milestones/first-5k"]){if(existsSync(main+"/"+path)){mkdirSync(dirname(out+"/"+path),{recursive:true});cpSync(main+"/"+path,out+"/"+path,{recursive:true,errorOnExist:true});}}
 const put=(path,text)=>{mkdirSync(dirname(out+"/"+path),{recursive:true});writeFileSync(out+"/"+path,text);};
 const addNav=html=>{assert(html.includes("<body"));return html.replace(/<body[^>]*>/,m=>m+'<nav aria-label="Fictional app navigation" style="padding:12px;border-bottom:1px solid currentColor"><a data-diagnostic="true" href="../../app/index.html">Back to BFit app</a> · Local fictional diagnostic only</nav>');};
 const rows=[];
