@@ -56,15 +56,27 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const confirmed=await exportState(p);await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("button",{name:"Progress",exact:true}).click();await p.getByRole("heading",{name:"Your First Pistol Squat",exact:true}).waitFor();
   check(same(confirmed,await exportState(p)),engine+" progress read-only");
   check(empty.snapshot.rows.every(([k,v])=>confirmed.snapshot.rows.some(([a,b])=>a===k&&b===v)),engine+" unrelated guides unchanged");
+  // Actual native routine reassessment with an explicit preview/commit boundary.
+  await p.clock.setSystemTime(new Date("2026-12-08T12:00:00Z"));
+  await p.getByRole("button",{name:"Train",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();
+  await p.locator("#screen").getByRole("link",{name:"Adjust schedule or starting point",exact:true}).click();
+  const schedule=p.getByRole("group",{name:"Days you can train",exact:true});await schedule.getByLabel("Thursday",{exact:true}).uncheck();await schedule.getByLabel("Friday",{exact:true}).check();
+  for(const side of ["Left leg","Right leg"])await p.getByRole("group",{name:side,exact:true}).getByLabel("Pain or uncertainty?",{exact:true}).selectOption("no");
+  const beforeChange=await exportState(p);await p.getByRole("button",{name:"Preview my routine",exact:true}).click();await p.getByRole("button",{name:"Preview updated starting point",exact:true}).waitFor();await status();
+  await p.getByRole("button",{name:"Preview updated starting point",exact:true}).click();await p.getByRole("button",{name:"Confirm updated routine",exact:true}).waitFor();
+  check(same(beforeChange,await exportState(p)),engine+" reassessment preview does not mutate records");
+  await p.getByRole("button",{name:"Confirm updated routine",exact:true}).click();await p.getByText("Routine updated. Saved on this device.",{exact:true}).waitFor();
+  const changed=await read(p);check(same(changed.state.history,final.state.history)&&changed.state.profile.availableDays.includes(4)&&!changed.state.profile.availableDays.includes(3),engine+" confirmed native schedule reassessment preserves history");
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
   // New scheduled day uses the local calendar, not the original fixture's fixed date.
-  await p.clock.setSystemTime(new Date("2026-12-10T12:00:00Z"));await p.getByRole("button",{name:"Train",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();
+  await p.clock.setSystemTime(new Date("2026-12-11T12:00:00Z"));await p.getByRole("button",{name:"Train",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();
   await p.getByRole("button",{name:"Start today's workout",exact:true}).waitFor();
   const beforeNext=await read(p);check(beforeNext.state.activeSession===null&&same(beforeNext.state.history,final.state.history),engine+" no silent new workout on next scheduled day");
   await status();await p.getByLabel("If a reduced return check is required, I choose the reduced supported workout.",{exact:true}).check();
   await p.getByRole("button",{name:"Start today's workout",exact:true}).click();await p.getByRole("button",{name:"Record set",exact:true}).first().waitFor();
-  const next=await read(p);check(next.state.activeSession.date==="2026-12-10"&&same(next.state.history,final.state.history),engine+" actual new scheduled date retains previous workout");
+  const next=await read(p);check(next.state.activeSession.date==="2026-12-11"&&same(next.state.history,final.state.history),engine+" actual new scheduled date retains previous workout");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0)&&errors.length===0,engine+" no legacy writes or errors "+errors.join(";"));
   await ctx.close();console.log("ASSEMBLED-PISTOL "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:33,releaseAdmission:false}));assert.equal(checks,33);
+console.log(JSON.stringify({checks,expected:39,releaseAdmission:false}));assert.equal(checks,39);
