@@ -20,7 +20,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await website.locator('#logForm input[name="effortChoice"][value="manageable"]').check();
   await website.locator('#logForm input[name="logPainChoice"][value="no"]').check();
   await website.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
-  const native=await website.evaluate(()=>JSON.parse(localStorage.getItem("bfit-first-pushup-v1")));
+  const nativeRaw=await website.evaluate(()=>localStorage.getItem("bfit-first-pushup-v1")),native=JSON.parse(nativeRaw);
   check(native.history.length===1&&native.profile!==null,name+" actual website session saved");
   await website.evaluate(()=>{
    const r=BFitSafetyLedger.createStore(localStorage).report("build-mobility","broad");
@@ -48,6 +48,9 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   check(stale.status==="review-required",name+" stale website review refused");
   await website.evaluate(()=>localStorage.setItem("bfit-mobility-draft-v1",JSON.stringify({synthetic:true})));
   check(await capture()===original,name+" original website bytes retained");
+  await website.evaluate(()=>localStorage.setItem("bfit-first-pushup-v1","{}"));
+  check((await setup()).status==="review-required",name+" corrupt native website record rejected");
+  await website.evaluate(raw=>localStorage.setItem("bfit-first-pushup-v1",raw),nativeRaw);
   r=await setup();
   const staged=await candidate.evaluate(async token=>{
    const result=await window.carryover.stage({confirmed:true,token});
@@ -57,7 +60,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
    return {result,s,blocked};
   },r.token);
   check(staged.result.status==="staged-quarantined"&&staged.s.status==="quarantined"&&staged.blocked,name+" staged copy cannot train");
-  check(JSON.stringify(JSON.parse(staged.s.snapshot.rows.find(([k])=>k==="bfit-first-pushup-v1")[1]))===JSON.stringify(native),name+" exact website workout history copied");
+  check(staged.s.snapshot.rows.find(([k])=>k==="bfit-first-pushup-v1")[1]===nativeRaw,name+" exact website workout history copied");
   check(staged.s.snapshot.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:"))&&!staged.s.snapshot.rows.some(([k])=>k==="bfit-mobility-draft-v1"),name+" hold copied but unrelated routine untouched");
   check(await capture()===original,name+" staging never changes website");
   check((await setup()).status==="review-required",name+" existing destination never replaced");
@@ -68,4 +71,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"actual pinned website workout to quarantined local candidate, no production admission",releaseAdmission:false}));
-assert.equal(checks,36);
+assert.equal(checks,39);
