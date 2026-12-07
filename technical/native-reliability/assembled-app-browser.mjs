@@ -154,9 +154,42 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First 5K",exact:true}).waitFor();
   check(await p.getByText("Training paused — review the originating safety concern.",{exact:true}).count()===0,engine+" shell reflects resolved originating hold");
   check(same(returned,await read(p)),engine+" app navigation cannot change recovered records");
+  // Both established strength profiles can reassess after the long absence, without resetting history.
+  for(const guide of ["first-push-up","first-pull-up"]){
+   const push=guide==="first-push-up",key=push?"bfit-first-pushup-v1":"bfit-first-pullup-v1",title=push?"Your First Push-Up":"Your First Pull-Up";
+   const prior=await read(p),old=row(prior,key),checksBefore=push?(old.checkHistory||[]):old.attempts;
+   await p.getByRole("link",{name:"Open "+title,exact:true}).click();
+   await p.getByRole("button",{name:"Recheck my starting point",exact:true}).click();
+   if(push){await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");}
+   else{await radio("#setup","method","machine");await p.locator("#setting").fill("80 lb assistance");await radio("#setup","mode","solo");await radio("#setup","days","2");await radio("#setup","pain","no");}
+   await p.getByRole("button",{name:"Continue to movement check",exact:true}).click();
+   await p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();
+   const staged=row(await read(p),key);
+   check(same(staged.history,old.history)&&same(staged.profile,old.profile),engine+"/"+guide+" stage preserves established record");
+   check(push?!!staged.checkProgress&&staged.plan.recheck:!!staged.pending&&staged.recheck,engine+"/"+guide+" staged reassessment held");
+   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
+   await p.getByRole("link",{name:"Open "+title,exact:true}).click();await p.locator("#checkReps").waitFor();
+   check(same(row(await read(p),key),staged),engine+"/"+guide+" reopens exact confirmed check stage");
+   await p.locator("#checkReps").fill(push?"1":"3");
+   if(push)await p.locator("#checkResult").selectOption("manageable");
+   else{await radio("#check","effort","steady");await radio("#check","pain","no");}
+   await p.getByRole("button",{name:push?"Record check":"Save my starting check",exact:true}).click();
+   await p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();
+   const recorded=row(await read(p),key);
+   check((push?recorded.checkHistory:recorded.attempts).length===checksBefore.length+1,engine+"/"+guide+" exactly one new check");
+   if(push){await p.reload();await p.getByRole("button",{name:"Use this surface",exact:true}).click();await p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();}
+   const accepted=await read(p),fresh=row(accepted,key);
+   check(same(fresh.history,old.history),engine+"/"+guide+" prior completed history preserved byte for byte");
+   check(push?same(fresh.plan.targets,[1,1])&&!fresh.plan.recheck:same(fresh.targets,[3,3])&&!fresh.recheck&&fresh.profile.setting==="80 lb assistance",engine+"/"+guide+" actual native conservative targets");
+   check(push?!fresh.checkProgress:!fresh.pending,engine+"/"+guide+" reassessment stage finished");
+   const other=push?"bfit-first-pullup-v1":"bfit-first-pushup-v1";
+   check(same(row(accepted,other),row(prior,other)),engine+"/"+guide+" no unrelated strength mutation");
+   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open "+title,exact:true}).waitFor();
+   check(same(accepted,await read(p)),engine+"/"+guide+" completed check survives navigation without workout credit");
+  }
   check(await p.evaluate(()=>Object.keys(localStorage).length===0),engine+" no legacy writes");
   check(errors.length===0,engine+" no page errors "+errors.join(";"));
   await ctx.close();console.log("ASSEMBLED-APP "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:120,releaseAdmission:false}));assert.equal(checks,120);
+console.log(JSON.stringify({checks,expected:174,releaseAdmission:false}));assert.equal(checks,174);
