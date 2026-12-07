@@ -70,13 +70,32 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await q.reload();await q.getByRole("button",{name:"Today",exact:true}).click();await q.getByRole("button",{name:"Check records again",exact:true}).waitFor();
   check(await q.getByRole("button",{name:"Initialize fictional app records",exact:true}).count()===0,engine+" staged recovery unavailable for training");
   await other.close();
+  const adversarial=await p.evaluate(async raw=>{
+   const {reviewBackup,stageBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");
+   const {inspectFixture}=await import("/app-assembled/runtime/common-transaction.fixture.mjs");
+   const before=await inspectFixture(indexedDB);
+   const build=async row=>{const e=JSON.parse(raw);e.payload.snapshot.rows.push(row);e.sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(e.payload)))),x=>x.toString(16).padStart(2,"0")).join("");return new Blob([JSON.stringify(e)]);};
+   const id="12345678-1234-1234-1234-123456789abc",key="bfit-fixture-receipt:"+id;
+   const rows=[
+    ["bfit-workout-v1:fictional-paid-plan","{}"],
+    ["bfit-first-pistol-squat-v1","null"],
+    [key,JSON.stringify({id:"wrong",action:"{}",revision:1})],
+    [key,JSON.stringify({id,action:"{}",revision:1})],
+    [key,JSON.stringify({id,action:"null",revision:0})]
+   ];
+   let refused=0;for(const row of rows){try{await reviewBackup(indexedDB,await build(row));}catch{refused++;}}
+   const valid=await reviewBackup(indexedDB,new Blob([raw]));
+   return {refused,unchanged:JSON.stringify(before)===JSON.stringify(await inspectFixture(indexedDB)),valid};
+  },bytes.toString());
+  check(adversarial.refused===5&&adversarial.unchanged,engine+" rehashed malformed and paid evidence refused without writes");
+  check(adversarial.valid.completeHistoryProven===false&&adversarial.valid.nativeValidationVerified===false&&adversarial.valid.nativeRecordCount===2,engine+" evidence cannot certify full history or native validation");
   const refused=await p.evaluate(async raw=>{const {reviewBackup,stageBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");const file=new Blob([raw]),r=await reviewBackup(indexedDB,file);try{await stageBackup(indexedDB,file,{confirmed:true,reviewDigest:r.digest});return false;}catch{return true;}},bytes.toString());
   check(refused&&JSON.stringify(await read())===JSON.stringify(withHold),engine+" existing safety hold cannot be replaced by staging");
   const growth=await p.evaluate(async()=>{
    const {mutateFixture,inspectFixture,inspectShellFixture,exportFixture}=await import("/app-assembled/runtime/common-transaction.fixture.mjs"),out=[];
    for(const target of [100,1000,5000]){
     let s=await inspectFixture(indexedDB),t=performance.now();
-    const result=await mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:store=>{for(let i=0;i<target;i++){const k="bfit-fixture-receipt:growth-"+i;if(store.getItem(k)===null)store.setItem(k,JSON.stringify({kind:"synthetic-growth",i}));}return {ok:true};}});
+    const result=await mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:store=>{for(let i=0;i<target;i++){const id="00000000-0000-4000-8000-"+i.toString(16).padStart(12,"0"),k="bfit-fixture-receipt:"+id;if(store.getItem(k)===null)store.setItem(k,JSON.stringify({id,action:JSON.stringify({kind:"synthetic-growth",i}),revision:s.snapshot.revision+1}));}return {ok:true};}});
     if(!result.ok)throw Error("Synthetic growth rejected");
     const writeMs=performance.now()-t,times=[];for(let i=0;i<9;i++){t=performance.now();s=await inspectFixture(indexedDB);times.push(performance.now()-t);}
     times.sort((a,b)=>a-b);const e=await exportFixture(indexedDB,true);const projectedTimes=[];let projected;for(let i=0;i<9;i++){t=performance.now();projected=await inspectShellFixture(indexedDB);projectedTimes.push(performance.now()-t);}projectedTimes.sort((a,b)=>a-b);if(projected.status!=="ready"||!projected.projection.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:")))throw Error("Safety projection missing");out.push({target,rows:e.snapshot.rows.length,bytes:new TextEncoder().encode(JSON.stringify(e)).length,writeMs,readMedianMs:times[4],readMaxMs:times[8],projectedRows:projected.projection.rows.length,projectedBytes:new TextEncoder().encode(JSON.stringify(projected.projection)).length,projectedReadMedianMs:projectedTimes[4],projectedReadMaxMs:projectedTimes[8]});
