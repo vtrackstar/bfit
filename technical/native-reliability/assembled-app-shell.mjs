@@ -41,6 +41,7 @@ function draw(){screen.replaceChildren(el("h1",selected));for(const b of documen
   const s=card("Your records","Export fictional confirmed evidence for review. This does not upload, restore or authorize training.");
   action(s,"Export confirmed evidence",async()=>{const e=await exportFixture(indexedDB,true),a=el("a");const u=URL.createObjectURL(new Blob([JSON.stringify(e)],{type:"application/json"}));a.href=u;a.download="bfit-fictional-app-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
   const v=card("Video review preview","Fictional review and coach queue only. No real footage, payments or messages.");const link=el("a","Open video review preview");link.className="action";link.href="video-review.html";v.append(link);
+  const c=card("Individual coaching preview","Fictional check-ins and service allowances only.");const coaching=el("a","Open individual coaching preview");coaching.className="action";coaching.href="coaching.html";c.append(coaching);
   card("Paid programs and coaching","Not connected in this diagnostic. No purchases, private records, personal feedback or entitlement are implied.");
  }
 }

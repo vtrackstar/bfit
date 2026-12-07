@@ -20,6 +20,9 @@ on:
       - 'technical/native-reliability/check-personalized-journal.mjs'
       - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'
       - 'technical/native-reliability/common-video-adapter.fixture.mjs'
+      - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'
+      - 'technical/app-integration/coaching-service.fixture.mjs'
+      - 'technical/app-integration/coach-workflow.fixture.mjs'
       - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
       - 'technical/app-integration/private-delivery-admission.fixture.mjs'
       - 'technical/native-reliability/common-pistol-adapter.fixture.mjs'
@@ -95,3 +98,4 @@ jobs:
           node technical/native-reliability/assembled-app-personalized-transaction-browser.mjs
           node technical/native-reliability/assembled-app-personalized-ui-browser.mjs
           node technical/native-reliability/assembled-app-video-browser.mjs
+          node technical/native-reliability/assembled-app-coaching-browser.mjs

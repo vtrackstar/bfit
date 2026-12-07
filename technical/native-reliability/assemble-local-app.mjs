@@ -72,6 +72,8 @@ put("app/personalized.html",readFileSync(dir+"/assembled-app-personalized.html.t
 put("app/personalized.mjs",readFileSync(dir+"/assembled-app-personalized.mjs","utf8"));
 put("app/video-review.html",readFileSync(dir+"/assembled-app-video.html.txt","utf8").replace("<!-- SHARED_APP_STYLE -->",sharedAppStyle));
 put("app/video-review.mjs",readFileSync(dir+"/assembled-app-video.mjs","utf8"));
+put("app/coaching.html",readFileSync(dir+"/assembled-app-coaching.html.txt","utf8").replace("<!-- SHARED_APP_STYLE -->",sharedAppStyle));
+put("app/coaching.mjs",readFileSync(dir+"/assembled-app-coaching.mjs","utf8"));
 put("app/reading-boundary.js",readFileSync(dir+"/assembled-reading-boundary.js","utf8"));
 buildReading(main,out);
 buildOfflineReading(main,out);
