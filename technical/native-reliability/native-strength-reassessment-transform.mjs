@@ -43,7 +43,14 @@ export function transformStrengthReassessmentUI(html,guide){
   const b=document.createElement('button');b.type='button';b.dataset.diagnostic='true';b.textContent='Recheck my starting point';
   b.disabled=!eligibleRecheck();
   if(b.disabled)p.textContent='A new starting check is available on a later practice day after unfinished work is resolved. Your saved entries are kept.';
-  b.onclick=()=>{if(!eligibleRecheck()||rt.held||rt.busy)return;reassessOpen=true;showDiagnostic('setup');};
+  const form=$('${push?"logForm":"workout"}');const displayed=form?JSON.stringify(fields(form)):null;
+  b.onclick=()=>{
+   const queue=typeof draftQueue==='undefined'?null:draftQueue.inspect();
+   if(!eligibleRecheck()||rt.held||rt.busy||queue?.pending||queue?.saving||queue?.held||(form&&JSON.stringify(fields(form))!==displayed)){
+    msg('Keep your unfinished work. Review the saved entries before starting another check.');return;
+   }
+   reassessOpen=true;showDiagnostic('setup');
+  };
   s.append(p,b);$('view').append(s);
  }
  `;
