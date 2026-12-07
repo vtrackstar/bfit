@@ -1,4 +1,5 @@
 // Fictional coaching service lifecycle. No real identity, provider calls, messages, or plan activation.
+import {applyIncludedReview} from "./included-review.fixture.mjs";
 import {createCoachFixture} from "./coach-workflow.fixture.mjs";
 import {authorizeFixture} from "./private-boundary.fixture.mjs";
 import {makeFixtureLifecycle} from "./plan-reference-lifecycle.fixture.mjs";
@@ -59,8 +60,13 @@ export function createCoachingServiceFixture(){
     }else if(d.sharing!==null)return fail(s,"Unexpected private data");
     if(w.kind==="consultation"? !int(d.minutes,1,w.maxMinutes):d.minutes!==null)return fail(s,"Accepted consultation limit");
     n.tasks.push({id:r.task,window:w.id,kind:w.kind,status:"requested",due:w.due,minutes:d.minutes,shared:d.sharing?copy(d.sharing.preview):null,feedback:null,receipt:null,revision:null});
+   }else if(r.action==="included-review"){
+    if(!t)return fail(s,"Included review request unavailable");
+    const updated=applyIncludedReview(t,a,e,actor,d,asOf);
+    if(!updated)return fail(s,"Included review needs reconciliation");
+    n.tasks[n.tasks.indexOf(t)]=updated;
    }else{
-    if(!t||!coach)return fail(s,"Assigned human coach required");
+    if(!t||!coach||t.kind==="video-review")return fail(s,"Assigned human coach or included review workflow required");
     if(r.action==="approve"){
      if(t.status!=="requested"||e.safety!=="clear"||!exact(d,["feedback","revision","evidenceMatched"])||!id(d.feedback)||d.evidenceMatched!==true||!privateBoundary(actor,a,"coach-review",{evidenceMatched:true,safetyClear:true,humanApproved:true}))return fail(s,"Review evidence");
      if(d.revision!==null){

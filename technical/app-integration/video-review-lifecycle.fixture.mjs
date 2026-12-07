@@ -22,6 +22,19 @@ export function createVideoFixture(){
  function act(s,r,e,actor,a){
   try{
    if(!check(s,r,e,a)||actor?.verified!==true||actor.fresh!==true||actor.online!==true||actor.tenant!==s.tenant)return deny(s,"review current order");
+   return applyReviewTransition(s,r,actor,a);
+  }catch{return deny(s,"invalid review transition");}
+ }
+ function queue(s,actor){
+  if(actor?.verified!==true||actor.fresh!==true||actor.online!==true||actor.role!=="coach"||actor.tenant!==s.tenant||!actor.assignedClients?.includes(s.owner))return [];
+  return s.tasks.flatMap(t=>{const c=s.credits.find(x=>x.id===t.credit);return c?[{task:t.id,state:c.state,resend:t.resend,unanswered:t.followups.filter(f=>f.answer===null).length}]:[];});
+ }
+ return Object.freeze({initial,act,queue});
+}
+
+// Internal transition only. Caller must independently verify the service-specific entitlement.
+export function applyReviewTransition(s,r,actor,a){
+ try{
    const client=actor.role==="client"&&actor.actor===s.owner;
    const coach=actor.role==="coach"&&id(actor.actor)&&actor.assignedClients?.includes(s.owner)&&actor.humanApproved===true;
    const n=copy(s),c=n.credits.find(x=>x.id===a.credit),task=n.tasks.find(x=>x.id===a.task),d=a.data;
@@ -56,11 +69,5 @@ export function createVideoFixture(){
    }
    n.version++;n.events.push({version:n.version,action:a.action,credit:c.id,task:a.task});
    return {ok:true,state:n,sent:false,releaseAdmission:false};
-  }catch{return deny(s,"invalid review transition");}
- }
- function queue(s,actor){
-  if(actor?.verified!==true||actor.fresh!==true||actor.online!==true||actor.role!=="coach"||actor.tenant!==s.tenant||!actor.assignedClients?.includes(s.owner))return [];
-  return s.tasks.flatMap(t=>{const c=s.credits.find(x=>x.id===t.credit);return c?[{task:t.id,state:c.state,resend:t.resend,unanswered:t.followups.filter(f=>f.answer===null).length}]:[];});
- }
- return Object.freeze({initial,act,queue});
+ }catch{return deny(s,"invalid review transition");}
 }
