@@ -53,12 +53,12 @@
     "coachingInquiries": 2,
     "total": 36,
     "staticAudit": "28 program cards, 36 offer keys, unique section IDs, resolved static fragments; four previous script bodies unchanged plus legacy hash redirects. Full Chromium suite timed out; no pass claimed.",
-    "stripe": "Bodyweight Strength inactive product and $39.99 inclusive price created; no checkout link; prior live catalog unchanged. Three retirements and descriptions require coordinated intake and fulfillment release.",
-    "images": "Four Pexels candidate source pages marked free checked; actual files not downloaded or inspected; no photos embedded.",
+    "stripe": "Three retained live product descriptions updated and Hypertrophy renamed Build Your Muscle; stable product IDs, existing price/link configuration unchanged in write requests. Bodyweight inactive product and $39.99 inclusive price exist, no link. Existing three legacy links remain live until migration.",
+    "images": "Owner deferred all photography on December 7. Not a release requirement; no images installed.",
     "blockers": [
-      "Zapier daily read cap, existing intake definitions and published mapping not yet verified or updated.",
-      "Prepare and audit new bodyweight service programming and fulfillment.",
-      "Coordinate retired link deactivation and retained description changes with hosted release; do not break historical orders."
+      "Zapier daily cap prevents authenticated form update and fulfillment mapping verification; no new checkout enabled.",
+      "Complete new bodyweight service delivery readiness and validate affected routes.",
+      "Tiiny manual upload and hosted verification; retire only legacy links after new paths and existing order continuity verified. Full local browser run timed out; no full browser pass claimed."
     ]
   }
 }
