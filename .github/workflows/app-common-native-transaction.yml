@@ -54,3 +54,4 @@ jobs:
           curl -fsS http://127.0.0.1:8765/free-source/technical/offline/native/transaction-fixture.html >/dev/null
           node technical/native-reliability/common-paid-browser.mjs
           node technical/native-reliability/common-pistol-browser.mjs
+          node technical/native-reliability/common-cross-engine-browser.mjs
