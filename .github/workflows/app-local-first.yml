@@ -9,6 +9,7 @@ on:
       - 'technical/native-reliability/local-first-package.mjs'
       - 'technical/native-reliability/assembled-native-recovery-builder.mjs'
       - 'technical/native-reliability/check-local-package-seal.mjs'
+      - 'technical/native-reliability/check-local-package-paths.mjs'
       - 'technical/native-reliability/native-snapshot-workout-runtime.mjs'
       - 'technical/native-reliability/common-5k-lifecycle.fixture.mjs'
       - 'technical/native-reliability/5k-page-lock.fixture.mjs'
@@ -44,6 +45,8 @@ on:
       - 'technical/app-integration/check-account-membership-policy.mjs'
       - 'technical/app-integration/local-release-boundary.mjs'
       - 'technical/app-integration/check-local-release-boundary.mjs'
+      - 'technical/app-integration/local-production-isolation.mjs'
+      - 'technical/app-integration/check-local-production-isolation.mjs'
       - 'technical/app-integration/CLIENT-ACCOUNT-AND-MEMBERSHIP-PRINCIPLES.md'
       - 'technical/app-integration/ACCOUNT-MEMBERSHIP-AND-DATA-ARCHITECTURE-STANDARD.md'
       - '.github/workflows/app-local-first.yml'
@@ -86,10 +89,14 @@ jobs:
         run: node technical/app-integration/check-account-membership-policy.mjs
       - name: Check local release boundary policy
         run: node technical/app-integration/check-local-release-boundary.mjs
+      - name: Check production isolation policy
+        run: node technical/app-integration/check-local-production-isolation.mjs
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
       - name: Verify exact generated diagnostic package seal
         run: node technical/native-reliability/check-local-package-seal.mjs
+      - name: Verify independent package paths and offline scope
+        run: node technical/native-reliability/check-local-package-paths.mjs
       - name: Verify and isolate actual public reading payload bytes
         run: node technical/native-reliability/check-public-reading-package.mjs
       - name: Direct native Pistol action validation
