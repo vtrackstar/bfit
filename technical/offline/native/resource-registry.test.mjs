@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {validateRegistry,compile,measure} from './resource-registry.mjs';
+import {validateRegistry,compile,measure,inspectBookDependencies} from './resource-registry.mjs';
 const original=JSON.parse(readFileSync(new URL('./resource-registry.json',import.meta.url)));
 const mutate=fn=>{const x=structuredClone(original);fn(x);return x;};
 test('real registry compiles with explicit public paths',()=>{const x=compile(original,process.cwd());assert.equal(x.resources.length,8);assert.equal(x.unique.length,22);assert.equal(x.resources.find(r=>r.id==='foundation').entry,'guides/foundation/example-week.html');assert(x.sourceBytes>0);});
@@ -22,3 +22,15 @@ test('shared files count once and limits enforced',()=>{const f={a:{bytes:10},b:
 
 test('chapter books require exact shared safety and navigation dependencies',()=>{const x=mutate(r=>r.resources.find(p=>p.id==='foundation').files=r.resources.find(p=>p.id==='foundation').files.filter(p=>p!=='shared/safety-ledger.js'));assert.throws(()=>validateRegistry(x));});
 test('chapter book admission cannot silently point to an interactive index',()=>{const x=mutate(r=>{const p=r.resources.find(p=>p.id==='foundation');p.entry='guides/foundation/index.html';p.files[0]=p.entry;});assert.throws(()=>validateRegistry(x));});
+
+test('book static dependency scan rejects undeclared script and external resource',()=>{
+ const r=original.resources.find(p=>p.id==='foundation'),html=readFileSync(r.entry,'utf8');
+ assert.equal(inspectBookDependencies(r,html).length,5);
+ assert.throws(()=>inspectBookDependencies(r,html.replace('</body>','<script src="unexpected.js"></script></body>')),/Undeclared/);
+ assert.throws(()=>inspectBookDependencies(r,html.replace('</body>','<script src="https://example.net/a.js"></script></body>')),/External/);
+});
+test('book static dependency scan rejects mismatched safety identity and missing dependency',()=>{
+ const r=original.resources.find(p=>p.id==='foundation'),html=readFileSync(r.entry,'utf8');
+ assert.throws(()=>inspectBookDependencies(r,html.replace('data-safety-source="foundation"','data-safety-source="athleticism"')),/Safety source mismatch/);
+ assert.throws(()=>inspectBookDependencies(r,html.replace(/<script[^>]*src="[^"]*safety-ledger\.js"[^>]*><\/script>/i,'')),/absent/);
+});

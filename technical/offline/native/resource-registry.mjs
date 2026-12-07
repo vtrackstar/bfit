@@ -25,6 +25,30 @@ export function validateRegistry(reg){
 }
 export function compile(reg,root){validateRegistry(reg);const packs=Object.fromEntries(reg.resources.map(r=>[r.id,r.files])),queryPages=Object.fromEntries(reg.resources.filter(r=>r.queryKeys?.length).map(r=>[r.entry,r.queryKeys]));
  const unique=[...new Set(Object.values(packs).flat())].sort();
- let total=0;for(const p of unique){const full=resolve(root,p);assert.equal(relative(root,full).replaceAll('\\','/'),p);assert(lstatSync(full).isFile()&&realpathSync(full)===full,'Non-regular file or symlink: '+p);const n=readFileSync(full).length;assert(n>0&&n<=reg.budgets.maxFileBytes,'File budget: '+p);total+=n;}assert(total<=reg.budgets.uniqueContentBytes,'Content budget exceeded');
+ let total=0;for(const p of unique){const full=resolve(root,p);assert.equal(relative(root,full).replaceAll('\\','/'),p);assert(lstatSync(full).isFile()&&realpathSync(full)===full,'Non-regular file or symlink: '+p);const n=readFileSync(full).length;assert(n>0&&n<=reg.budgets.maxFileBytes,'File budget: '+p);total+=n;}assert(total<=reg.budgets.uniqueContentBytes,'Content budget exceeded');for(const r of reg.resources.filter(x=>x.readingLayout==='chapter-book'))inspectBookDependencies(r,readFileSync(resolve(root,r.entry),'utf8'));
  return {packs,queryPages,unique,sourceBytes:total,resources:reg.resources.map(({id,name,entry,mode,readingLayout,safetySource})=>({id,name,entry:entry.replace(/index\.html$/,''),mode,...(readingLayout?{readingLayout,safetySource}:{})}))};}
 export function measure(files,packs,shell,budgets){const uniqueBytes=Object.values(files).reduce((n,x)=>n+x.bytes,0),shellBytes=[...shell.values()].reduce((n,b)=>n+b.length,0);assert(uniqueBytes<=budgets.uniqueContentBytes,'Derived content budget exceeded');assert(shellBytes<=budgets.shellBytes,'Shell budget exceeded');assert(Object.values(files).every(f=>f.bytes<=budgets.maxFileBytes),'Derived file budget exceeded');const perPack=Object.fromEntries(Object.entries(packs).map(([id,paths])=>[id,paths.reduce((n,p)=>n+files[p].bytes,0)]));return {uniqueBytes,shellBytes,perPack,sharedBytesAvoided:Object.values(perPack).reduce((a,b)=>a+b,0)-uniqueBytes,budgets};}
+
+// Narrow static audit for current chapter-book source format. It does not
+// establish dynamic JS/CSS or full HTML parser coverage; unknown patterns need review.
+export function inspectBookDependencies(resource,html){
+ const source='https://bfit-audit.invalid/'+resource.entry,actual=new Set();
+ const cleaned=html.replace(/<!--[\s\S]*?-->/g,'');
+ assert(!/<base\b/i.test(cleaned),'Unexpected base URL in chapter book');
+ assert(!/<(?:iframe|object|embed)\b/i.test(cleaned),'Unreviewed embedded resource');
+ const attr=(tag,key)=>{const m=tag.match(new RegExp('\\b'+key+'\\s*=\\s*(?:"([^"]*)"|\\x27([^\\x27]*)\\x27|([^\\s>]+))','i'));return m?(m[1]??m[2]??m[3]):undefined;};
+ for(const match of cleaned.matchAll(/<(script|link|img|source|video|audio)\b[^>]*>/gi)){
+  const tag=match[0],type=match[1].toLowerCase();
+  if(type==='link'&&!['stylesheet','preload','modulepreload','icon'].includes((attr(tag,'rel')||'').toLowerCase()))continue;
+  assert(attr(tag,'srcset')===undefined,'Unreviewed srcset in chapter book');
+  const value=attr(tag,type==='link'?'href':'src');
+  if(value===undefined){assert(type==='script','Missing explicit resource URL');continue;}
+  assert(!value.includes('%')&&!value.includes('\\'),'Unreviewed resource encoding');
+  const url=new URL(value,source);assert.equal(url.origin,'https://bfit-audit.invalid','External subresource needs review: '+value);assert(!url.search&&!url.hash,'Unexpected subresource query or fragment');
+  const path=url.pathname.slice(1);assert(resource.files.includes(path),'Undeclared chapter-book dependency: '+path);actual.add(path);
+  if(path==='shared/free-guide-education.js')assert.equal(attr(tag,'data-safety-source'),resource.safetySource,'Safety source mismatch');
+ }
+ for(const file of resource.files.filter(p=>p!==resource.entry))assert(actual.has(file),'Declared book dependency absent from markup: '+file);
+ assert(cleaned.includes('data-book-chapter'),'Missing chapter structure');
+ return [...actual].sort();
+}
