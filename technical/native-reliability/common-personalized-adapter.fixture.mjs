@@ -14,12 +14,12 @@ export function openPersonalizedFixture({idb,L,owner,resolve,online=()=>true,con
  if(confirmed!==true||!id(owner)||typeof resolve!=="function"||!L?.createStore||!L.SOURCES.includes(PERSONALIZED_SAFETY_SOURCE))throw Error("Fictional local authority only");
  const m=createPersonalizedFixture(),recovery=createRecoveryFixture(idb,"personalized"),source=PERSONALIZED_SAFETY_SOURCE;
  const ledger=s=>L.createStore(s),read=s=>decodePersonalized(s.getItem(PERSONALIZED_KEY),owner);
- const ctx=health=>({owner,online:online()===true,storage:"verified",conflict:false,safety:health});
+ const ctx=(health,r)=>({owner,online:online()===true,storage:"verified",conflict:false,safety:{...health,blocked:health.blocked||r.reports.length>0}});
  const tx=(rev,stale,decide,receipt=null)=>mutateFixture(idb,{expectedRevision:rev,allowStaleSafety:stale,decide,receipt});
- const safeRead=s=>{const q=read(s),safety=ledger(s).inspect(source);return q.ok&&safety.ok?{...q,safety}:fail("Records require review");};
- const protectedResult=(r,health)=>({ok:true,state:r.state,reports:r.reports,safety:health});
+ const safeRead=s=>{const q=read(s),safety=ledger(s).inspect(source);return q.ok&&safety.ok&&q.reports.every(r=>safety.history.includes(r.holdId))?{...q,safety}:fail("Records require review");};
+ const protectedResult=(r,health)=>({ok:true,state:r.state,reports:r.reports,safety:health,requiresReview:r.reports.length>0});
  function inspect(){return tx(null,true,s=>{const r=safeRead(s);return r.ok?protectedResult(r,r.safety):r;});}
- function preview(raw){return tx(null,true,s=>{const r=safeRead(s);if(!r.ok)return r;return {ok:true,preview:m.review(r.state,raw,ctx(r.safety),resolve),safety:r.safety};});}
+ function preview(raw){return tx(null,true,s=>{const r=safeRead(s);if(!r.ok)return r;return {ok:true,preview:m.review(r.state,raw,ctx(r.safety,r),resolve),safety:r.safety};});}
  async function prepare(method,args,revision){if(!actionShape(method,args))throw Error("Invalid fictional action");return recovery.prepare({method,args},revision);}
  async function commit(draft,preview=null){
   const current=await recovery.read();
@@ -31,10 +31,10 @@ export function openPersonalizedFixture({idb,L,owner,resolve,online=()=>true,con
    let result,event;
    if(method==="activate"){
     let delivery;try{delivery=historicalDelivery(resolve(JSON.parse(args.raw)));}catch{return fail("Unverified delivery");}
-    result=m.activate(r.state,args.raw,preview,ctx(r.safety),()=>delivery,args.confirmed);
+    result=m.activate(r.state,args.raw,preview,ctx(r.safety,r),()=>delivery,args.confirmed);
     event={method,args,delivery};
    }else{
-    result=m[method](r.state,args,ctx(r.safety),resolve);event={method,args};
+    result=m[method](r.state,args,ctx(r.safety,r),resolve);event={method,args};
    }
    if(!result.ok)return fail(result.reason||"Action refused");
    const next=appendPersonalized(r.journal,event);
@@ -49,7 +49,7 @@ export function openPersonalizedFixture({idb,L,owner,resolve,online=()=>true,con
   return tx(null,true,s=>{
    const r=read(s),l=ledger(s);
    // Owner mismatch is not a valid way to mutate another fictional client's plan.
-   if(!r.ok&&r.error==="Journal ownership or canonical format")return fail("Record identity or format requires review");
+   if(!r.ok&&r.error==="Journal ownership mismatch")return fail("Record identity or format requires review");
    const h=l.report(source,"broad");
    if(!h.ok)return {ok:false,quarantine:true,error:"Safety report needs review"};
    const safety=l.inspect(source);

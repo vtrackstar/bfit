@@ -50,7 +50,8 @@ export function replayPersonalized(j){
 export function decodePersonalized(raw,owner){
  try{if(raw===null){const journal=emptyJournal(owner),q=replayPersonalized(journal);return {...q,journal};}
  if(typeof raw!=="string"||raw.length>bytes)return fail("Journal size");
- const journal=JSON.parse(raw);if(journal.owner!==owner||JSON.stringify(journal)!==raw)return fail("Journal ownership or canonical format");
+ const journal=JSON.parse(raw);if(journal?.owner!==owner)return fail("Journal ownership mismatch");
+ if(JSON.stringify(journal)!==raw)return fail("Journal canonical format");
  return {...replayPersonalized(journal),journal};}catch{return fail("Journal unreadable");}
 }
 export function appendPersonalized(j,event){

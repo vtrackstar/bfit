@@ -17,6 +17,7 @@ on:
       - 'technical/native-reliability/native-snapshot-*'
       - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
       - 'technical/native-reliability/personalized-journal.fixture.mjs'
+      - 'technical/native-reliability/check-personalized-journal.mjs'
       - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'
       - 'technical/native-reliability/common-pistol-adapter.fixture.mjs'
       - 'technical/native-reliability/native-pistol-ui-transform.mjs'
@@ -65,6 +66,7 @@ jobs:
         run: |
           node technical/app-integration/check-personalized-multimodal.mjs
           node technical/app-integration/check-personalized-structure.mjs
+          node technical/native-reliability/check-personalized-journal.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
