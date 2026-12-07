@@ -11,7 +11,7 @@ try{
  const unauth=await browser.newContext({ignoreHTTPSErrors:true});
  const r=await unauth.request.get(url);t(r.status()===401,"UI requires session");t(r.headers()["cache-control"]==="no-store, private","denial not cached");
  await unauth.close();
- for(const scenario of ["normal","conflict","postcommit","precommit"]){
+ for(const scenario of ["normal","conflict","postcommit","precommit","reserve-loss"]){
   const ctx=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:320,height:844}});
   await ctx.addCookies([{name:"__Host-bfit_fixture",value:sessions[scenario].token,url:base,secure:true,httpOnly:true,sameSite:"Strict"}]);
   await ctx.route("**/*",route=>route.request().url().startsWith(base+"/")?route.continue():route.abort());
@@ -38,12 +38,19 @@ try{
    await btn("Log out of fictional account").click();await wait("Session unavailable. Private records hidden. Sign in again through the approved service.");
    t((await ctx.request.get(progress)).status()===401,"server logout");t(await text("Revision: fixture-r1").count()===0,"private data removed");
   }else{
-   await p.route(progress,async route=>{if(route.request().method()!=="POST")return route.continue();if(scenario==="postcommit"){const response=await route.fetch();assert.equal(response.status(),200);}await route.abort();});
+   const interruptedPath=scenario==="reserve-loss"?progress+"/recovery":progress;
+   await p.route(interruptedPath,async route=>{if(route.request().method()!=="POST")return route.continue();if(scenario==="postcommit"||scenario==="reserve-loss"){const response=await route.fetch();assert.equal(response.status(),200);}await route.abort();});
    await confirm();await wait("Save outcome needs review. Do not repeat the request.");
    const pending=await recovery();t(pending.status==="recovery-open"&&/^fixture-[a-z0-9-]+$/.test(pending.intent),"server owns pending intent");
    t(await p.evaluate(()=>sessionStorage.length===0&&localStorage.length===0),"no browser storage marker");
    await p.evaluate(()=>{sessionStorage.clear();localStorage.clear()});
-   await p.unroute(progress);await p.reload();await wait("Review the interrupted request.");
+   await p.unroute(interruptedPath);
+   if(scenario==="reserve-loss"){
+    t((await read()).status==="no_summary","lost reservation acknowledgement never starts summary save");
+    const fresh=await browser.newContext({ignoreHTTPSErrors:true});await fresh.addCookies([{name:"__Host-bfit_fixture",value:sessions[scenario].token,url:base,secure:true,httpOnly:true,sameSite:"Strict"}]);
+    const page=await fresh.newPage();await page.goto(url);await page.getByText("Review the interrupted request.",{exact:true}).waitFor();t(await page.getByRole("button",{name:"Save personal summary",exact:true}).count()===0,"fresh browser context recovers server reservation");await fresh.close();
+   }
+   await p.reload();await wait("Review the interrupted request.");
    t(await btn("Save personal summary").count()===0,"no replay after reload");
    await btn("Check original receipt").click();
    if(scenario==="postcommit"){await wait("Original receipt verified. No request repeated.");t((await read()).revision===1,"committed receipt recovered");t((await recovery()).status==="recovery-none","server reservation closed");}
@@ -62,7 +69,7 @@ try{
    // Simulate a different account taking over the same browser cookie while an old page is open.
    const old=await scope();await ctx.addCookies([{name:"__Host-bfit_fixture",value:sessions.conflict.token,url:base,secure:true,httpOnly:true,sameSite:"Strict"}]);
    const denied=await ctx.request.get(progress,{headers:{"X-BFit-UI-Scope":old.scope}});t(denied.status()===401,"old page scope cannot read new account");
-   await btn("Check plan access").click();await wait("Session unavailable. Private records hidden. Sign in again through the approved service.");t(await p.getByRole("heading",{name:"Personal progress"}).count()===0,"old private DOM hidden on mismatch");
+   await p.evaluate(()=>window.dispatchEvent(new Event("focus")));await wait("Session unavailable. Private records hidden. Sign in again through the approved service.");t(await p.getByRole("heading",{name:"Personal progress"}).count()===0,"old private DOM hidden on mismatch");
   }
   await ctx.close();console.log("PRIVATE-UI "+scenario+" PASS");
  }
