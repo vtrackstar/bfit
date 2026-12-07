@@ -30,7 +30,9 @@ const allowed=['guides/mobility/index.html','guides/conditioning/style.css','gui
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8'};
 const manifest=Object.fromEntries(allowed.map(p=>[p,records[p].sha256]));
 const sw='const files='+JSON.stringify(manifest)+';\n'+"\nconst base=self.registration.scope, cacheName='offline-pilot-only';\nconst hex=buf=>Array.from(new Uint8Array(buf),v=>v.toString(16).padStart(2,'0')).join('');\nself.addEventListener('install',e=>e.waitUntil((async()=>{\n  const c=await caches.open(cacheName);\n  for(const [p,digest] of Object.entries(files)){\n    const u=new URL(p,base).href,r=await fetch(u,{cache:'no-store',redirect:'error',credentials:'omit'});\n    if(!r.ok||hex(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer()))!==digest)throw Error('source integrity '+p);\n    await c.put(u,r);\n  }\n  await self.skipWaiting();\n})()));\nself.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));\nself.addEventListener('fetch',e=>{\n  const r=e.request,u=new URL(r.url),b=new URL(base);\n  if(r.method!=='GET'||u.origin!==b.origin||!u.pathname.startsWith(b.pathname))return;\n  let p=u.pathname.slice(b.pathname.length);\n  if(p.endsWith('/'))p+='index.html';\n  if(u.search&&!(p==='exercise-library/index.html'&&/^\\?term=[a-z0-9-]+$/.test(u.search)))return;\n  if(!Object.hasOwn(files,p))return;\n  e.respondWith((async()=>{const hit=await (await caches.open(cacheName)).match(new URL(p,base).href);return hit||Response.error()})());\n});";
+let networkDenied=false;
 const server=createServer((req,res)=>{
+  if(networkDenied){req.socket.destroy();return;}
   const u=new URL(req.url,'http://localhost');
   if(req.method!=='GET'||!u.pathname.startsWith('/bfit/')){res.writeHead(404);return res.end();}
   let p=u.pathname.slice('/bfit/'.length);
@@ -46,35 +48,48 @@ const report={sha,status:'pilot-only',sourceFiles:inventory.length,total,results
 let failures=0;
 try{
   for(const [name,type] of Object.entries({chromium,firefox,webkit})){
-    let browser;
+    let browser,phase='launch';const failuresSeen=[];
     try{
+      networkDenied=false;
       browser=await type.launch({headless:true});
       const ctx=await browser.newContext({serviceWorkers:'allow'});
       const page=await ctx.newPage();
-      await page.goto(base+'pilot.html');
+      phase='install';await page.goto(base+'pilot.html');
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
       const cached=await page.evaluate(async()=> (await (await caches.open('offline-pilot-only')).keys()).map(r=>new URL(r.url).pathname));
       assert.deepEqual(cached.sort(),allowed.map(p=>'/bfit/'+p).sort());
-      await page.goto(base+'guides/mobility/');
+      phase='online mobility';await page.goto(base+'guides/mobility/');
       await page.locator('#chapterSelect').waitFor({state:'attached'});
       const title=await page.title();
       assert(title.toLowerCase().includes('mobility'));
       await page.evaluate(()=>localStorage.setItem('bfit-pilot-sentinel','unchanged'));
-      await ctx.setOffline(true);
-      await page.goto(base+'guides/mobility/');
-      assert.equal(await page.title(),title);
-      await page.locator('#chapterSelect').waitFor({state:'attached'});
-      await page.goto(base+'exercise-library/?term=eccentric');
-      await page.locator('#term-eccentric').waitFor({state:'attached'});
-      assert.equal(await page.evaluate(()=>localStorage.getItem('bfit-pilot-sentinel')),'unchanged');
-      await page.locator('#search').fill('squat');
-      await page.waitForFunction(()=>document.querySelectorAll('#cards article').length>0);
-      const cards=await page.locator('#cards article').count();
-      assert(cards>0);
-      const catalog=await page.evaluate(async()=> (await (await fetch('catalog.json',{cache:'no-store'})).json()).entries.length);
-      assert(catalog>0);
-      report.results.push({browser:name,pass:true,cards,catalog});
-    }catch(e){failures++;report.results.push({browser:name,pass:false,error:String(e).slice(0,1500)});}
+      // Distinguish Playwright offline emulation from real origin unavailability.
+      for(const mode of ['browser-offline','origin-disconnected']){
+        try{
+          phase=mode+': configure';
+          networkDenied=mode==='origin-disconnected';
+          await ctx.setOffline(mode==='browser-offline');
+          phase=mode+': mobility';
+          await page.goto(base+'guides/mobility/',{waitUntil:'domcontentloaded'});
+          assert.equal(await page.title(),title);
+          await page.locator('#chapterSelect').waitFor({state:'attached'});
+          phase=mode+': glossary';
+          await page.goto(base+'exercise-library/?term=eccentric',{waitUntil:'domcontentloaded'});
+          await page.locator('#term-eccentric').waitFor({state:'attached'});
+          assert.equal(await page.evaluate(()=>localStorage.getItem('bfit-pilot-sentinel')),'unchanged');
+          phase=mode+': exercise search';
+          await page.locator('#search').fill('squat');
+          await page.waitForFunction(()=>document.querySelectorAll('#cards article').length>0);
+          const cards=await page.locator('#cards article').count();
+          assert(cards>0);
+          phase=mode+': catalog fetch';
+          const catalog=await page.evaluate(async()=> (await (await fetch('catalog.json',{cache:'no-store'})).json()).entries.length);
+          assert(catalog>0);
+          report.results.push({browser:name,mode,pass:true,cards,catalog});
+        }catch(e){failures++;failuresSeen.push(phase);report.results.push({browser:name,mode,phase,pass:false,error:String(e).slice(0,1500)});}
+        finally{networkDenied=false;await ctx.setOffline(false);}
+      }
+    }catch(e){failures++;report.results.push({browser:name,phase,pass:false,error:String(e).slice(0,1500)});}
     finally{if(browser)await browser.close();}
   }
 }finally{
