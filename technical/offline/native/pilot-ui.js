@@ -1,5 +1,5 @@
 'use strict';
-const el=id=>document.getElementById(id), names={mobility:'Mobility Guide',library:'Exercise Library'},entries={mobility:'guides/mobility/',library:'exercise-library/'};
+const el=id=>document.getElementById(id), names={mobility:'Mobility Guide',library:'Exercise Library',macros:'Understanding Macros','run-strong':'Run Strong'},entries={mobility:'guides/mobility/',library:'exercise-library/',macros:'guides/understanding-macros/','run-strong':'guides/run-strong/'};
 let state={active:null,ready:[]},busy=true;
 const selected=()=>[...document.querySelectorAll('#choices input:checked')].map(x=>x.value);
 function rpc(data){return new Promise((resolve,reject)=>{const c=new MessageChannel(),t=setTimeout(()=>{c.port1.close();reject(Error('Request timed out'));},45000);c.port1.onmessage=e=>{clearTimeout(t);c.port1.close();resolve(e.data);};navigator.serviceWorker.controller.postMessage(data,[c.port2]);});}
@@ -8,4 +8,4 @@ async function act(data){busy=true;el('error').textContent='';el('status').textC
 el('choices').addEventListener('change',render);
 el('download').addEventListener('click',()=>act({op:'download',id:state.active||'native-1',packs:selected()}));
 el('update').addEventListener('click',()=>act({op:'update',id:'native-2',packs:state.ready}));
-(async()=>{try{await navigator.serviceWorker.register('advanced-worker.js');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>{navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});if(navigator.serviceWorker.controller)resolve();});await act({op:'status'});}catch(e){el('error').textContent='Download controls are unavailable in this browser.';}})();
+(async()=>{try{if(!navigator.serviceWorker.controller){const existing=await navigator.serviceWorker.getRegistration();if(!existing)await navigator.serviceWorker.register('advanced-worker.js');await navigator.serviceWorker.ready;}if(!navigator.serviceWorker.controller)await new Promise(resolve=>{navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});if(navigator.serviceWorker.controller)resolve();});await act({op:'status'});}catch(e){el('error').textContent='Download controls are unavailable in this browser.';}})();
