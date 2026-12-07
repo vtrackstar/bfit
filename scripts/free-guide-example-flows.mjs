@@ -88,6 +88,19 @@ try {
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
     await page.locator('#guide-contents').waitFor();
    }
+   // Every selected chapter has a bottom return path; keep the chapter selected when returning to top.
+   await page.locator('nav[aria-label="Contents"] a').first().click();
+   await page.locator(links[0]).waitFor();
+   const returnTop=page.locator('[data-book-pager] a[href="#top"]');
+   const returnHub=page.locator('[data-book-pager] a[href="https://vtrackstar.github.io/bfit/"]');
+   for(const control of [returnTop,returnHub]){const box=await control.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44,item.slug+' bottom return target');}
+   const chapterUrl=page.url();await returnTop.click();
+   assert.equal(page.url(),chapterUrl,'back to top retains selected chapter');
+   assert.equal(await page.evaluate(()=>document.activeElement.tagName),'H1');
+   assert.equal(await page.locator('[data-book-chapter]:visible').count(),1);
+   await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
+   assert.equal(await page.locator('nav[data-book-end][aria-label="Return to hub"]').isVisible(),false,'duplicate return row hidden');
+   assert.equal(await page.locator('nav[data-book-end][aria-label="End of guide"] a[href="https://vtrackstar.github.io/bfit/"]').isVisible(),true,'remaining footer return works');
    // Pager, history and direct legacy section URLs preserve the selected view.
    await page.locator('nav[aria-label="Contents"] a').first().click();await page.locator(links[0]).waitFor();
    await page.locator('[data-book-pager] a.primary').click();await page.locator(links[1]).waitFor();
