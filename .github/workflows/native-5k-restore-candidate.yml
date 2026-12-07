@@ -1,0 +1,32 @@
+name: Native 5K restore candidate
+on:
+  push:
+    branches: [candidate/native-5k-restore-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  native-5k:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser diagnostics
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Verify actual candidate sources
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-5k-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/milestones/first-5k/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/milestones/first-5k/index.html >/dev/null
+          node technical/native-reliability/native-5k-restore-browser.mjs
