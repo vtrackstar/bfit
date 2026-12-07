@@ -55,7 +55,29 @@ export function createPistolFixture({idb,J,L,confirmed,calendar=false}){
    return commit(s,result);
   },receiptFor(receiptId,{method,args}));
  }
+ // Return from an originating concern only; all affected native sides must resolve before canonical release.
+ function returnReferral(args,revision,receiptId=null){
+  if(calendar!==true||!Array.isArray(args)||args.length!==4)return Promise.resolve(fail("Unsupported return"));
+  const [date,side,confirmation,status]=args;
+  if(date!==day()||!["left","right"].includes(side)||confirmation?.consultedProfessional!==true||confirmation?.returnConsistentWithAdvice!==true||confirmation?.explicitChoice!==true||symptoms(status)||status?.safeSupported!==true)return Promise.resolve(fail("Confirm appropriate professional advice and current safe movement status."));
+  return transaction(revision,false,s=>{
+   const q=read(s),health=ledger(s).inspect(SOURCE),own=health.active?.filter(h=>h.source===SOURCE)||[];
+   if(!q.ok||!health.ok||!q.journal||!own.length||own.some(h=>h.day>=date)||q.state.activeSession||!q.state.legProgress[side]?.referralRequired)return fail("Finish interrupted work and return on a later day from the recorded concern.");
+   const result=J.dispatch(q.journal,"resumeAfterReferral",args,date);
+   if(!result.ok)return result;
+   if(JSON.stringify(result.state.history)!==JSON.stringify(q.state.history)||JSON.stringify(result.state.achievements)!==JSON.stringify(q.state.achievements)||result.state.activeSession||result.state.legProgress[side]?.needsCheck!==true)return fail("Native return changed protected records.");
+   const encoded=J.encode(result.journal,date);if(!encoded.ok)return fail("Return record could not be verified.");
+   if(!["left","right"].some(x=>result.state.legProgress[x].referralRequired)){
+    const shadow=new Map();for(let i=0;i<s.length;i++){const k=s.key(i);shadow.set(k,s.getItem(k));}
+    const store={get length(){return shadow.size},key:i=>[...shadow.keys()][i]??null,getItem:k=>shadow.get(k)??null,setItem:(k,v)=>shadow.set(k,v),removeItem:k=>shadow.delete(k)};
+    const resolved=ledger(store).resolveOwn(SOURCE,{advice:true,safeNow:true});
+    if(!resolved.ok||resolved.active.some(h=>h.source===SOURCE))return fail("Canonical return could not be verified.");
+    for(const [k,v] of shadow)if(s.getItem(k)!==v)s.setItem(k,v);
+   }
+   s.setItem(J.KEY,encoded.text);return {...result,safety:ledger(s).inspect(SOURCE)};
+  },receiptFor(receiptId,{method:"resumeAfterReferral",args}));
+ }
  // Review only; existing native replay/prefix validation remains authority. Never import/clear safety or journal in this probe.
  function previewRestore(raw){return transaction(null,true,s=>{const q=read(s);return q.ok?{...J.previewRestore(q.journal,raw,day()),reviewOnly:true}:q;});}
- return Object.freeze({initialize:()=>initializeFixture(idb,true),inspect,create,report,act,previewRestore,exportEvidence:choice=>exportFixture(idb,choice)});
+ return Object.freeze({initialize:()=>initializeFixture(idb,true),inspect,create,report,act,returnReferral,previewRestore,exportEvidence:choice=>exportFixture(idb,choice)});
 }
