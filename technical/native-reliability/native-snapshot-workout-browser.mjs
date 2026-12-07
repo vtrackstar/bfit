@@ -68,7 +68,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    }else{
     await p.getByRole("button",{name:"Save session",exact:true}).click();
     if(scenario==="commit"){
-     await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();const e=await read();
+     try{await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor({timeout:5000});}catch(e){console.log("SNAPSHOT-COMMIT-FAIL "+JSON.stringify({label,message:await p.locator("#message").textContent(),draft:await draft(),history:(await read()).state.history.length,errors,valid:await p.locator(opt.form).count()?await p.locator(opt.form).evaluate(f=>f.checkValidity()):null}));throw e;}const e=await read();
      check(e.state.history.length===1,label+" one native history record");check(JSON.stringify(e.state.history[0].reps)===JSON.stringify(guide==="first-push-up"?[2,2]:[3,3]),label+" actual native repetitions");
      check(e.rows.filter(([k])=>k.startsWith("bfit-fixture-receipt:")).length===1,label+" receipt atomic with history");check(await draft()===null,label+" draft closed");
      await p.reload();await p.waitForFunction(()=>!!window.bfitSnapshotRuntime);check((await read()).state.history.length===1,label+" reload preserves history");
