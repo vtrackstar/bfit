@@ -20,6 +20,14 @@ try{
     await back.focus();await page.keyboard.press('Enter');await page.waitForFunction(h=>location.hash===h,book?'#guide-contents':'#guide-chapters');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,id);
    }
+   const training={"first-push-up":["milestones/first-push-up/index.html","Your First Push-Up"],"first-pull-up":["milestones/first-pull-up/index.html","Your First Pull-Up"],"first-pistol-squat":["milestones/first-pistol-squat/index.html","Your First Pistol Squat"],"first-5k":["milestones/first-5k/index.html","Your First 5K"],"first-mobility":["guides/build-your-mobility/index.html","Your First Mobility Routine"],"first-conditioning":["guides/build-your-conditioning/index.html","Your First Conditioning Workout"],"weekend-warrior":["guides/weekend-warrior/index.html","Weekend Warrior"],"glutes":["guides/build-your-glutes/index.html","Build Your Glutes"]};
+   for(const [id,[path]] of Object.entries(training)){
+    await page.goto(root+path,{waitUntil:'load'});
+    const back=page.locator('[data-bfit-local-back]');await back.waitFor({state:'visible'});
+    const snapshot=()=>page.evaluate(()=>({hash:location.hash,storage:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),session:Object.fromEntries(Object.keys(sessionStorage).sort().map(k=>[k,sessionStorage.getItem(k)]))}));
+    const before=await snapshot();await back.focus();await page.keyboard.press('Enter');assert.deepEqual(await snapshot(),before,id+' back mutated state');
+    assert.equal(await back.count(),1,id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),id+' overflow');
+   }
    await page.goto(root+routes.foundation[0]+'#week',{waitUntil:'load'});
    const link=page.locator('a[href*="exercise-library/#BFIT-"]:visible').first();await link.waitFor();
    const initial=await link.getAttribute('href');const id=initial.split('#')[1];await link.click();
