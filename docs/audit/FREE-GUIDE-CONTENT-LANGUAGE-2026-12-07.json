@@ -751,6 +751,66 @@
       "old": "No suitable prescription yet. Review your plan.",
       "new": "No suitable workout yet. Review your plan.",
       "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Planned weekly dose for three full sessions of the <a href=\"#week\">example mobility week</a>:",
+      "new": "Weekly totals if you complete all three sessions in the <a href=\"#week\">example mobility week</a>:",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Repeat familiar load and range",
+      "new": "Repeat familiar resistance and range",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "For individualized planning <a",
+      "new": "For a plan built around you, <a",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "If you already have abundant range, prioritize control and strength rather than increasing it.",
+      "new": "If you can already move comfortably through a large range, work on control and strength instead of stretching farther.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Yoga-style movements here use a chair or counter; they help you practice movement with support. They haven't been shown here to prevent falls.",
+      "new": "These yoga-style movements use a chair or counter for support. They help you practice comfortable movement; they are not enough on their own to establish that a yoga routine prevents falls.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Across the two strength days, you'll do 20 sets of exercises that involve movement",
+      "new": "If you complete both strength days, you'll do 20 sets of exercises that involve movement",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Your recent similar workouts and recovery show you’re ready for a small increase. Change one part of the workout at a time.",
+      "new": "Your recent similar workouts and recovery meet this guide’s rule for a small increase. Change one part of the workout at a time.",
+      "count": 1
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Confirming your report saves your previous work and pauses affected training.",
+      "new": "Confirming your report keeps your previous work and pauses affected training.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Example workout (choose one)",
+      "new": "Example workout for each zone",
+      "count": 2
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "These two-minute bouts practice repeatable harder running; they do not establish your laboratory threshold or guarantee time at maximal oxygen uptake.",
+      "new": "These two-minute intervals help you practice harder running at a pace you can repeat. They can't tell you your laboratory threshold or guarantee time at maximal oxygen uptake.",
+      "count": 1
     }
   ],
   "unmatched": [
@@ -763,20 +823,14 @@
       "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left."
     },
     {
-      "path": "guides/mobility/example-week.html",
-      "old": "Planned weekly dose for three full sessions of the example mobility week:"
-    },
-    {
-      "path": "guides/mobility/example-week.html",
-      "old": "repeat familiar load and range"
-    },
-    {
-      "path": "guides/mobility/example-week.html",
-      "old": "For individualized planning explore"
-    },
-    {
       "path": "guides/50-plus/example-week.html",
       "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left."
     }
+  ],
+  "notes": [
+    "All 14 current Hub-linked free guide entry sources inspected for awkward coaching language; eight education guides and selected adaptive source messages changed. Legacy Weekend Warrior/Glutes redirects inspected; no matching static passages. Audit is targeted, not an end-to-end human reader or exhaustive runtime review.",
+    "Preserve all example times, sets, repetitions, safety pauses, referral semantics, choice of independent vs adaptive guide, exercise references, evidence limitations, anchors, routing and layout. Exact edits listed in order; no global dictionary substitution. Tests and hosted parity remain pending.",
+    "Three common hold/carry phrase misses are not defects: those guides did not contain that exact wording. Resolved other three misses in their actual markup context.",
+    "Do not treat alternate Run Strong workout as a substitution inside the adaptive Your First 5K program. No change to engine, dosage, or historical data."
   ]
 }
