@@ -56,8 +56,8 @@ export function createAccountSyncTransport(fetcher){
   controlState=v.state;controlRevision=v.revision;return true;
  }
  async function privacy(operation,confirmed){
-  if(!ctx||busy||confirmed!==true||!["pause","request-deletion","export","resume"].includes(operation)||active?.phase==="preview")return fail();busy=true;const g=generation;
-  try{if(operation==="export"){const v=await call("/export",{confirmed:true});if(g!==generation||v.format!=="bfit-fictional-training-export-v1"||v.completeAccountExport!==false)return fail();return {status:"export-ready",export:v};}
+  if(!ctx||busy||confirmed!==true||!["pause","request-deletion","export","export-history","resume"].includes(operation)||active?.phase==="preview")return fail();busy=true;const g=generation;
+  try{if(operation==="export"||operation==="export-history"){const history=operation==="export-history";const v=await call("/export",{confirmed:true,...(history?{scope:"history"}:{})});if(g!==generation||v.format!==(history?"bfit-fictional-training-history-v1":"bfit-fictional-training-export-v1")||v.completeAccountExport!==false)return fail();return {status:"export-ready",export:v};}
    if(operation==="resume"&&controlState!=="paused")return fail();
    const v=await call("/control",{operation,confirmed:true,...(operation==="resume"?{expected:controlRevision}:{})});if(g!==generation||!acceptControl(v))return fail();return {status:"control-confirmed",control:controlState};
   }catch{return fail()}finally{busy=false;}

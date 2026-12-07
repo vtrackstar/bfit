@@ -12,3 +12,6 @@ Resume is explicit, bound to the current paused control revision, and prohibited
 
 ## Storage qualification and export
 Migration 013 stores owner-scoped exact raw record blobs and immutable revision manifests, preserving legacy snapshots. Benchmark 12 accounts x 10 revisions per mode, four workers, equal deterministic 8 KiB per-guide synthetic payloads, relation/TOAST/index growth, logical bytes, latency and exact readback. Legacy direct writes omit validation; latency is not a like-for-like speed claim. History export is bounded to 1000 revisions and 8 MiB; larger exports require manual review. This is synchronized training history, not complete provider or commercial account data. Permanent deletion remains gated by retention/hold policy, provider revocation and backup lifecycle; no destructive production operation authorized.
+
+## Measured storage baseline
+Run 47947129216: equal 3,963,372 logical bytes per mode, 120 commits per mode, 12 accounts, 4 workers; legacy relation growth 4,317,184 bytes, manifest 1,744,896 bytes (59.58% lower). Median 44.50 vs 106.66 ms; p95 54.81 vs 114.12 ms. Not equivalent latency paths: legacy bypassed review, manifest included synthetic review. Backup/restore verified. Four-guide sync remains blocked by native review; individual capture diagnostics added without changing admission rules.
