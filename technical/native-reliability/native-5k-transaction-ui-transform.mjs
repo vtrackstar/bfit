@@ -1,5 +1,6 @@
 // Isolated native 5K UI binding. No measured completion, clinical return, live migration or device guarantee.
-export function transform5KTransactionUI(native){
+import {nativeMeasurementHelper} from "./native-5k-measurement-helper.mjs";
+export function transform5KTransactionUI(native,{enableMeasurement=false}={}){
  const section=(a,b)=>{const i=native.indexOf(a),j=native.indexOf(b,i+1);if(i<0||j<=i)throw Error("Native 5K anchor "+a);return native.slice(i,j);};
  const loop=native.split("\n").find(l=>l.trim().startsWith("while(delta>0&&a.index<a.phases.length)"));if(!loop)throw Error("Native advance loop missing");
  let c=native.slice(0,native.indexOf("function currentRecord()"));
@@ -8,10 +9,11 @@ export function transform5KTransactionUI(native){
  if(c.includes("createStore(localStorage)"))throw Error("Legacy ledger not removed");
  c+=`const {createNative5KFixture}=await import("/technical/native-reliability/common-5k-lifecycle.fixture.mjs");
  const {createRecoveryFixture}=await import("/technical/native-reliability/pistol-action-recovery.fixture.mjs");
- const f=createNative5KFixture({idb:indexedDB,E,L:globalThis.BFitSafetyLedger,validate:validateSnapshot,phases,totals,commitRecord,advance,day,confirmed:true});
+ const f=createNative5KFixture({idb:indexedDB,E,L:globalThis.BFitSafetyLedger,validate:validateSnapshot,phases,totals,commitRecord,advance,day,confirmed:true${enableMeasurement?",measurementRecord":""}});
  const recovery=createRecoveryFixture(indexedDB,"first-5k"),owner="synthetic-"+crypto.randomUUID();
  let confirmed=null,draft=null,busy=false,held=false,stopRequested=false,checkpointTask=null,pauseTask=null,finishTask=null;
  function advance(a,delta){${loop}}
+ ${enableMeasurement?nativeMeasurementHelper(native):""}
  function currentRecord(){return !held&&health.ok&&!health.blocked&&blockedRaw===null;}
  function save(){throw Error("Legacy native save not admitted");}
  `;
@@ -114,7 +116,7 @@ export function transform5KTransactionUI(native){
   if(await manual("start",{owner},{quiet:true})){if(held||stopRequested)return;initAudio();running=true;keepAwake();lastTick=performance.now();handle=setInterval(()=>void requestCheckpoint(!document.hidden),1000);paintTimer();}};
  $("pause").onclick=()=>void pause();
  $("finish").onclick=()=>void finish();
- bind("logForm",async()=>{const concern=symptom("log");if(concern){await report(concern);return;}if(measurement()||$("done").checked||$("representative").checked||$("segmentConfirm").checked){msg("This diagnostic admits only an unmeasured partial record.");return;}await manual("log",{owner,effort:val("effort"),symptoms:val("postSymptoms")});});
+ bind("logForm",async()=>{const concern=symptom("log");if(concern){await report(concern);return;}${enableMeasurement?`if($("segmentConfirm").checked||data.active?.decision.feature){msg("Feature segment measurement is not admitted.");return;}const args={owner,effort:val("effort"),symptoms:val("postSymptoms"),measurement:measurement(),done:$("done").checked,representative:$("representative").checked};try{measurementRecord(data.active,args);}catch(e){msg(e.message);return;}await manual("log",args);`:`if(measurement()||$("done").checked||$("representative").checked||$("segmentConfirm").checked){msg("This diagnostic admits only an unmeasured partial record.");return;}await manual("log",{owner,effort:val("effort"),symptoms:val("postSymptoms")});`}});
  bind("recoverForm",async()=>{const concern=symptom("recover");if(concern){await report(concern);return;}if(!data.pending||day()<=data.pending.record.day){msg("Your workout is saved. Come back tomorrow to confirm recovery.");return;}await manual("recover",{recovery:val("nextRecovery"),symptoms:val("nextSymptoms")});});
  for(const [id,source] of [["symptoms","pre"],["recovery","pre"],["postSymptoms","log"],["nextSymptoms","recover"],["nextRecovery","recover"]])$(id).addEventListener("change",()=>{const concern=symptom(source);if(concern)void report(concern);});
  for(const id of ["goalForm","reentryForm","returnForm"])$(id).addEventListener("submit",e=>{e.preventDefault();msg("This action is not admitted in the fictional diagnostic.");});
