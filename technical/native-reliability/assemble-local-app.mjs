@@ -38,8 +38,11 @@ for(const [guide,key] of [["first-push-up","bfit-first-pushup-v1"],["first-pull-
  assert.equal(fresh.profile,null);assert.equal(fresh.history.length,0);
  rows.push([key,JSON.stringify(fresh)]);
  const t=transformSnapshotAutosaveUI(raw,guide,{base:transformInitialAssessmentUI});
- new Function(t.controller);
- put(path,addNav(t.html));put("milestones/"+guide+"/native-transaction-controller.js",t.controller);
+ const anchor="if(x.dataset.diagnostic==='true')return;";
+ assert.equal(t.controller.split(anchor).length,2);
+ const controller=t.controller.replace(anchor,"if(x.dataset.diagnostic==='true'||x.dataset.bfitLocalBack==='true'&&x.getAttribute('href')==='#')return;");
+ new Function(controller);
+ put(path,addNav(t.html));put("milestones/"+guide+"/native-transaction-controller.js",controller);
 }
 const pistol="milestones/first-pistol-squat/";
 const pistolController=transformRecoveryUI(readFileSync(main+"/"+pistol+"guide-preview.js","utf8"));new Function(pistolController);
