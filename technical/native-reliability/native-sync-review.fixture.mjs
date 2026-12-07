@@ -19,8 +19,7 @@ export async function reviewNativeSync(input,receipt,reviewNativeSnapshot){
    const v=JSON.parse(raw);
    if(key==="bfit-first-pushup-v1"||key==="bfit-first-pullup-v1")return v.history;
    if(key==="bfit-first-5k-dev-v1")return v.state?.history;
-   // Pistol envelope layout needs its own reviewed adapter; unchanged bytes
-   // are safe to compare without decoding, changed bytes require review.
+   // Pistol is handled separately using its existing journal replay and restore preview.
    return null;
   };
   const candidateRows=new Map(result.rows);
@@ -29,6 +28,13 @@ export async function reviewNativeSync(input,receipt,reviewNativeSnapshot){
     const next=candidateRows.get(key);
     if(raw===next)continue;
     if(next===undefined)return deny("Confirmed record missing");
+    if(key==="bfit-first-pistol-squat-v1"){
+     const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+     const journal=globalThis.BFitPistolJournal;
+     const old=journal?.decode(raw,today);
+     if(!old?.ok||journal.previewRestore(old.journal,next,today)?.ok!==true)return deny("Observed Pistol journal changed; review required");
+     continue;
+    }
     const a=history(key,raw),b=history(key,next);
     if(!Array.isArray(a)||!Array.isArray(b)||a.length>b.length||!a.every((entry,i)=>JSON.stringify(entry)===JSON.stringify(b[i])))return deny("Observed workout history changed; review required");
    }
