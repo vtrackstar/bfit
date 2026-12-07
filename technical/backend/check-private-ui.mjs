@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {chromium,firefox,webkit} from "playwright";
 const sessions=JSON.parse(readFileSync(process.argv[2],"utf8")),base="https://127.0.0.1:8766",url=base+"/private-fixture/",progress=base+"/v1/private/progress";
 let checks=0;const t=(v,n)=>{assert(v,n);checks++};
@@ -35,8 +36,22 @@ try{
    await confirm();await wait("Original receipt verified. No request repeated.");
    t((await read()).revision===1,"record saved");const saved=await read();assert.deepEqual(saved.fields,{"session-count":2,"planned-session-count":null},"selected field values and null preserved");checks++;
    await btn("Check plan access").click();await wait("Example plan reference verified. No plan activated.");t(await text("Revision: fixture-r1").count()===1,"metadata only");t(await p.getByRole("link").count()===0,"no download links");
+   const artifactPath=base+"/v1/private/plan-artifact/fixture-ui-order";
+   const c=await scope();const direct=await ctx.request.get(artifactPath,{headers:{"X-BFit-UI-Scope":c.scope}});
+   t(direct.status()===200,"own approved artifact");t(direct.headers()["cache-control"]==="no-store, private","artifact no-store");
+   const raw=await direct.body();t(createHash("sha256").update(raw).digest("hex")===direct.headers()["x-bfit-artifact-sha256"],"exact delivery bytes");
+   let downloadCount=0;p.on("download",()=>downloadCount++);
+   const [download]=await Promise.all([p.waitForEvent("download"),btn("Download example evidence").click()]);
+   t(download.suggestedFilename()==="bfit-fictional-delivery-proof.json","fixed non-identifying filename");
+   t(readFileSync(await download.path()).equals(raw),"browser file exact bytes");
+   await wait("Example evidence download requested. No training plan activated.");
+   const doc=JSON.parse(raw.toString("utf8"));t(doc.trainingAuthorized===false&&doc.releaseAdmission===false,"no training or release authority");
+   await p.route(artifactPath,async route=>{const res=await route.fetch();const bytes=Buffer.from(await res.body());bytes[0]^=1;await route.fulfill({response:res,body:bytes});});
+   await btn("Download example evidence").click();await wait("Private records unavailable. Try reloading.");t(downloadCount===1,"tampered file not downloaded");
+   await p.unroute(artifactPath);await p.reload();await wait("Private fictional records loaded.");
+   await btn("Check plan access").click();await wait("Example plan reference verified. No plan activated.");
    await btn("Log out of fictional account").click();await wait("Session unavailable. Private records hidden. Sign in again through the approved service.");
-   t((await ctx.request.get(progress)).status()===401,"server logout");t(await text("Revision: fixture-r1").count()===0,"private data removed");
+   t((await ctx.request.get(progress)).status()===401,"server logout");t((await ctx.request.get(artifactPath,{headers:{"X-BFit-UI-Scope":c.scope}})).status()===401,"logout prevents subsequent file access");t(await text("Revision: fixture-r1").count()===0,"private data removed");
   }else{
    const interruptedPath=scenario==="reserve-loss"?progress+"/recovery":progress;
    await p.route(interruptedPath,async route=>{if(route.request().method()!=="POST")return route.continue();if(scenario==="postcommit"||scenario==="reserve-loss"){const response=await route.fetch();assert.equal(response.status(),200);}await route.abort();});
@@ -63,7 +78,7 @@ try{
   t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px viewport");
   t(await p.evaluate(()=>localStorage.length===0&&sessionStorage.length===0),"no private browser storage");
   if(scenario!=="normal"){await p.reload();await p.getByText("Private fictional records loaded.",{exact:true}).waitFor();
-   const foreign=await ctx.request.get(base+"/v1/private/plan-metadata/fixture-ui-order");t(foreign.status()===404,"other account cannot access example plan");}
+   const foreign=await ctx.request.get(base+"/v1/private/plan-metadata/fixture-ui-order");t(foreign.status()===404,"other account cannot access example plan");const c=await scope();const artifact=await ctx.request.get(base+"/v1/private/plan-artifact/fixture-ui-order",{headers:{"X-BFit-UI-Scope":c.scope}});t(artifact.status()===404,"foreign account cannot fetch file");}
   t(errors.length===0,"no page errors");
   if(scenario==="postcommit"){
    // Simulate a different account taking over the same browser cookie while an old page is open.
