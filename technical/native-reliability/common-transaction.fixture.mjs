@@ -4,7 +4,7 @@ const fail=message=>{throw Error(message)};
 function valid(s){
  if(!s||Object.keys(s).sort().join(",")!=="quarantined,revision,rows,schema"||s.schema!==1||!Number.isSafeInteger(s.revision)||s.revision<0||typeof s.quarantined!=="boolean"||!Array.isArray(s.rows)||s.rows.length>10000)fail("Invalid diagnostic authority");
  let size=0;const seen=new Set();
- for(const pair of s.rows){if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=="string"||typeof pair[1]!=="string"||!(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(pair[0]))||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);size+=pair[0].length+pair[1].length;if(size>8000000)fail("Diagnostic record limit");}
+ for(const pair of s.rows){if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=="string"||typeof pair[1]!=="string"||!(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(pair[0]))||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);size+=pair[0].length+pair[1].length;if(size>8000000)fail("Diagnostic record limit");}
  return s;
 }
 async function connection(idb){
@@ -27,14 +27,19 @@ export async function initializeFixture(idb,confirmed){
 }
 // Engine-supplied synchronous decision operates only on a transaction-local map.
 // No asynchronous side effects permitted. The adapter is trusted test code, not an end-user input.
-export async function mutateFixture(idb,{expectedRevision,allowStaleSafety=false,decide}){
+export async function mutateFixture(idb,{expectedRevision,allowStaleSafety=false,decide,receipt=null}){
+ if(receipt!==null&&(!/^[a-f0-9-]{36}$/.test(receipt.id||"")||typeof receipt.action!=="string"||receipt.action.length>32000||allowStaleSafety))fail("Invalid fictional action receipt");
  return run(idb,(current,os)=>{
   const s=valid(current);
   if(s.quarantined)fail("Diagnostic authority quarantined");
   if(!allowStaleSafety&&(!Number.isSafeInteger(expectedRevision)||expectedRevision!==s.revision))return {ok:false,revision:s.revision,error:"Record changed; review again",trainingAuthorized:false};
-  const map=new Map(s.rows),storage={get length(){return map.size},key:i=>[...map.keys()][i]??null,getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(String(k),String(v)),removeItem:k=>map.delete(k)};
+  const map=new Map(s.rows),receiptKey=receipt?"bfit-fixture-receipt:"+receipt.id:null;
+  if(receiptKey&&map.has(receiptKey))return {ok:false,revision:s.revision,error:"Action already has a receipt; review, do not replay",trainingAuthorized:false};
+  const storage={get length(){return map.size},key:i=>[...map.keys()][i]??null,getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(String(k),String(v)),removeItem:k=>map.delete(k)};
   let result;try{result=decide(storage);if(!result||typeof result.ok!=="boolean"||typeof result.then==="function")fail("Invalid native outcome");}catch(e){result={ok:false,quarantine:true,error:String(e)};}
-  const rows=[...map],changed=JSON.stringify(rows)!==JSON.stringify(s.rows),quarantined=result.quarantine===true||(!result.ok&&changed);
+  const nativeChanged=JSON.stringify([...map])!==JSON.stringify(s.rows),quarantined=result.quarantine===true||(!result.ok&&nativeChanged);
+  if(receiptKey&&result.ok&&!quarantined)map.set(receiptKey,JSON.stringify({id:receipt.id,action:receipt.action,revision:s.revision+1}));
+  const rows=[...map],changed=JSON.stringify(rows)!==JSON.stringify(s.rows);
   const next=changed||quarantined?valid({schema:1,revision:s.revision+1,quarantined,rows}):s;
   if(next!==s){if(s.revision===Number.MAX_SAFE_INTEGER)fail("Diagnostic revision exhausted");os.put(next,KEY);}
   return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:false};
