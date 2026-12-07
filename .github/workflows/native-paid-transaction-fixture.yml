@@ -1,0 +1,38 @@
+name: Paid transactional fixture (isolated)
+on:
+  push:
+    branches: [candidate/native-paid-restore-2026-12-07]
+    paths:
+      - 'technical/scaling/tracker/transactional-paid-fixture*'
+      - '.github/workflows/native-paid-transaction-fixture.yml'
+permissions:
+  contents: read
+concurrency:
+  group: native-paid-transaction-fixture-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  transaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install diagnostic browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Run isolated transactional native guard tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-transaction-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/technical/scaling/tracker/preview.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/technical/scaling/tracker/preview.html >/dev/null
+          node technical/scaling/tracker/transactional-paid-fixture-browser.mjs
