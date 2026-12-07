@@ -1,7 +1,7 @@
 {
   "status": "proposed_not_released",
-  "terms_version": "self-directed-proposed-2026-12-06-v2",
-  "privacy_version": "self-directed-proposed-2026-12-06-v2",
+  "terms_version": "2026-12-06 v2",
+  "privacy_version": "2026-12-06 v3",
   "currency": "usd",
   "duration_weeks": 12,
   "days": [
@@ -27,10 +27,10 @@
   ],
   "terms": [
     "Pay once and choose three or four training days per week. I'll email you a private workout file you can open in your browser and follow on your own. It is not a personalized plan or ongoing coaching. Save the file and download backups of your workout records. Your browser stores workout records and safety pauses on that device; they do not automatically transfer to another device.",
-    "After payment, I'll check your order, confirm your schedule and make sure the program fits your training circumstances before sending your file privately. Proposed delivery target: three business days after I've confirmed payment and received the information I need. If I can't provide your program, I'll arrange an appropriate refund.",
-    "Proposed cancellation policy: you'll receive a full refund if you cancel before delivery. After delivery, I'll review requests individually, including problems opening the file or errors in the program. Your applicable consumer rights still apply. Email trainwithbfit@gmail.com for help or cancellation.",
+    "After payment, I'll check your order, confirm your schedule and make sure the program fits your training circumstances before sending your file privately. Delivery target: three business days after I've confirmed payment and received the information I need. If I can't provide your program, I'll arrange an appropriate refund.",
+    "Cancellation policy: you'll receive a full refund if you cancel before delivery. After delivery, I'll review requests individually, including problems opening the file or errors in the program. Your applicable consumer rights still apply. Email trainwithbfit@gmail.com for help or cancellation.",
     "Personal use only; do not redistribute or resell. Results vary. This is fitness education and programming, not medical diagnosis, treatment or rehabilitation. Stop affected exercise if pain or concerning symptoms occur and obtain appropriate healthcare guidance; seek emergency help for emergency symptoms.",
-    "I use your order, contact and basic exercise-suitability information to deliver your program, answer questions, resolve problems and keep required business records. Stripe handles payment information. Google services support private records and delivery. Please do not email card details or medical records. Email trainwithbfit@gmail.com with privacy questions or requests. Proposed review of identifiable nonessential fitness records 90 days after the training block ends, subject to legal requirements and provider capabilities. This is a review, not automatic deletion.",
+    "I use your order, contact and basic exercise-suitability information to deliver your program, answer questions, resolve problems and keep required business records. Stripe handles payment information. Google services support private records and delivery. Please do not email card details or medical records. Email trainwithbfit@gmail.com with privacy questions or requests. Review of identifiable nonessential fitness records 90 days after the training block ends, subject to legal requirements and provider capabilities. This is a review, not automatic deletion. I do not sell your personal information or use it for targeted advertising. BFit does not run additional website analytics beyond routine hosting logs.",
     "This purchase includes the complete training program only. Weekly support emails, completion discounts and ongoing personalized coaching are not included."
   ]
 }
