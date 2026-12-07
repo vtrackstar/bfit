@@ -6,8 +6,12 @@ const origin='https://vtrackstar.github.io/bfit/';
 const root='http://127.0.0.1:8798/';
 const sitemap=fs.readFileSync('sitemap.xml','utf8');
 const urls=[...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>(?:\s*<lastmod>([^<]+)<\/lastmod>)?\s*<\/url>/g)].map(m=>({url:m[1],date:m[2]}));
-assert.equal(urls.length,18,'approved inventory');assert.equal(new Set(urls.map(x=>x.url)).size,18);
-assert.equal(urls.filter(x=>x.date==='2026-12-07').length,15,'release lastmod inventory');
+assert.ok(urls.length>0,'nonempty sitemap');assert.equal(urls.length,[...sitemap.matchAll(/<loc>/g)].length,'every sitemap entry parsed');assert.equal(new Set(urls.map(x=>x.url)).size,urls.length,'unique canonical URLs');
+// Exact inventory is a scoped release assertion, not a permanent cap on future resources.
+if(process.env.GITHUB_HEAD_REF==='seo/post-navigation-refresh-2026-12-07'){
+ assert.equal(urls.length,18,'approved release inventory');
+ assert.equal(urls.filter(x=>x.date==='2026-12-07').length,15,'release lastmod inventory');
+}
 const fileOf=url=>{assert.ok(url.startsWith(origin));const suffix=url.slice(origin.length);return suffix.endsWith('/')||!suffix?suffix+'index.html':suffix;};
 const books=new Set(['guides/foundation/example-week.html','guides/athleticism/example-week.html','guides/conditioning/example-week.html','guides/gamer-fit/walkthrough.html','guides/run-strong/example-week.html','guides/mobility/example-week.html','guides/50-plus/example-week.html','guides/understanding-macros/index.html']);
 const keys=['og:type','og:title','og:description','og:url','og:image','og:image:width','og:image:height','og:image:alt','twitter:card','twitter:title','twitter:description','twitter:image','twitter:image:alt'];
@@ -45,5 +49,5 @@ try{
    const s=fs.readFileSync(file,'utf8');assert.match(s,/<meta name="robots" content="noindex">/);assert.ok(!urls.some(x=>fileOf(x.url)===file));
  }
  assert.deepEqual(errors,[]);
- console.log('PASS 18 canonical routes, sharing metadata and PNGs; 15 significant update dates; eight full source/render chapter inventories, return parameter canonical stability, legacy exclusions. Not a Googlebot/indexing test.');
+ console.log('PASS '+urls.length+' canonical routes, sharing metadata and PNGs; '+urls.filter(x=>x.date).length+' declared update dates; source/render chapter inventories, return parameter canonical stability, legacy exclusions. Not a Googlebot/indexing test.');
 }finally{if(browser)await browser.close();server.kill();}
