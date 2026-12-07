@@ -69,6 +69,12 @@ class PlanArtifactTests(unittest.TestCase):
         for section,patch in (("payment",{"refund":"full"}),("delivery",{"right":"unknown"}),("delivery",{"record":"fixture-replaced"}),("catalog",{"mappingRevision":"fixture-other"}),("approval",{"humanApproved":False})):
             with self.subTest(section=section,patch=patch):
                 prior=copy.deepcopy(self.e[section]);self.on_fetch=lambda:self.e[section].update(patch);self.denied();self.e[section]=prior
+        # A new, internally consistent order/quote is not the same authorization decision.
+        def replace_quote():
+            self.e["order"]["quote"]="fixture-new-quote"
+            self.e["payment"]["quote"]="fixture-new-quote"
+        self.on_fetch=replace_quote;self.denied()
+        self.e["order"]["quote"]="fixture-quote";self.e["payment"]["quote"]="fixture-quote"
         self.on_fetch=lambda:self.session.update(revoked=True)
         self.denied(401)
 if __name__=="__main__":unittest.main()
