@@ -35,9 +35,13 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   ck(guarded.result.ok===true&&guarded.unchanged&&guarded.result.trainingAuthorized===false,engine+" unchanged native decision stays diagnostic");
   const stale=await a.evaluate(async()=>{
    const {createLegacyBaseline}=await import("/technical/native-reliability/legacy-baseline.fixture.mjs");
-   return createLegacyBaseline({storage:localStorage,idb:indexedDB}).guardedMutation({expectedRevision:-1,decide:()=>{throw Error("stale decision executed");}});
+   const {inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");
+   const before=await inspectFixture(indexedDB);let called=false;
+   const result=await createLegacyBaseline({storage:localStorage,idb:indexedDB}).guardedMutation({expectedRevision:-1,decide:()=>{called=true;throw Error("stale decision executed");}});
+   const after=await inspectFixture(indexedDB);
+   return {result,called,unchanged:JSON.stringify(before)===JSON.stringify(after),ready:after.status==="ready"};
   });
-  ck(stale.ok===false&&stale.quarantined===false,engine+" stale revision refused before native decision");
+  ck(stale.result.ok===false&&!stale.called&&stale.unchanged&&stale.ready,engine+" stale revision refused before native decision");
   await a.close();
   await w.goto(base+"/main-source/milestones/first-push-up/index.html");
   await w.evaluate(()=>{const r=BFitSafetyLedger.createStore(localStorage).report("build-mobility","broad");if(!r.ok)throw Error("Synthetic hold failed");});
