@@ -1,0 +1,99 @@
+{
+  "baseline": "d79166f3006f82e77c8c5b396e16e9dc09baefa6",
+  "phase": "Pass 4 canonical educational routes",
+  "method": "Sentence-preserving static formatting; explicit run-walk, steady schedule, and strength list exceptions reviewed separately; no script or link changes.",
+  "summary": [
+    {
+      "path": "guides/run-strong/example-week.html",
+      "before": 20,
+      "after": 0,
+      "changed": 20,
+      "lists": 8,
+      "splits": 12,
+      "remaining": []
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "before": 23,
+      "after": 0,
+      "changed": 23,
+      "lists": 3,
+      "splits": 20,
+      "remaining": []
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "before": 29,
+      "after": 0,
+      "changed": 29,
+      "lists": 4,
+      "splits": 25,
+      "remaining": []
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "before": 18,
+      "after": 0,
+      "changed": 18,
+      "lists": 3,
+      "splits": 15,
+      "remaining": []
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "before": 15,
+      "after": 0,
+      "changed": 15,
+      "lists": 2,
+      "splits": 13,
+      "remaining": []
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "before": 16,
+      "after": 0,
+      "changed": 16,
+      "lists": 3,
+      "splits": 13,
+      "remaining": []
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "before": 16,
+      "after": 1,
+      "changed": 16,
+      "lists": 4,
+      "splits": 12,
+      "remaining": []
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "before": 22,
+      "after": 0,
+      "changed": 22,
+      "lists": 3,
+      "splits": 19,
+      "remaining": []
+    }
+  ],
+  "special": [
+    {
+      "path": "guides/run-strong/example-week.html",
+      "before": "For a reader who comfortably walks 20–30 minutes, has little recent running and has no symptoms limiting activity. Walk comfortably for 5 minutes; do 6 rounds of 30 seconds easy jogging and 90 seconds walking; walk for 3 minutes to finish. That is 20 minutes overall, including 3 minutes of jogging. If the dose is too demanding, choose fewer rounds or comfortable walking instead. The jog should allow conversation. This is an alternative starting session, not additional work on top of the sample week or Your First 5K. Record actual minutes and recovery the next day.",
+      "after": "For a reader who comfortably walks 20–30 minutes, has little recent running and has no symptoms limiting activity. Walk comfortably for 5 minutes.Do 6 rounds of 30 seconds easy jogging and 90 seconds walking.Walk for 3 minutes to finish. That is 20 minutes overall, including 3 minutes of jogging. If the dose is too demanding, choose fewer rounds or comfortable walking instead. The jog should allow conversation. This is an alternative starting session, not additional work on top of the sample week or Your First 5K. Record actual minutes and recovery the next day.",
+      "reason": "Three actual sequential actions; same dose, population, alternatives and safety constraints."
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "before": "For runners already comfortable with about 75–90 minutes of running across three days per week. Monday 25 min easy; Thursday 25 min easy; Saturday 30–40 min easy, all at conversational effort. Tuesday/Friday optional strength or easy walk; Wednesday/Sunday rest or normal activity. Warm up with 5–8 min walking/easy jogging before each run and cool down with 5 min walking. Total main running time 80–90 minutes, plus warm-up jogging if used. If that exceeds your current volume, shorten all three sessions proportionally. No fast work is required. Develop aerobic endurance; maintain strength with your existing lifting plan.",
+      "after": "For runners already comfortable with about 75–90 minutes of running across three days per week. Monday: 25 min easy.Thursday: 25 min easy.Saturday: 30–40 min easy. All at conversational effort. Tuesday/Friday optional strength or easy walk; Wednesday/Sunday rest or normal activity. Warm up with 5–8 min walking/easy jogging before each run and cool down with 5 min walking. Total main running time 80–90 minutes, plus warm-up jogging if used. If that exceeds your current volume, shorten all three sessions proportionally. No fast work is required. Develop aerobic endurance; maintain strength with your existing lifting plan.",
+      "reason": "Separate day-by-day schedule, unchanged durations, rest, preparation and goal."
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "before": "Optional strength on up to two days if recovery allows (use the schedule suggestions in Running workload and strength together): 2 × 8–10 chair stands or goblet squats, 2 × 8–10 dumbbell hip hinges, 2 × 10–15 calf raises, 2 × 8–12 incline push-ups, 2 × 8–12 supported rows per side and 2 × 5–8 dead bugs per side. Use the equipment alternatives in Foundation Training’s two-day example (new tab). One strength visit has 10 dynamic resistance-pattern sets plus 2 trunk-control sets; two visits have 20 plus 4. Allow about 35–50 minutes, with longer rests if needed. Use a load you can move with control and finish with about 2–3 good repetitions left. Rest 90–120 seconds between sets (up to 3 minutes if needed). A set means one group of repetitions. For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left. Avoid hard leg training immediately before the harder run; combine strength after an easy run instead if that fits better. If you already lift, move or replace an existing session rather than adding these sets. Protect the workout most important to your goal. These are replacement sessions if you already lift, not extra obligations.",
+      "after": "Optional strength on up to two days if recovery allows (use the schedule suggestions in Running workload and strength together): 2 × 8–10 chair stands or goblet squats 2 × 8–10 dumbbell hip hinges 2 × 10–15 calf raises 2 × 8–12 incline push-ups 2 × 8–12 supported rows per side 2 × 5–8 dead bugs per side Use the equipment alternatives in Foundation Training’s two-day example (new tab). One strength visit has 10 dynamic resistance-pattern sets plus 2 trunk-control sets; two visits have 20 plus 4. Allow about 35–50 minutes, with longer rests if needed. Use a load you can move with control and finish with about 2–3 good repetitions left. Rest 90–120 seconds between sets (up to 3 minutes if needed). A set means one group of repetitions. For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left. Avoid hard leg training immediately before the harder run; combine strength after an easy run instead if that fits better. If you already lift, move or replace an existing session rather than adding these sets. Protect the workout most important to your goal. These are replacement sessions if you already lift, not extra obligations.",
+      "reason": "Six existing exercises separated; same dose, order, equipment link, per-side counts and recovery instructions."
+    }
+  ]
+}
