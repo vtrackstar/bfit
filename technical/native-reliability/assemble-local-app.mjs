@@ -11,13 +11,13 @@ import {transformRecoveryUI} from "./pistol-recovery-ui-transform.mjs";
 import {transform5KTransactionUI} from "./native-5k-transaction-ui-transform.mjs";
 const main="main-source",paid="paid-source",run="5k-source",out="app-assembled",dir="technical/native-reliability";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
-const pins={ [main]:"02a8005fae4fb7d03a731ecfe7914fcdaf5a17f5",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
+const pins={ [main]:"3e362b0f249f19289d5961ad3470bce748d1e4c9",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
 for(const [root,sha] of Object.entries(pins))assert.equal(git(root,"rev-parse","HEAD"),sha);
 const files={
- "milestones/first-push-up/index.html":"2a7959c5115843cb4517434548652cd9d5e52342",
- "milestones/first-pull-up/index.html":"60af173834aed2428cc4e4023b7cc54e036d2796",
+ "milestones/first-push-up/index.html":"dc8ed026b9191034f28d6eaa20ffa62e96c96071",
+ "milestones/first-pull-up/index.html":"782eed8f2415d09ad2e2a54d98227e1733bc9561",
  "milestones/first-pistol-squat/index.html":"05c7b4a70b7bff9f1c68c36d3fd22f046f5767ed",
- "milestones/first-pistol-squat/guide-preview.js":"1d78a76fc378ca101540ded2451465001b6e87e7",
+ "milestones/first-pistol-squat/guide-preview.js":"2b8e305251c4e87698cc955b1baa0b2d66a10074",
  "milestones/first-5k/index.html":"defe9bddc936f0b6a59f3ccdefa6566462f8a47d",
  "milestones/first-5k/workout.js":"85de9f5035ce7b5990439f45c0ce6d9a5242cb07",
  "shared/guide-navigation.js":"87ac0a58c091b62f49e558962757194b93d5001e",

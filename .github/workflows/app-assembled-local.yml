@@ -49,7 +49,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@v4
         with:
-          ref: 02a8005fae4fb7d03a731ecfe7914fcdaf5a17f5
+          ref: 3e362b0f249f19289d5961ad3470bce748d1e4c9
           path: main-source
           persist-credentials: false
       - uses: actions/checkout@v4
