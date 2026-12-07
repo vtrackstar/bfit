@@ -87,6 +87,53 @@ export async function createSnapshotRuntime({idb,guide,L}){
    await recovery.acknowledge(rt.draft,e,true);rt.draft=null;return r;
   }catch(e){rt.held=true;throw e;}finally{rt.busy=false;}
  };
+ // Return only from the originating recorded concern. No clinical clearance or workout credit.
+ rt.returnAfterConcern=async({advice,safeNow,validate})=>{
+  if(rt.busy||rt.draft||!rt.current?.safety?.ok||!rt.current.safety.active.some(h=>h.source===guide)||advice!==true||safeNow!==true)return {ok:false,error:"Confirm the originating concern and both return statements."};
+  const date=new Date(),day=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+  if(rt.current.safety.active.some(h=>h.source===guide&&h.day>=day))return {ok:false,error:"Keep training stopped today. Confirm return on a later day, consistent with professional advice."};
+  rt.busy=true;
+  try{
+   const expected=rt.current.raw,revision=rt.current.revision,ids=rt.current.safety.active.filter(h=>h.source===guide).map(h=>h.id).sort();
+   const action={method:"snapshot-safety-return",guide,advice:true,safeNow:true,ids,day};
+   rt.draft=await recovery.prepare(action,revision);
+   const receipt={id:rt.draft.id,action:JSON.stringify(rt.draft.action)};
+   const r=await mutateFixture(idb,{expectedRevision:revision,receipt,decide:s=>{
+    const raw=s.getItem(key),L=ledger(s),health=L.inspect(guide),own=health.active?.filter(h=>h.source===guide)||[];
+    if(raw!==expected||!health.ok||JSON.stringify(own.map(h=>h.id).sort())!==JSON.stringify(ids)||own.some(h=>h.day>=day))return {ok:false,error:"Concern or saved record changed; review again."};
+    const before=JSON.parse(raw),after=structuredClone(before),push=guide==="first-push-up";
+    if(!validate(before))return {ok:false,quarantine:true,error:"Native record invalid"};
+    const archive=after.appSafetyInterruptions||[];
+    if(!Array.isArray(archive)||archive.length>=100||JSON.stringify(archive).length>1000000)return {ok:false,error:"Interrupted records need review before returning."};
+    // Retain every affected unfinished entry without turning it into a completed session.
+    const interrupted=push?{checkProgress:before.checkProgress??null,draft:before.draft??null,resumeFields:before.resumeFields??null,pauseContext:before.pauseContext??null,pauseRecord:before.pauseRecord??null,unfinishedCheck:before.unfinishedCheck??null,previousPlan:before.plan}:{pending:before.pending??null,firstSet:before.firstSet??null,previous:before.previous??null,drafts:before.drafts,appCheckRetry:before.appCheckRetry??null,previousTargets:before.targets};
+    const captured={day,ids,interrupted};
+    if(JSON.stringify(captured).length>100000)return {ok:false,error:"Interrupted records need review before returning."};
+    after.appSafetyInterruptions=[...archive,captured];
+    if(push){
+     after.plan={...after.plan,paused:false,recheck:true,check:false,top:0,loweringStreak:0,skipLowering:true,reason:"Repeat a conservative starting check before training. Follow professional advice."};
+     delete after.pauseContext;delete after.safetyAcknowledged;delete after.checkProgress;delete after.resumeFields;delete after.entriesUpdatedAt;after.draft=null;
+    }else{
+     after.paused=false;after.recheck=true;after.firstSet=null;after.pending=null;after.bridge="help";after.skipLowering=true;after.topCount=0;after.suggest=false;
+     delete after.pauseReason;delete after.safetyAcknowledged;delete after.previous;delete after.appCheckRetry;
+     after.drafts={...after.drafts};delete after.drafts.workout;delete after.drafts.check;delete after.drafts.setup;
+     after.reason="Repeat a conservative starting check before training. Follow professional advice.";
+    }
+    if(!validate(after)||JSON.stringify(before.history)!==JSON.stringify(after.history))return {ok:false,error:"Native return not admitted"};
+    // Stage ledger changes in a shadow store; no partial canonical returns can escape.
+    const shadow=new Map();for(let i=0;i<s.length;i++){const k=s.key(i);shadow.set(k,s.getItem(k));}
+    const store={get length(){return shadow.size},key:i=>[...shadow.keys()][i]??null,getItem:k=>shadow.get(k)??null,setItem:(k,v)=>shadow.set(k,v),removeItem:k=>shadow.delete(k)};
+    const resolved=ledger(store).resolveOwn(guide,{advice:true,safeNow:true});
+    if(!resolved.ok||resolved.active.some(h=>h.source===guide))return {ok:false,error:"Return could not be confirmed"};
+    for(const [k,v] of shadow)if(s.getItem(k)!==v)s.setItem(k,v);
+    s.setItem(key,JSON.stringify(after));return {ok:true,blocked:resolved.blocked};
+   }});
+   if(!r.ok)throw Error(r.error||"Return not confirmed");
+   await rt.refresh();const e=await rt.evidence();
+   if(recovery.classify(rt.draft,e).status!=="committed-receipt")throw Error("Receipt unavailable");
+   await recovery.acknowledge(rt.draft,e,true);rt.draft=null;rt.held=rt.current.safety.blocked;return r;
+  }catch(e){rt.held=true;throw e;}finally{rt.busy=false;}
+ };
  rt.review=async()=>{if(!rt.draft)throw Error("No pending draft");return recovery.classify(rt.draft,await rt.evidence());};
  rt.acknowledge=async()=>{if(!rt.draft)throw Error("No pending draft");await rt.refresh();await recovery.acknowledge(rt.draft,await rt.evidence(),true);rt.draft=null;rt.held=rt.current.safety.blocked;};
  rt.draft=await recovery.read();rt.held=!!rt.draft;await rt.refresh();rt.held||=rt.current.safety.blocked;
