@@ -43,6 +43,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await w.evaluate(()=>{const r=BFitSafetyLedger.createStore(localStorage).report("build-mobility","broad");if(!r.ok)throw Error("Synthetic hold failed");});
   const oldRows=await w.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
   const reopened=await ctx.newPage();await reopened.goto(app);
+  await reopened.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith("bfit-safety-v1:hold:")));
   const blocked=await reopened.evaluate(async()=>{
    const {createLegacyBaseline}=await import("/technical/native-reliability/legacy-baseline.fixture.mjs");
    const {inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");
