@@ -1,0 +1,100 @@
+name: BFit local-first launch diagnostic
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/assemble-local-app.mjs'
+      - 'technical/native-reliability/assembled-app-*'
+      - 'technical/app-integration/plan-reference-lifecycle.fixture.mjs'
+      - 'technical/app-integration/personalized-plan-execution.fixture.mjs'
+      - 'technical/app-integration/personalized-multimodal.fixture.mjs'
+      - 'technical/app-integration/check-personalized-multimodal.mjs'
+      - 'technical/app-integration/personalized-structure.fixture.mjs'
+      - 'technical/app-integration/check-personalized-structure.mjs'
+      - 'technical/native-reliability/assembled-reading-*'
+      - 'technical/native-reliability/public-reading-package.mjs'
+      - 'technical/native-reliability/check-public-reading-package.mjs'
+      - 'technical/native-reliability/native-strength-reassessment-transform.mjs'
+      - 'technical/native-reliability/native-initial-assessment-transform.mjs'
+      - 'technical/native-reliability/native-snapshot-*'
+      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
+      - 'technical/native-reliability/personalized-journal.fixture.mjs'
+      - 'technical/native-reliability/check-personalized-journal.mjs'
+      - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'
+      - 'technical/native-reliability/common-video-adapter.fixture.mjs'
+      - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'
+      - 'technical/app-integration/coaching-service.fixture.mjs'
+      - 'technical/app-integration/included-review.fixture.mjs'
+      - 'technical/app-integration/coach-workflow.fixture.mjs'
+      - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
+      - 'technical/app-integration/private-delivery-admission.fixture.mjs'
+      - 'technical/native-reliability/common-pistol-adapter.fixture.mjs'
+      - 'technical/native-reliability/native-pistol-ui-transform.mjs'
+      - 'technical/native-reliability/pistol-recovery-ui-transform.mjs'
+      - 'technical/native-reliability/common-transaction.fixture.mjs'
+      - 'technical/native-reliability/coalesced-draft-queue.fixture.mjs'
+      - '.github/workflows/app-local-first.yml'
+permissions:
+  contents: read
+jobs:
+  assembled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 3e362b0f249f19289d5961ad3470bce748d1e4c9
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Assemble local-only application
+        run: node technical/native-reliability/assemble-local-app.mjs
+      - name: Verify and isolate actual public reading payload bytes
+        run: node technical/native-reliability/check-public-reading-package.mjs
+      - name: Direct native Pistol action validation
+        run: node technical/native-reliability/assembled-app-pistol-advanced-direct.mjs
+      - name: Install diagnostic browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Test combined app routes and shared records
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-assembled-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
+          node technical/native-reliability/assembled-app-browser.mjs
+          node technical/native-reliability/assembled-app-assessment-browser.mjs
+          node technical/native-reliability/assembled-app-strength-return-browser.mjs
+          node technical/native-reliability/assembled-app-pistol-browser.mjs
+          node technical/native-reliability/assembled-app-pistol-safety-edges-browser.mjs
+          node technical/native-reliability/assembled-app-milestone-browser.mjs
+          node technical/native-reliability/assembled-app-reading-browser.mjs
+          node technical/native-reliability/assembled-app-offline-browser.mjs
+          node technical/native-reliability/assembled-app-lean-browser.mjs
