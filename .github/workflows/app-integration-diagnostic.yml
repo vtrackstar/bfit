@@ -6,6 +6,9 @@ on:
       - 'technical/app-integration/**'
       - '.github/workflows/app-integration-diagnostic.yml'
   workflow_dispatch:
+concurrency:
+  group: app-integration-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -24,6 +27,8 @@ jobs:
         run: node technical/app-integration/plan-reference-lifecycle.fixture.mjs
       - name: Run fictional coaching workflow fixtures
         run: node technical/app-integration/coach-workflow.fixture.mjs
+      - name: Run fictional private boundary policy
+        run: node technical/app-integration/private-boundary.fixture.mjs
       - name: Install isolated browser test dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
