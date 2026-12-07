@@ -33,6 +33,10 @@ on:
       - 'technical/native-reliability/pistol-recovery-ui-transform.mjs'
       - 'technical/native-reliability/common-transaction.fixture.mjs'
       - 'technical/native-reliability/coalesced-draft-queue.fixture.mjs'
+      - 'technical/app-integration/account-membership-policy.json'
+      - 'technical/app-integration/check-account-membership-policy.mjs'
+      - 'technical/app-integration/CLIENT-ACCOUNT-AND-MEMBERSHIP-PRINCIPLES.md'
+      - 'technical/app-integration/ACCOUNT-MEMBERSHIP-AND-DATA-ARCHITECTURE-STANDARD.md'
       - '.github/workflows/app-local-first.yml'
 permissions:
   contents: read
@@ -69,6 +73,8 @@ jobs:
           ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
           path: offline-source
           persist-credentials: false
+      - name: Check staged account and membership policy
+        run: node technical/app-integration/check-account-membership-policy.mjs
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
       - name: Verify and isolate actual public reading payload bytes
