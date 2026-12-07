@@ -27,6 +27,17 @@ class InventoryTests(unittest.TestCase):
     def test_malformed_base_context(self):
         self.put('bad.html','<base href="/bfit/"><a href="https://[bad">Bad link</a>'); self.g('add','.'); self.g('commit','-qm','bad fixture'); s=snapshot(self.p,'HEAD'); self.assertTrue(any(e['status']=='unresolved-syntax' for e in s['static_edges']))
 
+    def test_css_context_not_javascript(self):
+        self.put('context.html','<style>body{background:url(shared/b.js)}</style><div style="background:url(shared/c.js)">url(fake-text)</div><script>URL.createObjectURL(blob); URL.revokeObjectURL(url);</script><script type="application/json">{"example":"url(fake-data)"}</script>')
+        self.g('add','.'); self.g('commit','-qm','context fixture'); s=snapshot(self.p,'HEAD')
+        edges=[e for e in s['static_edges'] if e['source']=='context.html' and e['kind']=='css-literal']
+        self.assertEqual({e['target'] for e in edges},{'shared/b.js','shared/c.js'})
+        self.assertTrue(all(e['status']=='present' for e in edges))
+    def test_real_missing_css_and_module(self):
+        self.put('missing.html','<style>body{background:url(missing.png)}</style><script type="module">import "./missing.mjs";</script>')
+        self.g('add','.'); self.g('commit','-qm','missing fixture'); s=snapshot(self.p,'HEAD')
+        self.assertEqual({e['target'] for e in s['static_edges'] if e['source']=='missing.html' and e['status']=='missing-static-target'},{'missing.png','missing.mjs'})
+
 def snap(files,edges=(),commit='x'):
     return {'commit':commit,'tracked_bytes':len(files),'files':[{'path':p,'sha':sha,'mode':'100644','bytes':1} for p,sha in files.items()], 'static_edges':[{'source':s,'target':t} for s,t in edges]}
 

@@ -40,9 +40,12 @@ def role(path):
 
 class Markup(HTMLParser):
     def __init__(self):
-        super().__init__(convert_charrefs=True); self.refs=[]; self.ids=set(); self.duplicate_ids=[]; self.dynamic_base=False
+        super().__init__(convert_charrefs=True); self.refs=[]; self.ids=set(); self.duplicate_ids=[]; self.dynamic_base=False; self.css=[]; self.scripts=[]; self.context=None
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
+        if a.get('style'): self.css.append(a['style'])
+        if tag=='style': self.context='style'
+        if tag=='script': self.context='script' if a.get('type','').strip().lower() in {'','module','text/javascript','application/javascript','text/ecmascript','application/ecmascript'} else 'data'
         if a.get('id'):
             if a['id'] in self.ids: self.duplicate_ids.append(a['id'])
             self.ids.add(a['id'])
@@ -50,7 +53,13 @@ class Markup(HTMLParser):
         for attr in ('src','href','poster','data'):
             if a.get(attr) and (attr!='data' or tag=='object'):
                 self.refs.append(('navigation' if tag=='a' else 'resource',a[attr]))
-    handle_startendtag=handle_starttag
+    def handle_endtag(self,tag):
+        if tag in {'script','style'}: self.context=None
+    def handle_data(self,data):
+        if self.context=='style': self.css.append(data)
+        elif self.context=='script': self.scripts.append(data)
+    def handle_startendtag(self,tag,attrs):
+        self.handle_starttag(tag,attrs); self.handle_endtag(tag)
 
 def resolve(source,value,paths):
     try: u=urlsplit(value)
@@ -93,15 +102,17 @@ def snapshot(repo,ref):
         except (UnicodeDecodeError,subprocess.CalledProcessError): skipped.append(p); continue
         text_scanned+=1; refs=[]
         if ext=='.html':
-            parser=Markup(); parser.feed(s); anchors[p]=parser.ids
+            parser=Markup(); parser.feed(s); parser.close(); anchors[p]=parser.ids
             if parser.dynamic_base: notes.append({'path':p,'issue':'base URL requires manual resolution'})
             duplicate_ids.extend({'path':p,'id':i} for i in parser.duplicate_ids)
             refs.extend(parser.refs)
         if ext in {'.html','.js','.mjs','.cjs'}:
-            refs.extend(('module-literal',x) for x in JS.findall(s))
-            if re.search(r'\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bCacheStorage\b|\bcaches\b',s): storage_review.append(p)
+            script='\n'.join(parser.scripts) if ext=='.html' else s
+            refs.extend(('module-literal',x) for x in JS.findall(script))
+            if re.search(r'\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bCacheStorage\b|\bcaches\b',script): storage_review.append(p)
         if ext in {'.css','.html'}:
-            refs.extend(('css-literal',a or b) for a,b in CSS.findall(s))
+            css='\n'.join(parser.css) if ext=='.html' else s
+            refs.extend(('css-literal',a or b) for a,b in CSS.findall(css))
         for kind,value in set(refs):
             if value.startswith(('$'+'{','{','data:')): continue
             target,status,fragment=resolve(p,value,paths)
