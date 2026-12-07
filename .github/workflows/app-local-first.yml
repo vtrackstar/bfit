@@ -42,6 +42,8 @@ on:
       - 'technical/native-reliability/coalesced-draft-queue.fixture.mjs'
       - 'technical/app-integration/account-membership-policy.json'
       - 'technical/app-integration/check-account-membership-policy.mjs'
+      - 'technical/app-integration/local-release-boundary.mjs'
+      - 'technical/app-integration/check-local-release-boundary.mjs'
       - 'technical/app-integration/CLIENT-ACCOUNT-AND-MEMBERSHIP-PRINCIPLES.md'
       - 'technical/app-integration/ACCOUNT-MEMBERSHIP-AND-DATA-ARCHITECTURE-STANDARD.md'
       - '.github/workflows/app-local-first.yml'
@@ -82,6 +84,8 @@ jobs:
           persist-credentials: false
       - name: Check staged account and membership policy
         run: node technical/app-integration/check-account-membership-policy.mjs
+      - name: Check local release boundary policy
+        run: node technical/app-integration/check-local-release-boundary.mjs
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
       - name: Verify exact generated diagnostic package seal
