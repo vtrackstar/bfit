@@ -11,11 +11,11 @@ async function connection(idb){
  if(globalThis.location?.hostname!=="127.0.0.1"||globalThis.location.protocol!=="http:")fail("Local diagnostic origin required");
  return new Promise((resolve,reject)=>{const r=idb.open(DB,1);let blocked=false;r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onerror=()=>reject(r.error);r.onblocked=()=>{blocked=true;reject(Error("Diagnostic database blocked"));};r.onsuccess=()=>{const db=r.result;if(blocked){db.close();return;}db.onversionchange=()=>db.close();resolve(db);};});
 }
-async function run(idb,fn){
+async function run(idb,fn,{write=true}={}){
  const db=await connection(idb);
  try{return await new Promise((resolve,reject)=>{
   let t,value,error;
-  try{t=db.transaction(STORE,"readwrite",{durability:"strict"});if(t.durability!=="strict"){t.abort();reject(Error("Strict durability unavailable"));return;}}catch(e){reject(e);return;}
+  try{t=write?db.transaction(STORE,"readwrite",{durability:"strict"}):db.transaction(STORE,"readonly");if(write&&t.durability!=="strict"){t.abort();reject(Error("Strict durability unavailable"));return;}}catch(e){reject(e);return;}
   t.oncomplete=()=>resolve(value);t.onabort=()=>reject(error||t.error||Error("Diagnostic transaction aborted"));
   const os=t.objectStore(STORE),r=os.get(KEY);
   r.onsuccess=()=>{try{value=fn(r.result,os);}catch(e){error=e;t.abort();}};
@@ -50,5 +50,5 @@ export async function mutateFixture(idb,{expectedRevision,allowStaleSafety=false
 }
 export async function exportFixture(idb,confirmed){
  if(confirmed!==true)fail("Explicit fictional export required");
- return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}));
+ return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}),{write:false});
 }
