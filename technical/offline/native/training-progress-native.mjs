@@ -8,6 +8,10 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {chromium,firefox,webkit} from 'playwright';
+import {exportReview,snapshotLedger} from './recovery-review.mjs';
+import {createShadow,planShadow,confirmShadow,shadowTransaction,validateShadow} from './recovery-shadow.mjs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),L=require('../../../shared/safety-ledger.js'),J=require('../../../milestones/first-pistol-squat/journal.js');
 const root=process.cwd(),out=resolve(root,'offline-pilot-evidence'),key='bfit-first-pistol-squat-v1';
 mkdirSync(out,{recursive:true});
 const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
@@ -73,6 +77,38 @@ try{for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   report.results.push({browser:name,mode:'offline-native-journal-restore',pass:true,sourceLedgerEvents:sourceLedger,restoredLedgerEvents:restoredLedger,sharedLedgerTransferVerified:false});
   phase='full browser restart';await profileContext.close();profileContext=null;profileContext=await type.launchPersistentContext(profile,{serviceWorkers:'allow',acceptDownloads:true,viewport:{width:390,height:844}});p=profileContext.pages()[0]||await profileContext.newPage();await go(p,'progress');assert.equal(await raw(p),saved);assert.equal((await derived(p)).legProgress.left.referralRequired,true);
   report.results.push({browser:name,mode:'actual-workout-record-after-offline-process-restart',pass:true});
+  phase='shared recovery snapshot from actual browser records';
+  // Both contexts are disposable. Add actual ledger events using existing API.
+  const sourceHold=await p.evaluate(()=>BFitSafetyLedger.createStore(localStorage).report('foundation','broad'));assert(sourceHold.ok);
+  const destHold=await dest.evaluate(()=>BFitSafetyLedger.createStore(localStorage).report('conditioning-education','local'));assert(destHold.ok);
+  const observed=async page=>page.evaluate(()=>{const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return {today,entries:Object.keys(localStorage).filter(k=>k==='bfit-first-pistol-squat-v1'||k.startsWith('bfit-safety-v1:')).sort().map(k=>[k,localStorage.getItem(k)])};});
+  const sourceObserved=await observed(p),destObserved=await observed(dest);assert.equal(sourceObserved.today,destObserved.today);const today=sourceObserved.today;
+  const readonly=entries=>{const m=new Map(entries),keys=[...m.keys()];return {length:keys.length,key:i=>keys[i],getItem:k=>m.get(k)??null};};
+  const exported=exportReview(readonly(sourceObserved.entries),today);assert(exported.ok,exported.reason);
+  const dst=readonly(destObserved.entries),ledger=snapshotLedger(dst,today);assert(ledger.ok);
+  const initialShadow=createShadow({journal:dst.getItem(key),safetyEvents:ledger.records},today);
+  const plan=planShadow(exported.text,initialShadow,today);assert(plan.ok,plan.reason);assert.equal(plan.importedHolds,1);assert.equal(plan.next.safetyEvents.length,2);assert.equal(plan.trainingAuthorized,false);
+  const confirmed=confirmShadow(exported.text,initialShadow,today,{explicitChoice:true,token:plan.token});assert(confirmed.ok);
+  // Use the persistent source profile only as a disposable host for the separate shadow DB.
+  const init=await p.evaluate(shadowTransaction,{op:'initialize',expected:null,next:initialShadow});assert(init.ok);
+  phase='atomic shadow transaction interruption';
+  const aborted=await p.evaluate(shadowTransaction,{op:'commit',expected:confirmed.expected,next:confirmed.next,abortAfterPut:true});assert(!aborted.ok);assert.equal(aborted.reason,'injected-interruption');
+  assert.deepEqual((await p.evaluate(shadowTransaction,{op:'read'})).record,initialShadow);
+  report.results.push({browser:name,mode:'recovery-shadow-abort-preserves-prior-state',pass:true});
+  phase='concurrent recovery transaction';
+  const peer=await profileContext.newPage();await go(peer,'progress');
+  const [one,two]=await Promise.all([p,peer].map(page=>page.evaluate(shadowTransaction,{op:'commit',expected:confirmed.expected,next:confirmed.next})));
+  assert.equal([one,two].filter(x=>x.ok).length,1);assert.equal([one,two].filter(x=>!x.ok)[0].reason,'stale-or-invalid-operation');
+  const written=(await p.evaluate(shadowTransaction,{op:'read'})).record;assert.deepEqual(written,confirmed.next);assert(validateShadow(written,today));
+  const shadowLedger=L.createStore(readonly(written.safetyEvents));for(const source of ['foundation','first-pistol-squat','conditioning-education'])assert(shadowLedger.inspect(source).blocked);
+  assert(J.decode(written.journal,today).state.legProgress.left.referralRequired);
+  assert.deepEqual(await observed(p),sourceObserved);assert.deepEqual(await observed(dest),destObserved);
+  report.results.push({browser:name,mode:'recovery-shadow-concurrent-commit-preserves-both-holds',pass:true,liveRecordsUnchanged:true});
+  phase='shadow record after browser process restart';await peer.close();await profileContext.close();profileContext=null;
+  profileContext=await type.launchPersistentContext(profile,{serviceWorkers:'allow',acceptDownloads:true,viewport:{width:390,height:844}});p=profileContext.pages()[0]||await profileContext.newPage();await go(p,'progress');
+  assert.deepEqual((await p.evaluate(shadowTransaction,{op:'read'})).record,written);assert.deepEqual(await observed(p),sourceObserved);
+  report.results.push({browser:name,mode:'recovery-shadow-after-process-restart',pass:true,trainingAuthorized:false});
+
  }catch(e){report.results.push({browser:name,phase,mode:'interactive-diagnostic',pass:false,error:String(e).slice(0,1500)});}finally{deny=false;if(profileContext)await profileContext.close();if(ctx)await ctx.close();if(browser)await browser.close();rmSync(profile,{recursive:true,force:true});}
 }}finally{server.close();writeFileSync(resolve(out,'interactive-training-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));}
-if(report.results.some(r=>!r.pass)||report.results.filter(r=>r.pass).length!==12)process.exitCode=1;
+if(report.results.some(r=>!r.pass)||report.results.filter(r=>r.pass).length!==21)process.exitCode=1;

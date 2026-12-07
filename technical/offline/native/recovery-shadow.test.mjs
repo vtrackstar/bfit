@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {exportReview,snapshotLedger} from './recovery-review.mjs';
+import {createShadow,planShadow,confirmShadow,validateShadow} from './recovery-shadow.mjs';
+const require=createRequire(import.meta.url),L=require('../../../shared/safety-ledger.js'),J=require('../../../milestones/first-pistol-squat/journal.js');
+const today='2026-12-31',leg={pain:false,unsure:false,safeSupported:true,safeBilateral:true,safeExit:true,fullSupported:true,easySupportedVerified:true,easyBilateralVerified:true},profile={id:'shadow',frequency:2,mode:'complementary',load:'none',availableDays:[0,3],existingDays:[],existingSets:[],equipment:{support:true,seat:true,wedge:true,weight:true,wall:true},legs:{left:leg,right:leg}};
+const start=J.create(profile,today);assert(start.ok,start.error);
+const pain=J.dispatch(start.journal,'reportSafety',['2026-12-07',['left'],{pain:true}],today);assert(pain.ok,pain.error);
+const old=J.encode(start.journal,today).text,newer=J.encode(pain.journal,today).text;
+function storage(journal){const m=new Map([[J.KEY,journal]]);return {get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};}
+const add=(s,id,source,scope='broad')=>{const q=L.createStore(s,{makeId:()=>id,today:()=> '2026-12-07'}).report(source,scope);assert(q.ok);};
+const src=storage(newer),dest=storage(old);
+add(src,'source-active-000001','foundation');add(src,'source-return-000001','athleticism');assert(L.createStore(src,{today:()=>today}).resolve('athleticism','source-return-000001',{advice:true,safeNow:true}).ok);
+add(dest,'destination-hold-001','conditioning-education','local');
+const raw=exportReview(src,today).text,current=createShadow({journal:old,safetyEvents:snapshotLedger(dest,today).records},today);
+test('preview binds exact destination and merges active holds without importing returns',()=>{const p=planShadow(raw,current,today);assert(p.ok,p.reason);assert.equal(p.importedHolds,1);assert.equal(p.ignoredReturns,1);assert.equal(p.next.safetyEvents.length,2);assert(current.safetyEvents.every(e=>p.next.safetyEvents.some(x=>JSON.stringify(x)===JSON.stringify(e))));assert.equal(p.next.reviewRequired,true);assert.equal(p.trainingAuthorized,false);assert(J.decode(p.next.journal,today).state.legProgress.left.referralRequired);assert.deepEqual(current.safetyEvents,snapshotLedger(dest,today).records);});
+test('confirmation exact source, destination revision, date and explicit choice',()=>{const p=planShadow(raw,current,today),yes={explicitChoice:true,token:p.token};assert(confirmShadow(raw,current,today,yes).ok);assert(!confirmShadow(raw,current,today,{...yes,explicitChoice:false}).ok);assert(!confirmShadow(raw,{...current,revision:2},today,yes).ok);assert(!confirmShadow(raw+' ',current,today,yes).ok);assert(!confirmShadow(raw,current,'2027-01-01',yes).ok);});
+test('repeat recovery does not duplicate holds; review remains required',()=>{const p=planShadow(raw,current,today),q=planShadow(raw,p.next,today);assert(q.ok);assert.equal(q.importedHolds,0);assert.deepEqual(q.next.safetyEvents,p.next.safetyEvents);assert.equal(q.trainingAuthorized,false);});
+test('reject malformed shadow, disabled review and duplicate event keys',()=>{assert(!validateShadow({...current,reviewRequired:false},today));assert(!validateShadow({...current,safetyEvents:[...current.safetyEvents,...current.safetyEvents]},today));assert(!planShadow(raw,{...current,journal:'bad'},today).ok);});
+test('older history and active-vs-return conflict cannot create a write plan',()=>{const p=planShadow(raw,current,today);const earlier=exportReview(storage(old),today).text;assert(!planShadow(earlier,p.next,today).ok);const returned=storage(newer);add(returned,'source-active-000001','foundation');assert(L.createStore(returned,{today:()=>today}).resolve('foundation','source-active-000001',{advice:true,safeNow:true}).ok);assert(!planShadow(raw,createShadow({journal:newer,safetyEvents:snapshotLedger(returned,today).records},today),today).ok);});
