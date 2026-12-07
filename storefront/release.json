@@ -16,9 +16,9 @@
     "notes": "Owner reported upload; exact artifact and hosted bytes have not been recovered. Do not infer new offer prices or routing."
   },
   "blockers": [
-    "Verify exact reconstructed review candidate against actual hosted release or obtain latest deployed artifact.",
-    "Reconcile authoritative terms/privacy, 12-month review credit versus 30-day service schedule, coaching scope, provider policy URL and all intake/fulfillment mappings; confirm legal/business requirements.",
-    "Run browser, accessibility, navigation and demo regression tests on exact release candidate and verify Tiiny upload."
+    "Verify actual hosted release and final policy text (video schedule/expiry, raw footage retention, privacy provider behavior and terms URL).",
+    "Verify live questionnaire availability and service-specific choices, actual end-to-end receipt/delivery evidence and duplicate-send behavior; do not infer from preview or mapping.",
+    "Complete exact final HTML browser and cross-browser/accessibility checks; owner uploads only verified release, then verify actual hosted parity."
   ],
   "reconstruction": {
     "status": "review_only_not_uploadable",
@@ -33,7 +33,8 @@
     "anchor_count": 467,
     "source": "Recovered 36-offer review, 28 exact live URL matches plus 2 verified new Stripe URLs; all four script bodies unchanged",
     "policy": "Draft revised terms/privacy; existing published policy, video expiry vs schedule, raw video retention, coach scope and fulfillment must be reconciled",
-    "runtime": "Chromium file navigation blocked by administrator at all four viewport widths; no rendered test pass",
-    "artifact_location": "Private conversation attachment; do not commit unpublished live checkout mapping to public repo"
+    "runtime": "Exact review SHA-256 3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c: 648/648 local Chromium assertions passed using set_content with network blocked, 320/390/768/1440 widths; all top-level and program hashes, category click/return, reflow, 30 unique purchase actions per viewport, training scenarios/tabs/reset, nutrition quantity/invalid/reset/add/remove, no JS errors. Not a live hosted or cross-browser test.",
+    "artifact_location": "Private conversation attachment; do not commit unpublished live checkout mapping to public repo",
+    "fulfillment": "Live Stripe 36/36 active link IDs, service keys and amounts match published acknowledgment workflow and nine intake destination URLs. Latest four draft tests: both new offers return preview only, two negative cases skip correctly. No live delivery verified; no explicit cross-event deduplication visible in workflow source. Both current coaching Stripe descriptions match comparison table."
   }
 }
