@@ -7,14 +7,13 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {chromium,firefox,webkit} from 'playwright';
-import {guardSnapshotSource} from './snapshot-restore-guard.mjs';
-const guarded=process.argv.includes('--guarded');
+const guarded=true; // Actual isolated candidate sources, no diagnostic transform.
 const root=process.cwd(),out=resolve(root,'offline-pilot-evidence');
 mkdirSync(out,{recursive:true});
 const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const paths=['milestones/first-push-up/index.html','milestones/first-pull-up/index.html','shared/safety-ledger.js'];
 const assets=new Map(),hashes={},sourceHashes={};
-for(const path of paths){const data=readFileSync(resolve(root,path));assert(data.equals(execFileSync('git',['show','HEAD:'+path],{maxBuffer:16000000})));sourceHashes[path]=createHash('sha256').update(data).digest('hex');const served=guarded&&path.endsWith('.html')?Buffer.from(guardSnapshotSource(path,data.toString('utf8'))):data;assets.set(path,served);hashes[path]=createHash('sha256').update(served).digest('hex');}
+for(const path of paths){const data=readFileSync(resolve(root,path));assert(data.equals(execFileSync('git',['show','HEAD:'+path],{maxBuffer:16000000})));sourceHashes[path]=createHash('sha256').update(data).digest('hex');const served=data;assets.set(path,served);hashes[path]=createHash('sha256').update(served).digest('hex');}
 const identity=createHash('sha256').update(JSON.stringify(hashes)).digest('hex');
 const worker=`const files=${JSON.stringify(hashes)},name='bfit-training-diagnostic-'+${JSON.stringify(identity)},base=self.registration.scope;
 async function valid(r,h){return r&&r.ok&&Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')===h;}
@@ -27,7 +26,7 @@ const server=createServer((req,res)=>{if(deny){req.socket.destroy();return;}cons
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/training-diagnostic/';
 
-const report={sha,status:'snapshot-training-diagnostic-not-admitted',variant:guarded?'guarded-fresh-only':'exact-source',sourceHashes,servedHashes:hashes,results:[],admissionBlockers:[]};
+const report={sha,status:'snapshot-training-diagnostic-not-admitted',variant:'native-source-fresh-only-candidate',sourceHashes,servedHashes:hashes,results:[],admissionBlockers:[]};
 const raw=(p,key)=>p.evaluate(k=>localStorage.getItem(k),key);
 const state=async(p,key)=>JSON.parse(await raw(p,key));
 const substantive=(s,guide)=>{const x=structuredClone(s);if(guide==='first-pull-up')delete x.lastPage;return x;};
@@ -37,7 +36,7 @@ async function install(p){await p.goto(base+'install.html');await p.waitForFunct
 const route=(p,guide,hash)=>p.goto(base+'milestones/'+guide+'/#'+hash);
 const options={
  'first-push-up':{key:'bfit-first-pushup-v1',input:'#importFile',download:'Download backup',form:'#logForm',pause:async p=>{await p.locator('#pain').selectOption('unsure');}},
- 'first-pull-up':{key:'bfit-first-pullup-v1',input:'#restore',download:'Download backup',form:'#workout',pause:async p=>{await radio(p,'#setup','pain','unsure');}}
+ 'first-pull-up':{key:'bfit-first-pullup-v1',input:'#restore',download:'Download backup',form:'#workout',pause:async p=>{await p.locator('#setup input[name="pain"][value="unsure"]').click();}}
 };
 async function initial(p,guide){
  await route(p,guide,'setup');
