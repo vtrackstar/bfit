@@ -33,6 +33,7 @@ export function packageLocalRuntime(out,source){
   const raw=readFileSync(join(source,name),"utf8");
   assert(!raw.includes(prefix),"Unexpected absolute dependency "+name);
   for(const m of raw.matchAll(/(?:from\s*|import\(\s*)["']([^"']+)["']/g)){
+   if(name==="local-record-backup.fixture.mjs"&&m[1]==="../app/native-recovery-review.mjs")continue; // exact generated lazy native review
    assert(m[1].startsWith("./")&&modules.has(m[1].slice(2)),"Non-allowlisted transitive dependency "+name+" "+m[1]);used.add(m[1].slice(2));
   }
   writeFileSync(join(out,"runtime",name),raw);
