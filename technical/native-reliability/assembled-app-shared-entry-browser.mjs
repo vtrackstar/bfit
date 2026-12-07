@@ -41,6 +41,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await a.getByRole("button",{name:"Progress",exact:true}).click();
   await a.getByRole("heading",{name:"Progress",exact:true}).waitFor();
   check(await a.getByText("1 recorded session · Native training record available",{exact:true}).count()===1,engine+" app progress reflects website entry workout");
+  await a.getByRole("button",{name:"Train",exact:true}).click();
   await a.getByRole("link",{name:"Open Your First Push-Up",exact:true}).click();
   await a.getByRole("button",{name:"Recheck my starting point",exact:true}).waitFor();
   check(a.url().startsWith(shared),engine+" app enters same canonical controller");
