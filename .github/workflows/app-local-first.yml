@@ -7,6 +7,7 @@ on:
       - 'technical/native-reliability/assembled-app-*'
       - 'technical/native-reliability/local-record-backup.fixture.mjs'
       - 'technical/native-reliability/website-carryover.fixture.mjs'
+      - 'technical/native-reliability/website-entry-bridge.mjs'
       - 'technical/native-reliability/local-first-package.mjs'
       - 'technical/native-reliability/assembled-native-recovery-builder.mjs'
       - 'technical/native-reliability/check-local-package-seal.mjs'
@@ -129,3 +130,4 @@ jobs:
           node technical/native-reliability/assembled-app-presentation-browser.mjs
           node technical/native-reliability/assembled-app-cutover-browser.mjs
           node technical/native-reliability/assembled-app-website-carryover-browser.mjs
+          node technical/native-reliability/assembled-app-shared-entry-browser.mjs
