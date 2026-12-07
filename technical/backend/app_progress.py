@@ -27,11 +27,14 @@ def proposal(request,identity,source):
     # Digest binds the selected projection and base revision, not the omitted source fields.
     digest=hashlib.sha256(json.dumps(expected,sort_keys=True,separators=(",",":")).encode()).hexdigest()
     return dict(tenant=request["tenant"],owner_id=request["owner"],revision=request["expected"]+1,intent=request["intent"],source_revision=request["sourceRevision"],payload=payload,evidence_digest=digest)
-def record_summary(request,identity,source,*,fictional=False):
+def record_summary(request,identity,source,*,fictional=False,require_reservation=False):
     if fictional is not True:raise Hold("fictional_only")
     row=proposal(request,identity,source)
     with connect() as db,db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(58241005)")
+        if require_reservation:
+            reservation=db.execute("SELECT owner_id,state FROM bfit_synthetic.app_progress_recovery WHERE tenant=%s AND intent=%s",(row["tenant"],row["intent"])).fetchone()
+            if not reservation or reservation["owner_id"]!=row["owner_id"] or reservation["state"]!="open":raise Hold("summary_recovery_not_open")
         old=db.execute("SELECT * FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND intent=%s",(row["tenant"],row["intent"])).fetchone()
         if old:
             if dict(old)!=row:raise Hold("summary_intent_conflict")
@@ -57,3 +60,37 @@ def read_summary_receipt(tenant,owner,intent,identity,*,fictional=False):
         row=db.execute("SELECT revision FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND owner_id=%s AND intent=%s",(tenant,owner,intent)).fetchone()
         if not row:return {"status":"receipt-unavailable","committed":None}
         return {"status":"fictional-receipt-recorded","committed":True,"revision":row["revision"]}
+
+# All reservation transitions and reserved saves share the existing summary transaction lock.
+# A cancellation racing a save either observes its receipt or prevents that late save.
+def recovery_operation(tenant,owner,identity,operation,intent=None,*,fictional=False):
+    if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner):raise Hold("summary_owner_required")
+    if operation not in ("read","reserve","verify","abandon") or (operation=="read" and intent is not None) or (operation!="read" and not ident(intent)):raise Hold("summary_recovery_request")
+    with connect() as db,db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(58241005)")
+        active=db.execute("SELECT intent FROM bfit_synthetic.app_progress_recovery WHERE tenant=%s AND owner_id=%s AND state='open'",(tenant,owner)).fetchone()
+        if operation=="read":
+            return {"status":"recovery-open","intent":active["intent"]} if active else {"status":"recovery-none"}
+        prior=db.execute("SELECT owner_id,state FROM bfit_synthetic.app_progress_recovery WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone()
+        if operation=="reserve":
+            if prior:
+                if prior["owner_id"]!=owner or prior["state"]!="open":raise Hold("summary_recovery_conflict")
+                return {"status":"recovery-open","intent":intent}
+            if active:raise Hold("summary_recovery_conflict")
+            # Reject collision with any summary, including older unreserved paths.
+            if db.execute("SELECT 1 FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone():raise Hold("summary_recovery_conflict")
+            db.execute("INSERT INTO bfit_synthetic.app_progress_recovery VALUES (%s,%s,%s,'open')",(tenant,owner,intent))
+            return {"status":"recovery-open","intent":intent}
+        if not prior or prior["owner_id"]!=owner:raise Hold("summary_recovery_conflict")
+        receipt=db.execute("SELECT revision FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND owner_id=%s AND intent=%s",(tenant,owner,intent)).fetchone()
+        if prior["state"]=="verified" and receipt:return {"status":"recovery-verified","revision":receipt["revision"]}
+        if prior["state"]=="abandoned" and not receipt:return {"status":"recovery-abandoned"}
+        if prior["state"]!="open":raise Hold("summary_recovery_conflict")
+        if receipt:
+            state="verified";result={"status":"recovery-verified","revision":receipt["revision"]}
+        elif operation=="abandon":
+            state="abandoned";result={"status":"recovery-abandoned"}
+        else:
+            return {"status":"recovery-unconfirmed"}
+        db.execute("UPDATE bfit_synthetic.app_progress_recovery SET state=%s WHERE tenant=%s AND owner_id=%s AND intent=%s AND state='open'",(state,tenant,owner,intent))
+        return result
