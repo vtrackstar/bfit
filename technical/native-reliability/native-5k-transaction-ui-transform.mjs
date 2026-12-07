@@ -43,7 +43,7 @@ export function transform5KTransactionUI(native,{enableMeasurement=false,enableO
     if(confirmed.attempt){review("The recorded timer attempt needs owner review. No automatic takeover.");return;}
     render();msg("Recorded action reviewed. No action was replayed.");});
   });}
-  ${enableOwnerReview?`if(pageLock&&!pageRetired&&!draft&&confirmed?.attempt&&confirmed.data?.active&&health.ok&&!health.blocked&&!confirmed.data.state.paused){
+  ${enableOwnerReview?`if(pageLock&&!pageRetired&&!draft&&confirmed?.attempt&&confirmed.data?.active&&(confirmed.data.active.day===day()||confirmed.data.active.finished)&&health.ok&&!health.blocked&&!confirmed.data.state.paused){
    const p=document.createElement("p");p.dataset.diagnostic="true";p.textContent="Review only the confirmed elapsed time. Unobserved time is not added. This will not start your timer.";panel.append(p);
    b("Keep saved timer paused",async()=>{if(!pageLock||pageRetired||busy||draft)return;const old=confirmed.attempt;const args={owner,previousOwner:old.owner,sequence:old.sequence,confirmed:true};held=false;blockedRaw=null;const ok=await manual("reviewAttempt",args);if(ok){stopRequested=true;msg("Saved timer reviewed. No time was added. Start only when ready.");}});
   }`:""}
