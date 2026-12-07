@@ -18,7 +18,7 @@ jobs:
       - name: Verify candidate source before browser installation
         run: node technical/offline/browser-pilot.mjs --source-only
       - name: Validate resource registry and performance budgets
-        run: node --test technical/offline/native/resource-registry.test.mjs technical/offline/native/storage-faults.test.mjs
+        run: node --test technical/offline/native/resource-registry.test.mjs technical/offline/native/storage-faults.test.mjs technical/offline/native/recovery-review.test.mjs
       - name: Install test browsers
         id: browsers
         run: |
