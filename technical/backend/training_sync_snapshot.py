@@ -7,7 +7,7 @@ from .private_http import ident,exact
 from .app_progress import verified_owner
 
 def digest(rows):
-    return hashlib.sha256(json.dumps(rows,ensure_ascii=True,separators=(",",":")).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
 
 def validate(rows):
     if not isinstance(rows,list) or not rows or len(rows)>10000:raise Hold("invalid rows")

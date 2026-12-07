@@ -3,3 +3,6 @@ Use one native rule implementation; avoid browser per request, unnecessary netwo
 
 ## Transaction lock budget
 Native review now runs outside the database connection and lock. Exact receipt, prior bytes, digest, revision and session guard are rechecked before atomic write. An abandonment during review wins; a concurrent identical commit returns replay only. No claim of production latency or throughput; benchmark lock hold time and repeated review work before live admission. Provider review adapter and real account UI remain separate gates.
+
+## Measured baseline (2026-12-07)
+Local-first run 47943592854, job 147063155505: browser cold process ms 700,713,693,446; Node 53,49,47,48. Means 638 and 49.25 ms; 92.28% reduction, 12.95x ratio. Four parity cases, including rejected inputs; not production throughput. Authenticated native HTTP fixture added using the existing assembled package, private temporary ESM marker and isolated database. Native nonempty workout, larger payload and cross-device actual browser tests remain required.

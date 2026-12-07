@@ -3,6 +3,9 @@ on:
   push:
     branches: [design/app-coaching-integration-2026-12-07]
     paths:
+      - 'technical/backend/test_native_sync_http.py'
+      - 'technical/backend/native_sync_review.py'
+      - 'technical/backend/training_sync_*.py'
       - 'technical/native-reliability/server-native-sync-review.mjs'
       - 'technical/native-reliability/check-server-native-sync-review.mjs'
       - 'technical/native-reliability/assemble-local-app.mjs'
@@ -70,8 +73,18 @@ jobs:
   assembled:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_synthetic
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic" --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       BFIT_LOCAL_FIRST: '1'
+      BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,6 +140,16 @@ jobs:
         run: |
           node technical/native-reliability/build-production-release-candidate.mjs
           node technical/native-reliability/check-local-package-seal.mjs production-release-candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r technical/backend/requirements.txt
+      - name: Verify native server authority through authenticated HTTP and database
+        run: |
+          test ! -e app-assembled/package.json
+          printf '%s' '{"type":"module"}' > app-assembled/package.json
+          trap 'rm -f app-assembled/package.json' EXIT
+          BFIT_NATIVE_SYNC_TEST=1 python -m unittest technical.backend.test_native_sync_http -v
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
