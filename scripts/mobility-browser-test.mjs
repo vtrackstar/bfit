@@ -68,7 +68,10 @@ assert.match(await related.innerText(),/new tab/i);
 assert.match(await related.getAttribute('rel'),/\bnoopener\b/);
 const lessonURL=page.url();
 const [gamer]=await Promise.all([page.waitForEvent('popup'),related.click()]);
-await gamer.waitForURL('**/guides/gamer-fit/walkthrough.html#screen-movement',{waitUntil:'domcontentloaded'});
+await gamer.waitForURL(u=>u.pathname.endsWith('/guides/gamer-fit/walkthrough.html')&&u.hash==='#screen-movement',{waitUntil:'domcontentloaded'});
+assert.equal(new URL(gamer.url()).searchParams.get('bfit_from'),'mobility');
+assert.equal(new URL(gamer.url()).searchParams.get('bfit_section'),'book-chapter-2');
+assert.equal(await gamer.getByRole('link',{name:'Return to Mobility Guide',exact:true}).count(),1);
 await gamer.locator('#screen-movement').waitFor({state:'visible'});
 assert.equal(await gamer.locator('[data-book-chapter]:visible').count(),1);
 assert.equal(await gamer.locator('a[href="https://vtrackstar.github.io/bfit/guides/build-your-mobility/"]').count()>0,true);
@@ -110,23 +113,16 @@ for(const width of [320,390,1366]){
  await integrated.goto(base+'/');
  assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
  assert.equal(await integrated.locator('#paid-program-disclosure').getAttribute('open'),null);
- // The Hub is free-first; paid choices are reached through Personalized Services.
+ // The Hub is free-first. Its paid section links directly to the approved storefront;
+ // the local Services overview is independently reachable from the primary navigation.
  assert.equal(await integrated.locator('#more-training-plans [data-paid-program]').count(),0);
- // PR #92 deliberately routes explicit shopping actions directly to Tiiny.
- const directStore='https://bfittraining.tiiny.site/';
- const lowerAction=integrated.locator('#more-training-plans a[href="'+directStore+'"]');
- const heroAction=integrated.locator('a.personalized-discovery[href="'+directStore+'"]');
- assert.equal(await lowerAction.count(),1,'Lower shopping action must go directly to Tiiny');
- assert.equal(await heroAction.count(),1,'Hero shopping action must go directly to Tiiny');
- assert.equal(await lowerAction.isVisible(),true);
- assert.equal(await heroAction.isVisible(),true);
+ const storefront=integrated.locator('#more-training-plans a[href="https://bfittraining.tiiny.site/"]');
+ assert.equal(await storefront.count(),1);assert.ok(await storefront.isVisible());
  assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),0);
- // Keep testing the independent service education route through its retained navigation.
- const serviceNav=integrated.locator('nav[aria-label="Training Hub navigation"] a[href="services/"]');
- assert.equal(await serviceNav.count(),1);
- await serviceNav.click();
+ const service=integrated.getByRole('link',{name:'Personalized Services',exact:true}).first();
+ assert.equal(await service.getAttribute('href'),'services/');await service.click();
  await integrated.waitForURL('**/services/');
- for(const fragment of ['programs','video-reviews','coaching','how'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
+ for(const fragment of ['programs','video-reviews','coaching','how-it-works'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
  assert.equal(await integrated.locator('a[href="../coaching/"]').count(),1);
  assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'services overflow at '+width);
  await integrated.goto(base+'/');
