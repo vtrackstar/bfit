@@ -5,7 +5,7 @@ const base="http://127.0.0.1:8765",app=base+"/app-assembled/app/index.html";
 let checks=0;const check=(v,n)=>{assert(v,n);checks++};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const exportState=p=>p.evaluate(async()=>{const {exportFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");return exportFixture(indexedDB,true);});
-const read=p=>p.evaluate(async()=>{const {createPistolFixture}=await import("/technical/native-reliability/common-pistol-adapter.fixture.mjs");return createPistolFixture({idb:indexedDB,J:BFitPistolJournal,L:BFitSafetyLedger,confirmed:true}).inspect();});
+const read=p=>p.evaluate(async()=>{const {createPistolFixture}=await import("/technical/native-reliability/common-pistol-adapter.fixture.mjs");return createPistolFixture({idb:indexedDB,J:BFitPistolJournal,L:BFitSafetyLedger,confirmed:true,calendar:true}).inspect();});
 for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch();
  try{
