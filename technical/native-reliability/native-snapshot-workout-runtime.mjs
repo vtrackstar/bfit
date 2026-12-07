@@ -1,0 +1,45 @@
+// Loopback-only final native workout action bridge. No live records, migration or training admission.
+import {mutateFixture,exportFixture} from "./common-transaction.fixture.mjs";
+import {createRecoveryFixture} from "./pistol-action-recovery.fixture.mjs";
+const keys={"first-push-up":"bfit-first-pushup-v1","first-pull-up":"bfit-first-pullup-v1"};
+export async function createSnapshotRuntime({idb,guide,L}){
+ if(location.hostname!=="127.0.0.1"||!Object.hasOwn(keys,guide)||!L?.createStore)throw Error("Fictional diagnostic only");
+ const key=keys[guide],recovery=createRecoveryFixture(idb,guide),ledger=s=>L.createStore(s);
+ const rt={guide,current:null,draft:null,held:false,busy:false};
+ rt.refresh=async()=>{const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>({ok:true,raw:s.getItem(key),safety:ledger(s).inspect(guide)})});if(!r.ok||!r.raw||!r.safety.ok)throw Error("Confirmed records unavailable");rt.current=r;return r;};
+ rt.evidence=()=>exportFixture(idb,true);
+ rt.report=async answer=>{
+  if(!["yes","unsure"].includes(answer))throw Error("Unsupported report");
+  rt.held=true;
+  const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>{const q=ledger(s).report(guide,answer==="unsure"?"broad":"local");return q.ok?{ok:true,safety:ledger(s).inspect(guide)}:{ok:false,quarantine:true,error:"Concern not confirmed"};}});
+  if(!r.ok)throw Error("Concern not confirmed");
+  await rt.refresh();return r;
+ };
+ rt.commit=async({action,validate,decide})=>{
+  if(rt.busy||rt.held||rt.draft||rt.current.safety.blocked)throw Error("Review records before training");
+  rt.busy=true;
+  try{
+   const expected=rt.current.raw,revision=rt.current.revision;
+   rt.draft=await recovery.prepare(action,revision);
+   const receipt={id:rt.draft.id,action:JSON.stringify(rt.draft.action)};
+   const r=await mutateFixture(idb,{expectedRevision:revision,receipt,decide:s=>{
+    const raw=s.getItem(key),health=ledger(s).inspect(guide);
+    if(raw!==expected||!health.ok||health.blocked)return {ok:false,error:"Record or safety changed"};
+    const before=JSON.parse(raw);
+    if(!validate(before))return {ok:false,quarantine:true,error:"Native record invalid"};
+    const result=decide(raw);if(!result.ok)return result;
+    const after=JSON.parse(result.raw);
+    if(!validate(after)||after.history.length!==before.history.length+1||!before.history.every((x,i)=>JSON.stringify(x)===JSON.stringify(after.history[i]))||after.history.at(-1).pain!=="no"||(guide==="first-push-up"?after.plan.paused:after.paused))return {ok:false,error:"Native workout outcome not admitted"};
+    s.setItem(key,result.raw);return {ok:true,route:result.route};
+   }});
+   if(!r.ok)throw Error(r.error||"Native action not confirmed");
+   await rt.refresh();const e=await rt.evidence();
+   if(recovery.classify(rt.draft,e).status!=="committed-receipt")throw Error("Receipt unavailable");
+   await recovery.acknowledge(rt.draft,e,true);rt.draft=null;return r;
+  }catch(e){rt.held=true;throw e;}finally{rt.busy=false;}
+ };
+ rt.review=async()=>{if(!rt.draft)throw Error("No pending draft");return recovery.classify(rt.draft,await rt.evidence());};
+ rt.acknowledge=async()=>{if(!rt.draft)throw Error("No pending draft");await rt.refresh();await recovery.acknowledge(rt.draft,await rt.evidence(),true);rt.draft=null;rt.held=rt.current.safety.blocked;};
+ rt.draft=await recovery.read();rt.held=!!rt.draft;await rt.refresh();rt.held||=rt.current.safety.blocked;
+ return rt;
+}
