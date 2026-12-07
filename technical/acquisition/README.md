@@ -52,3 +52,40 @@ Retention: existing service communications remain transactional. Review completi
 ## Release and maintenance
 
 Keep this branch independent from Work. Review exact diff and run existing CI gates; do not merge until all applicable checks pass. Verify hosted pages and Search Console separately. During routine ecosystem audits, check sitemap/canonical/noindex/title/description, internal links, legitimate educational purpose and actual search performance where authorized. No paid monitoring tools. No rank promises.
+
+## December 7, 2026 — educational redesign and navigation SEO refresh
+
+Change record BFIT-SEO-2026-12-07. Owner requested focused post-publication SEO maintenance without slowing the app. Baseline merged navigation main d5f17dcc55e989c640f422453125a9fb5e779baf (PR116 education, PR118 navigation). Preserve all 18 canonical sitemap destinations, legacy noindex, free-first intent, existing business workbook and all 36 offer decisions. This is a metadata, discovery verification and research-hypothesis refresh, not an app/offline or commercial activation. No additional spending.
+
+- All 18 sitemap resources retain the existing unique title/description/canonical. Complete Open Graph and X sharing metadata; retain existing specialty Pull-Up and 5K images; reuse verified 1200×630 Hub PNG for the remaining pages. Sharing metadata is presentation, not a ranking guarantee.
+- Add accurate 2026-12-07 lastmod for the 15 sitemap guide/milestone/library resources significantly changed by the two merged releases; leave unchanged Hub, Start and Services main-content dates unspecified. Do not automatically stamp every page on routine deployments. No alternate chapter, parameter, legacy or private URLs added. Existing canonical remains source-defined, including for bfit_from/bfit_section query variants; no new robots.txt at a project subpath and no query-wide noindex rule.
+- Seven book guides and Macros have substantive content in original HTML, not fetched on click. The user-facing directory and fragment router remain unchanged. Dedicated SEO tests compare source and JS-rendered chapter headings/text without clicking and check canonical on actual return-parameter URLs. This is local browser evidence, not Googlebot rendering/index coverage; fragments are navigation within a single guide and are not separate sitemap targets. No doorway pages, crawler-specific view or hidden keyword copy. If live rendered HTML omits main content or query performance identifies a genuine unmet need, assess a canonical full-guide route or useful standalone pages with the existing reading/app standards before making structural changes.
+
+### Search Intent Register — refreshed educational entry hypotheses
+
+Existing mapping above remains the register of hypotheses. Add these more specific reader intents to the same canonical routes, not new pages or measured volume claims:
+
+| Canonical resource | Additional query hypotheses | Relevant existing content / success criterion |
+|---|---|---|
+| Foundation | two day full body strength workout at home; sets and rest for beginners | select home/gym example and understand set/rest choices |
+| Athleticism | speed and jump workout for recreational athletes; athletic training for court sports | choose an appropriate example and preparation guidance |
+| Conditioning | how hard should conditioning feel; interval pacing and recovery | recognize effort and recovery; link to practical routine |
+| Gamer Fit | movement breaks during gaming; exercise for desk and gaming routines | find movement and food/hydration/sleep habits |
+| Run Strong | easy run effort; how to use running training zones | understand effort and example weeks; link to first 5K |
+| Keep Moving | weekly exercise plan for adults over 50; strength and balance at home | choose adaptable activity examples and support |
+| Mobility | mobility versus flexibility; 90/90 hip mobility; overhead squat mobility | learn movement methods, then select a routine if useful |
+| Understanding Macros | what are protein carbs and fat; how to read serving sizes | recognize familiar foods, portions and meals; optional energy estimate |
+| Exercise Library | exercise instructions and easier alternatives; how to do a movement at home | search by body area/equipment/name and return to guide |
+| Your First series | first push-up/pull-up/pistol squat/5K; beginner mobility/conditioning workout | reach the correct goal-specific interactive tool, no new duplicate pages |
+
+Evidence status: hypotheses from actual guide topics, not measured demand or rankings. Prioritize after actual Search Console/Bing data. Use existing private workbook for measured performance, preserve its Excel format and operational pivot tables; no duplicated tracker or write to unverified master. Monitor by canonical landing URL/query and search intent; review clicks, impressions, CTR, index coverage and verified qualified inquiries separately. Do not equate clicks to clients or invent conversions.
+
+### Release and owner-account verification checklist
+
+1. Run exact-head CI, including the SEO source + Chromium render check, existing site audit and any other triggered regression suites. Verify hosted response, canonical, metadata and sitemap independently after merge. Preserve cross-guide safety, app dependency/immutable resource cohorts; metadata changes alter cached bytes, so app team reconciles versioned resource inventory before offline admission. No release of native app or private paid content.
+2. In the existing Google Search Console URL-prefix property, inspect the exact sitemap https://vtrackstar.github.io/bfit/sitemap.xml; submit/resubmit if needed, not a different property. Inspect Hub, Foundation, Run Strong, Macros, Mobility, Exercise Library and a Your First route. Live Test > View tested page > HTML: find actual chapter headings/paragraphs and check resources, user-declared canonical and indexing permission. Check Google-selected canonical from indexed report separately. Request indexing only for materially updated priority URLs if needed. Do not submit fragment/return parameters or noindex previews. Use Bing URL Inspection and existing sitemap submission similarly. Do not claim account access/verification or ranking before readback.
+3. During next normal ecosystem audit, compare index coverage and search performance, review duplicate/canonical anomalies, stale social previews and actual accessibility/reader feedback. Do not create a new paid monitor or additional reporting schedule. Correct genuine regressions rather than re-publish repeatedly.
+
+Sources checked December 7: [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [canonicalization](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls), [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), [crawlable links](https://developers.google.com/search/docs/crawling-indexing/links-crawlable), [lazy-loading](https://developers.google.com/search/docs/crawling-indexing/javascript/lazy-loading), [Bing URL Inspection](https://www.bing.com/webmasters/help/url-inspection-55a30305), [Bing sitemaps](https://www2.bing.com/webmasters/help/sitemaps-3b5cf6ed).
+
+Applicability (BFIT-ECAS): editorial/SEO metadata, discovery/purpose, canonical/cross-guide links, responsive render (no layout change), technical regression and cache/deployment are applicable. Programming, safety writers, exercise prescriptions, client data, payment/intake, prices/capacity, commercial/market offer research are not changed. Existing social images and source headings only; no new scientific/health claims, trackers or private data. Research/competitor/forum trio not needed to alter unchanged training offers; intent hypotheses are not a market audit. Manual physical device/screenreader/customer/search-engine evidence remains distinct. Rollback scoped SEO commit/revert after verifying no newer overlapping changes, not a whole site rollback. Status: staged, automated and hosted verification pending.

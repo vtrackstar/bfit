@@ -1,0 +1,31 @@
+name: BFit SEO release checks
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'guides/**'
+      - 'milestones/**'
+      - 'exercise-library/**'
+      - 'start/**'
+      - 'services/**'
+      - 'shared/guide-navigation.js'
+      - 'shared/free-guide-book.js'
+      - 'sitemap.xml'
+      - 'social.png'
+      - 'scripts/seo-release-probes.mjs'
+      - '.github/workflows/seo-release.yml'
+permissions:
+  contents: read
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/audit-site.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/seo-release-probes.mjs
