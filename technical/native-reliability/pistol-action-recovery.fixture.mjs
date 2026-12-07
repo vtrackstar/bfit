@@ -1,7 +1,7 @@
 // Fictional recovery journal. Separate from authoritative training; never replay or auto-restore.
 const DB="bfit-fictional-action-recovery-v1",STORE="drafts";
 function valid(d,key){
- if(!d||d.schema!==1||!(/^[a-f0-9-]{36}$/.test(d.id))||!Number.isSafeInteger(d.revision)||d.revision<0||!(key==="pistol"?["create","begin","logSet","finish"].includes(d.action?.method):["snapshot-workout","snapshot-draft"].includes(d.action?.method)&&d.action?.guide===key)||JSON.stringify(d.action).length>32000)throw Error("Invalid fictional recovery draft");
+ if(!d||d.schema!==1||!(/^[a-f0-9-]{36}$/.test(d.id))||!Number.isSafeInteger(d.revision)||d.revision<0||!(key==="pistol"?["create","begin","logSet","finish"].includes(d.action?.method):["snapshot-workout","snapshot-draft","snapshot-assessment"].includes(d.action?.method)&&d.action?.guide===key)||JSON.stringify(d.action).length>32000)throw Error("Invalid fictional recovery draft");
  return d;
 }
 async function run(idb,key,fn){
