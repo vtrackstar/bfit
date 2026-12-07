@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {productionBoundary,matchesProductionPage,inspectLegacyWriters,productionPreflight} from "./local-production-isolation.mjs";
+import {productionBoundary,matchesProductionPage,inspectLegacyWriters,productionPreflight,createLegacyChangeGuard} from "./local-production-isolation.mjs";
 const good={origin:productionBoundary.origin,pathname:productionBoundary.basePath+"index.html"};
 const make=rows=>({length:rows.length,key:i=>rows[i]?.[0]??null,getItem:k=>rows.find(r=>r[0]===k)?.[1]??null});
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
@@ -21,4 +21,20 @@ for(const storage of [make(rows),make([]),{get length(){throw Error("denied")}}]
  ck(r.legacy.legacyWriterExclusionProven===false,"no inference");
 }
 ck(new Set([productionBoundary.authorityDB,productionBoundary.draftDB,productionBoundary.timerLock,"bfit-common-native-fixture-v1","bfit-fictional-action-recovery-v1","bfit-fictional-5k-page-owner-v1"]).size===6,"namespace distinct");
+const extras=["bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-glutes-v1","bfit-weekend-warrior-v1","bfit-future-unclassified"];
+const other=inspectLegacyWriters(make(extras.map(k=>[k,"{}"])));
+ck(other.knownOther===4&&other.unclassified===1&&other.otherTrainingRecords===5,"other website writers counted");
+for(const k of [...extras,"bfit-first-pushup-v1","bfit-safety-v1:hold:later","bfit-workout-v1:old"]){
+ const values=[],g=createLegacyChangeGuard(make(values));
+ ck(g.check().status==="unchanged-observation"&&!g.check().writeAuthorized,"baseline not admission");
+ values.push([k,"{}"]);
+ ck(g.check().status==="review-required","change before storage event "+k);
+ values.pop();
+ ck(g.check().status==="review-required","conflict latched after bytes revert");
+}
+const unchanged=[],eventGuard=createLegacyChangeGuard(make(unchanged));
+ck(eventGuard.observe({key:"unrelated"}).status==="unchanged-observation","unrelated event");
+ck(eventGuard.observe({key:"bfit-safety-v1:hold:later"}).status==="review-required","reverted event still latches");
+ck(createLegacyChangeGuard(make([])).observe({key:null}).status==="review-required","clear storage latches");
+ck(createLegacyChangeGuard({get length(){throw Error("denied")}}).check().status==="review-required","unavailable fails closed");
 console.log(JSON.stringify({checks,scope:"production isolation policy only",releaseAdmission:false}));
