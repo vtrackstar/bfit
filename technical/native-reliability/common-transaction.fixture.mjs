@@ -58,3 +58,17 @@ export async function exportFixture(idb,confirmed){
  if(confirmed!==true)fail("Explicit fictional export required");
  return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}),{write:false});
 }
+
+ // Recovery candidate deliberately cannot authorize training. An absent destination is
+ // checked inside the same strict transaction, not inferred from an earlier UI preview.
+export async function stageQuarantinedFixture(idb,snapshot,{confirmed=false}={}){
+ if(confirmed!==true)fail("Explicit recovery staging required");
+ const source=valid(structuredClone(snapshot));
+ if(source.revision===Number.MAX_SAFE_INTEGER)fail("Diagnostic revision exhausted");
+ const staged=valid({...source,revision:source.revision+1,quarantined:true});
+ return run(idb,(current,os)=>{
+  if(current!==undefined)fail("Existing diagnostic authority; no replacement");
+  os.add(staged,KEY);
+  return {status:"staged-quarantined",revision:staged.revision,trainingAuthorized:false,restoreAuthorized:false};
+ });
+}
