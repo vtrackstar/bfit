@@ -232,10 +232,24 @@ async function interruptForForeignHold(){
  const health=ledgerStatus();if(!foreignHold(health)||!journal||busy||blocked||!state?.activeSession||state.activeSession.interrupted)return;
  const q=J.dispatch(journal,"reportSafety",[state.activeSession.date,sides,{unsure:true}],today());if(q.ok)await install(q,"Current workout interrupted; actual recorded work kept.",null,{safety:true});
 }
-function render(){const id=location.hash.slice(1)||"learn",health=ledgerStatus();if(health.blocked&&["assessment","workout","log","return-check"].includes(id)){
+function updateWorkoutShortcut(health=ledgerStatus()){
+ const n=document.getElementById("journey-workout");
+ let label="My Workout",target="#workout",prominent=Boolean(state);
+ const active=state?.activeSession,referral=state&&sides.some(s=>state.legProgress[s].referralRequired||state.legProgress[s].voluntaryPause);
+ if(health.blocked){label="Review safety guidance";prominent=true;}
+ else if(blocked||storageIssue){label="Review saved records";target="#backup";prominent=true;}
+ else if(active&&(active.interrupted||active.date!==today()))label="Review unfinished workout";
+ else if(referral){label="Review return guidance";target="#return-check";}
+ else if(state?.dailyChecks.some(c=>c.status==="pending"&&c.mode!=="reduced-return"))label="Review unfinished check";
+ else if(active)label="Resume Workout";
+ else if(state?.history.some(h=>h.date===today())){label="Review today’s practice";target="#progress";}
+ else if(state)label="Review my routine";
+ n.textContent=label;n.setAttribute("href",target);n.className=prominent?"button primary":"button";
+}
+function render(){const id=location.hash.slice(1)||"learn",health=ledgerStatus();updateWorkoutShortcut(health);if(health.blocked&&["assessment","workout","log","return-check"].includes(id)){
  const own=health.ok&&!foreignHold(health),localReferral=state&&sides.some(x=>state.legProgress[x].referralRequired);
  if(!(own&&localReferral&&(id==="return-check"||((id==="workout"||id==="log")&&state.activeSession?.interrupted)))){sharedHoldPanel();if(foreignHold(health))void interruptForForeignHold();return;}
  }switch(id){case "learn":case "skills":education(id);break;case "assessment":intake();break;case "sample":sample();break;case "workout":case "log":workout();break;case "progress":progress();break;case "milestone":case "after":milestone();break;case "backup":backup();break;case "reference":references();break;case "return-check":returning();break;case "help":help();break;default:education("learn");}
- const n=document.getElementById("journey-workout");n.textContent=state?.activeSession?"Resume Workout":"My Workout";}
- document.getElementById("back-top").addEventListener("click",e=>{e.preventDefault();window.scrollTo({top:0,behavior:"auto"});document.getElementById("journey-learn").focus({preventScroll:true});});window.addEventListener("hashchange",()=>{say("");render();root.focus({preventScroll:false});});window.addEventListener("storage",ev=>{if(ev.key===J.KEY){blocked=true;storageIssue="Saved records changed in another tab. Reload before making changes.";say(storageIssue);}if(ev.key===null||ev.key?.startsWith("bfit-safety-v1:")){void interruptForForeignHold();render();}});render();if(storageIssue)say(storageIssue);
+ }
+ document.getElementById("back-top").addEventListener("click",e=>{e.preventDefault();window.scrollTo({top:0,behavior:"auto"});document.getElementById("journey-learn").focus({preventScroll:true});});window.addEventListener("hashchange",()=>{say("");render();root.focus({preventScroll:false});});window.addEventListener("storage",ev=>{if(ev.key===J.KEY){blocked=true;storageIssue="Saved records changed in another tab. Reload before making changes.";say(storageIssue);updateWorkoutShortcut();}if(ev.key===null||ev.key?.startsWith("bfit-safety-v1:")){void interruptForForeignHold();render();}});render();if(storageIssue)say(storageIssue);
 })();

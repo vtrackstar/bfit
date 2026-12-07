@@ -130,3 +130,13 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
 
 /* Athletic pathways are genuine choices; compact the directory rather than add a second menu. */
 @media screen and (max-width:759px){html[data-bfit-resource="athleticism"] .experience-goal-list{gap:8px}html[data-bfit-resource="athleticism"] .experience-goal-list .bfit-nav-card{min-height:56px;padding:9px 10px;gap:8px}html[data-bfit-resource="athleticism"] .experience-goal-list .book-card-text{gap:1px}}
+
+/* HPLE lesson readability: only redesigned education pages, no text or dose changes. */
+@media screen{
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>h3{margin-block:1.35rem .55rem;padding-top:.65rem;border-top:1px solid var(--bfit-line);color:var(--bfit-heading)}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>p:not([data-example-safety-note]){max-width:76ch;line-height:1.7}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>ul{padding-inline-start:1.35rem}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>ul>li{padding-block:.25rem}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .value-depth[open]>summary{border-bottom:1px solid var(--bfit-line);margin-bottom:.75rem}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .value-depth p{max-width:76ch}
+}
