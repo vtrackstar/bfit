@@ -49,7 +49,8 @@ export function createLegacyBaseline({storage,idb}){
     // Buffer native writes so a second observation can discard them on conflict.
     const before=new Map(Array.from({length:storage.length},(_,i)=>{const k=storage.key(i);return [k,storage.getItem(k)];}));
     const pending=new Map(before);
-    const staged={get length(){return pending.size},key:i=>[...pending.keys()][i]??null,getItem:k=>pending.get(k)??null,setItem:(k,v)=>pending.set(String(k),String(v)),removeItem:k=>pending.delete(k)};
+    let keys=null;
+    const staged={get length(){return pending.size},key:i=>(keys??=[...pending.keys()])[i]??null,getItem:k=>pending.get(k)??null,setItem:(k,v)=>{k=String(k);if(!pending.has(k))keys=null;pending.set(k,String(v));},removeItem:k=>{if(pending.delete(k))keys=null;}};
     const outcome=options.decide(staged);
     if(!outcome||typeof outcome.ok!=="boolean"||typeof outcome.then==="function")throw Error("Invalid native outcome");
     if(pending.get(KEY)!==before.get(KEY)||!matches())return {ok:false,quarantine:true,error:"Legacy conflict during native decision"};
