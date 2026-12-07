@@ -8,8 +8,15 @@ function snapshotCheck(s){
  validateFixtureSnapshot(s);
  // No paid/coaching/video diagnostic records in the local-first backup.
  for(const [k,v] of s.rows){
-  if(!(/^(bfit-workout-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt"].includes(k)))throw Error("Non-local record");
-  JSON.parse(v); // structural check only; native domain validation remains mandatory for any restore.
+  if(!(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt"].includes(k)))throw Error("Non-local record");
+  const record=JSON.parse(v); // structural check only; native domain validation remains mandatory for any restore.
+  if(!record||typeof record!=="object"||Array.isArray(record))throw Error("Invalid local record shape");
+  if(k.startsWith("bfit-fixture-receipt:")){
+   const id=k.slice("bfit-fixture-receipt:".length);
+   if(!/^[a-f0-9-]{36}$/.test(id)||record.id!==id||typeof record.action!=="string"||record.action.length>32000||!Number.isSafeInteger(record.revision)||record.revision<1||record.revision>s.revision)throw Error("Invalid local action receipt");
+   const action=JSON.parse(record.action);
+   if(!action||typeof action!=="object"||Array.isArray(action))throw Error("Invalid receipt action");
+  }
  }
  return s;
 }
@@ -33,7 +40,9 @@ async function parseBackup(file){
 export async function reviewBackup(idb,file){
  const {snapshot:s,digest}=await parseBackup(file),current=await inspectFixture(idb);
  const same=current.snapshot!==null&&JSON.stringify(current.snapshot)===JSON.stringify(s);
- return {status:same?"identical":current.status==="missing"?"destination-missing":current.status==="ready"?"different":"destination-needs-review",digest,revision:s.revision,recordCount:s.rows.length,containsSafetyRecords:s.rows.some(([k])=>k.startsWith("bfit-safety-v1:")),quarantined:s.quarantined,restoreAuthorized:false,trainingAuthorized:false};
+ const nativeKeys=["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"];
+ const nativeRecordCount=s.rows.filter(([k])=>nativeKeys.includes(k)).length;
+ return {status:same?"identical":current.status==="missing"?"destination-missing":current.status==="ready"?"different":"destination-needs-review",digest,revision:s.revision,recordCount:s.rows.length,nativeRecordCount,containsAttemptMarker:s.rows.some(([k])=>k==="bfit-fixture-5k-attempt"),receiptCount:s.rows.filter(([k])=>k.startsWith("bfit-fixture-receipt:")).length,completeHistoryProven:false,nativeValidationVerified:false,containsSafetyRecords:s.rows.some(([k])=>k.startsWith("bfit-safety-v1:")),quarantined:s.quarantined,restoreAuthorized:false,trainingAuthorized:false};
 }
 export async function stageBackup(idb,file,{confirmed=false,reviewDigest}={}){
  origin();
