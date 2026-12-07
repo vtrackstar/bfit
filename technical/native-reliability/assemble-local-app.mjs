@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {readFileSync,writeFileSync,mkdirSync,cpSync,existsSync} from "node:fs";
 import {dirname,resolve} from "node:path";
+import {buildReading} from "./assembled-reading-builder.mjs";
 import {transformInitialAssessmentUI} from "./native-initial-assessment-transform.mjs";
 import {transformSnapshotAutosaveUI} from "./native-snapshot-autosave-transform.mjs";
 import {transformRecoveryUI} from "./pistol-recovery-ui-transform.mjs";
@@ -55,5 +56,7 @@ put("shared/safety-ledger.js",readFileSync(paid+"/shared/safety-ledger.js","utf8
 put("app/empty-records.json",JSON.stringify(rows));
 put("app/index.html",readFileSync(dir+"/assembled-app-shell.html.txt","utf8"));
 put("app/shell.mjs",readFileSync(dir+"/assembled-app-shell.mjs","utf8"));
+put("app/reading-boundary.js",readFileSync(dir+"/assembled-reading-boundary.js","utf8"));
+buildReading(main,out);
 put("app/source-manifest.json",JSON.stringify({pins,files,scope:"fictional local integration only",releaseAdmission:false},null,2));
 console.log(JSON.stringify({assembled:resolve(out),guides:4,initialRows:rows.length,releaseAdmission:false}));
