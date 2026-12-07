@@ -29,7 +29,7 @@ export async function createSnapshotRuntime({idb,guide,L}){
  };
  rt.commit=async({action,validate,decide})=>{
   if(rt.busy||rt.held||rt.draft||rt.current.safety.blocked)throw Error("Review records before training");
-  if(action?.guide!==guide||!["snapshot-workout","snapshot-draft"].includes(action?.method))throw Error("Unsupported native action");
+  if(action?.guide!==guide||!["snapshot-workout","snapshot-draft","snapshot-assessment"].includes(action?.method))throw Error("Unsupported native action");
   rt.busy=true;
   try{
    const expected=rt.current.raw,revision=rt.current.revision;
@@ -48,6 +48,12 @@ export async function createSnapshotRuntime({idb,guide,L}){
      const omit=x=>{const q=structuredClone(x);if(guide==="first-push-up"){delete q.resumeFields;delete q.entriesUpdatedAt;}else{delete q.drafts.workout;}return JSON.stringify(q);};
      const form=guide==="first-push-up"?after.resumeFields:after.drafts?.workout;
      if(!form||typeof form!=="object"||Array.isArray(form)||omit(before)!==omit(after)||["yes","unsure"].includes(guide==="first-push-up"?form.logPain:form.pain))return {ok:false,error:"Native draft changed protected records or requires safety review"};
+    }else if(action.method==="snapshot-assessment"){
+     // Scope: initial starting-point check, no medical return, milestone, historical workout, or reassessment replacement.
+     const oldChecks=guide==="first-push-up"?before.checkHistory||[]:before.attempts,newChecks=guide==="first-push-up"?after.checkHistory||[]:after.attempts;
+     const priorMilestone=guide==="first-push-up"?before.plan.milestone:before.milestone,nextMilestone=guide==="first-push-up"?after.plan.milestone:after.milestone;
+     const step=action.step,adds=step==="record"?1:0;
+     if(!["start","record","accept"].includes(step)||before.profile!==null||before.history.length||after.history.length||priorMilestone||nextMilestone||newChecks.length!==oldChecks.length+adds||!oldChecks.every((v,i)=>JSON.stringify(v)===JSON.stringify(newChecks[i]))||newChecks.length>3||(step==="start"&&after.profile!==null)||(guide==="first-push-up"&&step==="record"&&after.profile!==null)||(guide==="first-push-up"&&step==="accept"&&!after.profile)||(guide==="first-pull-up"&&step==="accept"))return {ok:false,error:"Initial native assessment outcome not admitted"};
     }else if(after.history.length!==before.history.length+1||!before.history.every((x,i)=>JSON.stringify(x)===JSON.stringify(after.history[i]))||after.history.at(-1).pain!=="no")return {ok:false,error:"Native workout outcome not admitted"};
     s.setItem(key,result.raw);return {ok:true,route:result.route};
    }});
