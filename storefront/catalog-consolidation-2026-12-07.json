@@ -540,7 +540,7 @@
         "Preview Stripe checkout without submitting payment, verify mobile/desktop, image not necessary for comprehension."
       ]
     },
-    "state": "license pages verified; image downloads unavailable, no live writes"
+    "state": "Deferred by owner on 2026-12-07; not a release gate. No images installed in Stripe or storefront."
   },
   "providerMigration": {
     "retainedDescriptions": {
@@ -572,10 +572,14 @@
       "checkout": "not created",
       "acceptOnly": "verified paid live session matching dedicated link ID and price; valid customer email; idempotency by checkout session ID",
       "fulfillment": "same manual-first private four-week workbook and existing three-business-day target after verified payment and accepted complete intake; seven-day clarification; no automatic programming"
+    },
+    "applied": {
+      "date": "2026-12-07",
+      "status": "Three retained live Stripe product names/descriptions updated successfully; IDs, prices and links preserved. Hypertrophy transitional description notes previous name. Bodyweight remains inactive, no payment link. Retirements pending coordinated release."
     }
   },
   "intakeChanges": {
-    "status": "draft only; existing published definitions not inspected due provider cap",
+    "status": "Blocked by Zapier MCP daily cap; current business Forms edit IDs recovered, no live form writes.",
     "common": "Use existing common questions once; ask only information needed for programming; do not collect medical records or require a new test.",
     "families": {
       "general-fitness": {
