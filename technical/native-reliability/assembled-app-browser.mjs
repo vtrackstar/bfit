@@ -109,6 +109,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    const e=await read(p);
    const keys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1"]);
    writeFileSync(process.env.BFIT_STRENGTH_RUN_CAPTURE,JSON.stringify(e.snapshot.rows.filter(([k])=>keys.has(k))));
+   if(process.env.BFIT_SYNC_CAPTURE_ONLY==="1"){await ctx.close();console.log("Native capture complete");break;}
   }
   const beforeBreak=row(await read(p),runKey);
   check(beforeBreak.state.history.length===1&&!beforeBreak.state.history[0].completed&&!beforeBreak.pending,engine+" confirmed partial history retained");
@@ -219,4 +220,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await browser.close();}
 }
 const expected=process.env.BFIT_LOCAL_FIRST==="1"?198:186;
-console.log(JSON.stringify({checks,expected,releaseAdmission:false}));assert.equal(checks,expected);
+console.log(JSON.stringify({checks,expected,releaseAdmission:false}));if(process.env.BFIT_SYNC_CAPTURE_ONLY!=="1")assert.equal(checks,expected);

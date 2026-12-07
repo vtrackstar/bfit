@@ -15,3 +15,6 @@ Migration 013 stores owner-scoped exact raw record blobs and immutable revision 
 
 ## Measured storage baseline
 Run 47947129216: equal 3,963,372 logical bytes per mode, 120 commits per mode, 12 accounts, 4 workers; legacy relation growth 4,317,184 bytes, manifest 1,744,896 bytes (59.58% lower). Median 44.50 vs 106.66 ms; p95 54.81 vs 114.12 ms. Not equivalent latency paths: legacy bypassed review, manifest included synthetic review. Backup/restore verified. Four-guide sync remains blocked by native review; individual capture diagnostics added without changing admission rules.
+
+## Focused debugging workflow
+Run the focused native synchronization diagnostic using only Chromium and the exact pinned workout controllers. Capture-only mode exits after real workout generation, not after fabricated or modified records. The full three-browser suite remains required; focused success never admits production. No reusable customer data or credentials are uploaded.

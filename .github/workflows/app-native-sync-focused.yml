@@ -1,0 +1,88 @@
+name: BFit focused native synchronization
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/**'
+      - 'technical/backend/**'
+      - 'technical/app-integration/training-sync-contract.mjs'
+      - '.github/workflows/app-native-sync-focused.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: focused-native-sync-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_synthetic
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      BFIT_LOCAL_FIRST: '1'
+      BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
+      TZ: America/New_York
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 3e362b0f249f19289d5961ad3470bce748d1e4c9
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r technical/backend/requirements.txt
+      - run: node technical/native-reliability/assemble-local-app.mjs
+      - run: node technical/native-reliability/check-local-package-seal.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium
+      - name: Capture exact native workouts and verify synchronization
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$d/http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -rf "$d"; rm -f app-assembled/package.json' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          export BFIT_SYNC_CAPTURE_ONLY=1 BFIT_STRENGTH_RUN_CAPTURE="$d/strength.json" BFIT_PISTOL_CAPTURE="$d/pistol.json"
+          node technical/native-reliability/assembled-app-browser.mjs
+          node technical/native-reliability/assembled-app-pistol-browser.mjs
+          test -s "$BFIT_STRENGTH_RUN_CAPTURE"
+          test -s "$BFIT_PISTOL_CAPTURE"
+          printf '%s' '{"type":"module"}' > app-assembled/package.json
+          node technical/native-reliability/check-captured-native-sync.mjs "$BFIT_STRENGTH_RUN_CAPTURE" "$BFIT_PISTOL_CAPTURE"
+          BFIT_NATIVE_SYNC_TEST=1 python -m unittest technical.backend.test_native_sync_http.NativeSyncHTTPTests.test_all_guides_and_privacy_recovery -v

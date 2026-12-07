@@ -57,6 +57,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    const {writeFileSync}=await import("node:fs");
    const e=await exportState(p);
    writeFileSync(process.env.BFIT_PISTOL_CAPTURE,JSON.stringify(e.snapshot.rows.filter(([k])=>k==="bfit-first-pistol-squat-v1")));
+   if(process.env.BFIT_SYNC_CAPTURE_ONLY==="1"){await ctx.close();console.log("Native capture complete");break;}
   }
   const confirmed=await exportState(p);await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("button",{name:"Progress",exact:true}).click();await p.getByRole("heading",{name:"Your First Pistol Squat",exact:true}).waitFor();
   check(same(confirmed,await exportState(p)),engine+" progress read-only");
@@ -125,4 +126,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await browser.close();}
 }
 const expected=process.env.BFIT_LOCAL_FIRST==="1"?63:57;
-console.log(JSON.stringify({checks,expected,releaseAdmission:false}));assert.equal(checks,expected);
+console.log(JSON.stringify({checks,expected,releaseAdmission:false}));if(process.env.BFIT_SYNC_CAPTURE_ONLY!=="1")assert.equal(checks,expected);
