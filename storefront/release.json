@@ -16,9 +16,9 @@
     "notes": "Owner reported upload; exact artifact and hosted bytes have not been recovered. Do not infer new offer prices or routing."
   },
   "blockers": [
-    "Verify actual hosted release, final terms/privacy provider URLs and current privacy disclosures including raw footage retention. The 30-day video schedule vs deferred 12-month credit conflict is resolved.",
-    "Verify live questionnaire availability and service-specific choices, actual end-to-end receipt/delivery evidence and duplicate-send behavior; do not infer from preview or mapping. Forms edit IDs for all nine post-payment destinations not yet recovered.",
-    "Firefox/WebKit and actual host accessibility/navigation verification outstanding. Keep current candidate review-only; no automatic host changes."
+    "Confirm actual form availability, shared-family options, private response destinations and provider policy/retention; provider access is blocked by daily usage limit or inaccessible hosted URLs, not evidence of failure.",
+    "Owner reviews outstanding Stripe identity requirement and confirms applicable business requirements. Do not infer legal readiness from enabled charges/payouts.",
+    "Firefox/WebKit and hosted Tiiny checks remain unverified; hosted parity is a separate post-upload step. Candidate remains review-only pending policy and operational signoff."
   ],
   "reconstruction": {
     "status": "review_only_not_uploadable",
@@ -33,9 +33,10 @@
     "anchor_count": 467,
     "source": "Recovered 36-offer review, 28 exact live URL matches plus 2 verified new Stripe URLs; all four script bodies unchanged",
     "policy": "Recovered later owner decision from Dec 6: new video reviews schedule first, complete all reviews and included follow-up within 30 days of payment; 12-month credit model deferred. Terms now explicitly match this and 30-day program service completion, with 33 direct terms links and 33 privacy links; all 38 offer URLs and four scripts unchanged. Terms/privacy remain review text until current provider disclosures and raw footage retention verified.",
-    "runtime": "Exact revised SHA-256 f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c: 648/648 local Chromium regression assertions across 320/390/768/1440; 240/240 policy target and return-navigation assertions across all 30 programs and both policies at 390/1440. Network blocked; Firefox/WebKit, hosted behavior and actual external links not tested. 97 unique static IDs; all fragments resolved.",
-    "artifact_location": "Private conversation attachment; exact candidate only, not upload approved; no unpublished live mapping in public repo.",
-    "fulfillment": "Live Stripe 36/36 active link IDs, service keys and amounts match published acknowledgment workflow and nine intake destination URLs. Latest four draft tests: both new offers return preview only, two negative cases skip correctly. No live delivery verified; no explicit cross-event deduplication visible in workflow source. Both current coaching Stripe descriptions match comparison table.",
-    "prior_sha256": "3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c"
+    "runtime": "Exact revised SHA-256 f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c: 648/648 local Chromium regression assertions across 320/390/768/1440; 240/240 policy target and return-navigation assertions across all 30 programs and both policies at 390/1440. Network blocked; Firefox/WebKit, hosted behavior and actual external links not tested. 97 unique static IDs; all fragments resolved. Additional exact-byte local Chromium keyboard/no-JS suite passed 48/48 at 320/390/768/1440 (skip link and focus, keyboard category/detail, terms return, all 30 sections and policies available without JS). Total 936/936 reported local assertions. No claim of WCAG conformance or hosted parity.",
+    "artifact_location": "Exact review candidate preserved privately in owner Library; no live checkout mapping in public repository.",
+    "fulfillment": "Live Stripe 36/36 active link IDs, service keys and amounts match published acknowledgment workflow and nine intake destination URLs. Latest four draft tests: both new offers return preview only, two negative cases skip correctly. No live delivery verified; no explicit cross-event deduplication visible in workflow source. Both current coaching Stripe descriptions match comparison table. All nine post-payment form edit identities and coaching questionnaire recovered via connected business Forms enumeration. Authenticated definition read blocked by Zapier daily call cap; all public responder URLs inaccessible from web environment. No submission, new workflow, charge or email.",
+    "prior_sha256": "3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c",
+    "account": "Live Stripe account charges and payouts enabled; no current disabled reason. Outstanding identity live-capture document requirement (owner action); payment link terms acceptance required, actual merchant policy destinations not confirmed. No account changes."
   }
 }
