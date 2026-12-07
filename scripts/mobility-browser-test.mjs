@@ -110,12 +110,16 @@ for(const width of [320,390,1366]){
  await integrated.goto(base+'/');
  assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
  assert.equal(await integrated.locator('#paid-program-disclosure').getAttribute('open'),null);
- // The Hub is free-first; paid choices are reached through Personalized Services.
+ // The Hub is free-first. Its paid section links directly to the approved storefront;
+ // the local Services overview is independently reachable from the primary navigation.
  assert.equal(await integrated.locator('#more-training-plans [data-paid-program]').count(),0);
- assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),1);
- await integrated.locator('#more-training-plans a[href="services/"]').click();
+ const storefront=integrated.locator('#more-training-plans a[href="https://bfittraining.tiiny.site/"]');
+ assert.equal(await storefront.count(),1);assert.ok(await storefront.isVisible());
+ assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),0);
+ const service=integrated.getByRole('link',{name:'Personalized Services',exact:true}).first();
+ assert.equal(await service.getAttribute('href'),'services/');await service.click();
  await integrated.waitForURL('**/services/');
- for(const fragment of ['programs','video-reviews','coaching','how'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
+ for(const fragment of ['programs','video-reviews','coaching','how-it-works'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
  assert.equal(await integrated.locator('a[href="../coaching/"]').count(),1);
  assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'services overflow at '+width);
  await integrated.goto(base+'/');
