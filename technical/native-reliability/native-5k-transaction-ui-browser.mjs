@@ -16,7 +16,7 @@ const abort=p=>p.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectS
 const saved=p=>p.getByText("Saved on this device.",{exact:true}).waitFor();
 for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch();
- try{for(const scenario of ["normal","timer-abort","recovery-abort","safety"]){
+ try{for(const scenario of ["normal","timer-abort","recovery-abort","safety","pause-in-flight","finish-in-flight"]){
   const label=engine+"/"+scenario,ctx=await browser.newContext({timezoneId:"UTC",acceptDownloads:true});
   await ctx.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
   await ctx.route("**/"+path,r=>r.fulfill({contentType:"application/javascript",body:source}));
@@ -32,6 +32,21 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator("#workout").waitFor();await saved(p);check((await read(p)).data.active!==null,label+" confirmed native workout");
   await p.evaluate(()=>{document.getElementById("sound").checked=false;document.getElementById("awake").checked=false;});
   await p.locator("#start").click();await p.locator("#timerState").filter({hasText:"Timer running"}).waitFor();
+  if(scenario==="pause-in-flight"||scenario==="finish-in-flight"){
+   await p.evaluate(scenario=>{const put=IDBObjectStore.prototype.put;let dispatched=false;
+    IDBObjectStore.prototype.put=function(...args){const r=put.apply(this,args);const marker=args[0]?.rows?.find?.(([k])=>k==="bfit-fixture-5k-attempt");
+     if(!dispatched&&this.name==="authority"&&marker){const m=JSON.parse(marker[1]);if(m.running&&m.sequence>0){dispatched=true;document.getElementById(scenario==="pause-in-flight"?"pause":"finish").click();}}return r;};
+   },scenario);
+   await p.clock.runFor(1200);
+   if(scenario==="pause-in-flight")await p.getByText("Timer paused. Confirmed elapsed time is kept.",{exact:true}).waitFor();else {await p.locator("#logging").waitFor();await saved(p);}
+   const r=await read(p),marker=JSON.parse(r.rows.find(([k])=>k==="bfit-fixture-5k-attempt")[1]);
+   check(!marker.running,label+" in-flight stop persisted");check(r.data.active.actual.reduce((a,b)=>a+b,0)>0,label+" in-flight observed checkpoint retained");
+   check(r.data.active.finished===(scenario==="finish-in-flight"),label+" correct pause or finish outcome");
+   const before=JSON.stringify(r);await p.clock.runFor(2500);check(JSON.stringify(await read(p))===before,label+" no further elapsed credit");
+   check(await draft(p)===null,label+" no unresolved manual receipt");
+   check(await p.evaluate(()=>Object.keys(localStorage).length===0),label+" no legacy writes");check(errors.length===0,label+" no page errors "+errors.join(";"));
+   await ctx.close();console.log("NATIVE-5K-TX-UI "+label+" PASS");continue;
+  }
   await p.clock.runFor(1200);await p.waitForFunction(()=>document.getElementById("clock").textContent!=="05:00",{},{timeout:3000}).catch(()=>{});
   // Wait for first committed observed checkpoint rather than assuming a simulated callback completes IDB synchronously.
   let observed;for(let i=0;i<50;i++){observed=await read(p);if(observed.data.active.actual.reduce((a,b)=>a+b,0)>0)break;await p.waitForTimeout(20);}
@@ -78,5 +93,5 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();console.log("NATIVE-5K-TX-UI "+label+" PASS");
  }}finally{await browser.close();}
 }
-// timer-abort 8; safety 10; normal and recovery-abort 12 each = 42 per browser.
-console.log(JSON.stringify({checks,expected:126,releaseAdmission:false}));assert.equal(checks,126);
+// Original 42 groups + two 9-group in-flight stop scenarios = 60 per browser.
+console.log(JSON.stringify({checks,expected:180,releaseAdmission:false}));assert.equal(checks,180);
