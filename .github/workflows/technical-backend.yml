@@ -42,6 +42,7 @@ jobs:
       - run: python -m unittest technical.backend.test_private_policy_parity -v
       - run: python -m unittest technical.backend.test_app_progress -v
       - run: python -m unittest technical.backend.test_training_sync_receipt -v
+      - run: python -m unittest technical.backend.test_training_sync_http -v
       - run: python -m unittest technical.backend.test_provider_account_policy -v
       - run: python -m unittest technical.backend.test_progress_http -v
       - run: python -m unittest technical.backend.test_private_plan_access -v

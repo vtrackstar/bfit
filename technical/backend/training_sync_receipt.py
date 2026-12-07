@@ -5,7 +5,7 @@ from .contracts import Hold
 from .private_http import ident,exact
 from .app_progress import verified_owner
 
-def operate(tenant,owner,identity,binding,operation,*,fictional=False):
+def operate(tenant,owner,identity,binding,operation,*,fictional=False,session_guard=None):
     if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner):
         raise Hold("sync_owner_required")
     keys=["subject","intent","baseDigest","localDigest","remoteDigest"]
@@ -17,17 +17,23 @@ def operate(tenant,owner,identity,binding,operation,*,fictional=False):
     with connect() as db,db.transaction():
         # Tenant-scoped lock serializes intent collisions and owner reservations.
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
+        if session_guard is not None:session_guard(db)
         row=db.execute("SELECT * FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone()
         if row:
-            if row["owner_id"]!=owner or tuple(row[k] for k in ("base_digest","local_digest","remote_digest"))!=values:
+            if row["owner_id"]!=owner:
+                if operation=="readback":return result("receipt-unknown")
+                raise Hold("sync_receipt_conflict")
+            if tuple(row[k] for k in ("base_digest","local_digest","remote_digest"))!=values:
                 raise Hold("sync_receipt_conflict")
             if row["state"]=="abandoned":return result("already-abandoned")
             if operation=="abandon":
                 db.execute("UPDATE bfit_synthetic.app_training_sync_receipt SET state='abandoned' WHERE tenant=%s AND intent=%s AND state='open'",(tenant,intent))
+                if session_guard is not None:session_guard(db)
                 return result("abandoned")
             return result("open-unconfirmed")
         if operation!="reserve":return result("receipt-unknown")
         if db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND owner_id=%s AND state='open'",(tenant,owner)).fetchone():
             raise Hold("sync_open_conflict")
         db.execute("INSERT INTO bfit_synthetic.app_training_sync_receipt VALUES (%s,%s,%s,%s,%s,%s,'open')",(tenant,owner,intent,*values))
+        if session_guard is not None:session_guard(db)
         return result("reserved")

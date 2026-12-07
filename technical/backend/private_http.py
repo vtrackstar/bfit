@@ -26,7 +26,7 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None,artifact_source=None):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None,artifact_source=None,training_sync_enabled=False):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
     if artifact_source is not None and (plan_source is None or not callable(artifact_source)):raise RuntimeError("Synthetic artifact and plan sources required")
@@ -239,6 +239,27 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return reply(503,{"error":"Summary outcome needs review","saved":None})
+    if training_sync_enabled is True:
+        from .training_sync_receipt import operate
+        @app.post("/v1/private/training-sync/receipt")
+        async def training_sync_receipt(req:Request):
+            try:
+                s=await run_in_threadpool(authenticate,req,True)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                body,error=await parse_body(req,True)
+                if error:return deny(error)
+                if not exact(body,["operation","intent","baseDigest","localDigest","remoteDigest"]) or body["operation"] not in ("reserve","readback","abandon") or not ident(body["intent"]) or not all(token(body[k]) for k in ("baseDigest","localDigest","remoteDigest")):return deny(400)
+                if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
+                i=dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
+                binding={k:v for k,v in body.items() if k!="operation"}
+                binding["subject"]=s["actor"]
+                try:result=await run_in_threadpool(operate,s["tenant"],s["actor"],i,binding,body["operation"],fictional=True,session_guard=mutation_guard(req,s))
+                except PermissionError:return deny(401)
+                except Hold:return reply(409,{"error":"Synchronization receipt needs review"})
+                if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
+                return reply(200,result)
+            except Exception:return reply(503,{"error":"Synchronization reservation outcome unknown"})
     if revoke_session is not None:
         if not callable(revoke_session):raise RuntimeError("Synthetic revocation authority required")
         @app.post("/v1/private/logout")
