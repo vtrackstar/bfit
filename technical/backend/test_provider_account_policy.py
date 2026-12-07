@@ -15,6 +15,7 @@ class ProviderAccountPolicyTests(unittest.TestCase):
             db.execute("GRANT USAGE ON SCHEMA auth TO authenticated")
             db.execute("GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated")
             db.execute((Path(__file__).parents[1]/"production"/"002_account_provider_candidate.sql").read_text())
+            db.execute((Path(__file__).parents[1]/"production"/"003_sync_storage_candidate.sql").read_text())
             db.execute("INSERT INTO bfit_account_candidate.account_state(subject) VALUES (%s),(%s)",(a,b))
             for owner in (a,b):
                 db.execute("INSERT INTO bfit_account_candidate.sync_receipt VALUES (%s,%s,%s,%s,%s,'open')",(owner,intent,"a"*64,"b"*64,"c"*64))
@@ -24,7 +25,7 @@ class ProviderAccountPolicyTests(unittest.TestCase):
             for owner in (a,b):
                 claim(owner)
                 self.assertEqual(owners("account_state"),[owner]);self.assertEqual(owners("sync_receipt"),[owner])
-                for stmt in ("UPDATE bfit_account_candidate.account_state SET sync_enabled=true","DELETE FROM bfit_account_candidate.sync_receipt","INSERT INTO bfit_account_candidate.account_state(subject) VALUES ('44444444-4444-4444-8444-444444444444')"):
+                for stmt in ("SELECT * FROM bfit_account_candidate.record_blob","SELECT * FROM bfit_account_candidate.sync_manifest","SELECT * FROM bfit_account_candidate.sync_manifest_row","UPDATE bfit_account_candidate.account_state SET sync_enabled=true","DELETE FROM bfit_account_candidate.sync_receipt","INSERT INTO bfit_account_candidate.account_state(subject) VALUES ('44444444-4444-4444-8444-444444444444')"):
                     with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                         with db.transaction():db.execute(stmt)
             claim("")

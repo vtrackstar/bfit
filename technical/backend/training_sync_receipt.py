@@ -35,6 +35,11 @@ def operate(tenant,owner,identity,binding,operation,*,fictional=False,session_gu
                 if session_guard is not None:session_guard(db)
                 return result("abandoned")
             return result("open-unconfirmed")
+        if operation=="abandon":
+            # Durable cancellation fence even if the original reserve never arrived.
+            db.execute("INSERT INTO bfit_synthetic.app_training_sync_receipt VALUES (%s,%s,%s,%s,%s,%s,'abandoned')",(tenant,owner,intent,*values))
+            if session_guard is not None:session_guard(db)
+            return result("abandoned")
         if operation!="reserve":return result("receipt-unknown")
         if db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND owner_id=%s AND state='open'",(tenant,owner)).fetchone():
             raise Hold("sync_open_conflict")

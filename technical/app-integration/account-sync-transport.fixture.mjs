@@ -3,7 +3,7 @@
 import {snapshotDigest} from "./training-sync-contract.mjs";
 export function createAccountSyncTransport(fetcher){
  if(typeof fetcher!=="function")throw Error("Fixture transport required");
- let ctx=null,active=null,busy=false,generation=0,controlState=null,controlRevision=0;
+ let ctx=null,active=null,busy=false,generation=0,controlState=null,controlRevision=0,privacyUncertain=false;
  const fail=()=>({status:"review-required",applyAuthorized:false});
  const prefix="/v1/private/training-sync";
  async function call(path,body,context=ctx){
@@ -18,7 +18,7 @@ export function createAccountSyncTransport(fetcher){
   try{const c=await call("/context",null,null);if(g!==generation||!/^fixture-[a-z0-9-]{1,62}$/.test(c.subject)||![c.csrf,c.scope].every(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x))||c.snapshotAvailable!==true)return fail();ctx=c;const state=await call("/control");if(!acceptControl(state)){ctx=null;return fail();}return {status:"connected-fixture",subject:c.subject,control:controlState,pending:active?.phase==="uncertain"};}catch{return fail()}finally{busy=false;}
  }
  async function prepare(rows,intent){
-  if(!ctx||busy||active||controlState!=="not-paused")return fail();busy=true;const g=generation;
+  if(!ctx||busy||privacyUncertain||active||controlState!=="not-paused")return fail();busy=true;const g=generation;
   try{
    if(!/^fixture-[a-z0-9-]{1,62}$/.test(intent))return fail();
    const current=await call("/snapshot"),expected=current.status==="no_snapshot"?0:current.revision,prior=current.status==="no_snapshot"?[]:current.payload;
@@ -33,7 +33,7 @@ export function createAccountSyncTransport(fetcher){
   }catch{return fail()}finally{busy=false;}
  }
  async function confirm(consent){
-  if(!ctx||busy||active?.phase!=="preview"||consent?.explicit!==true||consent.intent!==active.intent||consent.localDigest!==active.localDigest||consent.subject!==ctx.subject)return fail();
+  if(!ctx||busy||privacyUncertain||active?.phase!=="preview"||consent?.explicit!==true||consent.intent!==active.intent||consent.localDigest!==active.localDigest||consent.subject!==ctx.subject)return fail();
   busy=true;const g=generation,a=active;const {intent,baseDigest,localDigest,remoteDigest}=a;
   a.phase="uncertain";
   try{
@@ -56,11 +56,16 @@ export function createAccountSyncTransport(fetcher){
   controlState=v.state;controlRevision=v.revision;return true;
  }
  async function privacy(operation,confirmed){
-  if(!ctx||busy||confirmed!==true||!["pause","request-deletion","export","export-history","resume"].includes(operation)||active?.phase==="preview")return fail();busy=true;const g=generation;
+  if(!ctx||busy||privacyUncertain||confirmed!==true||!["pause","request-deletion","export","export-history","resume"].includes(operation)||active?.phase==="preview")return fail();busy=true;const g=generation;
   try{if(operation==="export"||operation==="export-history"){const history=operation==="export-history";const v=await call("/export",{confirmed:true,...(history?{scope:"history"}:{})});if(g!==generation||v.format!==(history?"bfit-fictional-training-history-v1":"bfit-fictional-training-export-v1")||v.completeAccountExport!==false)return fail();return {status:"export-ready",export:v};}
    if(operation==="resume"&&controlState!=="paused")return fail();
-   const v=await call("/control",{operation,confirmed:true,...(operation==="resume"?{expected:controlRevision}:{})});if(g!==generation||!acceptControl(v))return fail();return {status:"control-confirmed",control:controlState};
+   privacyUncertain=true;
+   const v=await call("/control",{operation,confirmed:true,...(operation==="resume"?{expected:controlRevision}:{})});if(g!==generation||!acceptControl(v))return fail();privacyUncertain=false;return {status:"control-confirmed",control:controlState};
   }catch{return fail()}finally{busy=false;}
  }
- return Object.freeze({connect,prepare,confirm,recover,privacy,cancelPreview(){if(busy||active?.phase!=="preview")return false;active=null;return true;},reset(){if(busy||active?.phase==="uncertain")return false;generation++;ctx=null;active=null;controlState=null;controlRevision=0;return true;}});
+ async function reconcilePrivacy(){
+  if(!ctx||busy||!privacyUncertain)return fail();busy=true;const g=generation;
+  try{const v=await call("/control");if(g!==generation||!acceptControl(v))return fail();privacyUncertain=false;return {status:"control-reconciled",control:controlState,pending:active?.phase==="uncertain"};}catch{return fail()}finally{busy=false;}
+ }
+ return Object.freeze({connect,prepare,confirm,recover,privacy,reconcilePrivacy,cancelPreview(){if(busy||active?.phase!=="preview")return false;active=null;return true;},reset(){if(busy||privacyUncertain||active?.phase==="uncertain")return false;generation++;ctx=null;active=null;controlState=null;controlRevision=0;return true;}});
 }
