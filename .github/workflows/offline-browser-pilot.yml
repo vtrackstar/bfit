@@ -32,6 +32,9 @@ jobs:
       - name: Test existing Push-Up and Pull-Up snapshot training engines
         if: ${{ always() && !cancelled() && steps.browsers.outcome == 'success' }}
         run: node technical/offline/native/snapshot-training-native.mjs
+      - name: Test guarded snapshot restoration diagnostic
+        if: ${{ always() && !cancelled() && steps.browsers.outcome == 'success' }}
+        run: node technical/offline/native/snapshot-training-native.mjs --guarded
       - name: Retain candidate files and evidence (no deployment)
         if: always()
         uses: actions/upload-artifact@v4

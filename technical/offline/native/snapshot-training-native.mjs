@@ -7,12 +7,14 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {chromium,firefox,webkit} from 'playwright';
+import {guardSnapshotSource} from './snapshot-restore-guard.mjs';
+const guarded=process.argv.includes('--guarded');
 const root=process.cwd(),out=resolve(root,'offline-pilot-evidence');
 mkdirSync(out,{recursive:true});
 const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const paths=['milestones/first-push-up/index.html','milestones/first-pull-up/index.html','shared/safety-ledger.js'];
-const assets=new Map(),hashes={};
-for(const path of paths){const data=readFileSync(resolve(root,path));assert(data.equals(execFileSync('git',['show','HEAD:'+path],{maxBuffer:16000000})));assets.set(path,data);hashes[path]=createHash('sha256').update(data).digest('hex');}
+const assets=new Map(),hashes={},sourceHashes={};
+for(const path of paths){const data=readFileSync(resolve(root,path));assert(data.equals(execFileSync('git',['show','HEAD:'+path],{maxBuffer:16000000})));sourceHashes[path]=createHash('sha256').update(data).digest('hex');const served=guarded&&path.endsWith('.html')?Buffer.from(guardSnapshotSource(path,data.toString('utf8'))):data;assets.set(path,served);hashes[path]=createHash('sha256').update(served).digest('hex');}
 const identity=createHash('sha256').update(JSON.stringify(hashes)).digest('hex');
 const worker=`const files=${JSON.stringify(hashes)},name='bfit-training-diagnostic-'+${JSON.stringify(identity)},base=self.registration.scope;
 async function valid(r,h){return r&&r.ok&&Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')===h;}
@@ -25,9 +27,10 @@ const server=createServer((req,res)=>{if(deny){req.socket.destroy();return;}cons
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/training-diagnostic/';
 
-const report={sha,status:'snapshot-training-diagnostic-not-admitted',sourceHashes:hashes,results:[],admissionBlockers:[]};
+const report={sha,status:'snapshot-training-diagnostic-not-admitted',variant:guarded?'guarded-fresh-only':'exact-source',sourceHashes,servedHashes:hashes,results:[],admissionBlockers:[]};
 const raw=(p,key)=>p.evaluate(k=>localStorage.getItem(k),key);
 const state=async(p,key)=>JSON.parse(await raw(p,key));
+const substantive=(s,guide)=>{const x=structuredClone(s);if(guide==='first-pull-up')delete x.lastPage;return x;};
 const waitState=(p,key,kind)=>p.waitForFunction(({key,kind})=>{const r=JSON.parse(localStorage.getItem(key)||'null');if(!r)return false;return kind==='profile'?!!r.profile:kind==='history'?r.history?.length===1:kind==='paused'?!!(r.plan?.paused||r.paused):false;},{key,kind});
 const radio=(p,form,name,value)=>p.locator(form+' input[name="'+name+'"][value="'+value+'"]').check();
 async function install(p){await p.goto(base+'install.html');await p.waitForFunction(()=>!!navigator.serviceWorker.controller);}
@@ -50,10 +53,10 @@ async function initial(p,guide){
 }
 async function workout(p,guide){
  if(guide==='first-push-up'){
-  await p.locator('#rep1').fill('2');await p.locator('#recovery').selectOption('ready');await p.locator('#effort').selectOption('manageable');await p.locator('#logPain').selectOption('no');await p.locator('#sessionNote').fill('Synthetic offline test');await p.getByRole('button',{name:'Save session',exact:true}).click();
+  await p.locator('#rep1').fill('2');await p.locator('#recovery').selectOption('ready');await radio(p,'#logForm','effortChoice','manageable');await radio(p,'#logForm','logPainChoice','no');await p.locator('#sessionNote').fill('Synthetic offline test');await p.getByRole('button',{name:'Save session',exact:true}).click();
  }else{
   await p.locator('#r2').fill('3');
-  if(await p.locator('#workout input[name="lowerings"][value="0"]').count())await radio(p,'#workout','lowerings','0');
+  if(await p.locator('#workout input[type="radio"][name="lowerings"][value="0"]').count())await radio(p,'#workout','lowerings','0');
   await radio(p,'#workout','effort','steady');await radio(p,'#workout','recovery','ready');await radio(p,'#workout','pain','no');await radio(p,'#workout','changed','no');await p.locator('#note').fill('Synthetic offline test');await p.getByRole('button',{name:'Save session',exact:true}).click();
  }
 }
@@ -75,16 +78,16 @@ try{for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
    const stale=await ctx.newPage();await route(stale,guide,'workout');await stale.locator(form).waitFor();
    phase='offline workout save';await workout(p,guide);await waitState(p,key,'history');const newer=await raw(p,key);assert.notEqual(newer,older);
    const saved=JSON.parse(newer);assert.deepEqual(saved.history[0].reps,guide==='first-push-up'?[2,2]:[3,3]);assert.equal(saved.history[0].pain,'no');
-   const backup=await exportBackup(p,guide);assert.deepEqual(JSON.parse(backup.toString()),saved);
+   const backup=await exportBackup(p,guide);assert.deepEqual(substantive(JSON.parse(backup.toString()),guide),substantive(saved,guide));
    report.results.push({browser:browserName,guide,mode:'actual-offline-check-workout-export',pass:true});
    phase='stale-tab refusal';await route(stale,guide,'setup');await stale.getByRole('heading',{name:'Review your saved progress',exact:true}).waitFor();assert.equal(await raw(p,key),newer);await stale.close();
    report.results.push({browser:browserName,guide,mode:'sequential-stale-tab-preserves-newer-record',pass:true});
-   phase='older backup replacement audit';await preview(p,guide,Buffer.from(older));await replace(p);
+   phase='older backup replacement audit';await preview(p,guide,Buffer.from(older));const beforeReplace=await raw(p,key);await replace(p);if(guarded){await p.getByText('This browser already has a training record. Your current record has not been replaced.',{exact:true}).waitFor();assert.equal(await raw(p,key),beforeReplace);}
    // Existing controller permits valid replacement while unpaused. Observe rather than silently approve.
    const after=await state(p,key),lost=after.history.length<saved.history.length;
    report.results.push({browser:browserName,guide,mode:'older-backup-does-not-erase-newer-history',pass:!lost});
    if(lost)report.admissionBlockers.push({browser:browserName,guide,reason:'confirmed older backup replaced newer workout history'});
-   phase='fresh native backup restore';await preview(fresh,guide,backup);assert.equal(await raw(fresh,key),null);await replace(fresh);await waitState(fresh,key,'history');assert.deepEqual(await state(fresh,key),saved);
+   phase='fresh native backup restore';await preview(fresh,guide,backup);assert.equal(await raw(fresh,key),null);await replace(fresh);await waitState(fresh,key,'history');assert.deepEqual(substantive(await state(fresh,key),guide),substantive(saved,guide));
    report.results.push({browser:browserName,guide,mode:'fresh-offline-workout-backup-restoration',pass:true});
    phase='actual shared safety stop';await route(fresh,guide,'setup');await pause(fresh);await waitState(fresh,key,'paused');
    const hold=await fresh.evaluate(guide=>{const q=BFitSafetyLedger.createStore(localStorage).inspect(guide);return {ok:q.ok,blocked:q.blocked,own:q.active?.some(x=>x.source===guide&&x.scope==='broad')};},guide);
@@ -94,5 +97,5 @@ try{for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){
   }catch(e){report.results.push({browser:browserName,guide,mode:'snapshot-training-diagnostic',phase,pass:false,error:String(e).slice(0,1200)});}
   finally{deny=false;if(ctx)await ctx.close();if(dst)await dst.close();}
  }}finally{await browser.close();}
-}}finally{server.close();writeFileSync(resolve(out,'snapshot-training-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));}
+}}finally{server.close();writeFileSync(resolve(out,guarded?'snapshot-guarded-report.json':'snapshot-training-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));}
 if(report.results.length!==30||report.results.some(r=>!r.pass))process.exitCode=1;

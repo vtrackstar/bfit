@@ -1,0 +1,13 @@
+// Diagnostic transform only. Existing ordinary writes do not share the restore lock.
+export function guardSnapshotSource(path,html){
+ const replace=(source,before,after)=>{if(source.split(before).length!==2)throw Error('Unexpected source anchor: '+path);return source.replace(before,after)};
+ const helper='<script>async function bfitDiagnosticFreshRestore(key,check,apply,notify){try{if(!navigator.locks?.request){notify("Restore unavailable in this browser. Keep your backup.");return;}await navigator.locks.request("bfit-diagnostic-restore:"+key,{mode:"exclusive"},()=>{if(localStorage.getItem(key)!==null){notify("This browser already has a training record. Your current record has not been replaced.");return;}if(!check()){notify("Restore is unavailable while safety or storage requires review.");return;}apply();});}catch{notify("Restore could not be verified. Keep your backup and reload.");}}</script>';
+ if(path==='milestones/first-push-up/index.html'){
+  html=replace(html,"$('confirmImport').onclick=()=>{if(!currentRecord()||!sharedReady()||blockedRaw!==null||state.plan.paused){msg('Resolve your current practice pause before replacing progress.');return;}state=normalize(candidate);attempts=state.checkProgress?.attempts?.slice()||[];pending=null;timerEnd=0;save();go('progress');msg('Backup restored.');};",
+ "$('confirmImport').onclick=()=>void bfitDiagnosticFreshRestore('bfit-first-pushup-v1',()=>storedRaw===null&&currentRecord()&&sharedReady()&&blockedRaw===null&&!state.plan.paused,()=>{state=normalize(candidate);attempts=state.checkProgress?.attempts?.slice()||[];pending=null;timerEnd=0;const expected=JSON.stringify(state);if(!save()||localStorage.getItem('bfit-first-pushup-v1')!==expected){msg('Restore could not be verified. Keep your backup and reload.');return;}go('progress');msg('Backup restored.');},msg);");
+ }else if(path==='milestones/first-pull-up/index.html'){
+  html=replace(html,"if(a==='confirmRestore'&&importCandidate){if(blockedRaw!==null||state.paused){msg('Resolve your current practice pause before replacing progress.');return;}state=importCandidate;importCandidate=null;save();go('progress');render();msg('Backup restored.');}",
+ "if(a==='confirmRestore'&&importCandidate){const candidate=importCandidate;importCandidate=null;void bfitDiagnosticFreshRestore(KEY,()=>storedRaw===null&&currentRecord()&&sharedReady()&&blockedRaw===null&&!state.paused,()=>{state=candidate;const expected=JSON.stringify(state);save();if(localStorage.getItem(KEY)!==expected){msg('Restore could not be verified. Keep your backup and reload.');return;}go('progress');render();msg('Backup restored.');},msg);}");
+ }else throw Error('Unknown snapshot guide');
+ return replace(html,'</body>',helper+'</body>');
+}
