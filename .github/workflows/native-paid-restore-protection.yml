@@ -7,7 +7,7 @@ permissions:
 jobs:
   native-regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,5 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install existing tracker browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
       - name: Run actual candidate and existing tracker regressions
         run: node --test technical/scaling/tracker/*.test.mjs
