@@ -21,9 +21,12 @@ async function run(idb,fn){
   r.onsuccess=()=>{try{value=fn(r.result,os);}catch(e){error=e;t.abort();}};
  });}finally{db.close();}
 }
-export async function initializeFixture(idb,confirmed){
+export async function initializeFixture(idb,confirmed,initialRows=[]){
  if(confirmed!==true)fail("Explicit fictional initialization required");
- return run(idb,(current,os)=>{if(current!==undefined)fail("Existing diagnostic authority");os.add({schema:1,revision:0,quarantined:false,rows:[]},KEY);return true;});
+ // Only the two empty native strength snapshots are admitted at combined-app initialization.
+ if(!Array.isArray(initialRows)||initialRows.length>2||initialRows.some(([k,v])=>!["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(k)||typeof v!=="string"||JSON.parse(v).profile!==null||!Array.isArray(JSON.parse(v).history)||JSON.parse(v).history.length))fail("Only empty fictional native starting records");
+ const seed=valid({schema:1,revision:0,quarantined:false,rows:structuredClone(initialRows)});
+ return run(idb,(current,os)=>{if(current!==undefined)fail("Existing diagnostic authority");os.add(seed,KEY);return true;});
 }
 // Engine-supplied synchronous decision operates only on a transaction-local map.
 // No asynchronous side effects permitted. The adapter is trusted test code, not an end-user input.
