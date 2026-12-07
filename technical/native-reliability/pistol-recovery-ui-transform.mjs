@@ -31,6 +31,7 @@ export function transformRecoveryUI(native,options={}){
  rep('Save not confirmed. Your last confirmed record is kept. Stop practice and export the unconfirmed action separately before reopening.','Save outcome needs review. Stop practice. Reopen the confirmed record and review the unfinished action before doing anything again.');
  rep('()=>fixture.create(profile,revision)','id=>fixture.create(profile,revision,id)');
  rep('()=>fixture.act(method,args,revision)','id=>fixture.act(method,args,revision,id)');
+ rep('()=>fixture.returnReferral(args,revision)','id=>fixture.returnReferral(args,revision,id)');
  const c=source.indexOf("function backup(){"),d=source.indexOf("function references(){",c);
  if(c<0||d<c)throw Error("Missing recovery screen");
  source=source.slice(0,c)+`function backup(){title("Save or Restore Progress");add(root,p("Fictional diagnostic records only. No replay, restore or clinical return."));
