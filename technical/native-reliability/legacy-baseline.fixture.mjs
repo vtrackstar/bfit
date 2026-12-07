@@ -36,5 +36,29 @@ export function createLegacyBaseline({storage,idb}){
    return r.ok?{status:"unchanged-observation",trainingAuthorized:false,writeAuthorized:false,restoreAuthorized:false}:denied("Website records changed or baseline unavailable");
   }catch{return denied("Unable to confirm records");}
  }
- return Object.freeze({establish,check});
+ // Bind the legacy observation to the SAME transaction as the native action.
+ // This detects an observed conflict, not exclusion of uncooperative old writers.
+ async function guardedMutation(options){
+  if(!options||typeof options.decide!=="function")return denied("Native decision required");
+  let raw,hash;try{raw=scan();hash=await digest(raw);}catch{}
+  try{
+   const result=await mutateFixture(idb,{...options,decide:storage=>{
+    let expected;try{expected=JSON.parse(storage.getItem(KEY));}catch{}
+    const matches=()=>{try{return expected?.version===1&&/^[a-f0-9]{64}$/.test(expected.sha256)&&expected.sha256===hash&&scan()===raw;}catch{return false;}};
+    if(!matches())return {ok:false,quarantine:true,error:"Legacy baseline missing or changed"};
+    // Buffer native writes so a second observation can discard them on conflict.
+    const before=new Map(Array.from({length:storage.length},(_,i)=>{const k=storage.key(i);return [k,storage.getItem(k)];}));
+    const pending=new Map(before);
+    const staged={get length(){return pending.size},key:i=>[...pending.keys()][i]??null,getItem:k=>pending.get(k)??null,setItem:(k,v)=>pending.set(String(k),String(v)),removeItem:k=>pending.delete(k)};
+    const outcome=options.decide(staged);
+    if(!outcome||typeof outcome.ok!=="boolean"||typeof outcome.then==="function")throw Error("Invalid native outcome");
+    if(pending.get(KEY)!==before.get(KEY)||!matches())return {ok:false,quarantine:true,error:"Legacy conflict during native decision"};
+    for(const k of before.keys())if(!pending.has(k))storage.removeItem(k);
+    for(const [k,v] of pending)if(before.get(k)!==v)storage.setItem(k,v);
+    return outcome;
+   }});
+   return {...result,trainingAuthorized:false,writeAuthorized:false,restoreAuthorized:false};
+  }catch{return denied("Unable to confirm guarded transaction");}
+ }
+ return Object.freeze({establish,check,guardedMutation});
 }
