@@ -1,5 +1,5 @@
 // Fictional read-only coaching projection and consent/review tests. Not a production service or ledger.
-function createCoachFixture(){
+export function createCoachFixture(){
  // Synthetic projection only: no real records, messages, service authority or persistence.
  const ID=/^fixture-[a-z0-9][a-z0-9-]{0,62}$/;
  const isId=x=>typeof x==="string"&&ID.test(x);

@@ -1,0 +1,94 @@
+// Fictional coaching service lifecycle. No real identity, provider calls, messages, or plan activation.
+import {createCoachFixture} from "./coach-workflow.fixture.mjs";
+import {authorizeFixture} from "./private-boundary.fixture.mjs";
+import {makeFixtureLifecycle} from "./plan-reference-lifecycle.fixture.mjs";
+const coachModel=createCoachFixture(),refs=makeFixtureLifecycle();
+const id=x=>typeof x==="string"&&/^fixture-[a-z0-9][a-z0-9-]{0,62}$/.test(x);
+const copy=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const exact=(x,ks)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
+const day=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+"T00:00:00Z"))&&new Date(x+"T00:00:00Z").toISOString().slice(0,10)===x;
+const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+const kinds=["check-in","video-review","message","consultation"];
+const keys=["tenant","owner","agreement","period"];
+const bound=(a,b)=>keys.every(k=>a?.[k]===b[k]);
+const fail=(s,reason)=>({ok:false,state:copy(s),reason,sent:false,releaseAdmission:false});
+function terms(e){
+ const a=e?.agreement;
+ if(!a||!keys.every(k=>id(a[k]))||!id(a.terms)||!id(a.coach)||!["premium","elite"].includes(a.tier)||a.accepted!==true||a.verified!==true||!day(a.start)||!day(a.end)||a.start>=a.end||!Array.isArray(a.windows)||a.windows.length>200)return false;
+ const seen=new Set();
+ for(const w of a.windows){
+  if(!exact(w,["id","kind","start","end","limit","maxMinutes","due"])||!id(w.id)||seen.has(w.id)||!kinds.includes(w.kind)||!day(w.start)||!day(w.end)||w.start<a.start||w.end>a.end||w.start>=w.end||!int(w.limit,0,1000)||!(w.kind==="consultation"?int(w.maxMinutes,1,120):w.maxMinutes===null)||!(w.due===null||day(w.due)&&w.due>=w.start&&w.due<=a.end))return false;
+  if(a.windows.some(v=>v!==w&&v.kind===w.kind&&v.start<w.end&&v.end>w.start))return false;
+  seen.add(w.id);
+ }
+ return true;
+}
+function active(e,asOf){
+ const a=e?.agreement,p=e?.payment;
+ return terms(e)&&day(asOf)&&asOf>=a.start&&asOf<a.end&&e.fresh===true&&e.service==="active"&&p?.verified===true&&p.fresh===true&&bound(p,a)&&p.terms===a.terms&&p.status==="paid"&&p.refund==="none"&&p.dispute==="none";
+}
+function identity(actor,a,role){return actor?.verified===true&&actor.fresh===true&&actor.online===true&&actor.tenant===a.tenant&&actor.role===role&&(role==="client"?actor.actor===a.owner:actor.actor===a.coach&&actor.assignedClients?.includes(a.owner));}
+function allowance(s,w){return s.tasks.filter(t=>t.window===w.id).length;}
+function privateBoundary(actor,a,action,extra={}){
+ return authorizeFixture({tenant:a.tenant,owner:a.owner,action,publicOrigin:false,privateCache:false,revisionMatched:true,...extra},{...actor,service:"active",termsMatched:true,paymentVerified:true}).allow;
+}
+export function createCoachingServiceFixture(){
+ function initial(e,asOf){
+  if(!active(e,asOf))throw Error("Unverified coaching agreement");
+  return {schema:1,agreement:copy(e.agreement),version:0,tasks:[],events:[]};
+ }
+ function project(s,e,asOf,actor){
+  const a=s.agreement;
+  if(!identity(actor,a,"client")&&!identity(actor,a,"coach"))return {ok:false};
+  const eligible=active(e,asOf)&&same(a,e.agreement);
+  return {ok:true,eligible,tier:a.tier,terms:a.terms,windows:a.windows.map(w=>({id:w.id,kind:w.kind,start:w.start,end:w.end,limit:w.limit,used:allowance(s,w),available:eligible&&asOf>=w.start&&asOf<w.end?Math.max(0,w.limit-allowance(s,w)):null})),tasks:s.tasks.map(t=>({id:t.id,kind:t.kind,status:t.status,due:t.due,minutes:t.minutes})),canAutomaticallyAccept:false,sent:false};
+ }
+ function act(s,e,asOf,actor,r){
+  try{
+   const a=s.agreement;
+   if(!active(e,asOf)||!same(a,e.agreement)||s.version!==s.events.length||s.events.length>=1000||!exact(r,["expected","action","task","confirmed","data"])||r.expected!==s.version||!id(r.task)||r.confirmed!==true)return fail(s,"Review current agreement");
+   const client=identity(actor,a,"client"),coach=identity(actor,a,"coach")&&actor.humanApproved===true;
+   const n=copy(s),t=n.tasks.find(t=>t.id===r.task),d=r.data;
+   if(r.action==="request"){
+    if(!client||t||!exact(d,["window","minutes","sharing"])||!id(d.window)||e.safety!=="clear")return fail(s,"Request needs review");
+    const w=a.windows.find(x=>x.id===d.window);
+    if(!w||asOf<w.start||asOf>=w.end||allowance(s,w)>=w.limit)return fail(s,"Accepted allowance unavailable");
+    if(w.kind==="check-in"){
+     const h=d.sharing;
+     if(!exact(h,["data","selection","preview","consent","recipient"])||h.data.client!==a.owner||h.recipient!==a.coach||!same(h.data,e.currentSummary)||!privateBoundary(actor,a,"submit-checkin",{consent:h.consent,recipientMatched:true,selectionReviewed:true})||coachModel.confirmShare(h.data,h.selection,h.preview,{consent:h.consent,recipientVerified:true,online:true,authorizedClient:a.owner,eligibility:"active"}).status!=="fictional-ready-for-private-review")return fail(s,"Sharing preview changed");
+    }else if(d.sharing!==null)return fail(s,"Unexpected private data");
+    if(w.kind==="consultation"? !int(d.minutes,1,w.maxMinutes):d.minutes!==null)return fail(s,"Accepted consultation limit");
+    n.tasks.push({id:r.task,window:w.id,kind:w.kind,status:"requested",due:w.due,minutes:d.minutes,shared:d.sharing?copy(d.sharing.preview):null,feedback:null,receipt:null,revision:null});
+   }else{
+    if(!t||!coach)return fail(s,"Assigned human coach required");
+    if(r.action==="approve"){
+     if(t.status!=="requested"||e.safety!=="clear"||!exact(d,["feedback","revision","evidenceMatched"])||!id(d.feedback)||d.evidenceMatched!==true||!privateBoundary(actor,a,"coach-review",{evidenceMatched:true,safetyClear:true,humanApproved:true}))return fail(s,"Review evidence");
+     if(d.revision!==null){
+      const old=refs.parse(e.currentPlan),next=refs.parse(d.revision);
+      if(t.kind!=="check-in"||next.kind!=="coached"||old.kind!=="coached"||next.planId!==old.planId||next.instanceId!==old.instanceId||next.parentRevision!==old.revision||next.revision===old.revision||e.approvedRevision!==d.revision)return fail(s,"Revision approval unavailable");
+     }
+     t.status="approved";t.feedback=d.feedback;t.revision=d.revision;
+    }else if(r.action==="delivery"){
+     if(t.status!=="approved"||!exact(d,["feedback","receipt","outcome","verified"])||d.feedback!==t.feedback||!id(d.receipt)||n.tasks.some(x=>x.receipt===d.receipt)||d.verified!==true||!["confirmed","uncertain"].includes(d.outcome))return fail(s,"Delivery evidence unavailable");
+     t.status=d.outcome==="confirmed"?"delivered":"uncertain";t.receipt=d.receipt;
+    }else if(r.action==="reconcile"){
+     if(t.status!=="uncertain"||!exact(d,["receipt","verified"])||d.receipt!==t.receipt||d.verified!==true)return fail(s,"Original receipt required");
+     t.status="delivered";
+    }else return fail(s,"Unsupported action");
+   }
+   n.version++;n.events.push({version:n.version,task:r.task,action:r.action});
+   return {ok:true,state:n,sent:false,planActivated:false,releaseAdmission:false};
+  }catch{return fail(s,"Invalid coaching action");}
+ }
+ function dashboard(s,e,asOf,actor,capacity){
+  if(!identity(actor,s.agreement,"coach"))return {ok:false};
+  const a=s.agreement,eligible=active(e,asOf)&&same(a,e.agreement);
+  if(!exact(capacity,["coverage","available","buffer","otherCommitments","estimates","actuals"]))return {ok:false};
+  try{
+   const tasks=s.tasks.map(t=>({id:t.id,client:a.owner,kind:t.kind,state:t.status==="delivered"?"closed":t.status==="requested"?"draft":t.status,due:t.due,estimate:capacity.estimates[t.id]??null,actual:capacity.actuals[t.id]??null,revision:"fixture-task-revision",evidence:t.status==="uncertain"?"unknown":"verified",safety:e.safety,origin:t.status==="approved"?"human":"none"}));
+   const q=coachModel.project({asOf,coverage:capacity.coverage,available:capacity.available,buffer:capacity.buffer,otherCommitments:capacity.otherCommitments,clients:[{id:a.owner,tier:a.tier,period:eligible?"active":"unknown",start:a.start,end:a.end,verification:eligible?"verified":"unknown",accepted:true,terms:a.terms,access:e.safety}],tasks});
+   return {ok:true,...q};
+  }catch{return {ok:false};}
+ }
+ return Object.freeze({initial,project,act,dashboard});
+}
