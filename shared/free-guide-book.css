@@ -50,5 +50,21 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
  .book-pager-utilities{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
  .book-pager-utilities a{min-height:44px}
 }
-@media(max-width:420px){html[data-bfit-resource] .book-contents .bfit-nav-card{padding:12px;grid-template-columns:32px minmax(0,1fr);gap:10px}}
+@media(max-width:420px){html[data-bfit-resource] .book-contents .bfit-nav-card{padding:12px;grid-template-columns:32px minmax(0,1fr) auto;gap:9px}}
 @media(prefers-reduced-motion:reduce){html[data-bfit-resource] .book-contents .bfit-nav-card{transition:none}}
+
+/* Keep the book's purpose and first action in view on small phones. */
+@media screen{
+ html[data-book-ready][data-book-mode="contents"] header#top{margin:0}
+ html[data-book-ready][data-book-mode="contents"] header#top>p:first-child{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bfit-muted);margin:.65rem 0}
+ html[data-book-ready][data-book-mode="contents"] header#top h1{color:var(--bfit-heading);margin:.5rem 0 .75rem;line-height:1.12}
+ html[data-book-ready][data-book-mode="contents"] header#top>p{margin:.65rem 0}
+ html[data-book-ready] .book-directory{margin-block:1rem 1.5rem}
+ .book-directory-note{color:var(--bfit-muted);border-block-start:1px solid var(--bfit-line);padding-block-start:.75rem;margin-block:1rem}
+ .book-directory [data-book-print]{margin-block:.75rem}
+}
+@media screen and (max-width:420px){
+ html[data-book-ready] main#main{padding-top:12px}
+ html[data-book-ready] main#main>nav[aria-label="BFit navigation"]{margin:6px 0 12px}
+ html[data-book-ready][data-book-mode="contents"] header#top h1{font-size:clamp(1.8rem,7vw,2.15rem)}
+}
