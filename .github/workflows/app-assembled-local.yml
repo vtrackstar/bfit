@@ -66,5 +66,6 @@ jobs:
           node technical/native-reliability/assembled-app-assessment-browser.mjs
           node technical/native-reliability/assembled-app-strength-return-browser.mjs
           node technical/native-reliability/assembled-app-pistol-browser.mjs
+          node technical/native-reliability/assembled-app-milestone-browser.mjs
           node technical/native-reliability/assembled-app-reading-browser.mjs
           node technical/native-reliability/assembled-app-offline-browser.mjs
