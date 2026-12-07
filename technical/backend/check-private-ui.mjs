@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {chromium} from "playwright";
+import {chromium,firefox,webkit} from "playwright";
 const sessions=JSON.parse(readFileSync(process.argv[2],"utf8")),base="https://127.0.0.1:8766",url=base+"/private-fixture/",progress=base+"/v1/private/progress",marker="bfit-fixture-progress-pending-v1";
 let checks=0;const t=(v,n)=>{assert(v,n);checks++};
-const browser=await chromium.launch();
+const engine=process.env.BFIT_TEST_BROWSER||"chromium";
+const engines={chromium,firefox,webkit};
+assert(Object.hasOwn(engines,engine),"Unsupported browser");
+const browser=await engines[engine].launch();
 try{
  const unauth=await browser.newContext({ignoreHTTPSErrors:true});
  const r=await unauth.request.get(url);t(r.status()===401,"UI requires session");t(r.headers()["cache-control"]==="no-store, private","denial not cached");
@@ -28,7 +31,7 @@ try{
    t((await read()).revision===1,"stale tab no overwrite");await btn("Review rejected request").click();await wait("Request reviewed. Prepare a fresh preview.");t(await btn("Preview selected fields").count()===1,"explicit fresh preview");await second.close();
   }else if(scenario==="normal"){
    await confirm();await wait("Original receipt verified. No request repeated.");
-   t((await read()).revision===1,"record saved");t(JSON.stringify((await read()).fields)===JSON.stringify({"session-count":2,"planned-session-count":null})||Object.keys((await read()).fields).sort().join(",")==="planned-session-count,session-count","selected fields only");
+   t((await read()).revision===1,"record saved");const saved=await read();assert.deepEqual(saved.fields,{"session-count":2,"planned-session-count":null},"selected field values and null preserved");checks++;
    await btn("Check plan access").click();await wait("Example plan reference verified. No plan activated.");t(await text("Revision: fixture-r1").count()===1,"metadata only");t(await p.getByRole("link").count()===0,"no download links");
    await btn("Log out of fictional account").click();await wait("Session unavailable. Private records hidden. Sign in again through the approved service.");
    t((await ctx.request.get(progress)).status()===401,"server logout");t(await text("Revision: fixture-r1").count()===0,"private data removed");
@@ -43,8 +46,11 @@ try{
    else{await wait("No matching receipt yet. Save outcome remains unknown; do not repeat.");t((await read()).status==="no_summary","missing receipt not retried");t(await btn("Preview selected fields").count()===0,"unknown remains blocked");}
   }
   t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px viewport");
-  t(await p.evaluate(()=>localStorage.length===0),"no private localStorage");t(errors.length===0,"no page errors");
+  t(await p.evaluate(()=>localStorage.length===0),"no private localStorage");
+  if(scenario!=="normal"){await p.reload();await p.getByText(scenario==="precommit"?"Review the interrupted request.":"Private fictional records loaded.",{exact:true}).waitFor();
+   const foreign=await ctx.request.get(base+"/v1/private/plan-metadata/fixture-ui-order");t(foreign.status()===404,"other account cannot access example plan");}
+  t(errors.length===0,"no page errors");
   await ctx.close();console.log("PRIVATE-UI "+scenario+" PASS");
  }
 }finally{await browser.close();}
-console.log(JSON.stringify({checks,scope:"actual loopback HTTPS private UI and PostgreSQL",releaseAdmission:false}));
+console.log(JSON.stringify({engine,checks,scope:"actual loopback HTTPS private UI and PostgreSQL",releaseAdmission:false}));
