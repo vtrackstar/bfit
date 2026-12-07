@@ -36,16 +36,16 @@ export function transformRecoveryUI(native){
  source=source.slice(0,c)+`function backup(){title("Save or Restore Progress");add(root,p("Fictional diagnostic records only. No replay, restore or clinical return."));
  add(root,button("Export confirmed evidence",async()=>{const q=await fixture.exportEvidence(true);download(JSON.stringify(q),"bfit-fictional-confirmed.json");},true));
  if(draft||pendingAction)add(root,notice("Unfinished action — review required; not automatically counted as training."),button("Export unfinished action",()=>download(JSON.stringify({kind:"fictional-unconfirmed-action",draft,action:pendingAction}),"bfit-fictional-unconfirmed.json")));
- if(draft)add(root,button("Export and review receipt",async()=>{
+ if(draft)add(root,button("Review saved receipt",async()=>{
    const evidence=await fixture.exportEvidence(true),r=recovery.classify(draft,evidence);
    if(r.status!=="committed-receipt"){say("No verified matching receipt. Keep the draft and confirmed records; do not replay this action.");return;}
    say("Matching committed receipt found. The action is already recorded; do not repeat it.");
-   add(root,button("Export and acknowledge recorded action",async()=>{await refresh();const current=await fixture.exportEvidence(true);await recovery.acknowledge(draft,current,true);draft=null;pendingAction=null;unavailable=false;blocked=false;render();say("Recorded action reviewed. No action was replayed.");}));
+   add(root,button("Acknowledge recorded action",async()=>{await refresh();const current=await fixture.exportEvidence(true);await recovery.acknowledge(draft,current,true);draft=null;pendingAction=null;unavailable=false;blocked=false;render();say("Recorded action reviewed. No action was replayed.");}));
  },true));
  if(unavailable){add(root,notice("Stop affected activity. Safety reporting remains available."));reportBox(root);}
 }
 `+source.slice(d);
- rep('if(busy||(unavailable&&!t.startsWith("Export")))return;','if(busy||(unavailable&&!t.startsWith("Export")&&t!=="Stop and record safety concern"))return;');
+ rep('if(busy||(unavailable&&!t.startsWith("Export")))return;','if(busy||(unavailable&&!t.startsWith("Export")&&!["Review saved receipt","Acknowledge recorded action","Stop and record safety concern"].includes(t)))return;');
  rep('try{await refresh();render();}catch(e){title("Fictional diagnostic setup");add(root,button("Initialize fictional records",async()=>{await fixture.initialize();await refresh();render();},true));}','try{draft=await recovery.read();if(draft){unavailable=true;blocked=true;pendingAction=draft.action;history.replaceState(null,"","#backup");}await refresh();render();if(draft)say("Unfinished action needs review. Do not repeat it.");}catch(e){if(draft){unavailable=true;blocked=true;history.replaceState(null,"","#backup");render();say("Confirmed records unavailable. Keep the unfinished action for review.");}else{title("Fictional diagnostic setup");add(root,button("Initialize fictional records",async()=>{await fixture.initialize();await refresh();render();},true));}}');
  return source;
 }
