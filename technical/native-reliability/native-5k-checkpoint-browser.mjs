@@ -71,4 +71,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   check(errors.length===0,label+" no page errors "+errors.join(";"));await ctx.close();console.log("5K-CHECKPOINT "+label+" PASS");
  }}finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,baselineFailures,releaseAdmission:false,scope:"simulated clock, native UI and local storage failure; no actual exercise or production transaction"}));assert.equal(checks,144);assert.equal(baselineFailures,6);
+console.log(JSON.stringify({checks,baselineFailures,releaseAdmission:false,scope:"simulated clock, native UI and local storage failure; no actual exercise or production transaction"}));assert.equal(checks,150);assert.equal(baselineFailures,6);
