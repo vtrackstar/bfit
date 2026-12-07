@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/native-reliability/assemble-local-app.mjs'
       - 'technical/native-reliability/assembled-app-*'
+      - 'technical/native-reliability/assembled-reading-*'
       - '.github/workflows/app-assembled-local.yml'
 permissions:
   contents: read
@@ -51,3 +52,4 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
           node technical/native-reliability/assembled-app-browser.mjs
+          node technical/native-reliability/assembled-app-reading-browser.mjs
