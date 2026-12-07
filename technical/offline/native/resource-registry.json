@@ -15,10 +15,19 @@
         "guides/mobility/index.html",
         "guides/conditioning/style.css",
         "guides/guide-pages.js",
-        "exercise-library/glossary.js"
+        "exercise-library/glossary.js",
+        "guides/mobility/example-week.html",
+        "shared/free-guide-book.css",
+        "shared/safety-ledger.js",
+        "shared/manual-safety.js",
+        "shared/free-guide-education.js",
+        "shared/free-guide-book.js"
       ],
       "mode": "reading",
-      "admission": "diagnostic-only"
+      "admission": "diagnostic-only",
+      "readingLayout": "chapter-book",
+      "safetySource": "mobility-education",
+      "bookEntry": "guides/mobility/example-week.html"
     },
     {
       "id": "library",
@@ -58,10 +67,17 @@
       "files": [
         "guides/run-strong/index.html",
         "shared/safety-ledger.js",
-        "shared/manual-safety.js"
+        "shared/manual-safety.js",
+        "guides/run-strong/example-week.html",
+        "shared/free-guide-book.css",
+        "shared/free-guide-education.js",
+        "shared/free-guide-book.js"
       ],
       "mode": "reading",
-      "admission": "diagnostic-only"
+      "admission": "diagnostic-only",
+      "readingLayout": "chapter-book",
+      "safetySource": "run-strong",
+      "bookEntry": "guides/run-strong/example-week.html"
     },
     {
       "id": "conditioning",
@@ -71,10 +87,19 @@
         "guides/conditioning/index.html",
         "guides/conditioning/style.css",
         "guides/conditioning/education.mjs",
-        "exercise-library/glossary.js"
+        "exercise-library/glossary.js",
+        "guides/conditioning/example-week.html",
+        "shared/free-guide-book.css",
+        "shared/safety-ledger.js",
+        "shared/manual-safety.js",
+        "shared/free-guide-education.js",
+        "shared/free-guide-book.js"
       ],
       "mode": "reading",
-      "admission": "diagnostic-only"
+      "admission": "diagnostic-only",
+      "readingLayout": "chapter-book",
+      "safetySource": "conditioning-education",
+      "bookEntry": "guides/conditioning/example-week.html"
     },
     {
       "id": "foundation",
@@ -120,6 +145,23 @@
       "safetySource": "gamer-fit",
       "files": [
         "guides/gamer-fit/walkthrough.html",
+        "shared/free-guide-book.css",
+        "shared/safety-ledger.js",
+        "shared/manual-safety.js",
+        "shared/free-guide-education.js",
+        "shared/free-guide-book.js"
+      ]
+    },
+    {
+      "id": "keep-moving",
+      "name": "Keep Moving — exercise after 50",
+      "entry": "guides/50-plus/example-week.html",
+      "mode": "reading",
+      "admission": "diagnostic-only",
+      "readingLayout": "chapter-book",
+      "safetySource": "keep-moving",
+      "files": [
+        "guides/50-plus/example-week.html",
         "shared/free-guide-book.css",
         "shared/safety-ledger.js",
         "shared/manual-safety.js",

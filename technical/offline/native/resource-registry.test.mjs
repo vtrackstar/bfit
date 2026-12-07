@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {validateRegistry,compile,measure,inspectBookDependencies} from './resource-registry.mjs';
 const original=JSON.parse(readFileSync(new URL('./resource-registry.json',import.meta.url)));
 const mutate=fn=>{const x=structuredClone(original);fn(x);return x;};
-test('real registry compiles with explicit public paths',()=>{const x=compile(original,process.cwd());assert.equal(x.resources.length,8);assert.equal(x.unique.length,22);assert.equal(x.resources.find(r=>r.id==='foundation').entry,'guides/foundation/example-week.html');assert(x.sourceBytes>0);});
+test('real registry compiles with explicit public paths',()=>{const x=compile(original,process.cwd());assert.equal(x.resources.length,9);assert.equal(x.unique.length,26);assert.equal(x.resources.find(r=>r.id==='foundation').entry,'guides/foundation/example-week.html');assert(x.sourceBytes>0);});
 for(const [name,fn] of [
  ['duplicate ID',x=>x.resources[1].id=x.resources[0].id],
  ['private path',x=>x.resources[0].files.push('guides/private/secret.html')],
@@ -34,3 +34,6 @@ test('book static dependency scan rejects mismatched safety identity and missing
  assert.throws(()=>inspectBookDependencies(r,html.replace('data-safety-source="foundation"','data-safety-source="athleticism"')),/Safety source mismatch/);
  assert.throws(()=>inspectBookDependencies(r,html.replace(/<script[^>]*src="[^"]*safety-ledger\.js"[^>]*><\/script>/i,'')),/absent/);
 });
+
+test('existing pack retains its primary route and adds reviewed chapter route',()=>{const x=compile(original,process.cwd());const m=x.resources.find(r=>r.id==='mobility');assert.equal(m.entry,'guides/mobility/');assert.equal(m.bookEntry,'guides/mobility/example-week.html');assert.equal(m.safetySource,'mobility-education');assert(x.packs.mobility.includes(m.bookEntry));});
+test('secondary book cannot silently use another safety identity or omit its entry',()=>{assert.throws(()=>validateRegistry(mutate(r=>r.resources.find(p=>p.id==='mobility').safetySource='mobility')));assert.throws(()=>validateRegistry(mutate(r=>r.resources.find(p=>p.id==='mobility').files=r.resources.find(p=>p.id==='mobility').files.filter(p=>!p.endsWith('example-week.html')))));});
