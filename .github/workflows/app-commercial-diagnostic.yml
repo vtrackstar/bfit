@@ -1,0 +1,26 @@
+name: BFit fictional commercial admission diagnostics
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/app-integration/private-delivery-admission.fixture.mjs'
+      - 'technical/app-integration/check-private-delivery-admission.mjs'
+      - 'technical/app-integration/private-boundary.fixture.mjs'
+      - 'technical/app-integration/plan-reference-lifecycle.fixture.mjs'
+      - '.github/workflows/app-commercial-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  commercial:
+    if: github.ref == 'refs/heads/design/app-coaching-integration-2026-12-07'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/app-integration/check-private-delivery-admission.mjs

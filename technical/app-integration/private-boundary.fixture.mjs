@@ -1,5 +1,5 @@
 // Synthetic private-operation policy only. Does not authenticate, verify entitlements, enforce isolation, send or store anything.
-function authorizeFixture(request,authority){
+export function authorizeFixture(request,authority){
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,70}$/.test(x);
  const deny=reason=>({allow:false,reason});
  if(!request||!authority||authority.verified!==true||authority.fresh!==true||authority.online!==true||!id(authority.actor)||!id(authority.tenant)||!id(request.tenant)||!id(request.owner)||request.tenant!==authority.tenant)return deny("identity or tenant not verified");
