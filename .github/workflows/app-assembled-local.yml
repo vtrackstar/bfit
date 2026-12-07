@@ -6,6 +6,12 @@ on:
       - 'technical/native-reliability/assemble-local-app.mjs'
       - 'technical/native-reliability/assembled-app-*'
       - 'technical/native-reliability/assembled-reading-*'
+      - 'technical/native-reliability/native-strength-reassessment-transform.mjs'
+      - 'technical/native-reliability/native-initial-assessment-transform.mjs'
+      - 'technical/native-reliability/native-snapshot-*'
+      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
+      - 'technical/native-reliability/common-transaction.fixture.mjs'
+      - 'technical/native-reliability/coalesced-draft-queue.fixture.mjs'
       - '.github/workflows/app-assembled-local.yml'
 permissions:
   contents: read
