@@ -123,7 +123,10 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
 .experience-compare dt{font-weight:750;color:var(--bfit-heading);overflow-wrap:anywhere}
 .experience-compare dd{margin:0;overflow-wrap:anywhere}
 .experience-steps{list-style:none;padding:0;margin:.75rem 0}
-.experience-steps>li{border-left:3px solid var(--bfit-resource-accent);padding:.5rem .75rem;background:var(--bfit-bg);border-radius:0 8px 8px 0}
+.experience-steps>li{border-left:3px solid var(--bfit-resource-accent);padding:.35rem .6rem;margin:.4rem 0;background:var(--bfit-bg);border-radius:0 8px 8px 0}
 .experience-steps>li strong,.experience-steps>li span{display:block}
 @media(max-width:340px){.experience-compare dl>div{grid-template-columns:1fr;gap:.25rem}}
 @media print{.experience-entry-actions{display:none!important}.experience-compare dl>div,.experience-steps>li{break-inside:avoid}}
+
+/* Athletic pathways are genuine choices; compact the directory rather than add a second menu. */
+@media screen and (max-width:759px){html[data-bfit-resource="athleticism"] .experience-goal-list{gap:8px}html[data-bfit-resource="athleticism"] .experience-goal-list .bfit-nav-card{min-height:56px;padding:9px 10px;gap:8px}html[data-bfit-resource="athleticism"] .experience-goal-list .book-card-text{gap:1px}}
