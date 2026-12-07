@@ -3,7 +3,8 @@ import json,os,secrets,sys,time
 from pathlib import Path
 import uvicorn
 from .private_http import create_private_app
-from .private_sessions import FixtureSessions,ISSUER,AUDIENCE
+from .private_sessions import ISSUER,AUDIENCE
+from .durable_private_sessions import DurableFixtureSessions
 from .store import connect,migrate
 def main():
     if os.environ.get("BFIT_PRIVATE_UI_TEST")!="1" or len(sys.argv)!=4:raise RuntimeError("Explicit isolated UI test required")
@@ -12,7 +13,8 @@ def main():
     tenant="fixture-ui-tenant";order_id="fixture-ui-order"
     accounts={};proofs={};issued={}
     clock=lambda:int(time.time()*1000)
-    registry=FixtureSessions(proof_resolver=proofs.get,account_resolver=lambda t,a:accounts.get(a) if t==tenant else None,clock=clock,fictional=True)
+    registry=DurableFixtureSessions(generation_key=secrets.token_bytes(32),proof_resolver=proofs.get,account_resolver=lambda t,a:accounts.get(a) if t==tenant else None,clock=clock,fictional=True)
+    registry.activate_generation(fictional=True)
     for scenario in ("normal","conflict","postcommit","precommit","reserve-loss"):
         owner="fixture-ui-"+scenario
         accounts[owner]=dict(tenant=tenant,actor=owner,role="client",enabled=True,epoch=1)
