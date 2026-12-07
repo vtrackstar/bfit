@@ -27,6 +27,7 @@ export function transformSnapshotUI(html,guide){
  line("function go(","function go(p){if(staged){staged.route=p;return;}if(p==='workout'||p==='progress')showDiagnostic(p);}");
  if(push){
   line("function autosaveWorkout(","function autosaveWorkout(){}");
+  replace('type="button" onclick="if([\'yes\',\'unsure\'].includes($(\'logPain\').value))pausePressing(\'workout\',$(\'logPain\').value);else if(this.form.reportValidity()) logSession(event)">Save session','type="submit">Save session');
   line("function storageLabel(","function storageLabel(){$('storage').textContent='Confirmed records loaded. Current form entries are not committed until you save the session.';}");
   line("function showPainNotice(","function showPainNotice(){const answer=$('logPain')?.value;if(['yes','unsure'].includes(answer))void reportDiagnostic(answer);}");
   replace("$('logForm').onsubmit=logSession;$('logForm').oninput=autosaveWorkout;$('logForm').addEventListener('change',autosaveWorkout);","$('logForm').onsubmit=submitDiagnostic;");
