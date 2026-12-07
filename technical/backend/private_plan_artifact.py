@@ -18,7 +18,18 @@ def artifact_binding(identity,order,evidence):
         if not token(checksum) or type(size) is not int or not 0<size<=MAX_ARTIFACT:raise ValueError("artifact")
         if delivery["artifactHash"]!=checksum or type(delivery["artifactBytes"]) is not int or delivery["artifactBytes"]!=size:raise ValueError("delivery binding")
         if not ident(delivery["record"]):raise ValueError("record")
-        return dict(tenant=identity["tenant"],owner=identity["actor"],order=order,record=delivery["record"],reference=metadata["reference"],approval=metadata["approval"],snapshotHash=metadata["snapshotHash"],artifactHash=checksum,artifactBytes=size,terms=metadata["terms"],mappingRevision=metadata["mappingRevision"],payment=evidence["payment"]["reference"])
+        # Pin all decision-relevant fields, not arbitrary source data or unrelated PII.
+        fields={
+            "catalog":("service","kind","verified","fresh","admitted","mappingRevision"),
+            "order":("tenant","owner","order","service","terms","quote","case","intakeVersion","accepted","status","total","currency","acceptedDay"),
+            "payment":("tenant","owner","order","provider","verified","fresh","reference","status","uniqueOrder","quote","amount","currency","refund","dispute","paidDay"),
+            "intake":("tenant","owner","order","case","version","accepted","safety","acceptedDay"),
+            "approval":("tenant","owner","order","case","intakeVersion","service","terms","humanApproved","verified","approvalId","reference","snapshotHash","approvedDay","artifactHash","artifactBytes"),
+            "delivery":("tenant","owner","order","verified","fresh","recipient","restricted","publicOrigin","privateCache","isolatedCopy","readback","right","record","reference","snapshotHash","approvalId","deliveredDay","artifactHash","artifactBytes")
+        }
+        projected={k:{name:evidence[k][name] for name in names} for k,names in fields.items()}
+        evidence_digest=hashlib.sha256(json.dumps(projected,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+        return dict(tenant=identity["tenant"],owner=identity["actor"],order=order,record=delivery["record"],reference=metadata["reference"],approval=metadata["approval"],snapshotHash=metadata["snapshotHash"],artifactHash=checksum,artifactBytes=size,terms=metadata["terms"],mappingRevision=metadata["mappingRevision"],payment=evidence["payment"]["reference"],evidenceDigest=evidence_digest)
     except (KeyError,TypeError,ValueError,AttributeError):raise Hold("private_artifact_review")
 
 def validate_artifact(binding,artifact):
