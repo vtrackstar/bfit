@@ -16,11 +16,10 @@
     "owner_confirmed_upload": true,
     "date": "2026-12-07",
     "candidate_sha256": "e3b50b997b9244a07a12ae4fb83b6d7d58f4441c11cf96ef43e9e7755fdeb555",
-    "notes": "Owner confirmed replacement upload. Exact local artifact backed up privately; hosted URL unavailable to verification tool. Stripe reconciled to 36 active product and price keys; no claim of hosted byte parity."
+    "notes": "Owner confirmed replacement upload and working storefront. Accept owner operational confirmation; independent hosted byte parity is unavailable to the assistant and is a recorded evidence limitation, not a publication priority or ecosystem blocker. Exact local artifact backed up privately; Stripe reconciled to 36 active product and price keys.",
+    "owner_confirmed_working": true
   },
   "blockers": [
-    "Hosted storefront parity and exact GitHub registry candidate remain unverified; exact owner-upload file is backed up privately, not current.html.txt. Registry status is blocked for independently verified canonical promotion, not a statement that the owner has not uploaded.",
-    "Pending optional Jump guidance preview; existing questionnaire unchanged and functional based on prior inventory.",
     "Actual live customer checkout, fulfillment, policy/retention and applicable owner account/business requirements remain separate from Stripe catalog reconciliation."
   ],
   "reconstruction": {
@@ -55,15 +54,20 @@
     "videoInquiries": 6,
     "coachingInquiries": 2,
     "total": 36,
-    "staticAudit": "Final exact file: 36 unique offer keys, 28 program cards and direct Stripe links, unique IDs, resolved internal links, scripts byte-identical to previous 616-check browser-tested source. Three localized Bodyweight text/link changes; exact final file static checks passed. Full browser regression was on prior source; hosted verification pending.",
+    "staticAudit": "Final exact file: 36 unique offer keys, 28 program cards and direct Stripe links, unique IDs, resolved internal links, scripts byte-identical to previous 616-check browser-tested source. Three localized Bodyweight text/link changes; exact final file static checks passed. Full browser regression was on prior source; owner confirms hosted operation; independent byte parity not measured, nonblocking.",
     "stripe": "Verified 36 active products and 36 active prices, 34 active payment links (28 program direct, 6 schedule-first video, no coaching links); all 36 expected keys, no extras or missing. Three legacy products, prices and links inactive, historical order mappings retained. Bodyweight active with correct $39.99 inclusive price. Owner confirmed upload before retirement.",
     "images": "Owner deferred all photography on December 7. Not a release requirement; no images installed.",
     "blockers": [
-      "Hosted Tiiny bytes and visual/navigation parity not independently accessible; owner confirms upload. Do not label hosted_verified until actual evidence.",
-      "Jump optional guidance replacement preview queued; previous request blocked after timeout; existing questionnaire remains available.",
       "No live customer checkout/delivery exercised in this pass; monitor actual orders. Owner remains responsible for account/legal/business prerequisites."
     ],
     "fulfillment": "Published Zapier paid-order workflow 01a25243-6819-72ec-a181-d77c26cdfa1f, enabled, live Stripe trigger active; four fictional preview tests passed including new Bodyweight and Muscle names, historical physique and wrong amount rejection. No charge or email was sent; manual coach-authored fulfillment uses verified private four-week master.",
     "artifact_location": "Private Library /BFit Storefront Releases/2026-12-07-BFit-36-offering-owner-upload.html (exact local SHA-256 verified before backup)"
+  },
+  "verification_scope": {
+    "registry_status": "blocked only for independently verified canonical GitHub candidate promotion; not storefront operation or ecosystem publication",
+    "owner_operational_check": "complete",
+    "independent_host_access": "unavailable_nonblocking",
+    "optional_jump_guidance": "deferred_nonblocking",
+    "reopen_when": "owner reports a defect, materially changes the artifact, or new contradictory evidence arises"
   }
 }
