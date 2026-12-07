@@ -242,6 +242,17 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
     if training_sync_review is not None and (training_sync_enabled is not True or not callable(training_sync_review)):raise RuntimeError("Explicit synthetic sync review required")
     if training_sync_enabled is True:
         from .training_sync_receipt import operate
+        @app.get("/v1/private/training-sync/context")
+        async def training_sync_context(req:Request):
+            try:
+                s=await run_in_threadpool(authenticate,req,False)
+                if not s:return deny(401)
+                if s["role"]!="client" or not token(s.get("csrf")):return deny(404)
+                _,error=await parse_body(req,False)
+                if error:return deny(error)
+                if await run_in_threadpool(authenticate,req,False)!=s:return deny(401)
+                return reply(200,{"subject":s["actor"],"csrf":s["csrf"],"scope":ui_scope(s),"snapshotAvailable":training_sync_review is not None})
+            except Exception:return deny(404)
         @app.post("/v1/private/training-sync/receipt")
         async def training_sync_receipt(req:Request):
             try:
