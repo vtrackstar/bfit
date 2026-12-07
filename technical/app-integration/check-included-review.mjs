@@ -45,4 +45,14 @@ const answered=act(asked,coach,"answer-followup",{question:"fixture-question",an
 t(answered.tasks[0].review.tasks[0].followups[0].answer==="fixture-answer"&&f.project(answered,e,date,client).windows[0].used===1,"same obligation");
 t(!act(answered,client,"followup",question,{...e,includedReview:{...terms,followups:2}}).ok,"no changed terms");
 t(s.tasks.length===0&&r.tasks[0].review===undefined,"prior state immutable");
+const cap={coverage:"complete",available:120,buffer:20,otherCommitments:30,estimates:{[task]:20},actuals:{}};
+t(f.dashboard(done,e,date,coach,cap).counts.open===0,"delivered with no question closed");
+t(f.dashboard(asked,e,date,coach,cap).counts.open===1,"unanswered included follow-up open");
+t(f.dashboard(answered,e,date,coach,cap).counts.open===0,"answered follow-up closed");
+const second=run(answered,client,"request",request,e,{task:"fixture-second"}).state;
+const secondAct=(s,actor,action,details)=>run(s,actor,"included-review",{action,details},e,{task:"fixture-second"});
+const prep=secondAct(second,client,"reserve",reserve).state;
+t(f.project(prep,e,date,client).windows[0].used===2,"second independent allowance");
+t(!secondAct(prep,client,"submit",{...clip,pointer:{...clip.pointer,task:"fixture-second"}}).ok,"cross-obligation clip identity refused");
+t(!run(prep,client,"request",request,e,{task:"fixture-third"}).ok,"no third allowance");
 console.log(JSON.stringify({checks,scope:"fictional coaching-included review bridge",releaseAdmission:false}));
