@@ -75,11 +75,14 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
      await p.reload();await p.getByRole("button",{name:"Use this surface",exact:true}).waitFor();
      await p.getByRole("button",{name:"Use this surface",exact:true}).click();await p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();
     }else check((await read()).state.attempts.length===1,label+" native recorded check");
-    try{await p.locator(opt.form).waitFor({timeout:7000});}catch(err){console.log("ASSESSMENT-DIAGNOSTIC "+JSON.stringify({label,confirmed:(await read()).state,pending:await draft(),message:await p.locator("#message").textContent(),hash:await p.evaluate(()=>location.hash),view:(await p.locator("#view").innerText()).slice(0,1800),errors,warnings}));throw err;}
+    try{await p.locator(opt.form).getByRole("button",{name:"Save session",exact:true}).waitFor({timeout:7000});}catch(err){console.log("ASSESSMENT-DIAGNOSTIC "+JSON.stringify({label,confirmed:(await read()).state,pending:await draft(),message:await p.locator("#message").textContent(),hash:await p.evaluate(()=>location.hash),view:(await p.locator("#view").innerText()).slice(0,1800),errors,warnings}));throw err;}
     const current=await read(),s=current.state;
     check(s.profile!==null&&s.history.length===0,label+" native starting profile without workout credit");
     check(JSON.stringify(guide==="first-push-up"?s.plan.targets:s.targets)===JSON.stringify(guide==="first-push-up"?[2,2]:[3,3]),label+" exact native assessment targets");
     check(await draft()===null,label+" confirmed receipt cleanup");
+    // Verify actual interactive controls rather than relying on the form wrapper bounding box.
+    await fill(p,guide);await p.locator(opt.form).getByRole("button",{name:"Save session",exact:true}).click();await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
+    const completed=(await read()).state;check(completed.history.length===1,label+" assessment-to-workout end-to-end");check(await draft()===null,label+" workout receipt resolved");
    }
    check(await p.evaluate(()=>Object.keys(localStorage).length===0),label+" no legacy writes");
    check(errors.length===0,label+" no page errors "+errors.join(";"));
@@ -87,4 +90,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   }
  }}finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:120,releaseAdmission:false}));assert.equal(checks,120);
+console.log(JSON.stringify({checks,expected:132,releaseAdmission:false}));assert.equal(checks,132);
