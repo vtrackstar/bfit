@@ -17,6 +17,7 @@ export async function createSnapshotRuntime({idb,guide,L}){
  };
  rt.commit=async({action,validate,decide})=>{
   if(rt.busy||rt.held||rt.draft||rt.current.safety.blocked)throw Error("Review records before training");
+  if(action?.guide!==guide||!["snapshot-workout","snapshot-draft"].includes(action?.method))throw Error("Unsupported native action");
   rt.busy=true;
   try{
    const expected=rt.current.raw,revision=rt.current.revision;
@@ -29,7 +30,13 @@ export async function createSnapshotRuntime({idb,guide,L}){
     if(!validate(before))return {ok:false,quarantine:true,error:"Native record invalid"};
     const result=decide(raw);if(!result.ok)return result;
     const after=JSON.parse(result.raw);
-    if(!validate(after)||after.history.length!==before.history.length+1||!before.history.every((x,i)=>JSON.stringify(x)===JSON.stringify(after.history[i]))||after.history.at(-1).pain!=="no"||(guide==="first-push-up"?after.plan.paused:after.paused))return {ok:false,error:"Native workout outcome not admitted"};
+    if(!validate(after)||(guide==="first-push-up"?after.plan.paused:after.paused))return {ok:false,error:"Native outcome not admitted"};
+    if(action.method==="snapshot-draft"){
+     // Only the native unfinished-form fields may change. Never advance history, assessment, plan or award.
+     const omit=x=>{const q=structuredClone(x);if(guide==="first-push-up"){delete q.resumeFields;delete q.entriesUpdatedAt;}else{delete q.drafts.workout;}return JSON.stringify(q);};
+     const form=guide==="first-push-up"?after.resumeFields:after.drafts?.workout;
+     if(!form||typeof form!=="object"||Array.isArray(form)||omit(before)!==omit(after)||["yes","unsure"].includes(guide==="first-push-up"?form.logPain:form.pain))return {ok:false,error:"Native draft changed protected records or requires safety review"};
+    }else if(after.history.length!==before.history.length+1||!before.history.every((x,i)=>JSON.stringify(x)===JSON.stringify(after.history[i]))||after.history.at(-1).pain!=="no")return {ok:false,error:"Native workout outcome not admitted"};
     s.setItem(key,result.raw);return {ok:true,route:result.route};
    }});
    if(!r.ok)throw Error(r.error||"Native action not confirmed");
