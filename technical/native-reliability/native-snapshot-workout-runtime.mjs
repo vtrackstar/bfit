@@ -44,7 +44,7 @@ export async function createSnapshotRuntime({idb,guide,L}){
  };
  rt.commit=async({action,validate,decide})=>{
   if(rt.busy||rt.held||rt.draft||rt.current.safety.blocked)throw Error("Review records before training");
-  if(action?.guide!==guide||!["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment"].includes(action?.method))throw Error("Unsupported native action");
+  if(action?.guide!==guide||!["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment","snapshot-milestone","snapshot-singles"].includes(action?.method))throw Error("Unsupported native action");
   rt.busy=true;
   try{
    const expected=rt.current.raw,revision=rt.current.revision;
@@ -93,6 +93,14 @@ export async function createSnapshotRuntime({idb,guide,L}){
        if(check.pain!=="no"||(!success&&!failure)||(success&&(nextPlan.recheck||!after.profile||after.appCheckRetry===true)))return {ok:false,error:"Native pull-up result not admitted"};
       }
      }
+    }else if(["snapshot-milestone","snapshot-singles"].includes(action.method)){
+     const push=guide==="first-push-up",oldPlan=push?before.plan:before,nextPlan=push?after.plan:after,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+     const now=new Date(),day=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+     const pending=push?before.checkProgress||before.resumeFields||before.draft:before.pending||before.firstSet||Object.keys(before.drafts.workout||{}).length;
+     if(!before.profile||!same(before.profile,after.profile)||pending||oldPlan.paused||oldPlan.recheck||!same(before.history,after.history)||!same(push?before.checkHistory:before.attempts,push?after.checkHistory:after.attempts)||!same(before.certificate,after.certificate)||!same(before.unfinishedWorkouts,after.unfinishedWorkouts)||!same(before.archivedDrafts,after.archivedDrafts)||!same(before.pauseRecord,after.pauseRecord))return {ok:false,error:"Review your saved practice before recording an achievement."};
+     if(action.method==="snapshot-milestone"){
+      if(action.confirmed!==true||action.day!==day||oldPlan.milestone||nextPlan.milestone!==true||(push?nextPlan.practiceFinishedDay!==day||!same(nextPlan.floorTargets,[1,1,1])||!same(nextPlan.targets,[5,5]):after.milestoneDate!==day||after.recovery?.date!==day||after.recovery.done!==true))return {ok:false,error:"Achievement was not admitted"};
+     }else if(push||action.confirmed!==true||action.day!==day||before.milestone!==true||before.singles||before.milestoneDate>=day||before.recovery?.date===day&&before.recovery.done||before.history.some(r=>new Date(r.date).toDateString()===now.toDateString())||after.singles!==true||!same(after.targets,[1,1])||!same(before.milestoneDate,after.milestoneDate))return {ok:false,error:"Post-achievement practice not admitted"};
     }else if(after.history.length!==before.history.length+1||!before.history.every((x,i)=>JSON.stringify(x)===JSON.stringify(after.history[i]))||after.history.at(-1).pain!=="no")return {ok:false,error:"Native workout outcome not admitted"};
     s.setItem(key,result.raw);return {ok:true,route:result.route};
    }});
