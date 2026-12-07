@@ -1,0 +1,45 @@
+name: Native 5K checkpoint source candidate
+on:
+  push:
+    branches: [candidate/native-5k-checkpoint-2026-12-07]
+permissions:
+  contents: read
+concurrency:
+  group: native-5k-checkpoint-source-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checkpoint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 87033a58a97db79d67bfbbc770d56f30eb72308f
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 69d5899d97ed66d933e3a4efa562dee2a611cb8c
+          path: app-diagnostic
+          persist-credentials: false
+      - name: Install diagnostic browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Test actual pinned 5K timing and recovery
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-5k-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/5k-source/milestones/first-5k/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/5k-source/milestones/first-5k/index.html >/dev/null
+          node technical/native-reliability/native-5k-checkpoint-source-browser.mjs
