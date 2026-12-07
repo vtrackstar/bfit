@@ -48,13 +48,14 @@ export async function openSyntheticPaidAuthority({indexedDB,plan,createLedger,cl
     if(state.quarantined)throw Error("Fixture authority quarantined");
     const map=new Map(state.rows);
     const storage={get length(){return map.size},key:i=>[...map.keys()][i]??null,getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(String(k),String(v)),removeItem:k=>map.delete(k)};
-    const ledger=createLedger(storage);
+    const nativeLedger=createLedger(storage);let reportConfirmed=false;
+    const ledger={...nativeLedger,report(...args){const r=nativeLedger.report(...args);reportConfirmed=r?.ok===true&&r?.blocked===true;return r;}};
     const guard=createPaidSessionGuard({plan,storage,ledger,...(clock?{clock}:{})});
     let result,error=null;
     try{result=guard[method](...args);}catch(e){error=String(e);}
     const rows=[...map],changed=JSON.stringify(rows)!==JSON.stringify(state.rows);
     // Native rejections that mutate evidence are preserved but quarantined, never reported as a successful workout.
-    const suspect=(error!==null&&changed)||!!result?.error||method==="report"&&result?.blocked!==true;
+    const suspect=(error!==null&&changed)||!!result?.error||method==="report"&&(!reportConfirmed||result?.blocked!==true);
     if(changed||suspect){
       const next=validate({schema:1,revision:state.revision+1,quarantined:suspect,rows});
       store.put(next,KEY);
