@@ -20,7 +20,7 @@ export function validateRegistry(reg){
   assert(Array.isArray(r.files)&&r.files.length>0&&new Set(r.files).size===r.files.length,'Invalid dependency list');
   assert(/\/(?:index|example-week|walkthrough)\.html$/.test(r.entry)&&r.files.includes(r.entry)&&!entries.has(r.entry),'Invalid or duplicate entry');entries.add(r.entry);
   for(const p of r.files)assert(typeof p==='string'&&safePath.test(p)&&!forbidden.test(p)&&!p.includes('..'),'Unapproved path: '+p);
-  if(r.readingLayout==='chapter-book')for(const p of bookShared)assert(r.files.includes(p),'Missing book dependency: '+p);
+  if(r.readingLayout==='chapter-book'){const extras=r.bookAdditionalFiles||[];assert(Array.isArray(extras)&&extras.length<=1&&extras.every(p=>p==='exercise-library/glossary.js'),'Unreviewed book dependency');for(const p of [...bookShared,...extras])assert(r.files.includes(p),'Missing book dependency: '+p);}else assert(r.bookAdditionalFiles===undefined);
   for(const q of r.queryKeys||[])assert(q==='term'&&r.entry==='exercise-library/index.html','Unapproved query key');
  }
  return reg;
@@ -50,7 +50,7 @@ export function inspectBookDependencies(resource,html){
   const path=url.pathname.slice(1);assert(resource.files.includes(path),'Undeclared chapter-book dependency: '+path);actual.add(path);
   if(path==='shared/free-guide-education.js')assert.equal(attr(tag,'data-safety-source'),resource.safetySource,'Safety source mismatch');
  }
- for(const file of (resource.bookEntry?bookShared:resource.files.filter(p=>p!==entry)))assert(actual.has(file),'Declared book dependency absent from markup: '+file);
+ for(const file of (resource.bookEntry?[...bookShared,...(resource.bookAdditionalFiles||[])]:resource.files.filter(p=>p!==entry)))assert(actual.has(file),'Declared book dependency absent from markup: '+file);
  assert(cleaned.includes('data-book-chapter'),'Missing chapter structure');
  return [...actual].sort();
 }

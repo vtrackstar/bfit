@@ -25,7 +25,7 @@ test('chapter book admission cannot silently point to an interactive index',()=>
 
 test('book static dependency scan rejects undeclared script and external resource',()=>{
  const r=original.resources.find(p=>p.id==='foundation'),html=readFileSync(r.entry,'utf8');
- assert.equal(inspectBookDependencies(r,html).length,5);
+ assert.equal(inspectBookDependencies(r,html).length,6);
  assert.throws(()=>inspectBookDependencies(r,html.replace('</body>','<script src="unexpected.js"></script></body>')),/Undeclared/);
  assert.throws(()=>inspectBookDependencies(r,html.replace('</body>','<script src="https://example.net/a.js"></script></body>')),/External/);
 });
@@ -37,3 +37,5 @@ test('book static dependency scan rejects mismatched safety identity and missing
 
 test('existing pack retains its primary route and adds reviewed chapter route',()=>{const x=compile(original,process.cwd());const m=x.resources.find(r=>r.id==='mobility');assert.equal(m.entry,'guides/mobility/');assert.equal(m.bookEntry,'guides/mobility/example-week.html');assert.equal(m.safetySource,'mobility-education');assert(x.packs.mobility.includes(m.bookEntry));});
 test('secondary book cannot silently use another safety identity or omit its entry',()=>{assert.throws(()=>validateRegistry(mutate(r=>r.resources.find(p=>p.id==='mobility').safetySource='mobility')));assert.throws(()=>validateRegistry(mutate(r=>r.resources.find(p=>p.id==='mobility').files=r.resources.find(p=>p.id==='mobility').files.filter(p=>!p.endsWith('example-week.html')))));});
+
+test('restored educational glossary dependency is required',()=>{const r=original.resources.find(x=>x.id==='foundation');const html=readFileSync(r.entry,'utf8');assert.throws(()=>inspectBookDependencies({...r,files:r.files.filter(p=>p!=='exercise-library/glossary.js')},html),/Undeclared/);});

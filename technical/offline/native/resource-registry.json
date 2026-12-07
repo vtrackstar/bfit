@@ -27,7 +27,10 @@
       "admission": "diagnostic-only",
       "readingLayout": "chapter-book",
       "safetySource": "mobility-education",
-      "bookEntry": "guides/mobility/example-week.html"
+      "bookEntry": "guides/mobility/example-week.html",
+      "bookAdditionalFiles": [
+        "exercise-library/glossary.js"
+      ]
     },
     {
       "id": "library",
@@ -71,13 +74,17 @@
         "guides/run-strong/example-week.html",
         "shared/free-guide-book.css",
         "shared/free-guide-education.js",
-        "shared/free-guide-book.js"
+        "shared/free-guide-book.js",
+        "exercise-library/glossary.js"
       ],
       "mode": "reading",
       "admission": "diagnostic-only",
       "readingLayout": "chapter-book",
       "safetySource": "run-strong",
-      "bookEntry": "guides/run-strong/example-week.html"
+      "bookEntry": "guides/run-strong/example-week.html",
+      "bookAdditionalFiles": [
+        "exercise-library/glossary.js"
+      ]
     },
     {
       "id": "conditioning",
@@ -99,7 +106,10 @@
       "admission": "diagnostic-only",
       "readingLayout": "chapter-book",
       "safetySource": "conditioning-education",
-      "bookEntry": "guides/conditioning/example-week.html"
+      "bookEntry": "guides/conditioning/example-week.html",
+      "bookAdditionalFiles": [
+        "exercise-library/glossary.js"
+      ]
     },
     {
       "id": "foundation",
@@ -115,7 +125,11 @@
         "shared/safety-ledger.js",
         "shared/manual-safety.js",
         "shared/free-guide-education.js",
-        "shared/free-guide-book.js"
+        "shared/free-guide-book.js",
+        "exercise-library/glossary.js"
+      ],
+      "bookAdditionalFiles": [
+        "exercise-library/glossary.js"
       ]
     },
     {
@@ -132,7 +146,11 @@
         "shared/safety-ledger.js",
         "shared/manual-safety.js",
         "shared/free-guide-education.js",
-        "shared/free-guide-book.js"
+        "shared/free-guide-book.js",
+        "exercise-library/glossary.js"
+      ],
+      "bookAdditionalFiles": [
+        "exercise-library/glossary.js"
       ]
     },
     {
