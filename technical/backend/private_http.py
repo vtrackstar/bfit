@@ -26,9 +26,10 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None,artifact_source=None):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
+    if artifact_source is not None and (plan_source is None or not callable(artifact_source)):raise RuntimeError("Synthetic artifact and plan sources required")
     if session_guard_factory is not None and not callable(session_guard_factory):raise RuntimeError("Synthetic session guard required")
     if fixture_origin not in (ORIGIN,"https://127.0.0.1:8766"):raise RuntimeError("Fixture origin only")
     if ui_order is not None and (not ident(ui_order) or progress_source is None or plan_source is None):raise RuntimeError("Explicit synthetic UI sources required")
@@ -117,6 +118,30 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 result=plan_metadata(dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True),order_id,e)
                 if await run_in_threadpool(authenticate,req,False)!=s:return deny(401)
                 return reply(200,result)
+            except Exception:return deny(404)
+    if artifact_source is not None:
+        from .private_plan_artifact import artifact_binding,validate_artifact
+        @app.get("/v1/private/plan-artifact/{order_id}")
+        async def plan_artifact(order_id:str,req:Request):
+            try:
+                if not ident(order_id) or req.url.query or any(h in req.headers for h in ("range","if-range","if-none-match","if-modified-since","if-match","if-unmodified-since")):return deny(400)
+                s=await run_in_threadpool(authenticate,req,False)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                if ui_order is not None and req.headers.getlist("x-bfit-ui-scope")!=[ui_scope(s)]:return deny(401)
+                _,error=await parse_body(req,False)
+                if error:return deny(error)
+                i=dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
+                e=await run_in_threadpool(plan_source,s["tenant"],s["actor"],order_id)
+                binding=artifact_binding(i,order_id,e)
+                if await run_in_threadpool(authenticate,req,False)!=s:return deny(401)
+                artifact=await run_in_threadpool(artifact_source,s["tenant"],s["actor"],order_id,binding["record"],dict(binding["reference"]))
+                data=validate_artifact(binding,artifact)
+                # Independently resolve current rights after reading bytes; never serve an old cached entitlement.
+                e2=await run_in_threadpool(plan_source,s["tenant"],s["actor"],order_id)
+                if artifact_binding(i,order_id,e2)!=binding:return deny(404)
+                if await run_in_threadpool(authenticate,req,False)!=s:return deny(401)
+                return Response(data,media_type="application/octet-stream",headers={"Content-Disposition":'attachment; filename="bfit-fictional-delivery-proof.json"',"X-BFit-Artifact-SHA256":binding["artifactHash"],"X-BFit-Environment":"synthetic","X-BFit-Release-Admission":"false"})
             except Exception:return deny(404)
     if progress_source is not None:
         if not callable(progress_source):raise RuntimeError("Synthetic progress source required")
