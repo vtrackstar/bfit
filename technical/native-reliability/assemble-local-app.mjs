@@ -10,6 +10,7 @@ import {transformSnapshotAutosaveUI} from "./native-snapshot-autosave-transform.
 import {transformRecoveryUI} from "./pistol-recovery-ui-transform.mjs";
 import {transform5KTransactionUI} from "./native-5k-transaction-ui-transform.mjs";
 const main="main-source",paid="paid-source",run="5k-source",out="app-assembled",dir="technical/native-reliability";
+const lean=process.env.BFIT_LOCAL_FIRST==="1";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
 const pins={ [main]:"3e362b0f249f19289d5961ad3470bce748d1e4c9",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
 for(const [root,sha] of Object.entries(pins))assert.equal(git(root,"rev-parse","HEAD"),sha);
@@ -65,17 +66,20 @@ const runController=transform5KTransactionUI(candidateRun,{enableMeasurement:tru
 put(runPath+"workout.js",runController);put(runPath+"index.html",addNav(readFileSync(main+"/"+runPath+"index.html","utf8")));
 put("shared/safety-ledger.js",readFileSync(paid+"/shared/safety-ledger.js","utf8"));
 put("app/empty-records.json",JSON.stringify(rows));
-put("app/index.html",readFileSync(dir+"/assembled-app-shell.html.txt","utf8"));
+const shell=readFileSync(dir+"/assembled-app-shell.html.txt","utf8");
+put("app/index.html",lean?shell.replace('<html lang="en">','<html lang="en" data-bfit-launch="local-first">').replace("Local fictional integration · not a customer application","Local-first launch candidate · fictional diagnostic only"):shell);
 put("app/shell.mjs",readFileSync(dir+"/assembled-app-shell.mjs","utf8"));
 const sharedAppStyle=readFileSync(dir+"/assembled-app-shell.html.txt","utf8").match(/<style>[\s\S]*?<\/style>/)?.[0];assert(sharedAppStyle);
+if(!lean){
 put("app/personalized.html",readFileSync(dir+"/assembled-app-personalized.html.txt","utf8").replace("<!-- SHARED_APP_STYLE -->",sharedAppStyle));
 put("app/personalized.mjs",readFileSync(dir+"/assembled-app-personalized.mjs","utf8"));
 put("app/video-review.html",readFileSync(dir+"/assembled-app-video.html.txt","utf8").replace("<!-- SHARED_APP_STYLE -->",sharedAppStyle));
 put("app/video-review.mjs",readFileSync(dir+"/assembled-app-video.mjs","utf8"));
 put("app/coaching.html",readFileSync(dir+"/assembled-app-coaching.html.txt","utf8").replace("<!-- SHARED_APP_STYLE -->",sharedAppStyle));
 put("app/coaching.mjs",readFileSync(dir+"/assembled-app-coaching.mjs","utf8"));
+}
 put("app/reading-boundary.js",readFileSync(dir+"/assembled-reading-boundary.js","utf8"));
 buildReading(main,out);
 buildOfflineReading(main,out);
-put("app/source-manifest.json",JSON.stringify({pins,files,scope:"fictional local integration only",releaseAdmission:false},null,2));
-console.log(JSON.stringify({assembled:resolve(out),guides:4,initialRows:rows.length,releaseAdmission:false}));
+put("app/source-manifest.json",JSON.stringify({pins,files,scope:lean?"fictional local-first candidate only":"fictional local integration only",releaseAdmission:false},null,2));
+console.log(JSON.stringify({assembled:resolve(out),guides:4,initialRows:rows.length,localFirst:lean,releaseAdmission:false}));
