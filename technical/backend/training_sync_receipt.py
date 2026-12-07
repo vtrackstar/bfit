@@ -18,6 +18,9 @@ def operate(tenant,owner,identity,binding,operation,*,fictional=False,session_gu
         # Tenant-scoped lock serializes intent collisions and owner reservations.
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
         if session_guard is not None:session_guard(db)
+        if operation=="reserve":
+            from .training_sync_control import require_sync
+            require_sync(db,tenant,owner)
         row=db.execute("SELECT * FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone()
         if row:
             if row["owner_id"]!=owner:

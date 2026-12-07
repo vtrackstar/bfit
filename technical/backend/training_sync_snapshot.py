@@ -27,6 +27,8 @@ def commit_reviewed(tenant,owner,identity,*,intent,expected,rows,review,fictiona
     if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner) or not ident(intent) or type(expected) is not int or not 0<=expected<1000000 or not callable(review):raise Hold("sync authority required")
     payload=validate(copy.deepcopy(rows));d=digest(payload)
     def inspect(db):
+        from .training_sync_control import require_sync
+        require_sync(db,tenant,owner)
         receipt=db.execute("SELECT * FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone()
         if not receipt or receipt["owner_id"]!=owner or receipt["state"]=="abandoned":raise Hold("receipt unavailable")
         prior=db.execute("SELECT * FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone()
