@@ -5,6 +5,8 @@ on:
     paths:
       - 'technical/native-reliability/assemble-local-app.mjs'
       - 'technical/native-reliability/assembled-app-*'
+      - 'technical/app-integration/plan-reference-lifecycle.fixture.mjs'
+      - 'technical/app-integration/personalized-plan-execution.fixture.mjs'
       - 'technical/native-reliability/assembled-reading-*'
       - 'technical/native-reliability/native-strength-reassessment-transform.mjs'
       - 'technical/native-reliability/native-initial-assessment-transform.mjs'
@@ -53,6 +55,8 @@ jobs:
         run: node technical/native-reliability/assemble-local-app.mjs
       - name: Direct native Pistol action validation
         run: node technical/native-reliability/assembled-app-pistol-advanced-direct.mjs
+      - name: Synthetic personalized delivery and execution
+        run: node technical/app-integration/personalized-plan-execution.fixture.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0

@@ -1,5 +1,5 @@
 // Synthetic reference-only lifecycle. Never use as production authentication, training clearance, entitlement or durable storage.
-function makeFixtureLifecycle(){
+export function makeFixtureLifecycle(){
   const ID=/^fixture-[a-z0-9][a-z0-9-]{0,62}$/;
   const schemas=Object.freeze({
     free:"fixture-free-adapter",
