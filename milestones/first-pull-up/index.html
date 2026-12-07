@@ -63,7 +63,9 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 @media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
 </style>
 <style id="bfit-centered-native-nav">@media screen {nav[aria-label]{justify-content:center} nav[aria-label] :is(a,button){text-align:center;justify-content:center}}</style>
-</head><body><header><b>BFit</b><a href="https://vtrackstar.github.io/bfit/" class="bfit-common-hub">BFit Hub</a></header><main><nav id="nav" aria-label="Guide pages"></nav><p id="storage" class="muted"></p><div id="message" role="status" aria-live="polite"></div><div id="view"></div><noscript>This interactive guide needs JavaScript enabled.</noscript></main><script src="../../shared/safety-ledger.js"></script><script>
+<style>/* HPLE-5: training/reference presentation only. */
+@media screen{#view .metric{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.25;letter-spacing:normal;border-inline-start:4px solid var(--bfit-resource-accent);padding-inline-start:.65rem;margin-block:.65rem;color:var(--bfit-heading)}#workout .repgrid>div{border-top:3px solid var(--bfit-resource-accent);padding-block-start:.6rem;min-width:0}#workout .repgrid label{overflow-wrap:anywhere}#workout .repgrid input{font-variant-numeric:tabular-nums;min-width:0;max-width:100%}}
+</style></head><body><header><b>BFit</b><a href="https://vtrackstar.github.io/bfit/" class="bfit-common-hub">BFit Hub</a></header><main><nav id="nav" aria-label="Guide pages"></nav><p id="storage" class="muted"></p><div id="message" role="status" aria-live="polite"></div><div id="view"></div><noscript>This interactive guide needs JavaScript enabled.</noscript></main><script src="../../shared/safety-ledger.js"></script><script>
 'use strict';
 const KEY='bfit-first-pullup-v1', METHODS=['machine','feet','band','none'], EFFORT=['easy','steady','hard','form'];
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

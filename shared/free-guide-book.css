@@ -150,7 +150,7 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
 /* HPLE-5: visual teaching, with equivalent native caption as the source of truth. */
 .bfit-teaching-figure{margin:1.2rem 0;max-width:100%;min-width:0;padding:12px 14px;border:1px solid var(--bfit-line);border-inline-start:4px solid var(--bfit-resource-accent);border-radius:10px;background:var(--bfit-card);color:var(--bfit-text);overflow-wrap:anywhere}
 .bfit-teaching-graphic{display:block;width:100%;max-width:580px;height:auto;margin:0 auto .8rem;overflow:visible;color:var(--bfit-text)}
-.bfit-teaching-graphic text{font:600 12px system-ui,sans-serif;fill:currentColor}
+.bfit-teaching-graphic text{font:600 16px system-ui,sans-serif;fill:currentColor}
 .bfit-teaching-graphic .visual-accent{fill:var(--bfit-resource-accent);stroke:var(--bfit-text);stroke-width:1}
 .bfit-teaching-graphic .visual-outline{fill:none;stroke:var(--bfit-text);stroke-width:1.5}
 .bfit-teaching-graphic .visual-line{stroke:var(--bfit-text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -158,7 +158,7 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
 .bfit-teaching-figure figcaption{font-size:1rem;line-height:1.55;margin:0;max-width:76ch}
 .bfit-teaching-figure figcaption p{margin:.55rem 0}
 .bfit-teaching-figure figcaption p:first-child{margin-top:0}.bfit-teaching-figure figcaption p:last-child{margin-bottom:0}
-@media(max-width:420px){.bfit-teaching-figure{padding:10px}.bfit-teaching-graphic text{font-size:12px}}
+@media(max-width:420px){.bfit-teaching-figure{padding:10px}.bfit-teaching-graphic text{font-size:16px}}
 @media print{.bfit-teaching-figure{break-inside:avoid;background:white;color:#20352a;border:1px solid #777}.bfit-teaching-graphic{color:#20352a}.bfit-teaching-graphic .visual-line,.bfit-teaching-graphic :is(.visual-rest,.visual-outline,.visual-accent){stroke:#20352a}.bfit-teaching-graphic .visual-rest{fill:white}}
 
 @media screen{
@@ -171,10 +171,21 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
  html[data-book-ready] .book-chapter .bfit-workout-rows>li::marker{color:var(--bfit-action)}
  html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong{display:block;color:var(--bfit-heading);margin-bottom:.15rem;font-weight:750}
  html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong>a{display:inline-block;min-height:44px;padding-block:8px 5px;line-height:1.45;max-width:100%;text-underline-offset:3px}
- html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong:has(a){display:flex;flex-wrap:wrap;align-items:baseline}
  html[data-book-ready] .book-chapter .bfit-workout-rows>li>.bfit-dose{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
  html[data-book-ready] .book-chapter article.sample>.week-table{margin-block:1rem}
  html[data-bfit-resource="gamer-fit"] .book-chapter-label{border-inline-start:4px solid var(--bfit-resource-accent);padding-inline-start:.65rem}
  html[data-bfit-resource="keep-moving"] .book-chapter article.sample .bfit-workout-rows>li{padding-block:.8rem}
 }
 @media print{.bfit-workout-rows>li{break-inside:avoid}}
+
+@media screen{
+ html[data-book-ready] article.sample[data-example-session] .week-table{border:1px solid var(--bfit-line);border-radius:8px;max-width:100%;overflow-x:auto}
+ html[data-book-ready] article.sample[data-example-session] table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.5}
+ html[data-book-ready] article.sample[data-example-session] thead th{background:var(--bfit-bg);color:var(--bfit-heading);font-weight:750}
+ html[data-book-ready] article.sample[data-example-session] :is(th,td){padding:.7rem .65rem;vertical-align:top}
+ html[data-book-ready] article.sample[data-example-session] tbody th{font-weight:700;text-align:start}
+ html[data-book-ready] article.sample[data-example-session] tbody td:nth-child(2){font-weight:700;font-variant-numeric:tabular-nums;color:var(--bfit-heading)}
+ html[data-book-ready] article.sample[data-example-session] tbody td:nth-child(3){font-variant-numeric:tabular-nums}
+ html[data-book-ready] article.sample[data-example-session] tbody tr:nth-child(even){background:var(--bfit-bg)}
+ html[data-book-ready] article.sample[data-example-session] tbody th a{display:inline-block;min-height:44px;padding-block:8px;line-height:1.4}
+}
