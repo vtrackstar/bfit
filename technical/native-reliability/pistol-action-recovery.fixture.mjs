@@ -1,7 +1,7 @@
 // Fictional recovery journal. Separate from authoritative training; never replay or auto-restore.
 const DB="bfit-fictional-action-recovery-v1",STORE="drafts";
 function valid(d,key){
- if(!d||d.schema!==1||!(/^[a-f0-9-]{36}$/.test(d.id))||!Number.isSafeInteger(d.revision)||d.revision<0||!(key==="pistol"?["create","begin","logSet","finish","applyReassessment","startMicro","resumeAfterReferral","returnBeforeEnrollment","startAttempt","recordAttempt","chooseEasierAfterAttempt","applyAdjustment","acknowledgeReview","resumeVoluntary","applySchedule","startComparison","recordComparison","applyTransition","abandonCheck","applySupportDose"].includes(d.action?.method):key==="first-5k"?["intake","plan","start","pause","finish","log","recover","reviewAttempt","reentry","acknowledgeSafety","returnAfterConcern"].includes(d.action?.method)&&d.action.args&&typeof d.action.args==="object":["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment","snapshot-safety-return","snapshot-milestone","snapshot-singles"].includes(d.action?.method)&&d.action?.guide===key)||JSON.stringify(d.action).length>32000)throw Error("Invalid fictional recovery draft");
+ if(!d||d.schema!==1||!(/^[a-f0-9-]{36}$/.test(d.id))||!Number.isSafeInteger(d.revision)||d.revision<0||!(key==="personalized"?["activate","begin","record","finish"].includes(d.action?.method)&&d.action.args&&typeof d.action.args==="object":key==="pistol"?["create","begin","logSet","finish","applyReassessment","startMicro","resumeAfterReferral","returnBeforeEnrollment","startAttempt","recordAttempt","chooseEasierAfterAttempt","applyAdjustment","acknowledgeReview","resumeVoluntary","applySchedule","startComparison","recordComparison","applyTransition","abandonCheck","applySupportDose"].includes(d.action?.method):key==="first-5k"?["intake","plan","start","pause","finish","log","recover","reviewAttempt","reentry","acknowledgeSafety","returnAfterConcern"].includes(d.action?.method)&&d.action.args&&typeof d.action.args==="object":["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment","snapshot-safety-return","snapshot-milestone","snapshot-singles"].includes(d.action?.method)&&d.action?.guide===key)||JSON.stringify(d.action).length>32000)throw Error("Invalid fictional recovery draft");
  return d;
 }
 async function run(idb,key,fn){
@@ -16,7 +16,7 @@ async function run(idb,key,fn){
  });}finally{db.close();}
 }
 export function createRecoveryFixture(idb,key="pistol"){
- if(!["pistol","first-push-up","first-pull-up","first-5k"].includes(key))throw Error("Unsupported fictional recovery source");
+ if(!["pistol","first-push-up","first-pull-up","first-5k","personalized"].includes(key))throw Error("Unsupported fictional recovery source");
  const read=()=>run(idb,key,current=>current);
  const prepare=(action,revision)=>run(idb,key,(current,store)=>{
   if(current)throw Error("Review existing unfinished action before continuing");
