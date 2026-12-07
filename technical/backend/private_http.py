@@ -26,7 +26,7 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None,artifact_source=None,training_sync_enabled=False):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None,artifact_source=None,training_sync_enabled=False,training_sync_review=None):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
     if artifact_source is not None and (plan_source is None or not callable(artifact_source)):raise RuntimeError("Synthetic artifact and plan sources required")
@@ -239,6 +239,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return reply(503,{"error":"Summary outcome needs review","saved":None})
+    if training_sync_review is not None and (training_sync_enabled is not True or not callable(training_sync_review)):raise RuntimeError("Explicit synthetic sync review required")
     if training_sync_enabled is True:
         from .training_sync_receipt import operate
         @app.post("/v1/private/training-sync/receipt")
@@ -260,6 +261,29 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return reply(503,{"error":"Synchronization reservation outcome unknown"})
+    if training_sync_review is not None:
+        from .training_sync_snapshot import commit_reviewed,read_snapshot
+        @app.api_route("/v1/private/training-sync/snapshot",methods=["GET","POST"])
+        async def training_sync_snapshot(req:Request):
+            try:
+                write=req.method=="POST"
+                s=await run_in_threadpool(authenticate,req,write)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                body,error=await parse_body(req,write)
+                if error:return deny(error)
+                i=dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
+                if write:
+                    if not exact(body,["intent","expected","rows","consent"]) or body["consent"] is not True or not ident(body["intent"]) or type(body["expected"]) is not int or not 0<=body["expected"]<1000000:return deny(400)
+                    if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
+                    try:result=await run_in_threadpool(commit_reviewed,s["tenant"],s["actor"],i,intent=body["intent"],expected=body["expected"],rows=body["rows"],review=training_sync_review,fictional=True,session_guard=mutation_guard(req,s))
+                    except PermissionError:return deny(401)
+                    except Hold:return reply(409,{"error":"Synchronization needs review"})
+                else:
+                    result=await run_in_threadpool(read_snapshot,s["tenant"],s["actor"],i,fictional=True)
+                if await run_in_threadpool(authenticate,req,write)!=s:return deny(401)
+                return reply(200,result)
+            except Exception:return reply(503,{"error":"Synchronization outcome needs review"})
     if revoke_session is not None:
         if not callable(revoke_session):raise RuntimeError("Synthetic revocation authority required")
         @app.post("/v1/private/logout")

@@ -44,6 +44,7 @@ jobs:
       - run: python -m unittest technical.backend.test_training_sync_receipt -v
       - run: python -m unittest technical.backend.test_training_sync_http -v
       - run: python -m unittest technical.backend.test_training_sync_snapshot -v
+      - run: python -m unittest technical.backend.test_training_sync_two_device -v
       - run: python -m unittest technical.backend.test_provider_account_policy -v
       - run: python -m unittest technical.backend.test_progress_http -v
       - run: python -m unittest technical.backend.test_private_plan_access -v
