@@ -30,7 +30,7 @@ function commit(next,newSettings=settings){
  if(storageBlocked)throw Error("Storage conflict or unavailable storage. Keep your existing file and reload before continuing.");
  const raw=pack(next,newSettings);
  try{if(localStorage.getItem(STORE)!==storedRaw){storageBlocked=true;throw Error("Another tab changed your records. Reload before continuing.");}localStorage.setItem(STORE,raw);storedRaw=raw;}
- catch(e){storageBlocked=true;msg("storage-message","Saving failed. Records in this tab have not been updated. Download an existing backup if available.");throw e;}
+ catch(e){storageBlocked=true;msg("storage-message","Your changes could not be saved. The records in this tab have not been updated. Download an existing backup if you have one.");throw e;}
  app=next;settings=newSettings;
 }
 function guard(fn,where="workout-message"){try{fn();}catch(e){msg(where,e.message||"Unable to complete this action.");}}
@@ -60,7 +60,7 @@ function setupReview(){
  }else html+='<p>Your existing history will be used to select your next workout. Your records are not reset.</p>';
  $("setup-review").innerHTML=html;
 }
-function scheduleSummary(){const [days,opt]=getDays();$("schedule-summary").textContent=app&&today()<appCurrent(app).calendar.start+28?"Existing dates stay in place. Use Move day in your calendar to change them.":days.map(d=>date(today()+d)).join(", ")+(opt!==null?" · optional "+date(today()+opt):"");}
+function scheduleSummary(){const [days,opt]=getDays();$("schedule-summary").textContent=app&&today()<appCurrent(app).calendar.start+28?"Your scheduled dates stay the same. To change a date, use Move day in your calendar.":days.map(d=>date(today()+d)).join(", ")+(opt!==null?" · optional "+date(today()+opt):"");}
 function showStep(n,focus=false){
  setupStep=Math.max(0,Math.min(4,n));updateSetupFields();
  for(const section of form.querySelectorAll("[data-step]"))section.hidden=Number(section.dataset.step)!==setupStep;
@@ -179,16 +179,16 @@ document.addEventListener("submit",e=>{const f=e.target;if(f===form)return;e.pre
  l={...l,status,actual,recoveryExtended};if(status==="skipped"){l.effort=null;delete l.output;delete l.unit;}
  }
  commit(appSave(app,l,today()));decision=null;msg("workout-message",warning||pain?"Record saved. Follow the safety guidance before returning.":"Workout saved. Check recovery the following day.");render();focusSection("next-action");return;}
- if(f.classList.contains("recover")){commit(appRecovery(app,f.dataset.id,v("recovery"),today()));render();msg("storage-message","Recovery report saved.");focusSection("next-action");return;}
+ if(f.classList.contains("recover")){commit(appRecovery(app,f.dataset.id,v("recovery"),today()));render();msg("storage-message","Recovery report saved. Review your next training step.");focusSection("next-action");return;}
  if(f.id==="outside"){const id="outside-"+crypto.randomUUID(),sl=due();let n=appOutside(app,{id,day:today(),activity:v("activity").trim(),minutes:v("minutes")===""?null:Number(v("minutes")),intensity:v("intensity")},today());if(checked("replace")&&canTrain()&&sl?.kind==="primary"&&!app.history.logs.some(l=>l.warning||l.pain))n=appCalendarEdit(n,"replace",sl.id,id,today());commit(n);render();}
  });});
 $("export").addEventListener("click",()=>guard(()=>{if(!app)throw Error("No saved plan yet.");const url=URL.createObjectURL(new Blob([pack(app,settings)],{type:"application/json"}));const link=document.createElement("a");link.href=url;link.download="bfit-conditioning.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},"storage-message"));
 $("import").addEventListener("change",async e=>{try{if(safetyStatus().blocked)throw Error("Import cannot remove a recorded safety concern.");if(app&&(app.active||app.history.logs.length||app.history.external.length))throw Error("Existing records cannot be overwritten in this guide.");const file=e.target.files[0];if(!file)return;if(file.size>8000000)throw Error("Backup is too large");const n=decode(await file.text());if(safetyStatus().blocked)throw Error("Safety status changed. Import stopped.");commit(n.app,n.settings);fillForm();showStep(4);render();msg("storage-message","Backup restored.");}catch(err){msg("storage-message",err.message);}finally{e.target.value="";}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&app?.active?.timer?.state==="running")guard(()=>command("hidden"));});
-window.addEventListener("storage",e=>{if(e.key===STORE&&e.newValue!==storedRaw){storageBlocked=true;msg("storage-message","Another tab changed your records. Reload before making changes.");}if(e.key===null||e.key?.startsWith("bfit-safety-v1:"))render();});
+window.addEventListener("storage",e=>{if(e.key===STORE&&e.newValue!==storedRaw){storageBlocked=true;msg("storage-message","Another tab changed your saved records. Reload this page before making changes.");}if(e.key===null||e.key?.startsWith("bfit-safety-v1:"))render();});
 setInterval(()=>{if(!app?.active?.timer||app.active.timer.state!=="running"||storageBlocked)return;guard(()=>{if(safetyStatus().blocked){stopShared();render();return;}const t=app.active.timer;if(app.active.ticket.day!==today()){command("hidden");return;}const next=appTimer(app,"tick",today(),Math.floor(performance.now()));commit(next);if(next.active.timer.state!==t.state)render();else if($("clock"))$("clock").textContent=clockText(Math.ceil((next.active.timer.targetMs-next.active.timer.elapsedMs)/1000));});},1000);
 optionDays();
 if(matchMedia("(max-width:760px)").matches)$("contents").open=false;
 $("contents").addEventListener("click",e=>{if(e.target.closest("a")&&matchMedia("(max-width:760px)").matches)$("contents").open=false;});
-try{storedRaw=localStorage.getItem(STORE);if(storedRaw){const n=decode(storedRaw);app=n.app;settings=n.settings;fillForm();}}catch(e){storageBlocked=true;msg("storage-message","Saved data could not be loaded. Do not overwrite it.");}
+try{storedRaw=localStorage.getItem(STORE);if(storedRaw){const n=decode(storedRaw);app=n.app;settings=n.settings;fillForm();}}catch(e){storageBlocked=true;msg("storage-message","Your saved training record could not be loaded. Keep the original record; do not replace it.");}
 showStep(settings?4:0);render();

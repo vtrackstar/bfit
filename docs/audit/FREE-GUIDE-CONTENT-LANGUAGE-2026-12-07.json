@@ -859,6 +859,258 @@
       "old": ">Sets and reps<",
       "new": ">Sets/reps/time<",
       "count": 6
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Resolve the recorded safety concern before training.",
+      "new": "Training stays paused. Review the safety guidance before returning.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Return recorded for this concern. Other active concerns and local return checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Your practice is finished for today. Rest before your next starting check.",
+      "new": "Your practice is finished for today. Rest before you check your starting level again.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Resolve your current practice pause before replacing progress.",
+      "new": "Follow the return steps for your current training pause before restoring a backup.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Using two push-up sets. Your entries for these sets are kept.",
+      "new": "Your workout now uses two push-up sets. Your entries for those sets are kept.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Resolve the recorded safety concern before training.",
+      "new": "Training stays paused. Review the safety guidance before returning.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Return recorded for this concern. Other active concerns and local return checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Confirm healthcare advice and resolved symptoms before resuming.",
+      "new": "Confirm that you have received healthcare advice and that the concerning symptoms have resolved before returning.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Resolve your current practice pause before replacing progress.",
+      "new": "Follow the return steps for your current training pause before restoring a backup.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Add your assistance setting or a short description so you can repeat it.",
+      "new": "Write down your assistance setting or describe the support you used so you can repeat it.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Save outcome needs review. The timer is stopped. Keep both records and do not repeat this workout until you review them.",
+      "new": "We could not confirm that your workout was saved. The timer has stopped. Keep both records and review them before repeating this workout.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Your saved record needs review before practice can resume. Download the original backup and contact BFit for help restoring it.",
+      "new": "Training stays paused because your saved record needs review. Download the original backup and contact BFit for help restoring it.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Your interrupted training record remains in your progress backup. It does not count toward progression. Download your backup to keep the actual time recorded.",
+      "new": "The time you completed before stopping is kept in your progress backup. It does not count toward moving to the next training level. Download the backup to keep that record.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "This workout is from an earlier day. Finish and log it before starting another.",
+      "new": "This workout is from an earlier day. Finish recording it before starting another workout.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Resolve the recorded safety concern before starting or changing training.",
+      "new": "Training stays paused. Follow the safety return steps before starting or changing training.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Resolve the recorded safety concern before changing training.",
+      "new": "Training stays paused. Follow the safety return steps before changing your routine.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Existing local records need attention; export or reopen them before changing training.",
+      "new": "Your saved records need review. Download a backup or reopen the records before changing your routine.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Resolve the recorded safety concern before continuing.",
+      "new": "Training stays paused. Follow the safety return steps before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Local records need attention. Reopen the saved record or export your current data before continuing.",
+      "new": "Your saved records need review. Reopen them or download a backup of your current data before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Local save unavailable.",
+      "new": "Saving on this device is unavailable.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "No eligible skill slot or comparable prior practice.",
+      "new": "A milestone check is not available here yet. It needs a suitable planned skill exercise and a previous practice record for comparison.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Only consider a check after recent qualifying practice or when explicitly eligible.",
+      "new": "Try a milestone check only when the guide allows it after recent practice or offers an earlier check.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "This record does not call for a change to your supporting exercises or comparison check.",
+      "new": "Keep your current supporting exercises and comparison check. This record does not suggest a change.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Return recorded for this concern. Other restrictions and local referral checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "This check is from an earlier date. Close it without a result before continuing.",
+      "new": "This check is from an earlier day. Close it without recording a result before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "In memory only. ",
+      "new": "Not saved on this device. ",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Saved routine unavailable. Reload or keep your original record.",
+      "new": "Your saved routine could not be loaded. Keep the original record and try reloading.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Saved routine changed in another tab. Reload before continuing.",
+      "new": "Another tab changed your saved routine. Reload this page before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Browser storage unavailable; progress could not be saved.",
+      "new": "Your browser could not save your progress on this device.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Return recorded for this concern. Other restrictions and local return checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Resolve the safety concern before changing your workout. You can still read the guide.",
+      "new": "Your workout stays paused. Follow the safety return steps before changing it. You can still read the guide.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Recovery report saved.",
+      "new": "Recovery report saved. Review your next training step.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Saving failed. Records in this tab have not been updated. Download an existing backup if available.",
+      "new": "Your changes could not be saved. The records in this tab have not been updated. Download an existing backup if you have one.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Saved data could not be loaded. Do not overwrite it.",
+      "new": "Your saved training record could not be loaded. Keep the original record; do not replace it.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Another tab changed your records. Reload before making changes.",
+      "new": "Another tab changed your saved records. Reload this page before making changes.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Existing dates stay in place. Use Move day in your calendar to change them.",
+      "new": "Your scheduled dates stay the same. To change a date, use Move day in your calendar.",
+      "count": 1,
+      "pass": "adaptive-feedback"
     }
   ],
   "unmatched": [
@@ -880,6 +1132,7 @@
     "Preserve all example times, sets, repetitions, safety pauses, referral semantics, choice of independent vs adaptive guide, exercise references, evidence limitations, anchors, routing and layout. Exact edits listed in order; no global dictionary substitution. Tests and hosted parity remain pending.",
     "Three common hold/carry phrase misses are not defects: those guides did not contain that exact wording. Resolved other three misses in their actual markup context.",
     "Do not treat alternate Run Strong workout as a substitution inside the adaptive Your First 5K program. No change to engine, dosage, or historical data.",
-    "Follow-up: CI exposed exact workout-caption comparison failures on five guides and initial phone viewport regression on Keep Moving. Reviewed changed sample phrases; test transforms only the pinned historical expected snapshot via exact phrases and occurrence counts, leaving candidate equality intact. No viewport threshold relaxation. Corrected ambiguous table labels (including timed holds) and shortened Keep Moving entry while preserving audience, professional advice and repeatability. Recheck exact candidate CI; no browser pass claimed."
+    "Follow-up: CI exposed exact workout-caption comparison failures on five guides and initial phone viewport regression on Keep Moving. Reviewed changed sample phrases; test transforms only the pinned historical expected snapshot via exact phrases and occurrence counts, leaving candidate equality intact. No viewport threshold relaxation. Corrected ambiguous table labels (including timed holds) and shortened Keep Moving entry while preserving audience, professional advice and repeatability. Recheck exact candidate CI; no browser pass claimed.",
+    "Adaptive feedback pass: six interactive user-facing sources, exact literal replacements only. Clarified interrupted/unsaved work, existing record review, active safety/return restrictions, workout/check eligibility, assistance setup and next step. No edits to decision engines, safety ledger, workout schedule, timers, storage or exercise prescriptions. Preserve uncertainty where save is unconfirmed. Runtime coverage is targeted, not exhaustive; exact-head CI and state-by-state rendered verification required. Reconcile any overlapping native app candidate before adopting web copy."
   ]
 }
