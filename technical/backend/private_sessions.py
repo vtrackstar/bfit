@@ -28,18 +28,21 @@ class FixtureSessions:
         if not a or a["epoch"]!=s["epoch"] or a["role"]!=s["role"] or now>=s["expires"] or not 0<=now-s["verifiedAt"]<=FRESH_MS:
             self._sessions.pop(d,None);return None
         return s
+    def _verified_proof(self,proof_handle,now):
+        if type(now) is not int or not token(proof_handle):raise ValueError("Proof unavailable")
+        p=self._proof(proof_handle)
+        if (not isinstance(p,dict) or set(p)!={"issuer","audience","subject","tenant","proofId","verified","verifiedAt","expires","epoch"}
+            or p["issuer"]!=ISSUER or p["audience"]!=AUDIENCE or p["verified"] is not True or not ident(p["subject"]) or not ident(p["tenant"]) or not ident(p["proofId"])
+            or type(p["verifiedAt"]) is not int or type(p["expires"]) is not int or type(p["epoch"]) is not int
+            or not 0<=now-p["verifiedAt"]<=FRESH_MS or now>=p["expires"]):raise ValueError("Proof unavailable")
+        a=self._current(p["tenant"],p["subject"])
+        if not a or a["epoch"]!=p["epoch"]:raise ValueError("Account unavailable")
+        return p,a
     def issue(self,proof_handle,*,replace=None):
-        # Only a server-injected verified proof resolver may establish identity. No browser claims or public issuance endpoint.
+        # Only a server-injected verified proof resolver may establish identity.
         with self._lock:
             now=self._clock()
-            if type(now) is not int or not token(proof_handle):raise ValueError("Proof unavailable")
-            p=self._proof(proof_handle)
-            if (not isinstance(p,dict) or set(p)!={"issuer","audience","subject","tenant","proofId","verified","verifiedAt","expires","epoch"}
-                or p["issuer"]!=ISSUER or p["audience"]!=AUDIENCE or p["verified"] is not True or not ident(p["subject"]) or not ident(p["tenant"]) or not ident(p["proofId"])
-                or type(p["verifiedAt"]) is not int or type(p["expires"]) is not int or type(p["epoch"]) is not int
-                or not 0<=now-p["verifiedAt"]<=FRESH_MS or now>=p["expires"]):raise ValueError("Proof unavailable")
-            a=self._current(p["tenant"],p["subject"])
-            if not a or a["epoch"]!=p["epoch"]:raise ValueError("Account unavailable")
+            p,a=self._verified_proof(proof_handle,now)
             # Retain proof replay protection until proof expiry, including after logout.
             self._used={k:v for k,v in self._used.items() if v>now}
             self._sessions={k:v for k,v in self._sessions.items() if v["expires"]>now and 0<=now-v["verifiedAt"]<=FRESH_MS}
