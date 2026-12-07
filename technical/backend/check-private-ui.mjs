@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright";
-const sessions=JSON.parse(readFileSync(process.argv[2],"utf8")),base="https://127.0.0.1:8766",url=base+"/private-fixture/",progress=base+"/v1/private/progress",marker="bfit-fixture-progress-pending-v1";
+const sessions=JSON.parse(readFileSync(process.argv[2],"utf8")),base="https://127.0.0.1:8766",url=base+"/private-fixture/",progress=base+"/v1/private/progress";
 let checks=0;const t=(v,n)=>{assert(v,n);checks++};
 const engine=process.env.BFIT_TEST_BROWSER||"chromium";
 const engines={chromium,firefox,webkit};
@@ -18,6 +18,8 @@ try{
   const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));
   const btn=n=>p.getByRole("button",{name:n,exact:true}),text=n=>p.getByText(n,{exact:true}),wait=n=>text(n).waitFor();
   const read=async()=>{const res=await ctx.request.get(progress);assert.equal(res.status(),200);return res.json();};
+  const scope=async()=>{const res=await ctx.request.get(base+"/v1/private/ui-context");assert.equal(res.status(),200);return res.json();};
+  const recovery=async()=>{const c=await scope();const res=await ctx.request.get(progress+"/recovery",{headers:{"X-BFit-UI-Scope":c.scope}});assert.equal(res.status(),200);return res.json();};
   const prepare=async(page=p)=>{await page.getByLabel("Recorded sessions",{exact:true}).check();await page.getByLabel("Planned sessions",{exact:true}).check();await page.getByRole("button",{name:"Preview selected fields",exact:true}).click();await page.getByText("Preview only. Nothing saved.",{exact:true}).waitFor();};
   const confirm=async(page=p)=>{await page.getByLabel("I approve saving these exact fields for myself.",{exact:true}).check();await page.getByRole("button",{name:"Save personal summary",exact:true}).click();};
   const nav=await p.goto(url);t(nav.status()===200,"private page");t(nav.headers()["content-security-policy"].includes("connect-src 'self'"),"private CSP");
@@ -38,18 +40,30 @@ try{
   }else{
    await p.route(progress,async route=>{if(route.request().method()!=="POST")return route.continue();if(scenario==="postcommit"){const response=await route.fetch();assert.equal(response.status(),200);}await route.abort();});
    await confirm();await wait("Save outcome needs review. Do not repeat the request.");
-   t(await p.evaluate(k=>/^fixture-[a-z0-9-]+$/.test(sessionStorage.getItem(k)||""),marker),"opaque marker only");
+   const pending=await recovery();t(pending.status==="recovery-open"&&/^fixture-[a-z0-9-]+$/.test(pending.intent),"server owns pending intent");
+   t(await p.evaluate(()=>sessionStorage.length===0&&localStorage.length===0),"no browser storage marker");
+   await p.evaluate(()=>{sessionStorage.clear();localStorage.clear()});
    await p.unroute(progress);await p.reload();await wait("Review the interrupted request.");
    t(await btn("Save personal summary").count()===0,"no replay after reload");
    await btn("Check original receipt").click();
-   if(scenario==="postcommit"){await wait("Original receipt verified. No request repeated.");t((await read()).revision===1,"committed receipt recovered");t(await p.evaluate(k=>sessionStorage.getItem(k)===null,marker),"marker cleared");}
-   else{await wait("No matching receipt yet. Save outcome remains unknown; do not repeat.");t((await read()).status==="no_summary","missing receipt not retried");t(await btn("Preview selected fields").count()===0,"unknown remains blocked");}
+   if(scenario==="postcommit"){await wait("Original receipt verified. No request repeated.");t((await read()).revision===1,"committed receipt recovered");t((await recovery()).status==="recovery-none","server reservation closed");}
+   else{await wait("No matching receipt yet. Save outcome remains unknown; do not repeat.");t((await read()).status==="no_summary","missing receipt not retried");t(await btn("Preview selected fields").count()===0,"unknown remains blocked");
+    const original=pending.intent;
+    await btn("Close uncommitted request").click();await wait("Confirm before closing the request.");t((await recovery()).intent===original,"close needs confirmation");
+    await p.getByLabel("I want to close this request only if nothing was saved.",{exact:true}).check();await btn("Close uncommitted request").click();await wait("Uncommitted request closed. Prepare a fresh preview.");t((await recovery()).status==="recovery-none","explicit atomic abandon");
+    const c=await scope();const late=await ctx.request.post(progress,{headers:{"Origin":base,"Content-Type":"application/json","X-BFit-CSRF":c.csrf,"X-BFit-UI-Scope":c.scope},data:{expected:0,intent:original,sourceRevision:"fixture-source-a",selected:["session-count"],confirmation:{fields:{"session-count":2},consent:true,recipient:"self-only"}}});t(late.status()===409,"delayed save cannot commit after abandon");t((await read()).status==="no_summary","no late record");}
   }
   t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px viewport");
-  t(await p.evaluate(()=>localStorage.length===0),"no private localStorage");
-  if(scenario!=="normal"){await p.reload();await p.getByText(scenario==="precommit"?"Review the interrupted request.":"Private fictional records loaded.",{exact:true}).waitFor();
+  t(await p.evaluate(()=>localStorage.length===0&&sessionStorage.length===0),"no private browser storage");
+  if(scenario!=="normal"){await p.reload();await p.getByText("Private fictional records loaded.",{exact:true}).waitFor();
    const foreign=await ctx.request.get(base+"/v1/private/plan-metadata/fixture-ui-order");t(foreign.status()===404,"other account cannot access example plan");}
   t(errors.length===0,"no page errors");
+  if(scenario==="postcommit"){
+   // Simulate a different account taking over the same browser cookie while an old page is open.
+   const old=await scope();await ctx.addCookies([{name:"__Host-bfit_fixture",value:sessions.conflict.token,url:base,secure:true,httpOnly:true,sameSite:"Strict"}]);
+   const denied=await ctx.request.get(progress,{headers:{"X-BFit-UI-Scope":old.scope}});t(denied.status()===401,"old page scope cannot read new account");
+   await btn("Check plan access").click();await wait("Session unavailable. Private records hidden. Sign in again through the approved service.");t(await p.getByRole("heading",{name:"Personal progress"}).count()===0,"old private DOM hidden on mismatch");
+  }
   await ctx.close();console.log("PRIVATE-UI "+scenario+" PASS");
  }
 }finally{await browser.close();}
