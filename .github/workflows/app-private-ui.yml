@@ -2,7 +2,7 @@ name: BFit private UI diagnostic
 on:
   push:
     branches: [design/app-coaching-integration-2026-12-07]
-    paths: ['technical/backend/private_ui/**','technical/backend/private_http.py','technical/backend/private_sessions.py','technical/backend/durable_private_sessions.py','technical/backend/app_intent.py','technical/backend/app_progress.py','technical/backend/migrations/**','technical/backend/store.py','technical/backend/private_ui_server.py','technical/backend/check-private-ui.mjs','.github/workflows/app-private-ui.yml']
+    paths: ['technical/backend/private_ui/**','technical/backend/private_http.py','technical/backend/private_plan_artifact.py','technical/backend/private_plan_access.py','technical/backend/private_sessions.py','technical/backend/durable_private_sessions.py','technical/backend/app_intent.py','technical/backend/app_progress.py','technical/backend/migrations/**','technical/backend/store.py','technical/backend/private_ui_server.py','technical/backend/check-private-ui.mjs','.github/workflows/app-private-ui.yml']
 permissions:
   contents: read
 jobs:
