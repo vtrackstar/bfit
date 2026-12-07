@@ -1,7 +1,7 @@
 // Opt-in automatic native workout draft diagnostic; not the production interface.
 import {transformSnapshotSafetyUI} from "./native-snapshot-safety-transform.mjs";
-export function transformSnapshotAutosaveUI(html,guide){
- const result=transformSnapshotSafetyUI(html,guide),push=guide==="first-push-up",form=push?"logForm":"workout";let c=result.controller;
+export function transformSnapshotAutosaveUI(html,guide,{base=transformSnapshotSafetyUI}={}){
+ const result=base(html,guide),push=guide==="first-push-up",form=push?"logForm":"workout";let c=result.controller;
  const rep=(a,b)=>{if(c.split(a).length!==2)throw Error("Autosave anchor "+a.slice(0,80));c=c.replace(a,b);};
  rep("b.onclick=()=>void saveNativeDraft(f);","b.onclick=()=>{draftQueue.changed();void draftQueue.flush();};");
  rep("syncConfirmed();if(rt.held||rt.current.safety.blocked)reviewPanel();","syncConfirmed();if(rt.held||rt.current.safety.blocked){reviewPanel();return false;}");
