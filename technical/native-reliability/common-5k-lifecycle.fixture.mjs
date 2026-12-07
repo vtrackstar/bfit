@@ -24,7 +24,7 @@ export function createNative5KFixture({idb,E,L,validate,phases,totals,commitReco
   }catch(e){return {ok:true,safety:ledger(s).inspect(SOURCE),nativePreserved:false};}
  }});
  async function act(method,args,revision,receiptId=null){
-  if(!["intake","plan","start","checkpoint","pause","finish","log","recover"].includes(method)||!args||typeof args!=="object")throw Error("Unknown fictional native action");
+  if(!["intake","plan","start","checkpoint","pause","finish","log","recover","reviewAttempt"].includes(method)||!args||typeof args!=="object")throw Error("Unknown fictional native action");
   const receipt=receiptId===null?null:{id:receiptId,action:JSON.stringify({method,args})};
   if(method==="checkpoint"&&receipt)throw Error("Timer checkpoints do not accumulate per-tick receipts");
   return mutateFixture(idb,{expectedRevision:revision,receipt,decide:s=>{
@@ -42,6 +42,13 @@ export function createNative5KFixture({idb,E,L,validate,phases,totals,commitReco
     const d=E.next(x.state,x.state.history,today,{recovery:args.recovery,symptoms:"none",hardActivityToday:args.hardActivityToday===true,assessmentRequested:false,paceRequested:false});
     if(!d.workout)return fail(d.reason);
     const {state,...decision}=d;x.state=state;x.active={decision,day:today,phases:phases(d),index:0,actual:[],finished:false};return save(x,null);
+   }
+   if(method==="reviewAttempt"){
+    // Only called by the loopback controller while it holds the exclusive cooperating-page lock.
+    // Explicit review fences the old owner and never credits time or resumes automatically.
+    if(!receipt||args.confirmed!==true||!m||!x.active||x.pending||args.previousOwner!==m.owner||args.sequence!==m.sequence||!/^synthetic-[a-z0-9-]{1,80}$/.test(args.owner)||args.owner===m.owner)return fail("Exact reviewed attempt required");
+    if(x.active.day!==today&&!x.active.finished)return fail("Prior-day unfinished attempt requires separate review");
+    return save(x,{owner:args.owner,running:false,sequence:m.sequence+1});
    }
    if(method==="start"){
     if(!x.active||x.active.finished||x.active.day!==today||!/^synthetic-[a-z0-9-]{1,80}$/.test(args.owner)||m&&(m.running||m.owner!==args.owner))return fail("Active timer owned elsewhere or unavailable");
