@@ -22,9 +22,9 @@
   ],
   "reconstruction": {
     "status": "review_only_not_uploadable",
-    "filename": "BFit-38-offering-POLICY-REVIEW.html",
-    "sha256": "f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c",
-    "bytes": 184083,
+    "filename": "BFit-38-offering-NAV-TONE-REVIEW.html",
+    "sha256": "b467098adbe6d8991b6d0f0ec3142802858f12742fc7de5868db9e18bb25d465",
+    "bytes": 182815,
     "offer_count": 38,
     "program_checkout_count": 30,
     "review_inquiry_count": 6,
@@ -33,10 +33,11 @@
     "anchor_count": 467,
     "source": "Recovered 36-offer review, 28 exact live URL matches plus 2 verified new Stripe URLs; all four script bodies unchanged",
     "policy": "Recovered later owner decision from Dec 6: new video reviews schedule first, complete all reviews and included follow-up within 30 days of payment; 12-month credit model deferred. Terms now explicitly match this and 30-day program service completion, with 33 direct terms links and 33 privacy links; all 38 offer URLs and four scripts unchanged. Terms/privacy remain review text until current provider disclosures and raw footage retention verified.",
-    "runtime": "Exact revised SHA-256 f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c: 648/648 local Chromium regression assertions across 320/390/768/1440; 240/240 policy target and return-navigation assertions across all 30 programs and both policies at 390/1440. Network blocked; Firefox/WebKit, hosted behavior and actual external links not tested. 97 unique static IDs; all fragments resolved. Additional exact-byte local Chromium keyboard/no-JS suite passed 48/48 at 320/390/768/1440 (skip link and focus, keyboard category/detail, terms return, all 30 sections and policies available without JS). Total 936/936 reported local assertions. No claim of WCAG conformance or hosted parity.",
-    "artifact_location": "Exact review candidate preserved privately in owner Library; no live checkout mapping in public repository.",
+    "runtime": "Exact revised file: 648/648 Chromium regression assertions plus 744/744 targeted navigation/CTA/terms-return assertions across 320/390/768/1440 widths. All 30 program details, purchase button visual hierarchy/44px targets, terms return, Physique crosslink/history, contact and free guides labels. Network blocked; no external links clicked, Firefox/WebKit, real reader testing, host parity or full accessibility conformance verified. Previous candidate 936 checks not claimed for this digest.",
+    "artifact_location": "Owner's private Library /BFit Storefront Releases/2026-12-07-BFit-38-offering-nav-tone-review.html; no live links in public repo.",
     "fulfillment": "Live Stripe 36/36 active link IDs, service keys and amounts match published acknowledgment workflow and nine intake destination URLs. Latest four draft tests: both new offers return preview only, two negative cases skip correctly. No live delivery verified; no explicit cross-event deduplication visible in workflow source. Both current coaching Stripe descriptions match comparison table. All nine post-payment form edit identities and coaching questionnaire recovered via connected business Forms enumeration. Authenticated definition read blocked by Zapier daily call cap; all public responder URLs inaccessible from web environment. No submission, new workflow, charge or email.",
-    "prior_sha256": "3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c",
-    "account": "Live Stripe account charges and payouts enabled; no current disabled reason. Outstanding identity live-capture document requirement (owner action); payment link terms acceptance required, actual merchant policy destinations not confirmed. No account changes."
+    "prior_sha256": "f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c",
+    "account": "Live Stripe account charges and payouts enabled; no current disabled reason. Outstanding identity live-capture document requirement (owner action); payment link terms acceptance required, actual merchant policy destinations not confirmed. No account changes.",
+    "navigation_tone": "55 exact substitution rules, 235 text/style occurrences, including repeated controls. More explicit service choice, early free Hub access, purchase CTA hierarchy, plain-language program descriptions, Physique vs Hypertrophy crosslink, coaching questionnaire and ordering/contact labels. All 38 offer keys/hrefs, 97 original IDs, four script bodies and terms/privacy text unchanged; 534 anchor occurrences; all internal fragments resolved."
   }
 }
