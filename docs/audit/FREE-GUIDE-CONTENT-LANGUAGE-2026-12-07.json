@@ -1111,6 +1111,125 @@
       "new": "Your scheduled dates stay the same. To change a date, use Move day in your calendar.",
       "count": 1,
       "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Build a week first, then spread the work across days. Two full-body days can be enough to begin; more days can help distribute work rather than automatically adding more.",
+      "new": "Choose how much training you can manage in a week. Then spread it across your training days. Two full-body days can be enough to begin. Adding days can spread out the same work rather than increasing it.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Read 2 × 8–12 as two groups of 8 to 12 controlled repetitions, with rest between them. If an exercise says “each side”, do that number on both sides; a set on each side is counted as one set per side.",
+      "new": "Read 2 × 8–12 as two sets of 8 to 12 controlled repetitions. Rest between sets. If an exercise says “each side”, do that number on both sides. Count one set for each side.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "<strong>Which pathway should I use?</strong> Choose speed for faster starts and upright running, jump development for takeoff and landing practice, field and court for slowing down, changing direction and responding to cues, or multisport for a mixture.",
+      "new": "<strong>What do you want to improve?</strong> Choose speed for faster starts and upright running. Choose jumping for takeoff and landing practice. Choose field and court for slowing down, changing direction and reacting to cues. Choose multisport for a mixture.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Braking means slowing under control; changing direction is a planned cut, while reactive agility adds a decision in response to another person or cue.",
+      "new": "Braking means slowing down under control. A planned cut means changing direction along a route you already know. Reactive agility adds a decision: you respond to another person or an unexpected cue.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Plyometric work uses rapid stretching and shortening of muscle-tendon structures in movements such as repeated hops; discrete jumps also practice explosive output but do not all use the same rebound or landing strategy. Isometrics are holds under tension without visible joint movement.",
+      "new": "Think of repeated hops: your muscles and tendons stretch and shorten rapidly. This is an example of plyometric work. Individual jumps also practice explosive movement, but not all jumps use the same rebound or landing technique. Isometrics are holds under tension without visible joint movement.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "The three books are independent. Read Book I for meals, energy and sleep, Book II for movement and your screen setup, and Book III for fitting habits into your real schedule. Start with whichever is useful today; no reading order or completion score is required.",
+      "new": "Start with whichever book helps you today. Book I covers meals, energy and sleep. Book II covers movement and screen setup. Book III helps you fit habits into your schedule. Read in any order; there is no completion score.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "Caffeine late in the day can disrupt sleep; water needs vary with activity and environment. A regular shutdown routine can make sleep easier to prioritize.",
+      "new": "Caffeine late in the day can disrupt sleep. How much water you need depends on your activity and surroundings. A regular routine for ending your gaming session can help you make time for sleep.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Easy runs build aerobic endurance; longer easy runs practice sustaining effort. Tempo or threshold work is controlled hard running that you can sustain for a limited period; intervals divide harder work with recovery.",
+      "new": "Easy runs build aerobic endurance: your ability to sustain aerobic activity over time. Longer easy runs help you sustain that effort. Tempo or threshold work is controlled hard running you can sustain for a limited period. Intervals alternate harder running with recovery.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "<strong>Quick review:</strong> What was your goal? What did you do, for how long, and how hard did it feel? How did you feel the next day? Decide whether to repeat, do less, change the workout or gradually add more, and write down why. Write it in your usual log. For a plan that adjusts as you train, use <a href=\"../../milestones/first-5k/\">Your First 5K</a> for guided progression.",
+      "new": "<strong>Quick review:</strong> Write down your goal, what you did, how long it took and how hard it felt. Note how you felt the next day. Decide whether to repeat, do less, change the workout or gradually add more. Write down why in your usual log. For a plan that adjusts as you train, use <a href=\"../../milestones/first-5k/\">Your First 5K</a>.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Your body uses multiple energy systems together. Stored energy supports short bursts; breaking down carbohydrate quickly helps sustain harder efforts; aerobic metabolism contributes across durations and supports longer work and recovery.",
+      "new": "Your body uses several energy systems at the same time. Stored energy helps power short bursts. Breaking down carbohydrate quickly helps sustain harder efforts. Your aerobic energy system uses oxygen, contributes across exercise durations and helps support longer activity and recovery.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "External workload is what you do: for example, your cycling resistance and pace. Internal response is how your body responds: effort, breathing and heart rate. The same setting can feel different after poor sleep, a hot day or a hard workout.",
+      "new": "Think of a stationary bike. The resistance and pace are what you do (external workload). Your effort, breathing and heart rate show how your body responds (internal response). The same bike setting can feel harder after poor sleep, a hot day or a hard workout.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Weight-bearing and resistance activity can support bone and muscle health; swimming and cycling do not provide the same bone loading.",
+      "new": "Activities that put weight on your bones and exercises against resistance can support bone and muscle health. Swimming and cycling do not place the same load on your bones.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Regular resistance training can improve strength and daily function in later life. A chair stand practices rising from a seat; a supported hinge practices bending toward an object. A wall push-up practices pushing; a supported row practices pulling.",
+      "new": "Regular strength exercises can help you stay strong and carry out daily tasks as you age. A chair stand practices getting up from a seat. A supported hip hinge practices bending toward an object. A wall push-up practices pushing. A supported row practices pulling.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "You can be flexible without having strength at the end of a movement. Explore the range you need for daily life or sport rather than chasing the largest range possible. If you already move far easily, practice control rather than forcing more range.",
+      "new": "You can be flexible without being strong at the end of a movement. Practice the range you need for daily life or sport. If you can already move far easily, focus on control instead of trying to stretch farther.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Dynamic movements gradually explore range and can prepare you for training. Static stretching holds a comfortable position and can be done after training or separately. Resistance training through a comfortable range can also improve flexibility. No single method guarantees injury prevention.",
+      "new": "Dynamic movements gradually take you through a range of motion and can prepare you for training. Static stretching means holding a comfortable position. You can do it after training or separately. Resistance training through a comfortable range can also improve flexibility. No single method guarantees injury prevention.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "These three nutrients are called macronutrients, or macros. All three supply energy. A calorie is a measure of energy.",
+      "new": "Protein, carbs and fat are called macronutrients, or macros. All three supply energy. A calorie is a measure of energy.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "In a similar way, calories tell you how much energy food provides, while macros help you understand what the food contains. Your body is more complex than a car, and each macro has roles beyond supplying energy.",
+      "new": "Calories tell you how much energy food provides. Macros help you understand what the food contains. The car comparison only goes so far: your body is more complex, and each macro has roles beyond supplying energy.",
+      "count": 1,
+      "pass": "comprehension"
     }
   ],
   "unmatched": [
@@ -1133,6 +1252,7 @@
     "Three common hold/carry phrase misses are not defects: those guides did not contain that exact wording. Resolved other three misses in their actual markup context.",
     "Do not treat alternate Run Strong workout as a substitution inside the adaptive Your First 5K program. No change to engine, dosage, or historical data.",
     "Follow-up: CI exposed exact workout-caption comparison failures on five guides and initial phone viewport regression on Keep Moving. Reviewed changed sample phrases; test transforms only the pinned historical expected snapshot via exact phrases and occurrence counts, leaving candidate equality intact. No viewport threshold relaxation. Corrected ambiguous table labels (including timed holds) and shortened Keep Moving entry while preserving audience, professional advice and repeatability. Recheck exact candidate CI; no browser pass claimed.",
-    "Adaptive feedback pass: six interactive user-facing sources, exact literal replacements only. Clarified interrupted/unsaved work, existing record review, active safety/return restrictions, workout/check eligibility, assistance setup and next step. No edits to decision engines, safety ledger, workout schedule, timers, storage or exercise prescriptions. Preserve uncertainty where save is unconfirmed. Runtime coverage is targeted, not exhaustive; exact-head CI and state-by-state rendered verification required. Reconcile any overlapping native app candidate before adopting web copy."
+    "Adaptive feedback pass: six interactive user-facing sources, exact literal replacements only. Clarified interrupted/unsaved work, existing record review, active safety/return restrictions, workout/check eligibility, assistance setup and next step. No edits to decision engines, safety ledger, workout schedule, timers, storage or exercise prescriptions. Preserve uncertainty where save is unconfirmed. Runtime coverage is targeted, not exhaustive; exact-head CI and state-by-state rendered verification required. Reconcile any overlapping native app candidate before adopting web copy.",
+    "Comprehension pass: eight educational sources inspected at entry and first lesson; 17 targeted teaching-copy changes, no new layouts, forms, or mandatory interactions. Keep existing chapter, anchor, markup and workout article boundaries. References: W3C COGA succinct text https://www.w3.org/WAI/WCAG2/supplemental/patterns/o3p05-succinct-text/ and CDC Clear Communication Index https://www.cdc.gov/ccindex/tool/. Use short sentences and reader-first organization as review heuristics, not a claim of ADHD accessibility certification or real-user comprehension. Older adults and beginners are heterogeneous; preserve optional depth and exercise-specific meaning."
   ]
 }
