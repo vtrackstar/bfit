@@ -41,6 +41,26 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   let r=await setup();
   check(r.status==="ready-for-quarantine-review"&&r.native.guides.find(g=>g.guide==="first-push-up").historyCount===1,name+" website history validated");
   check(r.native.guides.every(g=>g.safety==="held")&&r.otherRecordsRetainedOnWebsite>=1&&!r.trainingAuthorized,name+" foreign broad hold retained and other records excluded");
+  const syncReview=await candidate.evaluate(async raw=>{
+   const {reviewNativeSync}=await import("/technical/native-reliability/native-sync-review.fixture.mjs");
+   const {snapshotDigest}=await import("/technical/app-integration/training-sync-contract.mjs");
+   const {reviewNativeSnapshot}=await import("/app-assembled/app/native-recovery-review.mjs");
+   const subject="fixture-owner",key="bfit-first-pushup-v1";
+   const snapshot={subject,revision:1,quarantined:false,rows:[[key,raw]]};
+   const consent={subject,explicit:true,scope:"self-training-records"};
+   const proof={subject,baseDigest:await snapshotDigest(snapshot),baseRevision:1,localRevision:1,remoteRevision:1,intent:"fixture-native-review"};
+   const input={base:snapshot,local:snapshot,remote:snapshot,consent,expectedSubject:subject};
+   const before=JSON.stringify(Object.entries(localStorage).sort());
+   const good=await reviewNativeSync(input,proof,reviewNativeSnapshot);
+   const bad=await reviewNativeSync({...input,remote:{...snapshot,revision:2,rows:[[key,"{}"]]}},{...proof,remoteRevision:2},reviewNativeSnapshot);
+   const holds=Object.entries(localStorage).filter(([k])=>k.startsWith("bfit-safety-v1:"));
+   const held={...snapshot,rows:[...snapshot.rows,...holds]};
+   const blocked=await reviewNativeSync({...input,base:held,local:held,remote:held},{...proof,baseDigest:await snapshotDigest(held)},reviewNativeSnapshot);
+   return {good,bad,blocked,unchanged:before===JSON.stringify(Object.entries(localStorage).sort())};
+  },nativeRaw);
+  check(syncReview.good.status==="native-evidence-reviewed"&&syncReview.good.native.guides.find(g=>g.guide==="first-push-up").historyCount===1&&!syncReview.good.applyAuthorized&&!syncReview.good.historyPreservationProven,name+" actual native workout sync evidence reviewed without activation");
+  check(syncReview.bad.status==="review-required"&&syncReview.bad.reason==="Native or safety evidence invalid",name+" structurally valid but invalid native sync rejected");
+  check(syncReview.blocked.status==="review-required"&&syncReview.blocked.reason==="Safety or interrupted workout requires review"&&syncReview.unchanged,name+" synced safety hold retained and review remains read only");
   const wrong=await candidate.evaluate(()=>window.carryover.stage({confirmed:true,token:"wrong"}));
   check(wrong.status==="review-required",name+" wrong consent token refused");
   await website.evaluate(()=>localStorage.setItem("bfit-mobility-draft-v1",JSON.stringify({synthetic:true,changed:true})));
@@ -81,4 +101,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"actual pinned website workout to quarantined local candidate, no production admission",releaseAdmission:false}));
-assert.equal(checks,45);
+assert.equal(checks,54);
