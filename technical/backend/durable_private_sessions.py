@@ -67,13 +67,27 @@ class DurableFixtureSessions(FixtureSessions):
             if replace is not None:db.execute("DELETE FROM bfit_synthetic.app_session_authority WHERE token_digest=%s",(digest(replace),))
             return {"token":key,"csrf":csrf,"expires":expires}
 
+    def _projection(self,s,key):
+        return {"tenant":s["tenant"],"actor":s["actor"],"role":s["role"],"verifiedAt":s["verified_at"],"expires":s["expires"],"csrf":_mac(self._key,"csrf",key),"revoked":False}
+
+    def transaction_guard(self,key,expected):
+        # Only called by the server inside the SAME transaction as a domain mutation.
+        # Domain lock precedes session lock. Rotation/revocation take only the session lock.
+        if not token(key) or not isinstance(expected,dict):raise PermissionError("Session unavailable")
+        expected=dict(expected)
+        def check(db):
+            db.execute("SELECT pg_advisory_xact_lock(%s)",(LOCK,))
+            s=self._lookup_row(db,key,self._clock())
+            if not s or self._projection(s,key)!=expected:raise PermissionError("Session unavailable")
+        return check
+
     def resolve(self,key):
         try:
             with connect() as db,db.transaction():
                 db.execute("SELECT pg_advisory_xact_lock(%s)",(LOCK,))
                 s=self._lookup_row(db,key,self._clock())
                 if not s:return None
-                return {"tenant":s["tenant"],"actor":s["actor"],"role":s["role"],"verifiedAt":s["verified_at"],"expires":s["expires"],"csrf":_mac(self._key,"csrf",key),"revoked":False}
+                return self._projection(s,key)
         except Exception:return None
 
     def revoke(self,key,csrf):
