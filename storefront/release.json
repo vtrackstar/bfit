@@ -41,24 +41,25 @@
     "navigation_tone": "55 exact substitution rules, 235 text/style occurrences, including repeated controls. More explicit service choice, early free Hub access, purchase CTA hierarchy, plain-language program descriptions, Physique vs Hypertrophy crosslink, coaching questionnaire and ordering/contact labels. All 38 offer keys/hrefs, 97 original IDs, four script bodies and terms/privacy text unchanged; 534 anchor occurrences; all internal fragments resolved."
   },
   "pendingCatalogConsolidation": {
-    "status": "staged_review_only",
+    "status": "owner_upload_pending",
     "manifest": "storefront/catalog-consolidation-2026-12-07.json",
-    "filename": "BFit-36-offering-CATALOG-REVIEW.html",
-    "sha256": "b2734b58372ef3a5639c90d77950f39a79095b1ff0b40130defd1a719618d513",
-    "bytes": 178280,
+    "filename": "BFit-Storefront-2026-12-07.html",
+    "sha256": "e3b50b997b9244a07a12ae4fb83b6d7d58f4441c11cf96ef43e9e7755fdeb555",
+    "bytes": 178339,
     "programs": 28,
-    "existingProgramCheckouts": 27,
-    "newProgramInquiry": 1,
+    "existingProgramCheckouts": 28,
+    "newProgramInquiry": 0,
     "videoInquiries": 6,
     "coachingInquiries": 2,
     "total": 36,
-    "staticAudit": "Exact SHA b2734b58372ef3a5639c90d77950f39a79095b1ff0b40130defd1a719618d513: 28 program cards, 36 unique offering keys, 95 unique section IDs, no unresolved static fragments; all 27 direct program checkout URLs matched current live Stripe links. Local network-blocked Chromium exact-file regression: 616 checks, zero failures at 320, 390, 768 and 1440 pixels; tested route views/reflow, checkout CTA URLs, category return, coaching and nutrition demo controls; not live host, external navigation or physical-device verification.",
-    "stripe": "Three retained live product descriptions updated and Hypertrophy renamed Build Your Muscle; stable product IDs, existing price/link configuration unchanged in write requests. Bodyweight inactive product and $39.99 inclusive price exist, no link. Existing three legacy links remain live until migration.",
+    "staticAudit": "Final exact file: 36 unique offer keys, 28 program cards and direct Stripe links, unique IDs, resolved internal links, scripts byte-identical to previous 616-check browser-tested source. Three localized Bodyweight text/link changes; exact final file static checks passed. Full browser regression was on prior source; hosted verification pending.",
+    "stripe": "28 direct-program links active and individually checked against approved amounts, USD, one quantity, inclusive tax, automatic tax enabled and required terms. Bodyweight link plink_1Uk8ngLCCtsGHlMxRZxea1x4 active. Existing legacy links intentionally retained until owner upload is confirmed.",
     "images": "Owner deferred all photography on December 7. Not a release requirement; no images installed.",
     "blockers": [
-      "General Fitness Bodyweight choice APPLIED and verified in live Forms inventory via installed Apps Script; additional guidance APPLY queued; muscle and jump PREVIEW queued as of latest check. Existing safety routes retained.",
-      "Zapier daily cap still prevents verification/update of new paid-event routing; no new checkout enabled. Bodyweight service delivery readiness remains to be verified.",
-      "Tiiny host inaccessible via current tools; owner manual upload and hosted verification needed. Retire only three legacy links after new paths and existing order continuity verified."
-    ]
+      "Owner uploads exact final HTML to existing Tiiny project and confirms hosted version; then retire the three legacy Stripe purchase links/products without removing historical order mappings.",
+      "Jump optional expanded guidance original request blocked after Apps Script timeout; replacement preview queued. Existing jump questionnaire still has goal and existing jump/landing questions, safety routing unchanged.",
+      "No real customer checkout or live hosted browser run performed in this pass; actual sales/delivery monitored by owner."
+    ],
+    "fulfillment": "Published Zapier paid-order workflow 01a25243-6819-72ec-a181-d77c26cdfa1f, enabled, live Stripe trigger active; four fictional preview tests passed including new Bodyweight and Muscle names, historical physique and wrong amount rejection. No charge or email was sent; manual coach-authored fulfillment uses verified private four-week master."
   }
 }
