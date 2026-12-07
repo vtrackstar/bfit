@@ -11,7 +11,7 @@ export function createDraftQueue({capture,persist,canSave,onState=()=>{},schedul
   if(pending===null)return true;
   if(!canSave()){held=true;emit("review");return false;}
   const next=pending;pending=null;emit("saving");
-  const job=(async()=>{try{if(await persist(next)!==true)throw Error("Draft not confirmed");emit(pending===null?"saved":"unsaved");return true;}catch{held=true;pending=pending??next;emit("review");return false;}})();
+  const job=(async()=>{try{if(await persist(next)!==true)throw Error("Draft not confirmed");if(!held&&!closed)emit(pending===null?"saved":"unsaved");return !held&&!closed;}catch{held=true;pending=pending??next;emit("review");return false;}})();
   inFlight=job;try{return await job;}finally{inFlight=null;arm();}
  }
  // Explicit final submit: drain pending entries first, block if no confirmation. Do not replay a failed save.
