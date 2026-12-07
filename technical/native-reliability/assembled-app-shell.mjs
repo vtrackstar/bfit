@@ -8,7 +8,7 @@ const routes=[
  ["first-5k","Your First 5K","bfit-first-5k-dev-v1",""]
 ];
 const lean=document.documentElement.dataset.bfitLaunch==="local-first";
-let selected=location.hash==="#learn"?"Learn":"Today",evidence=null,unavailable=true,busy=false,rows=new Map(),reading=null,readingRequest=null,viewEpoch=0;
+let selected=location.hash==="#learn"?"Learn":"Today",evidence=null,unavailable=true,busy=false,rows=new Map(),safetyKeys=[],reading=null,readingRequest=null,viewEpoch=0;
 function loadReading(){if(readingRequest)return readingRequest;readingRequest=fetch("reading-manifest.json").then(r=>{if(!r.ok)throw Error("Reading manifest unavailable");return r.json();}).then(v=>{if(!Array.isArray(v))throw Error("Invalid reading manifest");reading=v;}).catch(()=>{reading=null;}).finally(()=>{readingRequest=null;});return readingRequest;}
 if(!lean)await loadReading();
 const el=(tag,content)=>{const x=document.createElement(tag);if(content)x.textContent=content;return x;};
@@ -23,10 +23,10 @@ async function refresh(){
  let next=null,failed=true;
  try{next=await exportFixture(indexedDB,true);failed=next.snapshot.quarantined===true;}catch{}
  if(epoch!==viewEpoch)return;
- evidence=next;unavailable=failed;rows=new Map(evidence?.snapshot.rows||[]);draw();
+ evidence=next;unavailable=failed;rows=new Map(evidence?.snapshot.rows||[]);safetyKeys=[...rows.keys()].filter(k=>k.startsWith(BFitSafetyLedger.PREFIX));draw();
 }
 function map(){return rows;}
-function safety(id){const m=map();return BFitSafetyLedger.createStore({get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null}).inspect(id);}
+function safety(id){const m=map();return BFitSafetyLedger.createStore({get length(){return safetyKeys.length},key:i=>safetyKeys[i]??null,getItem:k=>m.get(k)??null}).inspect(id);}
 function record(r){const raw=map().get(r[2]);if(!raw)return {summary:"No confirmed starting record",count:null};try{
  const x=JSON.parse(raw),s=r[0]==="first-5k"?x.state:x;
  if(r[0]==="first-pistol-squat")return {summary:"Native journal available — open guide to review",count:null};
