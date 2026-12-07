@@ -10,11 +10,12 @@ const name=document.querySelector('h1')?.textContent.trim()||document.title,orig
 const header=main.querySelector('header#top'),directoryCards=directory.querySelector('nav[aria-label="Contents"]');
 const genericNote=[...header.querySelectorAll(':scope > p')].find(p=>p.textContent.trim().startsWith('One example week is a starting point.'));
 const printUtility=header.querySelector('[data-book-print]');
+const glossaryPreference=main.querySelector('[data-bfit-reference-ui]');if(glossaryPreference)directory.append(glossaryPreference);
 const movable=[genericNote,printUtility].filter(Boolean).map(element=>{const marker=document.createComment('original reading utility location');element.before(marker);return {element,marker};});
 function placeUtilities(mode){for(const {element,marker} of movable){if(mode==='contents'&&directoryCards){element.classList.toggle('book-directory-note',element===genericNote);directory.append(element);}else{element.classList.remove('book-directory-note');marker.after(element);}}}
 
 const hide=(element,yes)=>element.toggleAttribute('data-book-hide',Boolean(yes));
-const focus=el=>{if(!el)return;el.tabIndex=-1;el.focus({preventScroll:true});};
+const focus=el=>{if(!el)return;if(!el.matches('summary,button,input,select,textarea,a[href]'))el.tabIndex=-1;el.focus({preventScroll:true});};
 const link=(label,id,primary=false)=>{const a=document.createElement('a');a.className='bfit-nav-chip'+(primary?' primary':'');a.href='#'+id;a.textContent=label;return a;};
 function target(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return null;}return id?document.getElementById(id):null;}
 function render(moveFocus=false){
@@ -37,12 +38,14 @@ function render(moveFocus=false){
  for(const a of toolbar.querySelectorAll('a')){if(a.hash==='#guide-contents'&&mode==='contents'||a.hash==='#full-guide'&&all||a.id==='book-safety-link'&&selected?.id==='book-safety')a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}
  pager.replaceChildren();hide(pager,mode!=='chapter');
  if(selected){const i=lessons.indexOf(selected);if(i>0)pager.append(link('Previous: '+lessons[i-1].dataset.bookTitle,lessons[i-1].id));pager.append(link('Contents','guide-contents'));if(i>=0&&i<lessons.length-1)pager.append(link('Next: '+lessons[i+1].dataset.bookTitle,lessons[i+1].id,true));else if(i===lessons.length-1)pager.append(link('Next steps','book-next-steps',true));const utilities=document.createElement('div');utilities.className='book-pager-utilities';utilities.append(link('Back to top','top'));const hub=main.querySelector('a.bfit-common-hub');if(hub){const a=document.createElement('a');a.className='bfit-nav-chip';a.href=hub.href;a.textContent='BFit Hub';utilities.append(a);}pager.append(utilities);}
+ // A bookmarked optional lesson must expose its actual disclosure, not just its chapter.
+ if(selected&&dest){for(let node=dest;node&&node!==selected;node=node.parentElement)if(node.matches('details.value-depth'))node.open=true;}
  document.title=selected?selected.dataset.bookTitle+' | '+name:originalTitle;
  const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):directory.querySelector('h2'));
  // For an example selected inside a shared section, begin with its common
  // safety and preparation instructions rather than jumping past them.
  const entry=dest?.hasAttribute('data-book-option')?dest.closest('section'):dest;
- if(moveFocus){const actual=selected&&entry!==selected&&entry?entry.querySelector('h2,h3,h4')||entry:heading;focus(actual);}
+ if(moveFocus){const actual=selected&&entry!==selected&&entry?(entry.matches('details')?entry.querySelector('summary'):entry.querySelector('h2,h3,h4')||entry):heading;focus(actual);}
  if(selected&&entry!==selected&&entry){entry.scrollIntoView({block:'start'});}else if(moveFocus||selected||all)window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',()=>render(true));
@@ -52,5 +55,9 @@ document.addEventListener('click',event=>{
  if(a.hash==='#top'||a.hash==='#bfit-page-top'){event.preventDefault();window.scrollTo(0,0);focus(document.querySelector('h1'));return;}
  if(a.hash===location.hash){event.preventDefault();render(true);}
 });
+// Print educational depth without persisting a disclosure preference.
+let printStates=null;
+window.addEventListener('beforeprint',()=>{if(printStates)return;printStates=[...full.querySelectorAll('details.value-depth')].map(d=>[d,d.open]);for(const [d] of printStates)d.open=true;});
+window.addEventListener('afterprint',()=>{if(!printStates)return;for(const [d,open] of printStates)d.open=open;printStates=null;});
 render(Boolean(location.hash));
 })();
