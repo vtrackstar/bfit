@@ -8,7 +8,11 @@ permissions:
 jobs:
   private-ui:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     services:
       postgres:
         image: postgres:16
@@ -21,6 +25,7 @@ jobs:
     env:
       BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
       BFIT_PRIVATE_UI_TEST: '1'
+      BFIT_TEST_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +39,7 @@ jobs:
       - run: pip install -r technical/backend/requirements.txt
       - run: |
           npm install --no-save --no-package-lock playwright@1.64.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps "${BFIT_TEST_BROWSER}"
       - name: Run isolated HTTPS fixture and browser tests
         shell: bash
         run: |
