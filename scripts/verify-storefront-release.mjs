@@ -35,7 +35,13 @@ if (registry.status === 'blocked') {
   assert.equal(new Set(ids).size,ids.length,'Duplicate ID');
   for (const m of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(m[1]), 'Unresolved anchor '+m[1]);
   const offers = [...html.matchAll(/<a\b[^>]*data-interest-offer="([^"]+)"[^>]*href="([^"]+)"[^>]*>/g)].map(m=>[m[1],m[2]]);
+  const legacyKeys = [...archived.matchAll(/data-interest-offer="([^"]+)"/g)].map(m=>m[1]);
+  assert.ok(c.offers.length>=legacyKeys.length,'Existing catalog may not be silently reduced');
+  for (const key of legacyKeys) assert.ok(c.offers.some(o=>o.key===key),'Missing existing offer '+key);
   assert.equal(offers.length,c.offers.length,'Offer count');
+  assert.equal([...html.matchAll(/data-interest-offer="/g)].length,offers.length,'Unparsed offer action');
+  const paid = offers.filter(o=>o[1].startsWith('https://buy.stripe.com/')).map(o=>o[1]);
+  assert.equal(new Set(paid).size,paid.length,'Duplicate checkout destination');
   assert.equal(new Set(offers.map(o=>o[0])).size,offers.length,'Duplicate offer');
   assert.equal(new Set(c.offers.map(o=>o.key)).size,c.offers.length,'Duplicate registry offer');
   for (const [key,url] of offers) {
