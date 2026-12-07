@@ -6,10 +6,11 @@ import {chromium,firefox,webkit} from "playwright";
 const root="production-release-candidate",base="https://vtrackstar.github.io/bfit/app/";
 const read=p=>readFileSync(join(root,p));
 const inv=JSON.parse(read("app/package-inventory.json")),handoff=JSON.parse(read("app/route-handoff.json"));
-const expected=JSON.parse(readFileSync("app-assembled/app/package-inventory.json","utf8")).entries.map(e=>e.path).concat(["index.html","maintenance.mjs","authority.mjs","app/route-handoff.json"]);
+const expected=JSON.parse(readFileSync("app-assembled/app/package-inventory.json","utf8")).entries.map(e=>e.path).concat(["index.html","maintenance.mjs","authority.mjs","app/route-handoff.json",...handoff.entryPreviews]);
 assert.deepEqual(inv.entries.map(e=>e.path).sort(),expected.sort());
 assert.equal(handoff.deploy,false);assert.equal(handoff.productionWrites,false);
 assert.equal(handoff.routes.length,4);
+assert.equal(handoff.entryPreviews.length,4);
 for(const r of handoff.routes){
  const path=r.legacyPath.slice("/bfit/".length);
  assert.equal(execFileSync("git",["hash-object",path],{cwd:"main-source",encoding:"utf8"}).trim(),r.sourceBlob);
@@ -50,7 +51,10 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.goto(base+"app/index.html");
   const shellButton=p.getByRole("button",{name:"Initialize fictional app records",exact:true}).or(p.getByRole("button",{name:"Check records again",exact:true}));await shellButton.waitFor();
   ck(await shellButton.count()===1,engine+" private nested shell renders");
-  for(const r of handoff.routes){
+  for(const [i,r] of handoff.routes.entries()){
+   await p.goto(base+handoff.entryPreviews[i]);
+   ck(await p.locator("script,form").count()===0,engine+" handoff preview has no writer");
+   ck(await p.getByRole("link",{name:"Open shared guide"}).getAttribute("href")===r.canonicalPath,engine+" entry points to canonical controller");
    const res=await p.goto("https://vtrackstar.github.io"+r.canonicalPath);
    ck(res?.ok()===true,engine+" canonical guide exists "+r.canonicalPath);
   }
@@ -58,4 +62,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"private production-path package, intercepted HTTPS only; no writes or deployment",releaseAdmission:false,deploy:false}));
-assert.equal(checks,27);
+assert.equal(checks,51);

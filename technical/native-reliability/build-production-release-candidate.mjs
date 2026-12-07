@@ -1,8 +1,9 @@
 // Private staged release candidate. Never copy into main, Pages, or a public upload.
 import assert from "node:assert/strict";
-import {readFileSync,writeFileSync,existsSync,cpSync,readdirSync,lstatSync} from "node:fs";
+import {readFileSync,writeFileSync,existsSync,cpSync,readdirSync,lstatSync,mkdirSync} from "node:fs";
 import {join,relative,sep} from "node:path";
 import {createHash} from "node:crypto";
+import {renderWebsiteEntry} from "./website-entry-bridge.mjs";
 import {productionBoundary as boundary} from "../app-integration/local-production-isolation.mjs";
 const source="production-controller-rehearsal",root="production-release-candidate";
 assert(!existsSync(root),"Refuse to replace an existing candidate");
@@ -40,9 +41,15 @@ const routes=guides.map(guide=>{
  assert(sourceManifest.files[path]);
  return {legacyPath:"/bfit/"+path,sourceBlob:sourceManifest.files[path],canonicalPath:boundary.basePath+path,action:"retain-live-until-admitted"};
 });
-const handoff={version:1,origin:boundary.origin,basePath:boundary.basePath,rootEntry:boundary.basePath+"index.html",shell:boundary.basePath+"app/index.html",routes,legacySafetyWriters:"not-retired",productionWrites:false,deploy:false};
+const entryPaths=guides.map(guide=>{
+ const path="handoff-preview/milestones/"+guide+"/index.html";
+ mkdirSync(join(root,"handoff-preview/milestones",guide),{recursive:true});
+ put(path,renderWebsiteEntry(guide,{productionCandidate:true}));
+ return path;
+});
+const handoff={version:1,entryPreviews:entryPaths,origin:boundary.origin,basePath:boundary.basePath,rootEntry:boundary.basePath+"index.html",shell:boundary.basePath+"app/index.html",routes,legacySafetyWriters:"not-retired",productionWrites:false,deploy:false};
 put("app/route-handoff.json",JSON.stringify(handoff,null,2));
-const paths=[...inventory.entries.map(e=>e.path),"index.html","maintenance.mjs","authority.mjs","app/route-handoff.json"];
+const paths=[...inventory.entries.map(e=>e.path),"index.html","maintenance.mjs","authority.mjs","app/route-handoff.json",...entryPaths];
 assert.equal(new Set(paths).size,paths.length);
 const entries=paths.map(path=>{const b=readFileSync(join(root,path));return {path,bytes:b.length,sha256:sha(b)};});
 const stats={files:entries.length,bytes:entries.reduce((s,e)=>s+e.bytes,0)};
