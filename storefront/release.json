@@ -16,15 +16,15 @@
     "notes": "Owner reported upload; exact artifact and hosted bytes have not been recovered. Do not infer new offer prices or routing."
   },
   "blockers": [
-    "Verify actual hosted release and final policy text (video schedule/expiry, raw footage retention, privacy provider behavior and terms URL).",
-    "Verify live questionnaire availability and service-specific choices, actual end-to-end receipt/delivery evidence and duplicate-send behavior; do not infer from preview or mapping.",
-    "Complete exact final HTML browser and cross-browser/accessibility checks; owner uploads only verified release, then verify actual hosted parity."
+    "Verify actual hosted release, final terms/privacy provider URLs and current privacy disclosures including raw footage retention. The 30-day video schedule vs deferred 12-month credit conflict is resolved.",
+    "Verify live questionnaire availability and service-specific choices, actual end-to-end receipt/delivery evidence and duplicate-send behavior; do not infer from preview or mapping. Forms edit IDs for all nine post-payment destinations not yet recovered.",
+    "Firefox/WebKit and actual host accessibility/navigation verification outstanding. Keep current candidate review-only; no automatic host changes."
   ],
   "reconstruction": {
     "status": "review_only_not_uploadable",
-    "filename": "BFit-38-offering-REVIEW-ONLY.html",
-    "sha256": "3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c",
-    "bytes": 180046,
+    "filename": "BFit-38-offering-POLICY-REVIEW.html",
+    "sha256": "f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c",
+    "bytes": 184083,
     "offer_count": 38,
     "program_checkout_count": 30,
     "review_inquiry_count": 6,
@@ -32,9 +32,10 @@
     "static_ids": 97,
     "anchor_count": 467,
     "source": "Recovered 36-offer review, 28 exact live URL matches plus 2 verified new Stripe URLs; all four script bodies unchanged",
-    "policy": "Draft revised terms/privacy; existing published policy, video expiry vs schedule, raw video retention, coach scope and fulfillment must be reconciled",
-    "runtime": "Exact review SHA-256 3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c: 648/648 local Chromium assertions passed using set_content with network blocked, 320/390/768/1440 widths; all top-level and program hashes, category click/return, reflow, 30 unique purchase actions per viewport, training scenarios/tabs/reset, nutrition quantity/invalid/reset/add/remove, no JS errors. Not a live hosted or cross-browser test.",
-    "artifact_location": "Private conversation attachment; do not commit unpublished live checkout mapping to public repo",
-    "fulfillment": "Live Stripe 36/36 active link IDs, service keys and amounts match published acknowledgment workflow and nine intake destination URLs. Latest four draft tests: both new offers return preview only, two negative cases skip correctly. No live delivery verified; no explicit cross-event deduplication visible in workflow source. Both current coaching Stripe descriptions match comparison table."
+    "policy": "Recovered later owner decision from Dec 6: new video reviews schedule first, complete all reviews and included follow-up within 30 days of payment; 12-month credit model deferred. Terms now explicitly match this and 30-day program service completion, with 33 direct terms links and 33 privacy links; all 38 offer URLs and four scripts unchanged. Terms/privacy remain review text until current provider disclosures and raw footage retention verified.",
+    "runtime": "Exact revised SHA-256 f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c: 648/648 local Chromium regression assertions across 320/390/768/1440; 240/240 policy target and return-navigation assertions across all 30 programs and both policies at 390/1440. Network blocked; Firefox/WebKit, hosted behavior and actual external links not tested. 97 unique static IDs; all fragments resolved.",
+    "artifact_location": "Private conversation attachment; exact candidate only, not upload approved; no unpublished live mapping in public repo.",
+    "fulfillment": "Live Stripe 36/36 active link IDs, service keys and amounts match published acknowledgment workflow and nine intake destination URLs. Latest four draft tests: both new offers return preview only, two negative cases skip correctly. No live delivery verified; no explicit cross-event deduplication visible in workflow source. Both current coaching Stripe descriptions match comparison table.",
+    "prior_sha256": "3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c"
   }
 }
