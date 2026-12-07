@@ -99,9 +99,32 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   e=await read(p);check(row(e,"bfit-first-pushup-v1").history.length===1&&row(e,"bfit-first-5k-dev-v1").state.history.length===1,engine+" hold preserves unrelated history");
   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).click();await p.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
   check(await p.getByRole("button",{name:"Save session",exact:true}).count()===0,engine+" native strength cannot bypass shared hold");
+  // Resolve the original hold through its own native route, not through a global bypass.
+  const held=await read(p);
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
+  await p.getByRole("link",{name:"Open Your First 5K",exact:true}).click();await p.locator("#painConfirm").waitFor();
+  await p.locator("#ackPain").click();await p.locator("#returnPanel").waitFor();
+  const acknowledged=await read(p);
+  check(row(acknowledged,runKey).state.paused&&row(acknowledged,runKey).state.safetyAcknowledged,engine+" acknowledgement does not clear hold");
+  await p.locator("#cleared").check();await p.locator("#symptomFree").check();await p.locator("#returnWalk").selectOption("5");
+  await p.getByRole("button",{name:"Find my new starting point",exact:true}).click();
+  await p.getByText("Keep training stopped today. Confirm return on a later day, consistent with professional advice.",{exact:true}).waitFor();
+  check(same(acknowledged,await read(p)),engine+" same-day clinical return refused atomically");
+  await p.clock.setSystemTime(new Date("2027-01-09T12:00:00Z"));await p.reload();await p.locator("#returnPanel").waitFor();
+  await p.locator("#cleared").check();await p.locator("#symptomFree").check();await p.locator("#returnWalk").selectOption("5");
+  await p.getByRole("button",{name:"Find my new starting point",exact:true}).click();
+  await p.getByText("Your starting plan has been reassessed. Follow your healthcare professional’s advice.",{exact:true}).waitFor();
+  const returned=await read(p),running=row(returned,runKey);
+  check(!running.state.paused&&running.state.clearanceSelfReported===true&&!running.active&&!running.pending,engine+" explicit later-day return no automatic workout");
+  check(same(running.state.history,row(held,runKey).state.history)&&same(running.state.symptomUnfinished,row(held,runKey).state.symptomUnfinished),engine+" interrupted running evidence and history preserved");
+  check(same(row(returned,"bfit-first-pushup-v1"),row(held,"bfit-first-pushup-v1")),engine+" return never rewrites unrelated strength record");
+  check(returned.snapshot.rows.some(([k])=>k.startsWith("bfit-safety-v1:return:")),engine+" canonical return committed");
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First 5K",exact:true}).waitFor();
+  check(await p.getByText("Training paused — review the originating safety concern.",{exact:true}).count()===0,engine+" shell reflects resolved originating hold");
+  check(same(returned,await read(p)),engine+" app navigation cannot change recovered records");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0),engine+" no legacy writes");
   check(errors.length===0,engine+" no page errors "+errors.join(";"));
   await ctx.close();console.log("ASSEMBLED-APP "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:78,releaseAdmission:false}));assert.equal(checks,78);
+console.log(JSON.stringify({checks,expected:102,releaseAdmission:false}));assert.equal(checks,102);
