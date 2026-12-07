@@ -11,8 +11,7 @@ const digest=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 export function reviewLocalRelease(candidate,evidence){
  const blocked=reason=>({status:"blocked",reason,releaseAdmission:false,deploy:false});
  if(!exact(candidate,["commit","artifact","scope","origin","basePath"])||!commit(candidate.commit)||!digest(candidate.artifact)||candidate.scope!=="local-public")return blocked("Unrecognized candidate");
- let origin;try{origin=new URL(candidate.origin);}catch{return blocked("Invalid origin");}
- if(origin.protocol!=="https:"||origin.origin!==candidate.origin||origin.hostname!=="vtrackstar.github.io"||candidate.basePath!=="/bfit/app/")return blocked("Proposed hosting boundary not matched");
+ if(candidate.origin!=="https://vtrackstar.github.io"||candidate.basePath!=="/bfit/app/")return blocked("Proposed hosting boundary not matched");
  if(!Array.isArray(evidence)||evidence.length>localGates.length)return blocked("Unexpected evidence");
  const seen=new Map();
  for(const row of evidence){
