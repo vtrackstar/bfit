@@ -1,6 +1,7 @@
 // Diagnostic only. Exact source plus two test cohorts; no training or deployment.
 import {createServer} from 'node:http';
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {resolve,extname,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -60,4 +61,37 @@ try{for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){l
   phase='minimal offline control';{const control=await browser.newContext({serviceWorkers:'allow'});try{const cp=await control.newPage();await cp.goto(base+'control/index.html');await cp.waitForFunction(()=>!!navigator.serviceWorker.controller);deny=true;await control.setOffline(true);await cp.goto(base+'control/index.html',{waitUntil:'domcontentloaded'});assert.equal(await cp.locator('#control').textContent(),'Minimal cached navigation');report.results.push({browser:browserName,mode:'minimal offline control',pass:true});}catch(e){failed++;report.results.push({browser:browserName,mode:'minimal offline control',pass:false,error:String(e).slice(0,1200)});}finally{deny=false;await control.close();}}
   phase='remove';await page.goto(base+'pilot.html');await page.waitForFunction(()=>!!navigator.serviceWorker.controller);peer=await ctx.newPage();await peer.goto(base+'pilot.html');await peer.getByRole('link',{name:'Open Exercise Library'}).waitFor();await page.getByRole('button',{name:'Remove Exercise Library'}).click();await page.getByRole('link',{name:'Open Exercise Library'}).waitFor({state:'detached'});await peer.getByRole('link',{name:'Open Exercise Library'}).waitFor({state:'detached'});s=await rpc(page,{op:'status'});assert(s.ok);assert.deepEqual(s.ready,['conditioning','macros','mobility','run-strong']);assert.equal(await page.evaluate(()=>localStorage.getItem('bfit-pilot-sentinel')),'unchanged');const missing=await page.goto(path('native-2','exercise-library/'));assert.equal(missing.status(),404);await peer.getByRole('link',{name:'Open Mobility Guide'}).click();await peer.locator('#chapterSelect').waitFor({state:'attached'});await peer.close();
   report.results.push({browser:browserName,mode:'remove',pass:true});
+  phase='persistent profile restart and recovery';
+  // New browser process using only this test's disposable profile; never use a real user's storage.
+  const profile=mkdtempSync(resolve(tmpdir(),'bfit-pilot-profile-'));let persistent;
+  try{
+    persistent=await type.launchPersistentContext(profile,{serviceWorkers:'allow'});
+    let pp=persistent.pages()[0]||await persistent.newPage();
+    await pp.goto(base+'pilot.html');await pp.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    const first=await rpc(pp,{op:'download',id:'native-1',packs:['mobility','library']});assert(first.ok,JSON.stringify(first));
+    await pp.evaluate(()=>localStorage.setItem('bfit-pilot-restart-sentinel','keep'));
+    await persistent.close();persistent=null;
+    deny=true;persistent=await type.launchPersistentContext(profile,{serviceWorkers:'allow'});
+    pp=persistent.pages()[0]||await persistent.newPage();
+    await pp.goto(base+'pilot.html',{waitUntil:'domcontentloaded'});await pp.getByRole('link',{name:'Open Mobility Guide'}).waitFor();
+    const restored=await rpc(pp,{op:'status'});assert(restored.ok);assert.deepEqual(restored.ready,['library','mobility']);
+    assert.equal(await pp.evaluate(()=>localStorage.getItem('bfit-pilot-restart-sentinel')),'keep');
+    await pp.getByRole('link',{name:'Open Exercise Library'}).click();await pp.locator('#search').waitFor();await pp.locator('#search').fill('squat');assert(await pp.locator('#cards article').count()>0);
+    report.results.push({browser:browserName,mode:'persistent-process-restart-origin-disconnected',pass:true});
+    deny=false;await pp.goto(base+'pilot.html');await pp.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    phase='damage and repair';
+    // Damage one exact diagnostic cache entry, preserving unrelated files and storage.
+    const deleted=await pp.evaluate(async u=> (await caches.open('bfit-fixture-v12:release:native-1')).delete(u),path('native-1','exercise-library/catalog.json'));assert(deleted);
+    const damaged=await rpc(pp,{op:'status'});assert(damaged.ok);assert.deepEqual(damaged.ready,['mobility']);
+    const repaired=await rpc(pp,{op:'download',id:'native-1',packs:['library']});assert(repaired.ok);assert.deepEqual(repaired.ready,['library','mobility']);
+    assert.equal(await pp.evaluate(()=>localStorage.getItem('bfit-pilot-restart-sentinel')),'keep');
+    report.results.push({browser:browserName,mode:'damaged-download-repair',pass:true});
+    phase='missing metadata';
+    await pp.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('bfit-fixture-cohort-metadata',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('state','readwrite');tx.objectStore('state').delete('current');tx.oncomplete=()=>{db.close();resolve()};tx.onabort=()=>{db.close();reject(tx.error)}}}));
+    const lost=await rpc(pp,{op:'status'});assert(!lost.ok);const refused=await rpc(pp,{op:'download',id:'native-1',packs:['library']});assert(!refused.ok);
+    assert.equal(await pp.evaluate(()=>localStorage.getItem('bfit-pilot-restart-sentinel')),'keep');
+    assert(await pp.evaluate(async()=> (await caches.keys()).includes('bfit-fixture-v12:release:native-1')));
+    report.results.push({browser:browserName,mode:'missing-metadata-fails-closed',pass:true});
+  }catch(e){failed++;report.results.push({browser:browserName,mode:'persistent-profile-or-recovery',phase,pass:false,error:String(e).slice(0,1200)});}
+  finally{deny=false;if(persistent)await persistent.close();rmSync(profile,{recursive:true,force:true});}
 }catch(e){failed++;report.results.push({browser:browserName,mode:'setup-or-lifecycle',phase,pass:false,error:String(e).slice(0,1200)});}finally{deny=false;corrupt=false;if(browser)await browser.close();}}}finally{server.close();writeFileSync(resolve(out,'advanced-browser-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));}if(failed)process.exitCode=1;
