@@ -48,7 +48,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   ck(result.denied.length===5&&result.denied.every(Boolean)&&result.opens===0,engine+" all authority and draft writes denied before open");
   ck(result.lock===null&&result.locks===0,engine+" timer ownership denied");
   await p.goto(base+"app/index.html");
-  ck(await p.getByRole("button",{name:"Initialize fictional app records",exact:true}).count()===1||await p.getByRole("button",{name:"Check records again",exact:true}).count()===1,engine+" private nested shell renders");
+  const shellButton=p.getByRole("button",{name:"Initialize fictional app records",exact:true}).or(p.getByRole("button",{name:"Check records again",exact:true}));await shellButton.waitFor();\n  ck(await shellButton.count()===1,engine+" private nested shell renders");
   for(const r of handoff.routes){
    const res=await p.goto("https://vtrackstar.github.io"+r.canonicalPath);
    ck(res?.ok()===true,engine+" canonical guide exists "+r.canonicalPath);
