@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check account-compatible training synchronization contract
+        run: node technical/app-integration/check-training-sync-contract.mjs
       - name: Run reference-only lifecycle fixtures
         run: node technical/app-integration/plan-reference-lifecycle.fixture.mjs
       - name: Run fictional coaching workflow fixtures
