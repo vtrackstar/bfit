@@ -1,4 +1,9 @@
 import os,secrets,unittest
+from threading import Event
+from fastapi.testclient import TestClient
+from .private_http import create_private_app,COOKIE,ORIGIN
+from .app_progress import record_summary,recovery_operation,read_summary
+from .app_intent import record_admission
 from concurrent.futures import ThreadPoolExecutor
 from .store import connect,migrate
 from .private_sessions import ISSUER,AUDIENCE,digest
@@ -67,4 +72,74 @@ class DurableSessionTests(unittest.TestCase):
         now[0]+=300001
         self.assertIsNone(c.resolve(sixth["token"]))
         self.assertIsNone(attempt(c))
+        # Actual HTTP race: revoke after admission but before domain transaction checks.
+        proof.update(proofId="fixture-durable-proof-g",verifiedAt=now[0],expires=now[0]+300000)
+        seventh=c.issue(handle)
+        source=dict(tenant=tenant,owner=owner,revision="fixture-source-a",verified=True,fresh=True,fields={"session-count":2,"planned-session-count":None,"training-minutes":45})
+        entered=Event();resume=Event();pause=[False]
+        def factory(token,expected):
+            guard=c.transaction_guard(token,expected)
+            def check(db):
+                if pause[0]:
+                    entered.set()
+                    if not resume.wait(10):raise RuntimeError("Fixture synchronization timed out")
+                guard(db)
+            return check
+        app=create_private_app(session=c.resolve,resource=lambda _:None,evidence=lambda *_:None,clock=lambda:now[0],fictional=True,progress_source=lambda *_:source,plan_source=lambda *_:None,ui_order="fixture-order",revoke_session=c.revoke,session_guard_factory=factory)
+        def call(method,path,headers,body=None):
+            with TestClient(app,base_url=ORIGIN) as client:
+                return client.request(method,path,headers=headers,**({"json":body} if body is not None else {}))
+        path="/v1/private/progress"
+        headers={"Cookie":COOKIE+"="+seventh["token"]}
+        scope=call("GET","/v1/private/ui-context",headers).json()["scope"]
+        write=headers|{"Origin":ORIGIN,"X-BFit-CSRF":seventh["csrf"],"X-BFit-UI-Scope":scope}
+        intent="fixture-guarded-intent-a"
+        self.assertEqual(call("POST",path+"/recovery",write,{"operation":"reserve","intent":intent}).status_code,200)
+        request=dict(expected=0,intent=intent,sourceRevision=source["revision"],selected=["session-count"],confirmation=dict(fields={"session-count":2},consent=True,recipient="self-only"))
+        pause[0]=True
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            future=pool.submit(call,"POST",path,write,request)
+            try:
+                self.assertTrue(entered.wait(10))
+                self.assertTrue(c.revoke(seventh["token"],seventh["csrf"]))
+            finally:resume.set()
+            self.assertEqual(future.result(timeout=15).status_code,401)
+        ident=dict(tenant=tenant,actor=owner,role="client",verified=True,fresh=True,online=True)
+        self.assertEqual(read_summary(tenant,owner,ident,fictional=True)["status"],"no_summary")
+        self.assertEqual(recovery_operation(tenant,owner,ident,"read",fictional=True)["intent"],intent)
+        # The revoked credential cannot reserve, close or record service admission.
+        with self.assertRaises(PermissionError):
+            recovery_operation(tenant,owner,ident,"abandon",intent,fictional=True,session_guard=c.transaction_guard(seventh["token"],{"actor":owner}))
+        row=dict(tenant=tenant,intent="fixture-guarded-admission",actor=owner,object_id="fixture-object",revision="fixture-rev",action="check-in",evidence_digest="a"*64)
+        with self.assertRaises(PermissionError):
+            record_admission(row,fictional=True,session_guard=c.transaction_guard(seventh["token"],{"actor":owner}))
+        with connect() as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM bfit_synthetic.app_intent_admission WHERE tenant=%s AND intent=%s",(tenant,row["intent"])).fetchone())
+        # Commit-first ordering: a revocation on another worker cannot cross a guarded write.
+        proof.update(proofId="fixture-durable-proof-h")
+        eighth=c.issue(handle);expected=c.resolve(eighth["token"])
+        entered.clear();resume.clear();revoker_started=Event()
+        guarded=c.transaction_guard(eighth["token"],expected)
+        def held_guard(db):
+            guarded(db)
+            if not entered.is_set():
+                entered.set()
+                if not resume.wait(10):raise RuntimeError("Fixture synchronization timed out")
+        proposed=dict(request,tenant=tenant,owner=owner,confirmation=dict(request["confirmation"],tenant=tenant,owner=owner,sourceRevision=source["revision"],expected=0))
+        def revoke():
+            revoker_started.set()
+            return c.revoke(eighth["token"],eighth["csrf"])
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            saved=pool.submit(record_summary,proposed,ident,source,fictional=True,require_reservation=True,session_guard=held_guard)
+            try:
+                self.assertTrue(entered.wait(10))
+                revoked=pool.submit(revoke)
+                self.assertTrue(revoker_started.wait(10))
+                self.assertFalse(revoked.done())
+            finally:resume.set()
+            self.assertEqual(saved.result(timeout=15)["status"],"fictional_summary_recorded")
+            self.assertTrue(revoked.result(timeout=15))
+        self.assertIsNone(c.resolve(eighth["token"]))
+        self.assertEqual(read_summary(tenant,owner,ident,fictional=True)["revision"],1)
+        self.assertEqual(recovery_operation(tenant,owner,ident,"verify",intent,fictional=True)["status"],"recovery-verified")
 if __name__=="__main__":unittest.main()
