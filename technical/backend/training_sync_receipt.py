@@ -25,6 +25,7 @@ def operate(tenant,owner,identity,binding,operation,*,fictional=False,session_gu
                 raise Hold("sync_receipt_conflict")
             if tuple(row[k] for k in ("base_digest","local_digest","remote_digest"))!=values:
                 raise Hold("sync_receipt_conflict")
+            if row["state"]=="committed":return result("already-committed")
             if row["state"]=="abandoned":return result("already-abandoned")
             if operation=="abandon":
                 db.execute("UPDATE bfit_synthetic.app_training_sync_receipt SET state='abandoned' WHERE tenant=%s AND intent=%s AND state='open'",(tenant,intent))
