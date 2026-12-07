@@ -41,7 +41,31 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const other=await browser.newContext();const q=await other.newPage();await q.goto(url);await q.getByRole("button",{name:"More",exact:true}).click();
   await q.locator('input[type=file]').setInputFiles({name:"valid.json",mimeType:"application/json",buffer:bytes});
   await q.locator("#status").filter({hasText:"destination-missing"}).waitFor();
-  check(await q.evaluate(async()=>{const {inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");return (await inspectFixture(indexedDB)).status==="missing";}),engine+" empty destination review does not import");await other.close();
+  check(await q.evaluate(async()=>{const {inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");return (await inspectFixture(indexedDB)).status==="missing";}),engine+" empty destination review does not import");
+  const staged=await q.evaluate(async raw=>{
+   const {reviewBackup,stageBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");
+   const {inspectFixture,mutateFixture,initializeFixture}=await import("/app-assembled/runtime/common-transaction.fixture.mjs");
+   const file=new Blob([raw],{type:"application/json"}),r=await reviewBackup(indexedDB,file);
+   const rejects=async fn=>{try{await fn();return false;}catch{return true;}};
+   const noConsent=await rejects(()=>stageBackup(indexedDB,file,{reviewDigest:r.digest}));
+   const wrongDigest=await rejects(()=>stageBackup(indexedDB,file,{confirmed:true,reviewDigest:"0".repeat(64)}));
+   const result=await stageBackup(indexedDB,file,{confirmed:true,reviewDigest:r.digest});
+   const s=await inspectFixture(indexedDB);
+   const replay=await rejects(()=>stageBackup(indexedDB,file,{confirmed:true,reviewDigest:r.digest}));
+   const write=await rejects(()=>mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:()=>({ok:true})}));
+   const reset=await rejects(()=>initializeFixture(indexedDB,true,[]));
+   return {noConsent,wrongDigest,result,s,replay,write,reset,unchanged:JSON.stringify(s)===JSON.stringify(await inspectFixture(indexedDB))};
+  },bytes.toString());
+  check(staged.noConsent&&staged.wrongDigest,engine+" staging requires explicit matching review");
+  check(staged.result.status==="staged-quarantined"&&!staged.result.trainingAuthorized&&!staged.result.restoreAuthorized,engine+" staging grants no active training");
+  check(staged.s.status==="quarantined"&&staged.s.snapshot.revision===parsed.payload.snapshot.revision+1,engine+" atomic quarantine");
+  check(JSON.stringify(staged.s.snapshot.rows)===JSON.stringify(parsed.payload.snapshot.rows),engine+" exact rows preserved");
+  check(staged.replay&&staged.write&&staged.reset&&staged.unchanged,engine+" no overwrite or resumed mutation");
+  await q.reload();await q.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  check(await q.getByRole("button",{name:"Initialize fictional app records",exact:true}).count()===0,engine+" staged recovery unavailable for training");
+  await other.close();
+  const refused=await p.evaluate(async raw=>{const {reviewBackup,stageBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");const file=new Blob([raw]),r=await reviewBackup(indexedDB,file);try{await stageBackup(indexedDB,file,{confirmed:true,reviewDigest:r.digest});return false;}catch{return true;}},bytes.toString());
+  check(refused&&JSON.stringify(await read())===JSON.stringify(withHold),engine+" existing safety hold cannot be replaced by staging");
   const growth=await p.evaluate(async()=>{
    const {mutateFixture,inspectFixture,exportFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs"),out=[];
    for(const target of [100,1000,5000]){
