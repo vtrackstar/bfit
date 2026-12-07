@@ -202,6 +202,13 @@ try{
     await back.click();await page.waitForFunction(()=>document.activeElement?.id==='search');assert.equal(await search.inputValue(),'squat');
    }
    await page.screenshot({path:out+'/library-'+width+'-search.png'});
+   if(label==='candidate'){
+    const raw=await page.locator('#catalog').textContent();const embedded=JSON.parse(raw),published=JSON.parse(fs.readFileSync(path.resolve(directory,'exercise-library/catalog.json'),'utf8'));
+    assert.deepEqual(embedded,published,'reference embedded and published catalog must match');
+    assert.equal(published.entries.length,264);
+    const curl=published.entries.find(x=>x.id==='BFIT-00132');assert.equal(curl.steps,'Lie face-down on the leg-curl machine and align the knees and ankle pad according to its instructions. Bend your knees to bring your heels toward your buttocks through a controlled range, then lower slowly.');
+    await page.goto(root+'/exercise-library/index.html#BFIT-00132',{waitUntil:'load'});const movement=page.locator('#BFIT-00132');await movement.waitFor({state:'visible'});assert.ok((await movement.textContent()).includes('Bend your knees to bring your heels toward your buttocks through a controlled range'),'corrected reference is not rendered');
+   }
    await page.goto(root+'/guides/understanding-macros/index.html#plate',{waitUntil:'load'});
    if(label==='candidate')await page.locator('a[href="#plate-builder"]').click();
    await page.locator('#plate-builder').waitFor({state:'visible'});
