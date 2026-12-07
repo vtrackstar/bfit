@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "decisionId": "BFIT-APP-ARCH-001",
   "status": "staged-not-production-approved",
   "launch": {
@@ -8,7 +8,12 @@
     "privateBackendRequired": false,
     "automaticUpload": false,
     "paidActivation": false,
-    "productionAdmission": false
+    "productionAdmission": false,
+    "optionalAccountTarget": true,
+    "optInSyncTarget": true,
+    "cloudRecoveryTarget": true,
+    "accountProviderApproved": false,
+    "connectedProductionAdmission": false
   },
   "core": [
     "public-learning",
@@ -22,8 +27,6 @@
   ],
   "future": {
     "account": [
-      "optional-identity",
-      "backup-sync",
       "purchased-library",
       "long-term-profile"
     ],
@@ -63,7 +66,9 @@
     "versionedMigrationAndRollback": true,
     "measureBeforeOptimization": true,
     "ownerApprovalBeforeNewExpense": true,
-    "ownerApprovalBeforeFeatureActivation": true
+    "ownerApprovalBeforeFeatureActivation": true,
+    "noAccountSdkInGuestBundle": true,
+    "noGuestNetworkDependency": true
   },
   "futureAdmission": [
     "measured-demand",
@@ -81,5 +86,25 @@
     "future-private-account-records",
     "private-delivery-and-footage",
     "existing-billing-pointers"
-  ]
+  ],
+  "connectedLaunch": {
+    "capabilities": [
+      "optional-identity",
+      "backup-sync",
+      "cross-device-continuity",
+      "account-recovery",
+      "account-deletion"
+    ],
+    "gates": [
+      "provider-cost-approval",
+      "tenant-isolation",
+      "explicit-sync-consent",
+      "idempotent-versioned-sync",
+      "conflict-and-safety-preservation",
+      "offline-fallback",
+      "export-and-deletion",
+      "security-and-privacy",
+      "owner-release-approval"
+    ]
+  }
 }
