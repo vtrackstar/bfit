@@ -1,0 +1,39 @@
+name: BFit experience matched baseline
+on:
+  pull_request:
+    paths:
+      - 'scripts/experience-task-probes.mjs'
+      - '.github/workflows/experience-task-probes.yml'
+      - 'guides/**'
+      - 'milestones/**'
+      - 'shared/**'
+      - 'exercise-library/**'
+      - 'coaching/**'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Prepare immutable baseline
+        run: git worktree add --detach /tmp/bfit-experience-baseline d96ff32e958019f8d6e715e772a0cd31f4d388d1
+      - name: Capture complete baseline and candidate
+        run: |
+          node scripts/experience-task-probes.mjs /tmp/bfit-experience-baseline baseline
+          node scripts/experience-task-probes.mjs . candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bfit-experience-comparison
+          path: experience-qa/
