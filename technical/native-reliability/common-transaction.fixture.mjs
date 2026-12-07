@@ -48,7 +48,7 @@ export async function mutateFixture(idb,{expectedRevision,allowStaleSafety=false
   const next=changed||quarantined?valid({schema:1,revision:s.revision+1,quarantined,rows}):s;
   if(next!==s){if(s.revision===Number.MAX_SAFE_INTEGER)fail("Diagnostic revision exhausted");os.put(next,KEY);}
   return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:false};
- });
+ },{create:false});
 }
 export async function inspectFixture(idb){
  try{return await run(idb,current=>{if(current===undefined)return {status:"missing",snapshot:null};try{const s=valid(current);return {status:s.quarantined?"quarantined":"ready",snapshot:s};}catch{return {status:"invalid",snapshot:null};}},{write:false});}catch(e){return {status:e instanceof MissingAuthority?"missing":"unavailable",snapshot:null};}
