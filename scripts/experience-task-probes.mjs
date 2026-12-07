@@ -84,6 +84,12 @@ try{
        return {headings:[...document.querySelectorAll('h1,h2,h3')].filter(visible).map(e=>e.innerText.trim()),notices:[...document.querySelectorAll('[role=alert],[role=status],#message,#status,#storage-message,#storage')].filter(visible).map(e=>e.innerText.trim()),controls,raw:localStorage.getItem(key),scrollWidth:document.documentElement.scrollWidth};
       },{key});
       if(scenario==='corrupt')assert.equal(snapshot.raw,corruptRaw,name+' '+route+' replaced malformed record');
+      if(label==='candidate'&&scenario==='corrupt'&&route==='entry'&&name==='firstconditioning'){
+       assert.equal(await page.locator('#hero-next').innerText(),'Review saved records');
+       await page.locator('#hero-next').click();
+       assert.equal(await page.evaluate(()=>document.activeElement?.id),'storage-message');
+       assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),corruptRaw);
+      }
       assert.deepEqual(errors,[],name+' '+scenario+' '+route+' runtime error');
       // Captured action geometry is diagnostic; do not freeze the old visual hierarchy.
       // Malformed record non-replacement is asserted, but non-replacement alone does not prove safe gating.
