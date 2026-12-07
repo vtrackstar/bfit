@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {validateRegistry,compile,measure} from './resource-registry.mjs';
+const original=JSON.parse(readFileSync(new URL('./resource-registry.json',import.meta.url)));
+const mutate=fn=>{const x=structuredClone(original);fn(x);return x;};
+test('real registry compiles with explicit public paths',()=>{const x=compile(original,process.cwd());assert.equal(x.resources.length,5);assert.equal(x.unique.length,16);assert(x.sourceBytes>0);});
+for(const [name,fn] of [
+ ['duplicate ID',x=>x.resources[1].id=x.resources[0].id],
+ ['private path',x=>x.resources[0].files.push('guides/private/secret.html')],
+ ['paid path',x=>x.resources[0].files.push('guides/paid/plan.html')],
+ ['path traversal',x=>x.resources[0].files.push('guides/../secret.html')],
+ ['commercial path',x=>x.resources[0].files.push('services/index.html')],
+ ['unapproved training',x=>x.resources[0].mode='training'],
+ ['unapproved publication',x=>x.resources[0].admission='approved'],
+ ['missing entry',x=>x.resources[0].files.shift()],
+ ['duplicate dependency',x=>x.resources[0].files.push(x.resources[0].files[0])],
+ ['budget bypass',x=>x.budgets.shellBytes=1000000],
+ ['unknown query',x=>x.resources[0].queryKeys=['token']]
+])test('rejects '+name,()=>assert.throws(()=>validateRegistry(mutate(fn))));
+test('shared files count once and limits enforced',()=>{const f={a:{bytes:10},b:{bytes:20}},p={x:['a','b'],y:['b']},s=new Map([['shell',Buffer.alloc(5)]]);const b={uniqueContentBytes:30,shellBytes:5,maxFileBytes:20};assert.deepEqual(measure(f,p,s,b),{uniqueBytes:30,shellBytes:5,perPack:{x:30,y:20},sharedBytesAvoided:20,budgets:b});assert.throws(()=>measure(f,p,s,{...b,uniqueContentBytes:29}));assert.throws(()=>measure(f,p,s,{...b,shellBytes:4}));});

@@ -1,0 +1,29 @@
+// Diagnostic contract, not an approval to publish or expose paid resources.
+import assert from 'node:assert/strict';
+import {readFileSync,lstatSync,realpathSync} from 'node:fs';
+import {resolve,relative} from 'node:path';
+const safeId=/^[a-z][a-z0-9-]{0,63}$/;
+const safePath=/^(?:guides|exercise-library|shared)\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/)*[A-Za-z0-9][A-Za-z0-9._-]*\.(?:html|css|js|mjs|json|xlsx|svg|png|webp)$/;
+const forbidden=/(?:^|\/)(?:paid|private|internal|admin|checkout|intake|services|coaching|members|programs|policies|build-your[^/]*)(?:\/|$)|(?:^|\/)\.[^/]+/i;
+export function validateRegistry(reg){
+ assert.equal(reg.schemaVersion,1);assert.equal(reg.scope,'diagnostic-reading-only');
+ for(const key of ['shellBytes','uniqueContentBytes','maxFileBytes'])assert(Number.isSafeInteger(reg.budgets[key])&&reg.budgets[key]>0);
+ assert(reg.budgets.shellBytes<=500000&&reg.budgets.uniqueContentBytes<=15000000&&reg.budgets.maxFileBytes<=15000000,'Budget increases require a reviewed contract change');
+ assert(Array.isArray(reg.resources)&&reg.resources.length>0);
+ const ids=new Set(),entries=new Set();
+ for(const r of reg.resources){
+  assert(safeId.test(r.id)&&!ids.has(r.id),'Invalid or duplicate resource ID');ids.add(r.id);
+  assert(typeof r.name==='string'&&r.name.trim()===r.name&&r.name.length>0&&r.name.length<=100,'Invalid resource label');
+  assert.equal(r.mode,'reading');assert.equal(r.admission,'diagnostic-only');
+  assert(Array.isArray(r.files)&&r.files.length>0&&new Set(r.files).size===r.files.length,'Invalid dependency list');
+  assert(r.entry.endsWith('/index.html')&&r.files.includes(r.entry)&&!entries.has(r.entry),'Invalid or duplicate entry');entries.add(r.entry);
+  for(const p of r.files)assert(typeof p==='string'&&safePath.test(p)&&!forbidden.test(p)&&!p.includes('..'),'Unapproved path: '+p);
+  for(const q of r.queryKeys||[])assert(q==='term'&&r.entry==='exercise-library/index.html','Unapproved query key');
+ }
+ return reg;
+}
+export function compile(reg,root){validateRegistry(reg);const packs=Object.fromEntries(reg.resources.map(r=>[r.id,r.files])),queryPages=Object.fromEntries(reg.resources.filter(r=>r.queryKeys?.length).map(r=>[r.entry,r.queryKeys]));
+ const unique=[...new Set(Object.values(packs).flat())].sort();
+ let total=0;for(const p of unique){const full=resolve(root,p);assert.equal(relative(root,full).replaceAll('\\','/'),p);assert(lstatSync(full).isFile()&&realpathSync(full)===full,'Non-regular file or symlink: '+p);const n=readFileSync(full).length;assert(n>0&&n<=reg.budgets.maxFileBytes,'File budget: '+p);total+=n;}assert(total<=reg.budgets.uniqueContentBytes,'Content budget exceeded');
+ return {packs,queryPages,unique,sourceBytes:total,resources:reg.resources.map(({id,name,entry,mode})=>({id,name,entry:entry.replace(/index\.html$/,''),mode}))};}
+export function measure(files,packs,shell,budgets){const uniqueBytes=Object.values(files).reduce((n,x)=>n+x.bytes,0),shellBytes=[...shell.values()].reduce((n,b)=>n+b.length,0);assert(uniqueBytes<=budgets.uniqueContentBytes,'Derived content budget exceeded');assert(shellBytes<=budgets.shellBytes,'Shell budget exceeded');assert(Object.values(files).every(f=>f.bytes<=budgets.maxFileBytes),'Derived file budget exceeded');const perPack=Object.fromEntries(Object.entries(packs).map(([id,paths])=>[id,paths.reduce((n,p)=>n+files[p].bytes,0)]));return {uniqueBytes,shellBytes,perPack,sharedBytesAvoided:Object.values(perPack).reduce((a,b)=>a+b,0)-uniqueBytes,budgets};}

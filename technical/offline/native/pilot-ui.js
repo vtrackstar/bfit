@@ -1,5 +1,6 @@
 'use strict';
-const el=id=>document.getElementById(id), names={mobility:'Mobility Guide',library:'Exercise Library',macros:'Understanding Macros','run-strong':'Run Strong',conditioning:'Conditioning'},entries={mobility:'guides/mobility/',library:'exercise-library/',macros:'guides/understanding-macros/','run-strong':'guides/run-strong/',conditioning:'guides/conditioning/'};
+const el=id=>document.getElementById(id),names=Object.fromEntries(pilotResources.map(r=>[r.id,r.name])),entries=Object.fromEntries(pilotResources.map(r=>[r.id,r.entry]));
+for(const r of pilotResources){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=r.id;label.append(input,document.createTextNode(' '+r.name));el('resource-options').append(label);}
 let state={active:null,ready:[],selected:[]},busy=true,refreshPending=false,initialized=false,verified=false;
 const manifestFor=id=>pilotDownloadManifests.find(m=>m.id===id)||pilotDownloadManifests[0];
 function bytesFor(packs,id){const m=manifestFor(id);return [...new Set(packs.flatMap(p=>m.packs[p]||[]))].reduce((n,p)=>n+m.files[p].bytes,0);}

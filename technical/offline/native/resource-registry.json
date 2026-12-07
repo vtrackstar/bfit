@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "scope": "diagnostic-reading-only",
+  "budgets": {
+    "shellBytes": 500000,
+    "uniqueContentBytes": 15000000,
+    "maxFileBytes": 15000000
+  },
+  "resources": [
+    {
+      "id": "mobility",
+      "name": "Mobility Guide",
+      "entry": "guides/mobility/index.html",
+      "files": [
+        "guides/mobility/index.html",
+        "guides/conditioning/style.css",
+        "guides/guide-pages.js",
+        "exercise-library/glossary.js"
+      ],
+      "mode": "reading",
+      "admission": "diagnostic-only"
+    },
+    {
+      "id": "library",
+      "name": "Exercise Library",
+      "entry": "exercise-library/index.html",
+      "files": [
+        "exercise-library/index.html",
+        "exercise-library/app.js",
+        "exercise-library/catalog-feed.js",
+        "exercise-library/feed-config.js",
+        "exercise-library/catalog.json",
+        "exercise-library/glossary.js"
+      ],
+      "queryKeys": [
+        "term"
+      ],
+      "mode": "reading",
+      "admission": "diagnostic-only"
+    },
+    {
+      "id": "macros",
+      "name": "Understanding Macros",
+      "entry": "guides/understanding-macros/index.html",
+      "files": [
+        "guides/understanding-macros/index.html",
+        "guides/guide-pages.js",
+        "exercise-library/glossary.js",
+        "guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx"
+      ],
+      "mode": "reading",
+      "admission": "diagnostic-only"
+    },
+    {
+      "id": "run-strong",
+      "name": "Run Strong",
+      "entry": "guides/run-strong/index.html",
+      "files": [
+        "guides/run-strong/index.html",
+        "shared/safety-ledger.js",
+        "shared/manual-safety.js"
+      ],
+      "mode": "reading",
+      "admission": "diagnostic-only"
+    },
+    {
+      "id": "conditioning",
+      "name": "Conditioning",
+      "entry": "guides/conditioning/index.html",
+      "files": [
+        "guides/conditioning/index.html",
+        "guides/conditioning/style.css",
+        "guides/conditioning/education.mjs",
+        "exercise-library/glossary.js"
+      ],
+      "mode": "reading",
+      "admission": "diagnostic-only"
+    }
+  ]
+}
