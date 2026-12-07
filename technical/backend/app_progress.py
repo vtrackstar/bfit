@@ -1,0 +1,51 @@
+"""Opt-in synthetic personal summary snapshots; no implicit log sync, coaching disclosure, or training clearance."""
+import hashlib,json
+from psycopg.types.json import Jsonb
+from .private_http import ident,exact
+from .store import connect
+from .contracts import Hold
+
+METRICS={"session-count","planned-session-count","training-minutes"}
+def verified_owner(identity,tenant,owner):
+    return (isinstance(identity,dict) and identity.get("actor")==owner and identity.get("tenant")==tenant
+        and identity.get("role")=="client" and all(identity.get(k) is True for k in ("verified","fresh","online")))
+def fields_valid(fields,*,full=False):
+    return (isinstance(fields,dict) and bool(fields) and set(fields)<=METRICS
+        and (not full or set(fields)==METRICS)
+        and all(v is None or type(v) is int and 0<=v<=100000 for v in fields.values()))
+def proposal(request,identity,source):
+    if not exact(request,["tenant","owner","expected","intent","sourceRevision","selected","confirmation"]) or not all(ident(request[k]) for k in ("tenant","owner","intent","sourceRevision")) or type(request["expected"]) is not int or not 0<=request["expected"]<10000:raise Hold("invalid_summary_request")
+    if not verified_owner(identity,request["tenant"],request["owner"]):raise Hold("summary_owner_required")
+    if (not exact(source,["tenant","owner","revision","verified","fresh","fields"]) or source["tenant"]!=request["tenant"] or source["owner"]!=request["owner"]
+        or source["revision"]!=request["sourceRevision"] or source["verified"] is not True or source["fresh"] is not True or not fields_valid(source["fields"],full=True)):raise Hold("summary_source_review")
+    selected=request["selected"]
+    if not isinstance(selected,list) or not 1<=len(selected)<=len(METRICS) or any(not isinstance(k,str) or k not in METRICS for k in selected) or len(set(selected))!=len(selected):raise Hold("invalid_summary_selection")
+    payload={k:source["fields"][k] for k in selected}
+    expected=dict(tenant=request["tenant"],owner=request["owner"],sourceRevision=request["sourceRevision"],expected=request["expected"],fields=payload,consent=True,recipient="self-only")
+    c=request["confirmation"]
+    if not exact(c,expected) or c!=expected or c["consent"] is not True or type(c["expected"]) is not int or not fields_valid(c["fields"]) or any(type(c["fields"][k]) is not type(v) for k,v in payload.items()):raise Hold("exact_summary_consent_required")
+    # Digest binds the selected projection and base revision, not the omitted source fields.
+    digest=hashlib.sha256(json.dumps(expected,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return dict(tenant=request["tenant"],owner_id=request["owner"],revision=request["expected"]+1,intent=request["intent"],source_revision=request["sourceRevision"],payload=payload,evidence_digest=digest)
+def record_summary(request,identity,source,*,fictional=False):
+    if fictional is not True:raise Hold("fictional_only")
+    row=proposal(request,identity,source)
+    with connect() as db,db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(58241005)")
+        old=db.execute("SELECT * FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND intent=%s",(row["tenant"],row["intent"])).fetchone()
+        if old:
+            if dict(old)!=row:raise Hold("summary_intent_conflict")
+            return {"status":"replay_noop","revision":row["revision"],"trainingAuthorized":False,"sharedWithCoach":False}
+        last=db.execute("SELECT max(revision) AS n FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND owner_id=%s",(row["tenant"],row["owner_id"])).fetchone()["n"] or 0
+        if row["revision"]!=last+1:raise Hold("summary_revision_conflict")
+        db.execute("INSERT INTO bfit_synthetic.app_progress_summary VALUES (%s,%s,%s,%s,%s,%s,%s)",(row["tenant"],row["owner_id"],row["revision"],row["intent"],row["source_revision"],Jsonb(row["payload"]),row["evidence_digest"]))
+        saved=db.execute("SELECT * FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND intent=%s",(row["tenant"],row["intent"])).fetchone()
+        if dict(saved)!=row:raise Hold("summary_readback_conflict")
+        return {"status":"fictional_summary_recorded","revision":row["revision"],"trainingAuthorized":False,"sharedWithCoach":False}
+def read_summary(tenant,owner,identity,*,fictional=False):
+    if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner):raise Hold("summary_owner_required")
+    with connect() as db,db.transaction():
+        row=db.execute("SELECT revision,source_revision,payload FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND owner_id=%s ORDER BY revision DESC LIMIT 1",(tenant,owner)).fetchone()
+        if not row:return {"status":"no_summary","trainingAuthorized":False,"sharedWithCoach":False}
+        if not fields_valid(row["payload"]):raise Hold("summary_record_review")
+        return {"status":"fictional_summary","revision":row["revision"],"sourceRevision":row["source_revision"],"fields":row["payload"],"trainingAuthorized":False,"sharedWithCoach":False}
