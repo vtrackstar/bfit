@@ -16,6 +16,8 @@ on:
       - 'technical/native-reliability/native-initial-assessment-transform.mjs'
       - 'technical/native-reliability/native-snapshot-*'
       - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
+      - 'technical/native-reliability/personalized-journal.fixture.mjs'
+      - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'
       - 'technical/native-reliability/common-pistol-adapter.fixture.mjs'
       - 'technical/native-reliability/native-pistol-ui-transform.mjs'
       - 'technical/native-reliability/pistol-recovery-ui-transform.mjs'
@@ -85,3 +87,4 @@ jobs:
           node technical/native-reliability/assembled-app-milestone-browser.mjs
           node technical/native-reliability/assembled-app-reading-browser.mjs
           node technical/native-reliability/assembled-app-offline-browser.mjs
+          node technical/native-reliability/assembled-app-personalized-transaction-browser.mjs
