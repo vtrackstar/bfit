@@ -37,6 +37,7 @@ jobs:
       - run: python -m unittest technical.backend.test_private_http -v
       - run: python -m unittest technical.backend.test_private_intent -v
       - run: python -m unittest technical.backend.test_private_sessions -v
+      - run: python -m unittest technical.backend.test_durable_private_sessions -v
       - run: python -m unittest technical.backend.test_privacy_review -v
       - run: python -m unittest technical.backend.test_private_policy_parity -v
       - run: python -m unittest technical.backend.test_app_progress -v
