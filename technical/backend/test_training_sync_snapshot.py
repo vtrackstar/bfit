@@ -54,3 +54,34 @@ class SyncSnapshotTests(unittest.TestCase):
             finally:resume.set()
             with self.assertRaises(Hold):pending.result(timeout=5)
         self.assertEqual(read_snapshot(tenant,owner,identity,fictional=True)["status"],"no_snapshot")
+
+    def test_content_storage_legacy_and_owner_isolation(self):
+        from psycopg.types.json import Jsonb
+        from .training_sync_snapshot import digest
+        with connect() as db:migrate(db)
+        tenant="fixture-content-tenant";owner="fixture-content-owner"
+        identity=dict(tenant=tenant,actor=owner,role="client",verified=True,fresh=True,online=True)
+        key1="bfit-first-pullup-v1";key2="bfit-first-pushup-v1"
+        first=[[key1,'{"history":[1]}'],[key2,'{"history":[1]}']]
+        second=[[key1,first[0][1]],[key2,'{"history":[1,2]}']]
+        def reserve(actor,intent):
+            i=dict(identity,actor=actor)
+            operate(tenant,actor,i,dict(subject=actor,intent=intent,baseDigest="a"*64,localDigest="b"*64,remoteDigest="c"*64),"reserve",fictional=True)
+        def save(actor,intent,rev,rows):
+            return commit_reviewed(tenant,actor,dict(identity,actor=actor),intent=intent,expected=rev,rows=rows,review=lambda b,*_:dict(binding=b,verified=True,observedHistoryPreserved=True),fictional=True)
+        a,b,c="fixture-content-a","fixture-content-b","fixture-content-c"
+        reserve(owner,a)
+        with connect() as db,db.transaction():
+            db.execute("INSERT INTO bfit_synthetic.app_training_sync_snapshot VALUES (%s,%s,%s,%s,%s,%s)",(tenant,owner,1,a,digest(first),Jsonb(first)))
+            db.execute("UPDATE bfit_synthetic.app_training_sync_receipt SET state='committed' WHERE tenant=%s AND intent=%s",(tenant,a))
+        self.assertEqual(read_snapshot(tenant,owner,identity,fictional=True)["payload"],first)
+        self.assertEqual(save(owner,a,0,first)["status"],"replay_noop")
+        reserve(owner,b);self.assertEqual(save(owner,b,1,second)["revision"],2)
+        reserve(owner,c);self.assertEqual(save(owner,c,2,second)["revision"],3)
+        self.assertEqual(save(owner,b,1,second)["status"],"replay_noop")
+        self.assertEqual(read_snapshot(tenant,owner,identity,fictional=True)["payload"],second)
+        other="fixture-content-other";reserve(other,"fixture-content-other-a");save(other,"fixture-content-other-a",0,second)
+        with connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()["n"],2)
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(tenant,other)).fetchone()["n"],2)
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_manifest_row WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()["n"],4)

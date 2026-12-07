@@ -8,7 +8,7 @@ from .store import connect,summarize
 from .contracts import FIELDS
 def fingerprints(db):
     out={}
-    for table in ("batches","offers",*FIELDS,"app_delivery_evidence","app_intent_admission","app_progress_summary","app_progress_recovery","app_session_authority","app_session_proof","app_session_generation","app_training_sync_receipt","app_training_sync_snapshot","app_training_sync_control"):
+    for table in ("batches","offers",*FIELDS,"app_delivery_evidence","app_intent_admission","app_progress_summary","app_progress_recovery","app_session_authority","app_session_proof","app_session_generation","app_training_sync_receipt","app_training_sync_snapshot","app_training_sync_control","app_training_sync_blob","app_training_sync_manifest","app_training_sync_manifest_row"):
         q=sql.SQL("SELECT row_to_json(t)::text AS v FROM bfit_synthetic.{} t ORDER BY row_to_json(t)::text").format(sql.Identifier(table))
         h=hashlib.sha256();n=0
         for r in db.execute(q):
