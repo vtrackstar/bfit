@@ -51,7 +51,7 @@ const pistol="milestones/first-pistol-squat/";
 const pistolController=transformRecoveryUI(readFileSync(main+"/"+pistol+"guide-preview.js","utf8"));new Function(pistolController);
 put(pistol+"guide-preview.js",pistolController);put(pistol+"index.html",addNav(readFileSync(main+"/"+pistol+"index.html","utf8")));
 const runPath="milestones/first-5k/";
-const runController=transform5KTransactionUI(readFileSync(run+"/"+runPath+"workout.js","utf8"),{enableMeasurement:true,enableOwnerReview:true});new Function(runController);
+const runController=transform5KTransactionUI(readFileSync(run+"/"+runPath+"workout.js","utf8"),{enableMeasurement:true,enableOwnerReview:true,enableReturn:true});new Function(runController);
 put(runPath+"workout.js",runController);put(runPath+"index.html",addNav(readFileSync(main+"/"+runPath+"index.html","utf8")));
 put("shared/safety-ledger.js",readFileSync(paid+"/shared/safety-ledger.js","utf8"));
 put("app/empty-records.json",JSON.stringify(rows));
