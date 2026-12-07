@@ -7,7 +7,8 @@ const routes=[
  ["first-pistol-squat","Your First Pistol Squat","bfit-first-pistol-squat-v1","workout"],
  ["first-5k","Your First 5K","bfit-first-5k-dev-v1",""]
 ];
-let selected="Today",evidence=null,unavailable=true,busy=false;
+let selected=location.hash==="#learn"?"Learn":"Today",evidence=null,unavailable=true,busy=false;
+const reading=await fetch("reading-manifest.json").then(r=>{if(!r.ok)throw Error("Reading manifest unavailable");return r.json();}).catch(()=>[]);
 const el=(tag,content)=>{const x=document.createElement(tag);if(content)x.textContent=content;return x;};
 function card(title,description){const s=el("section");s.append(el("h2",title),el("p",description));screen.append(s);return s;}
 function action(s,label,fn){const b=el("button",label);b.type="button";b.className="action";b.onclick=fn;s.append(b);return b;}
@@ -24,7 +25,7 @@ function record(r){const raw=map().get(r[2]);if(!raw)return {summary:"No confirm
  return {summary:"Native training record available",count:Array.isArray(s.history)?s.history.length:null};
  }catch{return {summary:"Record needs review",count:null};}}
 function draw(){screen.replaceChildren(el("h1",selected));for(const b of document.querySelectorAll("[data-tab]")){if(b.dataset.tab===selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
- if(selected==="Learn"){card("Learning and exercise references","The website remains the reference library. This diagnostic does not enroll you in another guide or change training from a reading screen.");return;}
+ if(selected==="Learn"){card("Learning and exercise references","Read the public guides without activating their example workouts. Your training and safety records stay unchanged.");for(const r of reading){const s=card(r.title,"Pinned educational reference");const a=el("a","Read "+r.title);a.className="action";a.href="../"+r.path;s.append(a);}return;}
  if(unavailable){
   const s=card("Confirmed records unavailable","Do not replace or clear existing records. Initialize only this empty fictional diagnostic authority.");
   s.classList.add("warning");action(s,"Initialize fictional app records",async()=>{if(busy)return;busy=true;try{const response=await fetch("empty-records.json",{cache:"no-store"});if(!response.ok)throw Error("Seed unavailable");await initializeFixture(indexedDB,true,await response.json());status.textContent="Fictional records initialized.";}catch(e){status.textContent="Initialization refused. Existing or unavailable records require review.";}finally{busy=false;await refresh();}});return;
