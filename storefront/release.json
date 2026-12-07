@@ -39,5 +39,26 @@
     "prior_sha256": "f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c",
     "account": "Live Stripe account charges and payouts enabled; no current disabled reason. Outstanding identity live-capture document requirement (owner action); payment link terms acceptance required, actual merchant policy destinations not confirmed. No account changes.",
     "navigation_tone": "55 exact substitution rules, 235 text/style occurrences, including repeated controls. More explicit service choice, early free Hub access, purchase CTA hierarchy, plain-language program descriptions, Physique vs Hypertrophy crosslink, coaching questionnaire and ordering/contact labels. All 38 offer keys/hrefs, 97 original IDs, four script bodies and terms/privacy text unchanged; 534 anchor occurrences; all internal fragments resolved."
+  },
+  "pendingCatalogConsolidation": {
+    "status": "staged_review_only",
+    "manifest": "storefront/catalog-consolidation-2026-12-07.json",
+    "filename": "BFit-36-offering-CATALOG-REVIEW.html",
+    "sha256": "b2734b58372ef3a5639c90d77950f39a79095b1ff0b40130defd1a719618d513",
+    "bytes": 178280,
+    "programs": 28,
+    "existingProgramCheckouts": 27,
+    "newProgramInquiry": 1,
+    "videoInquiries": 6,
+    "coachingInquiries": 2,
+    "total": 36,
+    "staticAudit": "28 program cards, 36 offer keys, unique section IDs, resolved static fragments; four previous script bodies unchanged plus legacy hash redirects. Full Chromium suite timed out; no pass claimed.",
+    "stripe": "Bodyweight Strength inactive product and $39.99 inclusive price created; no checkout link; prior live catalog unchanged. Three retirements and descriptions require coordinated intake and fulfillment release.",
+    "images": "Four Pexels candidate source pages marked free checked; actual files not downloaded or inspected; no photos embedded.",
+    "blockers": [
+      "Zapier daily read cap, existing intake definitions and published mapping not yet verified or updated.",
+      "Prepare and audit new bodyweight service programming and fulfillment.",
+      "Coordinate retired link deactivation and retained description changes with hosted release; do not break historical orders."
+    ]
   }
 }
