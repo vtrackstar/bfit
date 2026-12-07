@@ -27,6 +27,7 @@ export function transformSnapshotUI(html,guide){
  line("function go(","function go(p){if(staged){staged.route=p;return;}if(p==='workout'||p==='progress')showDiagnostic(p);}");
  if(push){
   line("function autosaveWorkout(","function autosaveWorkout(){}");
+  line("function storageLabel(","function storageLabel(){$('storage').textContent='Confirmed records loaded. Current form entries are not committed until you save the session.';}");
   line("function showPainNotice(","function showPainNotice(){const answer=$('logPain')?.value;if(['yes','unsure'].includes(answer))void reportDiagnostic(answer);}");
   replace("$('logForm').onsubmit=logSession;$('logForm').oninput=autosaveWorkout;$('logForm').addEventListener('change',autosaveWorkout);","$('logForm').onsubmit=submitDiagnostic;");
   line("window.addEventListener?.('storage',","");
@@ -87,7 +88,7 @@ export function transformSnapshotUI(html,guide){
    const form=x.closest('#${push?"logForm":"workout"}');if(form&&(x.matches('input,label,select,textarea')||x.matches('button')&&x.textContent.trim()==='Save session'))return;
    e.preventDefault();e.stopImmediatePropagation();},true);
   document.addEventListener('submit',e=>{if(e.target.id!=='${push?"logForm":"workout"}'){e.preventDefault();e.stopImmediatePropagation();}},true);
-  document.addEventListener('change',e=>{if(!e.target.closest('#${push?"logForm":"workout"}'))return;${push?"if(e.target.id==='logPain')showPainNotice();":"if(e.target.name==='pain'&&e.target.checked&&['yes','unsure'].includes(e.target.value))void reportDiagnostic(e.target.value);"}});
+  document.addEventListener('change',e=>{if(!e.target.closest('#${push?"logForm":"workout"}'))return;${push?"":"if(e.target.name==='pain'&&e.target.checked&&['yes','unsure'].includes(e.target.value))void reportDiagnostic(e.target.value);"}});
   showDiagnostic(location.hash==='#progress'?'progress':'workout');
  }
  `;
