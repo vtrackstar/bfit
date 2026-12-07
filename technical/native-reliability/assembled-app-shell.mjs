@@ -33,6 +33,7 @@ function draw(){screen.replaceChildren(el("h1",selected));for(const b of documen
  if(selected==="Today"||selected==="Train"){
   if(selected==="Today")card("Choose or review your training","Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");
   for(const r of routes){const q=safety(r[0]),rec=record(r),s=card(r[1],!q.ok?"Safety record needs review.":q.blocked?"Training paused — review the originating safety concern.":rec.summary);if(!q.ok||q.blocked)s.classList.add("warning");routeLink(s,r);}
+  if(selected==="Train"){const s=card("Personalized training preview","Fictional delivery and workout logging only; no actual purchased plan access.");const a=el("a","Open personalized training preview");a.className="action";a.href="personalized.html";s.append(a);}
  }else if(selected==="Progress"){
   card("Confirmed training records","Recorded sessions are not necessarily completed workouts or milestones. Open each guide for its native progress view.");
   for(const r of routes){const rec=record(r);card(r[1],rec.count===null?rec.summary:rec.count+" recorded session"+(rec.count===1?"":"s")+" · "+rec.summary);}

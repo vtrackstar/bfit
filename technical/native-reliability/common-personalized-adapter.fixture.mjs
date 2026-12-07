@@ -21,13 +21,7 @@ export function openPersonalizedFixture({idb,L,owner,resolve,online=()=>true,con
  function inspect(){return tx(null,true,s=>{const r=safeRead(s);return r.ok?protectedResult(r,r.safety):r;});}
  function preview(raw){return tx(null,true,s=>{const r=safeRead(s);if(!r.ok)return r;return {ok:true,preview:m.review(r.state,raw,ctx(r.safety,r),resolve),safety:r.safety};});}
  async function prepare(method,args,revision){if(!actionShape(method,args))throw Error("Invalid fictional action");return recovery.prepare({method,args},revision);}
- async function commit(draft,preview=null){
-  const current=await recovery.read();
-  if(!current||!same(current,draft)||!actionShape(draft.action.method,draft.action.args))return fail("Review the prepared action");
-  const {method,args}=draft.action;
-  if(method==="activate"&&(!preview||await previewDigest(preview)!==args.previewHash))return fail("Preview changed");
-  return tx(draft.revision,false,s=>{
-   const r=safeRead(s);if(!r.ok)return r;
+ function decide(r,method,args,preview){
    let result,event;
    if(method==="activate"){
     let delivery;try{delivery=historicalDelivery(resolve(JSON.parse(args.raw)));}catch{return fail("Unverified delivery");}
@@ -39,6 +33,22 @@ export function openPersonalizedFixture({idb,L,owner,resolve,online=()=>true,con
    if(!result.ok)return fail(result.reason||"Action refused");
    const next=appendPersonalized(r.journal,event);
    if(!next.ok||!same(next.state,result.state))return fail("Replay verification failed");
+
+   return next;
+ }
+ async function preflight(method,args,revision,preview=null){
+  if(!actionShape(method,args)||method==="activate"&&(!preview||await previewDigest(preview)!==args.previewHash))return fail("Invalid preview or action");
+  if(await recovery.read())return fail("Review unfinished action");
+  return tx(revision,false,s=>{const r=safeRead(s);if(!r.ok)return r;const n=decide(r,method,args,preview);return n.ok?{ok:true}:n;});
+ }
+ async function commit(draft,preview=null){
+  const current=await recovery.read();
+  if(!current||!same(current,draft)||!actionShape(draft.action.method,draft.action.args))return fail("Review the prepared action");
+  const {method,args}=draft.action;
+  if(method==="activate"&&(!preview||await previewDigest(preview)!==args.previewHash))return fail("Preview changed");
+  return tx(draft.revision,false,s=>{
+   const r=safeRead(s);if(!r.ok)return r;
+   const next=decide(r,method,args,preview);if(!next.ok)return next;
    s.setItem(PERSONALIZED_KEY,next.raw);
    return protectedResult(next,r.safety);
   },{id:draft.id,action:JSON.stringify(draft.action)});
@@ -63,5 +73,5 @@ export function openPersonalizedFixture({idb,L,owner,resolve,online=()=>true,con
  const exportEvidence=confirmed=>exportFixture(idb,confirmed);
  const review=async()=>{const d=await recovery.read();return d?recovery.classify(d,await exportEvidence(true)):{status:"no-draft",trainingAuthorized:false};};
  const acknowledge=async confirmed=>{const d=await recovery.read();if(!d)throw Error("No recovery draft");return recovery.acknowledge(d,await exportEvidence(true),confirmed);};
- return Object.freeze({initialize:()=>initializeFixture(idb,true),inspect,preview,prepare,commit,report,review,acknowledge,exportEvidence});
+ return Object.freeze({initialize:()=>initializeFixture(idb,true),inspect,preview,preflight,prepare,commit,report,review,acknowledge,exportEvidence});
 }
