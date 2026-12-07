@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/maintenance/**'
       - 'docs/BFIT-REPOSITORY-MAINTENANCE-DRAFT.md'
+      - 'docs/BFIT-MAINTENANCE-RECOVERY-DRAFT.md'
       - '.github/workflows/repository-maintenance-candidate.yml'
   workflow_dispatch:
 permissions:
@@ -48,6 +49,17 @@ jobs:
           print("BFIT_UNRESOLVED "+json.dumps([e for e in i["static_edges"] if e["status"]=="missing-static-target"],ensure_ascii=True))
           print("BFIT_PROMOTED "+json.dumps(d["promoted_by_static_closure"],ensure_ascii=True))
           PY
+      - name: Review fetched branch ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/maintenance/branch_review.py --repo . > "$RUNNER_TEMP/bfit-branches.json"
+          python - <<'PY'
+          import json,os,collections
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"bfit-branches.json").read_text())
+          print("BFIT_BRANCHES "+json.dumps({"base":r["base"],"count":r["branches_examined"],"classes":dict(collections.Counter(b["classification"] for b in r["branches"])),"workflow_references":[b for b in r["branches"] if b["literal_workflow_references"]],"authorizes_retirement":False}))
+          PY
       - name: Documentation, source size and workflow hygiene
         shell: bash
         run: |
@@ -63,7 +75,7 @@ jobs:
           print("BFIT_HYGIENE "+json.dumps(q["hygiene"],ensure_ascii=True))
           PY
   browser-baseline:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -75,3 +87,49 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Local-only advisory performance measurements
         run: node scripts/maintenance/browser_baseline.mjs
+  actual-pages-archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Read matching successful Pages artifact, if retained
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SOURCE_SHA&status=success&per_page=100" --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .conclusion == "success")] | .[0].id // empty')
+          if [[ -z "$run" ]]; then echo "BFIT_ARCHIVE_STATUS no matching successful Pages run; not verified"; exit 0; fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | .[0].id // empty')
+          if [[ -z "$id" ]]; then echo "BFIT_ARCHIVE_STATUS matching artifact unavailable; not verified"; exit 0; fi
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/bfit-pages.zip"
+          echo "BFIT_ARCHIVE_SOURCE $SOURCE_SHA run $run artifact $id"
+      - name: Compare archive with exact source and preservation review
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -s "$RUNNER_TEMP/bfit-pages.zip" ]]; then echo "BFIT_ARCHIVE_STATUS no archive inspected"; exit 0; fi
+          python scripts/maintenance/repository_inventory.py --repo . --ref "$SOURCE_SHA" > "$RUNNER_TEMP/bfit-archive-source.json"
+          python scripts/maintenance/maintenance_review.py --inventory "$RUNNER_TEMP/bfit-archive-source.json" > "$RUNNER_TEMP/bfit-archive-review.json"
+          python scripts/maintenance/archive_review.py --archive "$RUNNER_TEMP/bfit-pages.zip" --inventory "$RUNNER_TEMP/bfit-archive-source.json" --review "$RUNNER_TEMP/bfit-archive-review.json" > "$RUNNER_TEMP/bfit-archive-result.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"bfit-archive-result.json").read_text())
+          r["source_paths_not_in_archive_count"]=len(r.pop("source_paths_not_in_archive"))
+          print("BFIT_ARCHIVE_RESULT "+json.dumps(r,ensure_ascii=True))
+          PY
