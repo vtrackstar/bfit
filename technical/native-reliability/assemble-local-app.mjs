@@ -70,6 +70,8 @@ put("app/shell.mjs",readFileSync(dir+"/assembled-app-shell.mjs","utf8"));
 const sharedAppStyle=readFileSync(dir+"/assembled-app-shell.html.txt","utf8").match(/<style>[\s\S]*?<\/style>/)?.[0];assert(sharedAppStyle);
 put("app/personalized.html",readFileSync(dir+"/assembled-app-personalized.html.txt","utf8").replace("<!-- SHARED_APP_STYLE -->",sharedAppStyle));
 put("app/personalized.mjs",readFileSync(dir+"/assembled-app-personalized.mjs","utf8"));
+put("app/video-review.html",readFileSync(dir+"/assembled-app-video.html.txt","utf8").replace("<!-- SHARED_APP_STYLE -->",sharedAppStyle));
+put("app/video-review.mjs",readFileSync(dir+"/assembled-app-video.mjs","utf8"));
 put("app/reading-boundary.js",readFileSync(dir+"/assembled-reading-boundary.js","utf8"));
 buildReading(main,out);
 buildOfflineReading(main,out);
