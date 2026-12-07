@@ -14,7 +14,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.goto(app);await p.getByRole("button",{name:"Initialize fictional app records",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();
   await p.getByText("You have no confirmed personal routine yet.",{exact:true}).waitFor();
   const empty=await exportState(p);
-  await p.getByRole("link",{name:"Start My Training",exact:true}).click();
+  await p.locator("#screen").getByRole("link",{name:"Start My Training",exact:true}).click();
   await p.getByLabel("Days available for this guide",{exact:true}).selectOption("2");await p.getByLabel("Training approach",{exact:true}).selectOption("complementary");await p.getByLabel("Existing demanding leg training",{exact:true}).selectOption("none");
   const days=p.getByRole("group",{name:"Days you can train",exact:true});
   await days.getByLabel("Monday",{exact:true}).check();await days.getByLabel("Thursday",{exact:true}).check();
