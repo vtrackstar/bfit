@@ -6,8 +6,8 @@ import {join} from "node:path";
 import {productionBoundary as boundary} from "../app-integration/local-production-isolation.mjs";
 const core=readFileSync(new URL("./common-transaction.fixture.mjs",import.meta.url),"utf8");
 function replaceOnce(s,a,b){assert.equal(s.split(a).length,2,a);return s.replace(a,b);}
-const oldScope='(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-personalized-v1","bfit-fixture-video-v1","bfit-fixture-coaching-v1"].includes(pair[0]))';
-const newScope='(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt"].includes(pair[0]))';
+const oldScope='(/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1","bfit-fixture-personalized-v1","bfit-fixture-video-v1","bfit-fixture-coaching-v1"].includes(pair[0]))';
+const newScope='(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"].includes(pair[0]))';
 const originGuard=' if(globalThis.location?.hostname!=="127.0.0.1"||globalThis.location.protocol!=="http:")fail("Local diagnostic origin required");';
 function build({origin,base,db,rehearsal}){
  let s=replaceOnce(core,'const DB="bfit-common-native-fixture-v1",STORE="authority",KEY="snapshot";',
