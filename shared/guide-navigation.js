@@ -42,6 +42,11 @@ function update(){
        if(option&&part?.id&&part!==dest){target=part.id;label="Back to workout choices";}
        else{target=selected.id;label="Back to chapter choices";}
      }
+     // Keep a direct contents route available even from a nested workout option.
+     let contents=toolbar.querySelector("[data-bfit-direct-contents]");
+     if(target!=="guide-contents"){
+       if(!contents){contents=makeLink("Contents","#guide-contents");contents.dataset.bfitDirectContents="true";a.after(contents);}
+     }else contents?.remove();
      if(a.textContent!==label)a.textContent=label;
      if(a.hash!=="#"+target)a.href="#"+target;
    }
