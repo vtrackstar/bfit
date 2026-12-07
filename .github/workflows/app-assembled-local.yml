@@ -9,6 +9,8 @@ on:
       - 'technical/app-integration/personalized-plan-execution.fixture.mjs'
       - 'technical/app-integration/personalized-multimodal.fixture.mjs'
       - 'technical/app-integration/check-personalized-multimodal.mjs'
+      - 'technical/app-integration/personalized-structure.fixture.mjs'
+      - 'technical/app-integration/check-personalized-structure.mjs'
       - 'technical/native-reliability/assembled-reading-*'
       - 'technical/native-reliability/native-strength-reassessment-transform.mjs'
       - 'technical/native-reliability/native-initial-assessment-transform.mjs'
@@ -58,7 +60,9 @@ jobs:
       - name: Direct native Pistol action validation
         run: node technical/native-reliability/assembled-app-pistol-advanced-direct.mjs
       - name: Synthetic personalized delivery and execution
-        run: node technical/app-integration/check-personalized-multimodal.mjs
+        run: |
+          node technical/app-integration/check-personalized-multimodal.mjs
+          node technical/app-integration/check-personalized-structure.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
