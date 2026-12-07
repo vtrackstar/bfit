@@ -1,5 +1,5 @@
 // Read-only shell over the same fictional authority as native guides.
-import {initializeFixture,exportFixture} from "/technical/native-reliability/common-transaction.fixture.mjs";
+import {initializeFixture,exportFixture,inspectFixture} from "/technical/native-reliability/common-transaction.fixture.mjs";
 const screen=document.getElementById("screen"),status=document.getElementById("status");
 const routes=[
  ["first-push-up","Your First Push-Up","bfit-first-pushup-v1","setup"],
@@ -8,7 +8,7 @@ const routes=[
  ["first-5k","Your First 5K","bfit-first-5k-dev-v1",""]
 ];
 const lean=document.documentElement.dataset.bfitLaunch==="local-first";
-let selected=location.hash==="#learn"?"Learn":"Today",evidence=null,unavailable=true,busy=false,rows=new Map(),safetyKeys=[],reading=null,readingRequest=null,viewEpoch=0;
+let selected=location.hash==="#learn"?"Learn":"Today",evidence=null,unavailable=true,storageState="unknown",busy=false,rows=new Map(),safetyKeys=[],reading=null,readingRequest=null,viewEpoch=0;
 function loadReading(){if(readingRequest)return readingRequest;readingRequest=fetch("reading-manifest.json").then(r=>{if(!r.ok)throw Error("Reading manifest unavailable");return r.json();}).then(v=>{if(!Array.isArray(v))throw Error("Invalid reading manifest");reading=v;}).catch(()=>{reading=null;}).finally(()=>{readingRequest=null;});return readingRequest;}
 if(!lean)await loadReading();
 const el=(tag,content)=>{const x=document.createElement(tag);if(content)x.textContent=content;return x;};
@@ -21,7 +21,7 @@ async function refresh(){
  if(lean&&tab==="Learn"){draw();if(reading===null)await loadReading();if(epoch===viewEpoch)draw();return;}
  if(lean&&tab==="More"){draw();return;}
  let next=null,failed=true;
- try{next=await exportFixture(indexedDB,true);failed=next.snapshot.quarantined===true;}catch{}
+ try{if(lean){const r=await inspectFixture(indexedDB);if(epoch!==viewEpoch)return;storageState=r.status;next=r.snapshot?{snapshot:r.snapshot}:null;failed=r.status!=="ready";}else{next=await exportFixture(indexedDB,true);failed=next.snapshot.quarantined===true;}}catch{if(epoch===viewEpoch)storageState="unavailable";}
  if(epoch!==viewEpoch)return;
  evidence=next;unavailable=failed;rows=new Map(evidence?.snapshot.rows||[]);safetyKeys=[...rows.keys()].filter(k=>k.startsWith(BFitSafetyLedger.PREFIX));draw();
 }
@@ -41,11 +41,15 @@ function draw(){screen.replaceChildren(el("h1",selected));for(const b of documen
   const services=card("Programs and coaching","Explore services, current prices and purchase options on the BFit storefront. Purchases, billing, intake and program delivery stay outside this app.");external(services,"Open BFit storefront","https://bfittraining.tiiny.site/");
   const hub=card("Training Hub and community","Browse public resources or join the BFit community.");external(hub,"Open Training Hub","https://vtrackstar.github.io/bfit/");external(hub,"Join BFit Discord","https://discord.gg/9yfqjvZPg");
   const data=card("Your device records","No account or automatic upload. Workout history is kept in this browser. Clearing site data or switching devices can remove access. Export creates a local file, not a verified restore.");action(data,"Export confirmed evidence",async()=>{try{const e=await exportFixture(indexedDB,true);const a=el("a"),u=URL.createObjectURL(new Blob([JSON.stringify(e)],{type:"application/json"}));a.href=u;a.download="bfit-fictional-app-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);status.textContent="Local fictional evidence export requested.";}catch{status.textContent="No confirmed evidence available to export.";}});
+  action(data,"Create checked evidence file",async()=>{try{const {makeBackup}=await import("/technical/native-reliability/local-record-backup.fixture.mjs");const raw=await makeBackup(indexedDB),a=el("a"),u=URL.createObjectURL(new Blob([raw],{type:"application/json"}));a.href=u;a.download="bfit-fictional-local-evidence-v1.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);status.textContent="Checked local evidence download requested. Restore is not yet supported.";}catch{status.textContent="Could not create checked evidence. Existing records unchanged.";}});
+  const label=el("label","Review a checked evidence file (no import) ");const file=el("input");file.type="file";file.accept=".json,application/json";label.append(file);data.append(label);
+  file.onchange=async()=>{const epoch=viewEpoch,chosen=file.files?.[0];if(!chosen)return;file.disabled=true;try{const {reviewBackup}=await import("/technical/native-reliability/local-record-backup.fixture.mjs");const r=await reviewBackup(indexedDB,chosen);if(epoch!==viewEpoch)return;status.textContent="Evidence revision "+r.revision+" · "+r.status+" · no records changed. Restore and training authorization are unavailable.";}catch{if(epoch===viewEpoch)status.textContent="Evidence could not be verified. No records changed.";}finally{file.value="";file.disabled=false;}};
+  action(data,"Check browser storage",async()=>{const epoch=viewEpoch;try{const {storageHealth}=await import("/technical/native-reliability/local-record-backup.fixture.mjs");const r=await storageHealth();if(epoch!==viewEpoch)return;status.textContent=(r.persistent===true?"Browser reports persistent storage.":r.persistent===false?"Browser reports storage may be evicted.":"Persistence status unavailable.")+" This is not a backup or guarantee.";}catch{if(epoch===viewEpoch)status.textContent="Browser storage status unavailable.";}});
   external(data,"Read BFit privacy notice","https://vtrackstar.github.io/bfit/policies/privacy/");return;
  }
  if(unavailable){
   const s=card("Confirmed records unavailable","Do not replace or clear existing records. Initialize only this empty fictional diagnostic authority.");
-  s.classList.add("warning");action(s,"Initialize fictional app records",async()=>{if(busy)return;busy=true;try{const response=await fetch("empty-records.json",{cache:"no-store"});if(!response.ok)throw Error("Seed unavailable");await initializeFixture(indexedDB,true,await response.json());status.textContent="Fictional records initialized.";}catch(e){status.textContent="Initialization refused. Existing or unavailable records require review.";}finally{busy=false;await refresh();}});return;
+  s.classList.add("warning");if(lean&&storageState!=="missing"){s.append(el("p","Storage needs review: "+storageState+". Existing records will not be replaced."));action(s,"Check records again",refresh);return;}if(lean)s.append(el("p","No records found in this browser. This could be a first visit or lost device data. Only initialize if you intend to start fresh."));action(s,"Initialize fictional app records",async()=>{if(busy)return;busy=true;try{const response=await fetch("empty-records.json",{cache:"no-store"});if(!response.ok)throw Error("Seed unavailable");await initializeFixture(indexedDB,true,await response.json());status.textContent="Fictional records initialized.";}catch(e){status.textContent="Initialization refused. Existing or unavailable records require review.";}finally{busy=false;await refresh();}});return;
  }
  if(selected==="Today"||selected==="Train"){
   if(selected==="Today")card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");
