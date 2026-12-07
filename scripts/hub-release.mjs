@@ -64,6 +64,14 @@ try {
         assert.equal(await page.locator('.card--coming[disabled]').count(), 1);
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Free Your First resources must precede paid programs');
         assert.equal(await page.locator('a[href="#coaching"]').count() > 0, true, 'Coaching must be easy to find from hub nav');
+        assert.equal(await page.locator('html').getAttribute('data-hub-mode'),'home');
+        assert.equal(await page.locator('.hub-directory a:visible').count(),4);
+        assert.equal(await page.locator('#guides:visible,#your-first:visible,#coaching:visible,#more-training-plans:visible').count(),0);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight*2.2),'Hub home must be compact');
+        await page.screenshot({path:path.join(folder,'hub-home-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
+        await page.locator('nav a[href="#guides"]').click();
+        await page.locator('#guides:visible').waitFor();
+        assert.equal(await page.locator('#your-first').isVisible(),false);
         const metrics = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           navTargets: [...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON()),
@@ -99,6 +107,7 @@ try {
         }
         assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
         assert.equal(await page.locator('.collection-nav.paid-store-link a[href="https://bfittraining.tiiny.site/"]').count(),1);
+        await page.locator('.hub-section-return a').click();await page.locator('[data-hub-view="home"]:visible').waitFor();
         const discovery=page.locator('.discovery-paths a');
         assert.equal(await discovery.count(),2);
         assert.equal(await discovery.first().getAttribute('href'),'start/');
@@ -111,10 +120,12 @@ try {
         assert.equal(await page.locator('[data-paid-program]').count(),0);
         assert.equal(await page.locator('.combine-guides summary').count(),0);
         assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
+        await page.locator('.hub-home-note a[href="#more-training-plans"]').click();await page.locator('#more-training-plans:visible').waitFor();
         await page.locator('#paid-program-disclosure > summary').click();
         assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),3);
         await page.locator('#paid-program-disclosure > summary').click();
         assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),0);
+        await page.locator('nav a[href="#your-first"]').click();await page.locator('#your-first:visible').waitFor();
         for (const id of ['your-first']) {
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
@@ -135,6 +146,7 @@ try {
             assert.ok(await next.isEnabled(),id+' next arrow unavailable after returning');
           }
         }
+        await page.locator('nav a[href="#connect"]').click();await page.locator('#coaching:visible').waitFor();
         assert.equal(await page.locator('a[href*="twitch.tv/"]').count(),0);
         for (const [name, dest] of Object.entries(social)) {
           const link = page.locator('#connect a[href="'+dest+'"]');
@@ -144,7 +156,7 @@ try {
           assert.match(await link.getAttribute('rel') || '', /\bnoopener\b/, name+' should use noopener');
         }
         assert.equal(await page.locator('#coaching a[href="services/"]').count(), 1);
-        assert.equal(await page.locator('#why-free').isVisible(),true);
+        assert.equal(await page.locator('#why-free').isVisible(),false);
         assert.equal(await page.locator('#coaching #why-free').count(),0);
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('why-free').compareDocumentPosition(document.getElementById('guides')) & Node.DOCUMENT_POSITION_FOLLOWING)));
         assert.equal(await page.locator('#why-coaching').isVisible(),true);
@@ -152,6 +164,10 @@ try {
         const coachingCopy=await page.locator('#coaching').innerText();
         assert.match(coachingCopy,/keep using them/);
         assert.match(coachingCopy,/explore personalized services/);
+        await page.screenshot({path:path.join(folder,'hub-coach-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
+        await page.locator('.hub-section-return a').click();await page.locator('.hub-home-note a[href="#why-free"]').click();await page.locator('#why-free:visible').waitFor();
+        assert.equal(await page.locator('#coaching').isVisible(),false);
+        await page.locator('nav a[href="#guides"]').click();await page.locator('#guides:visible').waitFor();
         await page.screenshot({path:path.join(folder,'hub-release-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
         assert.deepEqual(errors, [], 'Browser JavaScript errors');
       } finally { await page.close(); }
@@ -164,7 +180,8 @@ try {
         await page.goto(host+'/');
         const link=page.getByRole('link',{name:'Back to top',exact:true});
         assert.equal(await link.evaluate(el=>el.classList.contains('is-floating')),false);
-        await page.locator('nav a[href="#connect"]').click();
+        await page.locator('nav a[href="#guides"]').click();await page.locator('#guides:visible').waitFor();
+        await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
         await page.waitForFunction(()=>document.querySelector('.back-to-top').classList.contains('is-floating'));
         const box=await link.boundingBox();
         assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=701);
@@ -172,14 +189,16 @@ try {
         await page.waitForFunction(()=>window.scrollY<=1);
         assert.equal(await page.evaluate(()=>document.activeElement.id),'main-content');
         assert.equal(await link.evaluate(el=>el.classList.contains('is-floating')),false);
-        assert.equal(new URL(page.url()).hash,'');
+        assert.equal(new URL(page.url()).hash,'#guides');
+        assert.equal(await page.locator('#guides').isVisible(),true);
+        await page.locator('.hub-section-return a').click();await page.locator('[data-hub-view="home"]:visible').waitFor();
       }finally{await page.close()}
     });
   }
   await check('Foundation stays first and spans both columns only for an odd guide count',async()=>{
     const page=await browser.newPage({viewport:{width:1366,height:900}});
     try{
-      await page.goto(host+'/');
+      await page.goto(host+'/#guides');
       const result=await page.locator('#guides > .cards').evaluate(grid=>{
         const cards=()=>[...grid.children];
         const first=grid.firstElementChild;
@@ -207,10 +226,11 @@ try {
       await page.goto(host+'/');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
-      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/','https://bfittraining.tiiny.site/','#guides','#your-first','#your-first','guides/foundation/example-week.html']){
-        await page.keyboard.press('Tab');
-        assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
-      }
+      for(const href of ['#main-content','#guides']){await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);}
+      await page.keyboard.press('Enter');await page.locator('#guides:visible').waitFor();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'guides');
+      await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'#your-first');
+      await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'guides/foundation/example-week.html');
       await page.keyboard.press('Enter');
       await page.waitForURL('**/guides/foundation/example-week.html');
       assert.match(await page.title(), /Foundation/i);
@@ -225,6 +245,7 @@ try {
         await page.route('**/*',route=>route.request().url().startsWith(host+'/')||route.request().url().startsWith('data:')?route.continue():route.abort());
         await page.goto(host+'/',{waitUntil:'domcontentloaded'});
         const section=guide.section || '#guides';
+        await page.locator('nav a[href="'+section+'"]').click();await page.locator(section+':visible').waitFor();
         const href=guide.href || (section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
         const card=page.locator(section+' > .cards > a[href="'+href+'"]');
         assert.equal(await card.count(),1,'Missing or duplicated guide card '+href);
@@ -273,6 +294,7 @@ try {
       assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
       for(const selector of ['.personalized-discovery','.collection-nav.paid-store-link a']){
         await page.goto(host+'/');
+        if(selector.startsWith('.collection-nav')){await page.locator('.hub-home-note a[href="#more-training-plans"]').click();await page.locator('#more-training-plans:visible').waitFor();}
         await page.locator(selector).click();
         await page.waitForURL(url=>url.origin===new URL(storefront).origin&&url.pathname==='/',{waitUntil:'domcontentloaded'});
         await page.locator('[data-view="home"]:visible').waitFor();
@@ -398,9 +420,10 @@ try {
     const page = await context.newPage();
     try {
       await page.goto(host+'/');
-      const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
-      if (result.violations.length) {
-        throw Error(result.violations.map(v=>v.id+' ('+v.impact+'): '+v.nodes.map(n=>n.target.join(' ')).join(', ')).join(' | '));
+      for(const hash of ['','#guides','#your-first','#why-free','#more-training-plans','#coaching','#connect']){
+       await page.goto(host+'/'+hash);await page.locator('html[data-hub-mode]').waitFor();
+       const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+       if(result.violations.length)throw Error(hash+' '+result.violations.map(v=>v.id+' ('+v.impact+'): '+v.nodes.map(n=>n.target.join(' ')).join(', ')).join(' | '));
       }
     } finally { await context.close(); }
   });
@@ -416,6 +439,31 @@ try {
       if(result.violations.length)throw Error(result.violations.map(v=>v.id).join(', '));
       await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
     }finally{await context.close();}
+  });
+  await check('Hub directory history, direct links, no-script fallback and storage isolation',async()=>{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});const page=await ctx.newPage();
+    try{
+      await page.goto(host+'/');await page.evaluate(()=>localStorage.setItem('synthetic-hub-history','preserve'));
+      const before=await page.evaluate(()=>JSON.stringify({...localStorage}));
+      const states=[['#guides','guides'],['#your-first','your-first'],['#coaching','coaching']];
+      for(const [hash,mode] of states){
+        await page.locator('nav a[href="'+hash+'"]').click();await page.locator('html[data-hub-mode="'+mode+'"]').waitFor();
+        assert.equal(await page.locator('[data-hub-view]:visible').evaluateAll(nodes=>new Set(nodes.map(n=>n.dataset.hubView)).size),1);
+        assert.equal(await page.locator('[data-hub-view="home"]').isVisible(),false);
+        assert.equal(await page.locator('.hub-section-return a').isVisible(),true);
+      }
+      await page.goBack();await page.locator('html[data-hub-mode="your-first"]').waitFor();
+      await page.goForward();await page.locator('html[data-hub-mode="coaching"]').waitFor();
+      await page.reload();await page.locator('html[data-hub-mode="coaching"]').waitFor();
+      await page.locator('.hub-section-return a').click();await page.locator('html[data-hub-mode="home"]').waitFor();
+      for(const [hash,mode] of [['#exercise-library','guides'],['#why-coaching','coaching'],['#first-title','your-first'],['#plans-title','more-training-plans'],['#invalid-hub-section','home']]){
+       await page.goto(host+'/'+hash);await page.locator('html[data-hub-mode="'+mode+'"]').waitFor();
+       assert.equal(await page.locator('[data-hub-view]:visible').evaluateAll(nodes=>new Set(nodes.map(n=>n.dataset.hubView)).size),1);
+      }
+      assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);
+    }finally{await ctx.close()}
+    const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const fallback=await noJS.newPage();
+    try{await fallback.goto(host+'/');for(const id of ['guides','your-first','coaching','more-training-plans'])assert.ok(await fallback.locator('#'+id).isVisible(),id+' no-script availability');}finally{await noJS.close()}
   });
   await check('Understanding Macros WCAG 2.1 A and AA accessibility scan', async () => {
     const context = await browser.newContext({viewport:{width:320,height:700}});
