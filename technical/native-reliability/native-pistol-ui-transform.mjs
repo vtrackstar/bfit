@@ -37,9 +37,10 @@ async function install(q,success,routeTo){
  return completeAction({method:"create",profile},()=>fixture.create(profile,revision),success,routeTo);
 }
 async function transact(method,args,success,routeTo){
- if(!["begin","logSet","finish","reportSafety"].includes(method)){say("This native action is not admitted in the diagnostic interface.");return false;}
+ if(!["begin","logSet","finish","reportSafety","applyReassessment","startMicro"].includes(method)){say("This native action is not admitted in the diagnostic interface.");return false;}
  if(method==="reportSafety")return completeAction({method,args},()=>fixture.report(args[2],args[1]),success,routeTo);
- const status=method==="begin"?Object.values(args[2]||{}):method==="finish"?Object.values(args[0]||{}):[args[0]];
+ const bothAt={begin:2,finish:0,applyReassessment:2,startMicro:1};
+ const status=Object.hasOwn(bothAt,method)?sides.map(side=>args[bothAt[method]]?.[side]):[args[0]];
  const symptoms=status.filter(x=>x&&(x.pain||x.unsure||x.urgent||x.emergency));
  if(symptoms.length){
   const affected=method==="logSet"?sides:sides.filter((s,i)=>status[i]&&(status[i].pain||status[i].unsure||status[i].urgent||status[i].emergency));
