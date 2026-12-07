@@ -1,5 +1,5 @@
 'use strict';
-const el=id=>document.getElementById(id), names={mobility:'Mobility Guide',library:'Exercise Library',macros:'Understanding Macros','run-strong':'Run Strong'},entries={mobility:'guides/mobility/',library:'exercise-library/',macros:'guides/understanding-macros/','run-strong':'guides/run-strong/'};
+const el=id=>document.getElementById(id), names={mobility:'Mobility Guide',library:'Exercise Library',macros:'Understanding Macros','run-strong':'Run Strong',conditioning:'Conditioning'},entries={mobility:'guides/mobility/',library:'exercise-library/',macros:'guides/understanding-macros/','run-strong':'guides/run-strong/',conditioning:'guides/conditioning/'};
 let state={active:null,ready:[]},busy=true;
 const selected=()=>[...document.querySelectorAll('#choices input:checked')].map(x=>x.value);
 function rpc(data){return new Promise((resolve,reject)=>{const c=new MessageChannel(),t=setTimeout(()=>{c.port1.close();reject(Error('Request timed out'));},45000);c.port1.onmessage=e=>{clearTimeout(t);c.port1.close();resolve(e.data);};navigator.serviceWorker.controller.postMessage(data,[c.port2]);});}
