@@ -37,7 +37,10 @@ async function install(p){await p.goto(base+'install.html');await p.waitForFunct
 const route=(p,guide,hash)=>p.goto(base+'milestones/'+guide+'/#'+hash);
 const options={
  'first-push-up':{key:'bfit-first-pushup-v1',input:'#importFile',download:'Download backup',form:'#logForm',pause:async p=>{await p.locator('#pain').selectOption('unsure');}},
- 'first-pull-up':{key:'bfit-first-pullup-v1',input:'#restore',download:'Download backup',form:'#workout',pause:async p=>{await radio(p,'#setup','pain','unsure');}}
+ 'first-pull-up':{key:'bfit-first-pullup-v1',input:'#restore',download:'Download backup',form:'#workout',pause:async p=>{ // Selecting uncertainty immediately replaces the form; assert the resulting persisted stop below, not a detached radio.
+   await p.locator('#setup input[name="pain"][value="unsure"]').click();
+   await p.getByRole('heading',{name:'You reported pain or uncertainty',exact:true}).waitFor();
+ }}}
 };
 async function initial(p,guide){
  await route(p,guide,'setup');
