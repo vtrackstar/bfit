@@ -40,7 +40,7 @@ const options={
  'first-pull-up':{key:'bfit-first-pullup-v1',input:'#restore',download:'Download backup',form:'#workout',pause:async p=>{ // Selecting uncertainty immediately replaces the form; assert the resulting persisted stop below, not a detached radio.
    await p.locator('#setup input[name="pain"][value="unsure"]').click();
    await p.getByRole('heading',{name:'You reported pain or uncertainty',exact:true}).waitFor();
- }}}
+ }}
 };
 async function initial(p,guide){
  await route(p,guide,'setup');
