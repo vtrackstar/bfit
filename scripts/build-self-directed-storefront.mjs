@@ -83,7 +83,7 @@ export function reviewSelfDirectedCheckout(session, mapping, review, now=new Dat
  const checked=Date.parse(review.verified_at);
  if(!Number.isFinite(checked)||!Number.isFinite(+now)||checked>+now||+now-checked>900000)return hold("stale_evidence");
  if(!session||session.livemode!==!fixture||!nonblank(session.id)||!session.id.startsWith(fixture?"cs_test_":"cs_live_")||session.id!==review.checkout_session_id||session.payment_intent!==review.payment_intent_id||!nonblank(session.payment_intent)||session.payment_link!==mapping.payment_link_id||session.metadata?.bfit_service!==product.key||session.mode!=="payment"||session.status!=="complete"||session.payment_status!=="paid"||session.currency!=="usd"||session.amount_total!==product.cents||(!fixture&&session.consent?.terms_of_service!=="accepted"))return hold("checkout_mismatch");
- if(!fixture&&(review.terms_version!==catalog.terms_version||review.privacy_version!==catalog.privacy_version||review.accepted_version_verified!==true))return hold("terms_version_unverified");
+ if(!fixture&&(review.terms_version!==catalog.terms_version||review.privacy_version!==catalog.privacy_version||review.accepted_version_verified!==true||session.metadata?.bfit_terms_version!==catalog.terms_version||session.metadata?.bfit_privacy_version!==catalog.privacy_version))return hold("terms_version_unverified");
  const items=session.line_items;
  if(!Array.isArray(items?.data))return hold("line_item_mismatch");
  const item=items.data[0];
