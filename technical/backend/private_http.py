@@ -68,7 +68,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             if (not isinstance(o,dict) or o.get("id")!=object_id or o.get("tenant")!=s["tenant"] or not ident(o.get("owner"))
                 or not ident(o.get("revision")) or o.get("kind")!=route or o.get("publicOrigin") is not False or o.get("privateCache") is not False):return deny(404)
             e=evidence(s["actor"],s["tenant"],object_id,o["revision"],route)
-            if not isinstance(e,dict) or e.get("verified") is not True or e.get("fresh") is not True or any(e.get(k)!=v for k,v in (("actor",s["actor"]),("tenant",s["tenant"]),("object",object_id),("owner",o["owner"]),("revision",o["revision"])):return deny(404)
+            if not isinstance(e,dict) or e.get("verified") is not True or e.get("fresh") is not True or any(e.get(k)!=v for k,v in (("actor",s["actor"]),("tenant",s["tenant"]),("object",object_id),("owner",o["owner"]),("revision",o["revision"]))):return deny(404)
             client=s["role"]=="client" and s["actor"]==o["owner"]
             coach=s["role"]=="coach" and isinstance(e.get("assignedClients"),list) and o["owner"] in e["assignedClients"]
             if not write:
