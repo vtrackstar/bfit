@@ -54,6 +54,20 @@ export async function inspectFixture(idb){
  try{return await run(idb,current=>{if(current===undefined)return {status:"missing",snapshot:null};try{const s=valid(current);return {status:s.quarantined?"quarantined":"ready",snapshot:s};}catch{return {status:"invalid",snapshot:null};}},{write:false});}catch(e){return {status:e instanceof MissingAuthority?"missing":"unavailable",snapshot:null};}
 }
 export function validateFixtureSnapshot(s){return valid(s);}
+// Read-only shell projection; not an export, a recovery snapshot or a write authority.
+// All safety-prefixed rows are retained even if malformed so the ledger fails closed.
+const shellKeys=new Set(["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1"]);
+export function projectShellRows(snapshot){
+ const s=valid(snapshot);
+ return {revision:s.revision,quarantined:s.quarantined,rows:s.rows.filter(([k])=>shellKeys.has(k)||k.startsWith("bfit-safety-v1:"))};
+}
+export async function inspectShellFixture(idb){
+ try{return await run(idb,current=>{
+  if(current===undefined)return {status:"missing",projection:null};
+  try{const projection=projectShellRows(current);return {status:projection.quarantined?"quarantined":"ready",projection};}
+  catch{return {status:"invalid",projection:null};}
+ },{write:false});}catch(e){return {status:e instanceof MissingAuthority?"missing":"unavailable",projection:null};}
+}
 export async function exportFixture(idb,confirmed){
  if(confirmed!==true)fail("Explicit fictional export required");
  return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}),{write:false});
