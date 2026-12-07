@@ -19,7 +19,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   check((await read()).status==="missing",engine+" evidence review before setup");
   await btn("Today").click();await btn("Initialize fictional app records").waitFor();
   check((await read()).status==="missing",engine+" missing distinct from damaged");
-  await btn("More").click();await btn("Check browser storage").click();
+  await btn("More").click();await p.getByText("More record options",{exact:true}).click();await btn("Check browser storage").click();
   await p.locator("#status").filter({hasText:"not a backup or guarantee"}).waitFor();
   check((await read()).status==="missing",engine+" storage health never initializes");
   await btn("Today").click();await btn("Initialize fictional app records").click();
@@ -67,7 +67,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   check(staged.s.status==="quarantined"&&staged.s.snapshot.revision===parsed.payload.snapshot.revision+1,engine+" atomic quarantine");
   check(JSON.stringify(staged.s.snapshot.rows)===JSON.stringify(parsed.payload.snapshot.rows),engine+" exact rows preserved");
   check(staged.replay&&staged.write&&staged.reset&&staged.unchanged,engine+" no overwrite or resumed mutation");
-  await q.reload();await q.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  await q.reload();await q.getByRole("button",{name:"Today",exact:true}).click();await q.getByRole("button",{name:"Check records again",exact:true}).waitFor();
   check(await q.getByRole("button",{name:"Initialize fictional app records",exact:true}).count()===0,engine+" staged recovery unavailable for training");
   await other.close();
   const refused=await p.evaluate(async raw=>{const {reviewBackup,stageBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");const file=new Blob([raw]),r=await reviewBackup(indexedDB,file);try{await stageBackup(indexedDB,file,{confirmed:true,reviewDigest:r.digest});return false;}catch{return true;}},bytes.toString());
