@@ -1,6 +1,6 @@
 // Isolated native 5K UI binding. No measured completion, clinical return, live migration or device guarantee.
 import {nativeMeasurementHelper} from "./native-5k-measurement-helper.mjs";
-export function transform5KTransactionUI(native,{enableMeasurement=false,enableOwnerReview=false}={}){
+export function transform5KTransactionUI(native,{enableMeasurement=false,enableOwnerReview=false,enableReturn=false}={}){
  const section=(a,b)=>{const i=native.indexOf(a),j=native.indexOf(b,i+1);if(i<0||j<=i)throw Error("Native 5K anchor "+a);return native.slice(i,j);};
  const loop=native.split("\n").find(l=>l.trim().startsWith("while(delta>0&&a.index<a.phases.length)"));if(!loop)throw Error("Native advance loop missing");
  let c=native.slice(0,native.indexOf("function currentRecord()"));
@@ -29,6 +29,8 @@ export function transform5KTransactionUI(native,{enableMeasurement=false,enableO
   data=r.data??{version:1,state:null,active:null,pending:null};
  }
  async function refresh(){accept(await f.inspect());}
+ ${enableReturn?`function ownPause(){return health.ok&&health.blocked&&health.active.length>0&&health.active.every(h=>h.source===ledgerSource)&&data.state?.paused&&!data.active&&!data.pending&&!confirmed?.attempt?.running;}
+ function showOwnPause(message){if(!ownPause()||draft)return false;${enableOwnerReview?"if(!pageLock||pageRetired)return false;":""}held=false;blockedRaw=null;stopRequested=true;render();if(message)msg(message);return true;}`:""}
  function exportJSON(value,name){const u=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
  function review(message){
   held=true;stopRequested=true;if(running)stop();blockedRaw=JSON.stringify(data);show("setup",false);show("dashboard",false);show("backupReview",true);
@@ -51,7 +53,7 @@ export function transform5KTransactionUI(native,{enableMeasurement=false,enableO
   msg(message);
  }
  async function manual(method,args,{quiet=false}={}){
-  if(busy||held||draft||health.blocked${enableOwnerReview?"||!pageLock||pageRetired":""})return false;busy=true;
+  if(busy||held||draft||(health.blocked${enableReturn?`&&!["acknowledgeSafety","returnAfterConcern"].includes(method)`:""})${enableOwnerReview?"||!pageLock||pageRetired":""})return false;busy=true;
   if(!quiet)msg("Saving — not yet confirmed.");
   try{
    draft=await recovery.prepare({method,args},confirmed.revision);
@@ -59,6 +61,7 @@ export function transform5KTransactionUI(native,{enableMeasurement=false,enableO
    await refresh();const evidence=await f.exportEvidence(true);
    if(recovery.classify(draft,evidence).status!=="committed-receipt")throw Error("Receipt unavailable");
    await recovery.acknowledge(draft,evidence,true);draft=null;
+   ${enableReturn?`if(method==="acknowledgeSafety"&&showOwnPause("Safety acknowledged. Training remains stopped."))return true;`:""}
    if(held||health.blocked){review("Training stopped. Review the confirmed safety record.");return false;}
    render();if(!quiet)msg("Saved on this device.");return true;
   }catch(e){review("Save outcome needs review. Stop practice and do not repeat this action.");return false;}finally{busy=false;}
@@ -102,7 +105,8 @@ export function transform5KTransactionUI(native,{enableMeasurement=false,enableO
  }
  async function report(answer){
   held=true;stopRequested=true;if(running)stop();msg("Stop training now. Recording concern — not yet confirmed.");
-  try{const r=await f.report(answer);if(!r.ok)throw Error(r.error);await refresh();review(r.nativePreserved?"Safety concern and interrupted work recorded. Training remains stopped.":"Safety concern recorded. Interrupted work was not confirmed.");}
+  try{const r=await f.report(answer);if(!r.ok)throw Error(r.error);await refresh();const message=r.nativePreserved?"Safety concern and interrupted work recorded. Training remains stopped.":"Safety concern recorded. Interrupted work was not confirmed.";
+  ${enableReturn?`if(showOwnPause(message))return;`:""}review(message);}
   catch(e){review("Stop training. The safety report could not be confirmed. Follow healthcare advice.");}
  }
  function symptom(source){
@@ -124,12 +128,30 @@ export function transform5KTransactionUI(native,{enableMeasurement=false,enableO
  bind("logForm",async()=>{const concern=symptom("log");if(concern){await report(concern);return;}${enableMeasurement?`if($("segmentConfirm").checked||data.active?.decision.feature){msg("Feature segment measurement is not admitted.");return;}const args={owner,effort:val("effort"),symptoms:val("postSymptoms"),measurement:measurement(),done:$("done").checked,representative:$("representative").checked};try{measurementRecord(data.active,args);}catch(e){msg(e.message);return;}await manual("log",args);`:`if(measurement()||$("done").checked||$("representative").checked||$("segmentConfirm").checked){msg("This diagnostic admits only an unmeasured partial record.");return;}await manual("log",{owner,effort:val("effort"),symptoms:val("postSymptoms")});`}});
  bind("recoverForm",async()=>{const concern=symptom("recover");if(concern){await report(concern);return;}if(!data.pending||day()<=data.pending.record.day){msg("Your workout is saved. Come back tomorrow to confirm recovery.");return;}await manual("recover",{recovery:val("nextRecovery"),symptoms:val("nextSymptoms")});});
  for(const [id,source] of [["symptoms","pre"],["recovery","pre"],["postSymptoms","log"],["nextSymptoms","recover"],["nextRecovery","recover"]])$(id).addEventListener("change",()=>{const concern=symptom(source);if(concern)void report(concern);});
- for(const id of ["goalForm","reentryForm","returnForm"])$(id).addEventListener("submit",e=>{e.preventDefault();msg("This action is not admitted in the fictional diagnostic.");});
- for(const id of ["ack","ackPain","discard","certificate","import","sharedReturnButton","saveWorkout","convert"])$(id).onclick=()=>msg("This action is not admitted in the fictional diagnostic.");
+ for(const id of ${enableReturn?`["goalForm"]`:`["goalForm","reentryForm","returnForm"]`})$(id).addEventListener("submit",e=>{e.preventDefault();msg("This action is not admitted in the fictional diagnostic.");});
+ for(const id of ${enableReturn?`["ack","discard","certificate","import","sharedReturnButton","saveWorkout","convert"]`:`["ack","ackPain","discard","certificate","import","sharedReturnButton","saveWorkout","convert"]`})$(id).onclick=()=>msg("This action is not admitted in the fictional diagnostic.");
+ ${enableReturn?`
+ $("ackPain").onclick=async()=>{if(!ownPause()||busy||held||draft)return;await manual("acknowledgeSafety",{understood:true});};
+ bind("returnForm",async()=>{
+  if(!ownPause()||!data.state.safetyAcknowledged||busy||held||draft)return;
+  const args={advice:$("cleared").checked,safeNow:$("symptomFree").checked,walkMin:Number(val("returnWalk"))};
+  if(!args.advice||!args.safeNow){msg("Confirm healthcare advice and that concerning symptoms have resolved.");return;}
+  const today=new Date(day()*86400000).toISOString().slice(0,10);
+  if(health.active.some(h=>h.day>=today)){msg("Keep training stopped today. Confirm return on a later day, consistent with professional advice.");return;}
+  if(args.walkMin<5){msg("Continue following healthcare advice. A new starting plan is not available yet.");return;}
+  if(await manual("returnAfterConcern",args)){msg("Your starting plan has been reassessed. Follow your healthcare professional’s advice.");}
+ });
+ bind("reentryForm",async()=>{
+  if(data.state?.paused||!data.state?.reentryNeeded||busy||held||draft||health.blocked)return;
+  const args={walkMin:Number(val("reentryWalk")),ready:$("reentryReady").checked};
+  if(!args.ready||args.walkMin<5){msg("Confirm readiness and a comfortable starting ability before resuming.");return;}
+  if(await manual("reentry",args))msg("Your starting plan is ready. Your previous training remains saved.");
+ });
+ `:""}
  $("testSound").onclick=()=>{initAudio();tone();};$("export").onclick=$("exportOriginal").onclick=async()=>exportJSON(await f.exportEvidence(true),"bfit-fictional-5k-confirmed.json");
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)void pause();});
  ${enableOwnerReview?`window.addEventListener("pagehide",()=>{pageRetired=true;held=true;stopRequested=true;if(running)stop();pageLock?.release();pageLock=null;});`:""}
- try{draft=await recovery.read();await refresh();if(draft)review("Unfinished action needs review. Do not repeat it.");${enableOwnerReview?`else if(!pageLock)review("Another page controls this timer, or exclusive access is unavailable. Close the other page and reopen to review.");`:""}else if(confirmed.attempt)review("The recorded timer attempt needs owner review. No automatic takeover.");else if(health.blocked)review("Training stopped. Review the confirmed safety record.");else render();}
+ try{draft=await recovery.read();await refresh();if(draft)review("Unfinished action needs review. Do not repeat it.");${enableOwnerReview?`else if(!pageLock)review("Another page controls this timer, or exclusive access is unavailable. Close the other page and reopen to review.");`:""}${enableReturn?`else if(showOwnPause()){} `:""}else if(confirmed.attempt)review("The recorded timer attempt needs owner review. No automatic takeover.");else if(health.blocked)review("Training stopped. Review the confirmed safety record.");else render();}
  catch(e){review("Confirmed records unavailable. Stop practice and review records.");}
  })();
  `;
