@@ -29,7 +29,7 @@ export async function createSnapshotRuntime({idb,guide,L}){
  };
  rt.commit=async({action,validate,decide})=>{
   if(rt.busy||rt.held||rt.draft||rt.current.safety.blocked)throw Error("Review records before training");
-  if(action?.guide!==guide||!["snapshot-workout","snapshot-draft","snapshot-assessment"].includes(action?.method))throw Error("Unsupported native action");
+  if(action?.guide!==guide||!["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment"].includes(action?.method))throw Error("Unsupported native action");
   rt.busy=true;
   try{
    const expected=rt.current.raw,revision=rt.current.revision;
@@ -54,6 +54,21 @@ export async function createSnapshotRuntime({idb,guide,L}){
      const priorMilestone=guide==="first-push-up"?before.plan.milestone:before.milestone,nextMilestone=guide==="first-push-up"?after.plan.milestone:after.milestone;
      const step=action.step,adds=step==="record"?1:0;
      if(!["start","record","accept"].includes(step)||before.profile!==null||before.history.length||after.history.length||priorMilestone||nextMilestone||newChecks.length!==oldChecks.length+adds||!oldChecks.every((v,i)=>JSON.stringify(v)===JSON.stringify(newChecks[i]))||newChecks.length>3||(step==="start"&&after.profile!==null)||(guide==="first-push-up"&&step==="record"&&after.profile!==null)||(guide==="first-push-up"&&step==="accept"&&!after.profile)||(guide==="first-pull-up"&&step==="accept"))return {ok:false,error:"Initial native assessment outcome not admitted"};
+    }else if(action.method==="snapshot-reassessment"){
+     const push=guide==="first-push-up",step=action.step,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+     const oldChecks=push?before.checkHistory||[]:before.attempts,newChecks=push?after.checkHistory||[]:after.attempts;
+     const oldPlan=push?before.plan:before,nextPlan=push?after.plan:after;
+     const priorStage=push?before.checkProgress:before.pending,stage=push?after.checkProgress:after.pending;
+     const day=new Date().toDateString(),todayChecks=oldChecks.filter(x=>new Date(x.date).toDateString()===day).length;
+     const hadWorkoutToday=before.history.some(x=>new Date(x.date).toDateString()===day);
+     const unfinished=push?!!before.resumeFields||!!before.draft:!!before.firstSet||Object.keys(before.drafts.workout||{}).length>0;
+     const adds=step==="record"?1:0;
+     if(!["start","record","accept"].includes(step)||!before.profile||!after.profile||oldPlan.paused||oldPlan.milestone||nextPlan.milestone||hadWorkoutToday||unfinished||
+        !same(before.history,after.history)||!same(before.milestoneDate,after.milestoneDate)||!same(before.certificate,after.certificate)||!same(before.unfinishedWorkouts,after.unfinishedWorkouts)||!same(before.unfinishedCheck,after.unfinishedCheck)||!same(before.archivedDrafts,after.archivedDrafts)||
+        newChecks.length!==oldChecks.length+adds||!oldChecks.every((v,i)=>same(v,newChecks[i]))||(step==="record"&&todayChecks>=3)||
+        (step==="start"&&(priorStage||!stage||!nextPlan.recheck||!same(before.profile,after.profile)))||
+        (step==="record"&&(!priorStage||!oldPlan.recheck||(push?(!stage?.recorded||!same(before.profile,after.profile)||priorStage.recorded):stage!==null||nextPlan.recheck)))||
+        (step==="accept"&&(!push||!priorStage?.recorded||!oldPlan.recheck||stage!==undefined||nextPlan.recheck)))return {ok:false,error:"Existing-profile reassessment outcome not admitted"};
     }else if(after.history.length!==before.history.length+1||!before.history.every((x,i)=>JSON.stringify(x)===JSON.stringify(after.history[i]))||after.history.at(-1).pain!=="no")return {ok:false,error:"Native workout outcome not admitted"};
     s.setItem(key,result.raw);return {ok:true,route:result.route};
    }});
