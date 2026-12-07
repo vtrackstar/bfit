@@ -3,7 +3,7 @@
 import {snapshotDigest} from "./training-sync-contract.mjs";
 export function createAccountSyncTransport(fetcher){
  if(typeof fetcher!=="function")throw Error("Fixture transport required");
- let ctx=null,active=null,busy=false,generation=0;
+ let ctx=null,active=null,busy=false,generation=0,controlState=null;
  const fail=()=>({status:"review-required",applyAuthorized:false});
  const prefix="/v1/private/training-sync";
  async function call(path,body,context=ctx){
@@ -15,10 +15,10 @@ export function createAccountSyncTransport(fetcher){
  }
  async function connect(){
   if(busy||active)return fail();busy=true;const g=++generation;ctx=null;
-  try{const c=await call("/context",null,null);if(g!==generation||!/^fixture-[a-z0-9-]{1,62}$/.test(c.subject)||![c.csrf,c.scope].every(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x))||c.snapshotAvailable!==true)return fail();ctx=c;return {status:"connected-fixture",subject:c.subject};}catch{return fail()}finally{busy=false;}
+  try{const c=await call("/context",null,null);if(g!==generation||!/^fixture-[a-z0-9-]{1,62}$/.test(c.subject)||![c.csrf,c.scope].every(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x))||c.snapshotAvailable!==true)return fail();ctx=c;const state=await call("/control");if(!acceptControl(state)){ctx=null;return fail();}return {status:"connected-fixture",subject:c.subject,control:controlState,pending:active?.phase==="uncertain"};}catch{return fail()}finally{busy=false;}
  }
  async function prepare(rows,intent){
-  if(!ctx||busy||active)return fail();busy=true;const g=generation;
+  if(!ctx||busy||active||controlState!=="not-paused")return fail();busy=true;const g=generation;
   try{
    if(!/^fixture-[a-z0-9-]{1,62}$/.test(intent))return fail();
    const current=await call("/snapshot"),expected=current.status==="no_snapshot"?0:current.revision,prior=current.status==="no_snapshot"?[]:current.payload;
@@ -49,5 +49,17 @@ export function createAccountSyncTransport(fetcher){
   busy=true;const g=generation,{intent,baseDigest,localDigest,remoteDigest}=active;
   try{const r=await call("/receipt",{operation,intent,baseDigest,localDigest,remoteDigest});if(g!==generation)return fail();if(["already-committed","already-abandoned","abandoned"].includes(r.status))active=null;return {status:r.status,applyAuthorized:false};}catch{return fail()}finally{busy=false;}
  }
- return Object.freeze({connect,prepare,confirm,recover,cancelPreview(){if(busy||active?.phase!=="preview")return false;active=null;return true;},reset(){if(busy||active?.phase==="uncertain")return false;generation++;ctx=null;active=null;return true;}});
+ function acceptControl(v){
+  if(!["not-paused","paused","deletion-review"].includes(v.state)||!Number.isSafeInteger(v.revision)||v.revision<0||v.deleted!==false||v.localRecordsChanged!==false)return false;
+  if(v.pending!==null){const p=v.pending;if(v.state!=="not-paused"||!p||!/^fixture-[a-z0-9-]{1,62}$/.test(p.intent)||![p.base_digest,p.local_digest,p.remote_digest].every(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x)))return false;active={intent:p.intent,baseDigest:p.base_digest,localDigest:p.local_digest,remoteDigest:p.remote_digest,phase:"uncertain"};}
+  else active=null;
+  controlState=v.state;return true;
+ }
+ async function privacy(operation,confirmed){
+  if(!ctx||busy||confirmed!==true||!["pause","request-deletion","export"].includes(operation)||active?.phase==="preview")return fail();busy=true;const g=generation;
+  try{if(operation==="export"){const v=await call("/export",{confirmed:true});if(g!==generation||v.format!=="bfit-fictional-training-export-v1"||v.completeAccountExport!==false)return fail();return {status:"export-ready",export:v};}
+   const v=await call("/control",{operation,confirmed:true});if(g!==generation||!acceptControl(v))return fail();return {status:"control-confirmed",control:controlState};
+  }catch{return fail()}finally{busy=false;}
+ }
+ return Object.freeze({connect,prepare,confirm,recover,privacy,cancelPreview(){if(busy||active?.phase!=="preview")return false;active=null;return true;},reset(){if(busy||active?.phase==="uncertain")return false;generation++;ctx=null;active=null;controlState=null;return true;}});
 }
