@@ -146,3 +146,35 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
  html[data-book-ready]:has(header#top[data-experience-entry]) :is(h1,h2,h3,h4,p,li,summary,label,a,button){overflow-wrap:anywhere;min-inline-size:0}
  html[data-book-ready]:has(header#top[data-experience-entry]) :is(.book-contents,.book-directory,.book-choice,.book-chapter,.experience-entry-actions,[data-book-toolbar]){min-inline-size:0;max-inline-size:100%}
 }
+
+/* HPLE-5: visual teaching, with equivalent native caption as the source of truth. */
+.bfit-teaching-figure{margin:1.2rem 0;max-width:100%;min-width:0;padding:12px 14px;border:1px solid var(--bfit-line);border-inline-start:4px solid var(--bfit-resource-accent);border-radius:10px;background:var(--bfit-card);color:var(--bfit-text);overflow-wrap:anywhere}
+.bfit-teaching-graphic{display:block;width:100%;max-width:580px;height:auto;margin:0 auto .8rem;overflow:visible;color:var(--bfit-text)}
+.bfit-teaching-graphic text{font:600 12px system-ui,sans-serif;fill:currentColor}
+.bfit-teaching-graphic .visual-accent{fill:var(--bfit-resource-accent);stroke:var(--bfit-text);stroke-width:1}
+.bfit-teaching-graphic .visual-outline{fill:none;stroke:var(--bfit-text);stroke-width:1.5}
+.bfit-teaching-graphic .visual-line{stroke:var(--bfit-text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bfit-teaching-graphic .visual-rest{fill:var(--bfit-card);stroke:var(--bfit-text);stroke-width:1;stroke-dasharray:3 2}
+.bfit-teaching-figure figcaption{font-size:1rem;line-height:1.55;margin:0;max-width:76ch}
+.bfit-teaching-figure figcaption p{margin:.55rem 0}
+.bfit-teaching-figure figcaption p:first-child{margin-top:0}.bfit-teaching-figure figcaption p:last-child{margin-bottom:0}
+@media(max-width:420px){.bfit-teaching-figure{padding:10px}.bfit-teaching-graphic text{font-size:12px}}
+@media print{.bfit-teaching-figure{break-inside:avoid;background:white;color:#20352a;border:1px solid #777}.bfit-teaching-graphic{color:#20352a}.bfit-teaching-graphic .visual-line,.bfit-teaching-graphic :is(.visual-rest,.visual-outline,.visual-accent){stroke:#20352a}.bfit-teaching-graphic .visual-rest{fill:white}}
+
+@media screen{
+ html[data-book-ready] .book-chapter article.sample{padding:0 14px 14px;border-top:4px solid var(--bfit-resource-accent);border-radius:12px;min-width:0;overflow-wrap:anywhere}
+ html[data-book-ready] .book-chapter article.sample>h3{margin:0 -14px .6rem;padding:12px 14px 8px;background:var(--bfit-bg);border-radius:8px 8px 0 0;color:var(--bfit-heading);border-bottom:1px solid var(--bfit-line);line-height:1.35}
+ html[data-book-ready] .book-chapter article.sample>h3+p{margin:.7rem 0}
+ html[data-book-ready] .book-chapter article.sample>ul.bfit-workout-rows{list-style:disc;padding-inline-start:1.4em;margin:.65rem 0 1rem}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li{padding:.6rem 0;margin:0;border-bottom:1px solid var(--bfit-line);line-height:1.5;overflow-wrap:anywhere}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li:last-child{border-bottom:0}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li::marker{color:var(--bfit-action)}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong{display:block;color:var(--bfit-heading);margin-bottom:.15rem;font-weight:750}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong>a{display:inline-block;min-height:44px;padding-block:8px 5px;line-height:1.45;max-width:100%;text-underline-offset:3px}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong:has(a){display:flex;flex-wrap:wrap;align-items:baseline}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li>.bfit-dose{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ html[data-book-ready] .book-chapter article.sample>.week-table{margin-block:1rem}
+ html[data-bfit-resource="gamer-fit"] .book-chapter-label{border-inline-start:4px solid var(--bfit-resource-accent);padding-inline-start:.65rem}
+ html[data-bfit-resource="keep-moving"] .book-chapter article.sample .bfit-workout-rows>li{padding-block:.8rem}
+}
+@media print{.bfit-workout-rows>li{break-inside:avoid}}

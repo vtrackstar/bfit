@@ -35,7 +35,7 @@ try{
    const snap=await page.evaluate(route=>{
     const norm=s=>s.replace(/\s+/g,' ').trim();
     const textOf=node=>{
-     const walk=n=>{if(n.nodeType===3)return n.nodeValue||'';if(n.nodeType!==1||n.matches('script,style,template'))return '';const t=[...n.childNodes].map(walk).join('');return n.matches('p,div,section,article,li,ul,ol,header,footer,nav,aside,h1,h2,h3,h4,h5,h6,table,tr,td,th,details,summary,fieldset,br,dl,dt,dd,figure,figcaption')?' '+t+' ':t;};
+     const walk=n=>{if(n.nodeType===3)return n.nodeValue||'';if(n.nodeType!==1||n.matches('script,style,template,svg[data-bfit-visual]'))return '';const t=[...n.childNodes].map(walk).join('');return n.matches('p,div,section,article,li,ul,ol,header,footer,nav,aside,h1,h2,h3,h4,h5,h6,table,tr,td,th,details,summary,fieldset,br,dl,dt,dd,figure,figcaption')?' '+t+' ':t;};
      return norm(walk(node));
     };
     const clean=document.body.cloneNode(true),special={};
@@ -65,7 +65,7 @@ try{
    for(const hash of hashes){
     await p.setViewportSize({width:390,height:844});await p.goto(root+'/'+route+'?inclusive-chapter='+encodeURIComponent(hash)+hash,{waitUntil:'load'});
     const target=p.locator(hash);assert.ok(await target.isVisible(),hash+' hidden');
-    const text=(await target.innerText()).replace(/\s+/g,' ').trim();
+    const text=await target.evaluate(e=>{const graphics=[...e.querySelectorAll('svg[data-bfit-visual]')];const old=graphics.map(x=>x.style.display);graphics.forEach(x=>x.style.display='none');const result=e.innerText.replace(/\s+/g,' ').trim();graphics.forEach((x,i)=>x.style.display=old[i]);return result;});
     const normal=await p.evaluate(()=>document.documentElement.scrollWidth);
     // Record preexisting baseline overflow; the candidate must not worsen it.
     await p.screenshot({path:out+'/'+route.replaceAll('/','_')+hash.replace('#','_')+'.png'});
