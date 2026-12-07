@@ -17,6 +17,9 @@ class DurableSessionTests(unittest.TestCase):
         def worker(k=key):
             return DurableFixtureSessions(generation_key=k,proof_resolver=lambda h:proof.copy() if h==handle else None,account_resolver=lambda t,a:account.copy() if (t,a)==(tenant,owner) else None,clock=lambda:now[0],fictional=True)
         a,b=worker(),worker()
+        with self.assertRaises(ValueError):a.issue(handle)
+        generation=a.activate_generation(fictional=True)
+        self.assertEqual(b.activate_generation(expected=generation,fictional=True),generation)
         def attempt(w):
             try:return w.issue(handle)
             except ValueError:return None
@@ -49,7 +52,19 @@ class DurableSessionTests(unittest.TestCase):
         self.assertIsNone(b.resolve(fourth["token"]))
         proof.update(proofId="fixture-durable-proof-e")
         fifth=a.issue(handle)
+        c=worker(secrets.token_bytes(32))
+        with self.assertRaises(ValueError):c.activate_generation(expected="0"*64,fictional=True)
+        rotated=c.activate_generation(expected=generation,fictional=True)
+        self.assertNotEqual(rotated,generation)
+        self.assertIsNone(a.resolve(fifth["token"]))
+        self.assertIsNone(c.resolve(fifth["token"]))
+        with self.assertRaises(ValueError):a.revoke_account(tenant,owner)
+        with self.assertRaises(ValueError):c.issue(handle) # consumed proof remains fenced
+        proof.update(proofId="fixture-durable-proof-f")
+        sixth=c.issue(handle)
+        self.assertIsNone(a.resolve(sixth["token"]))
+        self.assertIsNotNone(c.resolve(sixth["token"]))
         now[0]+=300001
-        self.assertIsNone(b.resolve(fifth["token"]))
-        self.assertIsNone(attempt(a))
+        self.assertIsNone(c.resolve(sixth["token"]))
+        self.assertIsNone(attempt(c))
 if __name__=="__main__":unittest.main()
