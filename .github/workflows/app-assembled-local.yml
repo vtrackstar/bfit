@@ -1,0 +1,53 @@
+name: BFit assembled local app diagnostic
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/assemble-local-app.mjs'
+      - 'technical/native-reliability/assembled-app-*'
+      - '.github/workflows/app-assembled-local.yml'
+permissions:
+  contents: read
+jobs:
+  assembled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d5f17dcc55e989c640f422453125a9fb5e779baf
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - name: Assemble local-only application
+        run: node technical/native-reliability/assemble-local-app.mjs
+      - name: Install diagnostic browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Test combined app routes and shared records
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-assembled-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
+          node technical/native-reliability/assembled-app-browser.mjs
