@@ -31,7 +31,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    // This is a completed fictional timer fixture, not evidence of a real session or eligibility on a particular day.
    const workout=E.plan(state.goal,state.days)[state.level][0],decision={action:"train",workout},phases=native.phases(decision);
    const active={decision,day,phases,index:0,actual:[],finished:false};
-   native.advance(active,scenario==="partial"?Math.min(100,workout.mainSec/2):workout.totalSec);
+   native.advance(active,scenario==="partial"?300+Math.min(100,workout.mainSec/2):workout.totalSec);
    active.finished=true;
    const data={version:1,state,active,pending:null};native.validate(data,day);
    const t=native.totals(active);if(scenario!=="partial"&&!(t.strategy==="continuous"&&t.mainSec>450))throw Error("Fixture did not select a plausible continuous run");
