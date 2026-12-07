@@ -99,6 +99,99 @@ try{
  fs.writeFileSync(out+'/adaptive-state-phase1.json',JSON.stringify({label,note:'Fresh and malformed read-only route captures only. No valid saved workout, interrupted, safety-paused or completed fixtures; no training or return actions executed. Geometry and controls are diagnostics, not proof of gating or progression equivalence.',rows:stateRows},null,2));
  console.log('PASS '+label+': '+stateRows.length+' adaptive entry/direct-route captures; malformed storage non-replacement checked');
 
+
+ // Phase 2: two strength guides, valid synthetic records from each route's own schema.
+ // The test never performs actual training. Fixed local date eliminates day-boundary drift.
+ const strengthRows=[];
+ for(const [name,url,key] of adaptive.slice(0,2)){
+  for(const scenario of ['ready','incomplete','paused','finished']){
+   const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:'UTC',reducedMotion:'reduce'});
+   try{
+    await ctx.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
+    await page.goto(root+'/'+url+'#start',{waitUntil:'load'});
+    const raw=await page.evaluate(({name,key,scenario})=>{
+     const s=fresh();
+     if(name==='pushup'){
+      s.profile={height:'Wall',name:'Wall',pressing:false,negativeSetup:'Wall'};
+      if(scenario==='incomplete')s.draft={prefill:[5],notes:'Synthetic starting check',date:localDay()};
+      if(scenario==='paused'){s.plan.paused=true;s.safetyAcknowledged=false;s.pauseContext={source:'workout',answer:'yes'};}
+      if(scenario==='finished')s.plan.practiceFinishedDay=localDay();
+      if(!validState(s))throw Error('invalid push-up fixture');
+     }else{
+      s.profile={method:'machine',setting:'Synthetic assistance',name:'',mode:'solo',days:'2'};
+      if(scenario==='incomplete'){s.firstSet={date:today(),reps:3};s.drafts.workout={r1:'3'};}
+      if(scenario==='paused'){s.paused=true;s.pauseReason='symptoms';s.safetyAcknowledged=false;}
+      if(scenario==='finished')s.recovery={date:today(),done:true};
+      if(!valid(s))throw Error('invalid pull-up fixture');
+     }
+     const raw=JSON.stringify(s);localStorage.setItem(key,raw);return raw;
+    },{name,key,scenario});
+    await page.reload({waitUntil:'load'});
+    const primary=await page.locator('#view .primary:visible').first().innerText();
+    if(label==='candidate'){
+     const expected=scenario==='paused'?'I understand — keep practice paused':scenario==='finished'?'Review today’s practice':scenario==='incomplete'?'Review my saved workout':'Review my next workout';
+     assert.equal(primary.trim(),expected,name+' '+scenario+' priority');
+    }
+    await page.screenshot({path:out+'/'+name+'-'+scenario+'-strength-entry.png'});
+    await page.goto(root+'/'+url+'#workout',{waitUntil:'load'});
+    const result=await page.evaluate(key=>({text:document.getElementById('view').innerText.replace(/\s+/g,' ').trim(),fields:[...document.querySelectorAll('#view input,#view select,#view textarea')].map(e=>({id:e.id,name:e.name,value:e.value,disabled:e.disabled,checked:!!e.checked})),raw:localStorage.getItem(key)}),key);
+    assert.equal(result.raw,raw,name+' '+scenario+' read-only changed saved data');
+    if(scenario==='paused')assert.match(result.text,/reported pain or uncertainty/i);
+    if(scenario==='finished')assert.match(result.text,/Practice finished for today/i);
+    assert.deepEqual(errors,[],name+' '+scenario+' runtime error');
+    strengthRows.push({name,scenario,primary,text:result.text,fields:result.fields,raw:result.raw});
+    await page.screenshot({path:out+'/'+name+'-'+scenario+'-strength-workout.png'});
+   }finally{await ctx.close();}
+  }
+ }
+ if(label==='candidate'){
+  const old=JSON.parse(fs.readFileSync(path.resolve('experience-qa','baseline','strength-state-phase2.json'),'utf8'));
+  const stable=rows=>rows.map(({primary,...r})=>r);
+  assert.deepEqual(stable(strengthRows),stable(old),'strength guide direct workout and stored-record equivalence');
+ }
+ fs.writeFileSync(out+'/strength-state-phase2.json',JSON.stringify(strengthRows,null,2));
+ // Reference and learning journeys: same queries, result identities and calculator code;
+ // navigation geometry is allowed to improve.
+ const taskRows=[];
+ for(const width of [320,390]){
+  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+  try{
+   await ctx.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(root+'/exercise-library/index.html',{waitUntil:'load'});
+   const search=page.locator('#search');const searchBottom=Math.round((await search.boundingBox()).y+(await search.boundingBox()).height);
+   await search.fill('squat');await page.locator('#cards .movement').first().waitFor({state:'visible'});
+   const hits=await page.locator('#cards .movement').evaluateAll(xs=>xs.map(e=>e.id));
+   assert.ok(hits.length>0);
+   if(label==='candidate'){
+    const back=page.getByRole('link',{name:'Return to exercise search'});
+    await back.click();assert.equal(await search.inputValue(),'squat');assert.ok(await search.evaluate(e=>document.activeElement===e));
+   }
+   await page.screenshot({path:out+'/library-'+width+'-search.png'});
+   await page.goto(root+'/guides/understanding-macros/index.html#plate',{waitUntil:'load'});
+   if(label==='candidate')await page.locator('a[href="#plate-builder"]').click();
+   await page.locator('#plate-builder').waitFor({state:'visible'});
+   const plate=await page.locator('#plate-builder').innerText();
+   await page.screenshot({path:out+'/macros-'+width+'-activity.png'});
+   await page.goto(root+'/coaching/index.html',{waitUntil:'load'});
+   if(label==='candidate'){await page.getByRole('link',{name:'Explore a sample training dashboard'}).click();await page.locator('#coaching-dashboard[open]').waitFor();}
+   else await page.locator('#coaching-dashboard>summary').click();
+   const coaching=await page.locator('#training-output').innerText();
+   assert.deepEqual(errors,[]);
+   taskRows.push({width,searchBottom,hits,plate,coaching});
+  }finally{await ctx.close();}
+ }
+ if(label==='candidate'){
+  const old=JSON.parse(fs.readFileSync(path.resolve('experience-qa','baseline','reference-phase2.json'),'utf8'));
+  const stable=rows=>rows.map(({searchBottom,...r})=>r);
+  assert.deepEqual(stable(taskRows),stable(old),'library, nutrition and sample output equivalence');
+  for(let i=0;i<taskRows.length;i++)assert.ok(taskRows[i].searchBottom<old[i].searchBottom,'library search moved earlier');
+ }
+ fs.writeFileSync(out+'/reference-phase2.json',JSON.stringify(taskRows,null,2));
+ console.log('PASS '+label+': strength state and reference journey probes');
+
  fs.writeFileSync(out+'/metrics.json',JSON.stringify({label,revision:process.env.GITHUB_SHA||'local',note:'Local controlled one-run timing diagnostic, not real user timing; extra routes entry only. DOM word counts may include hidden text and are not reading effort. Compare earliest visible matching href, not all possible routes.',rows},null,2));
  console.log('PASS '+label+': '+rows.length+' complete-route entries; '+rows.filter(r=>r.targetVisible).length+' read-only matched tasks');
 }finally{await browser?.close();server.kill();}
