@@ -101,8 +101,23 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator("#screen").getByRole("link",{name:"Review your healthcare referral",exact:true}).click();await confirmSide("Right");await p.getByText("Return status recorded. A reduced check or updated routine is required. Saved on this device.",{exact:true}).waitFor();
   const both=await read(p);check(both.safety.blocked&&!both.safety.active.some(h=>h.source==="first-pistol-squat")&&both.safety.active.some(h=>h.source==="first-5k")&&["left","right"].every(x=>!both.state.legProgress[x].referralRequired&&both.state.legProgress[x].needsCheck)&&same(both.state.history,interrupted.state.history),engine+" both confirmed sides require reduced check and preserve history and foreign hold");
   check(await p.getByRole("button",{name:"Start today\'s workout",exact:true}).count()===0,engine+" foreign hold prevents fresh training");
+  if(process.env.BFIT_LOCAL_FIRST==="1"){
+   const result=await p.evaluate(async()=>{
+    const {reviewNativeSnapshot}=await import("/app-assembled/app/native-recovery-review.mjs");
+    const {makeBackup,reviewBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");
+    const {inspectFixture}=await import("/app-assembled/runtime/common-transaction.fixture.mjs");
+    const before=await inspectFixture(indexedDB),raw=await makeBackup(indexedDB),review=await reviewBackup(indexedDB,new Blob([raw]));
+    const native=reviewNativeSnapshot(before.snapshot),changed=structuredClone(before.snapshot),i=changed.rows.findIndex(([k])=>k==="bfit-first-pistol-squat-v1");
+    changed.rows[i][1]="{}";
+    return {review,native,damaged:reviewNativeSnapshot(changed),unchanged:JSON.stringify(before)===JSON.stringify(await inspectFixture(indexedDB))};
+   });
+   const pistol=result.native.guides.find(g=>g.guide==="first-pistol-squat");
+   check(pistol.status==="native-valid"&&pistol.historyCount===2&&pistol.safety==="held"&&result.review.status==="identical"&&result.unchanged,engine+" actual Pistol replay validates and preserves foreign hold");
+   check(result.damaged.guides.find(g=>g.guide==="first-pistol-squat").status==="native-invalid"&&!result.native.restoreAuthorized&&!result.native.trainingAuthorized,engine+" malformed Pistol journal refused without clearance");
+  }
   check(await p.evaluate(()=>Object.keys(localStorage).length===0)&&errors.length===0,engine+" no legacy writes or errors "+errors.join(";"));
   await ctx.close();console.log("ASSEMBLED-PISTOL "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:57,releaseAdmission:false}));assert.equal(checks,57);
+const expected=process.env.BFIT_LOCAL_FIRST==="1"?63:57;
+console.log(JSON.stringify({checks,expected,releaseAdmission:false}));assert.equal(checks,expected);
