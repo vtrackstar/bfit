@@ -4,6 +4,7 @@ on:
     branches: [design/app-coaching-integration-2026-12-07]
     paths:
       - 'technical/native-reliability/source-reconciliation-preflight.mjs'
+      - 'technical/native-reliability/native-pistol-ui-transform.mjs'
       - '.github/workflows/app-source-reconciliation.yml'
 permissions:
   contents: read
