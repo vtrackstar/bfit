@@ -48,7 +48,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     await initializeFixture(indexedDB,true);
     return mutateFixture(indexedDB,{expectedRevision:0,decide:s=>{s.setItem(key,raw);return {ok:true};}});
    },{key:opt.key,raw});check(seeded.ok,label+" native source seed");
-   await p.goto(url+"#setup");await p.getByRole("button",{name:"Continue to movement check",exact:true}).waitFor();
+   await p.goto(url+"#setup");await p.locator(guide==="first-push-up"?"#setupForm":"#setup").waitFor();
    const read=()=>p.evaluate(async k=>{const {exportFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");const e=await exportFixture(indexedDB,true);return {state:JSON.parse(e.snapshot.rows.find(([key])=>key===k)[1]),rows:e.snapshot.rows};},opt.key);
    const draft=()=>p.evaluate(async g=>{const {createRecoveryFixture}=await import("/technical/native-reliability/pistol-action-recovery.fixture.mjs");return createRecoveryFixture(indexedDB,g).read();},guide);
    if(guide==="first-push-up"){await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");}
