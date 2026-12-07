@@ -38,3 +38,26 @@ export function reviewSync({base,local,remote,consent,expectedSubject}={}){
   return {status:"candidate-for-native-review",recordCount:proposed.length,rows:proposed,trainingAuthorized:false,uploadAuthorized:false,applyAuthorized:false};
  }catch{return deny("Invalid synchronization evidence");}
 }
+
+ // Canonical ordering prevents storage enumeration order from changing evidence.
+ // Digest binds exact bytes, not identity or authenticity; caller must supply
+ // independently trusted baseline receipt in any future authenticated transport.
+export async function snapshotDigest(snapshot){
+ const ordered=[...rows(snapshot.rows)].sort(([a],[b])=>a<b?-1:a>b?1:0);
+ const raw=JSON.stringify({subject:snapshot.subject,revision:snapshot.revision,quarantined:snapshot.quarantined,rows:ordered});
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,"0")).join("");
+}
+export async function reviewBoundSync(input,receipt){
+ const deny=reason=>({status:"review-required",reason,trainingAuthorized:false,uploadAuthorized:false,applyAuthorized:false});
+ try{
+  const copy=structuredClone(input),proof=structuredClone(receipt);
+  const result=reviewSync(copy);
+  if(result.status!=="candidate-for-native-review")return result;
+  if(!exact(proof,["subject","baseDigest","baseRevision","localRevision","remoteRevision","intent"])||proof.subject!==copy.expectedSubject||proof.baseRevision!==copy.base.revision||proof.localRevision!==copy.local.revision||proof.remoteRevision!==copy.remote.revision||typeof proof.intent!=="string"||!/^fixture-[a-z0-9-]{1,80}$/.test(proof.intent))return deny("Matching revision receipt required");
+  const [baseDigest,localDigest,remoteDigest]=await Promise.all([snapshotDigest(copy.base),snapshotDigest(copy.local),snapshotDigest(copy.remote)]);
+  if(baseDigest!==proof.baseDigest)return deny("Baseline digest mismatch");
+  if(copy.local.revision===copy.base.revision&&localDigest!==baseDigest||copy.remote.revision===copy.base.revision&&remoteDigest!==baseDigest)return deny("Changed bytes without revision");
+  const binding={subject:proof.subject,intent:proof.intent,baseDigest,localDigest,remoteDigest};
+  return {...result,binding};
+ }catch{return deny("Invalid synchronization receipt");}
+}
