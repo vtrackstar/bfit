@@ -66,7 +66,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator("#logging").waitFor();
   await p.locator("#effort").selectOption(scenario==="partial"?"incomplete":"comfortable");await p.locator("#postSymptoms").selectOption("none");
   if(!["partial","unchecked"].includes(scenario))await p.locator("#done").check();
-  await p.locator("#watchNumbers summary").click();
+  await p.locator("#watchNumbers > summary").click();
   await p.locator("#distance").fill(scenario==="partial"?"0.1":"5");
   const sec=scenario==="implausible"?1:Math.max(1,Math.round(seed.t.mainSec));
   await p.locator("#recordMinutes").fill(String(Math.floor(sec/60)));await p.locator("#recordSeconds").fill(String(sec%60));
