@@ -1,7 +1,8 @@
 """Loopback/test-only HTTP admission adapter. No login issuer, live records, provider calls, or mutation."""
 import json,re,secrets,time
 from fastapi import FastAPI,Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse,Response
+from pathlib import Path
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from starlette.concurrency import run_in_threadpool
 from .app_intent import record_admission
@@ -25,15 +26,19 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
+    if fixture_origin not in (ORIGIN,"https://127.0.0.1:8766"):raise RuntimeError("Fixture origin only")
+    if ui_order is not None and (not ident(ui_order) or progress_source is None or plan_source is None):raise RuntimeError("Explicit synthetic UI sources required")
     app=FastAPI(title="BFit private fixture",docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
     app.add_middleware(TrustedHostMiddleware,allowed_hosts=["testserver","localhost","127.0.0.1","[::1]"])
     @app.middleware("http")
     async def protection(request,call_next):
         response=await call_next(request)
         response.headers.update({"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'","Cross-Origin-Resource-Policy":"same-origin"})
+        if ui_order is not None and request.url.path=="/private-fixture/" and response.headers.get("content-type","").startswith("text/html"):
+            response.headers["Content-Security-Policy"]="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
         return response
     def reply(status,body):return JSONResponse({"environment":"synthetic","production_enabled":False,**body},status_code=status)
     def deny(status):return reply(status,{"error":{400:"Invalid request",401:"Session unavailable",404:"Resource unavailable",413:"Request too large"}.get(status,"Resource unavailable")})
@@ -49,7 +54,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             or not ident(s.get("actor")) or not ident(s.get("tenant")) or s.get("role") not in ("client","coach")):return None
         if write:
             origins=req.headers.getlist("origin");csrf=req.headers.getlist("x-bfit-csrf")
-            if origins!=[ORIGIN] or len(csrf)!=1 or not token(csrf[0]) or not equal(csrf[0],s.get("csrf")):return None
+            if origins!=[fixture_origin] or len(csrf)!=1 or not token(csrf[0]) or not equal(csrf[0],s.get("csrf")):return None
         return dict(s)
     async def parse_body(req,write):
         if write and req.headers.getlist("content-type")!=["application/json"]:return None,400
@@ -60,6 +65,26 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         if not write:return (None,400) if raw else (None,None)
         try:return json.loads(raw.decode("utf-8"),object_pairs_hook=strict_object,parse_constant=lambda x:(_ for _ in ()).throw(ValueError("constant"))),None
         except (ValueError,UnicodeError,RecursionError):return None,400
+    if ui_order is not None:
+        assets=Path(__file__).with_name("private_ui")
+        @app.get("/private-fixture/")
+        async def ui_page(req:Request):
+            s=authenticate(req,False)
+            if not s:return deny(401)
+            if s["role"]!="client":return deny(404)
+            return Response((assets/"index.html").read_text(),media_type="text/html")
+        @app.get("/private-fixture/{asset}")
+        async def ui_asset(asset:str,req:Request):
+            s=authenticate(req,False)
+            if not s:return deny(401)
+            if s["role"]!="client" or asset not in ("client.mjs","client.css"):return deny(404)
+            return Response((assets/asset).read_text(),media_type="text/javascript" if asset.endswith(".mjs") else "text/css")
+        @app.get("/v1/private/ui-context")
+        async def ui_context(req:Request):
+            s=authenticate(req,False)
+            if not s:return deny(401)
+            if s["role"]!="client" or not token(s.get("csrf")):return deny(404)
+            return reply(200,{"csrf":s["csrf"],"order":ui_order})
     if plan_source is not None:
         if not callable(plan_source):raise RuntimeError("Synthetic plan source required")
         from .private_plan_access import plan_metadata
@@ -79,7 +104,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             except Exception:return deny(404)
     if progress_source is not None:
         if not callable(progress_source):raise RuntimeError("Synthetic progress source required")
-        from .app_progress import read_summary,record_summary,fields_valid,METRICS
+        from .app_progress import read_summary,record_summary,read_summary_receipt,fields_valid,METRICS
         def identity(s):
             return dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
         def source_for(s):
@@ -100,6 +125,19 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if error:return deny(error)
                 result=await run_in_threadpool(read_summary,s["tenant"],s["actor"],identity(s),fictional=True)
                 if authenticate(req,False)!=s:return deny(401)
+                return reply(200,result)
+            except Exception:return deny(404)
+        @app.post("/v1/private/progress/receipt")
+        async def progress_receipt(req:Request):
+            try:
+                s=authenticate(req,True)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                body,error=await parse_body(req,True)
+                if error:return deny(error)
+                if not exact(body,["intent"]) or not ident(body["intent"]):return deny(400)
+                result=await run_in_threadpool(read_summary_receipt,s["tenant"],s["actor"],body["intent"],identity(s),fictional=True)
+                if authenticate(req,True)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return deny(404)
         @app.post("/v1/private/progress/preview")
@@ -143,7 +181,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         async def logout(req:Request):
             try:
                 cookies=req.headers.getlist("cookie");origins=req.headers.getlist("origin");csrf=req.headers.getlist("x-bfit-csrf")
-                if len(cookies)!=1 or origins!=[ORIGIN] or len(csrf)!=1 or not token(csrf[0]) or req.url.scheme!="https" or req.url.query:return deny(401)
+                if len(cookies)!=1 or origins!=[fixture_origin] or len(csrf)!=1 or not token(csrf[0]) or req.url.scheme!="https" or req.url.query:return deny(401)
                 values=[v for k,sep,v in (p.strip().partition("=") for p in cookies[0].split(";")) if k==COOKIE and sep]
                 if len(values)!=1 or not token(values[0]):return deny(401)
                 async for chunk in req.stream():

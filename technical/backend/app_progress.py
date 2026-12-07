@@ -49,3 +49,11 @@ def read_summary(tenant,owner,identity,*,fictional=False):
         if not row:return {"status":"no_summary","trainingAuthorized":False,"sharedWithCoach":False}
         if not fields_valid(row["payload"]):raise Hold("summary_record_review")
         return {"status":"fictional_summary","revision":row["revision"],"sourceRevision":row["source_revision"],"fields":row["payload"],"trainingAuthorized":False,"sharedWithCoach":False}
+
+def read_summary_receipt(tenant,owner,intent,identity,*,fictional=False):
+    """Exact owner-scoped receipt; absence is not proof that an interrupted request aborted."""
+    if fictional is not True or not all(ident(v) for v in (tenant,owner,intent)) or not verified_owner(identity,tenant,owner):raise Hold("summary_owner_required")
+    with connect() as db,db.transaction():
+        row=db.execute("SELECT revision FROM bfit_synthetic.app_progress_summary WHERE tenant=%s AND owner_id=%s AND intent=%s",(tenant,owner,intent)).fetchone()
+        if not row:return {"status":"receipt-unavailable","committed":None}
+        return {"status":"fictional-receipt-recorded","committed":True,"revision":row["revision"]}
