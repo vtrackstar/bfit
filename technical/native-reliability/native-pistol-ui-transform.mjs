@@ -66,7 +66,28 @@ async function transact(method,args,success,routeTo){
  if(pendingAction)add(root,notice("Unconfirmed action — not saved training history."),button("Export unconfirmed action",()=>download(JSON.stringify({kind:"fictional-unconfirmed-action",action:pendingAction}),"bfit-fictional-unconfirmed.json")));
 }`);
  const shortcut=source.includes("function updateWorkoutShortcut(")?"function updateWorkoutShortcut(":"function render(){";
- section("function sharedHoldPanel(){",shortcut,`function sharedHoldPanel(){title("Training paused for safety");add(root,p("Stop training and follow healthcare advice. Review the originating concern before returning."));if(${calendar===true}&&health.ok&&health.active.some(h=>h.source===ledgerSource)&&state?.activeSession?.interrupted)actions(root,link("Save interrupted workout","#workout"));if(${calendar===true}&&health.ok&&health.active.some(h=>h.source===ledgerSource)&&state&&sides.some(s=>state.legProgress[s].referralRequired)&&!state.activeSession)actions(root,link("Review your healthcare referral","#return-check"));actions(root,link("Save your records","#backup"));}
+ section("function sharedHoldPanel(){",shortcut,`function sharedHoldPanel(){
+ title("Training paused for safety");add(root,p("Stop training and follow healthcare advice. Review the originating concern before returning."));
+ if(${calendar===true}&&health.ok){
+  const own=health.active.some(h=>h.source===ledgerSource);
+  if(state?.activeSession){
+   const c=card();add(c,h("Keep the work already recorded"),p("You can save the recorded sets as incomplete. Do not perform any further sets. This cannot award a milestone or qualifying workout."));
+   const get=statusFields(c);add(c,button("Save interrupted workout",()=>transact("finish",[get(),{savePartial:true,forceIncomplete:true}],"Interrupted workout saved without completion credit.","progress"),true));add(root,c);
+  }else if(own&&state&&sides.some(s=>state.legProgress[s].referralRequired)){
+   actions(root,link("Review your healthcare referral","#return-check"));
+  }else if(own&&!journal){
+   const c=card(),advice=tick(c,"I consulted a qualified healthcare professional and returning is consistent with their advice."),safe=tick(c,"I have no concerning symptoms now.");
+   add(c,button("Confirm return before assessment",async()=>{
+    if(!advice.checked||!safe.checked){say("Confirm both return statements.");return;}
+    if(health.active.some(h=>h.source===ledgerSource&&h.day>=today())){say("Keep training stopped today. Confirm return on a later day.");return;}
+    const args=[today(),{advice:true,safeNow:true,explicitChoice:true}];
+    return completeAction({method:"returnBeforeEnrollment",args},()=>fixture.returnBeforeEnrollment(args,revision),"Return recorded. Complete a starting assessment before training.","assessment");
+   },true));add(root,c);
+  }
+  if(foreignHold(health))add(root,p("A concern in another guide is still active. Confirm an appropriate return in that guide."));
+ }
+ actions(root,link("Save your records","#backup"));
+}
 async function interruptForForeignHold(){ /* no fabricated native symptom or background write */ }`);
  if(calendar)replace("const own=health.ok&&!foreignHold(health),localReferral=", "const own=health.ok&&health.active.some(h=>h.source===ledgerSource),localReferral=");
  replace("function render(){const id=",'function render(){const id='); // exact anchor check

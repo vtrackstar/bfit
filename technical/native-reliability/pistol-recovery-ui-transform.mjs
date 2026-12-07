@@ -32,6 +32,7 @@ export function transformRecoveryUI(native,options={}){
  rep('()=>fixture.create(profile,revision)','id=>fixture.create(profile,revision,id)');
  rep('()=>fixture.act(method,args,revision)','id=>fixture.act(method,args,revision,id)');
  rep('()=>fixture.returnReferral(args,revision)','id=>fixture.returnReferral(args,revision,id)');
+ rep('()=>fixture.returnBeforeEnrollment(args,revision)','id=>fixture.returnBeforeEnrollment(args,revision,id)');
  const c=source.indexOf("function backup(){"),d=source.indexOf("function references(){",c);
  if(c<0||d<c)throw Error("Missing recovery screen");
  source=source.slice(0,c)+`function backup(){title("Save or Restore Progress");add(root,p("Fictional diagnostic records only. No replay, restore or clinical return."));

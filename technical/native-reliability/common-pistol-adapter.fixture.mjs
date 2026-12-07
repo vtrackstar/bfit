@@ -95,7 +95,23 @@ export function createPistolFixture({idb,J,L,confirmed,calendar=false}){
    s.setItem(J.KEY,encoded.text);return {...result,safety:ledger(s).inspect(SOURCE)};
   },receiptFor(receiptId,{method:"resumeAfterReferral",args}));
  }
+ // A concern reported before enrollment has no native routine to resume.
+ function returnBeforeEnrollment(args,revision,receiptId=null){
+  if(calendar!==true||!Array.isArray(args)||args.length!==2)return Promise.resolve(fail("Unsupported return"));
+  const [date,confirmation]=args;
+  if(date!==day()||confirmation?.advice!==true||confirmation?.safeNow!==true||confirmation?.explicitChoice!==true)return Promise.resolve(fail("Confirm both return statements."));
+  return transaction(revision,false,s=>{
+   const q=read(s),health=ledger(s).inspect(SOURCE),own=health.active?.filter(h=>h.source===SOURCE)||[];
+   if(!q.ok||!health.ok||q.journal||!own.length||own.some(h=>h.day>=date))return fail("Review the recorded concern and return on a later day before starting assessment.");
+   const shadow=new Map();for(let i=0;i<s.length;i++){const k=s.key(i);shadow.set(k,s.getItem(k));}
+   const store={get length(){return shadow.size},key:i=>[...shadow.keys()][i]??null,getItem:k=>shadow.get(k)??null,setItem:(k,v)=>shadow.set(k,v),removeItem:k=>shadow.delete(k)};
+   const resolved=ledger(store).resolveOwn(SOURCE,{advice:true,safeNow:true});
+   if(!resolved.ok||resolved.active.some(h=>h.source===SOURCE))return fail("Return could not be verified.");
+   for(const [k,v] of shadow)if(s.getItem(k)!==v)s.setItem(k,v);
+   return {ok:true,state:null,journal:null,safety:ledger(s).inspect(SOURCE)};
+  },receiptFor(receiptId,{method:"returnBeforeEnrollment",args}));
+ }
  // Review only; existing native replay/prefix validation remains authority. Never import/clear safety or journal in this probe.
  function previewRestore(raw){return transaction(null,true,s=>{const q=read(s);return q.ok?{...J.previewRestore(q.journal,raw,day()),reviewOnly:true}:q;});}
- return Object.freeze({initialize:()=>initializeFixture(idb,true),inspect,create,report,act,returnReferral,previewRestore,exportEvidence:choice=>exportFixture(idb,choice)});
+ return Object.freeze({initialize:()=>initializeFixture(idb,true),inspect,create,report,act,returnReferral,returnBeforeEnrollment,previewRestore,exportEvidence:choice=>exportFixture(idb,choice)});
 }
