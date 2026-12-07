@@ -1,0 +1,62 @@
+// Fictional preview only; no external network or persistence in browser.
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+const source=readFileSync(new URL("./coach-workspace-preview.html.txt",import.meta.url),"utf8");
+const fixture=readFileSync(new URL("./coach-workflow.fixture.mjs",import.meta.url),"utf8");
+assert(source.includes(fixture.split("function runCoachTests()")[0]),"Preview model diverged from fixture");
+const checks=[];const check=(name,condition)=>{assert(condition,name);checks.push(name)};
+const browser=await chromium.launch();
+try{
+ for(const width of [320,390,768,1366]){
+  const context=await browser.newContext({viewport:{width,height:844}});
+  const page=await context.newPage();
+  const errors=[],requests=[];
+  page.on("pageerror",e=>errors.push(String(e)));
+  page.on("request",r=>requests.push(r.url()));
+  await context.route("**/*",r=>r.abort());
+  await page.setContent(source);
+  const screen=page.locator("#screen");
+  const text=()=>screen.innerText();
+  const click=id=>page.locator("#"+id).click();
+  const geometry=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll("button:not(:disabled)")].every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().width>=44));
+  const label=width+"px ";
+  check(label+"client initial",await page.locator("h1").innerText()==="Your coaching");
+  check(label+"empty selection",await page.locator("[data-metric]:checked").count()===0);
+  check(label+"geometry",await geometry());
+  await click("previewShare");
+  check(label+"empty confirmation disabled",await page.locator("#confirmShare").isDisabled());
+  await page.locator("[data-metric=session-count]").check();
+  check(label+"selection change invalidates preview",await page.locator("#confirmShare").count()===0);
+  await click("previewShare");
+  check(label+"selected field only",await screen.locator("dt").allTextContents().then(x=>x.join(",")==="Recorded sessions"));
+  check(label+"consent required",await page.locator("#confirmShare").isDisabled());
+  await page.locator("#consent").check();await click("confirmShare");
+  check(label+"confirmation never sends",(await page.locator("#feedback").innerText()).includes("No information was sent."));
+  await page.locator("[data-metric=training-minutes]").check();
+  check(label+"new selection requires preview",await page.locator("#confirmShare").count()===0);
+  await click("coachRole");
+  check(label+"coach view",await page.locator("h1").innerText()==="Coach workspace");
+  check(label+"unknown capacity visible",(await text()).includes("Remaining capacity unknown"));
+  check(label+"manual acceptance",(await text()).includes("Manual acceptance only"));
+  check(label+"four open tasks",await page.locator(".queue li").count()===4);
+  check(label+"exceptions first",await page.locator(".queue li").first().innerText().then(x=>x.includes("Service reconciliation")));
+  await page.locator("[data-task=fixture-task-c]").click();
+  check(label+"held review cannot approve",await page.locator("#approve").count()===0);
+  await click("closeReview");
+  await page.locator("[data-task=fixture-task-a]").click();
+  check(label+"owner review available",await page.locator("#approve").count()===1);
+  await click("approve");
+  check(label+"approval is not send",(await page.locator("#feedback").innerText()).includes("No message sent and no plan changed."));
+  check(label+"approved not sent queue",(await text()).includes("approved not sent"));
+  check(label+"no duplicate approval",await page.locator("#approve").count()===0);
+  check(label+"coach geometry",await geometry());
+  await click("clientRole");
+  check(label+"no coach approval impersonation",(await text()).includes("No personal review has been received"));
+  check(label+"no page errors",errors.length===0);
+  check(label+"no browser requests",requests.length===0);
+  check(label+"no local persistence",await page.evaluate(()=>{try{return localStorage.length===0&&sessionStorage.length===0}catch{return true}}));
+  await context.close();
+ }
+}finally{await browser.close()}
+console.log(JSON.stringify({passed:checks.length,checks,scope:"Chromium fictional interface only; no real account, delivery, storage or authorization"},null,2));
