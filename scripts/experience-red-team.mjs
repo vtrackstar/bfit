@@ -43,9 +43,11 @@ try{
    const inspect=()=>page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,heading:document.querySelector('h1')?.innerText||'',focus:document.activeElement?.tagName,controls:[...document.querySelectorAll('a.primary,button.primary,.experience-primary,#hero-next,#saved-routine-link')].filter(e=>e.getClientRects().length).map(e=>({text:e.innerText.trim(),height:Math.round(e.getBoundingClientRect().height)}))}));
    const normal=await inspect();
    await page.setViewportSize({width:320,height:844});await page.addStyleTag({content:'html{font-size:200%!important}'});const enlarged=await inspect();
+   enlarged.offenders=await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>innerWidth+2&&!e.closest('.table-wrap,.week-table')).map(e=>({tag:e.tagName,id:e.id||null,class:String(e.className).slice(0,120),right:Math.round(e.getBoundingClientRect().right),text:(e.innerText||'').trim().slice(0,60)})).sort((a,b)=>b.right-a.right).slice(0,6));
    report.entries.push({name,normal,enlarged,violations:scan.violations.map(v=>({id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target)}))});
    await page.screenshot({path:out+'/'+name+'-enlarged.png'});
    assert.deepEqual(errors,[]);
+   if(label==='candidate')assert.ok(enlarged.width<=enlarged.viewport+2,name+' enlarged-text overflow '+JSON.stringify(enlarged.offenders));
   }finally{await ctx.close();}
  });
  // Read-only education is still readable without JavaScript, and print expands optional content.

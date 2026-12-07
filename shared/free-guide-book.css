@@ -140,3 +140,9 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
  html[data-book-ready]:has(header#top[data-experience-entry]) .value-depth[open]>summary{border-bottom:1px solid var(--bfit-line);margin-bottom:.75rem}
  html[data-book-ready]:has(header#top[data-experience-entry]) .value-depth p{max-width:76ch}
 }
+
+/* HPLE-3: reflow long words at enlarged text without shrinking or clipping content. */
+@media screen and (max-width:420px){
+ html[data-book-ready]:has(header#top[data-experience-entry]) :is(h1,h2,h3,h4,p,li,summary,label,a,button){overflow-wrap:anywhere;min-inline-size:0}
+ html[data-book-ready]:has(header#top[data-experience-entry]) :is(.book-contents,.book-directory,.book-choice,.book-chapter,.experience-entry-actions,[data-book-toolbar]){min-inline-size:0;max-inline-size:100%}
+}
