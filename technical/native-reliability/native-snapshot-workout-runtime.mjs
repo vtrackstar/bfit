@@ -8,10 +8,22 @@ export async function createSnapshotRuntime({idb,guide,L}){
  const rt={guide,current:null,draft:null,held:false,busy:false};
  rt.refresh=async()=>{const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>({ok:true,raw:s.getItem(key),safety:ledger(s).inspect(guide)})});if(!r.ok||!r.raw||!r.safety.ok)throw Error("Confirmed records unavailable");rt.current=r;return r;};
  rt.evidence=()=>exportFixture(idb,true);
- rt.report=async answer=>{
+ rt.report=async (answer,native=null)=>{
   if(!["yes","unsure"].includes(answer))throw Error("Unsupported report");
   rt.held=true;
-  const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>{const q=ledger(s).report(guide,answer==="unsure"?"broad":"local");return q.ok?{ok:true,safety:ledger(s).inspect(guide)}:{ok:false,quarantine:true,error:"Concern not confirmed"};}});
+  const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>{const q=ledger(s).report(guide,answer==="unsure"?"broad":"local");
+   if(!q.ok)return {ok:false,quarantine:true,error:"Concern not confirmed"};
+   // Record the hold even if the native unfinished form can no longer be safely applied.
+   if(native){
+    try{
+     const raw=s.getItem(key);if(raw!==native.expected)return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false};
+     const before=JSON.parse(raw),out=native.decide(raw),after=JSON.parse(out.raw);
+     if(!out.ok||!native.validate(before)||!native.validate(after)||JSON.stringify(before.history)!==JSON.stringify(after.history)||!(guide==="first-push-up"?after.plan.paused:after.paused))throw Error("Native unfinished record refused");
+     s.setItem(key,out.raw);
+     return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:true};
+    }catch(e){return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false};}
+   }
+   return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false};}});
   if(!r.ok)throw Error("Concern not confirmed");
   await rt.refresh();return r;
  };
