@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {productionBoundary,matchesProductionPage,inspectLegacyWriters,productionPreflight,createLegacyChangeGuard} from "./local-production-isolation.mjs";
 const good={origin:productionBoundary.origin,pathname:productionBoundary.basePath+"index.html"};
-const make=rows=>({length:rows.length,key:i=>rows[i]?.[0]??null,getItem:k=>rows.find(r=>r[0]===k)?.[1]??null});
+const make=rows=>({get length(){return rows.length},key:i=>rows[i]?.[0]??null,getItem:k=>rows.find(r=>r[0]===k)?.[1]??null});
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
 ck(matchesProductionPage(good,true),"exact app");
 for(const p of ["/bfit/app","/bfit/app-other/index.html","/bfit/milestones/first-5k/","/bfit/app/../private","/bfit/app/%2e%2e/","/bfit/app/a\\b"])ck(!matchesProductionPage({...good,pathname:p},true),"path "+p);
