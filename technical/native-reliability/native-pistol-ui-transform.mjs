@@ -1,11 +1,11 @@
 // Diagnostic-only exact native UI transform. No production files or real records are changed.
-export function transformPistolUI(source){
+export function transformPistolUI(source,{calendar=false}={}){
  const replace=(a,b)=>{if(source.split(a).length!==2)throw Error("Native UI anchor changed: "+a.slice(0,80));source=source.replace(a,b);};
  const section=(from,to,next)=>{const a=source.indexOf(from),b=source.indexOf(to,a+from.length);if(a<0||b<a)throw Error("Native UI section changed: "+from);source=source.slice(0,a)+next+"\n"+source.slice(b);};
  replace("(function(){","(async function(){");
- replace('const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};','const today=()=>"2026-12-07"; // fixed fictional diagnostic date');
+ if(!calendar)replace('const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};','const today=()=>"2026-12-07"; // fixed fictional diagnostic date');
  section("let adapter,ledger=null;","function button(",`const {createPistolFixture}=await import("/technical/native-reliability/common-pistol-adapter.fixture.mjs");
- const fixture=createPistolFixture({idb:indexedDB,J,L:window.BFitSafetyLedger,confirmed:true});
+ const fixture=createPistolFixture({idb:indexedDB,J,L:window.BFitSafetyLedger,confirmed:true,calendar:${calendar===true}});
  let revision=null,health={ok:false,blocked:true},pendingAction=null,unavailable=false;
  const ledgerStatus=()=>health;
  const foreignHold=q=>!q.ok||q.active.some(h=>h.source!=="first-pistol-squat");
