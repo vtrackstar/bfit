@@ -1,0 +1,29 @@
+name: BFit offline browser pilot (isolated)
+on:
+  push:
+    branches: [test/offline-browser-pilot-2026-12-06]
+permissions:
+  contents: read
+jobs:
+  native-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install test browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Verify pinned public source and read-only offline pilot
+        run: node technical/offline/browser-pilot.mjs
+      - name: Retain candidate files and evidence (no deployment)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-offline-pilot-evidence
+          path: offline-pilot-evidence/
+          if-no-files-found: warn
+          retention-days: 14
