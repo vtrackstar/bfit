@@ -2,7 +2,7 @@
 
 The canonical public library is [Exercise & Movement Library](https://vtrackstar.github.io/bfit/exercise-library/), published as part of `vtrackstar/bfit` through GitHub Pages.
 
-This source was migrated from the archived BFit Library v6 package dated 2026-10-30. Its embedded static catalog and `catalog.json` both contain **264 movement records** in the current staged catalog (stable historical IDs retained; no new demonstration approvals), with stable `BFIT-xxxxx` IDs. Do not renumber IDs or change their anchor fragments. Deep links such as `#BFIT-00126` must continue to open the same movement.
+This source was migrated from the archived BFit Library v6 package dated 2026-10-30. Its embedded static catalog and `catalog.json` both contain **264 movement records** (stable historical IDs retained; no new demonstration approvals), with stable `BFIT-xxxxx` IDs. Do not renumber IDs or change their anchor fragments. Deep links such as `#BFIT-00126` must continue to open the same movement.
 
 The self-contained page embeds a reviewed fallback catalog; `app.js` also checks the published same-origin `catalog.json` through `feed-config.js` and `catalog-feed.js`. The embedded fallback works even if that request fails. The CSV parser is retained for future use. If live feed access fails, the page should explicitly indicate that its saved catalog is being shown. New data is not automatically committed to GitHub; update the reviewed snapshot and embedded copy together when making a release.
 
