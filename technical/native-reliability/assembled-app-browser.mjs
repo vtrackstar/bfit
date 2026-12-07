@@ -104,6 +104,12 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.clock.setSystemTime(new Date("2026-12-08T12:00:00Z"));await p.reload();await p.locator("#pending").waitFor();
   await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
   await p.getByRole("button",{name:"Confirm recovery",exact:true}).click();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  if(process.env.BFIT_STRENGTH_RUN_CAPTURE&&engine==="chromium"){
+   const {writeFileSync}=await import("node:fs");
+   const e=await read(p);
+   const keys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1"]);
+   writeFileSync(process.env.BFIT_STRENGTH_RUN_CAPTURE,JSON.stringify(e.snapshot.rows.filter(([k])=>keys.has(k))));
+  }
   const beforeBreak=row(await read(p),runKey);
   check(beforeBreak.state.history.length===1&&!beforeBreak.state.history[0].completed&&!beforeBreak.pending,engine+" confirmed partial history retained");
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();

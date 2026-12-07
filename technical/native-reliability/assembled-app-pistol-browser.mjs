@@ -53,6 +53,11 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   check(n>0&&(await read(p)).state.activeSession.records.length===n,engine+" all prescribed rows confirmed");
   await status();await p.getByRole("button",{name:"Save Workout",exact:true}).click();await p.locator("#screen-title").filter({hasText:"5. Track Your Progress"}).waitFor();
   const final=await read(p);check(final.state.activeSession===null&&final.state.history.length===1&&final.state.history[0].complete&&final.state.history[0].records.length===n,engine+" actual native session closed once");
+  if(process.env.BFIT_PISTOL_CAPTURE&&engine==="chromium"){
+   const {writeFileSync}=await import("node:fs");
+   const e=await exportState(p);
+   writeFileSync(process.env.BFIT_PISTOL_CAPTURE,JSON.stringify(e.snapshot.rows.filter(([k])=>k==="bfit-first-pistol-squat-v1")));
+  }
   const confirmed=await exportState(p);await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("button",{name:"Progress",exact:true}).click();await p.getByRole("heading",{name:"Your First Pistol Squat",exact:true}).waitFor();
   check(same(confirmed,await exportState(p)),engine+" progress read-only");
   check(empty.snapshot.rows.every(([k,v])=>confirmed.snapshot.rows.some(([a,b])=>a===k&&b===v)),engine+" unrelated guides unchanged");

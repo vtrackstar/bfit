@@ -74,11 +74,11 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             origins=req.headers.getlist("origin");csrf=req.headers.getlist("x-bfit-csrf")
             if origins!=[fixture_origin] or len(csrf)!=1 or not token(csrf[0]) or not equal(csrf[0],s.get("csrf")):return None
         return dict(s)
-    async def parse_body(req,write):
+    async def parse_body(req,write,limit=MAX_BODY):
         if write and req.headers.getlist("content-type")!=["application/json"]:return None,400
         raw=bytearray()
         async for chunk in req.stream():
-            if len(raw)+len(chunk)>MAX_BODY:return None,413
+            if len(raw)+len(chunk)>limit:return None,413
             raw.extend(chunk)
         if not write:return (None,400) if raw else (None,None)
         try:return json.loads(raw.decode("utf-8"),object_pairs_hook=strict_object,parse_constant=lambda x:(_ for _ in ()).throw(ValueError("constant"))),None
@@ -332,7 +332,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 s=await run_in_threadpool(authenticate,req,write)
                 if not s:return deny(401)
                 if s["role"]!="client":return deny(404)
-                body,error=await parse_body(req,write)
+                body,error=await parse_body(req,write,limit=256*1024 if write else MAX_BODY)
                 if error:return deny(error)
                 i=dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
                 if write:

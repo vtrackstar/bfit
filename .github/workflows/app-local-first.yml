@@ -183,10 +183,16 @@ jobs:
           trap 'rm -f app-assembled/package.json "$fixture"; kill "$server" 2>/dev/null || true' EXIT
           BFIT_NATIVE_SYNC_TEST=1 BFIT_COMPLETED_NATIVE_FIXTURE="$fixture" python -m unittest technical.backend.test_native_sync_http.NativeSyncHTTPTests.test_completed_workout_history -v
           rm -f app-assembled/package.json "$fixture"
+          export BFIT_STRENGTH_RUN_CAPTURE=$(mktemp) BFIT_PISTOL_CAPTURE=$(mktemp)
           node technical/native-reliability/assembled-app-browser.mjs
           node technical/native-reliability/assembled-app-assessment-browser.mjs
           node technical/native-reliability/assembled-app-strength-return-browser.mjs
           node technical/native-reliability/assembled-app-pistol-browser.mjs
+          test ! -e app-assembled/package.json
+          printf '%s' '{"type":"module"}' > app-assembled/package.json
+          trap 'rm -f app-assembled/package.json "$fixture" "$BFIT_STRENGTH_RUN_CAPTURE" "$BFIT_PISTOL_CAPTURE"; kill "$server" 2>/dev/null || true' EXIT
+          BFIT_NATIVE_SYNC_TEST=1 python -m unittest technical.backend.test_native_sync_http.NativeSyncHTTPTests.test_all_guides_and_privacy_recovery -v
+          rm -f app-assembled/package.json "$BFIT_STRENGTH_RUN_CAPTURE" "$BFIT_PISTOL_CAPTURE"
           node technical/native-reliability/assembled-app-pistol-safety-edges-browser.mjs
           node technical/native-reliability/assembled-app-milestone-browser.mjs
           node technical/native-reliability/assembled-app-reading-browser.mjs

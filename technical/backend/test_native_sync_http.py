@@ -69,3 +69,37 @@ class NativeSyncHTTPTests(unittest.TestCase):
             self.assertEqual(result.status_code,409)
             self.assertEqual(c.get(path+"/snapshot",headers=a).json()["payload"],rows)
             self.assertEqual(c.post(path+"/receipt",headers=b,json=p|{"operation":"abandon"}).status_code,200)
+
+    @unittest.skipUnless(os.environ.get("BFIT_STRENGTH_RUN_CAPTURE") and os.environ.get("BFIT_PISTOL_CAPTURE"),"all four native history captures required")
+    def test_all_guides_and_privacy_recovery(self):
+        with connect() as db:migrate(db)
+        rows=sorted(json.loads(Path(os.environ["BFIT_STRENGTH_RUN_CAPTURE"]).read_text())+json.loads(Path(os.environ["BFIT_PISTOL_CAPTURE"]).read_text()))
+        self.assertEqual(len(rows),4)
+        subject="fixture-all-native-owner";tenant="fixture-all-native-tenant";now=1000000
+        sessions={k*64:dict(actor=subject,tenant=tenant,role="client",revoked=False,verifiedAt=now,expires=now+10000,csrf=v*64) for k,v in (("a","b"),("c","d"))}
+        app=create_private_app(session=sessions.get,resource=lambda _:None,evidence=lambda *_:None,clock=lambda:now,fictional=True,training_sync_enabled=True,training_sync_review=review_native_candidate)
+        a={"Cookie":COOKIE+"="+"a"*64,"Origin":ORIGIN,"X-BFit-CSRF":"b"*64}
+        b={"Cookie":COOKIE+"="+"c"*64,"Origin":ORIGIN,"X-BFit-CSRF":"d"*64}
+        path="/v1/private/training-sync"
+        def proof(intent,expected,prior,candidate):
+            base=snapshot_hash(subject,expected,prior)
+            return dict(operation="reserve",intent=intent,baseDigest=base,remoteDigest=base,localDigest=snapshot_hash(subject,expected+1,candidate))
+        with TestClient(app,base_url=ORIGIN) as c:
+            p=proof("fixture-all-native-good",0,[],rows)
+            self.assertEqual(c.post(path+"/receipt",headers=a,json=p).status_code,200)
+            self.assertEqual(c.get(path+"/control",headers=b).json()["pending"]["intent"],p["intent"])
+            saved=c.post(path+"/snapshot",headers=a,json=dict(intent=p["intent"],expected=0,rows=rows,consent=True))
+            self.assertEqual(saved.status_code,200,saved.text)
+            self.assertEqual(c.get(path+"/snapshot",headers=b).json()["payload"],rows)
+            self.assertEqual(c.post(path+"/export",headers=b,json={"confirmed":True}).json()["snapshot"]["payload"],rows)
+            for n,key in enumerate(k for k,_ in rows):
+                trimmed=[pair for pair in rows if pair[0]!=key]
+                p=proof("fixture-all-native-missing-"+str(n),1,rows,trimmed)
+                self.assertEqual(c.post(path+"/receipt",headers=b,json=p).status_code,200)
+                self.assertEqual(c.post(path+"/snapshot",headers=b,json=dict(intent=p["intent"],expected=1,rows=trimmed,consent=True)).status_code,409)
+                self.assertEqual(c.post(path+"/receipt",headers=b,json=p|{"operation":"abandon"}).status_code,200)
+            p=proof("fixture-all-native-pending",1,rows,rows)
+            self.assertEqual(c.post(path+"/receipt",headers=a,json=p).status_code,200)
+            self.assertEqual(c.post(path+"/control",headers=b,json={"operation":"pause","confirmed":True}).json()["state"],"paused")
+            self.assertEqual(c.post(path+"/receipt",headers=a,json=p|{"operation":"readback"}).json()["status"],"already-abandoned")
+            self.assertEqual(c.get(path+"/snapshot",headers=a).json()["payload"],rows)
