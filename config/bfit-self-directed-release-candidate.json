@@ -1,5 +1,5 @@
 {
-  "status": "proposed_not_released",
+  "status": "superseded_internal_reference_only",
   "terms_version": "2026-12-06 v2",
   "privacy_version": "2026-12-06 v3",
   "currency": "usd",
@@ -32,5 +32,6 @@
     "Personal use only; do not redistribute or resell. Results vary. This is fitness education and programming, not medical diagnosis, treatment or rehabilitation. Stop affected exercise if pain or concerning symptoms occur and obtain appropriate healthcare guidance; seek emergency help for emergency symptoms.",
     "I use your order, contact and basic exercise-suitability information to deliver your program, answer questions, resolve problems and keep required business records. Stripe handles payment information. Google services support private records and delivery. Please do not email card details or medical records. Email trainwithbfit@gmail.com with privacy questions or requests. Review of identifiable nonessential fitness records 90 days after the training block ends, subject to legal requirements and provider capabilities. This is a review, not automatic deletion. I do not sell your personal information or use it for targeted advertising. BFit does not run additional website analytics beyond routine hosting logs.",
     "This purchase includes the complete training program only. Weekly support emails, completion discounts and ongoing personalized coaching are not included."
-  ]
+  ],
+  "owner_decision": "2026-12-06: all paid training plans are individually written by Coach Bryan after intake; engine and prewritten delivery not authorized. Historical terms and product mappings below are retained only as reference, not new sale or delivery terms. Reconcile two new offers' pricing, scope, refund and intake before activation."
 }
