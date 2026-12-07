@@ -3,7 +3,7 @@
 import {initializeFixture,mutateFixture,exportFixture} from "./common-transaction.fixture.mjs";
 const KEY="bfit-first-5k-dev-v1",ATTEMPT="bfit-fixture-5k-attempt",SOURCE="first-5k";
 const fail=error=>({ok:false,error});
-export function createNative5KFixture({idb,E,L,validate,phases,totals,commitRecord,advance,day,confirmed}){
+export function createNative5KFixture({idb,E,L,validate,phases,totals,commitRecord,advance,day,confirmed,measurementRecord=null}){
  if(confirmed!==true||location.hostname!=="127.0.0.1"||![validate,phases,totals,commitRecord,advance,day].every(f=>typeof f==="function"))throw Error("Fictional native timer diagnostic only");
  const read=s=>{const raw=s.getItem(KEY);return raw===null?null:validate(JSON.parse(raw),day());};
  const owner=s=>{const raw=s.getItem(ATTEMPT);if(raw===null)return null;const m=JSON.parse(raw);if(!/^synthetic-[a-z0-9-]{1,80}$/.test(m.owner)||typeof m.running!=="boolean"||!Number.isSafeInteger(m.sequence)||m.sequence<0)throw Error("Attempt marker invalid");return m;};
@@ -62,7 +62,11 @@ export function createNative5KFixture({idb,E,L,validate,phases,totals,commitReco
     x.active.finished=true;return save(x,{...m,running:false,sequence:m.sequence+1});
    }
    if(method==="log"){
-    if(!m||args.owner!==m.owner||m.running||!x.active?.finished||x.pending||args.effort!=="incomplete"||args.symptoms!=="none")return fail("Only native unmeasured partial log admitted");
+    if(!m||args.owner!==m.owner||m.running||!x.active?.finished||x.pending||args.symptoms!=="none")return fail("Native log unavailable");
+    if(measurementRecord){
+     try{const result=measurementRecord(x.active,args);x.pending={record:result.record,decision:x.active.decision,details:result.details};x.active=null;return save(x,null);}catch(e){return fail(String(e));}
+    }
+    if(args.effort!=="incomplete")return fail("Only native unmeasured partial log admitted");
     const a=x.active,t=totals(a);if(t.totalSec<=0)return fail("No observed work");
     // Match the native logForm shape for a partial unmeasured session, no milestone or distance claim.
     const record={...t,day:a.day,lane:a.decision.workout.lane,prescriptionId:a.decision.workout.id,fasterSec:0,mainDistanceM:null,runningDistanceM:null,continuousDistanceM:null,completed:false,check:{effort:"incomplete",recovery:"unknown",symptoms:"none"},comparable:false};
@@ -71,7 +75,7 @@ export function createNative5KFixture({idb,E,L,validate,phases,totals,commitReco
    if(method==="recover"){
     if(!x.pending||x.active||m||today<=x.pending.record.day||args.symptoms!=="none"||!["normal","mild","heavy"].includes(args.recovery))return fail("Recovery not eligible");
     const p=x.pending,old=x.state.history.slice();p.record.check.recovery=args.recovery;p.record.check.symptoms="none";x.state=commitRecord(x.state,p.record,p.decision,p.details);x.pending=null;
-    if(x.state.history.length!==old.length+1||!old.every((r,i)=>JSON.stringify(r)===JSON.stringify(x.state.history[i]))||x.state.history.at(-1).completed||x.state.completed)return fail("Native partial recovery outcome inconsistent");
+    if(x.state.history.length!==old.length+1||!old.every((r,i)=>JSON.stringify(r)===JSON.stringify(x.state.history[i]))||(!measurementRecord&&(x.state.history.at(-1).completed||x.state.completed)))return fail("Native recovery outcome inconsistent");
     return save(x,null);
    }
    return fail("Unsupported action");
