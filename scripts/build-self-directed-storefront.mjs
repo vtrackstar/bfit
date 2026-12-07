@@ -10,6 +10,7 @@ const nonblank=x=>typeof x==="string"&&x.trim().length>0;
 const url=x=>typeof x==="string"&&/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]+$/.test(x);
 const safeEvidence=["commercial_approved","qualified_exercise_review_complete","actual_timing_review_complete","independent_usability_review_complete","native_delivery_review_complete","applicable_terms_privacy_tax_insurance_confirmed","owner_manual_fulfillment_verified","checkout_terms_verified"];
 export function validateSelfDirectedRelease(snapshot,existingLinks,now=new Date(),{fixture=false}={}){
+ if(!fixture&&catalog.status==="superseded_internal_reference_only")throw Error("Coach-written programs required; prewritten storefront release superseded");
  if(!snapshot||snapshot.environment!==(fixture?"sandbox_fixture":"live")||snapshot.terms_version!==catalog.terms_version||snapshot.privacy_version!==catalog.privacy_version||!nonblank(snapshot.approval_ref)||!safeEvidence.every(k=>snapshot[k]===true))throw Error("Missing actual release approval");
  const checked=Date.parse(snapshot.verified_at);
  if(!Number.isFinite(checked)||!Number.isFinite(+now)||+now<checked||+now-checked>15*60*1000)throw Error("Refresh provider mapping evidence");
@@ -77,6 +78,7 @@ export function extendStorefront(original,existingLinks,snapshot,now=new Date(),
 /** Review an already retrieved exact checkout. No send, delivery, claim, or payment authorization. */
 export function reviewSelfDirectedCheckout(session, mapping, review, now=new Date(), {fixture=false}={}){
  const hold=reason=>({status:"held",reason,send_allowed:false,delivery_authorized:false});
+ if(!fixture&&catalog.status==="superseded_internal_reference_only")return hold("coach_written_program_required");
  const product=catalog.products.find(p=>p.key===mapping?.key);
  if(!product||!nonblank(mapping.payment_link_id)||!nonblank(mapping.price_id)||!nonblank(mapping.product_id)||mapping.cents!==product.cents||mapping.livemode!==!fixture)return hold("mapping");
  if(!review||review.environment!==(fixture?"sandbox_fixture":"live")||review.provider_retrieved!==true||review.payment_intent_verified!==true||review.refund_cents!==0||review.disputed!==false||review.prior_delivery_checked!==true||review.prior_delivery_exists!==false||review.owner_reviewed!==true)return hold("payment_or_owner_review");
