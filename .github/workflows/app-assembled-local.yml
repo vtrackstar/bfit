@@ -35,6 +35,11 @@ jobs:
           ref: 04660120a742fec25543dc5a8e0d53f3d0926110
           path: 5k-source
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
       - name: Install diagnostic browsers
@@ -53,3 +58,4 @@ jobs:
           curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
           node technical/native-reliability/assembled-app-browser.mjs
           node technical/native-reliability/assembled-app-reading-browser.mjs
+          node technical/native-reliability/assembled-app-offline-browser.mjs
