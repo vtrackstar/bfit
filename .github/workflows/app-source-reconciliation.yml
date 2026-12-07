@@ -1,0 +1,36 @@
+name: BFit native source reconciliation preflight
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/source-reconciliation-preflight.mjs'
+      - '.github/workflows/app-source-reconciliation.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 386398b65b499046798c1db5d17753207691b781
+          path: free-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 542a2839086e41ae969405af0f440660d68329cf
+          path: ux-source
+          persist-credentials: false
+      - run: node technical/native-reliability/source-reconciliation-preflight.mjs
