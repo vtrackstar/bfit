@@ -56,5 +56,8 @@ export function inventoryLocalPackage(out){
  // Inventory itself is excluded from the inventory to avoid recursive hashes.
  const result={scope:"loopback diagnostic inventory; not an approved public allowlist",releaseAdmission:false,stats,entries,duplicateGroups};
  writeFileSync(join(out,"app","package-inventory.json"),JSON.stringify(result,null,2));
- console.log("LOCAL-PACKAGE "+JSON.stringify(stats));return result;
+ console.log("LOCAL-PACKAGE "+JSON.stringify(stats));
+ console.log("LOCAL-PACKAGE-LARGEST "+JSON.stringify([...entries].sort((a,b)=>b.bytes-a.bytes).slice(0,12)));
+ console.log("LOCAL-PACKAGE-DUPLICATES "+JSON.stringify(duplicateGroups.map(paths=>({paths,bytesPerFile:byPath.get(paths[0]).bytes})).sort((a,b)=>b.bytesPerFile*(b.paths.length-1)-a.bytesPerFile*(a.paths.length-1)).slice(0,12)));
+ return result;
 }
