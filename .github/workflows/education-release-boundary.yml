@@ -1,0 +1,153 @@
+name: BFit education release boundary
+on:
+  pull_request:
+    paths:
+      - 'guides/**'
+      - 'exercise-library/**'
+      - 'shared/**'
+      - 'scripts/experience-red-team.mjs'
+      - 'scripts/inclusive-reading-probes.mjs'
+      - '.github/workflows/education-release-boundary.yml'
+permissions:
+  contents: read
+jobs:
+  boundary:
+    # This immutable allowlist is for this isolated release branch only.
+    if: github.head_ref == 'release/education-boundary-2026-12-07'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact release boundary and retained native source
+        run: |
+          python3 - <<'PY'
+          import subprocess, re
+          base='d96ff32e958019f8d6e715e772a0cd31f4d388d1'
+          full='542a2839086e41ae969405af0f440660d68329cf'
+          allowed=[".github/workflows/education-release-boundary.yml",".github/workflows/visual-teaching-probes.yml","docs/audit/experience-pass1/EDUCATION-ONLY-RELEASE-BOUNDARY.md","exercise-library/README.md","exercise-library/catalog.json","exercise-library/index.html","guides/50-plus/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/foundation/example-week.html","guides/gamer-fit/walkthrough.html","guides/guide-pages.js","guides/mobility/example-week.html","guides/run-strong/example-week.html","guides/understanding-macros/index.html","scripts/experience-red-team.mjs","scripts/inclusive-reading-probes.mjs","scripts/sync-program-catalog.mjs","scripts/visual-teaching-probes.mjs","shared/free-guide-book.css"]
+          def git(*args): return subprocess.check_output(['git',*args])
+          paths=git('diff','--name-only',base,'HEAD').decode().splitlines()
+          assert sorted(paths)==allowed, paths
+          for p in paths:
+              if p.startswith(('guides/','exercise-library/','shared/')) or p=='scripts/sync-program-catalog.mjs':
+                  assert git('show','HEAD:'+p)==git('show',full+':'+p), p
+              if p.startswith('guides/') and p.endswith('.html'):
+                  scripts=lambda b:re.findall(rb'<script\b[^>]*>[\s\S]*?</script>',b,re.I)
+                  assert scripts(git('show',base+':'+p))==scripts(git('show','HEAD:'+p)), p
+          print('Exact 20-path allowlist; eight educational scripts unchanged; no native/safety/Hub/coaching/storefront source changes')
+          PY
+      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npx playwright install --with-deps chromium
+      - run: git worktree add --detach /tmp/bfit-education-read-baseline d79166f3006f82e77c8c5b396e16e9dc09baefa6
+      - run: git worktree add --detach /tmp/bfit-education-main-baseline d96ff32e958019f8d6e715e772a0cd31f4d388d1
+      - name: Inclusive reading and independent red-team (education and library only)
+        run: |
+          node scripts/inclusive-reading-probes.mjs /tmp/bfit-education-read-baseline baseline education
+          node scripts/inclusive-reading-probes.mjs . candidate education
+          node scripts/experience-red-team.mjs /tmp/bfit-education-main-baseline baseline education
+          node scripts/experience-red-team.mjs . candidate education
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bfit-education-release-boundary
+          path: |
+            inclusive-reading-qa/
+            experience-red-team/
+
+  offline-reading-compatibility:
+    # Diagnostic only: test the exact public reading bytes with the pinned pilot.
+    if: github.head_ref == 'release/education-boundary-2026-12-07'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare isolated pilot worktrees and exact cohort inputs
+        run: |
+          git worktree add --detach /tmp/bfit-pilot-old 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          git worktree add --detach /tmp/bfit-pilot-new 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          mkdir -p education-offline-evidence
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          root=pathlib.Path.cwd()
+          old=pathlib.Path('/tmp/bfit-pilot-old')
+          new=pathlib.Path('/tmp/bfit-pilot-new')
+          registry='technical/offline/native/resource-registry.json'
+          assert subprocess.check_output(['git','-C',str(old),'hash-object',registry],text=True).strip()=='f526dd459bff0310ca20a462cba6bd17ed55fc4d'
+          reg=json.loads((old/registry).read_text())
+          paths=sorted(set(p for r in reg['resources'] for p in r['files']))
+          assert len(paths)==26 and len(reg['resources'])==9
+          expected=sorted(['guides/foundation/example-week.html','guides/athleticism/example-week.html','guides/conditioning/example-week.html','guides/gamer-fit/walkthrough.html','guides/run-strong/example-week.html','guides/mobility/example-week.html','guides/50-plus/example-week.html','guides/understanding-macros/index.html','guides/guide-pages.js','shared/free-guide-book.css','exercise-library/index.html','exercise-library/catalog.json'])
+          base='d96ff32e958019f8d6e715e772a0cd31f4d388d1'
+          changes=[]
+          for p in paths:
+              b=(root/p).read_bytes()
+              assert b==subprocess.check_output(['git','show','HEAD:'+p])
+              prior=subprocess.check_output(['git','show',base+':'+p])
+              previous=(old/p).read_bytes()
+              changes.append(dict(path=p,main_changed=b!=prior,pilot_changed=b!=previous,old_sha256=hashlib.sha256(previous).hexdigest(),new_sha256=hashlib.sha256(b).hexdigest(),old_bytes=len(previous),new_bytes=len(b)))
+              (new/p).write_bytes(b)
+          assert sorted(x['path'] for x in changes if x['main_changed'])==expected
+          assert all(any(p in expected for p in r['files']) for r in reg['resources'])
+          result={'source_head':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'pilot_head':'471427676f27ce609ffb131e1e19a5cbd5b61de3','paths':changes,'affected_packs':[r['id'] for r in reg['resources']],'scope':'diagnostic reading only; no storage migration or runtime admission'}
+          (root/'education-offline-evidence/inputs.json').write_text(json.dumps(result,indent=2))
+          PY
+          git -C /tmp/bfit-pilot-new add -- guides exercise-library shared
+          git -C /tmp/bfit-pilot-new -c user.name=BFitDiagnostic -c user.email=diagnostic@example.invalid commit -m 'Local-only exact candidate reading cohort'
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium firefox webkit
+          ln -s "$PWD/node_modules" /tmp/bfit-pilot-old/node_modules
+          ln -s "$PWD/node_modules" /tmp/bfit-pilot-new/node_modules
+      - name: Run original pilot harness against old and candidate cohorts
+        run: |
+          # No test transformations or skipped failures. Retain original reports and return codes.
+          for variant in old new; do
+            set +e
+            (cd "/tmp/bfit-pilot-$variant" && node technical/offline/native/advanced-native.mjs) > "education-offline-evidence/$variant.log" 2>&1
+            rc=$?
+            set -e
+            echo "$rc" > "education-offline-evidence/$variant.exit"
+            cp -r "/tmp/bfit-pilot-$variant/offline-pilot-evidence" "education-offline-evidence/$variant"
+          done
+      - name: Compare real diagnostic outcomes without granting app admission
+        run: |
+          python3 - <<'PY'
+          import pathlib,json
+          root=pathlib.Path('education-offline-evidence')
+          known=('firefox','browser-offline: raw-fetch diagnostic')
+          reports={}
+          for variant in ('old','new'):
+              r=json.loads((root/variant/'advanced-browser-report.json').read_text())
+              rows=r['results']
+              pairs={(x['browser'],x['mode']):x for x in rows}
+              assert len(rows)==len(pairs), variant
+              failures=[(x['browser'],x['mode']) for x in rows if not x['pass']]
+              assert int((root/(variant+'.exit')).read_text())==(1 if failures else 0), variant
+              reports[variant]=(pairs,failures)
+              print(variant,len(rows),len(rows)-len(failures),failures)
+          old,oldfail=reports['old']
+          new,newfail=reports['new']
+          expected_modes=["bad-shell-install-preserves-old-version","browser-offline","browser-offline: chapter-books","browser-offline: raw-fetch diagnostic","browser-offline: restored-educational-depth","byte-distinct-content-update-hold-persists-after-process-restart","byte-distinct-content-update-preserves-hold-and-old-copy","chapter-books-preserve-existing-broad-hold","damaged-download-repair","discard-only-never-committed-staging","download-update","interrupted-update-preserves-verified-content","local-related-unrelated-hold-isolation","minimal offline control","missing-metadata-fails-closed","multi-tab-update","origin-disconnected","origin-disconnected: chapter-books","origin-disconnected: raw-fetch diagnostic","origin-disconnected: restored-educational-depth","persistent-process-restart-origin-disconnected","remove","responsive-keyboard","retry-after-cleanup-preserves-committed-cohorts","waiting-worker-preserves-open-guide-and-activates-after-close"]
+          expected={(b,m) for b in ('chromium','firefox','webkit') for m in expected_modes}
+          assert len(expected)==75
+          assert set(old)==expected,('Incomplete original diagnostic',sorted(expected-set(old)),sorted(set(old)-expected),oldfail)
+          assert set(old)==set(new),('Outcome inventory changed',sorted(set(old)-set(new)),sorted(set(new)-set(old)))
+          assert set(oldfail)<= {known},oldfail
+          assert set(newfail)<=set(oldfail),('New failures',newfail)
+          assert all(old[k]['pass']==new[k]['pass'] or new[k]['pass'] for k in old)
+          print('Exact 75-mode matched pilot diagnostics: no new failures. Existing raw-fetch issue, if observed, remains unresolved. Not a production app, mixed old/new migration or physical-device test.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bfit-education-offline-compatibility
+          path: education-offline-evidence/
