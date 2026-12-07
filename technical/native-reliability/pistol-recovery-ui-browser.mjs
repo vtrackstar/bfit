@@ -96,11 +96,11 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    check(n>0&&await readDraft()===null,engine+" all rows confirmed");
    await status(p);
    await p.getByRole("button",{name:"Save Workout",exact:true}).click();
-   await p.getByText("5. Track Your Progress",{exact:true}).waitFor();
+   await p.locator("#screen-title").filter({hasText:"5. Track Your Progress"}).waitFor();
    const saved=await readState();
    check(saved.state.activeSession===null&&saved.state.history.length===1,engine+" workout closed once");
    check(saved.state.history[0].complete===true&&saved.state.history[0].records.length===n,engine+" actual native completion");
-   await p.reload();await p.getByText("5. Track Your Progress",{exact:true}).waitFor();
+   await p.reload();await p.locator("#screen-title").filter({hasText:"5. Track Your Progress"}).waitFor();
    const reread=await readState();check(reread.state.history.length===1&&reread.state.history[0].complete,engine+" completion survives reload");
    check(await readDraft()===null,engine+" no pending draft after finish");
   }
