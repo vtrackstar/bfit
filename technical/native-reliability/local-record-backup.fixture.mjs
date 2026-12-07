@@ -44,11 +44,28 @@ export async function reviewBackup(idb,file){
  const nativeRecordCount=s.rows.filter(([k])=>nativeKeys.includes(k)).length;
  return {status:same?"identical":current.status==="missing"?"destination-missing":current.status==="ready"?"different":"destination-needs-review",digest,revision:s.revision,recordCount:s.rows.length,nativeRecordCount,containsAttemptMarker:s.rows.some(([k])=>k==="bfit-fixture-5k-attempt"),receiptCount:s.rows.filter(([k])=>k.startsWith("bfit-fixture-receipt:")).length,completeHistoryProven:false,nativeValidationVerified:false,containsSafetyRecords:s.rows.some(([k])=>k.startsWith("bfit-safety-v1:")),quarantined:s.quarantined,restoreAuthorized:false,trainingAuthorized:false};
 }
+// Explicit native review is a separate, lazy operation. Do not call it for a
+// routine export; do not present a matching checksum as native verification.
+export async function reviewNativeBackup(idb,file){
+ origin();
+ const {snapshot,digest}=await parseBackup(file);
+ const {reviewNativeSnapshot}=await import("../app/native-recovery-review.mjs");
+ const native=reviewNativeSnapshot(snapshot),current=await inspectFixture(idb);
+ const same=current.snapshot!==null&&JSON.stringify(current.snapshot)===JSON.stringify(snapshot);
+ const invalid=native.guides.some(g=>g.status==="native-invalid"||g.safety==="invalid")||native.attempt==="invalid";
+ return {digest,native,disposition:invalid?"invalid-native-evidence":same?"already-present":current.status==="missing"?"archive-review-only":"keep-current-records",completeHistoryProven:false,restoreAuthorized:false,trainingAuthorized:false};
+}
 export async function stageBackup(idb,file,{confirmed=false,reviewDigest}={}){
  origin();
  if(confirmed!==true||!/^[a-f0-9]{64}$/.test(reviewDigest||""))throw Error("Explicit matching review required");
  const {snapshot,digest}=await parseBackup(file);
  if(digest!==reviewDigest)throw Error("Evidence changed; review again");
+ const {reviewNativeSnapshot}=await import("../app/native-recovery-review.mjs");
+ const native=reviewNativeSnapshot(snapshot);
+ if(native.guides.some(g=>g.status==="native-invalid"||g.safety==="invalid")||native.attempt==="invalid")throw Error("Native evidence invalid; keep original file");
+ // This is an archival quarantine only, never activation. Even valid historical
+ // safety events may omit a more recent concern and must not clear training.
+
  // Re-read the destination atomically in stageQuarantinedFixture. A race or an
  // existing record must refuse rather than merge, replace or retry.
  return stageQuarantinedFixture(idb,snapshot,{confirmed:true});
