@@ -16,7 +16,7 @@ def main():
     clock=lambda:int(time.time()*1000)
     registry=DurableFixtureSessions(generation_key=secrets.token_bytes(32),proof_resolver=proofs.get,account_resolver=lambda t,a:accounts.get(a) if t==tenant else None,clock=clock,fictional=True)
     registry.activate_generation(fictional=True)
-    for scenario in ("normal","conflict","postcommit","precommit","reserve-loss"):
+    for scenario in ("normal","conflict","postcommit","precommit","reserve-loss","account-a","account-b"):
         owner="fixture-ui-"+scenario
         accounts[owner]=dict(tenant=tenant,actor=owner,role="client",enabled=True,epoch=1)
         handle=secrets.token_hex(32);now=clock()
@@ -36,7 +36,12 @@ def main():
     def artifacts(t,a,o,record,reference):
         if (t,a,o,record)!=(tenant,"fixture-ui-normal",order_id,"fixture-delivery"):return None
         return dict(tenant=t,owner=a,order=o,record=record,reference=reference,bytes=artifact_bytes(reference,"a"*64))
-    app=create_private_app(session=registry.resolve,resource=lambda _:None,evidence=lambda *_:None,clock=clock,fictional=True,progress_source=progress,plan_source=plans,ui_order=order_id,fixture_origin="https://127.0.0.1:8766",revoke_session=registry.revoke,session_guard_factory=registry.transaction_guard,artifact_source=artifacts)
+    # Exact fictional sample only. Native server validation is a separate admission gate.
+    sample=[["bfit-first-pushup-v1",'{"history":[{"sample":1}]}']]
+    def sync_review(binding,prior,candidate):
+        ok=binding["owner"] in ("fixture-ui-account-a","fixture-ui-account-b") and not prior and candidate==sample
+        return dict(binding=binding,verified=ok,observedHistoryPreserved=ok)
+    app=create_private_app(session=registry.resolve,resource=lambda _:None,evidence=lambda *_:None,clock=clock,fictional=True,progress_source=progress,plan_source=plans,ui_order=order_id,fixture_origin="https://127.0.0.1:8766",revoke_session=registry.revoke,session_guard_factory=registry.transaction_guard,artifact_source=artifacts,training_sync_enabled=True,training_sync_review=sync_review,training_sync_ui=True)
     fd=os.open(session_file,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
     with os.fdopen(fd,"w") as f:json.dump({k:{"token":v["token"]} for k,v in issued.items()},f)
     uvicorn.run(app,host="127.0.0.1",port=8766,ssl_certfile=cert,ssl_keyfile=key,access_log=False,proxy_headers=False)

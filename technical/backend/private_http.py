@@ -26,20 +26,21 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None,artifact_source=None,training_sync_enabled=False,training_sync_review=None):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None,artifact_source=None,training_sync_enabled=False,training_sync_review=None,training_sync_ui=False):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
     if artifact_source is not None and (plan_source is None or not callable(artifact_source)):raise RuntimeError("Synthetic artifact and plan sources required")
     if session_guard_factory is not None and not callable(session_guard_factory):raise RuntimeError("Synthetic session guard required")
     if fixture_origin not in (ORIGIN,"https://127.0.0.1:8766"):raise RuntimeError("Fixture origin only")
     if ui_order is not None and (not ident(ui_order) or progress_source is None or plan_source is None):raise RuntimeError("Explicit synthetic UI sources required")
+    if training_sync_ui is True and (training_sync_enabled is not True or not callable(training_sync_review) or session_guard_factory is None):raise RuntimeError("Explicit isolated account UI authorities required")
     app=FastAPI(title="BFit private fixture",docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
     app.add_middleware(TrustedHostMiddleware,allowed_hosts=["testserver","localhost","127.0.0.1","[::1]"])
     @app.middleware("http")
     async def protection(request,call_next):
         response=await call_next(request)
         response.headers.update({"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'","Cross-Origin-Resource-Policy":"same-origin"})
-        if ui_order is not None and request.url.path=="/private-fixture/" and response.headers.get("content-type","").startswith("text/html"):
+        if ((ui_order is not None and request.url.path=="/private-fixture/") or (training_sync_ui is True and request.url.path=="/account-fixture/")) and response.headers.get("content-type","").startswith("text/html"):
             response.headers["Content-Security-Policy"]="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
         return response
     def reply(status,body):return JSONResponse({"environment":"synthetic","production_enabled":False,**body},status_code=status)
@@ -240,6 +241,20 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 return reply(200,result)
             except Exception:return reply(503,{"error":"Summary outcome needs review","saved":None})
     if training_sync_review is not None and (training_sync_enabled is not True or not callable(training_sync_review)):raise RuntimeError("Explicit synthetic sync review required")
+    if training_sync_ui is True:
+        from .account_ui import account_asset
+        @app.get("/account-fixture/")
+        async def account_page(req:Request):
+            s=await run_in_threadpool(authenticate,req,False)
+            if not s:return deny(401)
+            if s["role"]!="client":return deny(404)
+            return Response(account_asset("index.html"),media_type="text/html")
+        @app.get("/account-fixture/{asset}")
+        async def account_module(asset:str,req:Request):
+            s=await run_in_threadpool(authenticate,req,False)
+            if not s:return deny(401)
+            if s["role"]!="client" or asset not in ("account.css","account.mjs","account-sync-transport.fixture.mjs","training-sync-contract.mjs"):return deny(404)
+            return Response(account_asset(asset),media_type="text/css" if asset.endswith(".css") else "text/javascript")
     if training_sync_enabled is True:
         from .training_sync_receipt import operate
         @app.get("/v1/private/training-sync/context")
