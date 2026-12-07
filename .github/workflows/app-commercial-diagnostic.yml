@@ -7,6 +7,10 @@ on:
       - 'technical/app-integration/check-private-delivery-admission.mjs'
       - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
       - 'technical/app-integration/check-video-review-lifecycle.mjs'
+      - 'technical/native-reliability/common-video-adapter.fixture.mjs'
+      - 'technical/native-reliability/check-video-journal.mjs'
+      - 'technical/native-reliability/common-transaction.fixture.mjs'
+      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
       - 'technical/app-integration/lab-translation.fixture.mjs'
       - 'technical/app-integration/check-lab-translation.mjs'
       - 'technical/app-integration/personalized-multimodal.fixture.mjs'
@@ -33,3 +37,4 @@ jobs:
           node technical/app-integration/check-private-delivery-admission.mjs
           node technical/app-integration/check-video-review-lifecycle.mjs
           node technical/app-integration/check-lab-translation.mjs
+          node technical/native-reliability/check-video-journal.mjs
