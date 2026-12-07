@@ -24,9 +24,16 @@ const shellFiles=Object.fromEntries([...shellBytes].map(([p,b])=>[p,createHash('
 writeFileSync(resolve(out,'derived-manifest.json'),JSON.stringify({sha,sourceDigests,files,shellFiles,packs,diagnosticOnly:true},null,2));
 const shellIdentity=createHash('sha256').update(JSON.stringify(shellFiles)).digest('hex');
 const sw=`const shellIdentity=${JSON.stringify(shellIdentity)};\nconst shellFiles=${JSON.stringify(shellFiles)};\nimportScripts(${modules.map(x=>JSON.stringify(x)).join(',')});\nconst manifests=${JSON.stringify(manifests)};\n`+readFileSync(resolve(here,'advanced-worker.js'),'utf8');
+// Serve two deliberately distinct shell versions, never overwrite a verified cache.
+const nextShell=new Map(shellBytes);
+nextShell.set('pilot.html',Buffer.from(shellBytes.get('pilot.html').toString('utf8').replace('<title>BFit download pilot</title>','<title>BFit download pilot v2</title>')));
+const nextHashes=Object.fromEntries([...nextShell].map(([p,b])=>[p,createHash('sha256').update(b).digest('hex')]));
+const nextIdentity=createHash('sha256').update(JSON.stringify(nextHashes)).digest('hex');assert.notEqual(nextIdentity,shellIdentity);
+const nextSW=sw.replace(JSON.stringify(shellIdentity),JSON.stringify(nextIdentity)).replace(JSON.stringify(shellFiles),JSON.stringify(nextHashes));
+let shellVariant='original';
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 let deny=false,corrupt=false;const requests=[];const controlHTML='<!doctype html><html><title>Offline control</title><p id="control">Minimal cached navigation</p><script>navigator.serviceWorker.register("sw.js")</script></html>';const controlSW="self.addEventListener('install',e=>e.waitUntil((async()=>{await (await caches.open('control-only')).add('index.html');await self.skipWaiting()})()));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.url===new URL('index.html',self.registration.scope).href)e.respondWith(caches.open('control-only').then(c=>c.match(e.request)))})";
-const server=createServer((req,res)=>{if(deny){req.socket.destroy();return;}const u=new URL(req.url,'http://localhost'),prefix='/bfit-pilot/';if(req.method!=='GET'||!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}const path=u.pathname.slice(prefix.length);if(path==='control/index.html'){res.setHeader('Content-Type','text/html');return res.end(controlHTML);}if(path==='control/sw.js'){res.setHeader('Content-Type','application/javascript');return res.end(controlSW);}const send=(type,b)=>{res.setHeader('Content-Type',type);res.setHeader('Cache-Control','no-store');res.end(b);};if(shellBytes.has(path))return send(mime[extname(path)],shellBytes.get(path));if(path==='advanced-worker.js')return send(mime['.js'],sw);if(modules.includes(path))return send(mime['.js'],readFileSync(resolve(here,path)));const match=/^releases\/(native-[12])\/(.+)$/.exec(path);if(!match||!bytes.has(match[2])){res.writeHead(404);res.end();return;}requests.push(path);let b=bytes.get(match[2]);if(corrupt&&match[1]==='native-2'&&match[2]==='exercise-library/catalog.json'){b=Buffer.from(b);b[0]^=1;}return send(mime[extname(match[2])],b);});
+const server=createServer((req,res)=>{if(deny){req.socket.destroy();return;}const u=new URL(req.url,'http://localhost'),prefix='/bfit-pilot/';if(req.method!=='GET'||!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}const path=u.pathname.slice(prefix.length);if(path==='control/index.html'){res.setHeader('Content-Type','text/html');return res.end(controlHTML);}if(path==='control/sw.js'){res.setHeader('Content-Type','application/javascript');return res.end(controlSW);}const send=(type,b)=>{res.setHeader('Content-Type',type);res.setHeader('Cache-Control','no-store');res.end(b);};if(shellBytes.has(path)){const content=shellVariant==='original'?shellBytes.get(path):nextShell.get(path);return send(mime[extname(path)],shellVariant==='corrupt'&&path==='pilot.html'?Buffer.concat([content,Buffer.from('bad')]):content);}if(path==='advanced-worker.js')return send(mime['.js'],shellVariant==='original'?sw:nextSW+'\n// diagnostic '+shellVariant);if(modules.includes(path))return send(mime['.js'],readFileSync(resolve(here,path)));const match=/^releases\/(native-[12])\/(.+)$/.exec(path);if(!match||!bytes.has(match[2])){res.writeHead(404);res.end();return;}requests.push(path);let b=bytes.get(match[2]);if(corrupt&&match[1]==='native-2'&&match[2]==='exercise-library/catalog.json'){b=Buffer.from(b);b[0]^=1;}return send(mime[extname(match[2])],b);});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}/bfit-pilot/`;
 const report={sha,status:'diagnostic-only',sourceFiles:bytes.size,results:[]};let failed=0;
 const rpc=async(page,data)=>page.evaluate(data=>new Promise((resolve,reject)=>{const c=new MessageChannel(),t=setTimeout(()=>reject(Error('worker timeout')),45000);c.port1.onmessage=e=>{clearTimeout(t);c.port1.close();resolve(e.data);};navigator.serviceWorker.controller.postMessage(data,[c.port2]);}),data);
@@ -88,10 +95,40 @@ try{for(const [browserName,type] of Object.entries({chromium,firefox,webkit})){l
     report.results.push({browser:browserName,mode:'damaged-download-repair',pass:true});
     phase='missing metadata';
     await pp.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('bfit-fixture-cohort-metadata',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('state','readwrite');tx.objectStore('state').delete('current');tx.oncomplete=()=>{db.close();resolve()};tx.onabort=()=>{db.close();reject(tx.error)}}}));
-    const lost=await rpc(pp,{op:'status'});assert(!lost.ok);const refused=await rpc(pp,{op:'download',id:'native-1',packs:['library']});assert(!refused.ok);await pp.getByRole('button',{name:'Check downloads'}).click();await pp.waitForFunction(()=>document.getElementById('status').textContent.includes('unavailable'));assert(await pp.locator('#choices').isDisabled());assert(await pp.locator('#download').isDisabled());
+    const lost=await rpc(pp,{op:'status'});assert(!lost.ok);const refused=await rpc(pp,{op:'download',id:'native-1',packs:['library']});assert(!refused.ok);await pp.getByRole('button',{name:'Check downloads'}).click();await pp.waitForFunction(()=>document.getElementById('status').textContent.includes('unavailable'));assert(await pp.locator('#choices').evaluate(x=>x.disabled&&[...x.querySelectorAll('input')].every(i=>i.matches(':disabled'))));assert(await pp.locator('#download').isDisabled());assert(await pp.locator('#update').isDisabled());assert.equal(await pp.locator('#ready a,#ready button').count(),0);
     assert.equal(await pp.evaluate(()=>localStorage.getItem('bfit-pilot-restart-sentinel')),'keep');
     assert(await pp.evaluate(async()=> (await caches.keys()).includes('bfit-fixture-v12:release:native-1')));
     report.results.push({browser:browserName,mode:'missing-metadata-fails-closed',pass:true});
   }catch(e){failed++;report.results.push({browser:browserName,mode:'persistent-profile-or-recovery',phase,pass:false,error:String(e).slice(0,1200)});}
   finally{deny=false;if(persistent)await persistent.close();rmSync(profile,{recursive:true,force:true});}
+  phase='two-version service worker lifecycle';
+  {const uc=await browser.newContext({serviceWorkers:'allow'});try{
+    let up=await uc.newPage();await up.goto(base+'pilot.html');await up.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    const initial=await rpc(up,{op:'download',id:'native-1',packs:['mobility']});assert(initial.ok);
+    await up.evaluate(()=>localStorage.setItem('bfit-pilot-update-sentinel','keep'));
+    const reading=await uc.newPage();await reading.goto(path('native-1','guides/mobility/'));await reading.locator('#bfit-offline-nav[data-ready=true]').waitFor();
+    assert.equal((await rpc(reading,{op:'shell-version'})).identity,shellIdentity);
+    // Failed install must not replace the active worker or its verified shell.
+    shellVariant='corrupt';
+    const failedState=await up.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();return new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('install failure not observed')),20000);const observe=()=>{const worker=reg.installing;if(!worker)return;const check=()=>{if(['redundant','installed','activated'].includes(worker.state)){clearTimeout(t);resolve(worker.state);}};worker.addEventListener('statechange',check);check();};reg.addEventListener('updatefound',observe,{once:true});reg.update().catch(()=>{});observe();});});
+    assert.equal(failedState,'redundant');assert.equal((await rpc(up,{op:'shell-version'})).identity,shellIdentity);assert.equal(await up.title(),'BFit download pilot');assert.deepEqual((await rpc(up,{op:'status'})).ready,['mobility']);
+    report.results.push({browser:browserName,mode:'bad-shell-install-preserves-old-version',pass:true});
+    shellVariant='next';
+    await up.getByRole('button',{name:'Check for app update'}).click();
+    await up.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting,{},{timeout:20000});
+    await up.waitForFunction(()=>document.getElementById('app-update-status').textContent.includes('App update ready'));
+    assert.equal((await rpc(up,{op:'shell-version'})).identity,shellIdentity);assert.equal((await rpc(reading,{op:'shell-version'})).identity,shellIdentity);
+    assert.equal(await up.title(),'BFit download pilot');await reading.locator('#chapterSelect').waitFor();
+    await up.close();assert.equal((await rpc(reading,{op:'shell-version'})).identity,shellIdentity);
+    // Old guide still responds while other app tab is closed; no forced takeover.
+    await reading.locator('#chapterSelect').selectOption({index:1});assert.equal((await rpc(reading,{op:'shell-version'})).identity,shellIdentity);
+    await reading.close();up=await uc.newPage();await up.goto(base+'pilot.html',{waitUntil:'domcontentloaded'});
+    await up.waitForFunction(()=>!!navigator.serviceWorker.controller);await up.waitForFunction(async()=>!(await navigator.serviceWorker.getRegistration()).waiting,{},{timeout:20000});
+    if((await rpc(up,{op:'shell-version'})).identity!==nextIdentity)await up.reload();
+    await up.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    assert.equal((await rpc(up,{op:'shell-version'})).identity,nextIdentity);assert.equal(await up.title(),'BFit download pilot v2');
+    await up.getByRole('link',{name:'Open Mobility Guide'}).waitFor();assert.equal(await up.evaluate(()=>localStorage.getItem('bfit-pilot-update-sentinel')),'keep');
+    assert(await up.evaluate(async()=> (await caches.keys()).filter(n=>n.startsWith('bfit-pilot-shell-v117-')).length>=2));
+    report.results.push({browser:browserName,mode:'waiting-worker-preserves-open-guide-and-activates-after-close',pass:true});
+  }catch(e){failed++;report.results.push({browser:browserName,mode:'two-version-service-worker-lifecycle',phase,pass:false,error:String(e).slice(0,1200)});}finally{shellVariant='original';await uc.close();}}
 }catch(e){failed++;report.results.push({browser:browserName,mode:'setup-or-lifecycle',phase,pass:false,error:String(e).slice(0,1200)});}finally{deny=false;corrupt=false;if(browser)await browser.close();}}}finally{server.close();writeFileSync(resolve(out,'advanced-browser-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));}if(failed)process.exitCode=1;
