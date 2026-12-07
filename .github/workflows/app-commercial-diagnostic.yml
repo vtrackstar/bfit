@@ -5,6 +5,8 @@ on:
     paths:
       - 'technical/app-integration/private-delivery-admission.fixture.mjs'
       - 'technical/app-integration/check-private-delivery-admission.mjs'
+      - 'technical/app-integration/private-transport.fixture.mjs'
+      - 'technical/app-integration/check-private-transport.mjs'
       - 'technical/app-integration/coach-workflow.fixture.mjs'
       - 'technical/app-integration/coaching-service.fixture.mjs'
       - 'technical/app-integration/check-coaching-service.mjs'
@@ -44,6 +46,7 @@ jobs:
           node-version: '22'
       - run: |
           node technical/app-integration/check-private-delivery-admission.mjs
+          node technical/app-integration/check-private-transport.mjs
           node technical/app-integration/check-video-review-lifecycle.mjs
           node technical/app-integration/check-lab-translation.mjs
           node technical/native-reliability/check-video-journal.mjs
