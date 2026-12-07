@@ -54,6 +54,51 @@ try{
    row.errors=errors;assert.deepEqual(errors,[],name+' runtime errors');rows.push(row);await ctx.close();
   }
  }
+
+ // Batch C, phase 1: matched fresh/corrupt entries, not a readiness or progression test.
+ // Use disposable contexts and synthetic malformed records only; never real customer data.
+ const adaptive=[
+  ['pushup','milestones/first-push-up/index.html','bfit-first-pushup-v1','#workout'],
+  ['pullup','milestones/first-pull-up/index.html','bfit-first-pullup-v1','#workout'],
+  ['pistol','milestones/first-pistol-squat/index.html','bfit-first-pistol-squat-v1','#workout'],
+  ['5k','milestones/first-5k/index.html','bfit-first-5k-dev-v1','#workout'],
+  ['firstmobility','guides/build-your-mobility/index.html','bfit-mobility-draft-v1','#workout'],
+  ['firstconditioning','guides/build-your-conditioning/index.html','bfit.conditioning.public.v1','#workout']
+ ];
+ const stateRows=[], corruptRaw='{"bfit-synthetic-malformed":';
+ for(const width of [320,390]){
+  for(const [name,url,key,workoutHash] of adaptive){
+   for(const scenario of ['fresh','corrupt']){
+    const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+    try{
+     await ctx.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+     if(scenario==='corrupt')await ctx.addInitScript(({key,raw})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,raw);},{key,raw:corruptRaw});
+     const page=await ctx.newPage(), errors=[];page.on('pageerror',e=>errors.push(e.message));
+     // Capture entry plus direct workout route in the same disposable context.
+     // Do not click a return, start, repair, restore, reset, or save control.
+     for(const route of ['entry','direct-workout']){
+      await page.goto(root+'/'+url+(route==='direct-workout'?workoutHash:''),{waitUntil:'load'});
+      const snapshot=await page.evaluate(({key})=>{
+       const visible=e=>{const cs=getComputedStyle(e);return e.getClientRects().length>0&&cs.visibility!=='hidden'&&cs.display!=='none';};
+       const controls=[...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea')].filter(visible).map(e=>({kind:e.tagName.toLowerCase(),id:e.id||null,text:(e.innerText||e.getAttribute('aria-label')||e.getAttribute('placeholder')||'').trim().replace(/\s+/g,' '),href:e.tagName==='A'?e.getAttribute('href'):null,disabled:!!e.disabled||e.getAttribute('aria-disabled')==='true',top:Math.round(e.getBoundingClientRect().top),bottom:Math.round(e.getBoundingClientRect().bottom)}));
+       return {headings:[...document.querySelectorAll('h1,h2,h3')].filter(visible).map(e=>e.innerText.trim()),notices:[...document.querySelectorAll('[role=alert],[role=status],#message,#status,#storage-message,#storage')].filter(visible).map(e=>e.innerText.trim()),controls,raw:localStorage.getItem(key),scrollWidth:document.documentElement.scrollWidth};
+      },{key});
+      if(scenario==='corrupt')assert.equal(snapshot.raw,corruptRaw,name+' '+route+' replaced malformed record');
+      assert.deepEqual(errors,[],name+' '+scenario+' '+route+' runtime error');
+      // Captured action geometry is diagnostic; do not freeze the old visual hierarchy.
+      // Malformed record non-replacement is asserted, but non-replacement alone does not prove safe gating.
+      const {raw,...presentation}=snapshot;
+      stateRows.push({name,width,scenario,route,...presentation,recordPresent:raw!==null,corruptPreserved:scenario==='corrupt'?raw===corruptRaw:null});
+      await page.screenshot({path:out+'/'+name+'-'+width+'-'+scenario+'-'+route+'.png'});
+     }
+    }finally{await ctx.close();}
+   }
+  }
+ }
+ assert.equal(stateRows.length,48);
+ fs.writeFileSync(out+'/adaptive-state-phase1.json',JSON.stringify({label,note:'Fresh and malformed read-only route captures only. No valid saved workout, interrupted, safety-paused or completed fixtures; no training or return actions executed. Geometry and controls are diagnostics, not proof of gating or progression equivalence.',rows:stateRows},null,2));
+ console.log('PASS '+label+': '+stateRows.length+' adaptive entry/direct-route captures; malformed storage non-replacement checked');
+
  fs.writeFileSync(out+'/metrics.json',JSON.stringify({label,revision:process.env.GITHUB_SHA||'local',note:'Local controlled one-run timing diagnostic, not real user timing; extra routes entry only. DOM word counts may include hidden text and are not reading effort. Compare earliest visible matching href, not all possible routes.',rows},null,2));
  console.log('PASS '+label+': '+rows.length+' complete-route entries; '+rows.filter(r=>r.targetVisible).length+' read-only matched tasks');
 }finally{await browser?.close();server.kill();}
