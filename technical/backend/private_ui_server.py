@@ -13,7 +13,7 @@ def main():
     accounts={};proofs={};issued={}
     clock=lambda:int(time.time()*1000)
     registry=FixtureSessions(proof_resolver=proofs.get,account_resolver=lambda t,a:accounts.get(a) if t==tenant else None,clock=clock,fictional=True)
-    for scenario in ("normal","conflict","postcommit","precommit"):
+    for scenario in ("normal","conflict","postcommit","precommit","reserve-loss"):
         owner="fixture-ui-"+scenario
         accounts[owner]=dict(tenant=tenant,actor=owner,role="client",enabled=True,epoch=1)
         handle=secrets.token_hex(32);now=clock()
