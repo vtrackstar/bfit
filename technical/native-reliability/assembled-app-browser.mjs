@@ -53,7 +53,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator("#walk").selectOption("5");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await p.locator("#intake button").click();
   await p.locator("#pre").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
   check(row(await read(p),"bfit-first-5k-dev-v1").state.history.length===0,engine+" native 5K intake on same authority");
-  await p.locator("#symptoms").selectOption("unsure");await p.locator("#backupReview").waitFor();
+  await p.locator("#symptoms").selectOption("unsure");await p.locator("#painConfirm").waitFor();
   await p.getByText("Safety concern and interrupted work recorded. Training remains stopped.",{exact:true}).waitFor();
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
