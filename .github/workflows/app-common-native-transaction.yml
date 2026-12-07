@@ -55,3 +55,4 @@ jobs:
           node technical/native-reliability/common-paid-browser.mjs
           node technical/native-reliability/common-pistol-browser.mjs
           node technical/native-reliability/common-cross-engine-browser.mjs
+          node technical/native-reliability/common-snapshot-migration-browser.mjs
