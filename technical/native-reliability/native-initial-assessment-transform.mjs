@@ -21,6 +21,7 @@ export function transformInitialAssessmentUI(html,guide){
  rep("if(x.dataset.diagnostic==='true')return;","if(x.dataset.diagnostic==='true')return;if(handleAssessmentClick(e,x))return;");
  const workoutId=push?"logForm":"workout";
  rep("if(e.target.id!=='"+workoutId+"'){e.preventDefault();e.stopImmediatePropagation();}","if(['setup','check','setupForm'].includes(e.target.id)&&!state.profile){e.preventDefault();e.stopImmediatePropagation();void submitAssessment(e.target.id==='check'?'record':'start',e.target);return;}if(e.target.id!=='"+workoutId+"'){e.preventDefault();e.stopImmediatePropagation();}");
+ rep("showDiagnostic(method==='snapshot-draft'?'workout':'progress');msg('Recorded action reviewed. No action was replayed.');",`if(method==='snapshot-assessment'&&!state.profile){${renderRoute}}else showDiagnostic(method==='snapshot-draft'||method==='snapshot-assessment'?'workout':'progress');msg('Recorded action reviewed. No action was replayed.');`);
  if(!push)rep("function startDiagnostic(){","function startDiagnostic(){document.addEventListener('input',e=>{if(!state.profile&&e.target.closest('#setup')){if(e.target.name==='method')$('setting').value='';equipmentHelp();}if(!state.profile&&e.target.closest('#setup,#check')&&e.target.name==='pain'&&e.target.checked&&['yes','unsure'].includes(e.target.value))void reportDiagnostic(e.target.value);});");
  const capture=push?`function captureAssessment(step){
  if(step==='start')return fields($('setupForm'));
