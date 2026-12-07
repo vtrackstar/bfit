@@ -11,7 +11,7 @@ import {transformRecoveryUI} from "./pistol-recovery-ui-transform.mjs";
 import {transform5KTransactionUI} from "./native-5k-transaction-ui-transform.mjs";
 const main="main-source",paid="paid-source",run="5k-source",out="app-assembled",dir="technical/native-reliability";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
-const pins={ [main]:"a4b30303442bc12fdb6ec136cc63811466d9248a",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
+const pins={ [main]:"02a8005fae4fb7d03a731ecfe7914fcdaf5a17f5",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
 for(const [root,sha] of Object.entries(pins))assert.equal(git(root,"rev-parse","HEAD"),sha);
 const files={
  "milestones/first-push-up/index.html":"2a7959c5115843cb4517434548652cd9d5e52342",
@@ -19,7 +19,7 @@ const files={
  "milestones/first-pistol-squat/index.html":"05c7b4a70b7bff9f1c68c36d3fd22f046f5767ed",
  "milestones/first-pistol-squat/guide-preview.js":"1d78a76fc378ca101540ded2451465001b6e87e7",
  "milestones/first-5k/index.html":"defe9bddc936f0b6a59f3ccdefa6566462f8a47d",
- "milestones/first-5k/workout.js":"05ac360fda5b02578879c5090623eb2eb16d3658",
+ "milestones/first-5k/workout.js":"85de9f5035ce7b5990439f45c0ce6d9a5242cb07",
  "shared/guide-navigation.js":"87ac0a58c091b62f49e558962757194b93d5001e",
  "shared/safety-ledger.js":"c248702c351b7c883d5daea35eed4e2417f894e4"
 };
@@ -51,7 +51,17 @@ const pistol="milestones/first-pistol-squat/";
 const pistolController=transformRecoveryUI(readFileSync(main+"/"+pistol+"guide-preview.js","utf8"));new Function(pistolController);
 put(pistol+"guide-preview.js",pistolController);put(pistol+"index.html",addNav(readFileSync(main+"/"+pistol+"index.html","utf8")));
 const runPath="milestones/first-5k/";
-const runController=transform5KTransactionUI(readFileSync(run+"/"+runPath+"workout.js","utf8"),{enableMeasurement:true,enableOwnerReview:true,enableReturn:true});new Function(runController);
+// PR121 released all nine save/restore safeguard groups from the candidate to main.
+// The only admitted source difference is the existing optional preview formatting.
+const publishedRun=readFileSync(main+"/"+runPath+"workout.js","utf8"),candidateRun=readFileSync(run+"/"+runPath+"workout.js","utf8");
+const previewStart=candidateRun.indexOf("// Presentation only: collapse consecutive"),previewEnd=candidateRun.indexOf("function paintTimer(){",previewStart);
+assert(previewStart>=0&&previewEnd>previewStart,"Expected presentation-only helper");
+const previewHelper=candidateRun.slice(previewStart,previewEnd);
+assert.equal(candidateRun.split(previewHelper).length,2);
+const previewCall='$("workoutPreview").textContent=describeWorkoutPreview(a)';
+assert.equal(candidateRun.split(previewCall).length,2);
+assert.equal(candidateRun.replace(previewHelper,"").replace(previewCall,'$("workoutPreview").textContent=describeWorkout(a)'),publishedRun,"Published and app 5K source must match outside pinned preview helper");
+const runController=transform5KTransactionUI(candidateRun,{enableMeasurement:true,enableOwnerReview:true,enableReturn:true});new Function(runController);
 put(runPath+"workout.js",runController);put(runPath+"index.html",addNav(readFileSync(main+"/"+runPath+"index.html","utf8")));
 put("shared/safety-ledger.js",readFileSync(paid+"/shared/safety-ledger.js","utf8"));
 put("app/empty-records.json",JSON.stringify(rows));
