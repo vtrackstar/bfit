@@ -37,7 +37,12 @@ async function install(q,success,routeTo){
  return completeAction({method:"create",profile},()=>fixture.create(profile,revision),success,routeTo);
 }
 async function transact(method,args,success,routeTo){
- if(!["begin","logSet","finish","reportSafety","applyReassessment","startMicro"].includes(method)){say("This native action is not admitted in the diagnostic interface.");return false;}
+ if(!["begin","logSet","finish","reportSafety","applyReassessment","startMicro","resumeAfterReferral"].includes(method)){say("This native action is not admitted in the diagnostic interface.");return false;}
+ if(method==="resumeAfterReferral"){
+  if(!${calendar===true}||busy||unavailable||!health.ok||!health.active.some(h=>h.source===ledgerSource)||health.active.some(h=>h.source===ledgerSource&&h.day>=today())||state?.activeSession){say("Finish interrupted work and return on a later day from the recorded concern.");return false;}
+  if(!args[3]||args[3].pain||args[3].unsure||args[3].urgent||args[3].emergency||args[3].safeSupported!==true){say("Confirm current comfortable supported movement and professional advice.");return false;}
+  return completeAction({method,args},()=>fixture.returnReferral(args,revision),success,routeTo);
+ }
  if(method==="reportSafety")return completeAction({method,args},()=>fixture.report(args[2],args[1]),success,routeTo);
  const bothAt={begin:2,finish:0,applyReassessment:2,startMicro:1};
  const status=Object.hasOwn(bothAt,method)?sides.map(side=>args[bothAt[method]]?.[side]):[args[0]];
@@ -55,8 +60,9 @@ async function transact(method,args,success,routeTo){
  if(pendingAction)add(root,notice("Unconfirmed action — not saved training history."),button("Export unconfirmed action",()=>download(JSON.stringify({kind:"fictional-unconfirmed-action",action:pendingAction}),"bfit-fictional-unconfirmed.json")));
 }`);
  const shortcut=source.includes("function updateWorkoutShortcut(")?"function updateWorkoutShortcut(":"function render(){";
- section("function sharedHoldPanel(){",shortcut,`function sharedHoldPanel(){title("Training paused for safety");add(root,p("Stop training and follow healthcare advice. Return is not admitted in this diagnostic."));actions(root,link("Save your records","#backup"));}
+ section("function sharedHoldPanel(){",shortcut,`function sharedHoldPanel(){title("Training paused for safety");add(root,p("Stop training and follow healthcare advice. Review the originating concern before returning."));if(${calendar===true}&&health.ok&&health.active.some(h=>h.source===ledgerSource)&&state?.activeSession?.interrupted)actions(root,link("Save interrupted workout","#workout"));if(${calendar===true}&&health.ok&&health.active.some(h=>h.source===ledgerSource)&&state&&sides.some(s=>state.legProgress[s].referralRequired)&&!state.activeSession)actions(root,link("Review your healthcare referral","#return-check"));actions(root,link("Save your records","#backup"));}
 async function interruptForForeignHold(){ /* no fabricated native symptom or background write */ }`);
+ if(calendar)replace("const own=health.ok&&!foreignHold(health),localReferral=", "const own=health.ok&&health.active.some(h=>h.source===ledgerSource),localReferral=");
  replace("function render(){const id=",'function render(){const id='); // exact anchor check
  replace('const n=document.getElementById("journey-workout");','const n=document.getElementById("journey-workout");');
  const end=source.indexOf('window.addEventListener("storage",ev=>');if(end<0)throw Error("Native event anchor changed");
