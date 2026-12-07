@@ -11,6 +11,8 @@ on:
       - 'technical/native-reliability/website-cutover-monitor.fixture.mjs'
       - 'technical/native-reliability/build-production-authority.mjs'
       - 'technical/native-reliability/build-production-writer.mjs'
+      - 'technical/native-reliability/build-controller-integration.mjs'
+      - 'technical/native-reliability/check-controller-integration.mjs'
       - 'technical/native-reliability/check-production-writer-browser.mjs'
       - 'technical/native-reliability/check-production-authority-browser.mjs'
       - 'technical/native-reliability/local-first-package.mjs'
@@ -112,6 +114,10 @@ jobs:
         run: node technical/native-reliability/build-production-authority.mjs
       - name: Build guarded production write candidate
         run: node technical/native-reliability/build-production-writer.mjs
+      - name: Generate private HTTPS controller integration package
+        run: |
+          node technical/native-reliability/build-controller-integration.mjs
+          node technical/native-reliability/check-controller-integration.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
@@ -120,6 +126,10 @@ jobs:
         run: node technical/native-reliability/check-production-authority-browser.mjs
       - name: Check guarded production transaction candidate
         run: node technical/native-reliability/check-production-writer-browser.mjs
+      - name: Exercise all four native controllers with scoped write runtime
+        run: |
+          node controller-rehearsal-tests/assembled-app-browser.mjs
+          node controller-rehearsal-tests/assembled-app-pistol-browser.mjs
       - name: Test combined app routes and shared records
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-assembled-http.log 2>&1 &
