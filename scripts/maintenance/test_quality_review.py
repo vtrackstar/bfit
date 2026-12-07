@@ -19,6 +19,14 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(r['counts']['catalog_total'],4)
         self.assertEqual(r['counts']['journeys'],2)
         self.assertEqual([x['field'] for x in r['findings'] if x['code']=='count-drift'],['status.journeys','published entries'])
+    def test_current_metadata_without_duplicate_count(self):
+        d=self.fixture()
+        j=json.loads(d[AUTHORITY['journey-contracts']]);j['status']='Consult per-journey contracts and verification evidence; this inventory is not release approval.'
+        d[AUTHORITY['journey-contracts']]=json.dumps(j)
+        d[AUTHORITY['exercise-editorial-map']]='both contain **2 movement records**'
+        result=documentation(d.__getitem__,set(d))
+        self.assertEqual(result['counts']['journeys'],2)
+        self.assertEqual(result['findings'],[])
     def test_missing_authority_and_resource(self):
         d=self.fixture();del d['index.html'];del d[AUTHORITY['design']]
         r=documentation(d.__getitem__,set(d));self.assertTrue({'authority-path-missing','resource-path-missing','design-page-missing'}<={x['code'] for x in r['findings']})

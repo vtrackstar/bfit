@@ -62,7 +62,7 @@ try{
  }));
 
  await test('Symptom submission does not require unrelated recovery answers',()=>pageFor(390,async p=>{
-  await intake(p);await go(p,'workout');const g=p.getByRole('group',{name:'Left side',exact:true});await g.getByLabel('How does this side feel?',{exact:true}).selectOption('pain');await p.getByText('If you report pain or uncertainty, stop training now.',{exact:false}).first().waitFor({state:'visible'});await p.getByRole('button',{name:"Start today's workout",exact:true}).click();await waitActions(p,1);const s=await derived(p);assert.ok(s.legProgress.left.referralRequired);assert.equal(s.activeSession,null);assert.equal(s.history.length,0);
+  await intake(p);await go(p,'workout');const g=p.getByRole('group',{name:'Left side',exact:true});await g.getByLabel('How does this side feel?',{exact:true}).selectOption('pain');await p.getByText('If you have pain or are unsure about symptoms, stop training now.',{exact:false}).first().waitFor({state:'visible'});await p.getByRole('button',{name:"Start today's workout",exact:true}).click();await waitActions(p,1);const s=await derived(p);assert.ok(s.legProgress.left.referralRequired);assert.equal(s.activeSession,null);assert.equal(s.history.length,0);
  }));
  await test('Actual backup download, fresh restore and rollback rejection',()=>pageFor(390,async(p,c)=>{
   await intake(p);await go(p,'backup');const before=await raw(p),old=Buffer.from(before);

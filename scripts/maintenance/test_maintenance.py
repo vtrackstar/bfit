@@ -55,6 +55,15 @@ class ReviewTests(unittest.TestCase):
         old=snap({'guides/conditioning/style.css':'1','guides/mobility/index.html':'2'},[('guides/mobility/index.html','guides/conditioning/style.css')]); new=snap({'guides/mobility/index.html':'2'},commit='y'); r=selection(old,new); self.assertIn('guides/mobility/index.html',r['static_impacted_paths']); self.assertIn('mobility-development',r['suggested_workflows']); self.assertIn('removal-review-required',r['manual_review_flags'])
     def test_unknown_change_fails_conservative(self):
         r=selection(snap({}),snap({'new/unknown.bin':'1'},commit='y')); self.assertEqual(set(r['suggested_workflows']),WORKFLOWS); self.assertIn('unclassified-change-full-review',r['manual_review_flags'])
+    def test_new_workflow_is_never_silently_ignored(self):
+        old=snap({'index.html':'a','.github/workflows/future-check.yml':'1'})
+        new=snap({'index.html':'b','.github/workflows/future-check.yml':'1'},commit='y')
+        result=selection(old,new)
+        self.assertIn('future-check',result['suggested_workflows'])
+        self.assertIn('new-or-unmapped-workflow-review',result['manual_review_flags'])
+    def test_current_5k_and_guide_suites(self):
+        result=selection(snap({'milestones/first-5k/index.html':'1'}),snap({'milestones/first-5k/index.html':'2'},commit='y'))
+        self.assertTrue({'web-5k-safeguards','guide-navigation','visual-teaching-probes','education-release-boundary'}<=set(result['suggested_workflows']))
     def test_no_change(self):
         s=snap({'index.html':'a'}); r=selection(s,s); self.assertEqual(r['suggested_workflows'],[]); self.assertEqual(r['manual_review_flags'],[])
     def test_commercial_change(self):

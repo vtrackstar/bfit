@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "All 87 journeys have scoped acceptance and mapped tests; closeout candidate awaits CI and remaining manual review",
+  "status": "Consult per-journey contracts and verification evidence; this inventory is not release approval.",
   "originalAuditRevision": "6cbdaa407f795c18d1892a4ff6305e76e786308b",
   "preparedAgainst": "576b108329ea758ccf995403482f9246104c6ed5",
   "types": [

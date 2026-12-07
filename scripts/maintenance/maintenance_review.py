@@ -7,7 +7,7 @@ import json
 import re
 from repository_inventory import compare
 
-WORKFLOWS={'site-smoke-tests','coaching-regression','conditioning-production','mobility-development','paid-program-dry-run','pistol-preview','technical-backend','technical-foundation','understanding-macros-check'}
+WORKFLOWS={'site-smoke-tests','coaching-regression','conditioning-production','mobility-development','paid-program-dry-run','pistol-preview','technical-backend','technical-foundation','understanding-macros-check','education-release-boundary','guide-navigation','seo-release','visual-teaching-probes','web-5k-safeguards'}
 ADDITIONAL={'offline-pilot-reconciliation','paid-tracker-reconciliation'}
 PROTECTED_ROOTS={'.nojekyll','404.html','index.html','sitemap.xml','social.png','robots.txt'}
 
@@ -54,14 +54,15 @@ def classify_path(p):
     if p.startswith(('shared/','assets/','exercise-library/')):
         t |= WORKFLOWS | ADDITIONAL; flags.add('shared-contract-review'); known=True
     if p.startswith(('guides/','milestones/')):
-        t.add('offline-pilot-reconciliation'); flags.add('saved-progress-and-legacy-routes'); known=True
+        t |= {'offline-pilot-reconciliation','guide-navigation','visual-teaching-probes','education-release-boundary'}; flags.add('saved-progress-and-legacy-routes'); known=True
     if p.startswith(('guides/conditioning/','guides/build-your-conditioning/','guides/mobility/','guides/build-your-mobility/')):
         t |= {'conditioning-production','mobility-development'}
     if p.startswith('guides/gamer-fit/'): t.add('mobility-development')
+    if p.startswith('milestones/first-5k/'): t.add('web-5k-safeguards')
     if p.startswith('milestones/first-pistol-squat/'): t.add('pistol-preview')
     if p.startswith('guides/understanding-macros/'): t.add('understanding-macros-check')
     if p in {'index.html','start/index.html'} or p.startswith(('coaching/','policies/','services/','build/','config/')):
-        t |= {'paid-program-dry-run','coaching-regression','technical-foundation','technical-backend','offline-pilot-reconciliation','paid-tracker-reconciliation'}; flags.add('commercial-catalog-and-journey-review'); known=True
+        t |= {'paid-program-dry-run','coaching-regression','technical-foundation','technical-backend','offline-pilot-reconciliation','paid-tracker-reconciliation','seo-release','guide-navigation','education-release-boundary'}; flags.add('commercial-catalog-and-journey-review'); known=True
     if p.startswith('technical/'):
         t |= {'technical-foundation','technical-backend'}; known=True
         if p.startswith('technical/offline/'): t.add('offline-pilot-reconciliation')
@@ -79,11 +80,17 @@ def selection(old,new,active=None):
     for p in sorted(impacted):
         ts,fs=classify_path(p); tests.update(ts); flags.update(fs)
         for t in ts: reasons[t].append(p)
+    # Newly added workflows cannot silently disappear from advisory planning.
+    discovered={Path(f['path']).stem for s in (old,new) for f in s['files'] if f['path'].startswith('.github/workflows/') and f['path'].endswith(('.yml','.yaml'))}
+    unknown=discovered-WORKFLOWS
+    if changed and unknown:
+        tests.update(unknown); flags.add('new-or-unmapped-workflow-review')
+        for t in unknown: reasons[t]=['workflow inventory requires applicability review']
     active=active or {}
     overlaps={name:sorted(impacted & set(paths)) for name,paths in active.items() if impacted & set(paths)}
     if overlaps: flags.add('concurrent-workstream-reconciliation-required')
     if d['removed']: flags.add('removal-review-required')
-    return {'base':old['commit'],'head':new['commit'],'changed_paths':sorted(changed),'static_impacted_paths':sorted(impacted-changed),'suggested_workflows':sorted(tests & WORKFLOWS),'additional_review_suites':sorted(tests & ADDITIONAL),'selection_reasons':dict(sorted(reasons.items())),'active_workstream_overlap':overlaps,'manual_review_flags':sorted(flags),'authorizes_release':False,'limitations':'Advisory only; dynamic dependencies and current workstream heads must be reviewed. Never skip already-required tests.'}
+    return {'base':old['commit'],'head':new['commit'],'changed_paths':sorted(changed),'static_impacted_paths':sorted(impacted-changed),'suggested_workflows':sorted(tests & (WORKFLOWS|discovered)),'additional_review_suites':sorted(tests & ADDITIONAL),'selection_reasons':dict(sorted(reasons.items())),'active_workstream_overlap':overlaps,'manual_review_flags':sorted(flags),'authorizes_release':False,'limitations':'Advisory only; dynamic dependencies and current workstream heads must be reviewed. Never skip already-required tests.'}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--inventory',required=True,type=Path); p.add_argument('--previous',type=Path); p.add_argument('--active-paths',type=Path); a=p.parse_args()

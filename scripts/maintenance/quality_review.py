@@ -51,7 +51,8 @@ def documentation(read,paths):
         try:
             resources=j['resources']; counts['journey_resources']=len(resources)
             counts['journeys']=sum(len(r['journeys']) for r in resources)
-            compare_count(AUTHORITY['journey-contracts'],claim(j.get('status',''),r'(\d[\d,]*)\s+journeys'),counts['journeys'],'status.journeys')
+            if j.get('status')!='Consult per-journey contracts and verification evidence; this inventory is not release approval.':
+                compare_count(AUTHORITY['journey-contracts'],claim(j.get('status',''),r'(\d[\d,]*)\s+journeys'),counts['journeys'],'status.journeys')
             for r in resources:
                 if r['path'] not in paths: note('resource-path-missing',r['path'],registry=AUTHORITY['journey-contracts'])
         except (KeyError,TypeError,AttributeError): note('registry-shape-review',AUTHORITY['journey-contracts'])
@@ -59,7 +60,7 @@ def documentation(read,paths):
     if e is not None:
         try:
             counts['exercise_entries']=len(e['entries'])
-            compare_count(AUTHORITY['exercise-editorial-map'],claim(get_text(AUTHORITY['exercise-editorial-map']),r'contain\s+\*{0,2}(\d[\d,]*)\s+written-reviewed'),counts['exercise_entries'],'published entries')
+            compare_count(AUTHORITY['exercise-editorial-map'],claim(get_text(AUTHORITY['exercise-editorial-map']),r'contain\s+\*{0,2}(\d[\d,]*)\s+(?:written-reviewed\s+)?movement\s+records'),counts['exercise_entries'],'published entries')
         except (KeyError,TypeError): note('registry-shape-review',AUTHORITY['exercise-snapshot'])
     d=read_json(AUTHORITY['design-manifest'])
     if isinstance(d,dict):
