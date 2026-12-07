@@ -1,0 +1,58 @@
+name: BFit education release boundary
+on:
+  pull_request:
+    paths:
+      - 'guides/**'
+      - 'exercise-library/**'
+      - 'shared/**'
+      - 'scripts/experience-red-team.mjs'
+      - 'scripts/inclusive-reading-probes.mjs'
+      - '.github/workflows/education-release-boundary.yml'
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact release boundary and retained native source
+        run: |
+          python3 - <<'PY'
+          import subprocess, re
+          base='d96ff32e958019f8d6e715e772a0cd31f4d388d1'
+          full='542a2839086e41ae969405af0f440660d68329cf'
+          allowed=[".github/workflows/education-release-boundary.yml",".github/workflows/visual-teaching-probes.yml","docs/audit/experience-pass1/EDUCATION-ONLY-RELEASE-BOUNDARY.md","exercise-library/README.md","exercise-library/catalog.json","exercise-library/index.html","guides/50-plus/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/foundation/example-week.html","guides/gamer-fit/walkthrough.html","guides/guide-pages.js","guides/mobility/example-week.html","guides/run-strong/example-week.html","guides/understanding-macros/index.html","scripts/experience-red-team.mjs","scripts/inclusive-reading-probes.mjs","scripts/sync-program-catalog.mjs","scripts/visual-teaching-probes.mjs","shared/free-guide-book.css"]
+          def git(*args): return subprocess.check_output(['git',*args])
+          paths=git('diff','--name-only',base,'HEAD').decode().splitlines()
+          assert sorted(paths)==allowed, paths
+          for p in paths:
+              if p.startswith(('guides/','exercise-library/','shared/')) or p=='scripts/sync-program-catalog.mjs':
+                  assert git('show','HEAD:'+p)==git('show',full+':'+p), p
+              if p.startswith('guides/') and p.endswith('.html'):
+                  scripts=lambda b:re.findall(rb'<script\b[^>]*>[\s\S]*?</script>',b,re.I)
+                  assert scripts(git('show',base+':'+p))==scripts(git('show','HEAD:'+p)), p
+          print('Exact 20-path allowlist; eight educational scripts unchanged; no native/safety/Hub/coaching/storefront source changes')
+          PY
+      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npx playwright install --with-deps chromium
+      - run: git worktree add --detach /tmp/bfit-education-read-baseline d79166f3006f82e77c8c5b396e16e9dc09baefa6
+      - run: git worktree add --detach /tmp/bfit-education-main-baseline d96ff32e958019f8d6e715e772a0cd31f4d388d1
+      - name: Inclusive reading and independent red-team (education and library only)
+        run: |
+          node scripts/inclusive-reading-probes.mjs /tmp/bfit-education-read-baseline baseline education
+          node scripts/inclusive-reading-probes.mjs . candidate education
+          node scripts/experience-red-team.mjs /tmp/bfit-education-main-baseline baseline education
+          node scripts/experience-red-team.mjs . candidate education
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bfit-education-release-boundary
+          path: |
+            inclusive-reading-qa/
+            experience-red-team/
