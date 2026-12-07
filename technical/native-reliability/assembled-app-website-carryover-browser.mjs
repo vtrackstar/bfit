@@ -44,13 +44,19 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const wrong=await candidate.evaluate(()=>window.carryover.stage({confirmed:true,token:"wrong"}));
   check(wrong.status==="review-required",name+" wrong consent token refused");
   await website.evaluate(()=>localStorage.setItem("bfit-mobility-draft-v1",JSON.stringify({synthetic:true,changed:true})));
+  // Cross-page storage propagation is asynchronous in some engines. Wait for
+  // actual observation, not a sleep or synthetic event, before asserting refusal.
+  await candidate.waitForFunction(()=>JSON.parse(localStorage.getItem("bfit-mobility-draft-v1")||"null")?.changed===true);
   const stale=await candidate.evaluate(token=>window.carryover.stage({confirmed:true,token}),r.token);
   check(stale.status==="review-required",name+" stale website review refused");
   await website.evaluate(()=>localStorage.setItem("bfit-mobility-draft-v1",JSON.stringify({synthetic:true})));
+  await candidate.waitForFunction(()=>JSON.parse(localStorage.getItem("bfit-mobility-draft-v1")||"null")?.changed!==true);
   check(await capture()===original,name+" original website bytes retained");
   await website.evaluate(()=>localStorage.setItem("bfit-first-pushup-v1","{}"));
+  await candidate.waitForFunction(()=>localStorage.getItem("bfit-first-pushup-v1")==="{}");
   check((await setup()).status==="review-required",name+" corrupt native website record rejected");
   await website.evaluate(raw=>localStorage.setItem("bfit-first-pushup-v1",raw),nativeRaw);
+  await candidate.waitForFunction(raw=>localStorage.getItem("bfit-first-pushup-v1")===raw,nativeRaw);
   r=await setup();
   const staged=await candidate.evaluate(async token=>{
    const result=await window.carryover.stage({confirmed:true,token});
