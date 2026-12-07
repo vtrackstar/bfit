@@ -1,0 +1,33 @@
+# BFit ecosystem reconciliation — 2026-12-07
+Status: staged, not publication approval. This is a cross-workstream handoff referencing existing authorities, not a new customer ledger, catalog generator, scheduler or fulfillment system. Read-only provider evidence from today's ecosystem audit. No raw payment links, private Drive IDs, customer records or unpublished payment mappings in this document.
+
+## Commercial source precedence
+- Current accepted order terms control historical orders. Current public v3 terms/privacy control new orders only when agreed. No retroactive shortening or expansion of service rights.
+- Current live Stripe configuration observed: 39 products, 38 active; 39 active prices including one on inactive Bodyweight Strength product; 36 active one-time links (30 programs and six video packs), two recurring coaching products at $199/$499 per 30 days. All returned prices inclusive, all 36 links auto-tax enabled and terms acceptance required, active FL Stripe Tax registration. Provider configuration is not customer/service readiness or legal compliance.
+- PR #124 storefront/release.json at cdbea5f2eda73d2713f0a61d8389f2fed161a5ae is the release registry authority. Its recovered 38-offer reconstruction is review-only; exact owner-reported hosted artifact unavailable. Separate owner-approved 36-offer consolidation is STAGED (28 programs, 27 existing program checkout routes + one new program inquiry, six video inquiries, two coaching inquiries). Preserve live links and existing accepted orders pending migration; do not interpret prior 38-preservation decision as overriding this subsequent consolidation. Inactive Bodyweight Strength product and active price correspond to staged offer, not necessarily obsolete price; do not archive without reviewing that migration. No new links or provider writes.
+- PR #124 records reported newer candidate checks, exact digest, forms/fulfillment mapping evidence and blockers. Use its registered candidate and owner private Library, not old Drive inquiry-first file. No second competing storefront artifact. Exact deployed bytes/hosted smoke remain unverified. Main program config (28 closed, four mapped) and video config (closed-preview) are older source snapshots, not the authority for live commercial activation. Derive public catalog only once final consolidation and source mapping reconciled; do not fabricate service IDs.
+- App membership deferred; existing human coaching renewal not canceled or changed. PR #112 local-first app is independent of this correction.
+
+## Closeout register
+| ID | Current status | Next evidence / dependency |
+|---|---|---|
+| ECO-01 | Candidate source fix complete | Hub and Services copy aligned to v3 terms: personalized pay then intake; video schedule before payment; coaching intake/accept before payment. 15 direct exact-source checks passed (policy anchor + 7 per page; links/scripts/styles/IDs unchanged). Exact CI and hosted validation pending. |
+| ECO-02 | Blocked, existing registry PR124 | Recover exact hosted artifact or independently approve reconstructed successor, check final routes/hosted parity and only then manual Tiiny upload. No archive upload. |
+| ECO-03 | Provider configuration observed | Verify actual link-to-service amounts, terms destinations, identity outstanding and tax obligations; active link does not imply permitted customer path. Do not archive inactive-product price while staged consolidation remains open. |
+| ECO-04 | Reconciled distinction; migration pending | Current 38 vs staged 36; maintain separate statuses until explicit service mapping, intake and retirement gates in PR124. Do not edit public catalog from inference. |
+| ECO-05 | Two Next Gen Zaps active; no live runs returned | PR124 already documents 36-link acknowledgment mapping and draft tests; verify actual shared-family forms, cross-event deduplication, exception/retry and first legitimate order. No fake live order or customer email. |
+| ECO-06 | Private artifacts exist; delivery gate | PR96/97/101 remain isolated, PR100 merged to shared staging only. Use latest coach-written accepted terms and approved exact template; historical self-directed files are not delivery-ready. |
+| ECO-07 | Terms/privacy source exists | Verify current insurance/business/identity obligations, refunds, data handling and retention. No legal certification. |
+| ECO-08 | Source improvements merged | PR94/108/121/123 merged; live smoke, current references, independent readers and six Your First pathways still review. Four native pathways in app; explicitly defer remaining two until safe shared integration or link as separate website resources. No parallel writers. |
+| ECO-09 | Draft PR112 | Exact app CI, package closure, safe native restore, physical device, accessibility and owner publication remain gates. |
+| ECO-10 | Existing branch coordination | PR109 maintenance, PR110/111 experience, PR96/97/101 paid safety, PR98 operations, PR74/86 older storefront/policy, PR124 registry. Refresh overlaps; don't merge or retire indiscriminately. |
+| ECO-11 | Community owner-reported | Verify invite/permissions/moderation privately, no customer details or new posting. |
+| ECO-12 | Owner handoff stale | Update current owner essentials only after review; identify one authoritative acquisition workbook/writer; compare candidate vs original without replacing or altering live records. |
+| ECO-13 | Search visibility unverified | Verify existing Search Console/Bing, sitemap and live crawl; no new user analytics without policy decision. |
+
+## Release order
+1. Admit the minimal copy fix independently when exact checks and publication authority exist; current policy and route anchors preserved. No production merge in this pass.
+2. Follow PR124 registry, not a new parallel catalog: reconcile staged consolidation and current 38 provider objects, actual checkout/Forms availability, fulfillment, identity and legal requirements; confirm exact approved artifact and hosted parity.
+3. Maintain existing order acknowledgment and coaching inquiry workflows; validate first genuine order privately and idempotent order processing. Use existing acquisition workbook and Programming Lab, no duplicate customer ledger or unnecessary paid tooling.
+4. Merge independently validated free content and maintenance/experience work only after current-main conflict/impact checks. App remains separate local-first candidate.
+5. Use existing Daily BFit Ecosystem Audit and other existing reviews as reference; no new scheduler. Recheck evidence freshness, distinguish draft test from live outcome, document blocker and next owner action.
