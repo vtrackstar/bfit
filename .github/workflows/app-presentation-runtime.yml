@@ -1,0 +1,61 @@
+name: BFit presentation source runtime reconciliation
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/presentation-runtime-reconciliation.mjs'
+      - '.github/workflows/app-presentation-runtime.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: assessment
+            root: free-source
+          - variant: autosave
+            root: free-source
+          - variant: pistol
+            root: free-source
+          - variant: run
+            root: 5k-source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 542a2839086e41ae969405af0f440660d68329cf
+          path: ${{ matrix.root }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - name: Verify pinned ledger
+        run: test "$(git -C paid-source hash-object shared/safety-ledger.js)" = d057eff304eadd830d0c6828a9632b778447e73f
+      - name: Install diagnostic browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Run native interface on presentation revision
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-presentation-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          node technical/native-reliability/presentation-runtime-reconciliation.mjs "$VARIANT"
