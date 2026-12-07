@@ -80,7 +80,7 @@ export function transformSnapshotUI(html,guide){
     finally{state=prior;storedRaw=old;staged=null;}
    }});
    syncConfirmed();showDiagnostic('progress');msg('Session saved. Saved on this device.');
-  }catch(e){msg('Save outcome needs review. Stop practice and reopen the confirmed record.');}
+  }catch(e){console.warn('Fictional native commit needs review: '+e.message);msg('Save outcome needs review. Stop practice and reopen the confirmed record.');}
   finally{$('view').inert=false;}
  }
  function startDiagnostic(){
