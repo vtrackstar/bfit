@@ -40,6 +40,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
   e=await read(p);check(row(e,"bfit-first-pushup-v1").history.length===1,engine+" one native workout");
   check(row(e,"bfit-first-pullup-v1").history.length===0,engine+" no unrelated history mutation");
+  check(await p.getByRole("button",{name:"Recheck my starting point",exact:true}).isDisabled(),engine+" same-day push-up reassessment refused");
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
   await p.getByRole("button",{name:"Progress",exact:true}).click();await p.getByRole("heading",{name:"Progress",exact:true}).waitFor();
   check(await p.getByText("1 recorded session · Native training record available",{exact:true}).count()===1,engine+" shell reflects confirmed record");
@@ -71,6 +72,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const pullDone=await read(p);
   check(row(pullDone,"bfit-first-pullup-v1").history.length===1,engine+" one confirmed pull-up workout");
   check(row(pullDone,"bfit-first-pushup-v1").history.length===1,engine+" pull-up workout preserves push-up history");
+  check(await p.getByRole("button",{name:"Recheck my starting point",exact:true}).isDisabled(),engine+" same-day pull-up reassessment refused");
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("button",{name:"Progress",exact:true}).click();
   await p.getByRole("heading",{name:"Progress",exact:true}).waitFor();
   check(await p.getByText("1 recorded session · Native training record available",{exact:true}).count()===2,engine+" progress reflects both confirmed strength records");
@@ -182,6 +184,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    check(same(fresh.history,old.history),engine+"/"+guide+" prior completed history preserved byte for byte");
    check(push?same(fresh.plan.targets,[1,1])&&!fresh.plan.recheck:same(fresh.targets,[3,3])&&!fresh.recheck&&fresh.profile.setting==="80 lb assistance",engine+"/"+guide+" actual native conservative targets");
    check(push?!fresh.checkProgress:!fresh.pending,engine+"/"+guide+" reassessment stage finished");
+   check(await p.getByRole("button",{name:"Recheck my starting point",exact:true}).isDisabled(),engine+"/"+guide+" check counts as practice; unfinished set protected");
    const other=push?"bfit-first-pullup-v1":"bfit-first-pushup-v1";
    check(same(row(accepted,other),row(prior,other)),engine+"/"+guide+" no unrelated strength mutation");
    await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open "+title,exact:true}).waitFor();
@@ -192,4 +195,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();console.log("ASSEMBLED-APP "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:174,releaseAdmission:false}));assert.equal(checks,174);
+console.log(JSON.stringify({checks,expected:186,releaseAdmission:false}));assert.equal(checks,186);
