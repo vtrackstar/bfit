@@ -8,11 +8,25 @@ export async function createSnapshotRuntime({idb,guide,L}){
  const rt={guide,current:null,draft:null,held:false,busy:false};
  rt.refresh=async()=>{const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>({ok:true,raw:s.getItem(key),safety:ledger(s).inspect(guide)})});if(!r.ok||!r.raw||!r.safety.ok)throw Error("Confirmed records unavailable");rt.current=r;return r;};
  rt.evidence=()=>exportFixture(idb,true);
- rt.report=async (answer,native=null)=>{
+ rt.report=async (answer,native=null,interruption=null)=>{
   if(!["yes","unsure"].includes(answer))throw Error("Unsupported report");
   rt.held=true;
   const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>{const q=ledger(s).report(guide,answer==="unsure"?"broad":"local");
    if(!q.ok)return {ok:false,quarantine:true,error:"Concern not confirmed"};
+   // Retain the exact submitted form as a separate, bounded safety report; never count it as practice.
+   if(interruption&&typeof interruption==="object"&&typeof interruption.validate==="function"){
+    try{
+     const raw=s.getItem(key),state=JSON.parse(raw),entries=interruption.entries,prior=state.appSafetyReports||[];
+     if(raw===interruption.expected&&interruption.validate(state)&&Array.isArray(entries)&&entries.length<=80&&JSON.stringify(entries).length<=16000&&Array.isArray(prior)&&prior.length<100){
+      state.appSafetyReports=[...prior,{hold:q.hold.id,answer,stage:interruption.stage,entries:structuredClone(entries)}];
+      if(interruption.validate(state)){
+       // Update the native expected record and merge this evidence into its decision if possible.
+       if(native&&native.expected===raw){const original=native.decide;native={...native,expected:JSON.stringify(state),decide:()=>{const out=original(raw);if(!out.ok)return out;const after=JSON.parse(out.raw);after.appSafetyReports=state.appSafetyReports;return {...out,raw:JSON.stringify(after)};}};}
+       s.setItem(key,JSON.stringify(state));
+      }
+     }
+    }catch{} // The canonical stop takes priority even if a form cannot be retained.
+   }
    // Record the hold even if the native unfinished form can no longer be safely applied.
    if(native){
     try{
@@ -42,7 +56,7 @@ export async function createSnapshotRuntime({idb,guide,L}){
     if(!validate(before))return {ok:false,quarantine:true,error:"Native record invalid"};
     const result=decide(raw);if(!result.ok)return result;
     const after=JSON.parse(result.raw);
-    if(!validate(after)||(guide==="first-push-up"?after.plan.paused:after.paused))return {ok:false,error:"Native outcome not admitted"};
+    if(JSON.stringify(before.appSafetyReports)!==JSON.stringify(after.appSafetyReports)||JSON.stringify(before.appSafetyInterruptions)!==JSON.stringify(after.appSafetyInterruptions)||!validate(after)||(guide==="first-push-up"?after.plan.paused:after.paused))return {ok:false,error:"Native outcome not admitted"};
     if(action.method==="snapshot-draft"){
      // Only the native unfinished-form fields may change. Never advance history, assessment, plan or award.
      const omit=x=>{const q=structuredClone(x);if(guide==="first-push-up"){delete q.resumeFields;delete q.entriesUpdatedAt;}else{delete q.drafts.workout;}return JSON.stringify(q);};
@@ -88,14 +102,14 @@ export async function createSnapshotRuntime({idb,guide,L}){
   }catch(e){rt.held=true;throw e;}finally{rt.busy=false;}
  };
  // Return only from the originating recorded concern. No clinical clearance or workout credit.
- rt.returnAfterConcern=async({advice,safeNow,validate})=>{
-  if(rt.busy||rt.draft||!rt.current?.safety?.ok||!rt.current.safety.active.some(h=>h.source===guide)||advice!==true||safeNow!==true)return {ok:false,error:"Confirm the originating concern and both return statements."};
+ rt.returnAfterConcern=async({acknowledged,advice,safeNow,validate})=>{
+  if(rt.busy||rt.draft||!rt.current?.safety?.ok||!rt.current.safety.active.some(h=>h.source===guide)||acknowledged!==true||advice!==true||safeNow!==true)return {ok:false,error:"Confirm the originating concern and both return statements."};
   const date=new Date(),day=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
   if(rt.current.safety.active.some(h=>h.source===guide&&h.day>=day))return {ok:false,error:"Keep training stopped today. Confirm return on a later day, consistent with professional advice."};
   rt.busy=true;
   try{
    const expected=rt.current.raw,revision=rt.current.revision,ids=rt.current.safety.active.filter(h=>h.source===guide).map(h=>h.id).sort();
-   const action={method:"snapshot-safety-return",guide,advice:true,safeNow:true,ids,day};
+   const action={method:"snapshot-safety-return",guide,acknowledged:true,advice:true,safeNow:true,ids,day};
    rt.draft=await recovery.prepare(action,revision);
    const receipt={id:rt.draft.id,action:JSON.stringify(rt.draft.action)};
    const r=await mutateFixture(idb,{expectedRevision:revision,receipt,decide:s=>{
