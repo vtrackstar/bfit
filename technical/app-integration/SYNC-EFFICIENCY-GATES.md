@@ -9,3 +9,6 @@ Local-first run 47943592854, job 147063155505: browser cold process ms 700,713,6
 
 ## Consent lifecycle
 Resume is explicit, bound to the current paused control revision, and prohibited during deletion review. A change in consent generation during validation invalidates pending evidence; no automatic upload on resume. Existing history remains available for owner export. Production provider deletion and complete account export are not implemented.
+
+## Storage qualification and export
+Migration 013 stores owner-scoped exact raw record blobs and immutable revision manifests, preserving legacy snapshots. Benchmark 12 accounts x 10 revisions per mode, four workers, equal deterministic 8 KiB per-guide synthetic payloads, relation/TOAST/index growth, logical bytes, latency and exact readback. Legacy direct writes omit validation; latency is not a like-for-like speed claim. History export is bounded to 1000 revisions and 8 MiB; larger exports require manual review. This is synchronized training history, not complete provider or commercial account data. Permanent deletion remains gated by retention/hold policy, provider revocation and backup lifecycle; no destructive production operation authorized.

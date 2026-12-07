@@ -33,3 +33,24 @@ def export_latest(tenant,owner,identity,*,fictional=False):
     from .training_sync_snapshot import read_snapshot
     snapshot=read_snapshot(tenant,owner,identity,fictional=True)
     return dict(format="bfit-fictional-training-export-v1",scope="latest-training-snapshot-only",snapshot=snapshot,completeAccountExport=False,trainingAuthorized=False)
+
+def export_training_history(tenant,owner,identity,*,fictional=False):
+    """Bounded owner-only complete synchronization history, not entire commercial account."""
+    require_owner(tenant,owner,identity,fictional)
+    from .training_sync_snapshot import find_snapshot
+    with connect() as db,db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
+        revisions=db.execute("""SELECT revision,intent FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND owner_id=%s
+            UNION ALL SELECT revision,intent FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s ORDER BY revision LIMIT 1001""",(tenant,owner,tenant,owner)).fetchall()
+        if len(revisions)>1000:raise Hold("manual export required")
+        items=[];total=0
+        from .training_sync_snapshot import digest,validate
+        import json
+        for r in revisions:
+            record=find_snapshot(db,tenant,owner,r["intent"])
+            if not record or record["revision"]!=len(items)+1 or digest(validate(record["payload"]))!=record["digest"]:raise Hold("history reconciliation required")
+            item={k:record[k] for k in ("revision","digest","payload")}
+            total+=len(json.dumps(item,ensure_ascii=False).encode())
+            if total>8*1024*1024:raise Hold("manual export required")
+            items.append(item)
+        return dict(format="bfit-fictional-training-history-v1",scope="synchronized-training-history-only",revisions=items,completeAccountExport=False,trainingAuthorized=False)

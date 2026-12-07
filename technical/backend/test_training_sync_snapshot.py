@@ -79,6 +79,10 @@ class SyncSnapshotTests(unittest.TestCase):
         reserve(owner,b);self.assertEqual(save(owner,b,1,second)["revision"],2)
         reserve(owner,c);self.assertEqual(save(owner,c,2,second)["revision"],3)
         self.assertEqual(save(owner,b,1,second)["status"],"replay_noop")
+        from .training_sync_control import export_training_history
+        exported=export_training_history(tenant,owner,identity,fictional=True)
+        self.assertEqual([r["payload"] for r in exported["revisions"]],[first,second,second])
+        self.assertFalse(exported["completeAccountExport"])
         self.assertEqual(read_snapshot(tenant,owner,identity,fictional=True)["payload"],second)
         other="fixture-content-other";reserve(other,"fixture-content-other-a");save(other,"fixture-content-other-a",0,second)
         with connect() as db:

@@ -288,7 +288,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 return reply(200,result)
             except Exception:return reply(503,{"error":"Synchronization reservation outcome unknown"})
     if training_sync_enabled is True:
-        from .training_sync_control import control,export_latest
+        from .training_sync_control import control,export_latest,export_training_history
         @app.api_route("/v1/private/training-sync/control",methods=["GET","POST"])
         async def training_sync_control(req:Request):
             try:
@@ -322,9 +322,9 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if s["role"]!="client":return deny(404)
                 body,error=await parse_body(req,True)
                 if error:return deny(error)
-                if not exact(body,["confirmed"]) or body["confirmed"] is not True:return deny(400)
+                if not isinstance(body,dict) or body.get("confirmed") is not True or not (exact(body,["confirmed"]) or exact(body,["confirmed","scope"]) and body["scope"]=="history"):return deny(400)
                 i=dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
-                result=await run_in_threadpool(export_latest,s["tenant"],s["actor"],i,fictional=True)
+                result=await run_in_threadpool(export_training_history if body.get("scope")=="history" else export_latest,s["tenant"],s["actor"],i,fictional=True)
                 if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return deny(404)

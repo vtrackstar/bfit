@@ -53,6 +53,9 @@ jobs:
       - name: Benchmark synthetic growth scenarios
         run: python -m technical.backend.scale_benchmark | tee "$RUNNER_TEMP/bfit-benchmark.json"
         shell: bash
+      - name: Benchmark synchronization storage and concurrent accounts
+        run: python -m technical.backend.sync_storage_benchmark | tee "$RUNNER_TEMP/bfit-sync-benchmark.json"
+        shell: bash
       - name: Isolated backup and restore
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
@@ -64,5 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-scale-benchmark
-          path: ${{ runner.temp }}/bfit-benchmark.json
+          path: |
+            ${{ runner.temp }}/bfit-benchmark.json
+            ${{ runner.temp }}/bfit-sync-benchmark.json
           retention-days: 7
