@@ -1,0 +1,41 @@
+// Loopback-only evidence envelope. Checksum is corruption detection, never identity, authenticity or clearance.
+import {exportFixture,inspectFixture,validateFixtureSnapshot} from "./common-transaction.fixture.mjs";
+const LIMIT=32*1024*1024;
+const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+const hex=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,"0")).join("");
+const origin=()=>{if(location.origin!=="http://127.0.0.1:8765")throw Error("Local diagnostic only");};
+function snapshotCheck(s){
+ validateFixtureSnapshot(s);
+ // No paid/coaching/video diagnostic records in the local-first backup.
+ for(const [k,v] of s.rows){
+  if(!(/^(bfit-workout-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt"].includes(k)))throw Error("Non-local record");
+  JSON.parse(v); // structural check only; native domain validation remains mandatory for any restore.
+ }
+ return s;
+}
+function payload(s){return {kind:"bfit-local-fixture-evidence",version:1,trainingAuthorized:false,restoreAuthorized:false,snapshot:s};}
+export async function makeBackup(idb){
+ origin();
+ const e=await exportFixture(idb,true),p=payload(snapshotCheck(e.snapshot)),raw=JSON.stringify(p);
+ if(new TextEncoder().encode(raw).length>LIMIT-256)throw Error("Evidence exceeds local review limit");
+ return JSON.stringify({payload:p,sha256:await hex(raw)});
+}
+export async function reviewBackup(idb,file){
+ origin();
+ if(!(file instanceof Blob)||file.size<1||file.size>LIMIT)throw Error("Backup size unsupported");
+ const raw=await file.text(),e=JSON.parse(raw);
+ if(!exact(e,["payload","sha256"])||!/^[a-f0-9]{64}$/.test(e.sha256||"")||JSON.stringify(e)!==raw)throw Error("Invalid evidence envelope");
+ const p=e.payload;
+ if(!exact(p,["kind","version","trainingAuthorized","restoreAuthorized","snapshot"])||p.kind!=="bfit-local-fixture-evidence"||p.version!==1||p.trainingAuthorized!==false||p.restoreAuthorized!==false)throw Error("Unsupported evidence");
+ if(await hex(JSON.stringify(p))!==e.sha256)throw Error("Evidence checksum mismatch");
+ const s=snapshotCheck(p.snapshot),current=await inspectFixture(idb);
+ const same=current.snapshot!==null&&JSON.stringify(current.snapshot)===JSON.stringify(s);
+ return {status:same?"identical":current.status==="missing"?"destination-missing":current.status==="ready"?"different":"destination-needs-review",revision:s.revision,recordCount:s.rows.length,containsSafetyRecords:s.rows.some(([k])=>k.startsWith("bfit-safety-v1:")),quarantined:s.quarantined,restoreAuthorized:false,trainingAuthorized:false};
+}
+export async function storageHealth(storage=globalThis.navigator?.storage){
+ origin();
+ let persistent=null,usage=null,quota=null;
+ try{if(typeof storage?.persisted==="function"){const v=await storage.persisted();if(typeof v==="boolean")persistent=v;}}catch{}
+ try{if(typeof storage?.estimate==="function"){const e=await storage.estimate();if(Number.isFinite(e.usage)&&e.usage>=0)usage=e.usage;if(Number.isFinite(e.quota)&&e.quota>0)quota=e.quota;}}catch{}
+ return {persistent,usage,quota,scope:"origin-estimate-not-app-record-size"};
+}
