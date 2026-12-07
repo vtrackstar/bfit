@@ -149,6 +149,73 @@ try {
   }
   assert.deepEqual(entryErrors,[],'canonical entry page errors '+width);await ctx.close();
  }
+ // Value-preservation: optional learning, real direct links, no new required assessment or plan state.
+ const depthRoutes=[
+ ['foundation/example-week.html','calorie-estimate',0],['foundation/example-week.html','strength-review',0],
+ ['gamer-fit/walkthrough.html','gaming-fuel',0],['gamer-fit/walkthrough.html','gaming-hands-eyes',0],['gamer-fit/walkthrough.html','gaming-session-card',0],
+ ['run-strong/example-week.html','running-pace-example',0],['run-strong/example-week.html','running-decision-example',0],
+ ['conditioning/example-week.html','conditioning-response-visuals',2],['conditioning/example-week.html','conditioning-pacing-visual',1],['conditioning/example-week.html','conditioning-repeatability',1],
+ ['50-plus/example-week.html','daily-health-visuals',2],['50-plus/example-week.html','daily-function-review',0],
+ ['mobility/example-week.html','mobility-analogy',0],['mobility/example-week.html','mobility-methods-example',0],['mobility/example-week.html','mobility-week-review',0],
+ ['athleticism/example-week.html','athletic-quality-map',0],['athleticism/example-week.html','athletic-review',0]
+ ];
+ for(const width of [320,390,768,1366]){
+  const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+  await ctx.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  for(const [path,id,figures] of depthRoutes){
+   await p.goto(root+'/guides/'+path+'#'+id);
+   const d=p.locator('#'+id);await d.waitFor({state:'visible'});
+   assert.equal(await d.getAttribute('open'),'');
+   assert.equal(await p.locator('[data-book-chapter]:visible').count(),1,id+' bookmarked lesson isolation');
+   assert.equal(await d.locator('svg[role="img"]').count(),figures,id+' instructional figure count');
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),id+' depth overflow '+width);
+   const box=await d.locator('summary').boundingBox();assert.ok(box&&box.height>=44,id+' disclosure target');
+   const before=await p.evaluate(()=>JSON.stringify({...localStorage}));
+   await d.locator('summary').click();assert.equal(await d.getAttribute('open'),null);
+   await d.locator('summary').click();assert.equal(await d.getAttribute('open'),'');
+   assert.equal(await p.evaluate(()=>JSON.stringify({...localStorage})),before,id+' reading changes no state');
+   if(width===390)await p.screenshot({path:'qa-screenshots/free-guides/value-'+id+'-390.png',animations:'disabled'});
+   await p.reload();assert.equal(await d.getAttribute('open'),'','bookmarked depth survives reload');
+  }
+  // A search landing with an unknown fragment must still have a useful directory.
+  await p.goto(root+'/guides/foundation/example-week.html#not-an-existing-section');
+  await p.locator('#guide-contents').waitFor({state:'visible'});
+  assert.equal(await p.locator('[data-book-chapter]:visible').count(),0);
+  await p.locator('#guide-contents a[href="#calorie-estimate"]').click();
+  const d=p.locator('#calorie-estimate');await p.locator('#calorie-estimate[open]').waitFor({state:'visible'});assert.equal(await d.getAttribute('open'),'');
+  assert.equal(await p.locator('#energy-fields').isEnabled(),true);
+  const before=await p.evaluate(()=>JSON.stringify({...localStorage}));
+  await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/Check the guidelines above and your entries/);
+  await p.locator('#energy-age').fill('40');await p.locator('#energy-sex').selectOption('female');
+  await p.locator('#energy-weight').fill('70');await p.locator('#energy-height').fill('170');await p.locator('#energy-activity').selectOption('1.6');
+  await p.locator('#energy-eligible').check();await p.locator('#energy-calculate').click();
+  assert.match(await p.locator('#energy-result').innerText(),/1400 kcal\/day/);assert.match(await p.locator('#energy-result').innerText(),/2250 kcal\/day/);
+  await p.locator('#energy-units').selectOption('imperial');assert.equal(await p.locator('#energy-weight').inputValue(),'');assert.equal(await p.locator('#energy-height').inputValue(),'');assert.equal(await p.locator('#energy-result').innerText(),'');
+  await p.locator('#energy-weight').fill('154.3236');await p.locator('#energy-height').fill('66.92913');await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/2250 kcal\/day/);
+  await p.locator('#energy-age').fill('17');await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/Check the guidelines above and your entries/);
+  await p.locator('#energy-clear').click();assert.equal(await p.locator('#energy-age').inputValue(),'');assert.equal(await p.locator('#energy-eligible').isChecked(),false);
+  assert.equal(await p.evaluate(()=>JSON.stringify({...localStorage})),before,'calculator writes no local records');
+  await p.locator('#calorie-estimate summary').click();assert.equal(await d.getAttribute('open'),null);
+  await p.evaluate(()=>dispatchEvent(new Event('beforeprint')));assert.equal(await d.getAttribute('open'),'');
+  await p.emulateMedia({media:'print'});assert.equal(await p.locator('#energy-fields').isVisible(),false,'print excludes personal input fields');
+  await p.evaluate(()=>dispatchEvent(new Event('afterprint')));await p.emulateMedia({media:'screen'});assert.equal(await d.getAttribute('open'),null,'print restores disclosure');
+  await p.goto(root+'/guides/understanding-macros/#routine');
+  const ref=p.locator('a[href="../foundation/example-week.html#calorie-estimate"]');
+  await ref.evaluate(el=>{for(let n=el.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;});await ref.waitFor({state:'visible'});
+  const [popup]=await Promise.all([p.waitForEvent('popup'),ref.click()]);await popup.waitForURL(root+'/guides/foundation/example-week.html#calorie-estimate');
+  await popup.locator('#calorie-estimate[open]').waitFor({state:'visible'});await popup.close();
+  // Restored glossary follows the established preference and returns keyboard focus.
+  await p.goto(root+'/guides/mobility/example-week.html#mobility-methods-example');
+  const term=p.locator('#mobility-methods-example a[data-bfit-term="eccentric"]');await term.click();
+  await p.getByRole('button',{name:'Close definition'}).waitFor();await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.bfit-ref-panel').count(),0);assert.ok(await term.evaluate(el=>document.activeElement===el));
+  await p.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await p.getByLabel('Show fitness term definitions').waitFor({state:'visible'});
+  await p.getByLabel('Show fitness term definitions').uncheck();
+  await p.goto(root+'/guides/mobility/example-week.html#mobility-methods-example');assert.equal(await term.getAttribute('tabindex'),'-1');
+  assert.deepEqual(errors,[],'optional value features runtime errors');await ctx.close();
+ }
+ console.log('PASS optional educational depth, direct links, calculator unit equivalence, privacy, print, glossary and six restored diagrams');
  // Cross-guide reading: follow actual contextual links, not just raw URL existence.
  const referencesToLessons=[
   ['foundation/example-week.html#strength-lessons','../understanding-macros/#macros','understanding-macros/#macros'],
