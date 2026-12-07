@@ -12,6 +12,12 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const btn=n=>p.getByRole("button",{name:n,exact:true});
   const read=()=>p.evaluate(async()=>{const {inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");return inspectFixture(indexedDB);});
   await p.goto(url);await btn("Initialize fictional app records").waitFor();
+  check(await p.getByRole("heading",{name:"Start on this device",exact:true}).isVisible(),engine+" clear local setup");
+  await btn("Browse educational resources").click();await p.getByRole("link",{name:"Read Mobility",exact:true}).waitFor();
+  check((await read()).status==="missing",engine+" reading before setup");
+  await btn("Today").click();await btn("Review a previous evidence file").click();await p.locator("input[type=file]").waitFor();
+  check((await read()).status==="missing",engine+" evidence review before setup");
+  await btn("Today").click();await btn("Initialize fictional app records").waitFor();
   check((await read()).status==="missing",engine+" missing distinct from damaged");
   await btn("More").click();await btn("Check browser storage").click();
   await p.locator("#status").filter({hasText:"not a backup or guarantee"}).waitFor();
@@ -67,16 +73,17 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const refused=await p.evaluate(async raw=>{const {reviewBackup,stageBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");const file=new Blob([raw]),r=await reviewBackup(indexedDB,file);try{await stageBackup(indexedDB,file,{confirmed:true,reviewDigest:r.digest});return false;}catch{return true;}},bytes.toString());
   check(refused&&JSON.stringify(await read())===JSON.stringify(withHold),engine+" existing safety hold cannot be replaced by staging");
   const growth=await p.evaluate(async()=>{
-   const {mutateFixture,inspectFixture,exportFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs"),out=[];
+   const {mutateFixture,inspectFixture,inspectShellFixture,exportFixture}=await import("/app-assembled/runtime/common-transaction.fixture.mjs"),out=[];
    for(const target of [100,1000,5000]){
     let s=await inspectFixture(indexedDB),t=performance.now();
     const result=await mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:store=>{for(let i=0;i<target;i++){const k="bfit-fixture-receipt:growth-"+i;if(store.getItem(k)===null)store.setItem(k,JSON.stringify({kind:"synthetic-growth",i}));}return {ok:true};}});
     if(!result.ok)throw Error("Synthetic growth rejected");
     const writeMs=performance.now()-t,times=[];for(let i=0;i<9;i++){t=performance.now();s=await inspectFixture(indexedDB);times.push(performance.now()-t);}
-    times.sort((a,b)=>a-b);const e=await exportFixture(indexedDB,true);out.push({target,rows:e.snapshot.rows.length,bytes:new TextEncoder().encode(JSON.stringify(e)).length,writeMs,readMedianMs:times[4],readMaxMs:times[8]});
+    times.sort((a,b)=>a-b);const e=await exportFixture(indexedDB,true);const projectedTimes=[];let projected;for(let i=0;i<9;i++){t=performance.now();projected=await inspectShellFixture(indexedDB);projectedTimes.push(performance.now()-t);}projectedTimes.sort((a,b)=>a-b);if(projected.status!=="ready"||!projected.projection.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:")))throw Error("Safety projection missing");out.push({target,rows:e.snapshot.rows.length,bytes:new TextEncoder().encode(JSON.stringify(e)).length,writeMs,readMedianMs:times[4],readMaxMs:times[8],projectedRows:projected.projection.rows.length,projectedBytes:new TextEncoder().encode(JSON.stringify(projected.projection)).length,projectedReadMedianMs:projectedTimes[4],projectedReadMaxMs:projectedTimes[8]});
    }return out;
   });
   check(growth.every((x,i)=>x.rows>=x.target&&x.bytes>0&&(i===0||x.bytes>growth[i-1].bytes)),engine+" measured growth baseline");
+  check(growth.every(x=>x.projectedRows===3&&x.projectedBytes<x.bytes),engine+" shell excludes receipt payloads without removing hold");
   console.log("LOCAL-GROWTH "+JSON.stringify({engine,scope:"synthetic receipt rows, not workouts or physical device",growth}));
   const blocked=await p.evaluate(async()=>{const {mutateFixture,inspectFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");const s=await inspectFixture(indexedDB);await mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:()=>({ok:false,quarantine:true})});return inspectFixture(indexedDB);});
   check(blocked.status==="quarantined",engine+" quarantine distinguished");
