@@ -6,3 +6,6 @@ Native review now runs outside the database connection and lock. Exact receipt, 
 
 ## Measured baseline (2026-12-07)
 Local-first run 47943592854, job 147063155505: browser cold process ms 700,713,693,446; Node 53,49,47,48. Means 638 and 49.25 ms; 92.28% reduction, 12.95x ratio. Four parity cases, including rejected inputs; not production throughput. Authenticated native HTTP fixture added using the existing assembled package, private temporary ESM marker and isolated database. Native nonempty workout, larger payload and cross-device actual browser tests remain required.
+
+## Consent lifecycle
+Resume is explicit, bound to the current paused control revision, and prohibited during deletion review. A change in consent generation during validation invalidates pending evidence; no automatic upload on resume. Existing history remains available for owner export. Production provider deletion and complete account export are not implemented.

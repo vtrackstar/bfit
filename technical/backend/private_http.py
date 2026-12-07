@@ -298,16 +298,21 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if s["role"]!="client":return deny(404)
                 body,error=await parse_body(req,write)
                 if error:return deny(error)
-                op="read"
+                op="read";expected=None
                 if write:
-                    if not exact(body,["operation","confirmed"]) or body["confirmed"] is not True or body["operation"] not in ("pause","request-deletion"):return deny(400)
-                    op=body["operation"]
+                    if not isinstance(body,dict) or body.get("confirmed") is not True:return deny(400)
+                    op=body.get("operation")
+                    if op=="resume":
+                        if not exact(body,["operation","confirmed","expected"]) or type(body["expected"]) is not int or body["expected"]<1:return deny(400)
+                        expected=body["expected"]
+                    elif not exact(body,["operation","confirmed"]) or op not in ("pause","request-deletion"):return deny(400)
                 i=dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
                 if await run_in_threadpool(authenticate,req,write)!=s:return deny(401)
-                result=await run_in_threadpool(control,s["tenant"],s["actor"],i,op,fictional=True,session_guard=mutation_guard(req,s))
+                result=await run_in_threadpool(control,s["tenant"],s["actor"],i,op,expected=expected,fictional=True,session_guard=mutation_guard(req,s))
                 if await run_in_threadpool(authenticate,req,write)!=s:return deny(401)
                 return reply(200,result)
             except PermissionError:return deny(401)
+            except Hold:return reply(409,{"error":"Account control needs fresh review"})
             except Exception:return reply(503,{"error":"Account control outcome needs review"})
         @app.post("/v1/private/training-sync/export")
         async def training_sync_export(req:Request):

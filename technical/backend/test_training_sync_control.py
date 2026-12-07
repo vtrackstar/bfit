@@ -31,3 +31,18 @@ class TrainingSyncControlTests(unittest.TestCase):
         self.assertEqual(ctl("pause")["state"],"deletion-review")
         self.assertEqual(ctl("read")["revision"],2)
         with self.assertRaises(Hold):control(tenant,owner,foreign,"read",fictional=True)
+
+    def test_resume_requires_current_consent_revision(self):
+        with connect() as db:migrate(db)
+        tenant="fixture-resume-tenant";owner="fixture-resume-owner"
+        identity=dict(tenant=tenant,actor=owner,role="client",verified=True,fresh=True,online=True)
+        def ctl(op,expected=None):return control(tenant,owner,identity,op,expected=expected,fictional=True)
+        with self.assertRaises(Hold):ctl("resume",0)
+        self.assertEqual(ctl("pause")["revision"],1)
+        with self.assertRaises(Hold):ctl("resume",2)
+        self.assertEqual(ctl("resume",1)["state"],"not-paused")
+        with self.assertRaises(Hold):ctl("resume",1)
+        self.assertEqual(ctl("pause")["revision"],3)
+        self.assertEqual(ctl("request-deletion")["revision"],4)
+        with self.assertRaises(Hold):ctl("resume",4)
+        self.assertEqual(ctl("read")["state"],"deletion-review")

@@ -6,15 +6,20 @@ from .app_progress import verified_owner
 def require_owner(tenant,owner,identity,fictional):
     if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner):raise Hold("owner required")
 def require_sync(db,tenant,owner):
-    if db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone():raise Hold("synchronization paused")
-def control(tenant,owner,identity,operation,*,fictional=False,session_guard=None):
+    if db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s AND state<>'not-paused'",(tenant,owner)).fetchone():raise Hold("synchronization paused")
+def control(tenant,owner,identity,operation,*,expected=None,fictional=False,session_guard=None):
     require_owner(tenant,owner,identity,fictional)
-    if operation not in ("read","pause","request-deletion"):raise Hold("invalid operation")
+    if operation not in ("read","pause","request-deletion","resume"):raise Hold("invalid operation")
     with connect() as db,db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
         if session_guard is not None:session_guard(db)
         row=db.execute("SELECT state,revision FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()
-        if operation!="read":
+        if operation=="resume":
+            if not row or row["state"]!="paused" or type(expected) is not int or expected!=row["revision"]:raise Hold("fresh paused revision required")
+            db.execute("UPDATE bfit_synthetic.app_training_sync_control SET state='not-paused',revision=revision+1 WHERE tenant=%s AND owner_id=%s",(tenant,owner))
+            if session_guard is not None:session_guard(db)
+            row=db.execute("SELECT state,revision FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()
+        elif operation!="read":
             state="deletion-review" if operation=="request-deletion" or row and row["state"]=="deletion-review" else "paused"
             if not row or row["state"]!=state:
                 db.execute("INSERT INTO bfit_synthetic.app_training_sync_control VALUES (%s,%s,%s,1) ON CONFLICT(tenant,owner_id) DO UPDATE SET state=EXCLUDED.state,revision=app_training_sync_control.revision+1",(tenant,owner,state))

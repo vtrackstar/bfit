@@ -38,8 +38,9 @@ def commit_reviewed(tenant,owner,identity,*,intent,expected,rows,review,fictiona
         if receipt["state"]!="open":raise Hold("receipt inconsistent")
         last=db.execute("SELECT revision,digest,payload FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND owner_id=%s ORDER BY revision DESC LIMIT 1",(tenant,owner)).fetchone()
         if expected!=(last["revision"] if last else 0):raise Hold("stale revision")
+        control=db.execute("SELECT revision FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()
         binding=dict(tenant=tenant,owner=owner,intent=intent,expected=expected,candidateDigest=d,priorDigest=last["digest"] if last else None,baseDigest=receipt["base_digest"],localDigest=receipt["local_digest"],remoteDigest=receipt["remote_digest"])
-        return None,binding,last["payload"] if last else []
+        return None,binding,(last["payload"] if last else [],control["revision"] if control else 0)
     def lock(db):
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
         if session_guard is not None:session_guard(db)
@@ -47,8 +48,9 @@ def commit_reviewed(tenant,owner,identity,*,intent,expected,rows,review,fictiona
     # before expensive native replay. Recheck under the same lock before writing.
     with connect() as db,db.transaction():
         lock(db)
-        replay,binding,previous=inspect(db)
+        replay,binding,prior_state=inspect(db)
         if replay:return replay
+        previous,consent_revision=prior_state
     if previous and digest(previous)!=binding["priorDigest"]:raise Hold("prior digest conflict")
     if not {p[0] for p in previous}<={p[0] for p in payload}:raise Hold("record missing")
     evidence=review(copy.deepcopy(binding),copy.deepcopy(previous),copy.deepcopy(payload))
@@ -57,7 +59,7 @@ def commit_reviewed(tenant,owner,identity,*,intent,expected,rows,review,fictiona
         lock(db)
         replay,current,current_previous=inspect(db)
         if replay:return replay
-        if current!=binding or current_previous!=previous:raise Hold("review evidence changed")
+        if current!=binding or current_previous!=(previous,consent_revision):raise Hold("review evidence changed")
         db.execute("INSERT INTO bfit_synthetic.app_training_sync_snapshot VALUES (%s,%s,%s,%s,%s,%s)",(tenant,owner,expected+1,intent,d,Jsonb(payload)))
         db.execute("UPDATE bfit_synthetic.app_training_sync_receipt SET state='committed' WHERE tenant=%s AND intent=%s AND state='open'",(tenant,intent))
         if session_guard is not None:session_guard(db)
