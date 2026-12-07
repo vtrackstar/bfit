@@ -9,6 +9,8 @@ on:
       - 'technical/native-reliability/website-carryover.fixture.mjs'
       - 'technical/native-reliability/website-entry-bridge.mjs'
       - 'technical/native-reliability/website-cutover-monitor.fixture.mjs'
+      - 'technical/native-reliability/build-production-authority.mjs'
+      - 'technical/native-reliability/check-production-authority-browser.mjs'
       - 'technical/native-reliability/local-first-package.mjs'
       - 'technical/native-reliability/assembled-native-recovery-builder.mjs'
       - 'technical/native-reliability/check-local-package-seal.mjs'
@@ -104,10 +106,14 @@ jobs:
         run: node technical/native-reliability/check-public-reading-package.mjs
       - name: Direct native Pistol action validation
         run: node technical/native-reliability/assembled-app-pistol-advanced-direct.mjs
+      - name: Build private production maintenance boundary
+        run: node technical/native-reliability/build-production-authority.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
           npx playwright install --with-deps chromium firefox webkit
+      - name: Check read-only production boundary on intercepted HTTPS
+        run: node technical/native-reliability/check-production-authority-browser.mjs
       - name: Test combined app routes and shared records
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-assembled-http.log 2>&1 &
