@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/native-reliability/assemble-local-app.mjs'
       - 'technical/native-reliability/assembled-app-*'
+      - 'technical/native-reliability/local-record-backup.fixture.mjs'
       - 'technical/app-integration/plan-reference-lifecycle.fixture.mjs'
       - 'technical/app-integration/personalized-plan-execution.fixture.mjs'
       - 'technical/app-integration/personalized-multimodal.fixture.mjs'
@@ -104,3 +105,4 @@ jobs:
           node technical/native-reliability/assembled-app-reading-browser.mjs
           node technical/native-reliability/assembled-app-offline-browser.mjs
           node technical/native-reliability/assembled-app-lean-browser.mjs
+          node technical/native-reliability/assembled-app-local-record-browser.mjs
