@@ -101,6 +101,38 @@ export function transformStrengthReassessmentUI(html,guide){
   const p=document.createElement('p');p.textContent='Finish here today. Your starting checks are recorded, but no completed workout was counted. Rest before your next visit and choose an easier setup.';host.append(p);
  }
  `;
+ // Safety-return controls are mounted only in the originating guide's confirmed hold panel.
+ rep("const r=await rt.report(answer,native);","const r=await rt.report(answer,native,captureSafetyInterruption());");
+ rep("button('Report safety uncertainty',()=>reportDiagnostic('unsure'));","button('Report safety uncertainty',()=>reportDiagnostic('unsure'));mountStrengthReturn(view);");
+ c+=`
+ function captureSafetyInterruption(){
+  const f=$('${push?"logForm":"workout"}')||$('${push?"setupForm":"setup"}')||$('${push?"checkArea":"check"}');
+  const stage=$('${push?"logForm":"workout"}')?'workout':$('${push?"checkReps":"check"}')?'check':'setup';
+  const entries=${push?"stage==='check'?[['checkReps',$('checkReps')?.value??null],['checkResult',$('checkResult')?.value??null]]:f?fields(f):[]":"f?fields(f):[]"};
+  return {expected:rt.current.raw,validate:${push?"validState":"valid"},stage,entries};
+ }
+ function mountStrengthReturn(host){
+  if(rt.draft||!rt.current.safety.ok||!rt.current.safety.active.some(h=>h.source===rt.guide))return;
+  const panel=document.createElement('fieldset'),heading=document.createElement('legend');heading.textContent='Review your recorded safety concern';panel.append(heading);
+  const p=document.createElement('p');p.textContent='Stop the affected exercise. Seek professional advice before resuming. This is your own report, not medical clearance. Other recorded concerns continue to apply.';panel.append(p);
+  const confirm=(text)=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.dataset.diagnostic='true';label.dataset.diagnostic='true';label.append(input,document.createTextNode(' '+text));label.style.display='block';panel.append(label);return input;};
+  const acknowledged=confirm('I have reviewed the safety guidance.'),advice=confirm('A qualified healthcare professional has advised that I can return to the affected exercise.'),safeNow=confirm('I have no concerning symptoms now.');
+  const b=document.createElement('button');b.type='button';b.dataset.diagnostic='true';b.textContent='Record return and reassess';panel.append(b);host.append(panel);
+  b.onclick=async()=>{
+   if(rt.busy||rt.draft)return;
+   b.disabled=true;
+   try{
+    const r=await rt.returnAfterConcern({acknowledged:acknowledged.checked,advice:advice.checked,safeNow:safeNow.checked,validate:${push?"validState":"valid"}});
+    if(!r.ok){msg(r.error);return;}
+    syncConfirmed();
+    if(rt.held||rt.current.safety.blocked){reviewPanel();msg('Return recorded for this concern only. Other safety concerns still apply.');return;}
+    // Reopen to reset any stopped autosave queue before the new assessment.
+    location.reload();
+   }catch(e){reviewPanel();msg('Save outcome needs review. Stop practice and reopen the confirmed record.');}
+   finally{b.disabled=false;}
+  };
+ }
+ `;
  new Function(c);
  return {...result,controller:c};
 }
