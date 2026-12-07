@@ -24,7 +24,7 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
     app=FastAPI(title="BFit private fixture",docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
@@ -36,6 +36,22 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         return response
     def reply(status,body):return JSONResponse({"environment":"synthetic","production_enabled":False,**body},status_code=status)
     def deny(status):return reply(status,{"error":{400:"Invalid request",401:"Session unavailable",404:"Resource unavailable",413:"Request too large"}.get(status,"Resource unavailable")})
+    if revoke_session is not None:
+        if not callable(revoke_session):raise RuntimeError("Synthetic revocation authority required")
+        @app.post("/v1/private/logout")
+        async def logout(req:Request):
+            try:
+                cookies=req.headers.getlist("cookie");origins=req.headers.getlist("origin");csrf=req.headers.getlist("x-bfit-csrf")
+                if len(cookies)!=1 or origins!=[ORIGIN] or len(csrf)!=1 or not token(csrf[0]) or req.url.scheme!="https" or req.url.query:return deny(401)
+                values=[v for k,sep,v in (p.strip().partition("=") for p in cookies[0].split(";")) if k==COOKIE and sep]
+                if len(values)!=1 or not token(values[0]):return deny(401)
+                async for chunk in req.stream():
+                    if chunk:return deny(400)
+                if not revoke_session(values[0],csrf[0]):return deny(401)
+                r=reply(200,{"status":"fictional-session-revoked"})
+                r.delete_cookie(COOKIE,path="/",secure=True,httponly=True,samesite="strict")
+                return r
+            except Exception:return deny(401)
     @app.api_route("/v1/private/{route}/{object_id}",methods=["GET","POST"])
     async def handle(route:str,object_id:str,req:Request):
         try:
