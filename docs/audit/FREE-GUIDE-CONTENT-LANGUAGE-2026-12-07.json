@@ -1,0 +1,1261 @@
+{
+  "baseline": "9fc3c2d307e27f0c747bca0daba8de1421ff6f76",
+  "scope": "Targeted actual copy review following owner finding in Run Strong. Eight education guides plus affected adaptive messages. Exact phrase edits only; no layout, CSS, markup structure, training durations, algorithms, safety rules or commerce changes. Review retains technical terms when meaningful. Run Strong beginner example remains separate from the adaptive 5K workout rather than authorizing substitution into it. Existing research and evidence reused; independent reader, complete dynamic-state and hosted verification not performed. Exact-head regressions required. Misses are explicitly recorded; no blind replacement.",
+  "edits": [
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "One example week is a starting point. Repeat it as appropriate over time; lasting changes take consistent training, not a single week.",
+      "new": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left.",
+      "new": "For holds, carries and exercises that train your trunk, follow the listed time or reps. Keep your movement steady and breathe normally. You don't need to estimate how many reps you have left.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Reps or weight at comparable technique and effort.",
+      "new": "Reps or weight with similar technique and effort.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Think of your workouts as a weekly budget of useful work rather than a rule that every visit must have the same number of sets.",
+      "new": "Think of your workouts as a weekly budget of sets. You can spread those sets across your training days.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "an unloaded hinge is not a promise of the same strength stimulus as a loaded hinge.",
+      "new": "a hip hinge without weights may not challenge your strength as much as one with weights.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "use gym equipment or a purpose-built anchor as appropriate;",
+      "new": "use gym equipment or a secure anchor designed for exercise;",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Compare estimates with usual activity, energy and recovery over time rather than treating them as exact.",
+      "new": "Pay attention to your usual activity, energy and recovery over time. Your needs may differ from the estimate.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Rotate B/A/B the next week only if you want balanced alternating exposure; both days are complete.",
+      "new": "Both workouts train your whole body. If you want to alternate them evenly, do B/A/B the next week.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": ">Dose<",
+      "new": ">Sets and reps<",
+      "count": 6
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Weekly dose:",
+      "new": "Weekly training totals:",
+      "count": 2
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "resume the next available day rather than doubling up.",
+      "new": "pick up on your next available day without doubling up.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Use this schedule to distribute work, not to force a larger weekly dose.",
+      "new": "Use this schedule to spread out your sets across the week.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "before changing the dose.",
+      "new": "before changing how much you train.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Replace similar lifting days rather than stacking these sessions on top.",
+      "new": "If you already lift, use these workouts in place of similar lifting days.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "A missed session is not a debt.",
+      "new": "You don't need to make up a missed workout.",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "rather than making up missed sessions.",
+      "new": "without trying to make up missed workouts.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "One example week is a starting point. Repeat it as appropriate over time; lasting changes take consistent training, not a single week.",
+      "new": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left.",
+      "new": "For holds, carries and exercises that train your trunk, follow the listed time or reps. Keep your movement steady and breathe normally. You don't need to estimate how many reps you have left.",
+      "count": 5
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Games are training exposure, not extra recovery days.",
+      "new": "Games count as training too, so allow time to recover from them.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Replace overlapping cuts or jumps with game exposure.",
+      "new": "If your game already involves cuts or jumps, let it take the place of similar drills.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "increase rest or reduce dose next time.",
+      "new": "rest longer or do fewer reps next time.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "record repeatability and perceived effort rather than pretending hand timing is precise.",
+      "new": "write down how consistent your runs feel and how hard they are. Hand timing is only an estimate.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "adjust effort rather than pretending unloaded work is equivalent.",
+      "new": "adjust the effort to suit you. Bodyweight exercises may not challenge your strength as much as weighted ones.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "who already tolerates short runs.",
+      "new": "who can already complete short runs comfortably.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "they are not a true maximum-velocity test or a maximal sprint prescription.",
+      "new": "keep the effort controlled; there's no need to test your top speed.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Track a comparable planned jump from the existing sets or consistent landing quality.",
+      "new": "Track a jump already in the workout, using the same setup each time, or note how controlled your landings are.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "same-route time at comparable effort",
+      "new": "time on the same route at a similar effort",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "This mixed week is not intended to maximize every quality at once.",
+      "new": "This week focuses on strength and acceleration while keeping the other skills in practice.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "these short exposures may be practice or maintenance rather than enough to develop those qualities.",
+      "new": "these short drills may help you practice or maintain those skills without being enough to improve them.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Vertical/broad distance under comparable conditions and landing control",
+      "new": "Vertical jump height, broad jump distance and landing control using the same setup",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Track each quality separately, not a combined score",
+      "new": "Track each quality separately",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "marches/skips are additional exposure and are not included in main running figures.",
+      "new": "marches and skips are extra practice; the main running totals don't include them.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "whether the example is appropriate. An unprepared reader should build basic strength and running capacity first.",
+      "new": "whether this week fits your current training. If you're new to this kind of training, build basic strength and get comfortable running first.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "more advanced takeoffs require coaching and appropriate space.",
+      "new": "more advanced takeoffs require coaching and enough safe space.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Submaximal faster segments in the example teach rhythm rather than claiming true maximal-speed exposure.",
+      "new": "The faster sections in this example help you practice rhythm at less than top speed.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "record the faster segment as planned distance unless you measured velocity using an appropriate method.",
+      "new": "record how far you ran. Only record a speed if you actually measured it with a suitable method.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "no prescribed discrete jump landings",
+      "new": "no planned individual jump landings",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "at comparable effort and setup.",
+      "new": "using similar effort and setup.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "maintain familiar practice at a manageable dose rather than continually adding work.",
+      "new": "keep practicing at a level you can manage.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "keep takeoff and measuring method comparable.",
+      "new": "use the same takeoff and measuring method.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Repeat at the same dose until technique, output and recovery are consistent.",
+      "new": "Repeat the same amount of work until your technique, performance and recovery are consistent.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Exact example doses are coaching starting estimates, not validated optimal prescriptions.",
+      "new": "The amounts in these examples are coaching estimates for getting started; research hasn't established them as the best amounts for everyone.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "adequate room",
+      "new": "enough room",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "additional, unmeasured exposures.",
+      "new": "extra practice that isn't included in the distance totals.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "distinct skill exposures.",
+      "new": "different types of skill practice.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "One example week is a starting point. Repeat it as appropriate over time; lasting changes take consistent training, not a single week.",
+      "new": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "repeat useful work at the intended quality.",
+      "new": "repeat the next effort with good control and similar performance.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Adjust what you do to match the intended response rather than chasing a fixed number.",
+      "new": "Adjust your effort to match the goal of the workout. You don't need to chase a fixed number.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Experienced participants with appropriate goal",
+      "new": "Experienced exercisers with a matching training goal",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Not prescribed in these examples",
+      "new": "Not included in these examples",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "shortening rest raises session density and can change the training stimulus.",
+      "new": "shortening rest fits more work into less time and can change what the workout trains.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Conceptual illustration, not a measured timeline or a graph of perceived effort.",
+      "new": "This drawing explains the idea; it doesn't show measured times or how hard the exercise feels.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Follow your own adaptive workout dose if using Your First Conditioning Workout; this is an educational comparison, not an extra requirement.",
+      "new": "If you're following Your First Conditioning Workout, stick with the workout it gives you. Use this example to understand the difference between steady work and intervals.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Record actual work time, rest, effort and quality.",
+      "new": "Write down how long you worked and rested, how hard it felt and how well you kept your technique.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "resume at a manageable dose instead of doubling work.",
+      "new": "pick up with an amount of work you can manage. Don't double the next session.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "This starting dose is below the long-term public activity target.",
+      "new": "This is a starting amount of activity. You can gradually build toward the long-term activity goal.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": ">Dose<",
+      "new": ">Work and rest<",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "sustain the intended breathing effort",
+      "new": "keep up the breathing effort you're aiming for",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Record actual station time and effort separately from planned.",
+      "new": "Write down how long you actually spent at each station and how hard it felt, separately from the plan.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "resume with the next appropriate session, not catch-up intervals.",
+      "new": "resume with the next session you can manage. Don't add intervals to catch up.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Record actual time, distance or machine setting, effort and whether the last effort was as controlled as the first.",
+      "new": "Write down your time, distance or machine setting, how hard it felt and whether the last effort was as controlled as the first.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "practice local muscular endurance.",
+      "new": "practice keeping your working muscles going over repeated efforts.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Develop aerobic and repeated-effort capacity;",
+      "new": "Build stamina and recover between efforts;",
+      "count": 1
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "seek appropriate eye-care advice.",
+      "new": "speak with an eye-care professional.",
+      "count": 1
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "If the week was too demanding, shorten or repeat it rather than forcing progress.",
+      "new": "If the week felt too difficult, do a shorter version or repeat it before adding more.",
+      "count": 1
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "A movement break practices getting away from the screen and changing position. It is not a challenging strength set or a replacement for an aerobic workout.",
+      "new": "A movement break gives you a chance to step away from the screen and change position. Keep your regular strength and cardio workouts too.",
+      "count": 1
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "rather than forcing every habit into the evening.",
+      "new": "without trying to squeeze every missed break into the evening.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "One example week is a starting point. Repeat it as appropriate over time; lasting changes take consistent training, not a single week.",
+      "new": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left.",
+      "new": "For holds, carries and exercises that train your trunk, follow the listed time or reps. Keep your movement steady and breathe normally. You don't need to estimate how many reps you have left.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "If the dose is too demanding, choose fewer rounds or comfortable walking instead.",
+      "new": "If this feels too difficult, try fewer rounds or stick with comfortable walking.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "This is an alternative starting session, not additional work on top of the sample week or Your First 5K. Record actual minutes and recovery the next day.",
+      "new": "Try this as your first workout instead of starting with the sample week. If you're already following Your First 5K, stick with the workout it gives you. Write down how long you exercised and how you feel the next day.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Illustrative session, not extra work",
+      "new": "Example workout (choose one)",
+      "count": 2
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Use the intended effort first. Compare times only when route, effort and conditions are reasonably comparable.",
+      "new": "Run at the effort you're aiming for, even if that means slowing down. Compare times when the route, effort and conditions are similar.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "until you already tolerate the steady weekly volume.",
+      "new": "until you're comfortable with your current amount of easy running.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "at Monday's dose",
+      "new": "using Monday's walk/jog times",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "These are replacement sessions if you already lift, not extra obligations.",
+      "new": "If you already lift, use these workouts in place of similar lifting sessions.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "If you do not have a comparable baseline, record unknown rather than assuming zero.",
+      "new": "If you don't have an earlier record from a similar session, leave that comparison unknown instead of entering zero.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Use recent tolerated total as cap including any extra jogging.",
+      "new": "Keep your total running and any extra jogging within the amount you've recently handled comfortably.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "progressive run–walk exposure with rest days; its schedule is an external example, not a BFit prescription:",
+      "new": "gradually longer run–walk practice with rest days. It has its own schedule:",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "If the intended easy running is too fast, Alex changes pace before changing duration.",
+      "new": "If an easy run feels too hard, Alex slows down before changing how long the run lasts.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "If that exceeds your current volume, shorten all three sessions proportionally.",
+      "new": "If that's more running than you're used to, shorten all three sessions by a similar proportion.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Why: the longer visit practices staying comfortable over time",
+      "new": "Why: the longer run helps you get comfortable running for more time",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Repeatable comfortable running/walking, adequate duration, pacing and gradual preparation.",
+      "new": "Comfortable running and walking that you can repeat, gradually longer sessions and steady pacing.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Maintain easy volume; selectively develop sustained harder efforts, pace practice and endurance.",
+      "new": "Keep up your usual easy runs while building longer controlled-hard efforts, practicing pace and improving endurance.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Purpose → actual sessions, minutes and effort → next-day response → repeat, reduce, change or progress → reason.",
+      "new": "What was your goal? What did you do, for how long, and how hard did it feel? How did you feel the next day? Decide whether to repeat, do less, change the workout or gradually add more, and write down why.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "One example week is a starting point. Repeat it as appropriate over time; lasting changes take consistent training, not a single week.",
+      "new": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "An exercise can train more than one quality, but its loading and execution determine the emphasis. A reader with ample passive range may benefit from strength and active control rather than stretching farther.",
+      "new": "An exercise can help in more than one way. How much resistance you use and how you move determine what you train most. If you can already move far with help, you may benefit more from strength and controlling that movement on your own.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "rather than doubling stretches.",
+      "new": "without doubling your stretches.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "this example's calf stretch does not prescribe a stretching dose for every joint.",
+      "new": "the time you spend on this calf stretch isn't a rule for how long to stretch every joint.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "choose active control or appropriate strength work instead of adding deeper stretches.",
+      "new": "practice controlling that movement yourself or building strength through the range you already have.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Keep track of actual work, not just the plan.",
+      "new": "Write down what you actually did.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "A reader with ample range may need control and strength, not more stretching.",
+      "new": "If you already have plenty of range, you may need more control and strength instead of deeper stretches.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Exact dose depends on the target and response.",
+      "new": "How much stretching or strength work you need depends on your goal and how your body responds.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Force capacity",
+      "new": "Ability to produce force",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "a passive stretch is not the same stimulus.",
+      "new": "a passive stretch trains a different quality.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Being able to move against resistance is like force capacity.",
+      "new": "Being able to move against resistance is a way to think about strength.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "One example week is a starting point. Repeat it as appropriate over time; lasting changes take consistent training, not a single week.",
+      "new": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Use a manageable dose and repeat it, rather than testing the hardest version.",
+      "new": "Choose a version you can manage and repeat it until it feels familiar.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "they are not a claim that a yoga routine prevents falls.",
+      "new": "they help you practice movement with support. They haven't been shown here to prevent falls.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "use seated marching when appropriate",
+      "new": "use seated marching if you can do it safely",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "This is a starting dose of 30–60 minutes, below the long-term target.",
+      "new": "Start with 30–60 minutes in the week. Build gradually toward the long-term goal.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "ask about an individualized exercise option.",
+      "new": "ask a qualified professional about exercises that fit your abilities.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "seek appropriate healthcare guidance.",
+      "new": "speak with a qualified healthcare professional.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "rather than removing support or testing your limits.",
+      "new": "while keeping the support you need.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "seek individualized professional guidance before unfamiliar tasks.",
+      "new": "ask a qualified professional which activities are safe for you before trying unfamiliar tasks.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "The full strength schedule contains 20 dynamic exercise-pattern sets across two days",
+      "new": "Across the two strength days, you'll do 20 sets of exercises that involve movement",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Track the actual days and minutes you did, and avoid treating unrecorded activity as zero.",
+      "new": "Write down the days you exercised and how many minutes you did. If you forgot to log a day, leave it unknown instead of entering zero.",
+      "count": 1
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "Compare labels rather than assuming a scoop and cup are equivalent.",
+      "new": "Compare labels to see how much protein each serving gives you.",
+      "count": 1
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "No doses or brands are recommended.",
+      "new": "This guide doesn't recommend specific amounts or brands of supplements.",
+      "count": 1
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "Use a food-specific conversion rather than assuming all cups weigh the same.",
+      "new": "Check the weight for that particular food. A cup of one food can weigh more than a cup of another.",
+      "count": 1
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "Examples are approximate BFit inherited values, not a fully independently validated food database.",
+      "new": "Most food values are rounded examples for learning. The full list hasn't been independently checked against every product or restaurant.",
+      "count": 1
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "All initial exercises use a chair, wall, or sturdy support as appropriate.",
+      "new": "The starting exercises use a chair, wall or sturdy support when needed.",
+      "count": 1
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Practice saved. Keep this dose within your selected time, or review your routine choices.",
+      "new": "Practice saved. Keep your routine within the time you chose, or review your exercise choices.",
+      "count": 1
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Two comparable workouts were difficult. Recheck an easier surface and review rest, technique and other pressing work.",
+      "new": "Two similar workouts felt difficult. Recheck using an easier raised surface, and review your rest, technique and other pushing exercises.",
+      "count": 1
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "If you report pain or uncertainty, stop training now. Confirming this report records a referral pause, preserves previous work, and prevents affected training until an appropriate professional-advice-consistent return. Severe or emergency symptoms need prompt or emergency care.",
+      "new": "If you have pain or are unsure about symptoms, stop training now. Confirming your report saves your previous work and pauses affected training. Return only when advice from a qualified healthcare professional supports it. Severe or emergency symptoms need prompt or emergency care.",
+      "count": 1
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "No additional supporting-dose or comparison change is available from this record.",
+      "new": "This record does not call for a change to your supporting exercises or comparison check.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Start with a manageable dose based on your current comfort and available time.",
+      "new": "Start with an amount of exercise that feels manageable and fits your available time.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Use steady activity while building a comparable training history.",
+      "new": "Keep doing steady activity so you have similar workouts to compare.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Repeat a comparable session before increasing difficulty. Progress also depends on next-day recovery.",
+      "new": "Repeat a similar session before making it harder. How you feel the next day matters too.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Your recorded comparable sessions met the guide’s conservative progression rule. Increase one part of the workout, not everything at once.",
+      "new": "Your recent similar workouts and recovery show you’re ready for a small increase. Change one part of the workout at a time.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Recent recovery, effort or movement quality suggests a lighter dose.",
+      "new": "Your recent recovery, effort or movement suggests doing a little less.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Return to the planned dose rather than counting a shortened session as progression.",
+      "new": "Return to the planned workout before making it harder. A shortened session doesn’t count toward an increase.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Recent comparable reduced workouts support returning to the previous dose.",
+      "new": "Your recent similar, shorter workouts support returning to the previous amount of work.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Your available time also limits the dose. ",
+      "new": "Your available time also affects how much you can do. ",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "No suitable prescription yet. Review your plan.",
+      "new": "No suitable workout yet. Review your plan.",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Planned weekly dose for three full sessions of the <a href=\"#week\">example mobility week</a>:",
+      "new": "Weekly totals if you complete all three sessions in the <a href=\"#week\">example mobility week</a>:",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Repeat familiar load and range",
+      "new": "Repeat familiar resistance and range",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "For individualized planning <a",
+      "new": "For a plan built around you, <a",
+      "count": 1
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "If you already have abundant range, prioritize control and strength rather than increasing it.",
+      "new": "If you can already move comfortably through a large range, work on control and strength instead of stretching farther.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Yoga-style movements here use a chair or counter; they help you practice movement with support. They haven't been shown here to prevent falls.",
+      "new": "These yoga-style movements use a chair or counter for support. They help you practice comfortable movement; they are not enough on their own to establish that a yoga routine prevents falls.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Across the two strength days, you'll do 20 sets of exercises that involve movement",
+      "new": "If you complete both strength days, you'll do 20 sets of exercises that involve movement",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Your recent similar workouts and recovery show you’re ready for a small increase. Change one part of the workout at a time.",
+      "new": "Your recent similar workouts and recovery meet this guide’s rule for a small increase. Change one part of the workout at a time.",
+      "count": 1
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Confirming your report saves your previous work and pauses affected training.",
+      "new": "Confirming your report keeps your previous work and pauses affected training.",
+      "count": 1
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Example workout (choose one)",
+      "new": "Example workout for each zone",
+      "count": 2
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "These two-minute bouts practice repeatable harder running; they do not establish your laboratory threshold or guarantee time at maximal oxygen uptake.",
+      "new": "These two-minute intervals help you practice harder running at a pace you can repeat. They can't tell you your laboratory threshold or guarantee time at maximal oxygen uptake.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Build strength, balance, mobility and endurance for everyday life. Use the example week if you can move independently, with support if needed. If inactive or managing health concerns, start gently and seek professional advice.",
+      "new": "Build strength, balance, mobility and endurance for daily life. Use the example week if you move independently, with support if needed. If inactive or managing health concerns, start gently and seek professional advice.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "new": "Repeat manageable weeks. Lasting progress takes time.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Start with 30–60 minutes in the week. Build gradually toward the long-term goal. Add more comfortable activity gradually.",
+      "new": "Start with 30–60 minutes in the week. Gradually add comfortable activity toward the long-term goal.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Begin with the shorter walking time or one set of strength exercises and build only as your response supports it.",
+      "new": "Start with the shorter walking time or one set of strength exercises. Add more only when you are managing the current amount well.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "they are not enough on their own to establish that a yoga routine prevents falls.",
+      "new": "this does not establish that a yoga routine prevents falls.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "The faster segments practice upright running at controlled effort; keep the effort controlled; there's no need to test your top speed.",
+      "new": "The faster segments practice upright running at controlled effort. They are not all-out sprints or a test of top speed.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": ">Work and rest<",
+      "new": ">Work time<",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": ">Sets and reps<",
+      "new": ">Sets/reps/time<",
+      "count": 6
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Resolve the recorded safety concern before training.",
+      "new": "Training stays paused. Review the safety guidance before returning.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Return recorded for this concern. Other active concerns and local return checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Your practice is finished for today. Rest before your next starting check.",
+      "new": "Your practice is finished for today. Rest before you check your starting level again.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Resolve your current practice pause before replacing progress.",
+      "new": "Follow the return steps for your current training pause before restoring a backup.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "old": "Using two push-up sets. Your entries for these sets are kept.",
+      "new": "Your workout now uses two push-up sets. Your entries for those sets are kept.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Resolve the recorded safety concern before training.",
+      "new": "Training stays paused. Review the safety guidance before returning.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Return recorded for this concern. Other active concerns and local return checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Confirm healthcare advice and resolved symptoms before resuming.",
+      "new": "Confirm that you have received healthcare advice and that the concerning symptoms have resolved before returning.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Resolve your current practice pause before replacing progress.",
+      "new": "Follow the return steps for your current training pause before restoring a backup.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "old": "Add your assistance setting or a short description so you can repeat it.",
+      "new": "Write down your assistance setting or describe the support you used so you can repeat it.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Resolve the recorded safety concern before changing training.",
+      "new": "Training stays paused. Follow the safety return steps before changing your routine.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Existing local records need attention; export or reopen them before changing training.",
+      "new": "Your saved records need review. Download a backup or reopen the records before changing your routine.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Resolve the recorded safety concern before continuing.",
+      "new": "Training stays paused. Follow the safety return steps before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Local records need attention. Reopen the saved record or export your current data before continuing.",
+      "new": "Your saved records need review. Reopen them or download a backup of your current data before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Local save unavailable.",
+      "new": "Saving on this device is unavailable.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "No eligible skill slot or comparable prior practice.",
+      "new": "A milestone check is not available here yet. It needs a suitable planned skill exercise and a previous practice record for comparison.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Only consider a check after recent qualifying practice or when explicitly eligible.",
+      "new": "Try a milestone check only when the guide allows it after recent practice or offers an earlier check.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "This record does not call for a change to your supporting exercises or comparison check.",
+      "new": "Keep your current supporting exercises and comparison check. This record does not suggest a change.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "Return recorded for this concern. Other restrictions and local referral checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "This check is from an earlier date. Close it without a result before continuing.",
+      "new": "This check is from an earlier day. Close it without recording a result before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "old": "In memory only. ",
+      "new": "Not saved on this device. ",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Saved routine unavailable. Reload or keep your original record.",
+      "new": "Your saved routine could not be loaded. Keep the original record and try reloading.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Saved routine changed in another tab. Reload before continuing.",
+      "new": "Another tab changed your saved routine. Reload this page before continuing.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Browser storage unavailable; progress could not be saved.",
+      "new": "Your browser could not save your progress on this device.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Return recorded for this concern. Other restrictions and local return checks still apply.",
+      "new": "Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "old": "Resolve the safety concern before changing your workout. You can still read the guide.",
+      "new": "Your workout stays paused. Follow the safety return steps before changing it. You can still read the guide.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Recovery report saved.",
+      "new": "Recovery report saved. Review your next training step.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Saving failed. Records in this tab have not been updated. Download an existing backup if available.",
+      "new": "Your changes could not be saved. The records in this tab have not been updated. Download an existing backup if you have one.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Saved data could not be loaded. Do not overwrite it.",
+      "new": "Your saved training record could not be loaded. Keep the original record; do not replace it.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Another tab changed your records. Reload before making changes.",
+      "new": "Another tab changed your saved records. Reload this page before making changes.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/conditioning/preview.mjs",
+      "old": "Existing dates stay in place. Use Move day in your calendar to change them.",
+      "new": "Your scheduled dates stay the same. To change a date, use Move day in your calendar.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Build a week first, then spread the work across days. Two full-body days can be enough to begin; more days can help distribute work rather than automatically adding more.",
+      "new": "Choose how much training you can manage in a week. Then spread it across your training days. Two full-body days can be enough to begin. Adding days can spread out the same work rather than increasing it.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": "Read 2 × 8–12 as two groups of 8 to 12 controlled repetitions, with rest between them. If an exercise says “each side”, do that number on both sides; a set on each side is counted as one set per side.",
+      "new": "Read 2 × 8–12 as two sets of 8 to 12 controlled repetitions. Rest between sets. If an exercise says “each side”, do that number on both sides. Count one set for each side.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "<strong>Which pathway should I use?</strong> Choose speed for faster starts and upright running, jump development for takeoff and landing practice, field and court for slowing down, changing direction and responding to cues, or multisport for a mixture.",
+      "new": "<strong>What do you want to improve?</strong> Choose speed for faster starts and upright running. Choose jumping for takeoff and landing practice. Choose field and court for slowing down, changing direction and reacting to cues. Choose multisport for a mixture.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Braking means slowing under control; changing direction is a planned cut, while reactive agility adds a decision in response to another person or cue.",
+      "new": "Braking means slowing down under control. A planned cut means changing direction along a route you already know. Reactive agility adds a decision: you respond to another person or an unexpected cue.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "Plyometric work uses rapid stretching and shortening of muscle-tendon structures in movements such as repeated hops; discrete jumps also practice explosive output but do not all use the same rebound or landing strategy. Isometrics are holds under tension without visible joint movement.",
+      "new": "Think of repeated hops: your muscles and tendons stretch and shorten rapidly. This is an example of plyometric work. Individual jumps also practice explosive movement, but not all jumps use the same rebound or landing technique. Isometrics are holds under tension without visible joint movement.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "The three books are independent. Read Book I for meals, energy and sleep, Book II for movement and your screen setup, and Book III for fitting habits into your real schedule. Start with whichever is useful today; no reading order or completion score is required.",
+      "new": "Start with whichever book helps you today. Book I covers meals, energy and sleep. Book II covers movement and screen setup. Book III helps you fit habits into your schedule. Read in any order; there is no completion score.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "old": "Caffeine late in the day can disrupt sleep; water needs vary with activity and environment. A regular shutdown routine can make sleep easier to prioritize.",
+      "new": "Caffeine late in the day can disrupt sleep. How much water you need depends on your activity and surroundings. A regular routine for ending your gaming session can help you make time for sleep.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "Easy runs build aerobic endurance; longer easy runs practice sustaining effort. Tempo or threshold work is controlled hard running that you can sustain for a limited period; intervals divide harder work with recovery.",
+      "new": "Easy runs build aerobic endurance: your ability to sustain aerobic activity over time. Longer easy runs help you sustain that effort. Tempo or threshold work is controlled hard running you can sustain for a limited period. Intervals alternate harder running with recovery.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "old": "<strong>Quick review:</strong> What was your goal? What did you do, for how long, and how hard did it feel? How did you feel the next day? Decide whether to repeat, do less, change the workout or gradually add more, and write down why. Write it in your usual log. For a plan that adjusts as you train, use <a href=\"../../milestones/first-5k/\">Your First 5K</a> for guided progression.",
+      "new": "<strong>Quick review:</strong> Write down your goal, what you did, how long it took and how hard it felt. Note how you felt the next day. Decide whether to repeat, do less, change the workout or gradually add more. Write down why in your usual log. For a plan that adjusts as you train, use <a href=\"../../milestones/first-5k/\">Your First 5K</a>.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "Your body uses multiple energy systems together. Stored energy supports short bursts; breaking down carbohydrate quickly helps sustain harder efforts; aerobic metabolism contributes across durations and supports longer work and recovery.",
+      "new": "Your body uses several energy systems at the same time. Stored energy helps power short bursts. Breaking down carbohydrate quickly helps sustain harder efforts. Your aerobic energy system uses oxygen, contributes across exercise durations and helps support longer activity and recovery.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "External workload is what you do: for example, your cycling resistance and pace. Internal response is how your body responds: effort, breathing and heart rate. The same setting can feel different after poor sleep, a hot day or a hard workout.",
+      "new": "Think of a stationary bike. The resistance and pace are what you do (external workload). Your effort, breathing and heart rate show how your body responds (internal response). The same bike setting can feel harder after poor sleep, a hot day or a hard workout.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Weight-bearing and resistance activity can support bone and muscle health; swimming and cycling do not provide the same bone loading.",
+      "new": "Activities that put weight on your bones and exercises against resistance can support bone and muscle health. Swimming and cycling do not place the same load on your bones.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Regular resistance training can improve strength and daily function in later life. A chair stand practices rising from a seat; a supported hinge practices bending toward an object. A wall push-up practices pushing; a supported row practices pulling.",
+      "new": "Regular strength exercises can help you stay strong and carry out daily tasks as you age. A chair stand practices getting up from a seat. A supported hip hinge practices bending toward an object. A wall push-up practices pushing. A supported row practices pulling.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "You can be flexible without having strength at the end of a movement. Explore the range you need for daily life or sport rather than chasing the largest range possible. If you already move far easily, practice control rather than forcing more range.",
+      "new": "You can be flexible without being strong at the end of a movement. Practice the range you need for daily life or sport. If you can already move far easily, focus on control instead of trying to stretch farther.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "Dynamic movements gradually explore range and can prepare you for training. Static stretching holds a comfortable position and can be done after training or separately. Resistance training through a comfortable range can also improve flexibility. No single method guarantees injury prevention.",
+      "new": "Dynamic movements gradually take you through a range of motion and can prepare you for training. Static stretching means holding a comfortable position. You can do it after training or separately. Resistance training through a comfortable range can also improve flexibility. No single method guarantees injury prevention.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "These three nutrients are called macronutrients, or macros. All three supply energy. A calorie is a measure of energy.",
+      "new": "Protein, carbs and fat are called macronutrients, or macros. All three supply energy. A calorie is a measure of energy.",
+      "count": 1,
+      "pass": "comprehension"
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "old": "In a similar way, calories tell you how much energy food provides, while macros help you understand what the food contains. Your body is more complex than a car, and each macro has roles beyond supplying energy.",
+      "new": "Calories tell you how much energy food provides. Macros help you understand what the food contains. The car comparison only goes so far: your body is more complex, and each macro has roles beyond supplying energy.",
+      "count": 1,
+      "pass": "comprehension"
+    }
+  ],
+  "unmatched": [
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left."
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left."
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "For timed holds, carries and trunk-control movements, use the prescribed duration or repetitions with steady control and normal breathing rather than estimating repetitions left."
+    }
+  ],
+  "notes": [
+    "All 14 current Hub-linked free guide entry sources inspected for awkward coaching language; eight education guides and selected adaptive source messages changed. Legacy Weekend Warrior/Glutes redirects inspected; no matching static passages. Audit is targeted, not an end-to-end human reader or exhaustive runtime review.",
+    "Preserve all example times, sets, repetitions, safety pauses, referral semantics, choice of independent vs adaptive guide, exercise references, evidence limitations, anchors, routing and layout. Exact edits listed in order; no global dictionary substitution. Tests and hosted parity remain pending.",
+    "Three common hold/carry phrase misses are not defects: those guides did not contain that exact wording. Resolved other three misses in their actual markup context.",
+    "Do not treat alternate Run Strong workout as a substitution inside the adaptive Your First 5K program. No change to engine, dosage, or historical data.",
+    "Follow-up: CI exposed exact workout-caption comparison failures on five guides and initial phone viewport regression on Keep Moving. Reviewed changed sample phrases; test transforms only the pinned historical expected snapshot via exact phrases and occurrence counts, leaving candidate equality intact. No viewport threshold relaxation. Corrected ambiguous table labels (including timed holds) and shortened Keep Moving entry while preserving audience, professional advice and repeatability. Recheck exact candidate CI; no browser pass claimed.",
+    "Adaptive feedback pass: six interactive user-facing sources, exact literal replacements only. Clarified interrupted/unsaved work, existing record review, active safety/return restrictions, workout/check eligibility, assistance setup and next step. No edits to decision engines, safety ledger, workout schedule, timers, storage or exercise prescriptions. Preserve uncertainty where save is unconfirmed. Runtime coverage is targeted, not exhaustive; exact-head CI and state-by-state rendered verification required. Reconcile any overlapping native app candidate before adopting web copy.",
+    "Comprehension pass: eight educational sources inspected at entry and first lesson; 17 targeted teaching-copy changes, no new layouts, forms, or mandatory interactions. Keep existing chapter, anchor, markup and workout article boundaries. References: W3C COGA succinct text https://www.w3.org/WAI/WCAG2/supplemental/patterns/o3p05-succinct-text/ and CDC Clear Communication Index https://www.cdc.gov/ccindex/tool/. Use short sentences and reader-first organization as review heuristics, not a claim of ADHD accessibility certification or real-user comprehension. Older adults and beginners are heterogeneous; preserve optional depth and exercise-specific meaning.",
+    "Final safeguard closeout: job 146828328255 rejected the changed native 5K controller at its intentional exact-blob assertion. Rather than weaken the independently certified checkpoint/restore guard, withdraw only five 5K controller message edits and restore the precise main blob 85de9f5035ce7b5990439f45c0ce6d9a5242cb07. All other content changes retained. Reconsider the withdrawn copy in the separately verified native controller workstream."
+  ],
+  "withdrawn": [
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Save outcome needs review. The timer is stopped. Keep both records and do not repeat this workout until you review them.",
+      "new": "We could not confirm that your workout was saved. The timer has stopped. Keep both records and review them before repeating this workout.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Your saved record needs review before practice can resume. Download the original backup and contact BFit for help restoring it.",
+      "new": "Training stays paused because your saved record needs review. Download the original backup and contact BFit for help restoring it.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Your interrupted training record remains in your progress backup. It does not count toward progression. Download your backup to keep the actual time recorded.",
+      "new": "The time you completed before stopping is kept in your progress backup. It does not count toward moving to the next training level. Download the backup to keep that record.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "This workout is from an earlier day. Finish and log it before starting another.",
+      "new": "This workout is from an earlier day. Finish recording it before starting another workout.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    },
+    {
+      "path": "milestones/first-5k/workout.js",
+      "old": "Resolve the recorded safety concern before starting or changing training.",
+      "new": "Training stays paused. Follow the safety return steps before starting or changing training.",
+      "count": 1,
+      "pass": "adaptive-feedback"
+    }
+  ]
+}
