@@ -26,9 +26,10 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None,ui_order=None,fixture_origin=ORIGIN,session_guard_factory=None):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
+    if session_guard_factory is not None and not callable(session_guard_factory):raise RuntimeError("Synthetic session guard required")
     if fixture_origin not in (ORIGIN,"https://127.0.0.1:8766"):raise RuntimeError("Fixture origin only")
     if ui_order is not None and (not ident(ui_order) or progress_source is None or plan_source is None):raise RuntimeError("Explicit synthetic UI sources required")
     app=FastAPI(title="BFit private fixture",docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
@@ -45,12 +46,22 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
     def ui_scope(s):
         if not token(s.get("csrf")):return None
         return hashlib.sha256(("fixture-ui-session-v1:"+s["csrf"]).encode()).hexdigest()
-    def authenticate(req,write):
+    def cookie_key(req):
         cookie_headers=req.headers.getlist("cookie")
         if len(cookie_headers)!=1 or req.url.scheme!="https" or req.url.query:return None
         values=[v for k,sep,v in (p.strip().partition("=") for p in cookie_headers[0].split(";")) if k==COOKIE and sep]
-        if len(values)!=1 or not token(values[0]):return None
-        s=session(values[0]);now=clock()
+        return values[0] if len(values)==1 and token(values[0]) else None
+    def mutation_guard(req,s):
+        if session_guard_factory is None:return None
+        key=cookie_key(req)
+        if key is None:raise PermissionError("Session unavailable")
+        guard=session_guard_factory(key,dict(s))
+        if not callable(guard):raise PermissionError("Session unavailable")
+        return guard
+    def authenticate(req,write):
+        key=cookie_key(req)
+        if key is None:return None
+        s=session(key);now=clock()
         if (not isinstance(s,dict) or type(now) is not int or s.get("revoked") is not False
             or type(s.get("expires")) is not int or type(s.get("verifiedAt")) is not int
             or now>=s["expires"] or not 0<=now-s["verifiedAt"]<=300000
@@ -74,19 +85,19 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         assets=Path(__file__).with_name("private_ui")
         @app.get("/private-fixture/")
         async def ui_page(req:Request):
-            s=authenticate(req,False)
+            s=await run_in_threadpool(authenticate,req,False)
             if not s:return deny(401)
             if s["role"]!="client":return deny(404)
             return Response((assets/"index.html").read_text(),media_type="text/html")
         @app.get("/private-fixture/{asset}")
         async def ui_asset(asset:str,req:Request):
-            s=authenticate(req,False)
+            s=await run_in_threadpool(authenticate,req,False)
             if not s:return deny(401)
             if s["role"]!="client" or asset not in ("client.mjs","client.css"):return deny(404)
             return Response((assets/asset).read_text(),media_type="text/javascript" if asset.endswith(".mjs") else "text/css")
         @app.get("/v1/private/ui-context")
         async def ui_context(req:Request):
-            s=authenticate(req,False)
+            s=await run_in_threadpool(authenticate,req,False)
             if not s:return deny(401)
             if s["role"]!="client" or not token(s.get("csrf")):return deny(404)
             return reply(200,{"csrf":s["csrf"],"order":ui_order,"scope":ui_scope(s)})
@@ -97,14 +108,14 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         async def metadata(order_id:str,req:Request):
             try:
                 if not ident(order_id) or req.url.query:return deny(400)
-                s=authenticate(req,False)
+                s=await run_in_threadpool(authenticate,req,False)
                 if not s:return deny(401)
                 if s["role"]!="client":return deny(404)
                 _,error=await parse_body(req,False)
                 if error:return deny(error)
                 e=await run_in_threadpool(plan_source,s["tenant"],s["actor"],order_id)
                 result=plan_metadata(dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True),order_id,e)
-                if authenticate(req,False)!=s:return deny(401)
+                if await run_in_threadpool(authenticate,req,False)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return deny(404)
     if progress_source is not None:
@@ -124,7 +135,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             async def progress_recovery(req:Request):
                 try:
                     write=req.method=="POST"
-                    s=authenticate(req,write)
+                    s=await run_in_threadpool(authenticate,req,write)
                     if not s or req.headers.getlist("x-bfit-ui-scope")!=[ui_scope(s)]:return deny(401)
                     if s["role"]!="client":return deny(404)
                     body,error=await parse_body(req,write)
@@ -133,42 +144,43 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                     if write:
                         if not exact(body,["operation","intent"]) or body["operation"] not in ("reserve","verify","abandon") or not ident(body["intent"]):return deny(400)
                         op=body["operation"];intent=body["intent"]
-                    if authenticate(req,write)!=s:return deny(401)
-                    try:result=await run_in_threadpool(recovery_operation,s["tenant"],s["actor"],identity(s),op,intent,fictional=True)
+                    if await run_in_threadpool(authenticate,req,write)!=s:return deny(401)
+                    try:result=await run_in_threadpool(recovery_operation,s["tenant"],s["actor"],identity(s),op,intent,fictional=True,session_guard=mutation_guard(req,s))
+                    except PermissionError:return deny(401)
                     except Hold:return reply(409,{"error":"Recovery needs review"})
-                    if authenticate(req,write)!=s:return deny(401)
+                    if await run_in_threadpool(authenticate,req,write)!=s:return deny(401)
                     return reply(200,result)
                 except Exception:return reply(503,{"error":"Recovery outcome needs review"})
         @app.get("/v1/private/progress")
         async def progress_read(req:Request):
             try:
                 if req.url.query:return deny(400)
-                s=authenticate(req,False)
+                s=await run_in_threadpool(authenticate,req,False)
                 if not s:return deny(401)
                 if s["role"]!="client":return deny(404)
                 _,error=await parse_body(req,False)
                 if error:return deny(error)
                 result=await run_in_threadpool(read_summary,s["tenant"],s["actor"],identity(s),fictional=True)
-                if authenticate(req,False)!=s:return deny(401)
+                if await run_in_threadpool(authenticate,req,False)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return deny(404)
         @app.post("/v1/private/progress/receipt")
         async def progress_receipt(req:Request):
             try:
-                s=authenticate(req,True)
+                s=await run_in_threadpool(authenticate,req,True)
                 if not s:return deny(401)
                 if s["role"]!="client":return deny(404)
                 body,error=await parse_body(req,True)
                 if error:return deny(error)
                 if not exact(body,["intent"]) or not ident(body["intent"]):return deny(400)
                 result=await run_in_threadpool(read_summary_receipt,s["tenant"],s["actor"],body["intent"],identity(s),fictional=True)
-                if authenticate(req,True)!=s:return deny(401)
+                if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return deny(404)
         @app.post("/v1/private/progress/preview")
         async def progress_preview(req:Request):
             try:
-                s=authenticate(req,True)
+                s=await run_in_threadpool(authenticate,req,True)
                 if not s:return deny(401)
                 if s["role"]!="client":return deny(404)
                 body,error=await parse_body(req,True)
@@ -176,13 +188,13 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if not exact(body,["selected"]) or not selection_ok(body["selected"]):return deny(400)
                 source=await run_in_threadpool(source_for,s)
                 current=await run_in_threadpool(read_summary,s["tenant"],s["actor"],identity(s),fictional=True)
-                if authenticate(req,True)!=s:return deny(401)
+                if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 return reply(200,dict(status="fictional-preview",sourceRevision=source["revision"],expected=current.get("revision",0),fields={k:source["fields"][k] for k in body["selected"]},recipient="self-only",consent=False,saved=False))
             except Exception:return deny(404)
         @app.post("/v1/private/progress")
         async def progress_save(req:Request):
             try:
-                s=authenticate(req,True)
+                s=await run_in_threadpool(authenticate,req,True)
                 if not s:return deny(401)
                 if s["role"]!="client":return deny(404)
                 if ui_order is not None and req.headers.getlist("x-bfit-ui-scope")!=[ui_scope(s)]:return deny(401)
@@ -193,12 +205,13 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 c=body["confirmation"]
                 if not exact(c,["fields","consent","recipient"]) or c["consent"] is not True or c["recipient"]!="self-only" or not fields_valid(c["fields"]):return deny(400)
                 source=await run_in_threadpool(source_for,s)
-                if authenticate(req,True)!=s:return deny(401)
+                if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 proposal=dict(body,tenant=s["tenant"],owner=s["actor"],confirmation=dict(c,tenant=s["tenant"],owner=s["actor"],sourceRevision=body["sourceRevision"],expected=body["expected"]))
-                try:result=await run_in_threadpool(record_summary,proposal,identity(s),source,fictional=True,require_reservation=ui_order is not None)
+                try:result=await run_in_threadpool(record_summary,proposal,identity(s),source,fictional=True,require_reservation=ui_order is not None,session_guard=mutation_guard(req,s))
+                except PermissionError:return deny(401)
                 except Hold:return reply(409,{"error":"Summary needs review","saved":False})
                 # An unknown response after commit is NOT proof of abort. Original intent can be reconciled only under renewed authority.
-                if authenticate(req,True)!=s:return deny(401)
+                if await run_in_threadpool(authenticate,req,True)!=s:return deny(401)
                 return reply(200,result)
             except Exception:return reply(503,{"error":"Summary outcome needs review","saved":None})
     if revoke_session is not None:
@@ -212,7 +225,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 if len(values)!=1 or not token(values[0]):return deny(401)
                 async for chunk in req.stream():
                     if chunk:return deny(400)
-                if not revoke_session(values[0],csrf[0]):return deny(401)
+                if not await run_in_threadpool(revoke_session,values[0],csrf[0]):return deny(401)
                 r=reply(200,{"status":"fictional-session-revoked"})
                 r.delete_cookie(COOKIE,path="/",secure=True,httponly=True,samesite="strict")
                 return r
@@ -222,16 +235,17 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         try:
             if route not in ROUTES or req.method!=ROUTES[route] or not ident(object_id) or req.url.query:return deny(400)
             write=req.method=="POST"
-            s=authenticate(req,write)
+            s=await run_in_threadpool(authenticate,req,write)
             if s is None:return deny(401)
             body,error=await parse_body(req,write)
             if error:return deny(error)
             if write and (not exact(body,["revision","confirmation","intent"]) or body["confirmation"] is not True or not ident(body["intent"]) or not ident(body["revision"])):return deny(400)
-            o=resource(object_id)
+            o=await run_in_threadpool(resource,object_id)
             if (not isinstance(o,dict) or o.get("id")!=object_id or o.get("tenant")!=s["tenant"] or not ident(o.get("owner"))
                 or not ident(o.get("revision")) or o.get("kind")!=route or o.get("publicOrigin") is not False or o.get("privateCache") is not False):return deny(404)
-            e=evidence(s["actor"],s["tenant"],object_id,o["revision"],route)
+            e=await run_in_threadpool(evidence,s["actor"],s["tenant"],object_id,o["revision"],route)
             if not isinstance(e,dict) or e.get("verified") is not True or e.get("fresh") is not True or any(e.get(k)!=v for k,v in (("actor",s["actor"]),("tenant",s["tenant"]),("object",object_id),("owner",o["owner"]),("revision",o["revision"]))):return deny(404)
+            if await run_in_threadpool(authenticate,req,write)!=s:return deny(401)
             client=s["role"]=="client" and s["actor"]==o["owner"]
             coach=s["role"]=="coach" and isinstance(e.get("assignedClients"),list) and o["owner"] in e["assignedClients"]
             if not write:
@@ -251,8 +265,10 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 # Only independently supplied, exact synthetic evidence metadata. Not a delivery or domain write.
                 if not token(e.get("evidenceDigest")):return deny(404)
                 row=dict(tenant=s["tenant"],intent=body["intent"],actor=s["actor"],object_id=object_id,revision=o["revision"],action=route,evidence_digest=e["evidenceDigest"])
-                try:admission=record_admission(row,fictional=True)
+                try:admission=await run_in_threadpool(record_admission,row,fictional=True,session_guard=mutation_guard(req,s))
+                except PermissionError:return deny(401)
                 except Hold:return reply(409,{"error":"Admission evidence needs review","committed":False,"sent":False})
+            if await run_in_threadpool(authenticate,req,write)!=s:return deny(401)
             response={"status":"fictional-intent-admitted","revision":o["revision"],"committed":False,"sent":False}
             if admission is not None:response["admission"]=admission
             return reply(200,response)
