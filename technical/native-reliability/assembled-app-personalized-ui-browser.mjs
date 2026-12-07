@@ -65,6 +65,25 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px no horizontal overflow");
     await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();await btn("Train").click();await p.getByRole("link",{name:"Open personalized training preview",exact:true}).click();await p.getByText("Completed workout · 4 of 4 rows recorded",{exact:true}).waitFor();
     t(same(done,await read(p)),"navigation retains exact history");
+    const beforeRevision=await read(p);await btn("Preview revised fictional plan").click();await btn("Activate this fictional revision").waitFor();
+    t(same(beforeRevision,await read(p)),"revision preview does not mutate");
+    await btn("Close plan preview").click();t(same(beforeRevision,await read(p)),"declined revision leaves history");
+    await btn("Preview revised fictional plan").click();await btn("Activate this fictional revision").click();await saved();
+    const revised=journal(await read(p));t(revised.events.at(-1).method==="activate"&&revised.events.at(-1).delivery.reference.revision==="fixture-r2"&&same(revised.events.slice(0,-1),journal(done).events),"revision append only");
+    await p.getByText("Completed workout · 4 of 4 rows recorded",{exact:true}).waitFor();await btn("Start workout").click();await saved();
+    await p.getByRole("heading",{name:"Example active mobility",exact:true}).waitFor();await actual("repetitions",6);
+    await p.getByText("Actual training variables (optional)",{exact:true}).click();await p.getByLabel("Actual lowering seconds",{exact:true}).fill("2");
+    const beforeTempo=await read(p);await btn("Save actual row").click();await p.getByText("Enter all four tempo parts, or leave all blank.",{exact:true}).waitFor();t(same(beforeTempo,await read(p)),"incomplete tempo not written");
+    for(const [name,value] of [["Actual bottom pause seconds","1"],["Actual lifting seconds","2"],["Actual top pause seconds","0"]])await p.getByLabel(name,{exact:true}).fill(value);
+    await btn("Save actual row").click();await saved();t(same(journal(await read(p)).events.at(-1).args.variables.tempo,[2,1,2,0]),"four-part actual tempo");
+    await p.getByRole("heading",{name:"Example sprint segment",exact:true}).waitFor();
+    await p.getByLabel("Actual meters — acceleration distance",{exact:true}).fill("20");await p.getByLabel("Actual meters — sprint run in",{exact:true}).fill("10");await p.getByLabel("Recovery",{exact:true}).selectOption("normal");await p.getByLabel("No pain or uncertainty about symptoms during this row.",{exact:true}).check();await btn("Save actual row").click();await saved();
+    const sprint=journal(await read(p)).events.at(-1).args.metrics;t(sprint.length===2&&sprint[0].measure==="acceleration_distance"&&sprint[1].measure==="sprint_run_in","same-unit measures separately labeled and saved");
+    await p.getByRole("heading",{name:"Example loaded carry",exact:true}).waitFor();
+    await p.getByLabel("Actual meters — carry distance",{exact:true}).fill("15");await p.getByLabel("Actual seconds — carry duration",{exact:true}).fill("20");await p.getByLabel("Recovery",{exact:true}).selectOption("normal");await p.getByLabel("No pain or uncertainty about symptoms during this row.",{exact:true}).check();await btn("Save actual row").click();await saved();
+    await p.getByRole("heading",{name:"Example agility practice",exact:true}).waitFor();await btn("Mark row missed — no work performed").click();await saved();
+    t(await btn("Complete workout").count()===0,"missed row prevents completion credit");await btn("Save incomplete workout").click();await saved();
+    await p.getByText("Incomplete workout · 4 of 4 rows recorded",{exact:true}).waitFor();t(await p.getByText("Completed workout · 4 of 4 rows recorded",{exact:true}).count()===1,"old and new session history separate");
   }}
   t(await p.evaluate(()=>Object.keys(localStorage).length===0),"no legacy storage writes");t(errors.length===0,engine+" "+scenario+" no page errors "+errors.join(";"));
   await ctx.close();console.log("PERSONALIZED-UI "+engine+"/"+scenario+" PASS");
