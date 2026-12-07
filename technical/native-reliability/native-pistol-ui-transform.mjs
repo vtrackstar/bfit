@@ -53,7 +53,8 @@ async function transact(method,args,success,routeTo){
  add(root,button("Export confirmed evidence",async()=>{const q=await fixture.exportEvidence(true);download(JSON.stringify(q),"bfit-fictional-confirmed.json");},true));
  if(pendingAction)add(root,notice("Unconfirmed action — not saved training history."),button("Export unconfirmed action",()=>download(JSON.stringify({kind:"fictional-unconfirmed-action",action:pendingAction}),"bfit-fictional-unconfirmed.json")));
 }`);
- section("function sharedHoldPanel(){","function render(){",`function sharedHoldPanel(){title("Training paused for safety");add(root,p("Stop training and follow healthcare advice. Return is not admitted in this diagnostic."));actions(root,link("Save your records","#backup"));}
+ const shortcut=source.includes("function updateWorkoutShortcut(")?"function updateWorkoutShortcut(":"function render(){";
+ section("function sharedHoldPanel(){",shortcut,`function sharedHoldPanel(){title("Training paused for safety");add(root,p("Stop training and follow healthcare advice. Return is not admitted in this diagnostic."));actions(root,link("Save your records","#backup"));}
 async function interruptForForeignHold(){ /* no fabricated native symptom or background write */ }`);
  replace("function render(){const id=",'function render(){const id='); // exact anchor check
  replace('const n=document.getElementById("journey-workout");','const n=document.getElementById("journey-workout");');
