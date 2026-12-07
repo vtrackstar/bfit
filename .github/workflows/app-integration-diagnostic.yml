@@ -39,6 +39,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
           npx playwright install --with-deps chromium
+      - name: Check isolated account customer journey
+        run: node technical/app-integration/check-account-preview.mjs
       - name: Check fictional coaching workspace in Chromium
         run: node technical/app-integration/check-coach-workspace.mjs
       - name: Checkout exact existing paid integration source
