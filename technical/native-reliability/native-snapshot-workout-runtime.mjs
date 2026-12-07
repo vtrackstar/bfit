@@ -59,13 +59,15 @@ export async function createSnapshotRuntime({idb,guide,L}){
      const oldChecks=push?before.checkHistory||[]:before.attempts,newChecks=push?after.checkHistory||[]:after.attempts;
      const oldPlan=push?before.plan:before,nextPlan=push?after.plan:after;
      const priorStage=push?before.checkProgress:before.pending,stage=push?after.checkProgress:after.pending;
-     const day=new Date().toDateString(),todayChecks=oldChecks.filter(x=>new Date(x.date).toDateString()===day).length;
-     const hadWorkoutToday=before.history.some(x=>new Date(x.date).toDateString()===day);
+     const now=new Date(),localDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),day=localDate(now);
+     const isToday=x=>typeof x==="string"&&(/^\d{4}-\d{2}-\d{2}$/.test(x)?x===day:localDate(new Date(x))===day);
+     const todayChecks=oldChecks.filter(x=>isToday(x.date)).length;
+     const hadWorkoutToday=before.history.some(x=>isToday(x.date))||(push?oldPlan.practiceFinishedDay===day:before.recovery?.date===day&&before.recovery.done);
      const unfinished=push?!!before.resumeFields||!!before.draft:!!before.firstSet||Object.keys(before.drafts.workout||{}).length>0;
      const adds=step==="record"?1:0;
      if(!["start","record","accept"].includes(step)||!before.profile||!after.profile||oldPlan.paused||oldPlan.milestone||nextPlan.milestone||hadWorkoutToday||unfinished||
-        !same(before.history,after.history)||!same(before.milestoneDate,after.milestoneDate)||!same(before.certificate,after.certificate)||!same(before.unfinishedWorkouts,after.unfinishedWorkouts)||!same(before.unfinishedCheck,after.unfinishedCheck)||!same(before.archivedDrafts,after.archivedDrafts)||
-        newChecks.length!==oldChecks.length+adds||!oldChecks.every((v,i)=>same(v,newChecks[i]))||(step==="record"&&todayChecks>=3)||
+        !same(before.history,after.history)||!same(before.milestoneDate,after.milestoneDate)||!same(before.certificate,after.certificate)||!same(before.unfinishedWorkouts,after.unfinishedWorkouts)||!same(before.unfinishedCheck,after.unfinishedCheck)||!same(before.pauseRecord,after.pauseRecord)||!same(before.archivedDrafts,after.archivedDrafts)||
+        newChecks.length!==oldChecks.length+adds||!oldChecks.every((v,i)=>same(v,newChecks[i]))||(["start","record"].includes(step)&&todayChecks>=3)||
         (step==="start"&&(priorStage||!stage||!nextPlan.recheck||!same(before.profile,after.profile)))||
         (step==="record"&&(!priorStage||!oldPlan.recheck||(push?(!stage?.recorded||!same(before.profile,after.profile)||priorStage.recorded):stage!==null||nextPlan.recheck)))||
         (step==="accept"&&(!push||!priorStage?.recorded||!oldPlan.recheck||stage!==undefined||nextPlan.recheck)))return {ok:false,error:"Existing-profile reassessment outcome not admitted"};
