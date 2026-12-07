@@ -541,5 +541,160 @@
       ]
     },
     "state": "license pages verified; image downloads unavailable, no live writes"
+  },
+  "providerMigration": {
+    "retainedDescriptions": {
+      "hypertrophy": {
+        "name": "Build Your Muscle",
+        "description": "Build muscle overall or in the areas you want to develop. I’ll write an eight-week program around your goals, experience, schedule and equipment, with workouts, exercise instructions and guidance for adjusting your plan. Complete your questionnaire after payment. Follow the plan on your own; ongoing coaching is separate."
+      },
+      "foundation": {
+        "name": "Build Your Foundation",
+        "description": "Start strength training or get back into a routine after time away. I’ll write a four-week program around what you can comfortably do now, your schedule and equipment. You’ll receive workouts, exercise instructions and guidance for adjusting your plan. Complete your questionnaire after payment. Ongoing coaching is separate."
+      },
+      "jump": {
+        "name": "Build Your Jump",
+        "description": "Develop your standing or running jump height or distance. I’ll write an eight-week program around your experience, sport schedule, equipment and available training space, including familiar jumping, landing and supporting strength exercises. Complete your questionnaire after payment. Follow the plan on your own; ongoing coaching is separate."
+      }
+    },
+    "preserve": [
+      "existing product IDs, prices, payment links and metadata for retained services",
+      "existing paid order keys, receipts, eligibility, delivery dates and terms",
+      "private historical intake and fulfillment routes, including delayed events"
+    ],
+    "newRoute": {
+      "key": "bodyweight-strength",
+      "family": "general-fitness",
+      "amountCents": 3999,
+      "currency": "usd",
+      "quantity": 1,
+      "mode": "payment",
+      "checkout": "not created",
+      "acceptOnly": "verified paid live session matching dedicated link ID and price; valid customer email; idempotency by checkout session ID",
+      "fulfillment": "same manual-first private four-week workbook and existing three-business-day target after verified payment and accepted complete intake; seven-day clarification; no automatic programming"
+    }
+  },
+  "intakeChanges": {
+    "status": "draft only; existing published definitions not inspected due provider cap",
+    "common": "Use existing common questions once; ask only information needed for programming; do not collect medical records or require a new test.",
+    "families": {
+      "general-fitness": {
+        "add": [
+          {
+            "key": "bodyweight-strength",
+            "label": "Build Your Bodyweight Strength",
+            "questions": [
+              "Which bodyweight movements do you already practice comfortably?",
+              "What do you want to get stronger at?",
+              "What stable equipment, if any, do you have available for pulling or supported movements?",
+              "Describe a recent familiar session, including sets, reps and how hard it felt, if known."
+            ]
+          }
+        ],
+        "expand": {
+          "foundation": [
+            "Are you starting a strength routine or returning after time away?",
+            "If returning, what activities are you doing comfortably now, and what was your previous routine?"
+          ]
+        },
+        "retainLegacy": "Get Back Into Fitness — existing paid orders only"
+      },
+      "physical-development": {
+        "rename": {
+          "hypertrophy": "Build Your Muscle"
+        },
+        "expand": {
+          "hypertrophy": [
+            "Which areas of your body or familiar exercises are priorities?",
+            "What is your usual weekly lifting schedule and workload, if known?"
+          ]
+        },
+        "retainLegacy": "Build Your Physique — existing paid orders only"
+      },
+      "athletic-development": {
+        "expand": {
+          "jump": [
+            "Is your goal standing or running jump height, distance, or general jumping ability?",
+            "What jump and landing practice do you already do, and what surface, space, equipment and sport schedule do you have?"
+          ]
+        },
+        "retainLegacy": "Vertical Jump Performance — existing paid orders only"
+      }
+    }
+  },
+  "bodyweightProgramming": {
+    "decisionId": "BFIT-DEC-2026-12-07-BW-001",
+    "status": "proposed manual authoring contract; not validated workbook or automatic prescription",
+    "evidence": [
+      {
+        "source": "ACSM 2026 position stand",
+        "url": "https://doi.org/10.1249/MSS.0000000000003897",
+        "supports": "Progressive resistance training including bodyweight and home-based training for healthy adults; not a four-week guarantee. Reviews primarily covered interventions >=6 weeks."
+      },
+      {
+        "source": "BFit Free-to-Paid Programming Standard",
+        "path": "docs/BFIT-FREE-TO-PAID-PROGRAMMING-STANDARD.md",
+        "supports": "Coach-authored block; objective, history, equipment, workload, adaptive decision and review; free education retained."
+      }
+    ],
+    "goal": "Develop full-body strength with bodyweight or minimal equipment; not a single skill guide, fat-loss program, advanced calisthenics skills, clinical rehabilitation or generic beginner routine.",
+    "eligibility": "Adults 18+ in US; familiar comfortable movements and feasible setup; screen safety and refer or pause when needed. No forced max tests, new painful attempts, improvised door/table anchors or unsafe supports.",
+    "plan": {
+      "frequency": "Typically two nonconsecutive full-body sessions for novice or returning trainees; third session only if history, schedule and recovery support it. Account for existing training.",
+      "dose": "Coach selects exercise variation, comfortable range, sets/reps or duration, rest and effort based on familiar baseline. Candidate starting example: 1–2 sets of 6–12 controlled repetitions with 2–4 repetitions in reserve, 90–180 seconds rest as needed. These are provisional programming defaults, not research-derived thresholds or universal rules.",
+      "movementCoverage": [
+        "knee dominant",
+        "hip dominant",
+        "push",
+        "pull when verified safe equipment exists",
+        "trunk control"
+      ],
+      "noPullingEquipment": "Do not prescribe makeshift anchors or pretend prone exercises are equivalent to progressive pulling. Explain limitation and offer safe band or verified stable equipment alternative if available; coach confirms suitability.",
+      "progression": "If all planned work is completed comfortably at target effort and recovery is adequate across repeated exposures, progress one variable (reps, leverage, range or resistance). Otherwise maintain, reduce or substitute. Pain or uncertainty pauses affected exercise and triggers qualified healthcare guidance; emergency symptoms require emergency help. Missed sessions are not made up by doubling volume.",
+      "review": "Compare familiar variation, controlled reps at comparable effort/range, adherence, confidence and recovery; no guaranteed change at four weeks. Track planned and completed work separately; suggest next block without requiring purchase."
+    },
+    "alternatives": [
+      "Keep as 8-week premium offer (rejected by owner in favor of 4-week General Fitness price consistency).",
+      "Merge entirely into Foundation (rejected because equipment/method-specific goal has distinct audience; monitor substitution and fulfillment time)."
+    ],
+    "revisionTriggers": [
+      "High overlap with Foundation or free skills, low conversion, high fulfillment minutes, safety exceptions, repeated equipment limitations or new evidence"
+    ],
+    "fixtures": [
+      {
+        "case": "novice with no pulling equipment",
+        "expected": "two manageable sessions; no unsafe anchor; clearly document pulling limitation"
+      },
+      {
+        "case": "returning experienced trainee",
+        "expected": "use current comfortable baseline, not historical best; no mandatory test"
+      },
+      {
+        "case": "existing three strength sessions weekly",
+        "expected": "coordinate or replace workload; no automatic additional sessions"
+      },
+      {
+        "case": "pain or uncertainty",
+        "expected": "pause affected exercise; qualified healthcare guidance, no diagnosis"
+      },
+      {
+        "case": "missed week",
+        "expected": "resume at suitable dose; no catch-up escalation"
+      },
+      {
+        "case": "advanced muscle-up goal",
+        "expected": "outside basic scope; no automatic advanced skill prescription"
+      }
+    ]
+  },
+  "preparationChecks": {
+    "unique": true,
+    "programCount": true,
+    "total": true,
+    "related": true,
+    "retiredAbsent": true,
+    "bodyweight": true,
+    "copyRetained": true,
+    "scope": "manifest consistency only; no provider, workbook or clinical validation"
   }
 }
