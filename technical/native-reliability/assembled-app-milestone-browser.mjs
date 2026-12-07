@@ -50,8 +50,29 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const done=await read(p),d=row(done,key),last=d.history.at(-1);
   check(d.history.length===2&&same(d.history.slice(0,1),s.history)&&d.milestoneDate===m.milestoneDate,label+" real post-achievement workout retains previous history");
   check(push?same(last.floorReps,[1,1,1])&&last.negative==="replaced":last.singles&&same(last.reps,[1,1])&&last.lowerings===0&&same(d.targets,[2,1]),label+" native progression and no extra lowerings");
+  // A concern after earning the milestone must not permanently block assisted rechecks.
+  await p.clock.setSystemTime(new Date("2026-12-14T12:00:00Z"));await p.reload();
+  if(push)await radio("#logForm","logPainChoice","yes");else await p.locator('#workout input[name="pain"][value="yes"]').click();
+  await p.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
+  const held=row(await read(p),key);check(held.milestoneDate===m.milestoneDate&&same(held.history,d.history),label+" concern does not erase award or history");
+  await p.clock.setSystemTime(new Date("2026-12-15T12:00:00Z"));await p.reload();
+  for(const t of ["I have reviewed the safety guidance.","A qualified healthcare professional has advised that I can return to the affected exercise.","I have no concerning symptoms now."])await p.getByLabel(t,{exact:true}).check();
+  await p.getByRole("button",{name:"Record return and reassess",exact:true}).click();
+  await p.getByRole("button",{name:"Recheck my starting point",exact:true}).waitFor();
+  const returned=row(await read(p),key);
+  check(returned.milestoneDate===m.milestoneDate&&same(returned.history,d.history)&&(push?returned.plan.milestone&&returned.plan.recheck&&same(returned.plan.floorTargets,[1,0,0]):returned.milestone&&returned.recheck&&!returned.singles),label+" conservative return preserves earned award");
+  await p.getByRole("button",{name:"Recheck my starting point",exact:true}).click();
+  if(push){await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");}
+  else{await radio("#setup","method","machine");await p.locator("#setting").fill("90 lb assistance");await radio("#setup","mode","solo");await radio("#setup","days","2");await radio("#setup","pain","no");}
+  await p.getByRole("button",{name:"Continue to movement check",exact:true}).click();await saved();
+  await p.locator("#checkReps").fill(push?"2":"3");if(push)await p.locator("#checkResult").selectOption("manageable");else{await radio("#check","effort","steady");await radio("#check","pain","no");}
+  await p.getByRole("button",{name:push?"Record check":"Save my starting check",exact:true}).click();await saved();
+  if(push){await p.getByRole("button",{name:"Use this surface",exact:true}).click();await saved();}
+  const rechecked=row(await read(p),key);
+  check(rechecked.milestoneDate===m.milestoneDate&&same(rechecked.history,d.history)&&(push?rechecked.plan.milestone&&!rechecked.plan.recheck&&same(rechecked.plan.targets,[2,2])&&same(rechecked.plan.floorTargets,[1,0,0]):rechecked.milestone&&!rechecked.recheck&&!rechecked.singles&&same(rechecked.targets,[3,3])),label+" actual assisted recheck retains award and completed sessions");
+  check(await p.getByRole("button",{name:"Record my first repetition",exact:true}).count()===0,label+" no duplicate achievement after return");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0)&&errors.length===0,label+" no legacy writes or errors "+errors.join(";"));
   await ctx.close();console.log("STRENGTH-MILESTONE "+label+" PASS");
  }}finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:63,releaseAdmission:false}));assert.equal(checks,63);
+console.log(JSON.stringify({checks,expected:87,releaseAdmission:false}));assert.equal(checks,87);
