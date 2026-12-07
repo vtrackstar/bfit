@@ -1,5 +1,5 @@
 """Loopback/test-only HTTP admission adapter. No login issuer, live records, provider calls, or mutation."""
-import json,re,secrets,time
+import hashlib,json,re,secrets,time
 from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse,Response
 from pathlib import Path
@@ -42,6 +42,9 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         return response
     def reply(status,body):return JSONResponse({"environment":"synthetic","production_enabled":False,**body},status_code=status)
     def deny(status):return reply(status,{"error":{400:"Invalid request",401:"Session unavailable",404:"Resource unavailable",413:"Request too large"}.get(status,"Resource unavailable")})
+    def ui_scope(s):
+        if not token(s.get("csrf")):return None
+        return hashlib.sha256(("fixture-ui-session-v1:"+s["csrf"]).encode()).hexdigest()
     def authenticate(req,write):
         cookie_headers=req.headers.getlist("cookie")
         if len(cookie_headers)!=1 or req.url.scheme!="https" or req.url.query:return None
@@ -52,6 +55,8 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             or type(s.get("expires")) is not int or type(s.get("verifiedAt")) is not int
             or now>=s["expires"] or not 0<=now-s["verifiedAt"]<=300000
             or not ident(s.get("actor")) or not ident(s.get("tenant")) or s.get("role") not in ("client","coach")):return None
+        scopes=req.headers.getlist("x-bfit-ui-scope")
+        if scopes and (len(scopes)!=1 or not equal(scopes[0],ui_scope(s))):return None
         if write:
             origins=req.headers.getlist("origin");csrf=req.headers.getlist("x-bfit-csrf")
             if origins!=[fixture_origin] or len(csrf)!=1 or not token(csrf[0]) or not equal(csrf[0],s.get("csrf")):return None
@@ -84,7 +89,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             s=authenticate(req,False)
             if not s:return deny(401)
             if s["role"]!="client" or not token(s.get("csrf")):return deny(404)
-            return reply(200,{"csrf":s["csrf"],"order":ui_order})
+            return reply(200,{"csrf":s["csrf"],"order":ui_order,"scope":ui_scope(s)})
     if plan_source is not None:
         if not callable(plan_source):raise RuntimeError("Synthetic plan source required")
         from .private_plan_access import plan_metadata
@@ -104,7 +109,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             except Exception:return deny(404)
     if progress_source is not None:
         if not callable(progress_source):raise RuntimeError("Synthetic progress source required")
-        from .app_progress import read_summary,record_summary,read_summary_receipt,fields_valid,METRICS
+        from .app_progress import read_summary,record_summary,read_summary_receipt,fields_valid,METRICS,recovery_operation
         def identity(s):
             return dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
         def source_for(s):
@@ -114,6 +119,26 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
             return source
         def selection_ok(v):
             return isinstance(v,list) and 1<=len(v)<=len(METRICS) and all(isinstance(k,str) and k in METRICS for k in v) and len(set(v))==len(v)
+        if ui_order is not None:
+            @app.api_route("/v1/private/progress/recovery",methods=["GET","POST"])
+            async def progress_recovery(req:Request):
+                try:
+                    write=req.method=="POST"
+                    s=authenticate(req,write)
+                    if not s or req.headers.getlist("x-bfit-ui-scope")!=[ui_scope(s)]:return deny(401)
+                    if s["role"]!="client":return deny(404)
+                    body,error=await parse_body(req,write)
+                    if error:return deny(error)
+                    op="read";intent=None
+                    if write:
+                        if not exact(body,["operation","intent"]) or body["operation"] not in ("reserve","verify","abandon") or not ident(body["intent"]):return deny(400)
+                        op=body["operation"];intent=body["intent"]
+                    if authenticate(req,write)!=s:return deny(401)
+                    try:result=await run_in_threadpool(recovery_operation,s["tenant"],s["actor"],identity(s),op,intent,fictional=True)
+                    except Hold:return reply(409,{"error":"Recovery needs review"})
+                    if authenticate(req,write)!=s:return deny(401)
+                    return reply(200,result)
+                except Exception:return reply(503,{"error":"Recovery outcome needs review"})
         @app.get("/v1/private/progress")
         async def progress_read(req:Request):
             try:
@@ -160,6 +185,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 s=authenticate(req,True)
                 if not s:return deny(401)
                 if s["role"]!="client":return deny(404)
+                if ui_order is not None and req.headers.getlist("x-bfit-ui-scope")!=[ui_scope(s)]:return deny(401)
                 body,error=await parse_body(req,True)
                 if error:return deny(error)
                 if (not exact(body,["expected","intent","sourceRevision","selected","confirmation"]) or not ident(body["intent"]) or not ident(body["sourceRevision"])
@@ -169,7 +195,7 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
                 source=await run_in_threadpool(source_for,s)
                 if authenticate(req,True)!=s:return deny(401)
                 proposal=dict(body,tenant=s["tenant"],owner=s["actor"],confirmation=dict(c,tenant=s["tenant"],owner=s["actor"],sourceRevision=body["sourceRevision"],expected=body["expected"]))
-                try:result=await run_in_threadpool(record_summary,proposal,identity(s),source,fictional=True)
+                try:result=await run_in_threadpool(record_summary,proposal,identity(s),source,fictional=True,require_reservation=ui_order is not None)
                 except Hold:return reply(409,{"error":"Summary needs review","saved":False})
                 # An unknown response after commit is NOT proof of abort. Original intent can be reconciled only under renewed authority.
                 if authenticate(req,True)!=s:return deny(401)
