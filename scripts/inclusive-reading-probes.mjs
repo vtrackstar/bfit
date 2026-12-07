@@ -23,6 +23,10 @@ const server=spawn('python3',['-m','http.server','8797','--bind','127.0.0.1','--
 let browser;const report={label,static:[],chapters:[],dynamic:[],errors:[]};
 const old=label==='candidate'?JSON.parse(fs.readFileSync(path.resolve('inclusive-reading-qa','baseline','audit.json'),'utf8')):null;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+// Scoped, explicitly reconciled PR99 reference corrections; all other baseline text, dose and links remain exact.
+const foundationReferenceBefore="Dumbbell or backpack Romanian deadlift",foundationReferenceLink="Dumbbell Romanian deadlift (standard reference)",foundationReferenceAfter="Dumbbell Romanian deadlift (standard reference) or backpack Romanian deadlift (variation described below)";
+const backpackBefore="The linked dumbbell hinge and row show the standard versions; for a backpack, close it securely, hold its sturdy handle or straps firmly and keep the load stable.",backpackAfter="The linked dumbbell hinge and row show the standard versions, not an exact backpack demonstration. If using a backpack, close it securely, hold its sturdy handle or straps firmly and keep the load stable. For the hinge, hold it close to the body, soften your knees, move your hips back through a comfortable controlled range, then stand tall. Set the bag down on a stable surface before releasing it. Choose the dumbbell or gym option if the backpack or grip is unsuitable.";
+function reconcileFoundationText(s){return s.replace(foundationReferenceBefore,foundationReferenceAfter).replace(backpackBefore,backpackAfter);}
 async function step(name,fn){try{await fn();console.log('PASS '+label+' '+name);}catch(e){report.errors.push({name,message:e.message});console.error('FAIL '+label+' '+name+': '+e.message.slice(0,1000));}}
 async function context(opts={}){const c=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',...opts});await c.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());return c;}
 try{
@@ -48,7 +52,7 @@ try{
     return {text:textOf(clean),special,ids:[...document.querySelectorAll('[id]')].map(e=>e.id),links:[...document.querySelectorAll('a[href]')].map(e=>({attrs:attrs(e),text:norm(e.textContent)})),controls:[...document.querySelectorAll('input,select,textarea,button')].map(e=>({tag:e.tagName,attrs:attrs(e),text:norm(e.textContent)})),long};
    },route);
    report.static.push({route,...snap});
-   if(old){const before=old.static.find(x=>x.route===route);assert.ok(before);assert.equal(snap.text,before.text,route+' static text changed');assert.deepEqual(snap.ids,before.ids,route+' IDs changed');assert.deepEqual(snap.links,before.links,route+' links changed');assert.deepEqual(snap.controls,before.controls,route+' control changed');
+   if(old){const before=old.static.find(x=>x.route===route);assert.ok(before);const foundation=route==='guides/foundation/example-week.html';const expectedText=foundation?reconcileFoundationText(before.text):before.text;const expectedLinks=structuredClone(before.links);if(foundation){assert.ok(before.text.includes(foundationReferenceBefore)&&before.text.includes(backpackBefore));const corrected=expectedLinks.filter(x=>x.text===foundationReferenceBefore&&x.attrs.some(([k,v])=>k==='href'&&v==='../../exercise-library/#BFIT-00099'));assert.equal(corrected.length,1);corrected[0].text=foundationReferenceLink;}assert.equal(snap.text,expectedText,route+' static text changed');assert.deepEqual(snap.ids,before.ids,route+' IDs changed');assert.deepEqual(snap.links,expectedLinks,route+' links changed');assert.deepEqual(snap.controls,before.controls,route+' control changed');
     for(const id of Object.keys(snap.special)){assert.deepEqual(snap.special[id].numbers,before.special[id].numbers,id+' numbers changed');assert.deepEqual(snap.special[id].links,before.special[id].links,id+' links changed');}
     if(canonical.includes(route))assert.equal(snap.long.length,0,route+' dense static paragraph still present; assess exception');
    }
@@ -77,7 +81,7 @@ try{
      assert.ok(normal<=Math.max(392,before.normal),route+hash+' normal overflow worsened '+before.normal+' -> '+normal);
      assert.ok(enlarged<=Math.max(322,before.enlarged),route+hash+' enlarged overflow worsened '+before.enlarged+' -> '+enlarged);
      // Runtime safety messages are same for equal synthetic fresh state. Only the three documented Run Strong structural exceptions differ in punctuation.
-     if(route!=='guides/run-strong/example-week.html')assert.equal(text,before.text,route+hash+' visible chapter text changed');
+     if(route!=='guides/run-strong/example-week.html')assert.equal(text,route==='guides/foundation/example-week.html'?reconcileFoundationText(before.text):before.text,route+hash+' visible chapter text changed');
     }
    }
    assert.deepEqual(errors,[]);
