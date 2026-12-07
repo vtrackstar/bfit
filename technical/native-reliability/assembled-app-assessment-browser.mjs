@@ -45,8 +45,34 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   check(ready.profile!==null&&ready.history.length===0&&list.length===4&&same(list.slice(0,3),previous),label+" next day success preserves failed checks");
   check(push?same(ready.plan.targets,[2,2]):same(ready.targets,[3,3]),label+" native targets after earlier failures");
   const other=push?"bfit-first-pullup-v1":"bfit-first-pushup-v1";check(row(e,other).profile===null&&row(e,other).history.length===0,label+" no cross-guide enrollment");
+  // Existing profile: complete a real workout, then fail a recheck after a longer break.
+  if(push){
+   await p.locator("#rep1").fill("2");await p.locator("#recovery").selectOption("ready");await radio("#logForm","effortChoice","manageable");await radio("#logForm","logPainChoice","no");
+   await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
+  }else{
+   await p.locator("#r2").fill("3");
+   if(await p.locator('#workout input[type="radio"][name="lowerings"][value="0"]').count())await radio("#workout","lowerings","0");
+   await radio("#workout","effort","steady");await radio("#workout","recovery","ready");await radio("#workout","pain","no");await radio("#workout","changed","no");
+   await p.locator("#workout").getByRole("button",{name:"Save session",exact:true}).click();
+  }
+  await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
+  const established=row(await read(p),key);check(established.history.length===1,label+" actual workout established");
+  await p.clock.setSystemTime(new Date("2027-01-08T23:00:00Z"));await p.reload();
+  await p.getByRole("button",{name:"Recheck my starting point",exact:true}).click();await setup(4);
+  await p.locator("#checkReps").fill("0");if(push)await p.locator("#checkResult").selectOption("hard");else{await radio("#check","effort","hard");await radio("#check","pain","no");}
+  await p.getByRole("button",{name:push?"Record check":"Save my starting check",exact:true}).click();await saved();
+  const failed=await read(p),old=row(failed,key);
+  check(same(old.profile,established.profile)&&same(old.history,established.history),label+" failed recheck preserves existing profile and history");
+  check((push?old.checkHistory:old.attempts).length===5&&(push?old.plan.recheck:old.recheck),label+" failed recheck records attempt and blocks stale progression");
+  await p.reload();check(same(failed,await read(p)),label+" established failed stage survives reload");
+  await p.getByRole("button",{name:"Finish practice for today",exact:true}).click();await p.getByRole("heading",{name:"Starting practice saved",exact:true}).waitFor();
+  const done=await read(p),r=row(done,key);check(same(r.history,established.history)&&same(r.profile,established.profile),label+" finish does not count failed check as new workout");
+  await p.reload();await p.getByRole("button",{name:"Recheck my starting point",exact:true}).waitFor();
+  check(await p.getByRole("button",{name:"Recheck my starting point",exact:true}).isDisabled(),label+" established profile same-day retry blocked after explicit rest");
+  check(await p.getByRole("button",{name:"Save session",exact:true}).count()===0,label+" stale workout cannot resume");
+  check(same(done,await read(p)),label+" rest state preserved");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0)&&errors.length===0,label+" no legacy writes or page errors "+errors.join(";"));
   await ctx.close();console.log("ASSESSMENT-RETRY "+label+" PASS");
  }}finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:96,releaseAdmission:false}));assert.equal(checks,96);
+console.log(JSON.stringify({checks,expected:144,releaseAdmission:false}));assert.equal(checks,144);
