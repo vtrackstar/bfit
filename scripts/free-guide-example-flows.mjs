@@ -203,7 +203,12 @@ try {
   await p.goto(root+'/guides/understanding-macros/#routine');
   const ref=p.locator('a[href="../foundation/example-week.html#calorie-estimate"]');
   await ref.evaluate(el=>{for(let n=el.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;});await ref.waitFor({state:'visible'});
-  const [popup]=await Promise.all([p.waitForEvent('popup'),ref.click()]);await popup.waitForURL(root+'/guides/foundation/example-week.html#calorie-estimate');
+  const [popup]=await Promise.all([p.waitForEvent('popup'),ref.click()]);await popup.waitForURL(u=>u.pathname==='/guides/foundation/example-week.html'&&u.hash==='#calorie-estimate');
+  assert.equal(new URL(popup.url()).searchParams.get('bfit_from'),'macros');
+  assert.equal(new URL(popup.url()).searchParams.get('bfit_section'),'routine');
+  const returnToMacros=popup.getByRole('link',{name:'Return to Understanding Macros',exact:true});
+  assert.equal(await returnToMacros.count(),1);
+  assert.equal(new URL(await returnToMacros.getAttribute('href')).hash,'#routine');
   await popup.locator('#calorie-estimate[open]').waitFor({state:'visible'});await popup.close();
   // Restored glossary follows the established preference and returns keyboard focus.
   await p.goto(root+'/guides/mobility/example-week.html#mobility-methods-example');
@@ -241,7 +246,17 @@ try {
    const before=reader.url();
    const stateBefore=await reader.evaluate(()=>JSON.stringify({...localStorage}));
    const [popup]=await Promise.all([reader.waitForEvent('popup'),ref.click()]);
-   await popup.waitForURL(root+'/guides/'+to);
+   const expected=new URL(root+'/guides/'+to);
+   await popup.waitForURL(u=>u.pathname===expected.pathname&&u.hash===expected.hash);
+   const sourceId=from.split('/')[0];
+   const actualURL=new URL(popup.url());
+   assert.equal(actualURL.searchParams.get('bfit_from'),sourceId);
+   assert.equal(actualURL.searchParams.get('bfit_section'),section);
+   const returnLink=popup.locator('[data-bfit-connector-return] a');
+   assert.equal(await returnLink.count(),1);
+   const returnURL=new URL(await returnLink.getAttribute('href'));
+   assert.equal(returnURL.pathname,new URL(before).pathname);
+   assert.equal(returnURL.hash,new URL(before).hash);
    await popup.locator('#'+target).waitFor({state:'visible'});
    if(!to.startsWith('understanding-macros/'))assert.equal(await popup.locator('[data-book-chapter]:visible').count(),1,'destination chapter alone is visible');
    assert.ok(await popup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'cross-reference overflow '+to+' '+width);
