@@ -46,13 +46,13 @@ const server=createServer(async(req,res)=>{
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
 const origin='http://127.0.0.1:'+server.address().port;
 const median=values=>{const a=[...values].sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
-let browser;
+let browser;let incomplete=0;
 try{
  browser=await chromium.launch({headless:true});
  console.log('BFIT_BROWSER_ENV '+JSON.stringify({commit,browser:browser.version(),node:process.version,profiles,reps,compression:'local gzip level 9',externalRequests:'blocked',cache:'disabled',serviceWorkers:'blocked',cpuThrottling:'none'}));
  for(const profile of profiles)for(const [id,file] of pages){
   assert.ok(tracked.has(file),'Missing registered measurement page '+file);
-  const samples=[];
+  const samples=[];const failures=[];
   for(let i=0;i<reps;i++){
    const context=await browser.newContext({viewport:profile.viewport,serviceWorkers:'block',reducedMotion:'reduce'});
    let blocked=0,errors=0,localFailures=0;
@@ -72,21 +72,25 @@ try{
     if(profile.download>0)await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:profile.latency,downloadThroughput:profile.download,uploadThroughput:profile.upload});
     const r=await page.goto(origin+'/bfit/'+file,{waitUntil:'load',timeout:45000});
     assert.equal(r?.status(),200,id+' document status');
+    // Paint timing may be delivered after load. Do not substitute load time for missing FCP.
+    await page.waitForFunction(()=>window.performance.getEntriesByName('first-contentful-paint').length>0,{},{timeout:1500}).catch(()=>{});
     const metrics=await page.evaluate(base=>{
-      const n=performance.getEntriesByType('navigation')[0];
-      const resources=performance.getEntriesByType('resource').filter(x=>x.name.startsWith(base+'/'));
+      const n=window.performance.getEntriesByType('navigation')[0];
+      const resources=window.performance.getEntriesByType('resource').filter(x=>x.name.startsWith(base+'/'));
       const timings=[n,...resources];const sum=k=>timings.reduce((a,x)=>a+(x[k]||0),0);
-      const fcp=performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
+      const fcp=window.performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
       return {loadMs:Math.round(n.loadEventEnd),domReadyMs:Math.round(n.domContentLoadedEventEnd),fcpMs:Number.isFinite(fcp)?Math.round(fcp):null,localEntries:timings.length,transferBytes:sum('transferSize'),encodedBytes:sum('encodedBodySize'),decodedBytes:sum('decodedBodySize'),domElements:document.querySelectorAll('*').length,overflowPx:Math.max(0,document.documentElement.scrollWidth-innerWidth)};
     },origin);
     samples.push({...metrics,blockedExternalRequests:blocked,pageErrors:errors,localHttpFailures:localFailures});
-   }finally{await context.close()}
+   }catch(e){failures.push({sample:i+1,error:String(e.message).split('\n')[0].slice(0,240)});}finally{await context.close()}
   }
-  const metrics={};for(const key of Object.keys(samples[0])){
+  const metrics={};for(const key of Object.keys(samples[0]||{})){
     const v=samples.map(s=>s[key]).filter(Number.isFinite);
     metrics[key]=v.length===reps?{median:median(v),min:Math.min(...v),max:Math.max(...v)}:null;
   }
-  console.log('BFIT_BROWSER_SAMPLE '+JSON.stringify({id,file,profile:profile.id,metrics,samples}));
+  if(samples.length!==reps)incomplete++;
+  console.log('BFIT_BROWSER_SAMPLE '+JSON.stringify({id,file,profile:profile.id,metrics,samples,failures,complete:samples.length===reps}));
  }
  console.log('BFIT_BROWSER_LIMITS local synthetic cold loads only; external feeds and media blocked; not LCP, INP, field data, physical-device, provider or offline verification; no performance threshold or release approval.');
+ if(incomplete)throw Error(incomplete+' benchmark profiles incomplete; see individual results');
 }finally{if(browser)await browser.close();await new Promise(ok=>server.close(ok));}

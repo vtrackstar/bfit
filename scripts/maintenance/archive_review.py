@@ -4,7 +4,8 @@ Only file metadata and hashes are returned. No deployment or exclusion approval.
 """
 import argparse, hashlib, io, json, tarfile, zipfile
 from pathlib import Path, PurePosixPath
-from repository_inventory import git
+from collections import defaultdict
+from maintenance_review import initial_deployment_group
 
 MAX_TOTAL=150_000_000
 MAX_MEMBER=20_000_000
@@ -70,7 +71,10 @@ def compare_archive(actual,expected,required):
     unknown=sorted(actual.keys()-expected.keys())
     mismatch=sorted(p for p in actual.keys()&expected.keys() if actual[p]['sha']!=expected[p]['sha'])
     missing=sorted(set(required)-actual.keys())
-    return {'archive_files':len(actual),'archive_uncompressed_bytes':sum(x['bytes'] for x in actual.values()),'matched_tracked_blobs':len(actual.keys()&expected.keys())-len(mismatch),'not_in_source':unknown,'different_bytes':mismatch,'missing_required_paths':missing,'source_paths_not_in_archive':sorted(expected.keys()-actual.keys()),'authorizes_deployment':False,'limitations':['A generated artifact may legitimately differ from tracked source.','Required list must be independently reconciled against all public and legacy routes, app contracts and runtime behavior.','Matching files do not prove live CDN publication or deployment safety.']}
+    groups=defaultdict(lambda:{'files':0,'bytes':0})
+    for p,item in actual.items():
+        g=groups[initial_deployment_group(p)];g['files']+=1;g['bytes']+=item['bytes']
+    return {'deployment_groups':dict(groups),'archive_files':len(actual),'archive_uncompressed_bytes':sum(x['bytes'] for x in actual.values()),'matched_tracked_blobs':len(actual.keys()&expected.keys())-len(mismatch),'not_in_source':unknown,'different_bytes':mismatch,'missing_required_paths':missing,'source_paths_not_in_archive':sorted(expected.keys()-actual.keys()),'authorizes_deployment':False,'limitations':['A generated artifact may legitimately differ from tracked source.','Required list must be independently reconciled against all public and legacy routes, app contracts and runtime behavior.','Matching files do not prove live CDN publication or deployment safety.']}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--archive',type=Path,required=True);p.add_argument('--inventory',type=Path,required=True);p.add_argument('--review',type=Path,required=True);a=p.parse_args()

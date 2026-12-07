@@ -5,6 +5,7 @@ on:
       - 'scripts/maintenance/**'
       - 'docs/BFIT-REPOSITORY-MAINTENANCE-DRAFT.md'
       - 'docs/BFIT-MAINTENANCE-RECOVERY-DRAFT.md'
+      - 'docs/BFIT-DEPLOYMENT-ADOPTION-DRAFT.md'
       - '.github/workflows/repository-maintenance-candidate.yml'
   workflow_dispatch:
 permissions:
@@ -130,6 +131,6 @@ jobs:
           import json,os
           from pathlib import Path
           r=json.loads((Path(os.environ["RUNNER_TEMP"])/"bfit-archive-result.json").read_text())
-          r["source_paths_not_in_archive_count"]=len(r.pop("source_paths_not_in_archive"))
+          r["source_paths_not_in_archive_count"]=len(r["source_paths_not_in_archive"])
           print("BFIT_ARCHIVE_RESULT "+json.dumps(r,ensure_ascii=True))
           PY

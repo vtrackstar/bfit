@@ -37,4 +37,10 @@ class ArchiveTests(unittest.TestCase):
         r=compare_archive(a,e,['index.html','legacy.html'])
         self.assertEqual(r['different_bytes'],['index.html']);self.assertEqual(r['missing_required_paths'],['legacy.html'])
         self.assertEqual(r['not_in_source'],['extra']);self.assertFalse(r['authorizes_deployment'])
+    def test_archive_groups(self):
+        a={'index.html':{'bytes':3,'sha':'a'},'scripts/x.py':{'bytes':4,'sha':'b'}}
+        r=compare_archive(a,a,['index.html'])
+        self.assertEqual(r['deployment_groups']['preserve-candidate'],{'files':1,'bytes':3})
+        self.assertEqual(r['deployment_groups']['development-review'],{'files':1,'bytes':4})
+        self.assertEqual(sum(x['bytes'] for x in r['deployment_groups'].values()),7)
 if __name__=='__main__':unittest.main()
