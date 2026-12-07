@@ -134,6 +134,51 @@ export function transformStrengthReassessmentUI(html,guide){
   };
  }
  `;
+ // Existing native achievement actions are exposed as explicit retrospective self-records.
+ if(!push){
+  const milestone=html.split("\n").find(l=>l.startsWith("if(f.id==='milestone')"));
+  const nativeSingles=html.match(/if\(a==='singles'\)\{.*?\}if\(a==='confirmRestore'/)?.[0]?.split("if(a==='confirmRestore'")[0];
+  if(!milestone||!nativeSingles)throw Error("Native achievement source changed");
+  c+="\nfunction recordNativeMilestone(f,d){"+milestone+"}\nfunction chooseNativeSingles(){const a='singles';"+nativeSingles+"}\n";
+ }
+ rep("if(['workout','progress'].includes(route))mountReassessment();","if(['workout','progress'].includes(route)){mountReassessment();mountAchievement();}");
+ c+=`
+ function achievementDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+ function awardPending(){return ${push?"!!(state.checkProgress||state.resumeFields||state.draft)":"!!(state.pending||state.firstSet||Object.keys(state.drafts.workout||{}).length)"};}
+ function mountAchievement(){
+  if(!state.profile||rt.held||rt.busy||rt.draft||rt.current.safety.blocked)return;
+  const achieved=${push?"state.plan.milestone":"state.milestone"};
+  const recheck=${push?"state.plan.recheck":"state.recheck"};
+  const section=document.createElement('section');section.className='card';
+  const heading=document.createElement('h2');heading.textContent=achieved?'Your recorded achievement':'Record an achievement';section.append(heading);
+  const text=document.createElement('p');text.textContent=achieved?'Your self-recorded first repetition is saved. It does not add a completed workout.':'Only record a repetition you already completed. This is not an instruction to test your maximum or attempt an exercise now.';section.append(text);
+  if(achieved&&${push?"true":"state.singles"}){$('view').append(section);return;}
+  const singles=!!achieved;
+  const check=document.createElement('input');check.type='checkbox';check.dataset.diagnostic='true';
+  const label=document.createElement('label');label.dataset.diagnostic='true';label.append(check,document.createTextNode(singles?' I choose to begin controlled unassisted single-repetition practice.':${push?"' I already completed a floor push-up: knees off the floor, chest lowered to the floor, then straight arms with chest and hips moving together.'":"' I already completed an unassisted pull-up on a regular bar, with no foot, band or machine assistance.'"}));section.append(label);
+  const b=document.createElement('button');b.type='button';b.dataset.diagnostic='true';b.textContent=singles?'Start single-repetition practice':'Record my first repetition';section.append(b);
+  const form=$('${push?"logForm":"workout"}'),visible=form?JSON.stringify(fields(form)):null;
+  const blocked=()=>rt.held||rt.busy||rt.draft||rt.current.safety.blocked||awardPending()||recheck||(singles&&(${push?"true":"state.milestoneDate>=achievementDay()||assessmentRestToday()||practicedToday()"}));
+  b.disabled=!!blocked();
+  if(b.disabled){const p=document.createElement('p');p.textContent='Finish or review your existing practice first. Return on a later day for new training.';section.append(p);}
+  b.onclick=async()=>{
+   const queue=typeof draftQueue==='undefined'?null:draftQueue.inspect();
+   if(!check.checked||blocked()||queue?.pending||queue?.saving||queue?.held||(form&&JSON.stringify(fields(form))!==visible)){msg('Confirm the achievement or practice choice and review unfinished entries first.');return;}
+   const action={method:singles?'snapshot-singles':'snapshot-milestone',guide:rt.guide,confirmed:true,day:achievementDay()};
+   b.disabled=true;$('view').inert=true;
+   try{
+    await rt.commit({action,validate:${push?"validState":"valid"},decide:raw=>{
+     const prior=state,old=storedRaw;state=JSON.parse(raw);storedRaw=raw;staged={};
+     try{${push?"confirmMilestone();":"if(singles)chooseNativeSingles();else recordNativeMilestone({id:'milestone'},{confirmGoal:'yes',date:action.day});"}return staged.raw?{ok:true,raw:staged.raw,route:singles?'workout':'progress'}:{ok:false,error:'Native achievement not accepted'};}
+     finally{state=prior;storedRaw=old;staged=null;}
+    }});
+    syncConfirmed();showDiagnostic(singles?'workout':'progress');msg(singles?'Practice choice saved. No workout counted.':'Achievement recorded. No workout completion counted.');
+   }catch(e){reviewPanel();msg('Save outcome needs review. Stop practice and reopen the confirmed record.');}
+   finally{$('view').inert=false;}
+  };
+  $('view').append(section);
+ }
+ `;
  new Function(c);
  return {...result,controller:c};
 }
