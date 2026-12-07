@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 const source=readFileSync(new URL("./coach-workspace-preview.html.txt",import.meta.url),"utf8");
 const fixture=readFileSync(new URL("./coach-workflow.fixture.mjs",import.meta.url),"utf8");
-assert(source.includes(fixture.split("function runCoachTests()")[0]),"Preview model diverged from fixture");
+const model=fixture.split("function runCoachTests()")[0];
+assert.equal(model.split("export function createCoachFixture(){").length,2,"Expected exactly one module export");
+assert(source.includes(model.replace("export function createCoachFixture(){","function createCoachFixture(){")),"Preview model diverged from fixture");
 const checks=[];const check=(name,condition)=>{assert(condition,name);checks.push(name)};
 const browser=await chromium.launch();
 try{
