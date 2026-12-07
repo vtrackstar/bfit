@@ -24,6 +24,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await setup(a);await setup(b);
   const call=(page,method,...args)=>page.evaluate(({method,args})=>window.nativeCall(method,args),{method,args});
   const [one,two]=await Promise.all([call(a,"begin","synthetic-0"),call(b,"begin","synthetic-0")]);
+  const startEvidence=await Promise.all([a,b].map(p=>p.evaluate(()=>({active:localStorage.getItem("bfit-paid-attempt-v1:active:paid-hypertrophy"),lockAPI:typeof navigator.locks?.request}))));
+  console.log("NATIVE-COORDINATION "+JSON.stringify({engine,begin:[one.ok?{ok:true}:{ok:false,error:one.error},two.ok?{ok:true}:{ok:false,error:two.error}],startEvidence}));
   check(Number(one.ok)+Number(two.ok)===1,engine+" simultaneous begin");
   const [first,second]=await Promise.all([call(a,"finish","synthetic-0",{work:[{id:"example-a",planned:2,done:2}]}),call(b,"finish","synthetic-0",{work:[{id:"example-a",planned:2,done:2}]})]);
   check(Number(first.ok)+Number(second.ok)===1,engine+" duplicate finish");
