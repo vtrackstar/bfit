@@ -25,7 +25,7 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None,plan_source=None):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
     app=FastAPI(title="BFit private fixture",docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
@@ -60,6 +60,23 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         if not write:return (None,400) if raw else (None,None)
         try:return json.loads(raw.decode("utf-8"),object_pairs_hook=strict_object,parse_constant=lambda x:(_ for _ in ()).throw(ValueError("constant"))),None
         except (ValueError,UnicodeError,RecursionError):return None,400
+    if plan_source is not None:
+        if not callable(plan_source):raise RuntimeError("Synthetic plan source required")
+        from .private_plan_access import plan_metadata
+        @app.get("/v1/private/plan-metadata/{order_id}")
+        async def metadata(order_id:str,req:Request):
+            try:
+                if not ident(order_id) or req.url.query:return deny(400)
+                s=authenticate(req,False)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                _,error=await parse_body(req,False)
+                if error:return deny(error)
+                e=await run_in_threadpool(plan_source,s["tenant"],s["actor"],order_id)
+                result=plan_metadata(dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True),order_id,e)
+                if authenticate(req,False)!=s:return deny(401)
+                return reply(200,result)
+            except Exception:return deny(404)
     if progress_source is not None:
         if not callable(progress_source):raise RuntimeError("Synthetic progress source required")
         from .app_progress import read_summary,record_summary,fields_valid,METRICS
