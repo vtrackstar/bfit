@@ -13,6 +13,7 @@ export async function createSnapshotRuntime({idb,guide,L}){
   rt.held=true;
   const r=await mutateFixture(idb,{allowStaleSafety:true,decide:s=>{const q=ledger(s).report(guide,answer==="unsure"?"broad":"local");
    if(!q.ok)return {ok:false,quarantine:true,error:"Concern not confirmed"};
+   let formPreserved=false;
    // Retain the exact submitted form as a separate, bounded safety report; never count it as practice.
    if(interruption&&typeof interruption==="object"&&typeof interruption.validate==="function"){
     try{
@@ -22,7 +23,7 @@ export async function createSnapshotRuntime({idb,guide,L}){
       if(interruption.validate(state)){
        // Update the native expected record and merge this evidence into its decision if possible.
        if(native&&native.expected===raw){const original=native.decide;native={...native,expected:JSON.stringify(state),decide:()=>{const out=original(raw);if(!out.ok)return out;const after=JSON.parse(out.raw);after.appSafetyReports=state.appSafetyReports;return {...out,raw:JSON.stringify(after)};}};}
-       s.setItem(key,JSON.stringify(state));
+       s.setItem(key,JSON.stringify(state));formPreserved=true;
       }
      }
     }catch{} // The canonical stop takes priority even if a form cannot be retained.
@@ -30,14 +31,14 @@ export async function createSnapshotRuntime({idb,guide,L}){
    // Record the hold even if the native unfinished form can no longer be safely applied.
    if(native){
     try{
-     const raw=s.getItem(key);if(raw!==native.expected)return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false};
+     const raw=s.getItem(key);if(raw!==native.expected)return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false,formPreserved};
      const before=JSON.parse(raw),out=native.decide(raw),after=JSON.parse(out.raw);
      if(!out.ok||!native.validate(before)||!native.validate(after)||JSON.stringify(before.history)!==JSON.stringify(after.history)||!(guide==="first-push-up"?after.plan.paused:after.paused))throw Error("Native unfinished record refused");
      s.setItem(key,out.raw);
-     return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:true};
-    }catch(e){return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false};}
+     return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:true,formPreserved};
+    }catch(e){return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false,formPreserved};}
    }
-   return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false};}});
+   return {ok:true,safety:ledger(s).inspect(guide),nativePreserved:false,formPreserved};}});
   if(!r.ok)throw Error("Concern not confirmed");
   await rt.refresh();return r;
  };
