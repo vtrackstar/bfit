@@ -55,8 +55,26 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   },confirmed.snapshot.revision);
   check(!conflict.ok&&!conflict.quarantined&&JSON.stringify(confirmed)===JSON.stringify(await read(a)),engine+" stale revision refuses before mutation");
   check(await a.evaluate(()=>Object.keys(localStorage).length===0)&&await w.evaluate(()=>Object.keys(localStorage).length===0),engine+" no independent legacy writes");
+  await a.evaluate(async()=>{
+   const {createCutoverMonitor}=await import("/technical/native-reliability/website-cutover-monitor.fixture.mjs");
+   window.monitor=createCutoverMonitor({storage:localStorage,idb:indexedDB});
+   addEventListener("storage",e=>{void window.monitor.observe(e);});
+  });
+  // Simulate an older website tab writing a safety event to the old storage
+  // boundary after the new authority has committed an actual workout.
+  await w.evaluate(()=>{const r=BFitSafetyLedger.createStore(localStorage).report("build-mobility","broad");if(!r.ok)throw Error("Synthetic legacy hold failed");});
+  const held=await a.evaluate(()=>window.monitor.check());
+  const after=await read(a);
+  check(held.confirmed&&held.status==="conflict-quarantined"&&after.status==="quarantined",engine+" detected old writer persists shared quarantine");
+  check(after.snapshot.revision===confirmed.snapshot.revision+1&&JSON.stringify(after.snapshot.rows)===JSON.stringify(confirmed.snapshot.rows),engine+" conflict hold retains exact confirmed records and increments revision once");
+  const noWrite=await w.evaluate(async rev=>{const {mutateFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");try{await mutateFixture(indexedDB,{expectedRevision:rev,decide:()=>({ok:true})});return false;}catch{return true;}},after.snapshot.revision);
+  check(noWrite&&JSON.stringify(after)===JSON.stringify(await read(w)),engine+" another open controller cannot commit after quarantine");
+  await a.goto(app);await a.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  check(await a.getByRole("button",{name:"Initialize fictional app records",exact:true}).count()===0&&JSON.stringify(after)===JSON.stringify(await read(a)),engine+" reload cannot reset durable conflict quarantine");
+  check(await w.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith("bfit-safety-v1:hold:"))),engine+" older website safety evidence remains intact");
+
   await ctx.close();
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"cooperating website entry preview only; no legacy cutover or production admission",releaseAdmission:false}));
-assert.equal(checks,27);
+assert.equal(checks,42);
