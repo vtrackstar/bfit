@@ -12,7 +12,7 @@ jobs:
   diagnostic:
     if: github.ref == 'refs/heads/design/app-coaching-integration-2026-12-07'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,6 +22,14 @@ jobs:
           node-version: '22'
       - name: Run reference-only lifecycle fixtures
         run: node technical/app-integration/plan-reference-lifecycle.fixture.mjs
+      - name: Run fictional coaching workflow fixtures
+        run: node technical/app-integration/coach-workflow.fixture.mjs
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium
+      - name: Check fictional coaching workspace in Chromium
+        run: node technical/app-integration/check-coach-workspace.mjs
       - name: Checkout exact existing paid integration source
         uses: actions/checkout@v4
         with:
