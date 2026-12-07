@@ -12,6 +12,8 @@ on:
       - 'technical/app-integration/personalized-structure.fixture.mjs'
       - 'technical/app-integration/check-personalized-structure.mjs'
       - 'technical/native-reliability/assembled-reading-*'
+      - 'technical/native-reliability/public-reading-package.mjs'
+      - 'technical/native-reliability/check-public-reading-package.mjs'
       - 'technical/native-reliability/native-strength-reassessment-transform.mjs'
       - 'technical/native-reliability/native-initial-assessment-transform.mjs'
       - 'technical/native-reliability/native-snapshot-*'
@@ -67,6 +69,8 @@ jobs:
           persist-credentials: false
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
+      - name: Verify and isolate actual public reading payload bytes
+        run: node technical/native-reliability/check-public-reading-package.mjs
       - name: Direct native Pistol action validation
         run: node technical/native-reliability/assembled-app-pistol-advanced-direct.mjs
       - name: Synthetic personalized delivery and execution
