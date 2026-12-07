@@ -42,6 +42,7 @@ async function transact(method,args,success,routeTo){
   if(!${calendar===true}||busy||unavailable||!health.ok||!health.active.some(h=>h.source===ledgerSource)||health.active.some(h=>h.source===ledgerSource&&h.day>=today())||state?.activeSession){say("Finish interrupted work and return on a later day from the recorded concern.");return false;}
   const concern=pistolActionConcern(method,args);if(concern){const reportArgs=[today(),concern.sides,concern.status];return completeAction({method:"reportSafety",args:reportArgs},()=>fixture.report(reportArgs[2],reportArgs[1]),"Workout stopped. Follow healthcare advice.","workout");}
   if(!args[3]||args[3].safeSupported!==true){say("Confirm current comfortable supported movement and professional advice.");return false;}
+  const validation=J.dispatch(journal,method,args,today());if(!validation.ok){say(validation.error||"Confirm the return details before continuing.");return false;}
   return completeAction({method,args},()=>fixture.returnReferral(args,revision),success,routeTo);
  }
  if(method==="reportSafety")return completeAction({method,args},()=>fixture.report(args[2],args[1]),success,routeTo);
@@ -51,6 +52,13 @@ async function transact(method,args,success,routeTo){
   return completeAction({method:"reportSafety",args:reportArgs},()=>fixture.report(reportArgs[2],reportArgs[1]),"Workout stopped. Follow healthcare advice.","workout");
  }
  if(method==="finish"&&health.blocked)args=[args[0],{...args[1],savePartial:true,forceIncomplete:true}];
+ // Read-only native preflight; actual commit still checks revision, safety and journal again.
+ if(${calendar===true}){
+  if(health.blocked&&method!=="finish"){say("Shared safety hold. Review the recorded concern before continuing.");return false;}
+  if(!journal){say("Confirm a personal routine first.");return false;}
+  const validation=J.dispatch(journal,method,args,today());
+  if(!validation.ok){say(validation.error||"Review the information before continuing.");return false;}
+ }
  return completeAction({method,args},()=>fixture.act(method,args,revision),success,routeTo);
 }`);
  section("function backup(){","function references(){",`function backup(){title("Save or Restore Progress");add(root,p("Fictional diagnostic records only. No live import or medical return."));

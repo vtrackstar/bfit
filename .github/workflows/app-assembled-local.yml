@@ -51,6 +51,8 @@ jobs:
           persist-credentials: false
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
+      - name: Direct native Pistol action validation
+        run: node technical/native-reliability/assembled-app-pistol-advanced-direct.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
