@@ -7,6 +7,7 @@ on:
       - 'guides/build-your-conditioning/**'
       - 'scripts/conditioning-release-flow.mjs'
       - '.github/workflows/conditioning-production.yml'
+      - '.github/qa-locks/site/**'
   push:
     branches: [main]
     paths:
@@ -14,6 +15,7 @@ on:
       - 'guides/build-your-conditioning/**'
       - 'scripts/conditioning-release-flow.mjs'
       - '.github/workflows/conditioning-production.yml'
+      - '.github/qa-locks/site/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,17 +28,23 @@ jobs:
       matrix:
         engine: [chromium, webkit]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Check runtime modules
         run: |
           for f in guides/conditioning/*.mjs; do node --check "$f" || exit 1; done
       - name: Install browser
         run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps ${{ matrix.engine }}
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.engine }}
       - name: Test production reader journey
         env:
           BFIT_BROWSER: ${{ matrix.engine }}
