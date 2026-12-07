@@ -1,0 +1,111 @@
+// Isolated native 5K UI binding. No measured completion, clinical return, live migration or device guarantee.
+export function transform5KTransactionUI(native){
+ const section=(a,b)=>{const i=native.indexOf(a),j=native.indexOf(b,i+1);if(i<0||j<=i)throw Error("Native 5K anchor "+a);return native.slice(i,j);};
+ const loop=native.split("\n").find(l=>l.trim().startsWith("while(delta>0&&a.index<a.phases.length)"));if(!loop)throw Error("Native advance loop missing");
+ let c=native.slice(0,native.indexOf("function currentRecord()"));
+ c=c.replace("(function(){","(async function(){");
+ c=c.replace(/const ledgerSource="first-5k";[^\n]*\nconst ledgerStatus=[^\n]*\n/,'const ledgerSource="first-5k";let health={ok:false,blocked:true};const ledgerStatus=()=>health;\n');
+ if(c.includes("createStore(localStorage)"))throw Error("Legacy ledger not removed");
+ c+=`const {createNative5KFixture}=await import("/technical/native-reliability/common-5k-lifecycle.fixture.mjs");
+ const {createRecoveryFixture}=await import("/technical/native-reliability/pistol-action-recovery.fixture.mjs");
+ const f=createNative5KFixture({idb:indexedDB,E,L:globalThis.BFitSafetyLedger,validate:validateSnapshot,phases,totals,commitRecord,advance,day,confirmed:true});
+ const recovery=createRecoveryFixture(indexedDB,"first-5k"),owner="synthetic-"+crypto.randomUUID();
+ let confirmed=null,draft=null,busy=false,held=false,stopRequested=false;
+ function advance(a,delta){${loop}}
+ function currentRecord(){return !held&&health.ok&&!health.blocked&&blockedRaw===null;}
+ function save(){throw Error("Legacy native save not admitted");}
+ `;
+ c+=section("function validateSnapshot(","try{const raw=localStorage.getItem(key)");
+ c+=section("function phases(","function tick(){");
+ c+=section("function nextPanel()","function bind(");
+ // Native render's external hold path cannot mutate the committed snapshot because currentRecord() rejects blocked safety.
+ c+=`
+ function accept(r){
+  if(!r.ok)throw Error(r.error||"Confirmed records unavailable");
+  confirmed=r;health=r.safety||health;
+  data=r.data??{version:1,state:null,active:null,pending:null};
+ }
+ async function refresh(){accept(await f.inspect());}
+ function exportJSON(value,name){const u=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+ function review(message){
+  held=true;stopRequested=true;if(running)stop();blockedRaw=JSON.stringify(data);show("setup",false);show("dashboard",false);show("backupReview",true);
+  const panel=$("backupReview");for(const el of panel.querySelectorAll("[data-diagnostic]"))el.remove();
+  const b=(label,fn)=>{const el=document.createElement("button");el.type="button";el.dataset.diagnostic="true";el.textContent=label;el.onclick=async()=>{try{await fn();}catch(e){msg("Records need review. "+e.message);}};panel.append(el);};
+  b("Export confirmed evidence",async()=>exportJSON(await f.exportEvidence(true),"bfit-fictional-5k-confirmed.json"));
+  if(draft){b("Export unfinished action",()=>exportJSON(draft,"bfit-fictional-5k-draft.json"));b("Review saved receipt",async()=>{
+   const evidence=await f.exportEvidence(true),result=recovery.classify(draft,evidence);
+   if(result.status!=="committed-receipt"){msg("No verified matching receipt. Keep the draft and do not replay it.");return;}
+   msg("Matching committed receipt found. Do not repeat this action.");
+   b("Acknowledge recorded action",async()=>{await refresh();await recovery.acknowledge(draft,await f.exportEvidence(true),true);draft=null;held=false;blockedRaw=null;
+    if(confirmed.attempt){review("The recorded timer attempt needs owner review. No automatic takeover.");return;}
+    render();msg("Recorded action reviewed. No action was replayed.");});
+  });}
+  b("Report safety uncertainty",()=>report("unsure"));
+  msg(message);
+ }
+ async function manual(method,args,{quiet=false}={}){
+  if(busy||held||draft||health.blocked)return false;busy=true;
+  if(!quiet)msg("Saving — not yet confirmed.");
+  try{
+   draft=await recovery.prepare({method,args},confirmed.revision);
+   const r=await f.act(method,args,confirmed.revision,draft.id);if(!r.ok)throw Error(r.error);
+   await refresh();const evidence=await f.exportEvidence(true);
+   if(recovery.classify(draft,evidence).status!=="committed-receipt")throw Error("Receipt unavailable");
+   await recovery.acknowledge(draft,evidence,true);draft=null;
+   if(held||health.blocked){review("Training stopped. Review the confirmed safety record.");return false;}
+   render();if(!quiet)msg("Saved on this device.");return true;
+  }catch(e){review("Save outcome needs review. Stop practice and do not repeat this action.");return false;}finally{busy=false;}
+ }
+ async function checkpoint(visible=true){
+  if(!running||busy||held)return false;
+  busy=true;const now=performance.now(),delta=Math.max(0,(now-lastTick)/1000);
+  try{
+   const r=await f.act("checkpoint",{owner,sequence:confirmed.attempt.sequence,delta,visible},confirmed.revision);
+   if(!r.ok)throw Error(r.error);
+   await refresh();lastTick=now;
+   if(held||health.blocked){review("Training stopped. Review the confirmed safety record.");return false;}
+   if(!confirmed.attempt?.running||stopRequested){stop();}
+   render();return true;
+  }catch(e){review("Timer save outcome needs review. Stop practice; keep your recorded evidence.");return false;}finally{busy=false;}
+ }
+ async function pause(){
+  if(held||busy||!confirmed.attempt)return false;
+  // Stop counting immediately. Do not credit an unobserved gap or a queued timer callback.
+  stopRequested=true;if(running)stop();
+  if(confirmed.attempt.running&&!await manual("pause",{owner,sequence:confirmed.attempt.sequence},{quiet:true}))return false;
+  render();msg("Timer paused. Confirmed elapsed time is kept.");return true;
+ }
+ async function report(answer){
+  held=true;stopRequested=true;if(running)stop();msg("Stop training now. Recording concern — not yet confirmed.");
+  try{const r=await f.report(answer);if(!r.ok)throw Error(r.error);await refresh();review(r.nativePreserved?"Safety concern and interrupted work recorded. Training remains stopped.":"Safety concern recorded. Interrupted work was not confirmed.");}
+  catch(e){review("Stop training. The safety report could not be confirmed. Follow healthcare advice.");}
+ }
+ function symptom(source){
+  const value=val(source==="pre"?"symptoms":source==="log"?"postSymptoms":"nextSymptoms");
+  const recoveryValue=source==="pre"?val("recovery"):source==="recover"?val("nextRecovery"):"unknown";
+  return ["localized","sharp","unsure","urgent"].includes(value)?value:recoveryValue==="limited"?"unsure":null;
+ }
+ function bind(id,fn){$(id).addEventListener("submit",e=>{e.preventDefault();void fn();});}
+ bind("intake",async()=>{
+  if(!$("ready").checked){await report("unsure");return;}
+  if(num("target")!==null||historyEntry().length){msg("This diagnostic admits only initial unmeasured practice.");return;}
+  await manual("intake",{goal:val("goal"),days:Number(val("days")),walkMin:Number(val("walk")),healthHold:false});
+ });
+ bind("pre",async()=>{const concern=symptom("pre");if(concern){await report(concern);return;}if($("assess").checked||$("pace").checked){msg("Measured assessment is not admitted in this diagnostic.");return;}await manual("plan",{symptoms:val("symptoms"),recovery:val("recovery"),hardActivityToday:$("other").checked});});
+ $("start").onclick=async()=>{if(running||busy||held)return;stopRequested=false;
+  if(await manual("start",{owner},{quiet:true})){if(held||stopRequested)return;initAudio();running=true;keepAwake();lastTick=performance.now();handle=setInterval(()=>void checkpoint(!document.hidden),1000);paintTimer();}};
+ $("pause").onclick=()=>void pause();
+ $("finish").onclick=async()=>{if(busy||held)return;if(!await pause())return;await manual("finish",{owner,sequence:confirmed.attempt.sequence});};
+ bind("logForm",async()=>{const concern=symptom("log");if(concern){await report(concern);return;}if(measurement()||$("done").checked||$("representative").checked||$("segmentConfirm").checked){msg("This diagnostic admits only an unmeasured partial record.");return;}await manual("log",{owner,effort:val("effort"),symptoms:val("postSymptoms")});});
+ bind("recoverForm",async()=>{const concern=symptom("recover");if(concern){await report(concern);return;}if(!data.pending||day()<=data.pending.record.day){msg("Your workout is saved. Come back tomorrow to confirm recovery.");return;}await manual("recover",{recovery:val("nextRecovery"),symptoms:val("nextSymptoms")});});
+ for(const [id,source] of [["symptoms","pre"],["recovery","pre"],["postSymptoms","log"],["nextSymptoms","recover"],["nextRecovery","recover"]])$(id).addEventListener("change",()=>{const concern=symptom(source);if(concern)void report(concern);});
+ for(const id of ["goalForm","reentryForm","returnForm"])$(id).addEventListener("submit",e=>{e.preventDefault();msg("This action is not admitted in the fictional diagnostic.");});
+ for(const id of ["ack","ackPain","discard","certificate","import","sharedReturnButton","saveWorkout","convert"])$(id).onclick=()=>msg("This action is not admitted in the fictional diagnostic.");
+ $("testSound").onclick=()=>{initAudio();tone();};$("export").onclick=$("exportOriginal").onclick=async()=>exportJSON(await f.exportEvidence(true),"bfit-fictional-5k-confirmed.json");
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&running){stopRequested=true;if(busy){stop();review("Timer stopped while a save was pending. Reopen confirmed records.");}else void checkpoint(false);}});
+ try{draft=await recovery.read();await refresh();if(draft)review("Unfinished action needs review. Do not repeat it.");else if(confirmed.attempt)review("The recorded timer attempt needs owner review. No automatic takeover.");else if(health.blocked)review("Training stopped. Review the confirmed safety record.");else render();}
+ catch(e){review("Confirmed records unavailable. Stop practice and review records.");}
+ })();
+ `;
+ return c;
+}
