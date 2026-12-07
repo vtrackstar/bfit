@@ -5,7 +5,7 @@ import {readFileSync,writeFileSync,mkdirSync,cpSync,existsSync} from "node:fs";
 import {dirname,resolve} from "node:path";
 import {buildReading} from "./assembled-reading-builder.mjs";
 import {buildOfflineReading} from "./assembled-reading-offline.mjs";
-import {transformInitialAssessmentUI} from "./native-initial-assessment-transform.mjs";
+import {transformStrengthReassessmentUI} from "./native-strength-reassessment-transform.mjs";
 import {transformSnapshotAutosaveUI} from "./native-snapshot-autosave-transform.mjs";
 import {transformRecoveryUI} from "./pistol-recovery-ui-transform.mjs";
 import {transform5KTransactionUI} from "./native-5k-transaction-ui-transform.mjs";
@@ -40,7 +40,7 @@ for(const [guide,key] of [["first-push-up","bfit-first-pushup-v1"],["first-pull-
  const fresh=new Function(line+"\nreturn fresh();")();
  assert.equal(fresh.profile,null);assert.equal(fresh.history.length,0);
  rows.push([key,JSON.stringify(fresh)]);
- const t=transformSnapshotAutosaveUI(raw,guide,{base:transformInitialAssessmentUI});
+ const t=transformSnapshotAutosaveUI(raw,guide,{base:transformStrengthReassessmentUI});
  const anchor="if(x.dataset.diagnostic==='true')return;";
  assert.equal(t.controller.split(anchor).length,2);
  const controller=t.controller.replace(anchor,"if(x.dataset.diagnostic==='true'||x.dataset.bfitLocalBack==='true'&&x.getAttribute('href')==='#')return;");
