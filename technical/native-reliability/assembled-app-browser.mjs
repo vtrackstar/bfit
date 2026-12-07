@@ -57,6 +57,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const runKey="bfit-first-5k-dev-v1";
   await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");
   await p.getByRole("button",{name:"Show my workout",exact:true}).click();await p.locator("#workout").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  await p.getByText("Sound and screen options",{exact:true}).click();
   await p.locator("#sound").uncheck();await p.locator("#awake").uncheck();
   await p.locator("#start").click();await p.locator("#timerState").filter({hasText:"Timer running"}).waitFor();
   await p.clock.runFor(1200);
