@@ -23,6 +23,10 @@ const baseline=label==='candidate'?JSON.parse(fs.readFileSync(path.resolve('visu
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const norm=s=>s.replace(/\s+/g,' ').trim();
 async function step(name,fn){try{await fn();console.log('PASS '+label+' '+name);}catch(e){report.errors.push({name,error:e.message});console.error('FAIL '+label+' '+name+': '+e.message.slice(0,1600));}}
+// Scoped, explicitly reconciled PR99 reference corrections; all other baseline text, dose and links remain exact.
+const foundationReferenceBefore="Dumbbell or backpack Romanian deadlift",foundationReferenceLink="Dumbbell Romanian deadlift (standard reference)",foundationReferenceAfter="Dumbbell Romanian deadlift (standard reference) or backpack Romanian deadlift (variation described below)";
+const backpackBefore="The linked dumbbell hinge and row show the standard versions; for a backpack, close it securely, hold its sturdy handle or straps firmly and keep the load stable.",backpackAfter="The linked dumbbell hinge and row show the standard versions, not an exact backpack demonstration. If using a backpack, close it securely, hold its sturdy handle or straps firmly and keep the load stable. For the hinge, hold it close to the body, soften your knees, move your hips back through a comfortable controlled range, then stand tall. Set the bag down on a stable surface before releasing it. Choose the dumbbell or gym option if the backpack or grip is unsuitable.";
+function reconcileFoundationText(s){return s.replace(foundationReferenceBefore,foundationReferenceAfter).replace(backpackBefore,backpackAfter);}
 function snapArticle(e){
  const norm=s=>s.replace(/\s+/g,' ').trim();
  return {text:norm(e.textContent),id:e.id,rows:[...e.querySelectorAll('li,tbody tr')].map(r=>norm(r.textContent)),links:[...e.querySelectorAll('a[href]')].map(a=>[a.getAttribute('href'),norm(a.textContent)]),headings:[...e.querySelectorAll('h3,th[scope=col]')].map(x=>norm(x.textContent))};
@@ -68,7 +72,9 @@ try{
    const newRows=await p.locator('.bfit-workout-rows>li').count();const oldTables=await p.locator('article.sample table').count();
    report.workouts.push({name,articles,newRows,tables:oldTables});
    if(baseline){
-    const old=baseline.workouts.find(x=>x.name===name);assert.deepEqual(articles,old.articles,'exercise, dose, rest, order or context changed');
+    const old=baseline.workouts.find(x=>x.name===name);const expected=structuredClone(old.articles);
+    if(name==='foundation'){const matches=expected.filter(a=>a.text.includes(foundationReferenceBefore)&&a.text.includes(backpackBefore));assert.equal(matches.length,1,'exact historical Foundation example expected');const a=matches[0];a.text=reconcileFoundationText(a.text);assert.equal(a.rows.filter(x=>x.startsWith(foundationReferenceBefore+':')).length,1);a.rows=a.rows.map(reconcileFoundationText);const links=a.links.filter(([href,text])=>href==='../../exercise-library/#BFIT-00099'&&text===foundationReferenceBefore);assert.equal(links.length,1);links[0][1]=foundationReferenceLink;}
+    assert.deepEqual(articles,expected,'exercise, dose, rest, order or context changed outside exact PR99 reference correction');
     const fig=p.locator('[data-bfit-figure="'+id+'"]');assert.equal(await fig.count(),1);assert.ok(await fig.isVisible());assert.ok((await fig.locator('figcaption').innerText()).trim().length>20);
     assert.equal(await fig.locator('svg[aria-hidden="true"][focusable="false"]').count(),1);assert.equal(await fig.locator('a,button,input,select').count(),0,'graphic cannot add an interactive control');
     assert.ok(await fig.locator('svg').isVisible());
