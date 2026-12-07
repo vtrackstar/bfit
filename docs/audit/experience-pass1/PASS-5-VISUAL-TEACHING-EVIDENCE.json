@@ -1,0 +1,63 @@
+{
+  "baseline": "f9a10da9a2c792e639f5d11b4c6a01cb5648db28",
+  "summary": [
+    {
+      "path": "guides/run-strong/example-week.html",
+      "workoutRows": 6,
+      "graphics": [
+        "runwalk-clock"
+      ]
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "workoutRows": 12,
+      "graphics": [
+        "weekly-squat-budget"
+      ]
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "workoutRows": 37,
+      "graphics": [
+        "start-vs-flying"
+      ]
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "workoutRows": 6,
+      "graphics": [
+        "work-rest-density"
+      ]
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "workoutRows": 0,
+      "graphics": [
+        "screen-day-rhythm"
+      ]
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "workoutRows": 6,
+      "graphics": [
+        "three-muscle-actions"
+      ]
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "workoutRows": 14,
+      "graphics": [
+        "activity-week-counts"
+      ]
+    },
+    {
+      "path": "guides/understanding-macros/index.html",
+      "workoutRows": 0,
+      "graphics": [
+        "food-vs-protein-weight"
+      ]
+    }
+  ],
+  "design": "Eight targeted figures using adjacent native captions, existing source prescriptions; original optional depth, safety logic and training data unchanged. Graphics redundant to equivalent native copy and marked aria-hidden; no external images, new scripts or production dependencies.",
+  "remaining": "Exact-head tests, independent figure math/labels/geometry, adaptive/library review, real-device and human validation; app/paid integration with owner."
+}

@@ -1,0 +1,35 @@
+name: BFit inclusive reading comparison
+on:
+  pull_request:
+    paths:
+      - 'scripts/inclusive-reading-probes.mjs'
+      - '.github/workflows/inclusive-reading-probes.yml'
+      - 'guides/**'
+      - 'milestones/**'
+      - 'exercise-library/**'
+      - 'coaching/**'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: git worktree add --detach /tmp/bfit-inclusive-baseline d79166f3006f82e77c8c5b396e16e9dc09baefa6
+      - name: Compare all current and legacy reading paths
+        run: |
+          node scripts/inclusive-reading-probes.mjs /tmp/bfit-inclusive-baseline baseline
+          node scripts/inclusive-reading-probes.mjs . candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bfit-inclusive-reading-comparison
+          path: inclusive-reading-qa/

@@ -1,0 +1,114 @@
+{
+  "baseline": "9d393d8c242ecb27a2c1f5d50c1a8762764cc57e",
+  "summary": [
+    {
+      "path": "guides/50-plus/example-week.html",
+      "before": 1,
+      "after": 0,
+      "stat": 1,
+      "dyn": 0,
+      "lists": 1,
+      "remaining": []
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "before": 0,
+      "after": 0,
+      "stat": 0,
+      "dyn": 7,
+      "lists": 1,
+      "remaining": []
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "before": 0,
+      "after": 0,
+      "stat": 0,
+      "dyn": 5,
+      "lists": 0,
+      "remaining": []
+    },
+    {
+      "path": "milestones/first-5k/index.html",
+      "before": 13,
+      "after": 0,
+      "stat": 13,
+      "dyn": 0,
+      "lists": 2,
+      "remaining": []
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "before": 4,
+      "after": 0,
+      "stat": 4,
+      "dyn": 0,
+      "lists": 0,
+      "remaining": []
+    },
+    {
+      "path": "guides/build-your-conditioning/index.html",
+      "before": 2,
+      "after": 0,
+      "stat": 2,
+      "dyn": 0,
+      "lists": 2,
+      "remaining": []
+    },
+    {
+      "path": "exercise-library/index.html",
+      "before": 2,
+      "after": 0,
+      "stat": 2,
+      "dyn": 0,
+      "lists": 1,
+      "remaining": []
+    },
+    {
+      "path": "coaching/index.html",
+      "before": 1,
+      "after": 0,
+      "stat": 1,
+      "dyn": 0,
+      "lists": 0,
+      "remaining": []
+    },
+    {
+      "path": "guides/weekend-warrior/index.html",
+      "before": 5,
+      "after": 0,
+      "stat": 5,
+      "dyn": 0,
+      "lists": 0,
+      "remaining": []
+    },
+    {
+      "path": "guides/build-your-glutes/index.html",
+      "before": 4,
+      "after": 0,
+      "stat": 4,
+      "dyn": 0,
+      "lists": 0,
+      "remaining": []
+    },
+    {
+      "path": "guides/50-plus/plan/index.html",
+      "before": 5,
+      "after": 2,
+      "stat": 3,
+      "dyn": 0,
+      "lists": 0,
+      "remaining": [
+        {
+          "words": 52,
+          "prefix": "The exercise links open demonstrations from the NHS, National Institute on Aging, ACE, and Mersey Care NHS. On NHS pages, look for the exerc"
+        },
+        {
+          "words": 84,
+          "prefix": "The exercises above are a place to start. In your chosen gym or home routine, start with one set of 6–10 reps per exercise and enough rest t"
+        }
+      ]
+    }
+  ],
+  "method": "Static sentence-preserving changes, explicitly scoped template markup-only Push/Pull changes; other scripts unchanged. Remaining paragraphs listed for follow-up."
+}

@@ -1,0 +1,73 @@
+{
+  "baseline": "6b25eff755042f0f3042348f6a616141619059fb",
+  "scope": "Retained older public routes: old Run Strong is the actual feedback reference; maintain backward access without changing prior training plans, record logic, or making them primary entry routes.",
+  "summary": [
+    {
+      "path": "guides/run-strong/index.html",
+      "before": 41,
+      "after": 3,
+      "changes": 40,
+      "lists": 0,
+      "remaining": [
+        {
+          "words": 55,
+          "text": "Use it when you want to practice sustaining controlled hard running. Tempo is a broad coaching label: ask what effort is intended. Threshold describes the intended intensity near a"
+        },
+        {
+          "words": 67,
+          "text": "New or returning runner: start with repeatable run–walk sessions and use the next-day response to decide whether to repeat. Already able to jog 10 minutes: maintain the recent numb"
+        },
+        {
+          "words": 74,
+          "text": "First, accumulate repeatable work: the 800m session grows by one repetition each week. Next, practice changing pace: the surge ladders alternate faster and slower running inside lo"
+        }
+      ]
+    },
+    {
+      "path": "guides/conditioning/index.html",
+      "before": 30,
+      "after": 0,
+      "changes": 30,
+      "lists": 3,
+      "remaining": []
+    },
+    {
+      "path": "guides/mobility/index.html",
+      "before": 27,
+      "after": 0,
+      "changes": 27,
+      "lists": 0,
+      "remaining": []
+    },
+    {
+      "path": "guides/gamer-fit/index.html",
+      "before": 27,
+      "after": 1,
+      "changes": 26,
+      "lists": 1,
+      "remaining": [
+        {
+          "words": 72,
+          "text": "Repetition (rep): one completed movement. Set: a group of reps. 3 × 8/side: three sets of eight on each side. Rest: time between sets. Warm-up sets: easier practice sets before a h"
+        }
+      ]
+    },
+    {
+      "path": "guides/50-plus/index.html",
+      "before": 4,
+      "after": 0,
+      "changes": 4,
+      "lists": 0,
+      "remaining": []
+    },
+    {
+      "path": "guides/50-plus/plan/index.html",
+      "before": 2,
+      "after": 0,
+      "changes": 2,
+      "lists": 0,
+      "remaining": []
+    }
+  ],
+  "notes": "Foundation and Athleticism legacy shells use large generated/interactive bodies; static scan found no long paragraphs after script exclusion, retain engines and rendered-flow checks. 50+ activities and progress subroutes no static paragraph above trigger. Single long coherent sentence or intentional semantic grouping remains subject to manual review, not arbitrary cutting."
+}

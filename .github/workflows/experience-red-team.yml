@@ -1,0 +1,36 @@
+name: BFit experience independent red-team
+on:
+  pull_request:
+    paths:
+      - 'scripts/experience-red-team.mjs'
+      - '.github/workflows/experience-red-team.yml'
+      - 'guides/**'
+      - 'milestones/**'
+      - 'shared/**'
+      - 'exercise-library/**'
+      - 'coaching/**'
+permissions:
+  contents: read
+jobs:
+  red-team:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npx playwright install --with-deps chromium
+      - run: git worktree add --detach /tmp/bfit-experience-red-baseline d96ff32e958019f8d6e715e772a0cd31f4d388d1
+      - name: Independent route and accessibility audit
+        run: |
+          node scripts/experience-red-team.mjs /tmp/bfit-experience-red-baseline baseline
+          node scripts/experience-red-team.mjs . candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bfit-experience-red-team
+          path: experience-red-team/

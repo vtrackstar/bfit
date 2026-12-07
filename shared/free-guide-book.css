@@ -101,3 +101,91 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
 #energy-fields button{min-height:44px}
 #energy-result:not(:empty){font-weight:700;padding:.8rem;border:1px solid var(--bfit-line);border-radius:8px}
 @media print{.value-depth{break-inside:auto;background:transparent;border:1px solid #888}.value-depth figure{break-inside:avoid}#energy-fields{display:none!important}}
+
+
+/* HPLE benefit-first pilot: opt in only through data-experience-entry.
+   Keep canonical design tokens, chapter router, safety states and print independent. */
+@media screen{
+ html[data-book-ready][data-book-mode="contents"] header#top[data-experience-entry]{padding:16px;border-radius:14px;background:#101820;color:#f7f7f4;border-top:4px solid var(--bfit-resource-accent)}
+ html[data-book-ready][data-book-mode="contents"] header#top[data-experience-entry]>p:first-child{color:#a7e3aa;font-size:.76rem;letter-spacing:.04em;margin:0 0 8px}
+ html[data-book-ready][data-book-mode="contents"] header#top[data-experience-entry] h1{color:#b8ddf2;margin:0 0 8px;line-height:1.13}
+ html[data-book-ready][data-book-mode="contents"] header#top[data-experience-entry]>p{color:#f7f7f4;line-height:1.5;margin:0}
+ .experience-entry-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px}
+ .experience-entry-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;line-height:1.35;padding:10px 13px;overflow-wrap:anywhere;font-weight:700;text-align:center}
+ .experience-entry-actions .experience-primary{background:#184a35;color:#fff;border:1px solid #184a35;border-radius:10px;text-decoration:none}
+ .experience-entry-actions .experience-secondary{color:var(--bfit-heading);text-decoration:underline;text-underline-offset:.2em}
+ .experience-entry-actions a:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+}
+.experience-compare,.experience-steps{min-width:0}
+.experience-compare h3{margin:.6rem 0}
+.experience-compare dl{margin:.7rem 0}
+.experience-compare dl>div{display:grid;grid-template-columns:minmax(80px,30%) minmax(0,1fr);align-items:start;gap:.65rem;padding:.75rem .25rem;border-bottom:1px solid var(--bfit-line)}
+.experience-compare dt{font-weight:750;color:var(--bfit-heading);overflow-wrap:anywhere}
+.experience-compare dd{margin:0;overflow-wrap:anywhere}
+.experience-steps{list-style:none;padding:0;margin:.75rem 0}
+.experience-steps>li{border-left:3px solid var(--bfit-resource-accent);padding:.35rem .6rem;margin:.4rem 0;background:var(--bfit-bg);border-radius:0 8px 8px 0}
+.experience-steps>li strong,.experience-steps>li span{display:block}
+@media(max-width:340px){.experience-compare dl>div{grid-template-columns:1fr;gap:.25rem}}
+@media print{.experience-entry-actions{display:none!important}.experience-compare dl>div,.experience-steps>li{break-inside:avoid}}
+
+/* Athletic pathways are genuine choices; compact the directory rather than add a second menu. */
+@media screen and (max-width:759px){html[data-bfit-resource="athleticism"] .experience-goal-list{gap:8px}html[data-bfit-resource="athleticism"] .experience-goal-list .bfit-nav-card{min-height:56px;padding:9px 10px;gap:8px}html[data-bfit-resource="athleticism"] .experience-goal-list .book-card-text{gap:1px}}
+
+/* HPLE lesson readability: only redesigned education pages, no text or dose changes. */
+@media screen{
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>h3{margin-block:1.35rem .55rem;padding-top:.65rem;border-top:1px solid var(--bfit-line);color:var(--bfit-heading)}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>p:not([data-example-safety-note]){max-width:76ch;line-height:1.7}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>ul{padding-inline-start:1.35rem}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .book-chapter>section:has(>p[data-example-safety-note])>ul>li{padding-block:.25rem}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .value-depth[open]>summary{border-bottom:1px solid var(--bfit-line);margin-bottom:.75rem}
+ html[data-book-ready]:has(header#top[data-experience-entry]) .value-depth p{max-width:76ch}
+}
+
+/* HPLE-3: reflow long words at enlarged text without shrinking or clipping content. */
+@media screen and (max-width:420px){
+ html[data-book-ready]:has(header#top[data-experience-entry]) :is(h1,h2,h3,h4,p,li,summary,label,a,button){overflow-wrap:anywhere;min-inline-size:0}
+ html[data-book-ready]:has(header#top[data-experience-entry]) :is(.book-contents,.book-directory,.book-choice,.book-chapter,.experience-entry-actions,[data-book-toolbar]){min-inline-size:0;max-inline-size:100%}
+}
+
+/* HPLE-5: visual teaching, with equivalent native caption as the source of truth. */
+.bfit-teaching-figure{margin:1.2rem 0;max-width:100%;min-width:0;padding:12px 14px;border:1px solid var(--bfit-line);border-inline-start:4px solid var(--bfit-resource-accent);border-radius:10px;background:var(--bfit-card);color:var(--bfit-text);overflow-wrap:anywhere}
+.bfit-teaching-graphic{display:block;width:100%;max-width:580px;height:auto;margin:0 auto .8rem;overflow:visible;color:var(--bfit-text)}
+.bfit-teaching-graphic text{font:600 16px system-ui,sans-serif;fill:currentColor}
+.bfit-teaching-graphic .visual-accent{fill:var(--bfit-resource-accent);stroke:var(--bfit-text);stroke-width:1}
+.bfit-teaching-graphic .visual-outline{fill:none;stroke:var(--bfit-text);stroke-width:1.5}
+.bfit-teaching-graphic .visual-line{stroke:var(--bfit-text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bfit-teaching-graphic .visual-rest{fill:var(--bfit-card);stroke:var(--bfit-text);stroke-width:1;stroke-dasharray:3 2}
+.bfit-teaching-figure figcaption{font-size:1rem;line-height:1.55;margin:0;max-width:76ch}
+.bfit-teaching-figure figcaption p{margin:.55rem 0}
+.bfit-teaching-figure figcaption p:first-child{margin-top:0}.bfit-teaching-figure figcaption p:last-child{margin-bottom:0}
+@media(max-width:420px){.bfit-teaching-figure{padding:10px}.bfit-teaching-graphic text{font-size:16px}}
+@media print{.bfit-teaching-figure{break-inside:avoid;background:white;color:#20352a;border:1px solid #777}.bfit-teaching-graphic{color:#20352a}.bfit-teaching-graphic .visual-line,.bfit-teaching-graphic :is(.visual-rest,.visual-outline,.visual-accent){stroke:#20352a}.bfit-teaching-graphic .visual-rest{fill:white}}
+
+@media screen{
+ html[data-book-ready] .book-chapter article.sample{padding:0 14px 14px;border-top:4px solid var(--bfit-resource-accent);border-radius:12px;min-width:0;overflow-wrap:anywhere}
+ html[data-book-ready] .book-chapter article.sample>h3{margin:0 -14px .6rem;padding:12px 14px 8px;background:var(--bfit-bg);border-radius:8px 8px 0 0;color:var(--bfit-heading);border-bottom:1px solid var(--bfit-line);line-height:1.35}
+ html[data-book-ready] .book-chapter article.sample>h3+p{margin:.7rem 0}
+ html[data-book-ready] .book-chapter article.sample>ul.bfit-workout-rows{list-style:disc;padding-inline-start:1.4em;margin:.65rem 0 1rem}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li{padding:.6rem 0;margin:0;border-bottom:1px solid var(--bfit-line);line-height:1.5;overflow-wrap:anywhere}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li:last-child{border-bottom:0}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li::marker{color:var(--bfit-action)}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong{display:block;color:var(--bfit-heading);margin-bottom:.15rem;font-weight:750}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li>strong>a{display:inline-block;min-height:44px;padding-block:8px 5px;line-height:1.45;max-width:100%;text-underline-offset:3px}
+ html[data-book-ready] .book-chapter .bfit-workout-rows>li>.bfit-dose{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ html[data-book-ready] .book-chapter article.sample>.week-table{margin-block:1rem}
+ html[data-bfit-resource="gamer-fit"] .book-chapter-label{border-inline-start:4px solid var(--bfit-resource-accent);padding-inline-start:.65rem}
+ html[data-bfit-resource="keep-moving"] .book-chapter article.sample .bfit-workout-rows>li{padding-block:.8rem}
+}
+@media print{.bfit-workout-rows>li{break-inside:avoid}}
+
+@media screen{
+ html[data-book-ready] article.sample[data-example-session] .week-table{border:1px solid var(--bfit-line);border-radius:8px;max-width:100%;overflow-x:auto}
+ html[data-book-ready] article.sample[data-example-session] table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.5}
+ html[data-book-ready] article.sample[data-example-session] thead th{background:var(--bfit-bg);color:var(--bfit-heading);font-weight:750}
+ html[data-book-ready] article.sample[data-example-session] :is(th,td){padding:.7rem .65rem;vertical-align:top}
+ html[data-book-ready] article.sample[data-example-session] tbody th{font-weight:700;text-align:start}
+ html[data-book-ready] article.sample[data-example-session] tbody td:nth-child(2){font-weight:700;font-variant-numeric:tabular-nums;color:var(--bfit-heading)}
+ html[data-book-ready] article.sample[data-example-session] tbody td:nth-child(3){font-variant-numeric:tabular-nums}
+ html[data-book-ready] article.sample[data-example-session] tbody tr:nth-child(even){background:var(--bfit-bg)}
+ html[data-book-ready] article.sample[data-example-session] tbody th a{display:inline-block;min-height:44px;padding-block:8px;line-height:1.4}
+}
