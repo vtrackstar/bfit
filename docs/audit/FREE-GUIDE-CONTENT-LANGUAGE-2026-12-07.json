@@ -811,6 +811,54 @@
       "old": "These two-minute bouts practice repeatable harder running; they do not establish your laboratory threshold or guarantee time at maximal oxygen uptake.",
       "new": "These two-minute intervals help you practice harder running at a pace you can repeat. They can't tell you your laboratory threshold or guarantee time at maximal oxygen uptake.",
       "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Build strength, balance, mobility and endurance for everyday life. Use the example week if you can move independently, with support if needed. If inactive or managing health concerns, start gently and seek professional advice.",
+      "new": "Build strength, balance, mobility and endurance for daily life. Use the example week if you move independently, with support if needed. If inactive or managing health concerns, start gently and seek professional advice.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Start with one example week. Repeat it while it feels manageable. Lasting changes take consistent training over time.",
+      "new": "Repeat manageable weeks. Lasting progress takes time.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Start with 30–60 minutes in the week. Build gradually toward the long-term goal. Add more comfortable activity gradually.",
+      "new": "Start with 30–60 minutes in the week. Gradually add comfortable activity toward the long-term goal.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "Begin with the shorter walking time or one set of strength exercises and build only as your response supports it.",
+      "new": "Start with the shorter walking time or one set of strength exercises. Add more only when you are managing the current amount well.",
+      "count": 1
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "old": "they are not enough on their own to establish that a yoga routine prevents falls.",
+      "new": "this does not establish that a yoga routine prevents falls.",
+      "count": 1
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "old": "The faster segments practice upright running at controlled effort; keep the effort controlled; there's no need to test your top speed.",
+      "new": "The faster segments practice upright running at controlled effort. They are not all-out sprints or a test of top speed.",
+      "count": 1
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "old": ">Work and rest<",
+      "new": ">Work time<",
+      "count": 1
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "old": ">Sets and reps<",
+      "new": ">Sets/reps/time<",
+      "count": 6
     }
   ],
   "unmatched": [
@@ -831,6 +879,7 @@
     "All 14 current Hub-linked free guide entry sources inspected for awkward coaching language; eight education guides and selected adaptive source messages changed. Legacy Weekend Warrior/Glutes redirects inspected; no matching static passages. Audit is targeted, not an end-to-end human reader or exhaustive runtime review.",
     "Preserve all example times, sets, repetitions, safety pauses, referral semantics, choice of independent vs adaptive guide, exercise references, evidence limitations, anchors, routing and layout. Exact edits listed in order; no global dictionary substitution. Tests and hosted parity remain pending.",
     "Three common hold/carry phrase misses are not defects: those guides did not contain that exact wording. Resolved other three misses in their actual markup context.",
-    "Do not treat alternate Run Strong workout as a substitution inside the adaptive Your First 5K program. No change to engine, dosage, or historical data."
+    "Do not treat alternate Run Strong workout as a substitution inside the adaptive Your First 5K program. No change to engine, dosage, or historical data.",
+    "Follow-up: CI exposed exact workout-caption comparison failures on five guides and initial phone viewport regression on Keep Moving. Reviewed changed sample phrases; test transforms only the pinned historical expected snapshot via exact phrases and occurrence counts, leaving candidate equality intact. No viewport threshold relaxation. Corrected ambiguous table labels (including timed holds) and shortened Keep Moving entry while preserving audience, professional advice and repeatability. Recheck exact candidate CI; no browser pass claimed."
   ]
 }

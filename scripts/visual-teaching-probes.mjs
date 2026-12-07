@@ -27,6 +27,96 @@ async function step(name,fn){try{await fn();console.log('PASS '+label+' '+name);
 const foundationReferenceBefore="Dumbbell or backpack Romanian deadlift",foundationReferenceLink="Dumbbell Romanian deadlift (standard reference)",foundationReferenceAfter="Dumbbell Romanian deadlift (standard reference) or backpack Romanian deadlift (variation described below)";
 const backpackBefore="The linked dumbbell hinge and row show the standard versions; for a backpack, close it securely, hold its sturdy handle or straps firmly and keep the load stable.",backpackAfter="The linked dumbbell hinge and row show the standard versions, not an exact backpack demonstration. If using a backpack, close it securely, hold its sturdy handle or straps firmly and keep the load stable. For the hinge, hold it close to the body, soften your knees, move your hips back through a comfortable controlled range, then stand tall. Set the bag down on a stable surface before releasing it. Choose the dumbbell or gym option if the backpack or grip is unsuitable.";
 function reconcileFoundationText(s){return s.replace(foundationReferenceBefore,foundationReferenceAfter).replace(backpackBefore,backpackAfter);}
+// Exact reviewed copy changes only: transform pinned historical expectations, never candidate output.
+const reviewedEditorialChanges={
+  "run": [
+    [
+      "at Monday's dose",
+      "using Monday's walk/jog times",
+      1
+    ]
+  ],
+  "foundation": [
+    [
+      "ExerciseDoseRest",
+      "ExerciseSets/reps/timeRest",
+      6,
+      "Dose",
+      "Sets/reps/time"
+    ]
+  ],
+  "athleticism": [
+    [
+      "adjust effort rather than pretending unloaded work is equivalent.",
+      "adjust the effort to suit you. Bodyweight exercises may not challenge your strength as much as weighted ones.",
+      1
+    ],
+    [
+      "who already tolerates short runs.",
+      "who can already complete short runs comfortably.",
+      1
+    ],
+    [
+      "The faster segments practice upright running at controlled effort; they are not a true maximum-velocity test or a maximal sprint prescription.",
+      "The faster segments practice upright running at controlled effort. They are not all-out sprints or a test of top speed.",
+      1
+    ],
+    [
+      "Track a comparable planned jump from the existing sets or consistent landing quality.",
+      "Track a jump already in the workout, using the same setup each time, or note how controlled your landings are.",
+      1
+    ],
+    [
+      "same-route time at comparable effort",
+      "time on the same route at a similar effort",
+      1
+    ]
+  ],
+  "conditioning": [
+    [
+      "This starting dose is below the long-term public activity target.",
+      "This is a starting amount of activity. You can gradually build toward the long-term activity goal.",
+      1
+    ],
+    [
+      "ExerciseDoseRest",
+      "ExerciseWork timeRest",
+      1,
+      "Dose",
+      "Work time"
+    ]
+  ],
+  "50-plus": [
+    [
+      "use seated marching when appropriate",
+      "use seated marching if you can do it safely",
+      1
+    ],
+    [
+      "This is a starting dose of 30–60 minutes, below the long-term target. Add more comfortable activity gradually.",
+      "Start with 30–60 minutes in the week. Gradually add comfortable activity toward the long-term goal.",
+      1
+    ],
+    [
+      "ask about an individualized exercise option.",
+      "ask a qualified professional about exercises that fit your abilities.",
+      1
+    ]
+  ]
+};
+function reconcileReviewedEditorialText(name,articles){
+ for(const [before,after,expectedCount,headingBefore,headingAfter] of reviewedEditorialChanges[name]||[]){
+  let occurrences=0,headings=0;
+  for(const a of articles){
+   occurrences+=a.text.split(before).length-1;
+   a.text=a.text.split(before).join(after);
+   a.rows=a.rows.map(row=>row.split(before).join(after));
+   if(headingBefore) a.headings=a.headings.map(h=>{if(h===headingBefore){headings++;return headingAfter;}return h;});
+  }
+  assert.equal(occurrences,expectedCount,name+' historical editorial occurrence count: '+before);
+  if(headingBefore)assert.equal(headings,expectedCount,name+' historical editorial heading count');
+ }
+}
 function snapArticle(e){
  const norm=s=>s.replace(/\s+/g,' ').trim();
  return {text:norm(e.textContent),id:e.id,rows:[...e.querySelectorAll('li,tbody tr')].map(r=>norm(r.textContent)),links:[...e.querySelectorAll('a[href]')].map(a=>[a.getAttribute('href'),norm(a.textContent)]),headings:[...e.querySelectorAll('h3,th[scope=col]')].map(x=>norm(x.textContent))};
@@ -74,7 +164,8 @@ try{
    if(baseline){
     const old=baseline.workouts.find(x=>x.name===name);const expected=structuredClone(old.articles);
     if(name==='foundation'){const matches=expected.filter(a=>a.text.includes(foundationReferenceBefore)&&a.text.includes(backpackBefore));assert.equal(matches.length,1,'exact historical Foundation example expected');const a=matches[0];a.text=reconcileFoundationText(a.text);assert.equal(a.rows.filter(x=>x.startsWith(foundationReferenceBefore+':')).length,1);a.rows=a.rows.map(reconcileFoundationText);const links=a.links.filter(([href,text])=>href==='../../exercise-library/#BFIT-00099'&&text===foundationReferenceBefore);assert.equal(links.length,1);links[0][1]=foundationReferenceLink;}
-    assert.deepEqual(articles,expected,'exercise, dose, rest, order or context changed outside exact PR99 reference correction');
+    reconcileReviewedEditorialText(name,expected);
+    assert.deepEqual(articles,expected,'exercise, dose, rest, order or context changed outside exact reviewed reference and editorial corrections');
     const fig=p.locator('[data-bfit-figure="'+id+'"]');assert.equal(await fig.count(),1);assert.ok(await fig.isVisible());assert.ok((await fig.locator('figcaption').innerText()).trim().length>20);
     assert.equal(await fig.locator('svg[aria-hidden="true"][focusable="false"]').count(),1);assert.equal(await fig.locator('a,button,input,select').count(),0,'graphic cannot add an interactive control');
     assert.ok(await fig.locator('svg').isVisible());
