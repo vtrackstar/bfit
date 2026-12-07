@@ -53,12 +53,50 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator("#walk").selectOption("5");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await p.locator("#intake button").click();
   await p.locator("#pre").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
   check(row(await read(p),"bfit-first-5k-dev-v1").state.history.length===0,engine+" native 5K intake on same authority");
+  // Ordinary return from an actual recorded workout and a 28+ day break, no seeded history.
+  const runKey="bfit-first-5k-dev-v1";
+  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");
+  await p.getByRole("button",{name:"Show my workout",exact:true}).click();await p.locator("#workout").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  await p.locator("#sound").uncheck();await p.locator("#awake").uncheck();
+  await p.locator("#start").click();await p.locator("#timerState").filter({hasText:"Timer running"}).waitFor();
+  await p.clock.runFor(1200);
+  let observed;for(let i=0;i<50;i++){observed=row(await read(p),runKey);if(observed.active.actual.reduce((a,b)=>a+b,0)>0)break;await p.waitForTimeout(20);}
+  check(observed.active.actual.reduce((a,b)=>a+b,0)>0,engine+" actual elapsed checkpoint");
+  await p.locator("#pause").click();await p.getByText("Timer paused. Confirmed elapsed time is kept.",{exact:true}).waitFor();
+  await p.locator("#finish").click();await p.locator("#logging").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  await p.locator("#effort").selectOption("incomplete");await p.locator("#postSymptoms").selectOption("none");
+  await p.getByRole("button",{name:"Save workout",exact:true}).click();await p.locator("#pending").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  check(row(await read(p),runKey).state.history.length===0,engine+" pending partial workout not credited early");
+  await p.clock.setSystemTime(new Date("2026-12-08T12:00:00Z"));await p.reload();await p.locator("#pending").waitFor();
+  await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
+  await p.getByRole("button",{name:"Confirm recovery",exact:true}).click();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  const beforeBreak=row(await read(p),runKey);
+  check(beforeBreak.state.history.length===1&&!beforeBreak.state.history[0].completed&&!beforeBreak.pending,engine+" confirmed partial history retained");
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
+  await p.clock.setSystemTime(new Date("2027-01-08T12:00:00Z"));
+  await p.getByRole("link",{name:"Open Your First 5K",exact:true}).click();await p.locator("#pre").waitFor();
+  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");
+  await p.getByRole("button",{name:"Show my workout",exact:true}).click();await p.locator("#reentryPanel").waitFor();
+  const needs=row(await read(p),runKey);
+  check(needs.state.reentryNeeded&&!needs.active&&!needs.pending,engine+" actual break requires reassessment instead of workout");
+  check(same(needs.state.history,beforeBreak.state.history),engine+" break does not erase history");
+  await p.locator("#reentryWalk").selectOption("5");
+  const heldBefore=await read(p);
+  await p.getByRole("button",{name:"Rebuild my starting plan",exact:true}).click();
+  check(same(heldBefore,await read(p)),engine+" no readiness confirmation no change");
+  await p.locator("#reentryReady").check();await p.getByRole("button",{name:"Rebuild my starting plan",exact:true}).click();
+  await p.getByText("Your starting plan is ready. Your previous training remains saved.",{exact:true}).waitFor();
+  const rebuilt=row(await read(p),runKey);
+  check(!rebuilt.state.reentryNeeded&&rebuilt.state.reentrySelfReported&&!rebuilt.state.clearanceSelfReported,engine+" ordinary restart is not clinical return");
+  check(same(rebuilt.state.history,beforeBreak.state.history)&&!rebuilt.active&&!rebuilt.pending,engine+" reassessment preserves history without automatic workout");
+  await p.reload();await p.locator("#pre").waitFor();
+  check(same(rebuilt,row(await read(p),runKey)),engine+" reassessed native state survives reload");
   await p.locator("#symptoms").selectOption("unsure");await p.locator("#painConfirm").waitFor();
   await p.getByText("Safety concern and interrupted work recorded. Training remains stopped.",{exact:true}).waitFor();
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   check(await p.getByText("Training paused — review the originating safety concern.",{exact:true}).count()===4,engine+" broad hold reflected across all four guides");
-  e=await read(p);check(row(e,"bfit-first-pushup-v1").history.length===1&&row(e,"bfit-first-5k-dev-v1").state.history.length===0,engine+" hold preserves unrelated history");
+  e=await read(p);check(row(e,"bfit-first-pushup-v1").history.length===1&&row(e,"bfit-first-5k-dev-v1").state.history.length===1,engine+" hold preserves unrelated history");
   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).click();await p.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
   check(await p.getByRole("button",{name:"Save session",exact:true}).count()===0,engine+" native strength cannot bypass shared hold");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0),engine+" no legacy writes");
@@ -66,4 +104,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();console.log("ASSEMBLED-APP "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:51,releaseAdmission:false}));assert.equal(checks,51);
+console.log(JSON.stringify({checks,expected:78,releaseAdmission:false}));assert.equal(checks,78);
