@@ -24,7 +24,7 @@ try{
  const raw=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  for(const c of [ctx,raw])await c.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());
  const p=await ctx.newPage(),source=await raw.newPage();
- const chapterData=page=>page.evaluate(()=>{const groups=[...document.querySelectorAll('[data-book-chapter],#guide-chapters~section[id]')];const entries=groups.length?groups:[...document.querySelectorAll('section#macros,section#plate,section#sources,section#portions,section#workday,section#routine,section#references')];return entries.map(g=>({id:g.id,heading:g.querySelector('h2')?.textContent.trim(),paragraphs:[...g.querySelectorAll('p')].filter(el=>!el.closest('[data-example-safety-note]')).map(el=>el.textContent.replace(/\s+/g,' ').trim()).filter(t=>t.length>=40)}));});
+ const chapterData=page=>page.evaluate(()=>{const groups=[...document.querySelectorAll('[data-book-chapter],#guide-chapters~section[id]')];const entries=groups.length?groups:[...document.querySelectorAll('section#macros,section#plate,section#sources,section#portions,section#workday,section#routine,section#references')];return entries.map(g=>({id:g.id,heading:g.querySelector('h2')?.textContent.trim(),paragraphs:[...g.querySelectorAll('p')].filter(el=>!el.closest('[data-example-safety-note],#manual-safety')).map(el=>el.textContent.replace(/\s+/g,' ').trim()).filter(t=>t.length>=40)}));});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  for(const {url,date} of urls){
   const file=fileOf(url);const u=new URL(url);assert.ok(!u.search&&!u.hash);
