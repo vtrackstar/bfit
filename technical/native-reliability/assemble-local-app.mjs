@@ -1,0 +1,55 @@
+// Build a loopback-only, fictional assembled app. Never write to the source checkout or deploy this tree.
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {readFileSync,writeFileSync,mkdirSync,cpSync,existsSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {transformInitialAssessmentUI} from "./native-initial-assessment-transform.mjs";
+import {transformSnapshotAutosaveUI} from "./native-snapshot-autosave-transform.mjs";
+import {transformRecoveryUI} from "./pistol-recovery-ui-transform.mjs";
+import {transform5KTransactionUI} from "./native-5k-transaction-ui-transform.mjs";
+const main="main-source",paid="paid-source",run="5k-source",out="app-assembled",dir="technical/native-reliability";
+const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
+const pins={ [main]:"d5f17dcc55e989c640f422453125a9fb5e779baf",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
+for(const [root,sha] of Object.entries(pins))assert.equal(git(root,"rev-parse","HEAD"),sha);
+const files={
+ "milestones/first-push-up/index.html":"4450d0f6770e609a5810ddabdabfa7fec81237f5",
+ "milestones/first-pull-up/index.html":"4ca656e64b2da3cc6cfa50cfb378ff2a18ba4df6",
+ "milestones/first-pistol-squat/index.html":"8c1007ceee686b66128f3218331485eaec31bc3b",
+ "milestones/first-pistol-squat/guide-preview.js":"1d78a76fc378ca101540ded2451465001b6e87e7",
+ "milestones/first-5k/index.html":"ae40405deb71aba3cbfbf665d20c75b41c8d91b7",
+ "milestones/first-5k/workout.js":"05ac360fda5b02578879c5090623eb2eb16d3658",
+ "shared/guide-navigation.js":"87ac0a58c091b62f49e558962757194b93d5001e",
+ "shared/safety-ledger.js":"c248702c351b7c883d5daea35eed4e2417f894e4"
+};
+for(const [path,sha] of Object.entries(files))assert.equal(git(main,"hash-object",path),sha,path);
+assert.equal(git(paid,"hash-object","shared/safety-ledger.js"),"d057eff304eadd830d0c6828a9632b778447e73f");
+assert.equal(git(run,"hash-object","milestones/first-5k/workout.js"),"daf6b3b6d2384020c418ef046276575fc399b500");
+assert(!existsSync(out),"Refuse to replace an existing generated tree");
+mkdirSync(out);
+for(const path of ["shared","assets","exercise-library","guides","milestones"]){if(existsSync(main+"/"+path))cpSync(main+"/"+path,out+"/"+path,{recursive:true,errorOnExist:true});}
+const put=(path,text)=>{mkdirSync(dirname(out+"/"+path),{recursive:true});writeFileSync(out+"/"+path,text);};
+const addNav=html=>{assert(html.includes("<body"));return html.replace(/<body[^>]*>/,m=>m+'<nav aria-label="Fictional app navigation" style="padding:12px;border-bottom:1px solid currentColor"><a data-diagnostic="true" href="../../app/index.html">Back to BFit app</a> · Local fictional diagnostic only</nav>');};
+const rows=[];
+for(const [guide,key] of [["first-push-up","bfit-first-pushup-v1"],["first-pull-up","bfit-first-pullup-v1"]]){
+ const path="milestones/"+guide+"/index.html",raw=readFileSync(main+"/"+path,"utf8"),push=guide==="first-push-up";
+ const line=raw.split("\n").find(s=>s.startsWith(push?"function fresh(){":"const fresh=()=>"));
+ assert(line,"Exact native empty state declaration");
+ const fresh=new Function(line+"\nreturn fresh();")();
+ assert.equal(fresh.profile,null);assert.equal(fresh.history.length,0);
+ rows.push([key,JSON.stringify(fresh)]);
+ const t=transformSnapshotAutosaveUI(raw,guide,{base:transformInitialAssessmentUI});
+ new Function(t.controller);
+ put(path,addNav(t.html));put("milestones/"+guide+"/native-transaction-controller.js",t.controller);
+}
+const pistol="milestones/first-pistol-squat/";
+const pistolController=transformRecoveryUI(readFileSync(main+"/"+pistol+"guide-preview.js","utf8"));new Function(pistolController);
+put(pistol+"guide-preview.js",pistolController);put(pistol+"index.html",addNav(readFileSync(main+"/"+pistol+"index.html","utf8")));
+const runPath="milestones/first-5k/";
+const runController=transform5KTransactionUI(readFileSync(run+"/"+runPath+"workout.js","utf8"),{enableMeasurement:true,enableOwnerReview:true});new Function(runController);
+put(runPath+"workout.js",runController);put(runPath+"index.html",addNav(readFileSync(main+"/"+runPath+"index.html","utf8")));
+put("shared/safety-ledger.js",readFileSync(paid+"/shared/safety-ledger.js","utf8"));
+put("app/empty-records.json",JSON.stringify(rows));
+put("app/index.html",readFileSync(dir+"/assembled-app-shell.html.txt","utf8"));
+put("app/shell.mjs",readFileSync(dir+"/assembled-app-shell.mjs","utf8"));
+put("app/source-manifest.json",JSON.stringify({pins,files,scope:"fictional local integration only",releaseAdmission:false},null,2));
+console.log(JSON.stringify({assembled:resolve(out),guides:4,initialRows:rows.length,releaseAdmission:false}));
