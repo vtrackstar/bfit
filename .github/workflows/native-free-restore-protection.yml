@@ -1,0 +1,34 @@
+name: Native free restore protection (candidate)
+on:
+  push:
+    branches: [candidate/native-free-restore-2026-12-07]
+permissions:
+  contents: read
+concurrency:
+  group: native-free-restore-protection-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  snapshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install diagnostic browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Test actual native candidate source bytes
+        run: node technical/offline/native/snapshot-training-native.mjs
+      - name: Retain diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-free-restore-candidate-evidence
+          path: offline-pilot-evidence/
+          if-no-files-found: warn
+          retention-days: 14
