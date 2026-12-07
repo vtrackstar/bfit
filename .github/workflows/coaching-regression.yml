@@ -16,70 +16,13 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: npm install --no-save --package-lock=false @playwright/test@1.64.0
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/coaching-redesign.spec.mjs --config=tests/coaching-redesign.config.mjs
-      - name: Temporary coaching lockfile verification
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 126
+      - name: Install verified coaching dependencies
         shell: bash
         run: |
           set -euo pipefail
-          work=$(mktemp -d "$RUNNER_TEMP/bfit-lock.XXXXXX")
-          node - "$work" @playwright/test <<'NODE'
-          const fs=require('node:fs'),path=require('node:path');
-          const [out,...names]=process.argv.slice(2);
-          const root=path.resolve('node_modules');
-          const graph={};
-          function visit(dir){
-            if(!fs.existsSync(dir))return;
-            for(const ent of fs.readdirSync(dir,{withFileTypes:true})){
-              if(!ent.isDirectory()||ent.name.startsWith('.'))continue;
-              const p=path.join(dir,ent.name);
-              if(ent.name.startsWith('@')){
-                for(const item of fs.readdirSync(p,{withFileTypes:true}))if(item.isDirectory())record(path.join(p,item.name));
-              }else record(p);
-            }
-          }
-          function record(p){
-            const file=path.join(p,'package.json');
-            if(!fs.existsSync(file))return;
-            const j=JSON.parse(fs.readFileSync(file,'utf8'));
-            graph[path.relative(root,p)]={name:j.name,version:j.version};
-            visit(path.join(p,'node_modules'));
-          }
-          visit(root);
-          const dependencies=Object.fromEntries(names.map(n=>[n,graph[n].version]));
-          fs.writeFileSync(path.join(out,'package.json'),JSON.stringify({name:'bfit-qa-coaching',version:'1.0.0',private:true,devDependencies:dependencies},null,2)+'\n');
-          fs.writeFileSync(path.join(out,'installed.json'),JSON.stringify(graph));
-          console.log('BFIT_QA_DIRECT '+JSON.stringify(dependencies));
-          NODE
-          cd "$work"
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          # Audit the exact lock graph; a failed service response is not a clean audit.
-          audit_status=0
-          npm audit --json --audit-level=high --registry=https://registry.npmjs.org > audit.json || audit_status=$?
-          node - "$audit_status" <<'AUDIT'
-          const a=require('./audit.json');
-          if(!a.metadata?.vulnerabilities||a.error)throw Error('npm audit unavailable; graph not verified');
-          console.log('BFIT_QA_AUDIT '+JSON.stringify({counts:a.metadata.vulnerabilities,names:Object.keys(a.vulnerabilities||{}),exit:Number(process.argv[2])}));
-          if(Number(process.argv[2])!==0||a.metadata.vulnerabilities.high||a.metadata.vulnerabilities.critical)throw Error('High/critical or failed npm audit; review before lock adoption');
-          AUDIT
-          node <<'NODE'
-          const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-          const before=JSON.parse(fs.readFileSync('installed.json','utf8'));
-          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          for(const [p,j] of Object.entries(lock.packages)){
-            if(!p)continue;
-            assert.ok(j.resolved?.startsWith('https://registry.npmjs.org/'),'Nonpublic resolution rejected');
-            assert.ok(/^sha(?:512|384|256|1)-/.test(j.integrity||''),'Missing integrity');
-          }
-          for(const [p,j] of Object.entries(before)){
-            const actual=JSON.parse(fs.readFileSync(path.join('node_modules',p,'package.json'),'utf8'));
-            assert.deepEqual({name:actual.name,version:actual.version},j,p+' changed in lock resolution');
-          }
-          const installed=Object.entries(lock.packages).filter(([p])=>p&&fs.existsSync(path.join(p,'package.json'))).map(([p])=>p.replace(/^node_modules\//,'')).sort();
-          assert.deepEqual(installed,Object.keys(before).sort(),'Installed dependency graph changed');
-          console.log('BFIT_QA_LOCK_COACHING '+JSON.stringify(lock));
-          console.log('BFIT_QA_LOCK_VERIFIED_COACHING '+installed.length);
-          NODE
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - run: npx playwright test tests/coaching-redesign.spec.mjs --config=tests/coaching-redesign.config.mjs
