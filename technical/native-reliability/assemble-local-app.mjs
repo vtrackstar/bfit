@@ -31,7 +31,28 @@ assert.equal(git(run,"hash-object","milestones/first-5k/workout.js"),"daf6b3b6d2
 assert(!existsSync(out),"Refuse to replace an existing generated tree");
 mkdirSync(out);
 // Do not package unconverted training guides alongside the new authority.
-for(const path of ["shared","assets","exercise-library","milestones/first-push-up","milestones/first-pull-up","milestones/first-pistol-squat","milestones/first-5k"]){if(existsSync(main+"/"+path)){mkdirSync(dirname(out+"/"+path),{recursive:true});cpSync(main+"/"+path,out+"/"+path,{recursive:true,errorOnExist:true});}}
+if(lean){
+ // The four native entry pages are generated below. Reading builder supplies its own pinned
+ // dependencies and offline builder supplies the reviewed workbook. Copy only the remaining
+ // native runtime dependencies explicitly observed in the pinned sources.
+ const support={
+ "milestones/first-pistol-squat/engine.js":"d767f270ab2d55462d60f1517b3656f98d24e06c",
+ "milestones/first-pistol-squat/adaptive-state.js":"9c0b5eee445713c0c4dbdec50d8d7c8dde261537",
+ "milestones/first-pistol-squat/journal.js":"36b8278688925f416a2b2921b560ffcebabdf285",
+ "milestones/first-pistol-squat/reference-preview.js":"02572a3545d1c2b7d3462339852a7caa8521ef3c",
+ "milestones/first-5k/browser-engine.js":"a3a4cd354b71dfc71aa1ea3bb0df2bff1db9322e",
+ "milestones/first-5k/workout.css":"224c82b350867b2054f8d261bb6e6393dc5483c8",
+ "shared/running-calculator.js":"52da41ce5d9066f5916b3e0d6d0b601c819ca03c",
+ "shared/free-guide-book.css":"dafad13d899546a4ad800a15db8958f6e9181186"
+ };
+ for(const [path,sha] of Object.entries(support)){
+  assert.equal(git(main,"hash-object",path),sha,path);
+  mkdirSync(dirname(out+"/"+path),{recursive:true});
+  writeFileSync(out+"/"+path,readFileSync(main+"/"+path));
+ }
+}else{
+ for(const path of ["shared","assets","exercise-library","milestones/first-push-up","milestones/first-pull-up","milestones/first-pistol-squat","milestones/first-5k"]){if(existsSync(main+"/"+path)){mkdirSync(dirname(out+"/"+path),{recursive:true});cpSync(main+"/"+path,out+"/"+path,{recursive:true,errorOnExist:true});}}
+}
 const put=(path,text)=>{mkdirSync(dirname(out+"/"+path),{recursive:true});writeFileSync(out+"/"+path,text);};
 const addNav=html=>{assert(html.includes("<body"));return html.replace(/<body[^>]*>/,m=>m+'<nav aria-label="Fictional app navigation" style="padding:12px;border-bottom:1px solid currentColor"><a data-diagnostic="true" href="../../app/index.html">Back to BFit app</a> · Local fictional diagnostic only</nav>');};
 const rows=[];
