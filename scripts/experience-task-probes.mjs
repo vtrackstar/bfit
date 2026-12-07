@@ -238,11 +238,21 @@ try{
    async function capture(scenario,selector,action){
     const before=await raw();await page.reload({waitUntil:'load'});
     const content=page.locator(selector);await content.waitFor({state:'visible'});
-    const text=(await content.innerText()).replace(/\s+/g,' ').trim();
+    let text=(await content.innerText()).replace(/\s+/g,' ').trim();
+    let phaseSteps=null;
+    if(name==='5k'&&scenario==='incomplete'){
+     phaseSteps=await page.locator('#steps li').allTextContents();
+     assert.deepEqual(phaseSteps,['Warm-up walk · 5:00',...Array.from({length:6},()=>['Comfortable run · 0:30','Walk · 1:30']).flat(),'Cool-down walk · 3:00']);
+     const preview=(await page.locator('#workoutPreview').innerText()).replace(/\s+/g,' ').trim();
+     const compact=await page.locator('#workoutPreview').evaluate(e=>getComputedStyle(e).whiteSpace==='pre-line');
+     const expected=compact?'Warm-up walk for 5:00 6 rounds: Comfortable run for 0:30, then Walk for 1:30 Cool-down walk for 3:00 Total time: 20:00.':phaseSteps.map(x=>x.replace(' · ',' for ')).join('; ')+'. Total time: 20:00.';
+     assert.equal(preview,expected,'5K preview must preserve all exact phase doses and total');
+     assert.ok(text.includes(preview));text=text.replace(preview,'[verified 5K phase summary]');
+    }
     const next=action?await page.locator(action).innerText():null;
     const after=await raw();assert.equal(after,before,name+' '+scenario+' reload changed record');
     const controls=await content.locator('input,select,button,textarea').evaluateAll(xs=>xs.filter(e=>e.getClientRects().length).map(e=>[e.name||e.tagName,e.value||'',!!e.disabled,!!e.checked]));
-    remainingRows.push({name,scenario,text,controls,next});
+    remainingRows.push({name,scenario,text,controls,next,phaseSteps});
     if(name==='pistol'&&scenario==='incomplete')await probeVisualState(page,'pistol-active','#screen .bfit-prescribed-dose','border-inline-start-width','3px');
     if(name==='firstmobility'&&scenario==='ready')await probeVisualState(page,'mobility-active','#cards .bfit-movement-practice','border-top-width','4px');
     if(name==='5k'&&scenario==='ready')await probeVisualState(page,'5k-schedule','.schedule-card','border-inline-start-width','4px');
