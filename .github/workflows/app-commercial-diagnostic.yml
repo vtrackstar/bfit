@@ -8,6 +8,8 @@ on:
       - 'technical/app-integration/coach-workflow.fixture.mjs'
       - 'technical/app-integration/coaching-service.fixture.mjs'
       - 'technical/app-integration/check-coaching-service.mjs'
+      - 'technical/app-integration/owner-service-queue.fixture.mjs'
+      - 'technical/app-integration/check-owner-service-queue.mjs'
       - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
       - 'technical/app-integration/check-video-review-lifecycle.mjs'
       - 'technical/native-reliability/common-video-adapter.fixture.mjs'
@@ -42,3 +44,4 @@ jobs:
           node technical/app-integration/check-lab-translation.mjs
           node technical/native-reliability/check-video-journal.mjs
           node technical/app-integration/check-coaching-service.mjs
+          node technical/app-integration/check-owner-service-queue.mjs
