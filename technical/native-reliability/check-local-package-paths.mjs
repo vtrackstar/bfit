@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const root="app-assembled/";
+const reading=["guides/mobility/example-week.html","guides/run-strong/example-week.html","guides/understanding-macros/index.html","exercise-library/index.html","guides/foundation/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/gamer-fit/walkthrough.html","guides/50-plus/example-week.html"];
+const readingDeps=["app/reading-boundary.js","shared/guide-navigation.js","exercise-library/glossary.js","shared/free-guide-book.css","shared/free-guide-book.js","exercise-library/app.js","exercise-library/catalog-feed.js","exercise-library/feed-config.js","guides/guide-pages.js","guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx"];
+const native=["milestones/first-push-up/index.html","milestones/first-push-up/native-transaction-controller.js","milestones/first-pull-up/index.html","milestones/first-pull-up/native-transaction-controller.js","milestones/first-pistol-squat/index.html","milestones/first-pistol-squat/guide-preview.js","milestones/first-pistol-squat/engine.js","milestones/first-pistol-squat/adaptive-state.js","milestones/first-pistol-squat/journal.js","milestones/first-pistol-squat/reference-preview.js","milestones/first-5k/index.html","milestones/first-5k/workout.js","milestones/first-5k/browser-engine.js","milestones/first-5k/workout.css","shared/running-calculator.js","shared/safety-ledger.js"];
+const runtime=["common-transaction.fixture.mjs","native-snapshot-workout-runtime.mjs","pistol-action-recovery.fixture.mjs","coalesced-draft-queue.fixture.mjs","common-5k-lifecycle.fixture.mjs","5k-page-lock.fixture.mjs","common-pistol-adapter.fixture.mjs","local-record-backup.fixture.mjs"].map(x=>"runtime/"+x);
+const shell=["app/index.html","app/shell.mjs","app/empty-records.json","app/reading-manifest.json","app/source-manifest.json","app/native-recovery-review.mjs"];
+const offline=["engine.js","durable-store.js","navigation.js","maintenance.js","pilot.html","pilot-ui.js","advanced-worker.js","reading-cohort-manifest.json"].map(x=>"offline/"+x);
+const cohort=[...reading,...readingDeps];
+const expected=[...reading,...readingDeps,...native,...runtime,...shell,...offline,...cohort.map(x=>"offline/releases/app-reading-1/"+x)];
+assert.equal(new Set(expected).size,expected.length);
+const inventory=JSON.parse(readFileSync(root+"app/package-inventory.json","utf8"));
+assert.deepEqual(inventory.entries.map(e=>e.path).sort(),expected.sort(),"Independent exact diagnostic file allowlist mismatch");
+const offlineManifest=JSON.parse(readFileSync(root+"offline/reading-cohort-manifest.json","utf8")).manifest;
+assert.deepEqual(Object.keys(offlineManifest.files).sort(),cohort.sort(),"Offline content must remain public reading only");
+assert(Object.values(offlineManifest.packs).flat().every(x=>cohort.includes(x)),"Unexpected cached file");
+console.log(JSON.stringify({paths:expected.length,offlineContent:cohort.length,scope:"explicit diagnostic paths, not production approval",releaseAdmission:false}));
