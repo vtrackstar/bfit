@@ -195,15 +195,22 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     const {makeBackup,reviewBackup}=await import("/app-assembled/runtime/local-record-backup.fixture.mjs");
     const {inspectFixture}=await import("/app-assembled/runtime/common-transaction.fixture.mjs");
     const before=await inspectFixture(indexedDB),raw=await makeBackup(indexedDB),review=await reviewBackup(indexedDB,new Blob([raw]));
-    return {review,exact:JSON.stringify(JSON.parse(raw).payload.snapshot)===JSON.stringify(before.snapshot),unchanged:JSON.stringify(await inspectFixture(indexedDB))===JSON.stringify(before)};
+    const {reviewNativeSnapshot}=await import("/app-assembled/app/native-recovery-review.mjs");
+    const native=reviewNativeSnapshot(before.snapshot);
+    const damaged=structuredClone(before.snapshot),key="bfit-first-pushup-v1",index=damaged.rows.findIndex(([k])=>k===key);
+    damaged.rows[index]=[key,JSON.stringify({version:1,history:[]})];
+    const rejected=reviewNativeSnapshot(damaged);
+    return {review,native,rejected,exact:JSON.stringify(JSON.parse(raw).payload.snapshot)===JSON.stringify(before.snapshot),unchanged:JSON.stringify(await inspectFixture(indexedDB))===JSON.stringify(before)};
    });
    check(result.exact&&result.unchanged,engine+" actual native histories exported exactly without mutation");
    check(result.review.nativeRecordCount===4&&result.review.containsSafetyRecords&&result.review.receiptCount>0&&result.review.status==="identical"&&!result.review.trainingAuthorized&&!result.review.restoreAuthorized,engine+" native histories and safety evidence scoped; no recovery clearance");
+   check(result.native.guides.length===4&&result.native.guides.every(g=>g.status==="native-valid"&&g.safety!=="invalid"),engine+" actual saved native records pass original source validators");
+   check(result.rejected.guides.find(g=>g.guide==="first-push-up").status==="native-invalid"&&!result.native.restoreAuthorized&&!result.native.trainingAuthorized&&!result.native.completeHistoryProven,engine+" native invalid shape rejected and no clearance inferred");
   }
   check(await p.evaluate(()=>Object.keys(localStorage).length===0),engine+" no legacy writes");
   check(errors.length===0,engine+" no page errors "+errors.join(";"));
   await ctx.close();console.log("ASSEMBLED-APP "+engine+" PASS");
  }finally{await browser.close();}
 }
-const expected=process.env.BFIT_LOCAL_FIRST==="1"?192:186;
+const expected=process.env.BFIT_LOCAL_FIRST==="1"?198:186;
 console.log(JSON.stringify({checks,expected,releaseAdmission:false}));assert.equal(checks,expected);
