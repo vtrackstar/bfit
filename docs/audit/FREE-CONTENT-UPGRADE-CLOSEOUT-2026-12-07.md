@@ -1,6 +1,6 @@
 # Free content upgrade — closeout, 2026-12-07
 
-Status: implementation candidate, not published. PR #123, preceding content head d9546d093e1934992699cfbb504a508230d056ab. The 213 recorded literal replacements in FREE-GUIDE-CONTENT-LANGUAGE-2026-12-07.json are the content scope. Prior passes covered 14 public guide entry sources, 13 changed content sources, six interactive experiences and eight first-lesson educational sources. Targeted inspection is not an exhaustive dynamic-state or all-chapter review.
+Status: implementation candidate, not published. PR #123, preceding content head d9546d093e1934992699cfbb504a508230d056ab. The 208 retained literal replacements in FREE-GUIDE-CONTENT-LANGUAGE-2026-12-07.json are the content scope. Prior passes covered 14 public guide entry sources, 13 changed content sources, six interactive experiences and eight first-lesson educational sources. Targeted inspection is not an exhaustive dynamic-state or all-chapter review.
 
 ## Independent challenge: research, comparable resources, community
 
@@ -13,3 +13,6 @@ Retain existing chapter directory, safety visibility, navigation, exercise refer
 
 ## Regression closeout
 Prior CI revealed strict workout snapshot wording differences and a phone entry viewport issue. Exact reviewed snapshot expectations were reconciled; no threshold relaxed. At head d9546d093e1934992699cfbb504a508230d056ab, pistol candidate job 146825292122 failed because browser test sought old symptom notice; source retains explicit stop, professional advice and urgent-care guidance. Update only the locator's exact phrase, keeping visibility wait, actual submission without unrelated recovery, referralRequired, no active session and empty history assertions. New exact-head CI and hosted verification required. No release claimed. Reconcile app branches separately.
+ 
+## Final safeguard reconciliation
+At head 9fbd49a374504fb716cf3205003fe702827eb1c0, 13 checks passed, two skipped and the 5K safeguards check failed on the intentionally pinned controller blob, before behavioral tests. Withdraw five controller message changes; exact reverse replay matches current main and the previously certified blob. Preserve both 5K safeguard scripts unchanged. New exact-head CI remains required; no merge or deployment claim. The withdrawn changes remain in the ledger for later native-controller reconciliation.
