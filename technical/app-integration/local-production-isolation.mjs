@@ -34,6 +34,12 @@ function capture(storage){
  const a=scan(),b=scan();if(JSON.stringify(a)!==JSON.stringify(b))throw Error("Storage changed");
  return a;
 }
+// Diagnostic migration consumers may use exact captured bytes locally. Never
+// expose this as a report, telemetry, upload, or production API.
+export function captureLegacyMigrationRows(storage){
+ if(globalThis.location?.origin!=="http://127.0.0.1:8765")throw Error("Diagnostic migration only");
+ return capture(storage);
+}
 function counts(rows){
  const nativeRecords=rows.filter(([k])=>nativeKeys.has(k)).length,safetyRecords=rows.filter(([k])=>k.startsWith("bfit-safety-v1:")).length;
  const knownOther=rows.filter(([k])=>otherKnown.has(k)||k.startsWith("bfit-workout-v1:")||k.startsWith("bfit-paid-attempt-v1:")).length;
