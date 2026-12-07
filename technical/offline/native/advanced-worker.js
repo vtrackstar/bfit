@@ -1,0 +1,7 @@
+// Pilot adapter: exact v1.8 engine, durable store and route classifier. Not deployable.
+const base=self.registration.scope, withExclusive=BFitDurable.exclusive(self.navigator.locks),store=BFitDurable.createStore({indexedDB:self.indexedDB,caches});
+const router=BFitNavigation.routes(base,manifests),engine=BFitCohorts.makeEngine({base,caches,fetch,crypto,manifests,store,withExclusive});
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('message',e=>{const port=e.ports[0];if(!port)return;const task=(async()=>{if(!e.source?.url?.startsWith(base))throw Error('source');const d=e.data||{};if(d.op==='status')return engine.status();if(d.op==='download')return engine.download(d.id,d.packs);if(d.op==='update')return engine.update(d.id,d.packs);if(d.op==='remove')return engine.remove(d.pack);throw Error('operation');})();e.waitUntil(task.then(s=>port.postMessage({ok:true,...s}),err=>port.postMessage({ok:false,error:String(err)})));});
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;const route=router.classify(u.href);if(!route)return;e.respondWith((async()=>{if(route.kind==='approved'){try{const hit=await engine.lookup(route.exact);if(hit)return hit;}catch{}}return new Response('Not in your verified downloads.',{status:404,headers:{'Content-Type':'text/plain'}});})());});

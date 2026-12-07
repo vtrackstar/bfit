@@ -21,8 +21,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install --with-deps chromium firefox webkit
-      - name: Verify pinned public source and read-only offline pilot
-        run: node technical/offline/browser-pilot.mjs
+      - name: Verify advanced download engine with actual public sources
+        run: node technical/offline/native/advanced-native.mjs
       - name: Retain candidate files and evidence (no deployment)
         if: always()
         uses: actions/upload-artifact@v4
