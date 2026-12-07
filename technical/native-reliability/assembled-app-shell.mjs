@@ -7,14 +7,25 @@ const routes=[
  ["first-pistol-squat","Your First Pistol Squat","bfit-first-pistol-squat-v1","workout"],
  ["first-5k","Your First 5K","bfit-first-5k-dev-v1",""]
 ];
-let selected=location.hash==="#learn"?"Learn":"Today",evidence=null,unavailable=true,busy=false;
-const reading=await fetch("reading-manifest.json").then(r=>{if(!r.ok)throw Error("Reading manifest unavailable");return r.json();}).catch(()=>[]);
+const lean=document.documentElement.dataset.bfitLaunch==="local-first";
+let selected=location.hash==="#learn"?"Learn":"Today",evidence=null,unavailable=true,busy=false,rows=new Map(),reading=null,readingRequest=null,viewEpoch=0;
+function loadReading(){if(readingRequest)return readingRequest;readingRequest=fetch("reading-manifest.json").then(r=>{if(!r.ok)throw Error("Reading manifest unavailable");return r.json();}).then(v=>{if(!Array.isArray(v))throw Error("Invalid reading manifest");reading=v;}).catch(()=>{reading=null;}).finally(()=>{readingRequest=null;});return readingRequest;}
+if(!lean)await loadReading();
 const el=(tag,content)=>{const x=document.createElement(tag);if(content)x.textContent=content;return x;};
 function card(title,description){const s=el("section");s.append(el("h2",title),el("p",description));screen.append(s);return s;}
 function action(s,label,fn){const b=el("button",label);b.type="button";b.className="action";b.onclick=fn;s.append(b);return b;}
+function external(s,label,url){const a=el("a",label);a.className="action";a.href=url;a.referrerPolicy="no-referrer";a.rel="noreferrer";s.append(a);}
 function routeLink(s,r){const a=el("a","Open "+r[1]);a.className="action";a.href="../milestones/"+r[0]+"/index.html"+(r[3]?"#"+r[3]:"");s.append(a);}
-async function refresh(){try{evidence=await exportFixture(indexedDB,true);unavailable=evidence.snapshot.quarantined===true;}catch(e){evidence=null;unavailable=true;}draw();}
-function map(){return new Map(evidence?.snapshot.rows||[]);}
+async function refresh(){
+ const epoch=++viewEpoch,tab=selected;
+ if(lean&&tab==="Learn"){draw();if(reading===null)await loadReading();if(epoch===viewEpoch)draw();return;}
+ if(lean&&tab==="More"){draw();return;}
+ let next=null,failed=true;
+ try{next=await exportFixture(indexedDB,true);failed=next.snapshot.quarantined===true;}catch{}
+ if(epoch!==viewEpoch)return;
+ evidence=next;unavailable=failed;rows=new Map(evidence?.snapshot.rows||[]);draw();
+}
+function map(){return rows;}
 function safety(id){const m=map();return BFitSafetyLedger.createStore({get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null}).inspect(id);}
 function record(r){const raw=map().get(r[2]);if(!raw)return {summary:"No confirmed starting record",count:null};try{
  const x=JSON.parse(raw),s=r[0]==="first-5k"?x.state:x;
@@ -25,15 +36,22 @@ function record(r){const raw=map().get(r[2]);if(!raw)return {summary:"No confirm
  return {summary:"Native training record available",count:Array.isArray(s.history)?s.history.length:null};
  }catch{return {summary:"Record needs review",count:null};}}
 function draw(){screen.replaceChildren(el("h1",selected));for(const b of document.querySelectorAll("[data-tab]")){if(b.dataset.tab===selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
- if(selected==="Learn"){const intro=card("Learning and exercise references","Read the public guides without activating their example workouts. Your training and safety records stay unchanged.");const download=el("a","Manage offline reading");download.className="action";download.href="../offline/pilot.html";intro.append(download);for(const r of reading){const s=card(r.title,"Pinned educational reference");const a=el("a","Read "+r.title);a.className="action";a.href="../"+r.path;s.append(a);}return;}
+ if(selected==="Learn"){const intro=card("Learning and exercise references","Read the public guides without activating their example workouts. Your training and safety records stay unchanged.");const download=el("a","Manage offline reading");download.className="action";download.href="../offline/pilot.html";intro.append(download);if(reading===null){intro.append(el("p","Reading list unavailable or loading. You can use the Training Hub instead."));if(lean)external(intro,"Open Training Hub","https://vtrackstar.github.io/bfit/");}for(const r of reading||[]){const s=card(r.title,"Pinned educational reference");const a=el("a","Read "+r.title);a.className="action";a.href="../"+r.path;s.append(a);}return;}
+ if(lean&&selected==="More"){
+  const services=card("Programs and coaching","Explore services, current prices and purchase options on the BFit storefront. Purchases, billing, intake and program delivery stay outside this app.");external(services,"Open BFit storefront","https://bfittraining.tiiny.site/");
+  const hub=card("Training Hub and community","Browse public resources or join the BFit community.");external(hub,"Open Training Hub","https://vtrackstar.github.io/bfit/");external(hub,"Join BFit Discord","https://discord.gg/9yfqjvZPg");
+  const data=card("Your device records","No account or automatic upload. Workout history is kept in this browser. Clearing site data or switching devices can remove access. Export creates a local file, not a verified restore.");action(data,"Export confirmed evidence",async()=>{try{const e=await exportFixture(indexedDB,true);const a=el("a"),u=URL.createObjectURL(new Blob([JSON.stringify(e)],{type:"application/json"}));a.href=u;a.download="bfit-fictional-app-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);status.textContent="Local fictional evidence export requested.";}catch{status.textContent="No confirmed evidence available to export.";}});
+  external(data,"Read BFit privacy notice","https://vtrackstar.github.io/bfit/policies/privacy/");return;
+ }
  if(unavailable){
   const s=card("Confirmed records unavailable","Do not replace or clear existing records. Initialize only this empty fictional diagnostic authority.");
   s.classList.add("warning");action(s,"Initialize fictional app records",async()=>{if(busy)return;busy=true;try{const response=await fetch("empty-records.json",{cache:"no-store"});if(!response.ok)throw Error("Seed unavailable");await initializeFixture(indexedDB,true,await response.json());status.textContent="Fictional records initialized.";}catch(e){status.textContent="Initialization refused. Existing or unavailable records require review.";}finally{busy=false;await refresh();}});return;
  }
  if(selected==="Today"||selected==="Train"){
-  if(selected==="Today")card("Choose or review your training","Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");
+  if(selected==="Today")card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");
   for(const r of routes){const q=safety(r[0]),rec=record(r),s=card(r[1],!q.ok?"Safety record needs review.":q.blocked?"Training paused — review the originating safety concern.":rec.summary);if(!q.ok||q.blocked)s.classList.add("warning");routeLink(s,r);}
-  if(selected==="Train"){const s=card("Personalized training preview","Fictional delivery and workout logging only; no actual purchased plan access.");const a=el("a","Open personalized training preview");a.className="action";a.href="personalized.html";s.append(a);}
+  if(selected==="Train"&&lean){const s=card("Personalized programs","Browse current programs on the BFit storefront. Purchased workbooks remain in their existing private delivery process.");external(s,"Explore BFit programs","https://bfittraining.tiiny.site/");}
+  if(selected==="Train"&&!lean){const s=card("Personalized training preview","Fictional delivery and workout logging only; no actual purchased plan access.");const a=el("a","Open personalized training preview");a.className="action";a.href="personalized.html";s.append(a);}
  }else if(selected==="Progress"){
   card("Confirmed training records","Recorded sessions are not necessarily completed workouts or milestones. Open each guide for its native progress view.");
   for(const r of routes){const rec=record(r);card(r[1],rec.count===null?rec.summary:rec.count+" recorded session"+(rec.count===1?"":"s")+" · "+rec.summary);}
