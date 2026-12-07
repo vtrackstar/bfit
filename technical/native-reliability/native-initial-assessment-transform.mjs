@@ -50,7 +50,7 @@ export function transformInitialAssessmentUI(html,guide){
   if(answer!=='no')return;
   ${push?"if(step==='record'&&(!['manageable','easy'].includes($('checkResult')?.value)||Number($('checkReps')?.value)<1||!$('checkReps')?.value.trim()||pending?.height==='Floor')){msg('This initial assessment diagnostic supports only an accepted non-floor starting check.');return;}":"if(!f?.reportValidity())return;if(step==='start'&&!['machine','feet','band'].includes(f.elements.method.value))return;if(step==='record'&&(!['easy','steady'].includes(f.elements.effort.value)||Number(f.elements.reps.value)<1||(Number(f.elements.reps.value)<3&&!f.elements.useBridge.checked)))return;"}
   const action={method:'snapshot-assessment',guide:rt.guide,step,fields:captureAssessment(step,f)};
-  const view=$('view');view.inert=true;view.style.visibility='hidden';msg('Saving starting check — not yet confirmed.');
+  const view=$('view');const previousDisplay=view.style.display;view.inert=true;view.style.display='none';msg('Saving starting check — not yet confirmed.');
   try{
    const r=await rt.commit({action,validate:${push?"validState":"valid"},decide:raw=>{
     if(JSON.stringify(captureAssessment(step,f))!==JSON.stringify(action.fields))return {ok:false,error:'Assessment form changed'};
@@ -60,12 +60,13 @@ export function transformInitialAssessmentUI(html,guide){
     finally{state=prior;storedRaw=old;staged=null;${push?"attempts=oldAttempts;pending=oldPending;":""}}
    }});
    syncConfirmed();
+   view.style.display=previousDisplay;view.inert=false;
    if(rt.held||rt.current.safety.blocked)reviewPanel();
    else if(state.profile)showDiagnostic('workout');
    else {${push?"showDiagnostic('setup');restoreNativeCheck();":"showDiagnostic('check');"}}
    msg('Starting check saved. No workout completion counted.');
-  }catch(e){console.warn('Fictional assessment needs review: '+e.message);reviewPanel();msg('Save outcome needs review. Stop practice and reopen the confirmed record.');}
-  finally{view.inert=false;view.style.visibility='';}
+  }catch(e){console.warn('Fictional assessment needs review: '+e.message);view.style.display=previousDisplay;view.inert=false;reviewPanel();msg('Save outcome needs review. Stop practice and reopen the confirmed record.');}
+  finally{view.inert=false;view.style.display=previousDisplay;}
  }
  ${push?`function restoreNativeCheck(){
   const cp=state.checkProgress;if(!cp||state.profile||rt.held)return;
