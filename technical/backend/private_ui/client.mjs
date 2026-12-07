@@ -42,12 +42,13 @@ async function save(p){
  if(!r.ok||!["fictional_summary_recorded","replay_noop"].includes(r.data.status))throw Error("Unknown save");
  await reconcile();
 }
+async function logout(){const r=await fetch("/v1/private/logout",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"X-BFit-CSRF":ctx.csrf}});if(!r.ok)throw Error("Logout unconfirmed");invalidate();}
 function draw(){
  root.replaceChildren();
  if(!ctx||blocked){section("Session unavailable","No private information is displayed.");return;}
  if(pending){const s=section("Review interrupted request","Only the original receipt can confirm this request. No automatic retries.");button(s,"Check original receipt",reconcile);
   if(knownRejected)button(s,"Review rejected request",async()=>{const r=await request("/v1/private/progress/receipt",{intent:pending});if(!r.ok||r.data.status!=="receipt-unavailable"){await reconcile();return;}forget();preview=null;if(await refresh()){draw();say("Request reviewed. Prepare a fresh preview.");}});
-  return;}
+  button(s,"Log out of fictional account",logout);return;}
  const s=section("Personal progress","Only you can access these selected summary fields. No automatic synchronization.");
  if(current?.status==="fictional_summary"){s.append(el("p","Saved summary revision "+current.revision));fields(s,current.fields);}else if(current?.status==="no_summary")s.append(el("p","No saved summary yet."));else s.append(el("p","Saved summary unavailable."));
  const pick=section("Choose what to synchronize","Choose the summary fields to include.");const opts=Object.entries(names).map(([k,n])=>[k,tick(pick,n)]);
@@ -56,7 +57,7 @@ function draw(){
  const pl=section("Personalized plan access","Check the example order's eligibility. No actual plan file is available.");
  button(pl,"Check plan access",async()=>{plan=null;say("Checking access.");const r=await request("/v1/private/plan-metadata/"+encodeURIComponent(ctx.order));if(r.status===401){invalidate();return;}if(!r.ok||r.data.status!=="fictional-reference-eligible"||r.data.deliveryEnabled!==false||r.data.releaseAdmission!==false){draw();say("Plan access needs review.");return;}plan=r.data;draw();say("Example plan reference verified. No plan activated.");});
  if(plan){pl.append(el("p","Plan reference verified"),el("p","Revision: "+plan.reference.revision),el("p","Download and activation are not available in this preview."));}
- button(root,"Log out of fictional account",async()=>{const r=await fetch("/v1/private/logout",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"X-BFit-CSRF":ctx.csrf}});if(!r.ok)throw Error("Logout unconfirmed");invalidate();});
+ button(root,"Log out of fictional account",logout);
 }
 try{
  const r=await request("/v1/private/ui-context");

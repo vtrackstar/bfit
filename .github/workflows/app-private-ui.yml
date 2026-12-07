@@ -1,0 +1,53 @@
+name: BFit private UI diagnostic
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths: ['technical/backend/private_ui/**','technical/backend/private_http.py','technical/backend/app_progress.py','technical/backend/private_ui_server.py','technical/backend/check-private-ui.mjs','.github/workflows/app-private-ui.yml']
+permissions:
+  contents: read
+jobs:
+  private-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_synthetic
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
+      BFIT_PRIVATE_UI_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r technical/backend/requirements.txt
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium
+      - name: Run isolated HTTPS fixture and browser tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          chmod 700 "$d"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$d/key.pem" -out "$d/cert.pem" -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 >/dev/null 2>&1
+          python -m technical.backend.private_ui_server "$d/cert.pem" "$d/key.pem" "$d/sessions.json" > "$d/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -rf "$d"' EXIT
+          for attempt in {1..30}; do
+            if test -f "$d/sessions.json" && curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1:8766/private-fixture/ | grep -qx 401; then break; fi
+            sleep 1
+          done
+          test -f "$d/sessions.json"
+          node technical/backend/check-private-ui.mjs "$d/sessions.json"

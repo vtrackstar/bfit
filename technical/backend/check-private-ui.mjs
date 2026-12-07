@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {chromium} from "playwright";
+const sessions=JSON.parse(readFileSync(process.argv[2],"utf8")),base="https://127.0.0.1:8766",url=base+"/private-fixture/",progress=base+"/v1/private/progress",marker="bfit-fixture-progress-pending-v1";
+let checks=0;const t=(v,n)=>{assert(v,n);checks++};
+const browser=await chromium.launch();
+try{
+ const unauth=await browser.newContext({ignoreHTTPSErrors:true});
+ const r=await unauth.request.get(url);t(r.status()===401,"UI requires session");t(r.headers()["cache-control"]==="no-store, private","denial not cached");
+ await unauth.close();
+ for(const scenario of ["normal","conflict","postcommit","precommit"]){
+  const ctx=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:320,height:844}});
+  await ctx.addCookies([{name:"__Host-bfit_fixture",value:sessions[scenario].token,url:base,secure:true,httpOnly:true,sameSite:"Strict"}]);
+  await ctx.route("**/*",route=>route.request().url().startsWith(base+"/")?route.continue():route.abort());
+  const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));
+  const btn=n=>p.getByRole("button",{name:n,exact:true}),text=n=>p.getByText(n,{exact:true}),wait=n=>text(n).waitFor();
+  const read=async()=>{const res=await ctx.request.get(progress);assert.equal(res.status(),200);return res.json();};
+  const prepare=async(page=p)=>{await page.getByLabel("Recorded sessions",{exact:true}).check();await page.getByLabel("Planned sessions",{exact:true}).check();await page.getByRole("button",{name:"Preview selected fields",exact:true}).click();await page.getByText("Preview only. Nothing saved.",{exact:true}).waitFor();};
+  const confirm=async(page=p)=>{await page.getByLabel("I approve saving these exact fields for myself.",{exact:true}).check();await page.getByRole("button",{name:"Save personal summary",exact:true}).click();};
+  const nav=await p.goto(url);t(nav.status()===200,"private page");t(nav.headers()["content-security-policy"].includes("connect-src 'self'"),"private CSP");
+  await wait("Private fictional records loaded.");t((await read()).status==="no_summary","no implicit sync");
+  await prepare();t((await read()).status==="no_summary","preview no writes");
+  t(await p.getByRole("heading",{name:"Confirm selected fields"}).locator("..").getByText("Not recorded",{exact:true}).count()===1,"unknown metric preserved");
+  await btn("Save personal summary").click();await wait("Confirm the exact fields before saving.");t((await read()).status==="no_summary","consent required");
+  if(scenario==="conflict"){
+   const second=await ctx.newPage();await second.goto(url);await second.getByText("Private fictional records loaded.",{exact:true}).waitFor();await prepare(second);await confirm(second);await second.getByText("Original receipt verified. No request repeated.",{exact:true}).waitFor();
+   await confirm();await wait("Request rejected. No matching receipt found. Review before preparing a new preview.");
+   t((await read()).revision===1,"stale tab no overwrite");await btn("Review rejected request").click();await wait("Request reviewed. Prepare a fresh preview.");t(await btn("Preview selected fields").count()===1,"explicit fresh preview");await second.close();
+  }else if(scenario==="normal"){
+   await confirm();await wait("Original receipt verified. No request repeated.");
+   t((await read()).revision===1,"record saved");t(JSON.stringify((await read()).fields)===JSON.stringify({"session-count":2,"planned-session-count":null})||Object.keys((await read()).fields).sort().join(",")==="planned-session-count,session-count","selected fields only");
+   await btn("Check plan access").click();await wait("Example plan reference verified. No plan activated.");t(await text("Revision: fixture-r1").count()===1,"metadata only");t(await p.getByRole("link").count()===0,"no download links");
+   await btn("Log out of fictional account").click();await wait("Session unavailable. Private records hidden. Sign in again through the approved service.");
+   t((await ctx.request.get(progress)).status()===401,"server logout");t(await text("Revision: fixture-r1").count()===0,"private data removed");
+  }else{
+   await p.route(progress,async route=>{if(route.request().method()!=="POST")return route.continue();if(scenario==="postcommit"){const response=await route.fetch();assert.equal(response.status(),200);}await route.abort();});
+   await confirm();await wait("Save outcome needs review. Do not repeat the request.");
+   t(await p.evaluate(k=>/^fixture-[a-z0-9-]+$/.test(sessionStorage.getItem(k)||""),marker),"opaque marker only");
+   await p.unroute(progress);await p.reload();await wait("Review the interrupted request.");
+   t(await btn("Save personal summary").count()===0,"no replay after reload");
+   await btn("Check original receipt").click();
+   if(scenario==="postcommit"){await wait("Original receipt verified. No request repeated.");t((await read()).revision===1,"committed receipt recovered");t(await p.evaluate(k=>sessionStorage.getItem(k)===null,marker),"marker cleared");}
+   else{await wait("No matching receipt yet. Save outcome remains unknown; do not repeat.");t((await read()).status==="no_summary","missing receipt not retried");t(await btn("Preview selected fields").count()===0,"unknown remains blocked");}
+  }
+  t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px viewport");
+  t(await p.evaluate(()=>localStorage.length===0),"no private localStorage");t(errors.length===0,"no page errors");
+  await ctx.close();console.log("PRIVATE-UI "+scenario+" PASS");
+ }
+}finally{await browser.close();}
+console.log(JSON.stringify({checks,scope:"actual loopback HTTPS private UI and PostgreSQL",releaseAdmission:false}));
