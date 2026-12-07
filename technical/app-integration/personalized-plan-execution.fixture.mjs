@@ -1,5 +1,6 @@
 // Fictional-only execution prototype; not a production parser, entitlement or storage authority.
 import {makeFixtureLifecycle} from "./plan-reference-lifecycle.fixture.mjs";
+import {validRichRow,normalizeRichActual,richCompletion} from "./personalized-multimodal.fixture.mjs";
 export function createPersonalizedFixture(){
  const refs=makeFixtureLifecycle(),id=x=>typeof x==="string"&&/^fixture-[a-z0-9][a-z0-9-]{0,62}$/.test(x),copy=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(v=>Object.hasOwn(x,v));
@@ -15,7 +16,7 @@ export function createPersonalizedFixture(){
    if(!exact(s,["id","rows"])||!id(s.id)||sessions.has(s.id)||!Array.isArray(s.rows)||!int(s.rows.length,1,100))throw Error("invalid session");
    sessions.add(s.id);
    for(const row of s.rows){
-    if(!exact(row,["id","exercise","unit","target"])||!id(row.id)||rows.has(row.id)||!id(row.exercise)||!r.exerciseIds?.includes(row.exercise)||!["reps","seconds","meters"].includes(row.unit)||!int(row.target,1,100000))throw Error("invalid row");
+    if(rows.has(row.id)||!(validRichRow(row,r)||exact(row,["id","exercise","unit","target"])&&id(row.id)&&id(row.exercise)&&r.exerciseIds?.includes(row.exercise)&&["reps","seconds","meters"].includes(row.unit)&&int(row.target,1,100000)))throw Error("invalid row");
     rows.add(row.id);
    }
   }
@@ -48,13 +49,15 @@ export function createPersonalizedFixture(){
  }
  function record(s,a,c,resolve){
   const p=current(s,c,resolve),w=s.active,r=w?.rows.find(x=>x.id===a.row);
-  if(a.expected!==s.version||!w||!p||p.reference.revision!==w.revision||!r||a.unit!==r.unit||w.actual.some(x=>x.row===a.row)||typeof a.skipped!=="boolean"||!(a.skipped?a.actual===null:int(a.actual,0,100000)))return deny(s,"entry refused");
-  const n=copy(s);n.version++;n.active.actual.push({row:a.row,unit:a.unit,actual:a.actual,skipped:a.skipped});return {ok:true,state:n};
+  if(a.expected!==s.version||!w||!p||p.reference.revision!==w.revision||!r||w.actual.some(x=>x.row===a.row))return deny(s,"entry refused");
+  const actual=Array.isArray(r.metrics)?normalizeRichActual(r,a):a.unit===r.unit&&typeof a.skipped==="boolean"&&(a.skipped?a.actual===null:int(a.actual,0,100000))?{row:a.row,unit:a.unit,actual:a.actual,skipped:a.skipped}:null;
+  if(!actual)return deny(s,"entry refused");
+  const n=copy(s);n.version++;n.active.actual.push(actual);return {ok:true,state:n};
  }
  function finish(s,a,c,resolve){
   if(a.expected!==s.version||!s.active||a.confirmed!==true||typeof a.complete!=="boolean"||c?.storage!=="verified"||c.conflict!==false)return deny(s,"finish refused");
   const w=s.active,p=current(s,c,resolve);
-  if(a.complete&&(!p||p.reference.revision!==w.revision||!w.rows.every(r=>w.actual.some(x=>x.row===r.id&&!x.skipped&&x.actual>0))))return deny(s,"incomplete or held");
+  if(a.complete&&(!p||p.reference.revision!==w.revision||!w.rows.every(r=>w.actual.some(x=>Array.isArray(r.metrics)?richCompletion(r,x):x.row===r.id&&!x.skipped&&x.actual>0))))return deny(s,"incomplete or held");
   const n=copy(s);n.version++;n.history.push({...copy(w),complete:a.complete,prescribedRows:w.rows.length,recordedRows:w.actual.length});n.active=null;return {ok:true,state:n};
  }
  return Object.freeze({empty,review,activate,begin,record,finish});
