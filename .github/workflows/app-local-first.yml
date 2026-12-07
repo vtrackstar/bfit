@@ -7,6 +7,8 @@ on:
       - 'technical/native-reliability/assembled-app-*'
       - 'technical/native-reliability/local-record-backup.fixture.mjs'
       - 'technical/native-reliability/local-first-package.mjs'
+      - 'technical/native-reliability/assembled-native-recovery-builder.mjs'
+      - 'technical/native-reliability/check-local-package-seal.mjs'
       - 'technical/native-reliability/native-snapshot-workout-runtime.mjs'
       - 'technical/native-reliability/common-5k-lifecycle.fixture.mjs'
       - 'technical/native-reliability/5k-page-lock.fixture.mjs'
@@ -82,6 +84,8 @@ jobs:
         run: node technical/app-integration/check-account-membership-policy.mjs
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
+      - name: Verify exact generated diagnostic package seal
+        run: node technical/native-reliability/check-local-package-seal.mjs
       - name: Verify and isolate actual public reading payload bytes
         run: node technical/native-reliability/check-public-reading-package.mjs
       - name: Direct native Pistol action validation
