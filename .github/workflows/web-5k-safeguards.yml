@@ -1,0 +1,41 @@
+name: BFit web 5K save and restore safeguards
+on:
+  pull_request:
+    paths:
+      - 'milestones/first-5k/**'
+      - 'scripts/web-5k-checkpoint-browser.mjs'
+      - 'scripts/web-5k-restore-browser.mjs'
+      - '.github/workflows/web-5k-safeguards.yml'
+permissions:
+  contents: read
+jobs:
+  safeguards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: a4b30303442bc12fdb6ec136cc63811466d9248a
+          path: 5k-source
+          persist-credentials: false
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Verify actual website candidate vs baseline
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/bfit-web-5k.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/milestones/first-5k/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/5k-source/milestones/first-5k/index.html >/dev/null
+          node scripts/web-5k-checkpoint-browser.mjs
+          node scripts/web-5k-restore-browser.mjs
