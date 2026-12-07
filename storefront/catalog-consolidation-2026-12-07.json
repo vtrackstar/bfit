@@ -1,6 +1,6 @@
 {
   "version": "2026-12-07-owner-approved-consolidation",
-  "status": "staged_not_live",
+  "status": "owner_reported_storefront_live_stripe_reconciled",
   "currency": "USD",
   "groups": [
     {
@@ -569,17 +569,18 @@
       "currency": "usd",
       "quantity": 1,
       "mode": "payment",
-      "checkout": "not created",
+      "checkout": "Active and verified $39.99 USD inclusive, automatic tax enabled, required terms, one quantity; exact final storefront contains matching link.",
       "acceptOnly": "verified paid live session matching dedicated link ID and price; valid customer email; idempotency by checkout session ID",
       "fulfillment": "same manual-first private four-week workbook and existing three-business-day target after verified payment and accepted complete intake; seven-day clarification; no automatic programming"
     },
     "applied": {
       "date": "2026-12-07",
-      "status": "Three retained live Stripe product names/descriptions updated successfully; IDs, prices and links preserved. Hypertrophy transitional description notes previous name. Bodyweight remains inactive, no payment link. Retirements pending coordinated release."
+      "status": "Verified 36 active products, 36 active prices and 34 active links; all expected keys, no missing/extra keys. 28 direct program links active, six video links reserved for schedule-first private payment, two coaching inquiry-first products without public links. Legacy physique, return-to-fitness, vertical-jump-performance products/prices/links archived after owner confirmed upload. Historical order routing preserved.",
+      "workflow": "01a25243-6819-72ec-a181-d77c26cdfa1f; enabled and Stripe trigger active; four fictional no-send route tests passed. Actual customer checkout/delivery untested."
     }
   },
   "intakeChanges": {
-    "status": "Blocked by Zapier MCP daily cap; current business Forms edit IDs recovered, no live form writes.",
+    "status": "Bodyweight choice and bodyweight/Foundation guidance APPLIED; new Muscle choice APPLIED. Existing options and safety routes retained. Optional Jump guidance request blocked after timeout; replacement preview queued, not verified applied.",
     "common": "Use existing common questions once; ask only information needed for programming; do not collect medical records or require a new test.",
     "families": {
       "general-fitness": {
@@ -628,7 +629,7 @@
   },
   "bodyweightProgramming": {
     "decisionId": "BFIT-DEC-2026-12-07-BW-001",
-    "status": "proposed manual authoring contract; not validated workbook or automatic prescription",
+    "status": "Manual coach-authored delivery pathway using existing private four-week blank customer master verified structurally; intake choice/guidance applied; order acknowledgment route tested with fictional preview. No automated prescription or actual paid delivery tested.",
     "evidence": [
       {
         "source": "ACSM 2026 position stand",
@@ -703,11 +704,29 @@
   },
   "workspaceManager": {
     "version": "1.0",
-    "status": "private native Google Sheet created, owner-only sharing verified; private bound Apps Script source prepared, syntax and 28 synthetic validation/apply tests passed; not installed or authorized; no live form writes",
+    "status": "Installed and authorized; optimized standalone version successfully processed three approved changes. Optional Jump guidance reconciliation pending. Automatic trigger not independently verified.",
     "scope": "Allowlisted General Fitness, Physical Development and Athletic Development forms; additive program choices and training question help only. Preview fingerprint and script-stored token, serialized execution, duplicate/replay hold, postwrite structure verification, audit. No response reads, deletes, safety-gate changes, arbitrary code, external endpoints, Stripe, or emails.",
     "scriptSha256": "4861329f94710196d8191edb5a4beeb78517544ba08f369d26e10871c44f7887",
     "privateArtifact": "BFit Storefront Releases/BFit-Workspace-Manager-v1.gs (private Library; not public GitHub). Native management Sheet in dedicated business account; no private identifiers in public repo.",
-    "firstRequest": "BW-20261207-001 PREVIEW only; if selector is branched require explicit route and verify existing section content; no auto activation or checkout. Owner installs once, runs initialize and optionally enables authorized queue processing; reconcile exact live forms before any apply.",
-    "next": "After installation, inspect private Queue and Inventory; compare against service migration; apply only approved preview-matched jobs, verify actual forms and affected fulfillment; maintain Zapier stable payment bridge unchanged for now."
+    "firstRequest": "Bodyweight choice APPLIED and verified through refreshed live Forms inventory; guidance applied.",
+    "next": "Inspect fresh Jump preview and apply only after matching live form; monitor actual paid orders and preserve old routes. No further setup required for release."
+  },
+  "releaseCloseout": {
+    "date": "2026-12-07",
+    "ownerConfirmedTiinyUpload": true,
+    "hostedVerified": false,
+    "verifiedStripeCounts": {
+      "products": 36,
+      "prices": 36,
+      "links": 34,
+      "programLinks": 28,
+      "videoLinks": 6,
+      "coachingLinks": 0
+    },
+    "remaining": [
+      "Independent hosted parity check",
+      "Optional Jump guidance",
+      "Real order monitoring and applicable owner compliance"
+    ]
   }
 }
