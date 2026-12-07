@@ -1,5 +1,5 @@
 // Read-only shell over the same fictional authority as native guides.
-import {initializeFixture,exportFixture,inspectFixture} from "/technical/native-reliability/common-transaction.fixture.mjs";
+import {initializeFixture,exportFixture,inspectShellFixture} from "/technical/native-reliability/common-transaction.fixture.mjs";
 const screen=document.getElementById("screen"),status=document.getElementById("status");
 const routes=[
  ["first-push-up","Your First Push-Up","bfit-first-pushup-v1","setup"],
@@ -18,10 +18,10 @@ function external(s,label,url){const a=el("a",label);a.className="action";a.href
 function routeLink(s,r){const a=el("a","Open "+r[1]);a.className="action";a.href="../milestones/"+r[0]+"/index.html"+(r[3]?"#"+r[3]:"");s.append(a);}
 async function refresh(){
  const epoch=++viewEpoch,tab=selected;
- if(lean&&tab==="Learn"){draw();if(reading===null)await loadReading();if(epoch===viewEpoch)draw();return;}
- if(lean&&tab==="More"){draw();return;}
+ if(lean&&tab==="Learn"){evidence=null;rows=new Map();safetyKeys=[];draw();if(reading===null)await loadReading();if(epoch===viewEpoch)draw();return;}
+ if(lean&&tab==="More"){evidence=null;rows=new Map();safetyKeys=[];draw();return;}
  let next=null,failed=true;
- try{if(lean){const r=await inspectFixture(indexedDB);if(epoch!==viewEpoch)return;storageState=r.status;next=r.snapshot?{snapshot:r.snapshot}:null;failed=r.status!=="ready";}else{next=await exportFixture(indexedDB,true);failed=next.snapshot.quarantined===true;}}catch{if(epoch===viewEpoch)storageState="unavailable";}
+ try{if(lean){const r=await inspectShellFixture(indexedDB);if(epoch!==viewEpoch)return;storageState=r.status;next=r.projection?{snapshot:r.projection}:null;failed=r.status!=="ready";}else{next=await exportFixture(indexedDB,true);failed=next.snapshot.quarantined===true;}}catch{if(epoch===viewEpoch)storageState="unavailable";}
  if(epoch!==viewEpoch)return;
  evidence=next;unavailable=failed;rows=new Map(evidence?.snapshot.rows||[]);safetyKeys=[...rows.keys()].filter(k=>k.startsWith(BFitSafetyLedger.PREFIX));draw();
 }
@@ -48,8 +48,9 @@ function draw(){screen.replaceChildren(el("h1",selected));for(const b of documen
   external(data,"Read BFit privacy notice","https://vtrackstar.github.io/bfit/policies/privacy/");return;
  }
  if(unavailable){
-  const s=card("Confirmed records unavailable","Do not replace or clear existing records. Initialize only this empty fictional diagnostic authority.");
-  s.classList.add("warning");if(lean&&storageState!=="missing"){s.append(el("p","Storage needs review: "+storageState+". Existing records will not be replaced."));action(s,"Check records again",refresh);return;}if(lean)s.append(el("p","No records found in this browser. This could be a first visit or lost device data. Only initialize if you intend to start fresh."));action(s,"Initialize fictional app records",async()=>{if(busy)return;busy=true;try{const response=await fetch("empty-records.json",{cache:"no-store"});if(!response.ok)throw Error("Seed unavailable");await initializeFixture(indexedDB,true,await response.json());status.textContent="Fictional records initialized.";}catch(e){status.textContent="Initialization refused. Existing or unavailable records require review.";}finally{busy=false;await refresh();}});return;
+  const missing=lean&&storageState==="missing";
+  const s=card(missing?"Start on this device":"Confirmed records unavailable",missing?"Choose training when you are ready. No account, payment or personal profile is required to set up local records.":"Do not replace or clear existing records. Initialize only this empty fictional diagnostic authority.");
+  s.classList.add("warning");if(lean&&storageState!=="missing"){s.append(el("p","Storage needs review: "+storageState+". Existing records will not be replaced."));action(s,"Check records again",refresh);return;}if(lean){s.append(el("p","No records found in this browser. This could be a first visit or lost device data. Only initialize if you intend to start fresh."));action(s,"Browse educational resources",async()=>{selected="Learn";await refresh();screen.focus();});action(s,"Review a previous evidence file",async()=>{selected="More";await refresh();screen.focus();});}action(s,"Initialize fictional app records",async()=>{if(busy)return;busy=true;for(const b of s.querySelectorAll("button"))b.disabled=true;try{const response=await fetch("empty-records.json",{cache:"no-store"});if(!response.ok)throw Error("Seed unavailable");await initializeFixture(indexedDB,true,await response.json());status.textContent="Fictional records initialized.";}catch(e){status.textContent="Initialization refused. Existing or unavailable records require review.";}finally{busy=false;await refresh();}});return;
  }
  if(selected==="Today"||selected==="Train"){
   if(selected==="Today")card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");
