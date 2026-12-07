@@ -1,0 +1,48 @@
+name: BFit maintenance candidate (advisory)
+on:
+  pull_request:
+    paths:
+      - 'scripts/maintenance/**'
+      - 'docs/BFIT-REPOSITORY-MAINTENANCE-DRAFT.md'
+      - '.github/workflows/repository-maintenance-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic regression tests
+        run: python -m unittest discover -s scripts/maintenance -p 'test_*.py' -v
+      - name: Inventory exact checkout and previous commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/maintenance/repository_inventory.py --repo . --ref HEAD > "$RUNNER_TEMP/bfit-inventory.json"
+          python scripts/maintenance/repository_inventory.py --repo . --ref HEAD^1 > "$RUNNER_TEMP/bfit-previous.json"
+          python scripts/maintenance/maintenance_review.py --inventory "$RUNNER_TEMP/bfit-inventory.json" --previous "$RUNNER_TEMP/bfit-previous.json" > "$RUNNER_TEMP/bfit-review.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          i=json.loads((root/"bfit-inventory.json").read_text())
+          old=json.loads((root/"bfit-previous.json").read_text())
+          r=json.loads((root/"bfit-review.json").read_text())
+          d=r["deployment_review"]
+          s=r["test_selection"]
+          assert not d["exclusion_approved"] and not s["authorizes_release"]
+          assert len(i["files"])==i["tracked_files"]
+          assert sum(x["bytes"] for x in i["files"])==i["tracked_bytes"]
+          assert len(d["preserve_candidates"])+len(d["promoted_by_static_closure"])+len(d["remaining_review_paths"])==i["tracked_files"]
+          for item in (old,i):
+              print(json.dumps({k:item[k] for k in ("commit","tracked_files","tracked_bytes","text_files_scanned","edge_status_counts")}))
+          print(json.dumps({"static_edges":len(i["static_edges"]),"exact_duplicate_groups":len(i["exact_blob_duplicates"]),"storage_review_paths":len(i["storage_review_paths"]),"duplicate_static_ids":len(i["duplicate_static_ids"]),"preserve_candidates":len(d["preserve_candidates"]),"promoted_dependencies":len(d["promoted_by_static_closure"]),"remaining_review_paths":len(d["remaining_review_paths"]),"unresolved_static_targets":len(d["unresolved_static_targets"]),"changed_paths":len(s["changed_paths"]),"suggested_workflows":s["suggested_workflows"],"authorizes_release":False}))
+          PY
