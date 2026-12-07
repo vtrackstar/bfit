@@ -8,7 +8,7 @@
       "name": "General Fitness",
       "weeks": 4,
       "priceCents": 3999,
-      "summary": "Start or rebuild a manageable routine, work on mobility or stamina, or focus on your glutes.",
+      "summary": "Start or rebuild a manageable routine, build bodyweight strength, work on mobility or stamina, or focus on your glutes.",
       "audience": "I want a manageable routine that fits my life.",
       "items": [
         {
@@ -362,7 +362,6 @@
           "focus": "Supporting strength and event-relevant physical preparation, including familiar approach or takeoff work only where the setup and coaching scope are suitable.",
           "choice": "Choose High Jump for the track event, not a general vertical jump goal. Technical instruction and safe landing facilities require separate confirmation.",
           "related": [
-            "jump",
             "jump"
           ]
         },
@@ -437,7 +436,6 @@
           "focus": "Jumping, landing, strength and relevant court movement, matched to the work you already do.",
           "choice": "Choose Volleyball Performance when volleyball demands shape the plan. It is not serving or spiking technique instruction and does not guarantee jump-height gains.",
           "related": [
-            "jump",
             "jump"
           ]
         },
@@ -500,21 +498,48 @@
     "candidates": [
       {
         "category": "general-fitness",
-        "url": "https://www.pexels.com/photo/photo-of-dumbbell-near-black-mat-4065936/"
+        "url": "https://www.pexels.com/photo/photo-of-dumbbell-near-black-mat-4065936/",
+        "photographer": "Sebastian Pociecha",
+        "photoId": 4065936,
+        "licenseChecked": "2026-12-07",
+        "status": "source verified; bytes inaccessible; inspection required"
       },
       {
         "category": "physical-development",
-        "url": "https://www.pexels.com/photo/shelves-with-dumbbells-16513599/"
+        "url": "https://www.pexels.com/photo/shelves-with-dumbbells-16513599/",
+        "photographer": "Anete Lusina",
+        "photoId": 16513599,
+        "licenseChecked": "2026-12-07",
+        "status": "source verified; bytes inaccessible; inspection required"
       },
       {
         "category": "athletic-development",
-        "url": "https://www.pexels.com/photo/outdoor-sports-field-with-training-cones-and-nets-32479533/"
+        "url": "https://www.pexels.com/photo/outdoor-sports-field-with-training-cones-and-nets-32479533/",
+        "photographer": "Krishna Nidri",
+        "photoId": 32479533,
+        "licenseChecked": "2026-12-07",
+        "status": "source verified; bytes inaccessible; inspection required"
       },
       {
         "category": "sports-performance",
-        "url": "https://www.pexels.com/photo/empty-running-track-in-summer-19461117/"
+        "url": "https://www.pexels.com/photo/empty-running-track-in-summer-19461117/",
+        "photographer": "Yide Sun",
+        "photoId": 19461117,
+        "licenseChecked": "2026-12-07",
+        "status": "source verified; bytes inaccessible; inspection required"
       }
     ],
-    "license": "https://www.pexels.com/license/"
+    "license": "https://www.pexels.com/license/",
+    "checkout": {
+      "strategy": "One small thumbnail per product, shared category images initially; same asset on storefront and Stripe. Do not use images as instructions, endorsements, or program promises. Video review and coaching images separate only after visual review.",
+      "master": "600x600 sRGB JPEG, crop approved image, strip metadata, aim <=100 KiB; storefront uses local optimized copy with width/height, decorative empty alt; Stripe images array one verified HTTPS GitHub Pages URL. No hotlinks to stock provider.",
+      "releaseChecks": [
+        "Inspect actual pixels for logos, identifiable people, composition and accurate category association.",
+        "Record exact asset SHA-256, source URL, creator, license and date; verify public HTTPS URL returns image/jpeg.",
+        "Update Stripe product images without changing prices, payment links or other product metadata; read back all images arrays.",
+        "Preview Stripe checkout without submitting payment, verify mobile/desktop, image not necessary for comprehension."
+      ]
+    },
+    "state": "license pages verified; image downloads unavailable, no live writes"
   }
 }
