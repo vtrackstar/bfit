@@ -1,0 +1,19 @@
+name: Native paid restore protection (candidate)
+on:
+  push:
+    branches: [candidate/native-paid-restore-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  native-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run actual candidate and existing tracker regressions
+        run: node --test technical/scaling/tracker/*.test.mjs
