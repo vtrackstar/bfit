@@ -26,6 +26,8 @@ def control(tenant,owner,identity,operation,*,expected=None,fictional=False,sess
             db.execute("UPDATE bfit_synthetic.app_training_sync_receipt SET state='abandoned' WHERE tenant=%s AND owner_id=%s AND state='open'",(tenant,owner))
             if session_guard is not None:session_guard(db)
             row=db.execute("SELECT state,revision FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()
+        if row and row["state"]=="deletion-review":
+            db.execute("INSERT INTO bfit_synthetic.app_account_deletion_review(tenant,owner_id,control_revision,state) VALUES (%s,%s,%s,'requested') ON CONFLICT(tenant,owner_id) DO NOTHING",(tenant,owner,row["revision"]))
         pending=db.execute("SELECT intent,base_digest,local_digest,remote_digest FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND owner_id=%s AND state='open'",(tenant,owner)).fetchone()
         return dict(state=row["state"] if row else "not-paused",revision=row["revision"] if row else 0,pending=dict(pending) if pending else None,deleted=False,localRecordsChanged=False)
 def export_latest(tenant,owner,identity,*,fictional=False):
