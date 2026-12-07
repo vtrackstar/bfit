@@ -12,6 +12,8 @@ permissions:
   contents: read
 jobs:
   boundary:
+    # This immutable allowlist is for this isolated release branch only.
+    if: github.head_ref == 'release/education-boundary-2026-12-07'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
