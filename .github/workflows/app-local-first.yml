@@ -6,6 +6,7 @@ on:
       - 'technical/backend/test_native_sync_http.py'
       - 'technical/backend/native_sync_review.py'
       - 'technical/backend/training_sync_*.py'
+      - 'technical/native-reliability/capture-completed-sync-fixture.mjs'
       - 'technical/native-reliability/server-native-sync-review.mjs'
       - 'technical/native-reliability/check-server-native-sync-review.mjs'
       - 'technical/native-reliability/assemble-local-app.mjs'
@@ -175,6 +176,13 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
           node technical/native-reliability/check-server-native-sync-review.mjs
+          fixture=$(mktemp)
+          node technical/native-reliability/capture-completed-sync-fixture.mjs "$fixture"
+          test ! -e app-assembled/package.json
+          printf '%s' '{"type":"module"}' > app-assembled/package.json
+          trap 'rm -f app-assembled/package.json "$fixture"; kill "$server" 2>/dev/null || true' EXIT
+          BFIT_NATIVE_SYNC_TEST=1 BFIT_COMPLETED_NATIVE_FIXTURE="$fixture" python -m unittest technical.backend.test_native_sync_http.NativeSyncHTTPTests.test_completed_workout_history -v
+          rm -f app-assembled/package.json "$fixture"
           node technical/native-reliability/assembled-app-browser.mjs
           node technical/native-reliability/assembled-app-assessment-browser.mjs
           node technical/native-reliability/assembled-app-strength-return-browser.mjs
