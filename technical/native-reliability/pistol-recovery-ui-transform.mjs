@@ -1,7 +1,7 @@
 // Extend previously tested actual native controller transform; fictional loopback only.
 import {transformPistolUI} from "./native-pistol-ui-transform.mjs";
-export function transformRecoveryUI(native){
- let source=transformPistolUI(native);
+export function transformRecoveryUI(native,options={}){
+ let source=transformPistolUI(native,options);
  const rep=(a,b)=>{if(source.split(a).length!==2)throw Error("Recovery UI anchor "+a.slice(0,80));source=source.replace(a,b);};
  const a=source.indexOf("async function completeAction("),b=source.indexOf("async function install(",a);
  if(a<0||b<a)throw Error("Missing native commit boundary");
