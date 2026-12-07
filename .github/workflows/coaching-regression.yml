@@ -9,13 +9,14 @@ jobs:
   coaching:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm install --no-save --package-lock=false @playwright/test@1.52.0
+          package-manager-cache: false
+      - run: npm install --no-save --package-lock=false @playwright/test@1.64.0
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/coaching-redesign.spec.mjs --config=tests/coaching-redesign.config.mjs
       - name: Temporary coaching lockfile verification
@@ -55,6 +56,15 @@ jobs:
           cd "$work"
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          # Audit the exact lock graph; a failed service response is not a clean audit.
+          audit_status=0
+          npm audit --json --audit-level=high --registry=https://registry.npmjs.org > audit.json || audit_status=$?
+          node - "$audit_status" <<'AUDIT'
+          const a=require('./audit.json');
+          if(!a.metadata?.vulnerabilities||a.error)throw Error('npm audit unavailable; graph not verified');
+          console.log('BFIT_QA_AUDIT '+JSON.stringify({counts:a.metadata.vulnerabilities,names:Object.keys(a.vulnerabilities||{}),exit:Number(process.argv[2])}));
+          if(Number(process.argv[2])!==0||a.metadata.vulnerabilities.high||a.metadata.vulnerabilities.critical)throw Error('High/critical or failed npm audit; review before lock adoption');
+          AUDIT
           node <<'NODE'
           const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
           const before=JSON.parse(fs.readFileSync('installed.json','utf8'));
