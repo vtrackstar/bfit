@@ -15,8 +15,25 @@ class DurableFixtureSessions(FixtureSessions):
         self._key=generation_key
         self._generation=_mac(self._key,"generation","v1")
 
+    def _active(self,db):
+        row=db.execute("SELECT generation FROM bfit_synthetic.app_session_generation WHERE singleton").fetchone()
+        return bool(row and equal(row["generation"],self._generation))
+
+    def activate_generation(self,*,expected=None,fictional=False):
+        # Internal operator action only; never an HTTP route or automatic startup overwrite.
+        if fictional is not True or (expected is not None and not token(expected)):raise ValueError("Explicit fixture generation activation required")
+        with connect() as db,db.transaction():
+            db.execute("SELECT pg_advisory_xact_lock(%s)",(LOCK,))
+            row=db.execute("SELECT generation FROM bfit_synthetic.app_session_generation WHERE singleton").fetchone()
+            current=row["generation"] if row else None
+            if current!=expected:raise ValueError("Generation changed")
+            if current==self._generation:return self._generation
+            db.execute("INSERT INTO bfit_synthetic.app_session_generation VALUES (true,%s) ON CONFLICT(singleton) DO UPDATE SET generation=EXCLUDED.generation",(self._generation,))
+            db.execute("DELETE FROM bfit_synthetic.app_session_authority")
+            return self._generation
+
     def _lookup_row(self,db,key,now):
-        if not token(key) or type(now) is not int:return None
+        if not token(key) or type(now) is not int or not self._active(db):return None
         row=db.execute("SELECT * FROM bfit_synthetic.app_session_authority WHERE token_digest=%s AND generation=%s",(digest(key),self._generation)).fetchone()
         if not row:return None
         a=self._current(row["tenant"],row["actor"])
@@ -28,6 +45,7 @@ class DurableFixtureSessions(FixtureSessions):
     def issue(self,proof_handle,*,replace=None):
         with connect() as db,db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(%s)",(LOCK,))
+            if not self._active(db):raise ValueError("Generation unavailable")
             now=self._clock()
             p,a=self._verified_proof(proof_handle,now)
             if now<0 or p["verifiedAt"]<0 or p["epoch"]>9223372036854775807:raise ValueError("Proof unavailable")
@@ -72,4 +90,5 @@ class DurableFixtureSessions(FixtureSessions):
         if not ident(tenant) or not ident(actor):raise ValueError("Account unavailable")
         with connect() as db,db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(%s)",(LOCK,))
+            if not self._active(db):raise ValueError("Generation unavailable")
             return db.execute("DELETE FROM bfit_synthetic.app_session_authority WHERE tenant=%s AND actor=%s",(tenant,actor)).rowcount
