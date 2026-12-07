@@ -11,7 +11,10 @@ const agreement={...b,tier:"premium",terms:"fixture-coaching-terms",coach:"fixtu
 const client={actor:b.owner,tenant:b.tenant,role:"client",verified:true,fresh:true,online:true},coach={...client,actor:agreement.coach,role:"coach",assignedClients:[b.owner],humanApproved:true},actors={client,coach};
 const plan={schema:1,kind:"coached",planId:"fixture-coaching-plan",instanceId:"fixture-coaching-instance",revision:"fixture-r1",parentRevision:null,adapter:"fixture-coached-adapter"},next={...plan,revision:"fixture-r2",parentRevision:plan.revision};
 const currentSummary={client:b.owner,plan:plan.planId,revision:plan.revision,metrics:{"session-count":2,"planned-session-count":null,"training-minutes":45}};
-const evidence={agreement,payment:{...b,terms:agreement.terms,verified:true,fresh:true,status:"paid",refund:"none",dispute:"none"},fresh:true,service:"active",safety:"clear",currentSummary,currentPlan:JSON.stringify(plan),approvedRevision:JSON.stringify(next)};
+const includedReview={agreement:b.agreement,terms:agreement.terms,window:"fixture-clip-window",verified:true,maxAngles:2,maxSeconds:60,followups:1,schedule:"fixture-included-schedule"};
+export const includedReviewExample=()=>structuredClone(includedReview);
+export const includedPointer=(kind,id,task)=>({tenant:b.tenant,owner:b.owner,order:b.agreement,id,kind,task,restricted:true,verified:true,recipient:b.owner});
+const evidence={agreement,includedReview,payment:{...b,terms:agreement.terms,verified:true,fresh:true,status:"paid",refund:"none",dispute:"none"},fresh:true,service:"active",safety:"clear",currentSummary,currentPlan:JSON.stringify(plan),approvedRevision:JSON.stringify(next)};
 const fail=error=>({ok:false,error});
 export function exampleShare(selection){return {data:structuredClone(currentSummary),selection:[...selection],preview:projection.previewShare(currentSummary,selection),consent:true,recipient:agreement.coach};}
 export const exampleRevision=()=>evidence.approvedRevision;
@@ -39,7 +42,7 @@ export function openCoachingFixture({idb,L,role,online=()=>true,confirmed=false}
  }
  function decide(s,args,write){
   const q=read(s),h=health(s);
-  if(!q.ok||!h.ok||online()!==true||h.blocked&&!["delivery","reconcile"].includes(args.action))return fail("Review records and safety");
+  if(!q.ok||!h.ok||online()!==true||h.blocked&&!["delivery","reconcile"].includes(args.action)&&!(args.action==="included-review"&&["record-delivery","reconcile-delivery"].includes(args.data?.action)))return fail("Review records and safety");
   const n=decision(q.state,role,args,{...evidence,safety:h.blocked?"hold":"clear"});
   if(!n.ok)return fail(n.reason||"Review action");
   const journal={...q.journal,events:[...q.journal.events,{role,args}]},raw=JSON.stringify(journal),replay=decodeCoaching(raw);

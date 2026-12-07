@@ -64,6 +64,10 @@ export function createCoachingServiceFixture(){
     if(!t)return fail(s,"Included review request unavailable");
     const updated=applyIncludedReview(t,a,e,actor,d,asOf);
     if(!updated)return fail(s,"Included review needs reconciliation");
+    // Receipt and pointer identifiers cannot be reused across distinct included obligations.
+    const identifiers=x=>{const v=x.review?.tasks[0];return v?[...v.submissions,v.feedback,v.delivery?.receipt,...v.followups.flatMap(f=>[f.question,f.answer])].filter(Boolean):[];};
+    const ids=identifiers(updated);
+    if(new Set(ids).size!==ids.length||n.tasks.some(other=>other!==t&&(identifiers(other).some(k=>ids.includes(k))||other.receipt&&ids.includes(other.receipt))))return fail(s,"Review evidence reused");
     n.tasks[n.tasks.indexOf(t)]=updated;
    }else{
     if(!t||!coach||t.kind==="video-review")return fail(s,"Assigned human coach or included review workflow required");
@@ -91,7 +95,7 @@ export function createCoachingServiceFixture(){
   const a=s.agreement,eligible=active(e,asOf)&&same(a,e.agreement);
   if(!exact(capacity,["coverage","available","buffer","otherCommitments","estimates","actuals"]))return {ok:false};
   try{
-   const tasks=s.tasks.map(t=>({id:t.id,client:a.owner,kind:t.kind,state:t.status==="delivered"?"closed":t.status==="requested"?"draft":t.status,due:t.due,estimate:capacity.estimates[t.id]??null,actual:capacity.actuals[t.id]??null,revision:"fixture-task-revision",evidence:t.status==="uncertain"?"unknown":"verified",safety:e.safety,origin:t.status==="approved"?"human":"none"}));
+   const tasks=s.tasks.map(t=>({id:t.id,client:a.owner,kind:t.kind,state:t.status==="delivered"?(t.review?.tasks[0]?.followups.some(f=>f.answer===null)?"open":"closed"):t.status==="requested"?"draft":t.status,due:t.due,estimate:capacity.estimates[t.id]??null,actual:capacity.actuals[t.id]??null,revision:"fixture-task-revision",evidence:t.status==="uncertain"?"unknown":"verified",safety:e.safety,origin:t.status==="approved"?"human":"none"}));
    const q=coachModel.project({asOf,coverage:capacity.coverage,available:capacity.available,buffer:capacity.buffer,otherCommitments:capacity.otherCommitments,clients:[{id:a.owner,tier:a.tier,period:eligible?"active":"unknown",start:a.start,end:a.end,verification:eligible?"verified":"unknown",accepted:true,terms:a.terms,access:e.safety}],tasks});
    return {ok:true,...q};
   }catch{return {ok:false};}

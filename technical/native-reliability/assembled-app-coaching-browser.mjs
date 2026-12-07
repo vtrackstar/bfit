@@ -38,6 +38,21 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await check("I checked the fictional delivery evidence.");await btn("Record uncertain check-in delivery").click();await saved();t(await btn("Record confirmed check-in delivery").count()===0,"no repeat uncertain delivery");
    await check("I reconciled the original fictional receipt.");await btn("Reconcile check-in delivery").click();await saved();await p.getByText("Open obligations: 2",{exact:true}).waitFor();
    const done=await read(p);t(journal(done).events.length===6,"only six confirmed transitions");await p.reload();await p.getByText("Status: delivered",{exact:true}).waitFor();t(same(done,await read(p)),"reload exact state");
+   const included=p.getByRole("heading",{name:"Included video review 2",exact:true}).locator("..");
+   await included.getByLabel("This is a familiar movement.",{exact:true}).check();await included.getByLabel("No pain or uncertainty about symptoms.",{exact:true}).check();await btn("Prepare included review").click();await saved();
+   const submitIncluded=async()=>{await p.getByLabel("Example included clip seconds",{exact:true}).fill("20");await check("Confirm fictional private clip submission.");await included.getByLabel("No pain or uncertainty about symptoms.",{exact:true}).check();await btn("Record included fictional clip").click();await saved();};
+   await submitIncluded();await btn("Switch to fictional coach").click();await btn("Request clearer included clip").click();await saved();await btn("Switch to fictional client").click();await submitIncluded();
+   t(await p.getByText("Included video review: 1 available · 1 used",{exact:true}).count()===1,"same included allowance after resend");
+   await btn("Switch to fictional coach").click();await check("I reviewed the latest fictional included clip.");await btn("Approve included feedback").click();await saved();
+   await check("I checked the fictional included delivery evidence.");await btn("Record uncertain included delivery").click();await saved();
+   t(await btn("Record confirmed included delivery").count()===0,"no resend");
+   await check("I reconciled the original included receipt.");await btn("Reconcile included delivery").click();await saved();await p.getByText("Open obligations: 1",{exact:true}).waitFor();
+   await btn("Switch to fictional client").click();await check("Confirm fictional included follow-up.");await btn("Record included follow-up").click();await saved();
+   await btn("Switch to fictional coach").click();await p.getByText("Open obligations: 2",{exact:true}).waitFor();
+   await check("I reviewed the included follow-up.");await btn("Record included answer").click();await saved();await p.getByText("Open obligations: 1",{exact:true}).waitFor();
+   t(await p.getByText("Included follow-up answered.",{exact:true}).count()===1,"included answered");
+   const completed=await read(p);t(!completed.snapshot.rows.some(([k])=>k==="bfit-fixture-video-v1"),"no purchased credit or ledger touched");
+   t(journal(completed).events.length===15,"nine included transitions, one obligation");
    t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px viewport");
   }
   t(errors.length===0,"no page errors "+errors.join(";"));t(await p.evaluate(()=>Object.keys(localStorage).length===0),"no legacy writes");

@@ -22,6 +22,7 @@ on:
       - 'technical/native-reliability/common-video-adapter.fixture.mjs'
       - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'
       - 'technical/app-integration/coaching-service.fixture.mjs'
+      - 'technical/app-integration/included-review.fixture.mjs'
       - 'technical/app-integration/coach-workflow.fixture.mjs'
       - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
       - 'technical/app-integration/private-delivery-admission.fixture.mjs'

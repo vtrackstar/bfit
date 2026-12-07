@@ -1,5 +1,5 @@
 // Fictional interface: never sends messages, schedules calls, or shares actual workouts.
-import {openCoachingFixture,exampleShare,exampleRevision} from "/technical/native-reliability/common-coaching-adapter.fixture.mjs";
+import {openCoachingFixture,exampleShare,exampleRevision,includedReviewExample,includedPointer} from "/technical/native-reliability/common-coaching-adapter.fixture.mjs";
 if(location.hostname!=="127.0.0.1"||location.protocol!=="http:")throw Error("Local fictional preview only");
 const root=document.getElementById("screen"),status=document.getElementById("status");
 let role="client",api,q,recovery,busy=false,preview=null;
@@ -21,6 +21,48 @@ async function save(action,task,data){
  say("Checking save — not yet confirmed.");const d=await api.prepare(args,q.revision),r=await api.commit(d);
  if(!r.ok||(await api.review()).status!=="committed-receipt"){await refresh();say("Save outcome needs review. Do not repeat.");return;}
  await api.acknowledge(true);preview=null;await refresh();say("Fictional coaching record saved.");
+}
+function includedPanel(s,t,hold){
+ const terms=includedReviewExample(),review=t.review?.tasks[0],slot=t.review?.credits[0],state=slot?.state;
+ const act=(action,details)=>save("included-review",t.id,{action,details});
+ s.append(el("p","Included coaching review · no purchased credit used."));
+ if(!review&&!hold&&role==="client"){
+  const familiar=tick(s,"This is a familiar movement."),safe=tick(s,"No pain or uncertainty about symptoms.");
+  button(s,"Prepare included review",async()=>{if(!familiar.checked||!safe.checked){say("Confirm movement familiarity and symptom status.");return;}await act("reserve",{movement:"fixture-familiar-movement",familiar:true,safetyClear:true,schedule:terms.schedule});});
+  return;
+ }
+ if(!review)return;
+ s.append(el("p","Review stage: "+(review.resend?"clearer clip requested":state)));
+ if(role==="client"&&!hold&&(state==="reserved"||state==="submitted"&&review.resend)){
+  const l=el("label","Example included clip seconds"),n=el("input");n.type="number";n.min=1;n.max=terms.maxSeconds;n.step=1;l.append(n);s.append(l);
+  const consent=tick(s,"Confirm fictional private clip submission."),safe=tick(s,"No pain or uncertainty about symptoms.");
+  button(s,"Record included fictional clip",async()=>{if(!n.value||!n.checkValidity()||!consent.checked||!safe.checked){say("Confirm the clip duration and both checks.");return;}await act("submit",{pointer:includedPointer("footage",uid(),t.id),angles:1,seconds:[n.valueAsNumber],consent:true,safetyClear:true});});
+ }
+ if(role==="coach"&&!hold&&state==="submitted"&&!review.resend){
+  button(s,"Request clearer included clip",()=>act("request-resend",{reason:"clearer-same-movement"}));
+  const checked=tick(s,"I reviewed the latest fictional included clip.");
+  button(s,"Approve included feedback",async()=>{if(!checked.checked){say("Confirm human review.");return;}await act("approve-feedback",{pointer:includedPointer("feedback",uid(),t.id),submission:review.submissions.at(-1),safetyClear:true});});
+ }
+ if(role==="coach"&&state==="reviewed"){
+  const checked=tick(s,"I checked the fictional included delivery evidence.");
+  for(const outcome of ["confirmed","uncertain"])button(s,"Record "+outcome+" included delivery",async()=>{if(!checked.checked){say("Confirm delivery evidence.");return;}await act("record-delivery",{feedback:review.feedback,receipt:uid(),outcome});});
+ }
+ if(role==="coach"&&state==="uncertain"){
+  const checked=tick(s,"I reconciled the original included receipt.");
+  button(s,"Reconcile included delivery",async()=>{if(!checked.checked){say("Confirm the original receipt.");return;}await act("reconcile-delivery",{feedback:review.feedback,receipt:review.delivery.receipt,verified:true,outcome:"confirmed"});});
+ }
+ if(state==="delivered"){
+  s.append(el("p","Included follow-ups used: "+slot.followupsUsed+" of "+terms.followups));
+  if(role==="client"&&!hold&&slot.followupsUsed<terms.followups){
+   const checked=tick(s,"Confirm fictional included follow-up.");
+   button(s,"Record included follow-up",async()=>{if(!checked.checked){say("Confirm the fictional follow-up.");return;}await act("followup",{question:includedPointer("question",uid(),t.id),consent:true});});
+  }
+  if(role==="coach"&&!hold)for(const f of review.followups.filter(x=>x.answer===null)){
+   const checked=tick(s,"I reviewed the included follow-up.");
+   button(s,"Record included answer",async()=>{if(!checked.checked){say("Confirm human review.");return;}await act("answer-followup",{question:f.question,answer:includedPointer("answer",uid(),t.id),safetyClear:true});});
+  }
+  if(review.followups.some(f=>f.answer!==null))s.append(el("p","Included follow-up answered."));
+ }
 }
 function draw(){
  root.replaceChildren(el("h1","Individual coaching"));
@@ -57,8 +99,7 @@ function draw(){
    const reviewed=tick(s,"I reviewed the exact fictional check-in."),revision=tick(s,"Include separately approved fictional plan revision.");
    button(s,"Approve fictional check-in feedback",async()=>{if(!reviewed.checked){say("Human review confirmation required.");return;}await save("approve",t.id,{feedback:uid(),revision:revision.checked?exampleRevision():null,evidenceMatched:true});});
   }
-  // Included clips stay queued until their own clip lifecycle is connected. No fake completed review.
-  if(t.kind==="video-review"&&t.status==="requested")s.append(el("p","Awaiting the included-review workflow. Purchased credits are unchanged."));
+  if(t.kind==="video-review"){includedPanel(s,t,hold);continue;}
   if(t.kind==="consultation"&&t.status==="requested")s.append(el("p","Request recorded; no appointment booked."));
   if(role==="coach"&&t.status==="approved"){
    const verified=tick(s,"I checked the fictional delivery evidence.");
