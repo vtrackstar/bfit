@@ -16,8 +16,24 @@
     "notes": "Owner reported upload; exact artifact and hosted bytes have not been recovered. Do not infer new offer prices or routing."
   },
   "blockers": [
-    "Recover exact latest 38-offer HTML or hosted source, reconcile with actual current commercial register.",
-    "Confirm current terms, privacy, checkout routes and fulfillment using read-only provider evidence.",
-    "Run rendered mobile/desktop, keyboard, navigation, and demo regression tests on exact candidate; verify hosted upload separately."
-  ]
+    "Verify exact reconstructed review candidate against actual hosted release or obtain latest deployed artifact.",
+    "Reconcile authoritative terms/privacy, 12-month review credit versus 30-day service schedule, coaching scope, provider policy URL and all intake/fulfillment mappings; confirm legal/business requirements.",
+    "Run browser, accessibility, navigation and demo regression tests on exact release candidate and verify Tiiny upload."
+  ],
+  "reconstruction": {
+    "status": "review_only_not_uploadable",
+    "filename": "BFit-38-offering-REVIEW-ONLY.html",
+    "sha256": "3e91f0ce1951ef66af689348be096b7d5a14b5c5a30cb179e2fc0ea681076e3c",
+    "bytes": 180046,
+    "offer_count": 38,
+    "program_checkout_count": 30,
+    "review_inquiry_count": 6,
+    "coaching_inquiry_count": 2,
+    "static_ids": 97,
+    "anchor_count": 467,
+    "source": "Recovered 36-offer review, 28 exact live URL matches plus 2 verified new Stripe URLs; all four script bodies unchanged",
+    "policy": "Draft revised terms/privacy; existing published policy, video expiry vs schedule, raw video retention, coach scope and fulfillment must be reconciled",
+    "runtime": "Chromium file navigation blocked by administrator at all four viewport widths; no rendered test pass",
+    "artifact_location": "Private conversation attachment; do not commit unpublished live checkout mapping to public repo"
+  }
 }
