@@ -27,11 +27,11 @@ export function transformStrengthReassessmentUI(html,guide){
  // showDiagnostic itself may be called after initial acceptance, so eligibility is checked anew.
  c+="\n"+(push?`
  function hasRecheckStage(){return !!(state.profile&&state.plan.recheck&&state.checkProgress);}
- function eligibleRecheck(){return !!(state.profile&&!state.plan.paused&&!state.plan.milestone&&!state.resumeFields&&!state.draft&&state.plan.practiceFinishedDay!==localDay()&&!state.history.some(r=>new Date(r.date).toDateString()===new Date().toDateString())&&checksToday()<3);}
+ function eligibleRecheck(){return !!(state.profile&&!state.plan.paused&&!state.resumeFields&&!state.draft&&state.plan.practiceFinishedDay!==localDay()&&!state.history.some(r=>new Date(r.date).toDateString()===new Date().toDateString())&&checksToday()<3);}
  function resumeAssessmentRoute(){showDiagnostic('setup');restoreNativeCheck();}
  `:`
  function hasRecheckStage(){return !!(state.profile&&state.recheck&&state.pending);}
- function eligibleRecheck(){return !!(state.profile&&!state.paused&&!state.milestone&&!state.firstSet&&!Object.keys(state.drafts.workout||{}).length&&!practicedToday()&&!(state.recovery?.date===today()&&state.recovery.done)&&checksToday()<3);}
+ function eligibleRecheck(){return !!(state.profile&&!state.paused&&!state.firstSet&&!Object.keys(state.drafts.workout||{}).length&&!practicedToday()&&!(state.recovery?.date===today()&&state.recovery.done)&&checksToday()<3);}
  function resumeAssessmentRoute(){showDiagnostic(state.pending?'check':'setup');}
  `)+`
  function canAssessment(){return !state.profile||hasRecheckStage()||((typeof reassessOpen!=='undefined'&&reassessOpen)&&eligibleRecheck());}
@@ -62,7 +62,7 @@ export function transformStrengthReassessmentUI(html,guide){
  rep(push?"function captureAssessment(step){":"function captureAssessment(step,f){return fields(f);}",push?"function captureAssessment(step){if(step==='finish')return [['finish',true]];":"function captureAssessment(step,f){return step==='finish'?[['finish',true]]:fields(f);} ");
  rep("if(!canAssessment()||rt.busy||rt.held)return;","if(!canAssessment()||rt.busy||rt.held)return;if(step==='start'&&assessmentRestToday()){msg('Practice is finished for today. Rest before checking again.');return;}if(step==='record'&&assessmentRetryPending()){msg('This check is already saved. Choose your next step.');return;}if(step==='finish'&&!assessmentRetryPending())return;");
  if(push){
-  rep("else if(step==='accept')acceptCheck();","else if(step==='accept')acceptCheck();else if(step==='finish'){endCalibration();state.plan.practiceFinishedDay=localDay();save();}");
+  rep("else if(step==='accept')acceptCheck();","else if(step==='accept'){const earned=state.plan.floorComplete===true;acceptCheck();if(earned&&staged.raw){state.plan.floorComplete=true;save();}}else if(step==='finish'){endCalibration();state.plan.practiceFinishedDay=localDay();save();}");
   rep("const step=text==='Continue to movement check'?'start':","if(['Rest and adjust surface','Rest and check another surface'].includes(text)){e.preventDefault();e.stopImmediatePropagation();openRetrySetup();return true;}if(text==='Save today’s practice'||text==='Finish practice for today'){e.preventDefault();e.stopImmediatePropagation();void submitAssessment('finish',null);return true;}const step=text==='Continue to movement check'?'start':");
   rep("if(cp.recorded){$('recordCheck').disabled=true;showCheckAdvice(Number(cp.reps),cp.result);}","if(cp.recorded){$('recordCheck').disabled=true;showCheckAdvice(Number(cp.reps),cp.result);mountPushCheckFinish();}");
  }else{
@@ -179,6 +179,11 @@ export function transformStrengthReassessmentUI(html,guide){
   $('view').append(section);
  }
  `;
+ if(push){
+  const floor=c.split("\n").find(l=>l.startsWith("function floorFields("));
+  if(!floor)throw Error("Native floor fields absent");
+  rep(floor,floor.replace("Each positive number is one set.","Floor work is optional after a break or concern. Follow healthcare advice, skip floor sets if not ready, and record zero for skipped sets. Each positive number is an upper limit for one set."));
+ }
  new Function(c);
  return {...result,controller:c};
 }
