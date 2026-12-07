@@ -4,6 +4,7 @@ import {execFileSync} from "node:child_process";
 import {readFileSync,writeFileSync,mkdirSync,cpSync,existsSync} from "node:fs";
 import {dirname,resolve} from "node:path";
 import {buildReading} from "./assembled-reading-builder.mjs";
+import {packageLocalRuntime,inventoryLocalPackage} from "./local-first-package.mjs";
 import {buildOfflineReading} from "./assembled-reading-offline.mjs";
 import {transformStrengthReassessmentUI} from "./native-strength-reassessment-transform.mjs";
 import {transformSnapshotAutosaveUI} from "./native-snapshot-autosave-transform.mjs";
@@ -82,4 +83,5 @@ put("app/reading-boundary.js",readFileSync(dir+"/assembled-reading-boundary.js",
 buildReading(main,out);
 buildOfflineReading(main,out);
 put("app/source-manifest.json",JSON.stringify({pins,files,scope:lean?"fictional local-first candidate only":"fictional local integration only",releaseAdmission:false},null,2));
+if(lean){packageLocalRuntime(out,dir);inventoryLocalPackage(out);}
 console.log(JSON.stringify({assembled:resolve(out),guides:4,initialRows:rows.length,localFirst:lean,releaseAdmission:false}));
