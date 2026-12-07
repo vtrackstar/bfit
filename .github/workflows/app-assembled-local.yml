@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@v4
         with:
-          ref: d5f17dcc55e989c640f422453125a9fb5e779baf
+          ref: a4b30303442bc12fdb6ec136cc63811466d9248a
           path: main-source
           persist-credentials: false
       - uses: actions/checkout@v4
