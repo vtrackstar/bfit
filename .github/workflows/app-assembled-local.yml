@@ -30,7 +30,7 @@ permissions:
 jobs:
   assembled:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,3 +90,4 @@ jobs:
           node technical/native-reliability/assembled-app-reading-browser.mjs
           node technical/native-reliability/assembled-app-offline-browser.mjs
           node technical/native-reliability/assembled-app-personalized-transaction-browser.mjs
+          node technical/native-reliability/assembled-app-personalized-ui-browser.mjs

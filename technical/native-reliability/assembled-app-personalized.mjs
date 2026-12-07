@@ -12,7 +12,7 @@ const snapshot={reference:ref,approval:"fixture-approval-ui",sessions:[session],
 const broker={owner,reference:ref,snapshot,exerciseIds:Object.keys(names),exerciseHashes:Object.fromEntries(Object.keys(names).map(k=>[k,hash])),approvedFixture:true,adapterAdmitted:true,eligibility:"active",termsMatched:true,paymentVerified:true,privateDeliveryVerified:true};
 const authority=openPersonalizedFixture({idb:indexedDB,L:BFitSafetyLedger,owner,resolve:r=>JSON.stringify(r)===raw?broker:null,online:()=>navigator.onLine,confirmed:true});
 const root=document.getElementById("screen"),status=document.getElementById("status");
-let q=null,recovery=null,preview=null,busy=false,deadline=null,restDone=false,restKey=null;
+let q=null,recovery=null,preview=null,busy=false,deadline=null,timerDone=false,timerKind=null,restKey=null;
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);return n;};
 const say=t=>{status.textContent=t;};
 function section(title,description){const s=el("section");s.append(el("h2",title));if(description)s.append(el("p",description));root.append(s);return s;}
@@ -20,13 +20,27 @@ function button(host,label,fn,cls="action"){const b=el("button",label);b.type="b
 function input(host,label,{type="number",min=0,max=100000,step=1,required=false}={}){const l=el("label",label),n=el("input");n.type=type;if(type==="number"){n.min=min;n.max=max;n.step=step;n.inputMode="decimal";}n.required=required;l.append(n);host.append(l);return n;}
 function select(host,label,options){const l=el("label",label),n=el("select");for(const [value,title] of options){const o=el("option",title);o.value=value;n.append(o);}l.append(n);host.append(l);return n;}
 function tick(host,label){const l=el("label"),n=el("input");n.type="checkbox";l.append(n,document.createTextNode(label));host.append(l);return n;}
-function freeze(v){for(const n of root.querySelectorAll("button,input,select"))n.disabled=v;}
+function freeze(v){for(const n of root.querySelectorAll("button"))n.disabled=v;}
 async function execute(fn){if(busy)return;busy=true;freeze(true);try{await fn();}catch(e){say("Action needs review. Do not repeat it or continue training until the saved record is confirmed.");await refresh();}finally{busy=false;freeze(false);}}
 async function refresh(){try{q=await authority.inspect();recovery=await authority.review();}catch{q=null;recovery=null;}draw();}
 function blocked(){return !q?.ok||q.safety.blocked||q.requiresReview||recovery?.status!=="no-draft"||!navigator.onLine;}
-function stopRest(){deadline=null;restDone=false;paintRest();}
-function paintRest(){const n=document.getElementById("rest-clock");if(deadline!==null&&Date.now()>=deadline){deadline=null;restDone=true;}if(n){const seconds=deadline===null?0:Math.max(0,Math.ceil((deadline-Date.now())/1000));n.textContent=deadline===null?(restDone?"Rest timer finished":"Timer not running"):Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");}}
+function stopRest(){deadline=null;timerDone=false;timerKind=null;paintRest();}
+function paintRest(){
+ if(deadline!==null&&performance.now()>=deadline){deadline=null;timerDone=true;}
+ for(const kind of ["rest","duration"]){const n=document.getElementById(kind+"-clock");if(!n)continue;
+ const seconds=deadline===null||timerKind!==kind?0:Math.max(0,Math.ceil((deadline-performance.now())/1000));
+ n.textContent=timerKind!==kind||deadline===null?(timerKind===kind&&timerDone?"Timer finished":"Timer not running"):Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");}
+}
 setInterval(paintRest,250);
+async function startTimer(kind,seconds){
+ const fresh=await authority.inspect();
+ if(!fresh.ok||fresh.revision!==q.revision||fresh.safety.blocked||fresh.requiresReview||(await authority.review()).status!=="no-draft"||!navigator.onLine){await refresh();say("Records changed. Review before continuing.");return;}
+ timerKind=kind;deadline=performance.now()+seconds*1000;timerDone=false;paintRest();
+}
+function timerControls(s,kind,seconds,label){
+ const n=el("p");n.id=kind+"-clock";n.setAttribute("role","timer");n.setAttribute("aria-label",kind==="rest"?"Rest countdown":"Interval countdown");s.append(n);paintRest();
+ button(s,label,()=>startTimer(kind,seconds),"secondary");button(s,kind==="rest"?"Stop rest timer":"Stop interval timer",async()=>stopRest(),"secondary");
+}
 function describe(r){const v=r.variables,metrics=r.metrics.map(x=>x.target+" "+x.unit+" ("+x.measure.replaceAll("_"," ")+")").join(" · "),parts=[metrics];if(v.reps)parts.push(v.reps.min+"–"+v.reps.max+" repetitions");if(v.load)parts.push(v.load.value+" "+v.load.unit);if(v.effort)parts.push(v.effort.scale+" "+v.effort.value);if(v.tempo)parts.push("Tempo "+v.tempo.join("-"));if(v.restSeconds!==null)parts.push(v.restSeconds+" seconds rest");return parts.join(" · ");}
 async function save(method,args,p=null,revision=q.revision){
  say("Checking and saving — not yet confirmed.");
@@ -57,9 +71,10 @@ function draw(){root.replaceChildren(el("h1","Personalized training"));if(!q?.ok
  const progress=section("Current workout",w.actual.length+" of "+w.rows.length+" rows recorded");
  const progressBar=el("progress");progressBar.max=w.rows.length;progressBar.value=w.actual.length;progressBar.setAttribute("aria-label","Recorded workout rows");progress.append(progressBar);
  const restSeconds=previous?.variables.restSeconds??w.blocks?.find(b=>b.rounds.some(round=>round.at(-1)===previous?.id))?.restAfterSeconds;
- if(previous&&restSeconds>0&&r){if(restKey!==previous.id){stopRest();restKey=previous.id;}const s=section("Optional rest timer","Use the prescribed rest as a guide. The timer does not record a set or start the next exercise.");const n=el("p");n.id="rest-clock";n.setAttribute("role","timer");s.append(n);paintRest();button(s,"Start "+restSeconds+"-second rest",async()=>{const fresh=await authority.inspect();if(!fresh.ok||fresh.revision!==q.revision||fresh.safety.blocked||fresh.requiresReview){await refresh();say("Records changed. Review before continuing.");return;}deadline=Date.now()+restSeconds*1000;restDone=false;paintRest();},"secondary");button(s,"Stop rest timer",async()=>stopRest(),"secondary");}
+ if(previous&&restSeconds>0&&r){if(restKey!==previous.id){stopRest();restKey=previous.id;}const s=section("Optional rest timer","Use the prescribed rest as a guide. The timer does not record a set or start the next exercise.");timerControls(s,"rest",restSeconds,"Start "+restSeconds+"-second rest");}
  if(r){
  const s=section(names[r.exercise],describe(r));const block=w.blocks.find(b=>b.rounds.some(round=>round.includes(r.id)));s.append(el("p",block.kind.charAt(0).toUpperCase()+block.kind.slice(1)+" · prescribed row "+(w.rows.indexOf(r)+1)));
+ const timed=r.metrics.find(m=>["conditioning_work","conditioning_rest","isometric_hold","mobility_static","carry_duration","aerobic_qualifying_time"].includes(m.measure)&&m.unit==="seconds");if(timed){const timer=el("fieldset");timer.append(el("legend","Optional interval timer"),el("p","Timing is separate from recording actual work."));s.append(timer);timerControls(timer,"duration",timed.target,"Start "+timed.target+"-second interval");}
  const form=el("form");s.append(form);
  const ms=r.metrics.map(m=>[m,input(form,"Actual "+m.unit,{required:true})]);
  const outcome=select(form,"Work performed",[["completed","Completed row"],["partial","Partial work"]]);
@@ -68,12 +83,12 @@ function draw(){root.replaceChildren(el("h1","Personalized training"));if(!q?.ok
  const context=select(form,"Exercise setup",[["fixture-context","Same as prescribed"],["fixture-changed-context","Different setup"]]);
  const rec=select(form,"Recovery",[["","Choose recovery"],["normal","Normal"],["unusual","Unusual fatigue or soreness"],["unknown","Not sure"]]);rec.required=true;
  const safe=tick(form,"No pain or uncertainty about symptoms during this row.");safe.required=true;
- button(form,"Save actual row",async()=>{if(!form.reportValidity())return;const metrics=ms.map(([m,n])=>({measure:m.measure,unit:m.unit,actual:n.valueAsNumber}));if(metrics.some(m=>!Number.isSafeInteger(m.actual)||m.actual<0)||outcome.value==="completed"&&metrics.some(m=>m.actual<=0)||outcome.value==="partial"&&!metrics.some(m=>m.actual>0)){say("Record actual positive work, or mark the row as missed.");return;}
+ button(form,"Save actual row",async()=>{if(!safe.checked||!rec.value||!form.reportValidity()){say("Confirm your recovery, symptom status and actual measurements before saving.");return;}const metrics=ms.map(([m,n])=>({measure:m.measure,unit:m.unit,actual:n.valueAsNumber}));if(metrics.some(m=>!Number.isSafeInteger(m.actual)||m.actual<0)||outcome.value==="completed"&&metrics.some(m=>m.actual<=0)||outcome.value==="partial"&&!metrics.some(m=>m.actual>0)){say("Record actual positive work, or mark the row as missed.");return;}
  const num=n=>n&&n.value!==""?n.valueAsNumber:null;const variables={reps:num(reps),load:num(load)===null?null:{unit:loadUnit.value,value:num(load)},effort:num(effort)===null?null:{scale:r.variables.effort.scale,value:num(effort)},tempo:null,restSeconds:num(rest)};stopRest();await save("record",{expected:q.state.version,row:r.id,status:outcome.value,context:context.value,metrics,variables,recovery:rec.value,safety:"normal"});});
  form.onsubmit=e=>{e.preventDefault();};
  button(s,"Mark row missed — no work performed",async()=>{stopRest();await save("record",{expected:q.state.version,row:r.id,status:"missed",context:r.context,metrics:r.metrics.map(m=>({measure:m.measure,unit:m.unit,actual:0})),variables:{...emptyVars},recovery:"unknown",safety:"normal"});},"secondary");
  }
- const finish=section("Finish workout","Incomplete work can be saved without completion credit.");const all=w.rows.every(row=>w.actual.some(a=>a.row===row.id&&a.status==="completed"&&a.context===row.context&&a.recovery==="normal"));if(all)button(finish,"Complete workout",()=>save("finish",{expected:q.state.version,complete:true,confirmed:true}));button(finish,"Save incomplete workout",()=>save("finish",{expected:q.state.version,complete:false,confirmed:true}),"secondary");history();safetyPanel();}
+ const finish=section("Finish workout","Incomplete work can be saved without completion credit.");const all=w.rows.every(row=>w.actual.some(a=>a.row===row.id&&a.status==="completed"&&a.context===row.context&&a.recovery==="normal"&&a.safety==="normal"));if(all)button(finish,"Complete workout",()=>save("finish",{expected:q.state.version,complete:true,confirmed:true}));button(finish,"Save incomplete workout",()=>save("finish",{expected:q.state.version,complete:false,confirmed:true}),"secondary");history();safetyPanel();}
 window.addEventListener("online",()=>{if(!busy)void refresh();});window.addEventListener("offline",()=>{if(!busy)void refresh();});
 window.addEventListener("pageshow",()=>{if(!busy)void refresh();});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!busy)void refresh();});
 await refresh();say(q?.ok?"Confirmed fictional records loaded.":"Records unavailable. Return to the app to review.");
