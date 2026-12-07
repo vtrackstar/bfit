@@ -54,6 +54,53 @@ export function transformStrengthReassessmentUI(html,guide){
   s.append(p,b);$('view').append(s);
  }
  `;
+ // Admit difficult checks using the same native record functions, not a second progression engine.
+ const filter=push?"if(step==='record'&&(!['manageable','easy'].includes($('checkResult')?.value)||Number($('checkReps')?.value)<1||!$('checkReps')?.value.trim()||pending?.height==='Floor')){msg('This initial assessment diagnostic supports only an accepted non-floor starting check.');return;}":"if(!f?.reportValidity())return;if(step==='start'&&!['machine','feet','band'].includes(f.elements.method.value))return;if(step==='record'&&(!['easy','steady'].includes(f.elements.effort.value)||Number(f.elements.reps.value)<1||(Number(f.elements.reps.value)<3&&!f.elements.useBridge.checked)))return;";
+ rep(filter,push?"if(step==='start'&&$('height').value==='Floor'){msg('Floor milestone checks are not yet enabled here. Choose a stable raised surface.');return;}if(step==='record'){const v=$('checkReps')?.value,r=$('checkResult')?.value;if(r==='unsure'){await reportDiagnostic('unsure');return;}if(!v?.trim()||!Number.isInteger(Number(v))||Number(v)<0||Number(v)>5||!['manageable','easy','hard','position'].includes(r)||pending?.height==='Floor'){msg('Enter 0–5 controlled repetitions and choose the result.');return;}}":"if(step!=='finish'&&!f?.reportValidity())return;if(step==='start'&&(!['machine','feet','band'].includes(f.elements.method.value)||!f.elements.setting.value.trim()))return;if(step==='record'&&(!['easy','steady','hard','form'].includes(f.elements.effort.value)||!f.elements.reps.value.trim()||!Number.isInteger(Number(f.elements.reps.value))||Number(f.elements.reps.value)<0||Number(f.elements.reps.value)>3))return;");
+ rep(push?"step==='start'?$('pain')?.value:step==='record'?($('checkResult')?.value==='pain'?'yes':'no'):'no'":"f?.elements.pain?.value",push?"step==='start'?$('pain')?.value:step==='record'?($('checkResult')?.value==='pain'?'yes':'no'):'no'":"step==='finish'?'no':f?.elements.pain?.value");
+ // The push answer expression is unchanged; use the native input result for other steps.
+ rep(push?"function captureAssessment(step){":"function captureAssessment(step,f){return fields(f);}",push?"function captureAssessment(step){if(step==='finish')return [['finish',true]];":"function captureAssessment(step,f){return step==='finish'?[['finish',true]]:fields(f);} ");
+ rep("if(!canAssessment()||rt.busy||rt.held)return;","if(!canAssessment()||rt.busy||rt.held)return;if(step==='start'&&assessmentRestToday()){msg('Practice is finished for today. Rest before checking again.');return;}if(step==='record'&&assessmentRetryPending()){msg('This check is already saved. Choose your next step.');return;}if(step==='finish'&&!assessmentRetryPending())return;");
+ if(push){
+  rep("else if(step==='accept')acceptCheck();","else if(step==='accept')acceptCheck();else if(step==='finish'){endCalibration();state.plan.practiceFinishedDay=localDay();save();}");
+  rep("const step=text==='Continue to movement check'?'start':","if(['Rest and adjust surface','Rest and check another surface'].includes(text)){e.preventDefault();e.stopImmediatePropagation();openRetrySetup();return true;}if(text==='Save today’s practice'||text==='Finish practice for today'){e.preventDefault();e.stopImmediatePropagation();void submitAssessment('finish',null);return true;}const step=text==='Continue to movement check'?'start':");
+  rep("if(cp.recorded){$('recordCheck').disabled=true;showCheckAdvice(Number(cp.reps),cp.result);}","if(cp.recorded){$('recordCheck').disabled=true;showCheckAdvice(Number(cp.reps),cp.result);mountPushCheckFinish();}");
+ }else{
+  rep("try{runNativeAssessment(f,Object.fromEntries(new FormData(f)));","try{if(step==='finish'){state.pending=null;delete state.appCheckRetry;state.recovery={date:today(),done:true};state.recheck=true;state.firstSet=null;state.reason='Starting practice saved. Rest today and choose assistance again next visit.';save();}else{if(step==='start')delete state.appCheckRetry;runNativeAssessment(f,Object.fromEntries(new FormData(f)));if(step==='record'&&state.pending&&state.recheck){state.appCheckRetry=true;save();}}");
+ }
+ rep("else if(!state.profile||hasRecheckStage())resumeAssessmentRoute();else showDiagnostic('workout');","else if(assessmentRestToday())showAssessmentRest();else if(!state.profile||hasRecheckStage())resumeAssessmentRoute();else showDiagnostic('workout');");
+ rep("if(!rt.held&&!rt.draft&&!rt.current.safety.blocked&&(!state.profile||hasRecheckStage()))resumeAssessmentRoute();else showDiagnostic(location.hash==='#progress'?'progress':'workout');","if(!rt.held&&!rt.draft&&!rt.current.safety.blocked&&assessmentRestToday()&&!state.profile)showAssessmentRest();else if(!rt.held&&!rt.draft&&!rt.current.safety.blocked&&(!state.profile||hasRecheckStage()))resumeAssessmentRoute();else showDiagnostic(location.hash==='#progress'?'progress':'workout');");
+ rep(push?"function resumeAssessmentRoute(){showDiagnostic('setup');restoreNativeCheck();}":"function resumeAssessmentRoute(){showDiagnostic(state.pending?'check':'setup');}",push?"function resumeAssessmentRoute(){if(assessmentRestToday())showAssessmentRest();else{showDiagnostic('setup');restoreNativeCheck();}}":"function resumeAssessmentRoute(){if(assessmentRestToday())showAssessmentRest();else if(assessmentRetryPending())showPullRetry();else showDiagnostic(state.pending?'check':'setup');}");
+ c+="\n"+(push?`
+ function assessmentRetryPending(){return state.checkProgress?.recorded===true;}
+ function assessmentRestToday(){return state.plan.practiceFinishedDay===localDay();}
+ function mountPushCheckFinish(){
+  const cp=state.checkProgress;if(!cp?.recorded)return;
+  if(['easy','manageable'].includes(cp.result)&&Number(cp.reps)>=1)return;
+  const host=$('checkAdvice');if(!host||host.textContent.includes('Save today’s practice'))return;
+  const b=document.createElement('button');b.type='button';b.textContent='Finish practice for today';host.append(b);
+ }
+ `:`
+ function assessmentRetryPending(){return state.appCheckRetry===true&&!!state.pending;}
+ function assessmentRestToday(){return state.recovery?.date===today()&&state.recovery.done===true;}
+ function showPullRetry(){
+  history.replaceState(null,'','#check');const host=$('view');host.replaceChildren();
+  const h=document.createElement('h2');h.textContent='Use a little more help';host.append(h);
+  const p=document.createElement('p');p.textContent='Your starting check is saved. Rest at least two minutes. Use more assistance next time. Do not force a repetition.';host.append(p);
+  if(checksToday()<3){const b=document.createElement('button');b.type='button';b.dataset.diagnostic='true';b.textContent='Rest and choose more assistance';b.onclick=openRetrySetup;host.append(b);}
+  const b=document.createElement('button');b.type='button';b.dataset.diagnostic='true';b.textContent='Finish practice for today';b.onclick=()=>void submitAssessment('finish',null);host.append(b);
+ }
+ `)+`
+ function openRetrySetup(){
+  if(rt.held||rt.busy||!assessmentRetryPending()||checksToday()>=3||assessmentRestToday())return;
+  reassessOpen=true;showDiagnostic('setup');msg('Rest about two minutes before another starting check.');
+ }
+ function showAssessmentRest(){
+  history.replaceState(null,'','#progress');const host=$('view');host.replaceChildren();
+  const h=document.createElement('h2');h.textContent='Starting practice saved';host.append(h);
+  const p=document.createElement('p');p.textContent='Finish here today. Your starting checks are recorded, but no completed workout was counted. Rest before your next visit and choose an easier setup.';host.append(p);
+ }
+ `;
  new Function(c);
  return {...result,controller:c};
 }
