@@ -81,7 +81,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const paused=await read(p);check(paused.state.activeSession.interrupted&&["left","right"].every(x=>paused.state.legProgress[x].referralRequired),engine+" both sides stopped");
   await status();await p.getByRole("button",{name:"Save Workout",exact:true}).click();await p.locator("#screen-title").filter({hasText:"5. Track Your Progress"}).waitFor();
   const interrupted=await read(p);check(interrupted.state.history.length===2&&!interrupted.state.history.at(-1).complete&&!interrupted.state.history.at(-1).qualified&&same(interrupted.state.history[0],final.state.history[0]),engine+" interrupted workout saved incomplete");
-  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();await p.locator("#screen").getByRole("link",{name:"Return After a Break",exact:true}).click();
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();await p.locator("#screen").getByRole("link",{name:"Review your healthcare referral",exact:true}).click();
   const confirmSide=async(side)=>{
    const card=p.getByRole("heading",{name:side+" healthcare referral",exact:true}).locator("xpath=..");
    await card.getByLabel("I consulted an appropriate healthcare professional.",{exact:true}).check();await card.getByLabel("Returning to this exercise is consistent with their advice.",{exact:true}).check();
@@ -96,10 +96,13 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.clock.setSystemTime(new Date("2026-12-12T12:00:00Z"));await p.reload();
   await confirmSide("Left");await p.getByText("Return status recorded. A reduced check or updated routine is required. Saved on this device.",{exact:true}).waitFor();
   const one=await read(p);check(one.safety.blocked&&!one.state.legProgress.left.referralRequired&&one.state.legProgress.right.referralRequired&&one.state.legProgress.left.needsCheck,engine+" first side confirmation retains canonical hold");
-  await p.locator("#screen").getByRole("link",{name:"Return After a Break",exact:true}).click();await confirmSide("Right");await p.getByText("Return status recorded. A reduced check or updated routine is required. Saved on this device.",{exact:true}).waitFor();
-  const both=await read(p);check(!both.safety.blocked&&["left","right"].every(x=>!both.state.legProgress[x].referralRequired&&both.state.legProgress[x].needsCheck)&&same(both.state.history,interrupted.state.history),engine+" both confirmed sides require reduced check and preserve history");
+  // The native return cannot release a different guide's broad hold.
+  await p.evaluate(async()=>{const {mutateFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");const r=await mutateFixture(indexedDB,{allowStaleSafety:true,decide:s=>BFitSafetyLedger.createStore(s).report("first-5k","broad")});if(!r.ok)throw Error("Foreign hold fixture failed");});await p.reload();
+  await p.locator("#screen").getByRole("link",{name:"Review your healthcare referral",exact:true}).click();await confirmSide("Right");await p.getByText("Return status recorded. A reduced check or updated routine is required. Saved on this device.",{exact:true}).waitFor();
+  const both=await read(p);check(both.safety.blocked&&!both.safety.active.some(h=>h.source==="first-pistol-squat")&&both.safety.active.some(h=>h.source==="first-5k")&&["left","right"].every(x=>!both.state.legProgress[x].referralRequired&&both.state.legProgress[x].needsCheck)&&same(both.state.history,interrupted.state.history),engine+" both confirmed sides require reduced check and preserve history and foreign hold");
+  check(await p.getByRole("button",{name:"Start today\'s workout",exact:true}).count()===0,engine+" foreign hold prevents fresh training");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0)&&errors.length===0,engine+" no legacy writes or errors "+errors.join(";"));
   await ctx.close();console.log("ASSEMBLED-PISTOL "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:54,releaseAdmission:false}));assert.equal(checks,54);
+console.log(JSON.stringify({checks,expected:57,releaseAdmission:false}));assert.equal(checks,57);
