@@ -41,7 +41,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await ctx.route("**/"+path,r=>r.fulfill({contentType:"text/html; charset=utf-8",body:transform.html}));
    await ctx.route("**/native-transaction-controller.js",r=>r.fulfill({contentType:"application/javascript",body:transform.controller}));
    await ctx.route("**/free-source/shared/safety-ledger.js",r=>r.fulfill({contentType:"application/javascript",body:readFileSync("paid-source/shared/safety-ledger.js","utf8")}));
-   const p=await ctx.newPage();const errors=[];p.on("pageerror",e=>errors.push(String(e)));
+   const p=await ctx.newPage();const errors=[],warnings=[];p.on("pageerror",e=>errors.push(String(e)));p.on("console",m=>{if(m.text().startsWith("Fictional native commit"))warnings.push(m.text());});
    await p.goto(base+"/free-source/technical/offline/native/transaction-fixture.html");
    const seeded=await p.evaluate(async({key,raw})=>{
     const {initializeFixture,mutateFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");
@@ -68,7 +68,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    }else{
     await p.getByRole("button",{name:"Save session",exact:true}).click();
     if(scenario==="commit"){
-     try{await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor({timeout:5000});}catch(e){console.log("SNAPSHOT-COMMIT-FAIL "+JSON.stringify({label,message:await p.locator("#message").textContent(),draft:await draft(),history:(await read()).state.history.length,errors,valid:await p.locator(opt.form).count()?await p.locator(opt.form).evaluate(f=>f.checkValidity()):null}));throw e;}const e=await read();
+     try{await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor({timeout:5000});}catch(e){console.log("SNAPSHOT-COMMIT-FAIL "+JSON.stringify({label,message:await p.locator("#message").textContent(),draft:await draft(),history:(await read()).state.history.length,errors,warnings,valid:await p.locator(opt.form).count()?await p.locator(opt.form).evaluate(f=>f.checkValidity()):null}));throw e;}const e=await read();
      check(e.state.history.length===1,label+" one native history record");check(JSON.stringify(e.state.history[0].reps)===JSON.stringify(guide==="first-push-up"?[2,2]:[3,3]),label+" actual native repetitions");
      check(e.rows.filter(([k])=>k.startsWith("bfit-fixture-receipt:")).length===1,label+" receipt atomic with history");check(await draft()===null,label+" draft closed");
      await p.reload();await p.waitForFunction(()=>!!window.bfitSnapshotRuntime);check((await read()).state.history.length===1,label+" reload preserves history");
