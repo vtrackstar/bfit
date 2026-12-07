@@ -1,5 +1,5 @@
 // Loopback-only evidence envelope. Checksum is corruption detection, never identity, authenticity or clearance.
-import {exportFixture,inspectFixture,validateFixtureSnapshot} from "./common-transaction.fixture.mjs";
+import {exportFixture,inspectFixture,validateFixtureSnapshot,stageQuarantinedFixture} from "./common-transaction.fixture.mjs";
 const LIMIT=32*1024*1024;
 const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const hex=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,"0")).join("");
@@ -20,7 +20,7 @@ export async function makeBackup(idb){
  if(new TextEncoder().encode(raw).length>LIMIT-256)throw Error("Evidence exceeds local review limit");
  return JSON.stringify({payload:p,sha256:await hex(raw)});
 }
-export async function reviewBackup(idb,file){
+async function parseBackup(file){
  origin();
  if(!(file instanceof Blob)||file.size<1||file.size>LIMIT)throw Error("Backup size unsupported");
  const raw=await file.text(),e=JSON.parse(raw);
@@ -28,9 +28,21 @@ export async function reviewBackup(idb,file){
  const p=e.payload;
  if(!exact(p,["kind","version","trainingAuthorized","restoreAuthorized","snapshot"])||p.kind!=="bfit-local-fixture-evidence"||p.version!==1||p.trainingAuthorized!==false||p.restoreAuthorized!==false)throw Error("Unsupported evidence");
  if(await hex(JSON.stringify(p))!==e.sha256)throw Error("Evidence checksum mismatch");
- const s=snapshotCheck(p.snapshot),current=await inspectFixture(idb);
+ return {snapshot:snapshotCheck(p.snapshot),digest:e.sha256};
+}
+export async function reviewBackup(idb,file){
+ const {snapshot:s,digest}=await parseBackup(file),current=await inspectFixture(idb);
  const same=current.snapshot!==null&&JSON.stringify(current.snapshot)===JSON.stringify(s);
- return {status:same?"identical":current.status==="missing"?"destination-missing":current.status==="ready"?"different":"destination-needs-review",revision:s.revision,recordCount:s.rows.length,containsSafetyRecords:s.rows.some(([k])=>k.startsWith("bfit-safety-v1:")),quarantined:s.quarantined,restoreAuthorized:false,trainingAuthorized:false};
+ return {status:same?"identical":current.status==="missing"?"destination-missing":current.status==="ready"?"different":"destination-needs-review",digest,revision:s.revision,recordCount:s.rows.length,containsSafetyRecords:s.rows.some(([k])=>k.startsWith("bfit-safety-v1:")),quarantined:s.quarantined,restoreAuthorized:false,trainingAuthorized:false};
+}
+export async function stageBackup(idb,file,{confirmed=false,reviewDigest}={}){
+ origin();
+ if(confirmed!==true||!/^[a-f0-9]{64}$/.test(reviewDigest||""))throw Error("Explicit matching review required");
+ const {snapshot,digest}=await parseBackup(file);
+ if(digest!==reviewDigest)throw Error("Evidence changed; review again");
+ // Re-read the destination atomically in stageQuarantinedFixture. A race or an
+ // existing record must refuse rather than merge, replace or retry.
+ return stageQuarantinedFixture(idb,snapshot,{confirmed:true});
 }
 export async function storageHealth(storage=globalThis.navigator?.storage){
  origin();
