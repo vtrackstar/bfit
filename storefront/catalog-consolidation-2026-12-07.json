@@ -700,5 +700,14 @@
     "bodyweight": true,
     "copyRetained": true,
     "scope": "manifest consistency only; no provider, workbook or clinical validation"
+  },
+  "workspaceManager": {
+    "version": "1.0",
+    "status": "private native Google Sheet created, owner-only sharing verified; private bound Apps Script source prepared, syntax and 28 synthetic validation/apply tests passed; not installed or authorized; no live form writes",
+    "scope": "Allowlisted General Fitness, Physical Development and Athletic Development forms; additive program choices and training question help only. Preview fingerprint and script-stored token, serialized execution, duplicate/replay hold, postwrite structure verification, audit. No response reads, deletes, safety-gate changes, arbitrary code, external endpoints, Stripe, or emails.",
+    "scriptSha256": "4861329f94710196d8191edb5a4beeb78517544ba08f369d26e10871c44f7887",
+    "privateArtifact": "BFit Storefront Releases/BFit-Workspace-Manager-v1.gs (private Library; not public GitHub). Native management Sheet in dedicated business account; no private identifiers in public repo.",
+    "firstRequest": "BW-20261207-001 PREVIEW only; if selector is branched require explicit route and verify existing section content; no auto activation or checkout. Owner installs once, runs initialize and optionally enables authorized queue processing; reconcile exact live forms before any apply.",
+    "next": "After installation, inspect private Queue and Inventory; compare against service migration; apply only approved preview-matched jobs, verify actual forms and affected fulfillment; maintain Zapier stable payment bridge unchanged for now."
   }
 }
