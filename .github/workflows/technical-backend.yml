@@ -40,6 +40,7 @@ jobs:
       - run: python -m unittest technical.backend.test_privacy_review -v
       - run: python -m unittest technical.backend.test_private_policy_parity -v
       - run: python -m unittest technical.backend.test_app_progress -v
+      - run: python -m unittest technical.backend.test_progress_http -v
       - name: Benchmark synthetic growth scenarios
         run: python -m technical.backend.scale_benchmark | tee "$RUNNER_TEMP/bfit-benchmark.json"
         shell: bash

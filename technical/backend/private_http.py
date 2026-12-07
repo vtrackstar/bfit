@@ -3,6 +3,7 @@ import json,re,secrets,time
 from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from starlette.concurrency import run_in_threadpool
 from .app_intent import record_admission
 from .contracts import Hold
 
@@ -24,7 +25,7 @@ def strict_object(pairs):
     return obj
 def exact(x,keys):return isinstance(x,dict) and set(x)==set(keys)
 
-def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None):
+def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*1000),fictional=False,record_intents=False,revoke_session=None,progress_source=None):
     if fictional is not True or not all(callable(x) for x in (session,resource,evidence,clock)):
         raise RuntimeError("Explicit synthetic authorities required")
     app=FastAPI(title="BFit private fixture",docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
@@ -36,6 +37,89 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
         return response
     def reply(status,body):return JSONResponse({"environment":"synthetic","production_enabled":False,**body},status_code=status)
     def deny(status):return reply(status,{"error":{400:"Invalid request",401:"Session unavailable",404:"Resource unavailable",413:"Request too large"}.get(status,"Resource unavailable")})
+    def authenticate(req,write):
+        cookie_headers=req.headers.getlist("cookie")
+        if len(cookie_headers)!=1 or req.url.scheme!="https" or req.url.query:return None
+        values=[v for k,sep,v in (p.strip().partition("=") for p in cookie_headers[0].split(";")) if k==COOKIE and sep]
+        if len(values)!=1 or not token(values[0]):return None
+        s=session(values[0]);now=clock()
+        if (not isinstance(s,dict) or type(now) is not int or s.get("revoked") is not False
+            or type(s.get("expires")) is not int or type(s.get("verifiedAt")) is not int
+            or now>=s["expires"] or not 0<=now-s["verifiedAt"]<=300000
+            or not ident(s.get("actor")) or not ident(s.get("tenant")) or s.get("role") not in ("client","coach")):return None
+        if write:
+            origins=req.headers.getlist("origin");csrf=req.headers.getlist("x-bfit-csrf")
+            if origins!=[ORIGIN] or len(csrf)!=1 or not token(csrf[0]) or not equal(csrf[0],s.get("csrf")):return None
+        return dict(s)
+    async def parse_body(req,write):
+        if write and req.headers.getlist("content-type")!=["application/json"]:return None,400
+        raw=bytearray()
+        async for chunk in req.stream():
+            if len(raw)+len(chunk)>MAX_BODY:return None,413
+            raw.extend(chunk)
+        if not write:return (None,400) if raw else (None,None)
+        try:return json.loads(raw.decode("utf-8"),object_pairs_hook=strict_object,parse_constant=lambda x:(_ for _ in ()).throw(ValueError("constant"))),None
+        except (ValueError,UnicodeError,RecursionError):return None,400
+    if progress_source is not None:
+        if not callable(progress_source):raise RuntimeError("Synthetic progress source required")
+        from .app_progress import read_summary,record_summary,fields_valid,METRICS
+        def identity(s):
+            return dict(actor=s["actor"],tenant=s["tenant"],role=s["role"],verified=True,fresh=True,online=True)
+        def source_for(s):
+            source=progress_source(s["tenant"],s["actor"])
+            if (not exact(source,["tenant","owner","revision","verified","fresh","fields"]) or source["tenant"]!=s["tenant"] or source["owner"]!=s["actor"]
+                or not ident(source["revision"]) or source["verified"] is not True or source["fresh"] is not True or not fields_valid(source["fields"],full=True)):raise Hold("summary_source_review")
+            return source
+        def selection_ok(v):
+            return isinstance(v,list) and 1<=len(v)<=len(METRICS) and all(isinstance(k,str) and k in METRICS for k in v) and len(set(v))==len(v)
+        @app.get("/v1/private/progress")
+        async def progress_read(req:Request):
+            try:
+                if req.url.query:return deny(400)
+                s=authenticate(req,False)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                _,error=await parse_body(req,False)
+                if error:return deny(error)
+                result=await run_in_threadpool(read_summary,s["tenant"],s["actor"],identity(s),fictional=True)
+                if authenticate(req,False)!=s:return deny(401)
+                return reply(200,result)
+            except Exception:return deny(404)
+        @app.post("/v1/private/progress/preview")
+        async def progress_preview(req:Request):
+            try:
+                s=authenticate(req,True)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                body,error=await parse_body(req,True)
+                if error:return deny(error)
+                if not exact(body,["selected"]) or not selection_ok(body["selected"]):return deny(400)
+                source=await run_in_threadpool(source_for,s)
+                current=await run_in_threadpool(read_summary,s["tenant"],s["actor"],identity(s),fictional=True)
+                if authenticate(req,True)!=s:return deny(401)
+                return reply(200,dict(status="fictional-preview",sourceRevision=source["revision"],expected=current.get("revision",0),fields={k:source["fields"][k] for k in body["selected"]},recipient="self-only",consent=False,saved=False))
+            except Exception:return deny(404)
+        @app.post("/v1/private/progress")
+        async def progress_save(req:Request):
+            try:
+                s=authenticate(req,True)
+                if not s:return deny(401)
+                if s["role"]!="client":return deny(404)
+                body,error=await parse_body(req,True)
+                if error:return deny(error)
+                if (not exact(body,["expected","intent","sourceRevision","selected","confirmation"]) or not ident(body["intent"]) or not ident(body["sourceRevision"])
+                    or type(body["expected"]) is not int or not 0<=body["expected"]<10000 or not selection_ok(body["selected"])):return deny(400)
+                c=body["confirmation"]
+                if not exact(c,["fields","consent","recipient"]) or c["consent"] is not True or c["recipient"]!="self-only" or not fields_valid(c["fields"]):return deny(400)
+                source=await run_in_threadpool(source_for,s)
+                if authenticate(req,True)!=s:return deny(401)
+                proposal=dict(body,tenant=s["tenant"],owner=s["actor"],confirmation=dict(c,tenant=s["tenant"],owner=s["actor"],sourceRevision=body["sourceRevision"],expected=body["expected"]))
+                try:result=await run_in_threadpool(record_summary,proposal,identity(s),source,fictional=True)
+                except Hold:return reply(409,{"error":"Summary needs review","saved":False})
+                # An unknown response after commit is NOT proof of abort. Original intent can be reconciled only under renewed authority.
+                if authenticate(req,True)!=s:return deny(401)
+                return reply(200,result)
+            except Exception:return reply(503,{"error":"Summary outcome needs review","saved":None})
     if revoke_session is not None:
         if not callable(revoke_session):raise RuntimeError("Synthetic revocation authority required")
         @app.post("/v1/private/logout")
@@ -56,32 +140,12 @@ def create_private_app(*,session,resource,evidence,clock=lambda:int(time.time()*
     async def handle(route:str,object_id:str,req:Request):
         try:
             if route not in ROUTES or req.method!=ROUTES[route] or not ident(object_id) or req.url.query:return deny(400)
-            # Only one cookie header and one exact fixture session cookie. Never accept URL/header bearer tokens.
-            cookie_headers=req.headers.getlist("cookie")
-            if len(cookie_headers)!=1:return deny(401)
-            cookies=[p.strip().partition("=") for p in cookie_headers[0].split(";")]
-            values=[v for k,sep,v in cookies if k==COOKIE and sep]
-            if len(values)!=1 or not token(values[0]) or req.url.scheme!="https":return deny(401)
-            s=session(values[0]);now=clock()
-            if (not isinstance(s,dict) or type(now) is not int or s.get("revoked") is not False
-                or type(s.get("expires")) is not int or type(s.get("verifiedAt")) is not int
-                or now>=s["expires"] or not 0<=now-s["verifiedAt"]<=300000
-                or not ident(s.get("actor")) or not ident(s.get("tenant")) or s.get("role") not in ("client","coach")):return deny(401)
             write=req.method=="POST"
-            if write:
-                origins=req.headers.getlist("origin");csrf=req.headers.getlist("x-bfit-csrf")
-                if origins!=[ORIGIN] or len(csrf)!=1 or not token(csrf[0]) or not equal(csrf[0],s.get("csrf")):return deny(401)
-                if req.headers.getlist("content-type")!=["application/json"]:return deny(400)
-            # Enforce a streaming cap even when Content-Length is absent or incorrect.
-            raw=bytearray()
-            async for chunk in req.stream():
-                if len(raw)+len(chunk)>MAX_BODY:return deny(413)
-                raw.extend(chunk)
-            if write:
-                try:body=json.loads(raw.decode("utf-8"),object_pairs_hook=strict_object,parse_constant=lambda x:(_ for _ in ()).throw(ValueError("constant")))
-                except (ValueError,UnicodeError,RecursionError):return deny(400)
-                if not exact(body,["revision","confirmation","intent"]) or body["confirmation"] is not True or not ident(body["intent"]) or not ident(body["revision"]):return deny(400)
-            elif raw:return deny(400)
+            s=authenticate(req,write)
+            if s is None:return deny(401)
+            body,error=await parse_body(req,write)
+            if error:return deny(error)
+            if write and (not exact(body,["revision","confirmation","intent"]) or body["confirmation"] is not True or not ident(body["intent"]) or not ident(body["revision"])):return deny(400)
             o=resource(object_id)
             if (not isinstance(o,dict) or o.get("id")!=object_id or o.get("tenant")!=s["tenant"] or not ident(o.get("owner"))
                 or not ident(o.get("revision")) or o.get("kind")!=route or o.get("publicOrigin") is not False or o.get("privateCache") is not False):return deny(404)
