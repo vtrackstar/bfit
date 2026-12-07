@@ -48,7 +48,7 @@ for(const [guide,key] of [["first-push-up","bfit-first-pushup-v1"],["first-pull-
  put(path,addNav(t.html));put("milestones/"+guide+"/native-transaction-controller.js",controller);
 }
 const pistol="milestones/first-pistol-squat/";
-const pistolController=transformRecoveryUI(readFileSync(main+"/"+pistol+"guide-preview.js","utf8"));new Function(pistolController);
+const pistolController=transformRecoveryUI(readFileSync(main+"/"+pistol+"guide-preview.js","utf8"),{calendar:true});new Function(pistolController);
 put(pistol+"guide-preview.js",pistolController);put(pistol+"index.html",addNav(readFileSync(main+"/"+pistol+"index.html","utf8")));
 const runPath="milestones/first-5k/";
 // PR121 released all nine save/restore safeguard groups from the candidate to main.
