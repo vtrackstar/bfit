@@ -56,9 +56,13 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
    const holds=Object.entries(localStorage).filter(([k])=>k.startsWith("bfit-safety-v1:"));
    const held={...snapshot,rows:[...snapshot.rows,...holds]};
    const blocked=await reviewNativeSync({...input,base:held,local:held,remote:held},{...proof,baseDigest:await snapshotDigest(held)},reviewNativeSnapshot);
-   return {good,bad,blocked,unchanged:before===JSON.stringify(Object.entries(localStorage).sort())};
+   const modified=JSON.parse(raw);modified.history=[];
+   const trimmed={...snapshot,revision:2,rows:[[key,JSON.stringify(modified)]]};
+   const lost=await reviewNativeSync({...input,remote:trimmed},{...proof,remoteRevision:2},reviewNativeSnapshot);
+   return {good,bad,blocked,lost,unchanged:before===JSON.stringify(Object.entries(localStorage).sort())};
   },nativeRaw);
   check(syncReview.good.status==="native-evidence-reviewed"&&syncReview.good.native.guides.find(g=>g.guide==="first-push-up").historyCount===1&&!syncReview.good.applyAuthorized&&!syncReview.good.historyPreservationProven,name+" actual native workout sync evidence reviewed without activation");
+  check(syncReview.good.observedHistoryPreserved===true&&syncReview.lost.status==="review-required",name+" observed confirmed history preserved; truncation refused");
   check(syncReview.bad.status==="review-required"&&syncReview.bad.reason==="Native or safety evidence invalid",name+" structurally valid but invalid native sync rejected");
   check(syncReview.blocked.status==="review-required"&&syncReview.blocked.reason==="Safety or interrupted workout requires review"&&syncReview.unchanged,name+" synced safety hold retained and review remains read only");
   const wrong=await candidate.evaluate(()=>window.carryover.stage({confirmed:true,token:"wrong"}));
@@ -101,4 +105,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"actual pinned website workout to quarantined local candidate, no production admission",releaseAdmission:false}));
-assert.equal(checks,54);
+assert.equal(checks,57);
