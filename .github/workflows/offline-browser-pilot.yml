@@ -20,11 +20,15 @@ jobs:
       - name: Validate resource registry and performance budgets
         run: node --test technical/offline/native/resource-registry.test.mjs technical/offline/native/storage-faults.test.mjs
       - name: Install test browsers
+        id: browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
           npx playwright install --with-deps chromium firefox webkit
       - name: Verify advanced download engine with actual public sources
         run: node technical/offline/native/advanced-native.mjs
+      - name: Test actual training journal and backup in isolated offline harness
+        if: ${{ always() && !cancelled() && steps.browsers.outcome == 'success' }}
+        run: node technical/offline/native/training-progress-native.mjs
       - name: Retain candidate files and evidence (no deployment)
         if: always()
         uses: actions/upload-artifact@v4
