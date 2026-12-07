@@ -72,6 +72,8 @@ try{
     assert.ok(result.text&&result.width>0,name+' workout visual has no visible text');
     assert.ok(result.left>=-2&&result.right<=width+2,name+' workout visual overflows at '+width+': '+JSON.stringify(result));
     assert.ok(result.value.includes(expected),name+' expected '+property+' '+expected+'; got '+result.value);
+    if(name==='pushup-active'&&await page.locator('style').evaluateAll(xs=>xs.some(e=>e.textContent.includes('#logForm thead th:nth-child(3){width:50%}')))){const header=await target.locator('thead th').last().evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return [...r.getClientRects()].length;});assert.equal(header,1,'Completed heading wraps at ordinary mobile text size');}
+    if(name==='mobility-active'&&await page.locator('style').evaluateAll(xs=>xs.some(e=>e.textContent.includes('body>header{position:static}')))){assert.equal(await page.locator('body>header').evaluate(e=>getComputedStyle(e).position),'static','mobile mobility toolbar must not obscure movement instructions');}
     await target.screenshot({path:out+'/'+name+'-'+width+'-presentation.png'});
     captures.push({width,...result});
    }
