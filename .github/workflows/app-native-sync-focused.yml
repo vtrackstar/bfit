@@ -61,6 +61,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r technical/backend/requirements.txt
+      - run: node technical/native-reliability/check-pullup-sync-state.mjs
       - run: node technical/native-reliability/assemble-local-app.mjs
       - run: node technical/native-reliability/check-local-package-seal.mjs
       - run: |

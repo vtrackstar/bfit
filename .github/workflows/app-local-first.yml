@@ -27,6 +27,8 @@ on:
       - 'technical/native-reliability/check-production-authority-browser.mjs'
       - 'technical/native-reliability/local-first-package.mjs'
       - 'technical/native-reliability/assembled-native-recovery-builder.mjs'
+      - 'technical/native-reliability/pullup-sync-state.mjs'
+      - 'technical/native-reliability/check-pullup-sync-state.mjs'
       - 'technical/native-reliability/check-local-package-seal.mjs'
       - 'technical/native-reliability/check-local-package-paths.mjs'
       - 'technical/native-reliability/native-snapshot-workout-runtime.mjs'
@@ -120,6 +122,7 @@ jobs:
         run: node technical/app-integration/check-local-release-boundary.mjs
       - name: Check production isolation policy
         run: node technical/app-integration/check-local-production-isolation.mjs
+      - run: node technical/native-reliability/check-pullup-sync-state.mjs
       - name: Assemble local-only application
         run: node technical/native-reliability/assemble-local-app.mjs
       - name: Verify exact generated diagnostic package seal

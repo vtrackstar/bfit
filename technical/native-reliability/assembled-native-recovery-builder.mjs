@@ -19,6 +19,7 @@ import "../milestones/first-pistol-squat/adaptive-state.js";
 import "../milestones/first-pistol-squat/journal.js";
 import "../shared/safety-ledger.js";
 import {validateFixtureSnapshot} from "../runtime/common-transaction.fixture.mjs";
+import {pullInterruption} from "../runtime/pullup-sync-state.mjs";
 const pushValid=(()=>{\n${push}\nreturn validState;})();
 const pullValid=(()=>{\n${pull}\nreturn valid;})();
 const runValid=(()=>{const F=globalThis.BFit5KCore,C=globalThis.BFitRunningCalculator;\n${runValidate}\n${phases}\nreturn validateSnapshot;})();
@@ -35,7 +36,7 @@ export function reviewNativeSnapshot(snapshot){
   try{const h=ledger.inspect(guide);safety=h.ok?(h.blocked?"held":"no-recorded-hold"):"invalid";}catch{safety="invalid";}
   if(map.has(key)){try{const raw=map.get(key),v=JSON.parse(raw);let ok=false;
    if(guide==="first-push-up"){ok=pushValid(v);interrupted=!!(v.draft||v.checkProgress||v.pauseRecord||v.plan?.paused);historyCount=v.history?.length;}
-   if(guide==="first-pull-up"){ok=pullValid(v);interrupted=!!(v.pending||v.paused||Object.keys(v.drafts||{}).length);historyCount=v.history?.length;}
+   if(guide==="first-pull-up"){ok=pullValid(v);interrupted=pullInterruption(v);historyCount=v.history?.length;}
    if(guide==="first-pistol-squat"){const q=globalThis.BFitPistolJournal.decode(raw,date);ok=q.ok===true;interrupted=!!q.state?.activeSession;historyCount=q.state?.history?.length;}
    if(guide==="first-5k"){ok=!!runValid(v,day);interrupted=!!(v.active||v.pending||v.state?.paused);historyCount=v.state?.history?.length;}
    status=ok?"native-valid":"native-invalid";if(!ok)historyCount=null;
@@ -48,4 +49,5 @@ export function reviewNativeSnapshot(snapshot){
 }
 `;
  writeFileSync(join(out,"app","native-recovery-review.mjs"),src);
+ writeFileSync(join(out,"runtime","pullup-sync-state.mjs"),readFileSync(new URL("./pullup-sync-state.mjs",import.meta.url),"utf8"));
 }
