@@ -136,12 +136,15 @@ jobs:
               print(variant,len(rows),len(rows)-len(failures),failures)
           old,oldfail=reports['old']
           new,newfail=reports['new']
-          assert len(old)==69,('Incomplete original diagnostic',len(old),oldfail)
+          expected_modes=["bad-shell-install-preserves-old-version","browser-offline","browser-offline: chapter-books","browser-offline: raw-fetch diagnostic","browser-offline: restored-educational-depth","byte-distinct-content-update-hold-persists-after-process-restart","byte-distinct-content-update-preserves-hold-and-old-copy","chapter-books-preserve-existing-broad-hold","damaged-download-repair","discard-only-never-committed-staging","download-update","interrupted-update-preserves-verified-content","local-related-unrelated-hold-isolation","minimal offline control","missing-metadata-fails-closed","multi-tab-update","origin-disconnected","origin-disconnected: chapter-books","origin-disconnected: raw-fetch diagnostic","origin-disconnected: restored-educational-depth","persistent-process-restart-origin-disconnected","remove","responsive-keyboard","retry-after-cleanup-preserves-committed-cohorts","waiting-worker-preserves-open-guide-and-activates-after-close"]
+          expected={(b,m) for b in ('chromium','firefox','webkit') for m in expected_modes}
+          assert len(expected)==75
+          assert set(old)==expected,('Incomplete original diagnostic',sorted(expected-set(old)),sorted(set(old)-expected),oldfail)
           assert set(old)==set(new),('Outcome inventory changed',sorted(set(old)-set(new)),sorted(set(new)-set(old)))
           assert set(oldfail)<= {known},oldfail
           assert set(newfail)<=set(oldfail),('New failures',newfail)
           assert all(old[k]['pass']==new[k]['pass'] or new[k]['pass'] for k in old)
-          print('Exact matched pilot diagnostics: no new failures. Existing raw-fetch issue, if observed, remains unresolved. Not a production app, mixed old/new migration or physical-device test.')
+          print('Exact 75-mode matched pilot diagnostics: no new failures. Existing raw-fetch issue, if observed, remains unresolved. Not a production app, mixed old/new migration or physical-device test.')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
