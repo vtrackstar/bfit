@@ -68,3 +68,36 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
  html[data-book-ready] main#main>nav[aria-label="BFit navigation"]{margin:6px 0 12px}
  html[data-book-ready][data-book-mode="contents"] header#top h1{font-size:clamp(1.8rem,7vw,2.15rem)}
 }
+
+/* Optional educational depth; keep the existing book directory and exercise tables primary. */
+.value-depth{margin:1rem 0;padding:.25rem .9rem .65rem;border:1px solid var(--bfit-line);border-radius:12px;background:var(--bfit-card);color:var(--bfit-text);min-width:0;overflow-wrap:anywhere}
+.value-depth>summary{min-height:44px;display:list-item;padding:.65rem 0;cursor:pointer;font-weight:700;color:var(--bfit-heading);line-height:1.4}
+.value-depth>summary:focus-visible,.value-depth button:focus-visible,.value-depth input:focus-visible,.value-depth select:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:2px}
+.value-depth h3,.value-depth h4{margin-top:1rem;margin-bottom:.45rem}
+.value-depth figure{margin:1rem 0;max-width:100%;padding:.65rem;border:1px solid var(--bfit-line);border-radius:10px;background:#fff;color:#20352a}
+.value-depth svg{width:100%;height:auto;display:block;max-width:580px;margin:auto}
+.value-depth svg text{fill:#20352a;font-size:11px;font-family:system-ui,sans-serif}
+.value-depth svg[viewBox="0 0 580 230"] text{font-size:15px}
+.value-depth figcaption{line-height:1.55;font-size:.95rem;margin-top:.6rem}
+.value-depth .graph-axis{stroke:#253b32;stroke-width:1.5}
+.value-depth .graph-grid{stroke:#b5c4bc;stroke-width:1}
+.value-depth .graph-demand{stroke:#96532c;stroke-width:2.7;stroke-linejoin:round}
+.value-depth .graph-aerobic{stroke:#28624a;stroke-width:2.7;stroke-linejoin:round}
+.value-depth .graph-point-a{fill:#96532c}
+.value-depth .graph-point-b{fill:#28624a}
+.value-depth .graph-legend{display:flex;flex-wrap:wrap;gap:.4rem .8rem;font-weight:600}
+.value-depth .legend-a::before{content:"● ";color:#96532c}
+.value-depth .legend-b::before{content:"■ ";color:#28624a}
+.value-depth .quality-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.65rem}
+.value-depth .quality-map>div{border:1px solid var(--bfit-line);padding:.75rem;border-radius:10px;min-width:0}
+.value-depth .quality-map strong,.value-depth .quality-map span{display:block}
+.value-depth .quality-map span{margin-top:.35rem;font-weight:700;color:var(--bfit-heading)}
+.value-depth .quality-map p{margin-bottom:0}
+#energy-fields{display:grid;gap:.8rem;min-width:0;border:0;padding:0;margin:1rem 0}
+#energy-fields label{display:grid;gap:.3rem;font-weight:650;min-width:0}
+#energy-fields input:not([type="checkbox"]),#energy-fields select{width:100%;min-width:0;min-height:44px;font:inherit;padding:.55rem;border-radius:8px;border:1px solid var(--bfit-line);color:var(--bfit-text);background:var(--bfit-card)}
+#energy-fields .energy-confirm{display:flex;align-items:center;min-height:44px;gap:.5rem;font-weight:500}
+#energy-fields .energy-confirm input{width:20px;height:20px;flex:0 0 auto}
+#energy-fields button{min-height:44px}
+#energy-result:not(:empty){font-weight:700;padding:.8rem;border:1px solid var(--bfit-line);border-radius:8px}
+@media print{.value-depth{break-inside:auto;background:transparent;border:1px solid #888}.value-depth figure{break-inside:avoid}#energy-fields{display:none!important}}
