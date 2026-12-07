@@ -26,7 +26,7 @@ async function refresh({focus=false}={}){
  if(lean){screen.setAttribute("aria-busy","true");markTab();}
  if(lean&&tab==="Learn"){evidence=null;rows=new Map();safetyKeys=[];if(reading===null){draw();await loadReading();}finish();return;}
  if(lean&&tab==="More"){evidence=null;rows=new Map();safetyKeys=[];finish();return;}
- if(lean){screen.replaceChildren(el("h1",selected),el("p","Checking records on this device…"));}
+ if(lean){screen.replaceChildren(el("h1","Loading "+tab.toLowerCase()),el("p","Checking records on this device…"));}
  let next=null,failed=true;
  try{if(lean){const r=await inspectShellFixture(indexedDB);if(epoch!==viewEpoch)return;storageState=r.status;next=r.projection?{snapshot:r.projection}:null;failed=r.status!=="ready";}else{next=await exportFixture(indexedDB,true);failed=next.snapshot.quarantined===true;}}catch{if(epoch===viewEpoch)storageState="unavailable";}
  if(epoch!==viewEpoch)return;
