@@ -33,12 +33,26 @@ class ProgressHTTPTests(unittest.TestCase):
         request=dict(expected=p["expected"],intent="fixture-sync-intent",sourceRevision=p["sourceRevision"],selected=selected,confirmation=dict(fields=p["fields"],consent=True,recipient="self-only"))
         for patch in (dict(owner="fixture-other"),dict(confirmation=dict(request["confirmation"],consent=False)),dict(confirmation=dict(request["confirmation"],recipient="fixture-coach"))):
             self.assertEqual(call("POST",path,write,request|patch).status_code,400)
+        unknown=call("POST",path+"/receipt",write,{"intent":request["intent"]})
+        self.assertEqual(unknown.status_code,200);self.assertIsNone(unknown.json()["committed"])
+        self.assertEqual(call("POST",path+"/receipt",headers,{"intent":request["intent"]}).status_code,401)
+        self.assertEqual(call("POST",path+"/receipt",write,{"intent":request["intent"],"owner":"fixture-other"}).status_code,400)
         source["fields"]["session-count"]=3
         self.assertEqual(call("POST",path,write,request).status_code,409)
         source["fields"]["session-count"]=2;self.assertEqual(count(),0)
         with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:call("POST",path,write,request),range(2)))
         self.assertEqual(sorted(r.json()["status"] for r in results),["fictional_summary_recorded","replay_noop"]);self.assertEqual(count(),1)
         self.assertEqual(call("POST",path,write,request|{"intent":"fixture-stale"}).status_code,409)
+        receipt=call("POST",path+"/receipt",write,{"intent":request["intent"]})
+        self.assertEqual(receipt.status_code,200);self.assertTrue(receipt.json()["committed"]);self.assertEqual(receipt.json()["revision"],1)
+        self.assertNotIn("fields",receipt.json());self.assertEqual(receipt.headers["cache-control"],"no-store, private")
+        # The same intent cannot reveal another owner's receipt.
+        other="fixture-other"
+        foreign=dict(actor=other,tenant=tenant,role="client",revoked=False,verifiedAt=now,expires=now+600000,csrf="b"*64)
+        foreign_app=create_private_app(session=lambda _:foreign,resource=lambda _:None,evidence=lambda *_:None,clock=lambda:now,fictional=True,progress_source=lambda *_:None)
+        with TestClient(foreign_app,base_url=ORIGIN) as c:
+            fr=c.post(path+"/receipt",headers={"Cookie":COOKIE+"="+"a"*64,"Origin":ORIGIN,"X-BFit-CSRF":"b"*64},json={"intent":request["intent"]})
+            self.assertEqual(fr.status_code,200);self.assertIsNone(fr.json()["committed"])
         self.assertEqual(call("GET").json()["fields"],p["fields"])
         self.assertFalse(call("GET").json()["sharedWithCoach"]);self.assertFalse(call("GET").json()["trainingAuthorized"])
         source["owner"]="fixture-other"
@@ -49,6 +63,7 @@ class ProgressHTTPTests(unittest.TestCase):
         account["epoch"]=2
         self.assertEqual(call("GET").status_code,401)
         self.assertEqual(call("POST",path,write,request).status_code,401)
+        self.assertEqual(call("POST",path+"/receipt",write,{"intent":request["intent"]}).status_code,401)
         self.assertEqual(count(),1)
         account["role"]="coach";proof.update(epoch=2,proofId="fixture-proof-coach")
         coach=registry.issue(handle);ch={"Cookie":COOKIE+"="+coach["token"],"Origin":ORIGIN,"X-BFit-CSRF":coach["csrf"]}
