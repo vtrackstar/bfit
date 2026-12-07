@@ -4,7 +4,7 @@ export function transformPistolUI(source,{calendar=false}={}){
  const section=(from,to,next)=>{const a=source.indexOf(from),b=source.indexOf(to,a+from.length);if(a<0||b<a)throw Error("Native UI section changed: "+from);source=source.slice(0,a)+next+"\n"+source.slice(b);};
  replace("(function(){","(async function(){");
  if(!calendar)replace('const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};','const today=()=>"2026-12-07"; // fixed fictional diagnostic date');
- section("let adapter,ledger=null;","function button(",`const {createPistolFixture}=await import("/technical/native-reliability/common-pistol-adapter.fixture.mjs");
+ section("let adapter,ledger=null;","function button(",`const {createPistolFixture,pistolActionConcern}=await import("/technical/native-reliability/common-pistol-adapter.fixture.mjs");
  const fixture=createPistolFixture({idb:indexedDB,J,L:window.BFitSafetyLedger,confirmed:true,calendar:${calendar===true}});
  let revision=null,health={ok:false,blocked:true},pendingAction=null,unavailable=false;
  const ledgerStatus=()=>health;
@@ -37,19 +37,17 @@ async function install(q,success,routeTo){
  return completeAction({method:"create",profile},()=>fixture.create(profile,revision),success,routeTo);
 }
 async function transact(method,args,success,routeTo){
- if(!["begin","logSet","finish","reportSafety","applyReassessment","startMicro","resumeAfterReferral"].includes(method)){say("This native action is not admitted in the diagnostic interface.");return false;}
+ if(!["begin","logSet","finish","reportSafety","applyReassessment","startMicro","resumeAfterReferral",...(${calendar===true}?["startAttempt","recordAttempt","chooseEasierAfterAttempt","applyAdjustment","acknowledgeReview","resumeVoluntary","applySchedule","startComparison","recordComparison","applyTransition","abandonCheck","applySupportDose"]:[])].includes(method)){say("This native action is not admitted in the diagnostic interface.");return false;}
  if(method==="resumeAfterReferral"){
   if(!${calendar===true}||busy||unavailable||!health.ok||!health.active.some(h=>h.source===ledgerSource)||health.active.some(h=>h.source===ledgerSource&&h.day>=today())||state?.activeSession){say("Finish interrupted work and return on a later day from the recorded concern.");return false;}
-  if(!args[3]||args[3].pain||args[3].unsure||args[3].urgent||args[3].emergency||args[3].safeSupported!==true){say("Confirm current comfortable supported movement and professional advice.");return false;}
+  const concern=pistolActionConcern(method,args);if(concern){const reportArgs=[today(),concern.sides,concern.status];return completeAction({method:"reportSafety",args:reportArgs},()=>fixture.report(reportArgs[2],reportArgs[1]),"Workout stopped. Follow healthcare advice.","workout");}
+  if(!args[3]||args[3].safeSupported!==true){say("Confirm current comfortable supported movement and professional advice.");return false;}
   return completeAction({method,args},()=>fixture.returnReferral(args,revision),success,routeTo);
  }
  if(method==="reportSafety")return completeAction({method,args},()=>fixture.report(args[2],args[1]),success,routeTo);
- const bothAt={begin:2,finish:0,applyReassessment:2,startMicro:1};
- const status=Object.hasOwn(bothAt,method)?sides.map(side=>args[bothAt[method]]?.[side]):[args[0]];
- const symptoms=status.filter(x=>x&&(x.pain||x.unsure||x.urgent||x.emergency));
- if(symptoms.length){
-  const affected=method==="logSet"?sides:sides.filter((s,i)=>status[i]&&(status[i].pain||status[i].unsure||status[i].urgent||status[i].emergency));
-  const reportArgs=[today(),affected.length?affected:sides,Object.fromEntries(["pain","unsure","urgent","emergency"].map(k=>[k,symptoms.some(x=>x[k])]))];
+ const concern=pistolActionConcern(method,args);
+ if(concern){
+  const reportArgs=[state?.activeSession?.date||today(),concern.sides,concern.status];
   return completeAction({method:"reportSafety",args:reportArgs},()=>fixture.report(reportArgs[2],reportArgs[1]),"Workout stopped. Follow healthcare advice.","workout");
  }
  if(method==="finish"&&health.blocked)args=[args[0],{...args[1],savePartial:true,forceIncomplete:true}];

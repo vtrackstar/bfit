@@ -4,6 +4,28 @@ const SOURCE="first-pistol-squat";
 const fixedDay="2026-12-07";
 const localDay=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const symptoms=x=>x&&["pain","unsure","urgent","emergency"].some(k=>x[k]===true);
+const symptomKeys=["pain","unsure","urgent","emergency"];
+const sides=["left","right"];
+// One mapping for the UI and transaction boundary. A set's own report is independent of the post-set status.
+export function pistolActionConcern(method,args){
+ if(!Array.isArray(args))return null;
+ const both={begin:2,finish:0,startAttempt:2,resumeVoluntary:1,startComparison:2,recordComparison:2,applyReassessment:2,startMicro:1};
+ const one={chooseEasierAfterAttempt:[0,2],applyAdjustment:[1,3],applyTransition:[1,3],applySupportDose:[1,3],resumeAfterReferral:[1,3]};
+ let reports=[];
+ if(Object.hasOwn(both,method)||method==="recordAttempt"){
+  const status=method==="recordAttempt"?args[1]?.status:args[both[method]];
+  reports=sides.map(side=>[side,status?.[side]]);
+ }
+ if(Object.hasOwn(one,method)){const [si,vi]=one[method];reports.push([args[si],args[vi]]);}
+ if(method==="logSet"||method==="recordComparison"){
+  const row=method==="logSet"?args[0]:args[1];
+  // Set identity is interpreted by the native engine. If the source is uncertain, stop both sides.
+  if(symptoms(row))reports.push(...sides.map(side=>[side,row]));
+ }
+ const affected=reports.filter(([,status])=>symptoms(status));
+ if(!affected.length)return null;
+ return {sides:[...new Set(affected.flatMap(([side])=>sides.includes(side)?[side]:sides))],status:Object.fromEntries(symptomKeys.map(k=>[k,affected.some(([,v])=>v[k]===true)]))};
+}
 export function createPistolFixture({idb,J,L,confirmed,calendar=false}){
  if(confirmed!==true||!J?.dispatch||!L?.createStore)throw Error("Fictional native adapter only");
  const day=()=>calendar===true?localDay():fixedDay;
@@ -36,11 +58,7 @@ export function createPistolFixture({idb,J,L,confirmed,calendar=false}){
  function act(method,args,revision,receiptId=null){
   if(!["begin","logSet","finish","startAttempt","recordAttempt","chooseEasierAfterAttempt","applyAdjustment","acknowledgeReview","resumeVoluntary","applySchedule","startComparison","recordComparison","applyTransition","abandonCheck","applyReassessment","startMicro","applySupportDose"].includes(method)||!Array.isArray(args))return Promise.resolve(fail("Unsupported fixture action"));
   // This limited probe uses explicit safety report entry point, never processes symptom-bearing workout actions as routine work.
-  const bothAt={begin:2,finish:0,startAttempt:2,recordAttempt:1,resumeVoluntary:1,startComparison:2,recordComparison:2,applyReassessment:2,startMicro:1};
-  const singleAt={logSet:0,chooseEasierAfterAttempt:2,applyAdjustment:3,applyTransition:3,applySupportDose:3};
-  const statuses=Object.hasOwn(bothAt,method)?Object.values((method==="recordAttempt"?args[1]?.status:args[bothAt[method]])||{}):Object.hasOwn(singleAt,method)?[args[singleAt[method]]]:[];
-  if(method==="recordComparison")statuses.push(args[1]);
-  if(statuses.some(symptoms))return Promise.resolve(fail("Use explicit safety report; stop affected activity"));
+  if(pistolActionConcern(method,args))return Promise.resolve(fail("Use explicit safety report; stop affected activity"));
   return transaction(revision,false,s=>{
    const q=read(s),health=ledger(s).inspect(SOURCE);
    if(!q.ok||!health.ok)return {ok:false,quarantine:true,error:"Native records unavailable"};
