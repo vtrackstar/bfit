@@ -68,13 +68,17 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   check(staged.result.status==="staged-quarantined"&&staged.s.status==="quarantined"&&staged.blocked,name+" staged copy cannot train");
   check(staged.s.snapshot.rows.find(([k])=>k==="bfit-first-pushup-v1")[1]===nativeRaw,name+" exact website workout history copied");
   check(staged.s.snapshot.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:"))&&!staged.s.snapshot.rows.some(([k])=>k==="bfit-mobility-draft-v1"),name+" hold copied but unrelated routine untouched");
+  const baseline=JSON.parse(staged.s.snapshot.rows.find(([k])=>k==="bfit-fixture-cutover-baseline-v1")[1]);
+  check(baseline.version===1&&baseline.sha256===r.token&&Object.keys(baseline).length===2,name+" reviewed source fingerprint committed atomically with migrated history");
   check(await capture()===original,name+" staging never changes website");
   check((await setup()).status==="review-required",name+" existing destination never replaced");
   await candidate.reload();
   await candidate.getByRole("button",{name:"Check records again",exact:true}).waitFor();
   check(await candidate.getByRole("button",{name:"Initialize fictional app records",exact:true}).count()===0,name+" reload does not activate migrated history");
+  const persisted=await candidate.evaluate(async()=>{const m=await import("/technical/native-reliability/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
+  check(JSON.stringify(persisted)===JSON.stringify(staged.s),name+" interrupted or reloaded migration retains exact staged evidence");
   await ctx.close();
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"actual pinned website workout to quarantined local candidate, no production admission",releaseAdmission:false}));
-assert.equal(checks,39);
+assert.equal(checks,45);
