@@ -152,7 +152,7 @@ export function transformStrengthReassessmentUI(html,guide){
   const section=document.createElement('section');section.className='card';
   const heading=document.createElement('h2');heading.textContent=achieved?'Your recorded achievement':'Record an achievement';section.append(heading);
   const text=document.createElement('p');text.textContent=achieved?'Your self-recorded first repetition is saved. It does not add a completed workout.':'Only record a repetition you already completed. This is not an instruction to test your maximum or attempt an exercise now.';section.append(text);
-  if(achieved&&${push?"true":"state.singles"}){$('view').append(section);return;}
+  if(achieved)mountCertificate(section);if(achieved&&${push?"true":"state.singles"}){$('view').append(section);return;}
   const singles=!!achieved;
   const check=document.createElement('input');check.type='checkbox';check.dataset.diagnostic='true';
   const label=document.createElement('label');label.dataset.diagnostic='true';label.append(check,document.createTextNode(singles?' I choose to begin controlled unassisted single-repetition practice.':${push?"' I already completed a floor push-up: knees off the floor, chest lowered to the floor, then straight arms with chest and hips moving together.'":"' I already completed an unassisted pull-up on a regular bar, with no foot, band or machine assistance.'"}));section.append(label);
@@ -184,6 +184,27 @@ export function transformStrengthReassessmentUI(html,guide){
   if(!floor)throw Error("Native floor fields absent");
   rep(floor,floor.replace("Each positive number is one set.","Floor work is optional after a break or concern. Follow healthcare advice, skip floor sets if not ready, and record zero for skipped sets. Each positive number is an upper limit for one set."));
  }
+ // Certificate is a local export of an existing self-recorded achievement, not a training mutation.
+ c+=`
+ function mountCertificate(host){
+  const p=document.createElement('p');p.textContent='Download a certificate for your recorded achievement. The name is used only to generate this file; it is not saved by the app. This is not a professional assessment or a review voucher.';host.append(p);
+  const label=document.createElement('label');label.dataset.diagnostic='true';label.textContent='Name on your certificate';
+  const name=document.createElement('input');name.type='text';name.maxLength=70;name.autocomplete='off';name.dataset.diagnostic='true';label.append(name);host.append(label);
+  const b=document.createElement('button');b.type='button';b.dataset.diagnostic='true';b.textContent='Download my certificate';host.append(b);
+  b.onclick=async()=>{
+   const value=name.value.trim();if(!value||value.length>70){msg('Enter the name you want on your certificate.');return;}
+   if(rt.busy||rt.held||rt.draft||rt.current.safety.blocked)return;
+   try{
+    const prior=rt.current.raw;await rt.refresh();if(prior!==rt.current.raw||rt.current.safety.blocked){syncConfirmed();showDiagnostic('progress');msg('Records changed. Review your recorded achievement.');return;}
+    if(!${push?"state.plan.milestone":"state.milestone"}||!state.milestoneDate)return;
+    const date=new Date(${push?"localDate(state.milestoneDate)+'T12:00:00'":"state.milestoneDate+'T12:00:00'"}).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+    const canvas=certificateCanvas(value,date),binary=atob(canvas.toDataURL('image/jpeg',.95).split(',')[1]),bytes=Uint8Array.from(binary,v=>v.charCodeAt(0));
+    const url=URL.createObjectURL(jpegPDF(bytes,canvas.width,canvas.height)),link=document.createElement('a');link.href=url;link.download='${push?"BFit_First_Pushup_Certificate.pdf":"BFit-First-Pullup-Certificate.pdf"}';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    msg('Your certificate is ready. Save the file if you want to keep it.');
+   }catch(e){msg('Certificate not generated. Your training records remain unchanged.');}
+  };
+ }
+ `;
  new Function(c);
  return {...result,controller:c};
 }
