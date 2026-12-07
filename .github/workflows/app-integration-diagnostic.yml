@@ -41,6 +41,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
           npx playwright install --with-deps chromium
+      - name: Check connected account interface with intercepted API
+        run: node technical/app-integration/check-connected-account-preview.mjs
       - name: Check isolated account customer journey
         run: node technical/app-integration/check-account-preview.mjs
       - name: Check fictional coaching workspace in Chromium

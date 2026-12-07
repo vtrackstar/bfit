@@ -49,5 +49,5 @@ export function createAccountSyncTransport(fetcher){
   busy=true;const g=generation,{intent,baseDigest,localDigest,remoteDigest}=active;
   try{const r=await call("/receipt",{operation,intent,baseDigest,localDigest,remoteDigest});if(g!==generation)return fail();if(["already-committed","already-abandoned","abandoned"].includes(r.status))active=null;return {status:r.status,applyAuthorized:false};}catch{return fail()}finally{busy=false;}
  }
- return Object.freeze({connect,prepare,confirm,recover,reset(){generation++;ctx=null;active=null;}});
+ return Object.freeze({connect,prepare,confirm,recover,cancelPreview(){if(busy||active?.phase!=="preview")return false;active=null;return true;},reset(){if(busy||active?.phase==="uncertain")return false;generation++;ctx=null;active=null;return true;}});
 }
