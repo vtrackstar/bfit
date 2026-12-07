@@ -3,6 +3,8 @@ on:
   push:
     branches: [design/app-coaching-integration-2026-12-07]
     paths:
+      - 'technical/native-reliability/server-native-sync-review.mjs'
+      - 'technical/native-reliability/check-server-native-sync-review.mjs'
       - 'technical/native-reliability/assemble-local-app.mjs'
       - 'technical/native-reliability/assembled-app-*'
       - 'technical/native-reliability/local-record-backup.fixture.mjs'
@@ -149,6 +151,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
+          node technical/native-reliability/check-server-native-sync-review.mjs
           node technical/native-reliability/assembled-app-browser.mjs
           node technical/native-reliability/assembled-app-assessment-browser.mjs
           node technical/native-reliability/assembled-app-strength-return-browser.mjs
