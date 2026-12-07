@@ -15,6 +15,7 @@ function connect(){api=openCoachingFixture({idb:indexedDB,L:BFitSafetyLedger,rol
 async function refresh(){try{q=await api.inspect();recovery=await api.review();}catch{q=null;recovery=null;}draw();}
 async function execute(fn){if(busy)return;busy=true;for(const b of root.querySelectorAll("button"))b.disabled=true;try{await fn();}catch{await refresh();say("Save outcome needs review. Do not repeat the action.");}finally{busy=false;for(const b of root.querySelectorAll("button"))b.disabled=false;}}
 async function save(action,task,data){
+ say("Checking save — not yet confirmed.");
  const args={expected:q.state.version,action,task,confirmed:true,data};
  const pre=await api.preflight(args,q.revision);if(!pre.ok){preview=null;await refresh();say("Action not saved. Review the agreement or safety record.");return;}
  say("Checking save — not yet confirmed.");const d=await api.prepare(args,q.revision),r=await api.commit(d);

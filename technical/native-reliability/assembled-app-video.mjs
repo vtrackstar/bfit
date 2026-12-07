@@ -14,6 +14,7 @@ async function execute(fn){if(busy)return;busy=true;for(const b of root.querySel
 async function refresh(){try{q=await api.inspect();recovery=await api.review();}catch{q=null;recovery=null;}draw();}
 const uid=()=> "fixture-"+crypto.randomUUID();
 async function save(action,credit,task,data){
+ say("Checking save — not yet confirmed.");
  const args={expected:q.state.version,action,credit,task,confirmed:true,data};
  const pre=await api.preflight(args,q.revision);
  if(!pre.ok){await refresh();say("Action not saved. Review the order or safety record.");return;}
