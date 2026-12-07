@@ -13,7 +13,7 @@ concurrency:
 jobs:
   transaction:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,3 +36,4 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/technical/scaling/tracker/preview.html >/dev/null
           node technical/scaling/tracker/transactional-paid-fixture-browser.mjs
+          node technical/scaling/tracker/transactional-paid-fixture-v2-browser.mjs
