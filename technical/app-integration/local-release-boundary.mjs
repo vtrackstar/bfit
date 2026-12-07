@@ -1,6 +1,7 @@
 // Release readiness review only, never a deploy action.
 export const localGates=Object.freeze([
  "current-source-reconciliation","production-origin-and-writer-isolation",
+ "legacy-writer-handoff-and-reconciliation",
  "public-byte-allowlist-and-cache-closure","native-training-and-safety-regression",
  "native-data-recovery-and-interruption","privacy-and-local-data-controls",
  "physical-device-and-accessibility","update-and-rollback","owner-approval"

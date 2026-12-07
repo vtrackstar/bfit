@@ -3,7 +3,7 @@ import {reviewLocalRelease,localGates} from "./local-release-boundary.mjs";
 const candidate={commit:"a".repeat(40),artifact:"b".repeat(64),scope:"local-public",origin:"https://vtrackstar.github.io",basePath:"/bfit/app/"};
 const pass=localGates.map(gate=>({gate,commit:candidate.commit,artifact:candidate.artifact,status:"pass",verified:true,reference:"synthetic test"}));
 let checks=0;const check=(v,m)=>{assert(v,m);checks++};
-check(reviewLocalRelease(candidate,[]).outstanding.length===9,"all missing");
+check(reviewLocalRelease(candidate,[]).outstanding.length===localGates.length,"all missing");
 check(reviewLocalRelease(candidate,pass).status==="ready-for-owner-release-review","complete");
 check(reviewLocalRelease(candidate,pass).deploy===false&&!reviewLocalRelease(candidate,pass).releaseAdmission,"no deployment");
 for(const gate of localGates){
