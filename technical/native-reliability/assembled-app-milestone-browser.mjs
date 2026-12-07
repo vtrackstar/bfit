@@ -53,7 +53,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const start=row(await read(p),key);
   check(same(start.history,s.history)&&(push?same(start.plan.floorTargets,[1,1,1]):start.singles&&same(start.targets,[1,1])),label+" actual post-achievement prescription");
   if(push){
-   for(let i=0;i<3;i++)await p.locator("#floor"+i).fill("1");await p.locator("#floorEffort").selectOption("manageable");
+   for(let i=0;i<3;i++)await p.locator("#floor"+i).fill("1");await radio("#logForm","floorEffortChoice","manageable");
    for(let i=0;i<2;i++)await p.locator("#rep"+i).fill("5");await p.locator("#recovery").selectOption("ready");await radio("#logForm","effortChoice","manageable");await radio("#logForm","logPainChoice","no");
   }else{
    await p.locator("#r1").fill("1");await p.locator("#r2").fill("1");await radio("#workout","effort","steady");await radio("#workout","recovery","ready");await radio("#workout","pain","no");await radio("#workout","changed","no");
