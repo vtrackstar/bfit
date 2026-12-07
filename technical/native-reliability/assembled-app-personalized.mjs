@@ -18,7 +18,7 @@ const say=t=>{status.textContent=t;};
 function section(title,description){const s=el("section");s.append(el("h2",title));if(description)s.append(el("p",description));root.append(s);return s;}
 function button(host,label,fn,cls="action"){const b=el("button",label);b.type="button";b.className=cls;b.onclick=()=>void execute(fn);host.append(b);return b;}
 function input(host,label,{type="number",min=0,max=100000,step=1,required=false}={}){const l=el("label",label),n=el("input");n.type=type;if(type==="number"){n.min=min;n.max=max;n.step=step;n.inputMode="decimal";}n.required=required;l.append(n);host.append(l);return n;}
-function select(host,label,options){const l=el("label",label),n=el("select");for(const [value,title] of options){const o=el("option",title);o.value=value;n.append(o);}l.append(n);host.append(l);return n;}
+function select(host,label,options){const l=el("label",label),n=el("select");n.setAttribute("aria-label",label);for(const [value,title] of options){const o=el("option",title);o.value=value;n.append(o);}l.append(n);host.append(l);return n;}
 function tick(host,label){const l=el("label"),n=el("input");n.type="checkbox";l.append(n,document.createTextNode(label));host.append(l);return n;}
 function freeze(v){for(const n of root.querySelectorAll("button"))n.disabled=v;}
 async function execute(fn){if(busy)return;busy=true;freeze(true);try{await fn();}catch(e){say("Action needs review. Do not repeat it or continue training until the saved record is confirmed.");await refresh();}finally{busy=false;freeze(false);}}
