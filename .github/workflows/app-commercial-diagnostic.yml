@@ -7,6 +7,10 @@ on:
       - 'technical/app-integration/check-private-delivery-admission.mjs'
       - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
       - 'technical/app-integration/check-video-review-lifecycle.mjs'
+      - 'technical/app-integration/lab-translation.fixture.mjs'
+      - 'technical/app-integration/check-lab-translation.mjs'
+      - 'technical/app-integration/personalized-multimodal.fixture.mjs'
+      - 'technical/app-integration/personalized-structure.fixture.mjs'
       - 'technical/app-integration/private-boundary.fixture.mjs'
       - 'technical/app-integration/plan-reference-lifecycle.fixture.mjs'
       - '.github/workflows/app-commercial-diagnostic.yml'
@@ -28,3 +32,4 @@ jobs:
       - run: |
           node technical/app-integration/check-private-delivery-admission.mjs
           node technical/app-integration/check-video-review-lifecycle.mjs
+          node technical/app-integration/check-lab-translation.mjs
