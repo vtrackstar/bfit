@@ -52,13 +52,13 @@
     "videoInquiries": 6,
     "coachingInquiries": 2,
     "total": 36,
-    "staticAudit": "28 program cards, 36 offer keys, unique section IDs, resolved static fragments; four previous script bodies unchanged plus legacy hash redirects. Full Chromium suite timed out; no pass claimed.",
+    "staticAudit": "Exact SHA b2734b58372ef3a5639c90d77950f39a79095b1ff0b40130defd1a719618d513: 28 program cards, 36 unique offering keys, 95 unique section IDs, no unresolved static fragments; all 27 direct program checkout URLs matched current live Stripe links. Local network-blocked Chromium exact-file regression: 616 checks, zero failures at 320, 390, 768 and 1440 pixels; tested route views/reflow, checkout CTA URLs, category return, coaching and nutrition demo controls; not live host, external navigation or physical-device verification.",
     "stripe": "Three retained live product descriptions updated and Hypertrophy renamed Build Your Muscle; stable product IDs, existing price/link configuration unchanged in write requests. Bodyweight inactive product and $39.99 inclusive price exist, no link. Existing three legacy links remain live until migration.",
     "images": "Owner deferred all photography on December 7. Not a release requirement; no images installed.",
     "blockers": [
-      "Zapier daily cap prevents authenticated form update and fulfillment mapping verification; no new checkout enabled.",
-      "Complete new bodyweight service delivery readiness and validate affected routes.",
-      "Tiiny manual upload and hosted verification; retire only legacy links after new paths and existing order continuity verified. Full local browser run timed out; no full browser pass claimed."
+      "General Fitness Bodyweight choice APPLIED and verified in live Forms inventory via installed Apps Script; additional guidance APPLY queued; muscle and jump PREVIEW queued as of latest check. Existing safety routes retained.",
+      "Zapier daily cap still prevents verification/update of new paid-event routing; no new checkout enabled. Bodyweight service delivery readiness remains to be verified.",
+      "Tiiny host inaccessible via current tools; owner manual upload and hosted verification needed. Retire only three legacy links after new paths and existing order continuity verified."
     ]
   }
 }
