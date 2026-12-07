@@ -75,8 +75,31 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await status();await p.getByLabel("If a reduced return check is required, I choose the reduced supported workout.",{exact:true}).check();
   await p.getByRole("button",{name:"Start today's workout",exact:true}).click();await p.getByRole("button",{name:"Record set",exact:true}).first().waitFor();
   const next=await read(p);check(next.state.activeSession.date==="2026-12-11"&&same(next.state.history,final.state.history),engine+" actual new scheduled date retains previous workout");
+  // Both affected sides must be confirmed separately; incomplete practice stays incomplete.
+  await p.getByLabel("Affected side",{exact:true}).selectOption("both");await p.getByLabel("Symptoms",{exact:true}).selectOption("unsure");await p.getByRole("button",{name:"Stop and record safety concern",exact:true}).click();
+  await p.getByRole("button",{name:"Save Workout",exact:true}).waitFor();
+  const paused=await read(p);check(paused.state.activeSession.interrupted&&["left","right"].every(x=>paused.state.legProgress[x].referralRequired),engine+" both sides stopped");
+  await status();await p.getByRole("button",{name:"Save Workout",exact:true}).click();await p.locator("#screen-title").filter({hasText:"5. Track Your Progress"}).waitFor();
+  const interrupted=await read(p);check(interrupted.state.history.length===2&&!interrupted.state.history.at(-1).complete&&!interrupted.state.history.at(-1).qualified&&same(interrupted.state.history[0],final.state.history[0]),engine+" interrupted workout saved incomplete");
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();await p.locator("#screen").getByRole("link",{name:"Return After a Break",exact:true}).click();
+  const confirmSide=async(side)=>{
+   const card=p.getByRole("heading",{name:side+" healthcare referral",exact:true}).locator("xpath=..");
+   await card.getByLabel("I consulted an appropriate healthcare professional.",{exact:true}).check();await card.getByLabel("Returning to this exercise is consistent with their advice.",{exact:true}).check();
+   for(const l of await card.getByLabel("How does this side feel?",{exact:true}).all())await l.selectOption("normal");
+   for(const l of await card.getByLabel("Recovery",{exact:true}).all())await l.selectOption("normal");
+   for(const l of await card.getByLabel("Can you enter and leave the movement safely?",{exact:true}).all())await l.selectOption("yes");
+   for(const l of await card.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).all())await l.check();
+   await card.getByRole("button",{name:"Confirm appropriate return",exact:true}).click();
+  };
+  const sameDay=await exportState(p);await confirmSide("Left");await p.getByText("Finish interrupted work and return on a later day from the recorded concern.",{exact:true}).waitFor();
+  check(same(sameDay,await exportState(p)),engine+" same-day clinical return refused");
+  await p.clock.setSystemTime(new Date("2026-12-12T12:00:00Z"));await p.reload();
+  await confirmSide("Left");await p.getByText("Return status recorded. A reduced check or updated routine is required. Saved on this device.",{exact:true}).waitFor();
+  const one=await read(p);check(one.safety.blocked&&!one.state.legProgress.left.referralRequired&&one.state.legProgress.right.referralRequired&&one.state.legProgress.left.needsCheck,engine+" first side confirmation retains canonical hold");
+  await p.locator("#screen").getByRole("link",{name:"Return After a Break",exact:true}).click();await confirmSide("Right");await p.getByText("Return status recorded. A reduced check or updated routine is required. Saved on this device.",{exact:true}).waitFor();
+  const both=await read(p);check(!both.safety.blocked&&["left","right"].every(x=>!both.state.legProgress[x].referralRequired&&both.state.legProgress[x].needsCheck)&&same(both.state.history,interrupted.state.history),engine+" both confirmed sides require reduced check and preserve history");
   check(await p.evaluate(()=>Object.keys(localStorage).length===0)&&errors.length===0,engine+" no legacy writes or errors "+errors.join(";"));
   await ctx.close();console.log("ASSEMBLED-PISTOL "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:39,releaseAdmission:false}));assert.equal(checks,39);
+console.log(JSON.stringify({checks,expected:54,releaseAdmission:false}));assert.equal(checks,54);
