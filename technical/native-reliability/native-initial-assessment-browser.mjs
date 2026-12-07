@@ -41,7 +41,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await ctx.route("**/"+path,r=>r.fulfill({contentType:"text/html; charset=utf-8",body:transform.html}));
    await ctx.route("**/native-transaction-controller.js",r=>r.fulfill({contentType:"application/javascript",body:transform.controller}));
    await ctx.route("**/free-source/shared/safety-ledger.js",r=>r.fulfill({contentType:"application/javascript",body:readFileSync("paid-source/shared/safety-ledger.js","utf8")}));
-   const p=await ctx.newPage();const errors=[],warnings=[];p.on("pageerror",e=>errors.push(String(e)));p.on("console",m=>{if(m.text().startsWith("Fictional native commit"))warnings.push(m.text());});
+   const p=await ctx.newPage();const errors=[],warnings=[];p.on("pageerror",e=>errors.push(String(e)));p.on("console",m=>{if(m.text().startsWith("Fictional"))warnings.push(m.text());});
    await p.goto(base+"/free-source/technical/offline/native/transaction-fixture.html");
    const seeded=await p.evaluate(async({key,raw})=>{
     const {initializeFixture,mutateFixture}=await import("/technical/native-reliability/common-transaction.fixture.mjs");
@@ -75,7 +75,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
      await p.reload();await p.getByRole("button",{name:"Use this surface",exact:true}).waitFor();
      await p.getByRole("button",{name:"Use this surface",exact:true}).click();await p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();
     }else check((await read()).state.attempts.length===1,label+" native recorded check");
-    await p.locator(opt.form).waitFor();
+    try{await p.locator(opt.form).waitFor({timeout:7000});}catch(err){console.log("ASSESSMENT-DIAGNOSTIC "+JSON.stringify({label,confirmed:(await read()).state,pending:await draft(),message:await p.locator("#message").textContent(),hash:await p.evaluate(()=>location.hash),view:(await p.locator("#view").innerText()).slice(0,1800),errors,warnings}));throw err;}
     const current=await read(),s=current.state;
     check(s.profile!==null&&s.history.length===0,label+" native starting profile without workout credit");
     check(JSON.stringify(guide==="first-push-up"?s.plan.targets:s.targets)===JSON.stringify(guide==="first-push-up"?[2,2]:[3,3]),label+" exact native assessment targets");
