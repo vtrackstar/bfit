@@ -203,8 +203,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     return {review,native,rejected,exact:JSON.stringify(JSON.parse(raw).payload.snapshot)===JSON.stringify(before.snapshot),unchanged:JSON.stringify(await inspectFixture(indexedDB))===JSON.stringify(before)};
    });
    check(result.exact&&result.unchanged,engine+" actual native histories exported exactly without mutation");
-   check(result.review.nativeRecordCount===4&&result.review.containsSafetyRecords&&result.review.receiptCount>0&&result.review.status==="identical"&&!result.review.trainingAuthorized&&!result.review.restoreAuthorized,engine+" native histories and safety evidence scoped; no recovery clearance");
-   check(result.native.guides.length===4&&result.native.guides.every(g=>g.status==="native-valid"&&g.safety!=="invalid"),engine+" actual saved native records pass original source validators");
+   check(result.review.nativeRecordCount===3&&result.review.containsSafetyRecords&&result.review.receiptCount>0&&result.review.status==="identical"&&!result.review.trainingAuthorized&&!result.review.restoreAuthorized,engine+" native histories and safety evidence scoped; no recovery clearance");
+   check(result.native.guides.length===4&&result.native.guides.every(g=>g.status===(g.guide==="first-pistol-squat"?"absent":"native-valid")&&g.safety!=="invalid"),engine+" actual three saved native records pass original source validators and unstarted Pistol stays absent");
    check(result.rejected.guides.find(g=>g.guide==="first-push-up").status==="native-invalid"&&!result.native.restoreAuthorized&&!result.native.trainingAuthorized&&!result.native.completeHistoryProven,engine+" native invalid shape rejected and no clearance inferred");
   }
   check(await p.evaluate(()=>Object.keys(localStorage).length===0),engine+" no legacy writes");
