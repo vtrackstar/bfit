@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "hosted_url": "https://bfittraining.tiiny.site/",
+  "status": "blocked",
+  "archive": {
+    "path": "storefront/archive/2026-12-05-inquiry-first.html.txt",
+    "sha256": "1d3fa0362bf8de25498e68f42a35db8f81fe106f78a280a5e30a4a86e8c8ae65",
+    "bytes": 174607,
+    "git_blob": "5b882c121f07a882e7e00f620161638afe9aa777",
+    "classification": "superseded_recovery_only"
+  },
+  "current": null,
+  "reported_live": {
+    "offer_count": 38,
+    "verified": false,
+    "notes": "Owner reported upload; exact artifact and hosted bytes have not been recovered. Do not infer new offer prices or routing."
+  },
+  "blockers": [
+    "Recover exact latest 38-offer HTML or hosted source, reconcile with actual current commercial register.",
+    "Confirm current terms, privacy, checkout routes and fulfillment using read-only provider evidence.",
+    "Run rendered mobile/desktop, keyboard, navigation, and demo regression tests on exact candidate; verify hosted upload separately."
+  ]
+}
