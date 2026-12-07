@@ -9,7 +9,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  const ctx=await browser.newContext(),a=await ctx.newPage(),b=await ctx.newPage();
  for(const p of [a,b]){
   // Neutral localhost document, not the live guide; no ordinary writer runs.
-  await p.goto(root+"/technical/offline/native/transaction-boundary.fixture.mjs");
+  await p.goto(root+"/technical/offline/native/transaction-fixture.html");
   await p.evaluate(async()=>{
    const load=async url=>{const script=document.createElement("script");script.src=url;await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script);});};
    const dir="/milestones/first-pistol-squat/";
