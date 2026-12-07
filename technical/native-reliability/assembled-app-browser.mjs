@@ -46,6 +46,37 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("button",{name:"Train",exact:true}).click();
   await p.getByRole("link",{name:"Open Your First Pull-Up",exact:true}).click();await p.locator("#setup").waitFor();
   check(row(await read(p),"bfit-first-pullup-v1").profile===null,engine+" pull-up setup available without enrollment");
+  // Exercise the second strength guide in the same assembled app, not a separate authority.
+  const radio=(form,name,value)=>p.locator(form+' input[name="'+name+'"][value="'+value+'"]').check();
+  await radio("#setup","method","machine");await p.locator("#setting").fill("70 lb assistance");await radio("#setup","mode","solo");await radio("#setup","days","2");await radio("#setup","pain","no");
+  await p.getByRole("button",{name:"Continue to movement check",exact:true}).click();
+  await p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();
+  await p.locator("#checkReps").fill("3");await radio("#check","effort","steady");await radio("#check","pain","no");
+  await p.getByRole("button",{name:"Save my starting check",exact:true}).click();
+  await p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();
+  await p.locator("#workout").waitFor();
+  const pullStart=row(await read(p),"bfit-first-pullup-v1");
+  check(pullStart.profile!==null&&pullStart.history.length===0&&same(pullStart.targets,[3,3]),engine+" actual pull-up starting profile without workout credit");
+  await p.locator("#r2").fill("1");await p.locator("#note").fill("Fictional pull-up app draft");
+  await p.clock.runFor(900);await p.locator("#automaticDraftStatus").filter({hasText:"Unfinished entries saved."}).waitFor();
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
+  await p.getByRole("link",{name:"Open Your First Pull-Up",exact:true}).click();await p.locator("#workout").waitFor();
+  check(await p.locator("#r2").inputValue()==="1"&&await p.locator("#note").inputValue()==="Fictional pull-up app draft",engine+" pull-up draft survives app navigation");
+  check(row(await read(p),"bfit-first-pullup-v1").history.length===0,engine+" draft never counts as completed session");
+  await p.locator("#r2").fill("3");
+  if(await p.locator('#workout input[type="radio"][name="lowerings"][value="0"]').count())await radio("#workout","lowerings","0");
+  await radio("#workout","effort","steady");await radio("#workout","recovery","ready");await radio("#workout","pain","no");await radio("#workout","changed","no");
+  await p.locator("#workout").getByRole("button",{name:"Save session",exact:true}).click();
+  await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
+  const pullDone=await read(p);
+  check(row(pullDone,"bfit-first-pullup-v1").history.length===1,engine+" one confirmed pull-up workout");
+  check(row(pullDone,"bfit-first-pushup-v1").history.length===1,engine+" pull-up workout preserves push-up history");
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("button",{name:"Progress",exact:true}).click();
+  await p.getByRole("heading",{name:"Progress",exact:true}).waitFor();
+  check(await p.getByText("1 recorded session · Native training record available",{exact:true}).count()===2,engine+" progress reflects both confirmed strength records");
+  await p.getByRole("button",{name:"Train",exact:true}).click();
+  await p.getByRole("link",{name:"Open Your First Pull-Up",exact:true}).click();
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).waitFor();
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();
   await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();
   await p.getByText("You have no confirmed personal routine yet.",{exact:true}).waitFor();check(row(await read(p),"bfit-first-pistol-squat-v1")===null,engine+" Pistol shared authority empty");
@@ -128,4 +159,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();console.log("ASSEMBLED-APP "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:102,releaseAdmission:false}));assert.equal(checks,102);
+console.log(JSON.stringify({checks,expected:120,releaseAdmission:false}));assert.equal(checks,120);
