@@ -14,6 +14,8 @@ on:
       - 'technical/app-integration/check-video-review-lifecycle.mjs'
       - 'technical/native-reliability/common-video-adapter.fixture.mjs'
       - 'technical/native-reliability/check-video-journal.mjs'
+      - 'technical/native-reliability/check-coaching-journal.mjs'
+      - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'
       - 'technical/native-reliability/common-transaction.fixture.mjs'
       - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
       - 'technical/app-integration/lab-translation.fixture.mjs'
@@ -45,3 +47,4 @@ jobs:
           node technical/native-reliability/check-video-journal.mjs
           node technical/app-integration/check-coaching-service.mjs
           node technical/app-integration/check-owner-service-queue.mjs
+          node technical/native-reliability/check-coaching-journal.mjs
