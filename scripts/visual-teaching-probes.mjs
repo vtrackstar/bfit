@@ -30,13 +30,14 @@ function snapArticle(e){
 function geometry(svg){
  const r=svg.getBoundingClientRect(),b=svg.viewBox.baseVal;
  const labels=[...svg.querySelectorAll('text')].map(e=>{const k=e.getBBox();return {text:e.textContent,x:k.x,y:k.y,w:k.width,h:k.height,effectiveFont:parseFloat(getComputedStyle(e).fontSize)*r.width/b.width,fill:getComputedStyle(e).fill};});
+ const paths=[...svg.querySelectorAll('path.visual-line')].map(e=>{const b=e.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height,stroke:parseFloat(getComputedStyle(e).strokeWidth)||0};});
  const bg=getComputedStyle(svg.closest('figure')).backgroundColor;
  const parse=c=>c.match(/[\d.]+/g)?.map(Number).slice(0,3);
  const lum=c=>c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
  const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
  const outside=labels.filter(k=>k.x<-.5||k.y<-.5||k.x+k.w>b.width+.5||k.y+k.h>b.height+.5);
  const overlap=[];for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){const a=labels[i],b=labels[j];if(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>1)overlap.push([a.text,b.text]);}
- return {view:[b.width,b.height],size:[r.width,r.height],labels,contrast:labels.map(x=>contrast(parse(x.fill),parse(bg))),outside,overlap,rects:[...svg.querySelectorAll('rect')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y'),w:+e.getAttribute('width'),h:+e.getAttribute('height'),kind:e.getAttribute('class')})),caption:svg.nextElementSibling?.innerText.trim(),role:svg.getAttribute('aria-hidden'),focus:svg.getAttribute('focusable'),external:svg.querySelectorAll('image,foreignObject,script,use[href^="http"]').length};
+ return {view:[b.width,b.height],size:[r.width,r.height],labels,paths,contrast:labels.map(x=>contrast(parse(x.fill),parse(bg))),outside,overlap,rects:[...svg.querySelectorAll('rect')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y'),w:+e.getAttribute('width'),h:+e.getAttribute('height'),kind:e.getAttribute('class')})),caption:svg.nextElementSibling?.innerText.trim(),role:svg.getAttribute('aria-hidden'),focus:svg.getAttribute('focusable'),external:svg.querySelectorAll('image,foreignObject,script,use[href^="http"]').length};
 }
 function math(name,g){
  const rs=g.rects,close=(a,b)=>Math.abs(a-b)<.001;
@@ -54,7 +55,7 @@ function math(name,g){
   assert.equal(a.reduce((n,r)=>n+r.w,0),300);assert.equal(b.reduce((n,r)=>n+r.w,0),150);
  }
  if(name==='50-plus'){assert.equal(rs.filter(r=>r.y===7).length,2);assert.equal(rs.filter(r=>r.y===36).length,3);assert.equal(rs.filter(r=>r.y===36&&r.kind==='visual-rest').length,1);assert.equal(rs.filter(r=>r.y===65).length,4);}
- if(name==='macros'){assert.equal(rs.length,2);assert.ok(close(rs[1].w/rs[0].w,.31));}
+ if(name==='macros'){assert.equal(rs.length,2);assert.ok(close(rs[1].w/rs[0].w,.31));const label=g.labels.find(x=>x.text==='31 g protein');assert.ok(label);assert.equal(g.paths.length,1);const line=g.paths[0];assert.ok(label.y>=line.y+line.h+line.stroke/2+2,'protein label overlaps or crowds bracket');}
 }
 async function context(opts={}){const c=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',...opts});await c.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('data:')?r.continue():r.abort());return c;}
 try{
