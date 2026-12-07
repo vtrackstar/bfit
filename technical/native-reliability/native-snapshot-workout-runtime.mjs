@@ -75,8 +75,8 @@ export async function createSnapshotRuntime({idb,guide,L}){
      const unfinished=push?!!before.resumeFields||!!before.draft:!!before.firstSet||Object.keys(before.drafts.workout||{}).length>0;
      const retry=push?priorStage?.recorded===true:before.appCheckRetry===true&&!!priorStage;
      const adds=step==="record"?1:0;
-     if(!["start","record","accept","finish"].includes(step)||initial!==(before.profile===null)||(!initial&&!after.profile)||oldPlan.paused||oldPlan.milestone||nextPlan.milestone||hadWorkoutToday||unfinished||
-        !same(before.history,after.history)||!same(before.milestoneDate,after.milestoneDate)||!same(before.certificate,after.certificate)||!same(before.unfinishedWorkouts,after.unfinishedWorkouts)||!same(before.unfinishedCheck,after.unfinishedCheck)||!same(before.pauseRecord,after.pauseRecord)||!same(before.archivedDrafts,after.archivedDrafts)||
+     if(!["start","record","accept","finish"].includes(step)||initial!==(before.profile===null)||(!initial&&!after.profile)||oldPlan.paused||oldPlan.milestone!==nextPlan.milestone||(initial&&oldPlan.milestone)||hadWorkoutToday||unfinished||
+        !same(before.history,after.history)||!same(before.milestoneDate,after.milestoneDate)||(push&&oldPlan.floorComplete===true&&nextPlan.floorComplete!==true)||!same(before.certificate,after.certificate)||!same(before.unfinishedWorkouts,after.unfinishedWorkouts)||!same(before.unfinishedCheck,after.unfinishedCheck)||!same(before.pauseRecord,after.pauseRecord)||!same(before.archivedDrafts,after.archivedDrafts)||
         newChecks.length!==oldChecks.length+adds||!oldChecks.every((v,i)=>same(v,newChecks[i]))||(["start","record"].includes(step)&&todayChecks>=3)||
         (step==="start"&&((priorStage&&!retry)||!stage||(!initial&&!nextPlan.recheck)||!same(before.profile,after.profile)||(push?stage.recorded!==false:after.appCheckRetry===true)))||
         (step==="record"&&(!priorStage||retry||(!initial&&!oldPlan.recheck)))||
@@ -134,10 +134,10 @@ export async function createSnapshotRuntime({idb,guide,L}){
     if(JSON.stringify(captured).length>100000)return {ok:false,error:"Interrupted records need review before returning."};
     after.appSafetyInterruptions=[...archive,captured];
     if(push){
-     after.plan={...after.plan,paused:false,recheck:true,check:false,top:0,loweringStreak:0,skipLowering:true,reason:"Repeat a conservative starting check before training. Follow professional advice."};
+     after.plan={...after.plan,...(after.plan.milestone?{floorTargets:[1,0,0],floorStreak:0}:{}),paused:false,recheck:true,check:false,top:0,loweringStreak:0,skipLowering:true,reason:"Repeat a conservative starting check before training. Follow professional advice."};
      delete after.pauseContext;delete after.safetyAcknowledged;delete after.checkProgress;delete after.resumeFields;delete after.entriesUpdatedAt;after.draft=null;
     }else{
-     after.paused=false;after.recheck=true;after.firstSet=null;after.pending=null;after.bridge="help";after.skipLowering=true;after.topCount=0;after.suggest=false;
+     after.paused=false;after.recheck=true;after.singles=false;after.firstSet=null;after.pending=null;after.bridge="help";after.skipLowering=true;after.topCount=0;after.suggest=false;
      delete after.pauseReason;delete after.safetyAcknowledged;delete after.previous;delete after.appCheckRetry;
      after.drafts={...after.drafts};delete after.drafts.workout;delete after.drafts.check;delete after.drafts.setup;
      after.reason="Repeat a conservative starting check before training. Follow professional advice.";
