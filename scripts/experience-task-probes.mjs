@@ -57,6 +57,27 @@ try{
 
  // Batch C, phase 1: matched fresh/corrupt entries, not a readiness or progression test.
  // Use disposable contexts and synthetic malformed records only; never real customer data.
+ // Pass 5: prove scoped CSS reaches actual saved/active training, not only entry screenshots.
+ const visualStates=[];
+ async function probeVisualState(page,name,selector,property,expected){
+  if(label!=='candidate')return;
+  const marked=await page.evaluate(()=>[...document.querySelectorAll('style')].some(e=>e.textContent.includes('HPLE-5: training/reference presentation only')));
+  if(!marked)return;
+  const target=page.locator(selector).first();await target.waitFor({state:'visible'});
+  const old=page.viewportSize(),captures=[];
+  try{
+   for(const width of [390,320]){
+    await page.setViewportSize({width,height:844});
+    const result=await target.evaluate((e,property)=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {value:cs.getPropertyValue(property),left:r.left,right:r.right,width:r.width,viewport:innerWidth,text:e.innerText.trim()};},property);
+    assert.ok(result.text&&result.width>0,name+' workout visual has no visible text');
+    assert.ok(result.left>=-2&&result.right<=width+2,name+' workout visual overflows at '+width+': '+JSON.stringify(result));
+    assert.ok(result.value.includes(expected),name+' expected '+property+' '+expected+'; got '+result.value);
+    await target.screenshot({path:out+'/'+name+'-'+width+'-presentation.png'});
+    captures.push({width,...result});
+   }
+   visualStates.push({name,selector,property,expected,captures});
+  }finally{await page.setViewportSize(old);}
+ }
  const adaptive=[
   ['pushup','milestones/first-push-up/index.html','bfit-first-pushup-v1','#workout'],
   ['pullup','milestones/first-pull-up/index.html','bfit-first-pullup-v1','#workout'],
@@ -148,6 +169,8 @@ try{
     if(scenario==='finished')assert.match(result.text,/Practice finished for today/i);
     assert.deepEqual(errors,[],name+' '+scenario+' runtime error');
     strengthRows.push({name,scenario,primary,text:result.text,fields:result.fields,raw:result.raw});
+    if(scenario==='ready'&&name==='pushup')await probeVisualState(page,'pushup-active','#logForm table','table-layout','fixed');
+    if(scenario==='ready'&&name==='pullup')await probeVisualState(page,'pullup-active','#workout .repgrid>div','border-top-width','3px');
     await page.screenshot({path:out+'/'+name+'-'+scenario+'-strength-workout.png'});
    }finally{await ctx.close();}
   }
@@ -171,6 +194,7 @@ try{
    await search.fill('squat');await page.locator('#cards .movement').first().waitFor({state:'visible'});
    const hits=await page.locator('#cards .movement').evaluateAll(xs=>xs.map(e=>e.id));
    assert.ok(hits.length>0);
+   if(width===390)await probeVisualState(page,'library-reference','#cards .movement','border-top-width','4px');
    if(label==='candidate'){
     const back=page.getByRole('link',{name:'Return to exercise search'});
     await back.click();await page.waitForFunction(()=>document.activeElement?.id==='search');assert.equal(await search.inputValue(),'squat');
@@ -217,6 +241,11 @@ try{
     const after=await raw();assert.equal(after,before,name+' '+scenario+' reload changed record');
     const controls=await content.locator('input,select,button,textarea').evaluateAll(xs=>xs.filter(e=>e.getClientRects().length).map(e=>[e.name||e.tagName,e.value||'',!!e.disabled,!!e.checked]));
     remainingRows.push({name,scenario,text,controls,next});
+    if(name==='pistol'&&scenario==='incomplete')await probeVisualState(page,'pistol-active','#screen .bfit-prescribed-dose','border-inline-start-width','3px');
+    if(name==='firstmobility'&&scenario==='ready')await probeVisualState(page,'mobility-active','#cards .bfit-movement-practice','border-top-width','4px');
+    if(name==='5k'&&scenario==='ready')await probeVisualState(page,'5k-schedule','.schedule-card','border-inline-start-width','4px');
+    if(name==='5k'&&scenario==='incomplete')await probeVisualState(page,'5k-active','.workout-preview','border-inline-start-width','4px');
+    if(name==='firstconditioning'&&scenario==='incomplete')await probeVisualState(page,'conditioning-active','.bfit-current-dose:visible','border-inline-start-width','4px');
     await page.screenshot({path:out+'/'+name+'-'+scenario+'-remaining.png'});
     return next;
    }
@@ -313,6 +342,9 @@ try{
  if(label==='candidate')assert.deepEqual(depthRows,JSON.parse(fs.readFileSync(path.resolve('experience-qa','baseline','depth-phase2.json'),'utf8')),'restored optional lesson text and diagram equivalence');
  fs.writeFileSync(out+'/depth-phase2.json',JSON.stringify(depthRows,null,2));
  console.log('PASS '+label+': '+remainingRows.length+' remaining adaptive states and '+depthRows.length+' optional lesson captures');
+ if(label==='candidate'&&visualStates.length)assert.equal(visualStates.length,8,'all six adaptive resources plus library and 5K schedule presentation coverage');
+ fs.writeFileSync(out+'/visual-state-phase5.json',JSON.stringify(visualStates,null,2));
+ console.log('PASS '+label+': '+visualStates.length+' visual presentation states');
 
  fs.writeFileSync(out+'/metrics.json',JSON.stringify({label,revision:process.env.GITHUB_SHA||'local',note:'Local controlled one-run timing diagnostic, not real user timing; extra routes entry only. DOM word counts may include hidden text and are not reading effort. Compare earliest visible matching href, not all possible routes.',rows},null,2));
  console.log('PASS '+label+': '+rows.length+' complete-route entries; '+rows.filter(r=>r.targetVisible).length+' read-only matched tasks');
