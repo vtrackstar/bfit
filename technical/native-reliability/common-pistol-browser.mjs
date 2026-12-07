@@ -34,7 +34,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  check(starts.filter(x=>x.ok).length===1,engine+" competing starts");
  const started=starts.find(x=>x.ok);check(started.state.activeSession&&started.journal.actions.length===1,engine+" actual native attempt");
  const row=started.state.activeSession.sets[0];
- const input=await a.evaluate(row=>{const ex=BFitPistol.EX[row.exercise];return {setId:row.id,attempted:row.target,controlled:row.target,quality:"controlled",pain:false,unsure:false,setup:{exercise:row.exercise,side:row.side,support:ex.support?"two-hands":"none",depth:"fictional controlled range",seatCm:ex.seat?40:null,wedgeCm:ex.wedge?2:null,weightKg:ex.weight?2:null,freeLeg:"near-straight",tempoSeconds:row.tempoSeconds}};},row);
+ const input=await a.evaluate(row=>{const ex=BFitPistolEngine.EX[row.exercise];return {setId:row.id,attempted:row.target,controlled:row.target,quality:"controlled",pain:false,unsure:false,setup:{exercise:row.exercise,side:row.side,support:ex.support?"two-hands":"none",depth:"fictional controlled range",seatCm:ex.seat?40:null,wedgeCm:ex.wedge?2:null,weightKg:ex.weight?2:null,freeLeg:"near-straight",tempoSeconds:row.tempoSeconds}};},row);
  const logged=await call(a,"act","logSet",[input],started.revision);
  check(logged.ok&&logged.state.activeSession.records.length===1,engine+" native set recorded");
  check(!(await call(b,"act","logSet",[input],logged.revision)).ok,engine+" duplicate set denied");
