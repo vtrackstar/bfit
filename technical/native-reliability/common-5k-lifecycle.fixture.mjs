@@ -24,11 +24,11 @@ export function createNative5KFixture({idb,E,L,validate,phases,totals,commitReco
   }catch(e){return {ok:true,safety:ledger(s).inspect(SOURCE),nativePreserved:false};}
  }});
  async function act(method,args,revision,receiptId=null){
-  if(!["intake","plan","start","checkpoint","pause","finish","log","recover","reviewAttempt"].includes(method)||!args||typeof args!=="object")throw Error("Unknown fictional native action");
+  if(!["intake","plan","start","checkpoint","pause","finish","log","recover","reviewAttempt","reentry","acknowledgeSafety","returnAfterConcern"].includes(method)||!args||typeof args!=="object")throw Error("Unknown fictional native action");
   const receipt=receiptId===null?null:{id:receiptId,action:JSON.stringify({method,args})};
   if(method==="checkpoint"&&receipt)throw Error("Timer checkpoints do not accumulate per-tick receipts");
   return mutateFixture(idb,{expectedRevision:revision,receipt,decide:s=>{
-   const health=ledger(s).inspect(SOURCE);if(!health.ok||health.blocked)return fail("Safety hold");
+   const health=ledger(s).inspect(SOURCE);if(!health.ok||health.blocked&&!["acknowledgeSafety","returnAfterConcern"].includes(method))return fail("Safety hold");
    const x=read(s),m=owner(s),today=day();
    const save=(d,attempt=m)=>{validate(d,today);s.setItem(KEY,JSON.stringify(d));if(attempt)s.setItem(ATTEMPT,JSON.stringify(attempt));else s.removeItem(ATTEMPT);return {ok:true,data:d,attempt};};
    if(method==="intake"){
@@ -36,11 +36,41 @@ export function createNative5KFixture({idb,E,L,validate,phases,totals,commitReco
     const state=E.start({goal:args.goal,days:args.days,walkMin:args.walkMin,goalTimeSec:null,healthHold:false},[],today);if(state.action!=="start")return fail(state.reason);
     return save({version:1,state,active:null,pending:null},null);
    }
-   if(!x||x.state.paused)return fail("No available native plan");
+   if(!x)return fail("No available native plan");
+   if(method==="acknowledgeSafety"){
+    if(!receipt||!x.state.paused||x.active||x.pending||args.understood!==true||x.state.safetyAcknowledged===true)return fail("Explicit safety acknowledgement required");
+    x.state.safetyAcknowledged=true;return save(x,m);
+   }
+   if(method==="returnAfterConcern"||method==="reentry"){
+    const old=x.state,clinical=method==="returnAfterConcern";
+    if(!receipt||x.active||x.pending||m?.running||!Number.isInteger(args.walkMin)||args.walkMin<5||args.walkMin>30||args.walkMin%5!==0)return fail("Starting point not available");
+    if(clinical){
+     if(!old.paused||old.safetyAcknowledged!==true||args.advice!==true||args.safeNow!==true||!health.active.length||health.active.some(h=>h.source!==SOURCE||h.day>=new Date(today*86400000).toISOString().slice(0,10)))return fail("Keep training stopped. Return later, consistent with healthcare advice.");
+    }else if(old.paused||health.blocked||m||!old.reentryNeeded||old.completed||args.ready!==true)return fail("Ordinary restart not available");
+    const fresh=E.start({goal:old.goal,days:old.requestedDays,walkMin:args.walkMin,goalTimeSec:old.goalTimeSec},[],today);
+    if(fresh.action!=="start")return fail(fresh.reason);
+    // Same native reentry/return fields; preserve prior history, epoch boundary and symptom evidence.
+    x.state={...fresh,history:old.history,lastDay:old.lastDay,returnEpoch:today,goalRevision:old.goalRevision+1,ack:null,
+     ...(clinical?{clearanceSelfReported:true,clearanceDay:today,recoveryRemaining:0}:{reentrySelfReported:true,reentryDay:today}),
+     ...(old.symptomUnfinished?{symptomUnfinished:old.symptomUnfinished}:{}),
+     ...(clinical&&old.completed&&old.completion?{completed:true,completion:old.completion}:{})};
+    validate(x,today);
+    if(clinical){
+     // Stage every canonical return in a private copy. A refused return must not partially resolve holds.
+     const rows=new Map(Array.from({length:s.length},(_,i)=>s.key(i)).map(k=>[k,s.getItem(k)]));
+     const shadow={get length(){return rows.size},key:i=>[...rows.keys()][i]??null,getItem:k=>rows.get(k)??null,setItem:(k,v)=>rows.set(k,String(v))};
+     const copy=ledger(shadow);
+     for(const h of health.active){const r=copy.resolve(SOURCE,h.id,{advice:args.advice,safeNow:args.safeNow});if(!r.ok)return fail("Canonical return refused");}
+     const q=copy.inspect(SOURCE);if(!q.ok||q.blocked)return fail("Safety hold remains");
+     for(const [k,v] of rows)if(k.startsWith("bfit-safety-v1:return:")&&s.getItem(k)!==v)s.setItem(k,v);
+    }
+    return save(x,null);
+   }
+   if(x.state.paused)return fail("No available native plan");
    if(method==="plan"){
     if(x.active||x.pending||m||args.symptoms!=="none"||!["normal","mild","heavy"].includes(args.recovery)||x.state.lastDay!==null&&today-x.state.lastDay<2)return fail("Native plan not available");
-    const d=E.next(x.state,x.state.history,today,{recovery:args.recovery,symptoms:"none",hardActivityToday:args.hardActivityToday===true,assessmentRequested:false,paceRequested:false});
-    if(!d.workout)return fail(d.reason);
+    const d=E.next(x.state,x.state.returnEpoch===undefined?x.state.history:x.state.history.filter(r=>r.day>=x.state.returnEpoch),today,{recovery:args.recovery,symptoms:"none",hardActivityToday:args.hardActivityToday===true,assessmentRequested:false,paceRequested:false});
+    if(!d.workout){if(d.action==="reassess"){x.state={...d.state,reentryNeeded:true};return save(x,null);}return fail(d.reason);}
     const {state,...decision}=d;x.state=state;x.active={decision,day:today,phases:phases(d),index:0,actual:[],finished:false};return save(x,null);
    }
    if(method==="reviewAttempt"){
