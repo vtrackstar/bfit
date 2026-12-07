@@ -1,6 +1,6 @@
 // Isolated native 5K UI binding. No measured completion, clinical return, live migration or device guarantee.
 import {nativeMeasurementHelper} from "./native-5k-measurement-helper.mjs";
-export function transform5KTransactionUI(native,{enableMeasurement=false}={}){
+export function transform5KTransactionUI(native,{enableMeasurement=false,enableOwnerReview=false}={}){
  const section=(a,b)=>{const i=native.indexOf(a),j=native.indexOf(b,i+1);if(i<0||j<=i)throw Error("Native 5K anchor "+a);return native.slice(i,j);};
  const loop=native.split("\n").find(l=>l.trim().startsWith("while(delta>0&&a.index<a.phases.length)"));if(!loop)throw Error("Native advance loop missing");
  let c=native.slice(0,native.indexOf("function currentRecord()"));
@@ -12,6 +12,7 @@ export function transform5KTransactionUI(native,{enableMeasurement=false}={}){
  const f=createNative5KFixture({idb:indexedDB,E,L:globalThis.BFitSafetyLedger,validate:validateSnapshot,phases,totals,commitRecord,advance,day,confirmed:true${enableMeasurement?",measurementRecord":""}});
  const recovery=createRecoveryFixture(indexedDB,"first-5k"),owner="synthetic-"+crypto.randomUUID();
  let confirmed=null,draft=null,busy=false,held=false,stopRequested=false,checkpointTask=null,pauseTask=null,finishTask=null;
+ ${enableOwnerReview?`const {acquireTimerPageLock}=await import("/technical/native-reliability/5k-page-lock.fixture.mjs");let pageLock=await acquireTimerPageLock(navigator.locks);let pageRetired=false;`:""}
  function advance(a,delta){${loop}}
  ${enableMeasurement?nativeMeasurementHelper(native):""}
  function currentRecord(){return !held&&health.ok&&!health.blocked&&blockedRaw===null;}
@@ -42,11 +43,15 @@ export function transform5KTransactionUI(native,{enableMeasurement=false}={}){
     if(confirmed.attempt){review("The recorded timer attempt needs owner review. No automatic takeover.");return;}
     render();msg("Recorded action reviewed. No action was replayed.");});
   });}
+  ${enableOwnerReview?`if(pageLock&&!pageRetired&&!draft&&confirmed?.attempt&&confirmed.data?.active&&health.ok&&!health.blocked&&!confirmed.data.state.paused){
+   const p=document.createElement("p");p.dataset.diagnostic="true";p.textContent="Review only the confirmed elapsed time. Unobserved time is not added. This will not start your timer.";panel.append(p);
+   b("Keep saved timer paused",async()=>{if(!pageLock||pageRetired||busy||draft)return;const old=confirmed.attempt;const args={owner,previousOwner:old.owner,sequence:old.sequence,confirmed:true};held=false;blockedRaw=null;const ok=await manual("reviewAttempt",args);if(ok){stopRequested=true;msg("Saved timer reviewed. No time was added. Start only when ready.");}});
+  }`:""}
   b("Report safety uncertainty",()=>report("unsure"));
   msg(message);
  }
  async function manual(method,args,{quiet=false}={}){
-  if(busy||held||draft||health.blocked)return false;busy=true;
+  if(busy||held||draft||health.blocked${enableOwnerReview?"||!pageLock||pageRetired":""})return false;busy=true;
   if(!quiet)msg("Saving — not yet confirmed.");
   try{
    draft=await recovery.prepare({method,args},confirmed.revision);
@@ -59,7 +64,7 @@ export function transform5KTransactionUI(native,{enableMeasurement=false}={}){
   }catch(e){review("Save outcome needs review. Stop practice and do not repeat this action.");return false;}finally{busy=false;}
  }
  async function checkpoint(visible=true){
-  if(!running||busy||held)return false;
+  if(!running||busy||held${enableOwnerReview?"||!pageLock||pageRetired":""})return false;
   busy=true;const now=performance.now(),delta=Math.max(0,(now-lastTick)/1000);
   try{
    const r=await f.act("checkpoint",{owner,sequence:confirmed.attempt.sequence,delta,visible},confirmed.revision);
@@ -123,7 +128,8 @@ export function transform5KTransactionUI(native,{enableMeasurement=false}={}){
  for(const id of ["ack","ackPain","discard","certificate","import","sharedReturnButton","saveWorkout","convert"])$(id).onclick=()=>msg("This action is not admitted in the fictional diagnostic.");
  $("testSound").onclick=()=>{initAudio();tone();};$("export").onclick=$("exportOriginal").onclick=async()=>exportJSON(await f.exportEvidence(true),"bfit-fictional-5k-confirmed.json");
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)void pause();});
- try{draft=await recovery.read();await refresh();if(draft)review("Unfinished action needs review. Do not repeat it.");else if(confirmed.attempt)review("The recorded timer attempt needs owner review. No automatic takeover.");else if(health.blocked)review("Training stopped. Review the confirmed safety record.");else render();}
+ ${enableOwnerReview?`window.addEventListener("pagehide",()=>{pageRetired=true;held=true;stopRequested=true;if(running)stop();pageLock?.release();pageLock=null;});`:""}
+ try{draft=await recovery.read();await refresh();if(draft)review("Unfinished action needs review. Do not repeat it.");${enableOwnerReview?`else if(!pageLock)review("Another page controls this timer, or exclusive access is unavailable. Close the other page and reopen to review.");`:""}else if(confirmed.attempt)review("The recorded timer attempt needs owner review. No automatic takeover.");else if(health.blocked)review("Training stopped. Review the confirmed safety record.");else render();}
  catch(e){review("Confirmed records unavailable. Stop practice and review records.");}
  })();
  `;
