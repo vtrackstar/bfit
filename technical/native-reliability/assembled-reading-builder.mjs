@@ -4,15 +4,15 @@ import {execFileSync} from "node:child_process";
 import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {dirname} from "node:path";
 export const readingEntries=[
- ["Mobility","guides/mobility/example-week.html","0f8e7efab1b2a5cb98cddd74cd46797bbdbd18ea"],
- ["Run Strong","guides/run-strong/example-week.html","b0ad6f87698c2314555e4b34ea1db82e915f600b"],
- ["Understanding Macros","guides/understanding-macros/index.html","993b6dab111748d5c212c47afee0342f1cf10502"],
- ["Exercise Library","exercise-library/index.html","6712e1e14bf82f71cbaa661b7e4efa098f0192e2"],
- ["Foundation","guides/foundation/example-week.html","4aa9d2c3c166fc769e78908010d1f1bd57cca3e0"],
- ["Athleticism","guides/athleticism/example-week.html","816f3daf2ed4f7174afca0bd96aacb48b0e4fe39"],
- ["Conditioning","guides/conditioning/example-week.html","f89923a586175a013bb955534e4dd19889453a4c"],
- ["Gamer Fit","guides/gamer-fit/walkthrough.html","c7a07cc4a2892f57720313d96b86c6728960b8cb"],
- ["Keep Moving","guides/50-plus/example-week.html","da6cd181f6b8af887aba4281bb63da03686063a1"]
+ ["Mobility","guides/mobility/example-week.html","fe9df364fd5d75ac4126ea395bdc601fc58b6853"],
+ ["Run Strong","guides/run-strong/example-week.html","9c77dff18298744972add35d21c91f84723904fb"],
+ ["Understanding Macros","guides/understanding-macros/index.html","33e1fa03b2bf56abf48e6b94df06fc5145d08b82"],
+ ["Exercise Library","exercise-library/index.html","927a62754d1ded8090f4efcbef04fbd89934017a"],
+ ["Foundation","guides/foundation/example-week.html","0dbbffd081e9845c390457cbacad3fae28d1d34c"],
+ ["Athleticism","guides/athleticism/example-week.html","20946b585569bcaff3bee57b594401ec7672176e"],
+ ["Conditioning","guides/conditioning/example-week.html","9f6ef2e957e52a1cf44f7c5076c8bcb748c937f1"],
+ ["Gamer Fit","guides/gamer-fit/walkthrough.html","30a5f885d679f3fe7fa50e580e0bde1d5fd0061c"],
+ ["Keep Moving","guides/50-plus/example-week.html","5fe03d5e57d83741cfc02778d61551979660b425"]
 ];
 const dependencyPins={"shared/free-guide-book.js":"2e8ec9f7b607671b91f429a445f8d1520d522dc5","shared/guide-navigation.js":"87ac0a58c091b62f49e558962757194b93d5001e","exercise-library/app.js":"a7af4df4bfab002f338bedb16273ed7e59329b05","exercise-library/catalog-feed.js":"74db0d5875c39fbff4336c5fd1300f6e9c82b984","exercise-library/feed-config.js":"09f0357ffa2589bffe97dbbe72c8b601c860f905","exercise-library/glossary.js":"fab523c5a1e1731074a056c7d812571ce38d74cd","guides/guide-pages.js":"714b59d79fe188123eed4ad3a5b939fdddca4bb6"};
 export function buildReading(main,out){
