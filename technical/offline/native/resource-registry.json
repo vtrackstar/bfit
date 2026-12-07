@@ -75,6 +75,57 @@
       ],
       "mode": "reading",
       "admission": "diagnostic-only"
+    },
+    {
+      "id": "foundation",
+      "name": "Foundation — educational guide",
+      "entry": "guides/foundation/example-week.html",
+      "mode": "reading",
+      "admission": "diagnostic-only",
+      "readingLayout": "chapter-book",
+      "safetySource": "foundation",
+      "files": [
+        "guides/foundation/example-week.html",
+        "shared/free-guide-book.css",
+        "shared/safety-ledger.js",
+        "shared/manual-safety.js",
+        "shared/free-guide-education.js",
+        "shared/free-guide-book.js"
+      ]
+    },
+    {
+      "id": "athleticism",
+      "name": "Athleticism — educational guide",
+      "entry": "guides/athleticism/example-week.html",
+      "mode": "reading",
+      "admission": "diagnostic-only",
+      "readingLayout": "chapter-book",
+      "safetySource": "athleticism",
+      "files": [
+        "guides/athleticism/example-week.html",
+        "shared/free-guide-book.css",
+        "shared/safety-ledger.js",
+        "shared/manual-safety.js",
+        "shared/free-guide-education.js",
+        "shared/free-guide-book.js"
+      ]
+    },
+    {
+      "id": "gamer-fit",
+      "name": "Gamer Fit — walkthrough",
+      "entry": "guides/gamer-fit/walkthrough.html",
+      "mode": "reading",
+      "admission": "diagnostic-only",
+      "readingLayout": "chapter-book",
+      "safetySource": "gamer-fit",
+      "files": [
+        "guides/gamer-fit/walkthrough.html",
+        "shared/free-guide-book.css",
+        "shared/safety-ledger.js",
+        "shared/manual-safety.js",
+        "shared/free-guide-education.js",
+        "shared/free-guide-book.js"
+      ]
     }
   ]
 }

@@ -31,3 +31,40 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
 @media(min-width:760px){.book-contents{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){html[data-book-ready] [data-book-toolbar]{gap:6px}html[data-book-ready] [data-book-toolbar] a{padding:8px 9px;font-size:.88rem}.book-chapter [id]{scroll-margin-top:155px}}
 @media print{[data-book-toolbar],.book-directory,.book-choice,[data-book-pager]{display:none!important}.book-chapter,.book-chapter>section{display:block!important}.book-chapter-label{break-after:avoid}.book-chapter-title{break-after:avoid}}
+
+/* Reading polish: match the hub's chapter hierarchy without changing prescriptions. */
+@media screen{
+ html[data-book-ready] .book-directory{margin-block:1.5rem 2rem}
+ html[data-bfit-resource] .book-contents .bfit-nav-card{border-radius:14px;padding:14px;box-shadow:inset 4px 0 0 var(--bfit-resource-accent);background:var(--bfit-card);color:var(--bfit-text);line-height:1.45;transition:border-color .15s,background-color .15s}
+ html[data-bfit-resource] .book-contents .bfit-nav-card:hover{border-color:var(--bfit-action)}
+ html[data-bfit-resource] .book-contents .bfit-nav-card:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+ .book-card-text>span{font-weight:750;color:var(--bfit-heading)}
+ .book-number{align-self:start;min-height:32px;font-weight:750}
+ .book-chapter-title{padding-block-end:.7rem;border-block-end:3px solid var(--bfit-resource-accent);color:var(--bfit-heading)}
+ .book-chapter>section{max-width:100%;min-width:0}
+ .book-chapter>section p,.book-chapter>section li{line-height:1.65}
+ [data-book-pager]{padding-block:1rem;border-block-start:1px solid var(--bfit-line)}
+ [data-book-pager] a{white-space:normal;overflow-wrap:anywhere}
+ /* The following end-of-guide row already contains the same hub destination. */
+ nav[data-book-end][aria-label="Return to hub"]{display:none}
+ .book-pager-utilities{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+ .book-pager-utilities a{min-height:44px}
+}
+@media(max-width:420px){html[data-bfit-resource] .book-contents .bfit-nav-card{padding:12px;grid-template-columns:32px minmax(0,1fr) auto;gap:9px}}
+@media(prefers-reduced-motion:reduce){html[data-bfit-resource] .book-contents .bfit-nav-card{transition:none}}
+
+/* Keep the book's purpose and first action in view on small phones. */
+@media screen{
+ html[data-book-ready][data-book-mode="contents"] header#top{margin:0}
+ html[data-book-ready][data-book-mode="contents"] header#top>p:first-child{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bfit-muted);margin:.65rem 0}
+ html[data-book-ready][data-book-mode="contents"] header#top h1{color:var(--bfit-heading);margin:.5rem 0 .75rem;line-height:1.12}
+ html[data-book-ready][data-book-mode="contents"] header#top>p{margin:.65rem 0}
+ html[data-book-ready] .book-directory{margin-block:1rem 1.5rem}
+ .book-directory-note{color:var(--bfit-muted);border-block-start:1px solid var(--bfit-line);padding-block-start:.75rem;margin-block:1rem}
+ .book-directory [data-book-print]{margin-block:.75rem}
+}
+@media screen and (max-width:420px){
+ html[data-book-ready] main#main{padding-top:12px}
+ html[data-book-ready] main#main>nav[aria-label="BFit navigation"]{margin:6px 0 12px}
+ html[data-book-ready][data-book-mode="contents"] header#top h1{font-size:clamp(1.8rem,7vw,2.15rem)}
+}
