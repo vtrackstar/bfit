@@ -7,6 +7,8 @@ on:
       - 'technical/app-integration/check-pwa-installation-contract.mjs'
       - 'technical/native-reliability/check-installation-worker-browser.mjs'
       - 'technical/native-reliability/build-installable-beta-candidate.mjs'
+      - 'technical/native-reliability/build-cloudflare-beta-handoff.mjs'
+      - 'technical/native-reliability/check-cloudflare-beta-handoff.mjs'
       - 'technical/native-reliability/build-fresh-beta-host-candidate.mjs'
       - 'technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs'
       - '.github/workflows/pass10-installable-beta-candidate.yml'
@@ -90,3 +92,9 @@ jobs:
           node technical/native-reliability/build-fresh-beta-host-candidate.mjs
           node technical/native-reliability/build-installable-beta-candidate.mjs
           BFIT_INSTALLABLE_CANDIDATE=1 node technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs
+
+      - name: Prepare and verify exact Cloudflare asset handoff locally
+        run: |
+          export HOME=/root
+          node technical/native-reliability/build-cloudflare-beta-handoff.mjs
+          node technical/native-reliability/check-cloudflare-beta-handoff.mjs
