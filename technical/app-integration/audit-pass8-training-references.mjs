@@ -35,7 +35,11 @@ const scan=(dir,path)=>{
  const html=read(dir,path),files=[{path,sha256:hash(html)}];let s=html;
  if(dir===root&&movedControllers.has(path)){
   const module=movedControllers.get(path),basename=module.split("/").at(-1);
-  assert([...html.matchAll(/<script\b[^>]*src=["']([^"']+)["']/g)].some(m=>m[1]===basename||m[1]==="./"+basename),path+" moved controller not loaded");
+  const direct=[...html.matchAll(/<script\b[^>]*src=["']([^"']+)["']/g)].some(m=>m[1]===basename||m[1]==="./"+basename);
+  // Push/Pull deliberately load the controller only after the confirmed
+  // authority is available. Verify the exact existing loader pattern.
+  const gated=basename==="native-transaction-controller.js"&&html.includes('const s=document.createElement("script");s.src="native-transaction-controller.js";document.body.append(s);');
+  assert(direct||gated,path+" moved controller not loaded");
   const code=read(dir,module);files.push({path:module,sha256:hash(code)});s+="\n"+code;
  }
  const refs=unique(s.match(/BFIT-\d{5}/g)??[]),gloss=unique([...s.matchAll(/exercise-library\/\?term=([a-z0-9-]+)/g)].map(m=>m[1]));
