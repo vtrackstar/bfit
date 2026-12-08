@@ -4,8 +4,13 @@ const LIMIT=32*1024*1024;
 const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const hex=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,"0")).join("");
 const origin=()=>{if(location.origin!=="http://127.0.0.1:8765")throw Error("Local diagnostic only");};
+// Public-local evidence accepts only existing native receipt families. This is
+// structural screening, not action replay, content authenticity or clearance.
+const localMethods=new Set(["create","begin","logSet","finish","applyReassessment","startMicro","resumeAfterReferral","returnBeforeEnrollment","startAttempt","recordAttempt","chooseEasierAfterAttempt","applyAdjustment","acknowledgeReview","resumeVoluntary","applySchedule","startComparison","recordComparison","applyTransition","abandonCheck","applySupportDose","intake","plan","start","pause","log","recover","reviewAttempt","reentry","acknowledgeSafety","returnAfterConcern"]);
+const snapshotMethods=new Set(["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment","snapshot-safety-return","snapshot-milestone","snapshot-singles"]);
 function snapshotCheck(s){
  validateFixtureSnapshot(s);
+ const revisions=new Set();
  // No paid/coaching/video diagnostic records in the local-first backup.
  for(const [k,v] of s.rows){
   if(!(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||["bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"].includes(k)))throw Error("Non-local record");
@@ -14,9 +19,10 @@ function snapshotCheck(s){
   if(k==="bfit-fixture-cutover-baseline-v1"&&(!exact(record,["version","sha256"])||record.version!==1||!/^[a-f0-9]{64}$/.test(record.sha256)))throw Error("Invalid legacy baseline evidence");
   if(k.startsWith("bfit-fixture-receipt:")){
    const id=k.slice("bfit-fixture-receipt:".length);
-   if(!/^[a-f0-9-]{36}$/.test(id)||record.id!==id||typeof record.action!=="string"||record.action.length>32000||!Number.isSafeInteger(record.revision)||record.revision<1||record.revision>s.revision)throw Error("Invalid local action receipt");
+   if(!exact(record,["id","action","revision"])||!/^[a-f0-9-]{36}$/.test(id)||record.id!==id||typeof record.action!=="string"||record.action.length>32000||!Number.isSafeInteger(record.revision)||record.revision<1||record.revision>s.revision||revisions.has(record.revision))throw Error("Invalid local action receipt");
+   revisions.add(record.revision);
    const action=JSON.parse(record.action);
-   if(!action||typeof action!=="object"||Array.isArray(action))throw Error("Invalid receipt action");
+   if(!action||typeof action!=="object"||Array.isArray(action)||JSON.stringify(action)!==record.action||!(localMethods.has(action.method)||snapshotMethods.has(action.method)&&["first-push-up","first-pull-up"].includes(action.guide)))throw Error("Invalid local receipt action");
   }
  }
  return s;
@@ -31,7 +37,9 @@ export async function makeBackup(idb){
 async function parseBackup(file){
  origin();
  if(!(file instanceof Blob)||file.size<1||file.size>LIMIT)throw Error("Backup size unsupported");
- const raw=await file.text(),e=JSON.parse(raw);
+ // Blob.text silently replaces malformed UTF-8 and strips a BOM. Require
+ // exact canonical bytes before checksum review; never normalize input.
+ const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer()),e=JSON.parse(raw);
  if(!exact(e,["payload","sha256"])||!/^[a-f0-9]{64}$/.test(e.sha256||"")||JSON.stringify(e)!==raw)throw Error("Invalid evidence envelope");
  const p=e.payload;
  if(!exact(p,["kind","version","trainingAuthorized","restoreAuthorized","snapshot"])||p.kind!=="bfit-local-fixture-evidence"||p.version!==1||p.trainingAuthorized!==false||p.restoreAuthorized!==false)throw Error("Unsupported evidence");
