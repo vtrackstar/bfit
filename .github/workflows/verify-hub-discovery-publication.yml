@@ -33,7 +33,7 @@ jobs:
           const h=fs.readFileSync("index.html","utf8"),s=fs.readFileSync("start/index.html","utf8");
           const start=h.indexOf('class="start-discovery" href="start/"'),app=h.indexOf('class="start-discovery app-discovery" href="app-guide/"'),paid=h.indexOf('class="start-discovery personalized-discovery"');
           assert(start>=0&&app>start&&paid>app);
-          assert.equal((h.match(/data-app-guide="available"/g)||[]).length,1);
+          assert.equal((h.match(/<a\\b[^>]*data-app-guide="available"[^>]*>/g)||[]).length,1);
           assert.match(s,/data-bfit-app-path[\s\S]*?href="\.\.\/app-guide\//);
           console.log("LIVE DISCOVERY CHAIN VERIFIED");
           JS
