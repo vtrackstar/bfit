@@ -8,6 +8,8 @@ on:
       - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'
       - 'technical/app-integration/portable-transfer-contract.mjs'
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
+      - 'technical/native-reliability/legacy-export-review.mjs'
+      - 'technical/native-reliability/check-legacy-export-review.mjs'
       - '.github/workflows/pass10-authority-transition-inventory.yml'
   workflow_dispatch:
 permissions:
@@ -35,3 +37,6 @@ jobs:
 
       - name: Qualify portable transfer review contract
         run: node technical/app-integration/check-portable-transfer-contract.mjs
+
+      - name: Qualify read-only legacy export review
+        run: node technical/native-reliability/check-legacy-export-review.mjs
