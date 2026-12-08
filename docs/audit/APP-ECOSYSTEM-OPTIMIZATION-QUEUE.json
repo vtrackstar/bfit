@@ -1,0 +1,702 @@
+{
+  "schema": 1,
+  "purpose": "Advisory execution queue for existing R1–R5 and OPT-STRATEGY-001; not an automated scheduler, runtime manifest, permission or competing decision register.",
+  "observed": "2026-12-08",
+  "refs": {
+    "main": "d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",
+    "app": "322fffa5003cceee70ecef08bbefcd55793790c1",
+    "previousApp": "fa1f16327f09442633daaa645ceefe1af47c0f62",
+    "appBranch": "test/app-pass7-reliability-2026-12-08",
+    "frameworkBeforeQueue": "544ff5aa2e5eddb3017538d60f4a18b44424b"
+  },
+  "provisionalDelta": {
+    "ahead": 101,
+    "behind": 0,
+    "changedPaths": [
+      {
+        "path": ".github/workflows/app-pass4-accessibility-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass4-final-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass4-reflow-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass5-final-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass5-personalized-beginner.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass5-plan-integrity-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass5-private-artifact.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass5-resource-profile.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass6-coaching-browser.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass6-coaching-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass6-period-extension.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass7-backup-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass7-final-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass7-privacy-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass7-receipt-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass7-recovery-private.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/app-pass8-source-preparation.yml",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-3-PHYSICAL-DEVICE-CLOSEOUT.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-ACCESSIBILITY-BEGINNER-ADMISSION.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-BEGINNER-STARTING-PATHS.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-COMBINED-QUALIFICATION.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-FIRST-CORRECTION-BATCH.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-MOBILITY-AND-RESOURCE-REGRESSION.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-PROGRESSIVE-DISCLOSURE.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-REFLOW-CORRECTION-EVIDENCE.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-4-WORKOUT-STATE-BASELINE.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-5-LONG-TERM-STORAGE-DECISION.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-5-QUALIFICATION-CHECKPOINT.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-5-RESEARCH-TRIO-DECISIONS.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-6-INTEGRATION-CONTRACT.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-6-QUALIFICATION-CHECKPOINT.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-6-RESEARCH-TRIO-DECISIONS.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-7-8-OPTIMIZATION-HANDOFF.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-7-RECOVERY-AND-PRIVACY-CHECKPOINT.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/PASS-8-ECOSYSTEM-RECONCILIATION.md",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/account-sync-transport.fixture.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/app-integration/apply-pass5-premade-schedule-candidate.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/audit-pass8-public-source.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/check-coach-period-reconciliation.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/check-coach-source-reconciliation.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/check-coaching-service.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/app-integration/check-included-review.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/app-integration/check-pass5-native-plan-integrity.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/check-pass5-personalized-continuity.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/check-pass5-resource-profile.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/check-pass5-sync-continuity.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/check-pass6-workload-profile.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/coach-period-reconciliation.fixture.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/coach-source-reconciliation.fixture.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/app-integration/coaching-service.fixture.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/app-integration/personalized-plan-execution.fixture.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/assembled-app-coaching-accessibility.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/native-reliability/assembled-app-coaching-browser.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/assembled-app-coaching.html.txt",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/assembled-app-coaching.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/assembled-app-personalized-ui-browser.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/assembled-app-personalized.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/assembled-app-shell.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/check-app-pass4-accessibility-browser.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/native-reliability/check-handoff-guarded-writer-browser.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/check-pass4-final-state-evidence.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/native-reliability/check-pass4-resource-regression.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/native-reliability/check-pass7-backup-bytes-browser.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/native-reliability/check-pass7-local-privacy-browser.mjs",
+        "status": "added"
+      },
+      {
+        "path": "technical/native-reliability/common-personalized-adapter.fixture.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/local-record-backup.fixture.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/pass4-resource-baseline.json",
+        "status": "added"
+      },
+      {
+        "path": "technical/native-reliability/personalized-journal.fixture.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/pistol-action-recovery.fixture.mjs",
+        "status": "modified"
+      },
+      {
+        "path": "technical/native-reliability/receipt-edge-browser.mjs",
+        "status": "modified"
+      }
+    ],
+    "mainOnly": 44,
+    "commonChanged": 45,
+    "commonSame": 414,
+    "appOnly": 452,
+    "appFiles": 911,
+    "appTrackedBytes": 11957560,
+    "appWorkflows": 64,
+    "interpretation": "Older branch snapshot and development paths, not final production package or removal list."
+  },
+  "evidence": [
+    {
+      "run": 48083824517,
+      "status": "success",
+      "scope": "Pass8 pinned public source inventory; no live commercial verification"
+    },
+    {
+      "run": 48083626190,
+      "status": "in_progress",
+      "scope": "Pass7 final scoped recovery; no pass credit"
+    },
+    {
+      "run": 48083615725,
+      "status": "cancelled",
+      "scope": "Superseded backup job; no pass credit"
+    },
+    {
+      "run": 48086228890,
+      "status": "success",
+      "scope": "Framework previous exact-head coaching regression"
+    },
+    {
+      "run": 48086228806,
+      "status": "in_progress",
+      "scope": "Framework previous exact-head site smoke"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "P00",
+      "title": "Preserve preparation and latest provisional delta",
+      "dependsOn": [],
+      "phase": "S0",
+      "owner": "maintenance",
+      "outputs": [
+        "Existing PR128 baseline, identity, long-term, owner and continuity protocols",
+        "Current branch comparison and scoped CI evidence"
+      ],
+      "gate": "Exact snapshot recorded; not final qualification",
+      "status": "complete"
+    },
+    {
+      "id": "H01",
+      "title": "Select feature-complete handoff and admitted scope",
+      "dependsOn": [
+        "P00"
+      ],
+      "phase": "R1",
+      "owner": "maintenance + app",
+      "outputs": [
+        "Chosen app SHA, base, main SHA, scope and unresolved gates",
+        "Build inputs and run evidence"
+      ],
+      "gate": "Explicit stable candidate; no assumed production authorization",
+      "status": "blocked"
+    },
+    {
+      "id": "H02",
+      "title": "Freeze isolated baseline and recovery references",
+      "dependsOn": [
+        "H01"
+      ],
+      "phase": "R1",
+      "owner": "maintenance",
+      "outputs": [
+        "Three-way path/blob inventory, final full app folder inventory",
+        "Actual artifact/input hashes, recoverable references, concurrent PR ownership"
+      ],
+      "gate": "Current relevant sources and artifacts reconciled; no deletion",
+      "status": "pending"
+    },
+    {
+      "id": "L01",
+      "title": "Source, generated, route and identity inventory",
+      "dependsOn": [
+        "H02"
+      ],
+      "phase": "R1",
+      "owner": "maintenance",
+      "outputs": [
+        "Canonical/derived ownership, historic paths/fragments/return map, runtime edges",
+        "Identity baseline and intentional variations"
+      ],
+      "gate": "All known contracts accounted for; unknown consumers retained",
+      "status": "pending"
+    },
+    {
+      "id": "L02",
+      "title": "Training, storage, safety and offline boundary",
+      "dependsOn": [
+        "H02"
+      ],
+      "phase": "R1",
+      "owner": "maintenance",
+      "outputs": [
+        "Writer/receipt/version/hold inventory, cache scope and restoration/rollback matrix"
+      ],
+      "gate": "Detect vs exclude and protected copy vs restore clearly separated",
+      "status": "pending"
+    },
+    {
+      "id": "L03",
+      "title": "Commercial and privacy consistency",
+      "dependsOn": [
+        "H02"
+      ],
+      "phase": "R1",
+      "owner": "maintenance + commercial",
+      "outputs": [
+        "Current catalog/terms/period mapping, provider scope, privacy copy and admission gaps"
+      ],
+      "gate": "No provider writes; unknown private/hosted evidence explicitly scoped",
+      "status": "pending"
+    },
+    {
+      "id": "L04",
+      "title": "Performance, dependency and CI baseline",
+      "dependsOn": [
+        "H02"
+      ],
+      "phase": "R1",
+      "owner": "maintenance",
+      "outputs": [
+        "Package closure, matched benchmarks, CI locks/triggers and costs, missing measurements"
+      ],
+      "gate": "Comparable workloads, raw/transfer/cache/device evidence kept distinct",
+      "status": "pending"
+    },
+    {
+      "id": "L05",
+      "title": "Beginner, research and extensibility baseline",
+      "dependsOn": [
+        "H02"
+      ],
+      "phase": "R1",
+      "owner": "maintenance",
+      "outputs": [
+        "Affected tasks, applicable research trio and decision IDs, existing template/reuse opportunities"
+      ],
+      "gate": "No fabricated human evidence; preserve identity and distinct purposes",
+      "status": "pending"
+    },
+    {
+      "id": "B01",
+      "title": "Establish exact combined behavior-preserving baseline",
+      "dependsOn": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05"
+      ],
+      "phase": "R1",
+      "owner": "integration owner",
+      "outputs": [
+        "Reviewed candidate tree, source/derived hashes, baseline contract regression, prioritized findings"
+      ],
+      "gate": "Required baseline tests pass or affected blocker isolated and resolved; no optimization on broken baseline",
+      "status": "pending"
+    },
+    {
+      "id": "C01",
+      "title": "Plan smallest safe consolidation batches",
+      "dependsOn": [
+        "B01"
+      ],
+      "phase": "R2",
+      "owner": "integration owner",
+      "outputs": [
+        "Per batch affected files/contracts/consumers, risk, rationale, alternatives, test/rollback",
+        "Conflict graph and permitted parallel lanes"
+      ],
+      "gate": "One writer per shared authority, owner decision where needed",
+      "status": "pending"
+    },
+    {
+      "id": "C02",
+      "title": "Consolidate independent presentation/content and source/derived paths",
+      "dependsOn": [
+        "C01"
+      ],
+      "phase": "R2",
+      "owner": "maintenance",
+      "outputs": [
+        "Verified scoped changes or retain decision, generated parity and identity deltas"
+      ],
+      "gate": "No altered programming, route intent or approved language without decision",
+      "status": "pending"
+    },
+    {
+      "id": "C03",
+      "title": "Consolidate shared contracts and lifecycle boundaries",
+      "dependsOn": [
+        "C01"
+      ],
+      "phase": "R2",
+      "owner": "integration owner",
+      "outputs": [
+        "Verified reusable interfaces/templates, versioned contract/compatibility checks"
+      ],
+      "gate": "Serialize any shared state changes; no second authority or speculative abstraction",
+      "status": "pending"
+    },
+    {
+      "id": "C04",
+      "title": "Reconcile CI/toolchain and package lifecycle",
+      "dependsOn": [
+        "C01"
+      ],
+      "phase": "R2/R3",
+      "owner": "maintenance",
+      "outputs": [
+        "Pinned dependencies, trigger/test coverage map, packaging classification, exact closure"
+      ],
+      "gate": "No weakened tests; preserve diagnostic/recovery evidence; no removal without proof",
+      "status": "pending"
+    },
+    {
+      "id": "C05",
+      "title": "Improve measured runtime and maintenance bottlenecks",
+      "dependsOn": [
+        "C01"
+      ],
+      "phase": "R3",
+      "owner": "maintenance",
+      "outputs": [
+        "Matched measurements and retain/change decisions, scoped optimization batches"
+      ],
+      "gate": "Coordinate with C02-C04 when consumers overlap; no size-only pruning, no unapproved schema migration",
+      "status": "pending"
+    },
+    {
+      "id": "I01",
+      "title": "Integrate accepted batches and regenerate exact package",
+      "dependsOn": [
+        "C02",
+        "C03",
+        "C04",
+        "C05"
+      ],
+      "phase": "R3",
+      "owner": "integration owner",
+      "outputs": [
+        "One combined exact artifact/digest and complete impact/evidence map"
+      ],
+      "gate": "Re-pin after any change; test combined interactions, not independent green results",
+      "status": "pending"
+    },
+    {
+      "id": "Q01",
+      "title": "Full integrated navigation, training, safety, recovery and offline regression",
+      "dependsOn": [
+        "I01"
+      ],
+      "phase": "R4",
+      "owner": "maintenance",
+      "outputs": [
+        "Exact-head test evidence, historical route/fragment, writer/record/worker and rollback checks"
+      ],
+      "gate": "No unresolved material in-scope correctness or safety blocker",
+      "status": "pending"
+    },
+    {
+      "id": "Q02",
+      "title": "Identity, accessibility, beginner, commercial and privacy qualification",
+      "dependsOn": [
+        "I01"
+      ],
+      "phase": "R4",
+      "owner": "maintenance + applicable owner",
+      "outputs": [
+        "Rendered comparisons, delivered language, applicable manual/device/AT/provider evidence"
+      ],
+      "gate": "Unknown independent evidence remains unknown; scope relevant release blocks",
+      "status": "pending"
+    },
+    {
+      "id": "Q03",
+      "title": "Prove future change efficiency and performance",
+      "dependsOn": [
+        "I01"
+      ],
+      "phase": "R4",
+      "owner": "maintenance",
+      "outputs": [
+        "Isolated add/change/disable/retire rehearsals, matched resource and maintenance results"
+      ],
+      "gate": "Stable IDs/links and unrelated behavior preserved; no fictional timing",
+      "status": "pending"
+    },
+    {
+      "id": "F01",
+      "title": "Final exact release evidence and owner handbook",
+      "dependsOn": [
+        "Q01",
+        "Q02",
+        "Q03"
+      ],
+      "phase": "R5",
+      "owner": "maintenance",
+      "outputs": [
+        "One release record, module map, fresh-reader walkthrough, open gates and rollback plan"
+      ],
+      "gate": "Any fix reopens affected gates; all required final regression at exact artifact",
+      "status": "pending"
+    },
+    {
+      "id": "F02",
+      "title": "Separate owner adoption and actual production verification",
+      "dependsOn": [
+        "F01"
+      ],
+      "phase": "R5",
+      "owner": "owner + maintenance",
+      "outputs": [
+        "Explicit applicable approvals, actual hosted evidence, monitoring handoff"
+      ],
+      "gate": "No automatic merge/deploy or live sync; unresolved required production gates remain blocked",
+      "status": "pending"
+    }
+  ],
+  "dependencyWaves": [
+    [
+      "P00"
+    ],
+    [
+      "H01"
+    ],
+    [
+      "H02"
+    ],
+    [
+      "L01",
+      "L02",
+      "L03",
+      "L04",
+      "L05"
+    ],
+    [
+      "B01"
+    ],
+    [
+      "C01"
+    ],
+    [
+      "C02",
+      "C03",
+      "C04",
+      "C05"
+    ],
+    [
+      "I01"
+    ],
+    [
+      "Q01",
+      "Q02",
+      "Q03"
+    ],
+    [
+      "F01"
+    ],
+    [
+      "F02"
+    ]
+  ],
+  "executionRules": [
+    "Dependency completion is necessary but not sufficient; review actual gate and conflict/consumer overlap before concurrent edits.",
+    "Waves are a topological ordering, not measured durations or permission to start tasks.",
+    "While testing, analyze or document unrelated frozen inputs; do not change tested candidate underneath its checks.",
+    "Serialize coupled safety/data/worker/terms interfaces and merge shared-path changes under one integration owner.",
+    "A failed or changed upstream gate invalidates affected downstream evidence, not all unrelated work.",
+    "Do not start final execution until H01 selects stable handoff; update one queue and existing ECAS record only on material changes.",
+    "No external/private writes, destructive actions or production adoption without separate applicable authorization."
+  ],
+  "validation": {
+    "uniqueIds": 20,
+    "acyclic": true,
+    "allDependenciesExist": true,
+    "topologicalWaves": 11,
+    "readyForExecutionNow": [],
+    "blocked": [
+      "H01: stable app handoff not yet confirmed"
+    ]
+  }
+}
