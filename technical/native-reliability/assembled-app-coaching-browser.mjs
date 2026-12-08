@@ -13,7 +13,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.goto(base+"/app-assembled/app/index.html");await btn("Initialize fictional app records").click();await btn("More").click();await p.getByRole("link",{name:"Open individual coaching preview",exact:true}).click();await btn("Preview selected check-in fields").waitFor();
   const initial=await read(p);t(journal(initial)===null,"opening no writes");
   await check("Recorded sessions");await check("Planned sessions");await btn("Preview selected check-in fields").click();await btn("Record fictional check-in").waitFor();
-  t(same(initial,await read(p)),"preview no writes");t(await p.getByText("Planned sessions: Not recorded",{exact:true}).count()===1,"unknown metric visible");
+  t(same(initial,await read(p)),"preview no writes");t(await p.getByText("Planned sessions: Not recorded",{exact:true}).count()===1,"unknown metric visible");t(await p.getByText(/Recipient: your assigned fictional coach/).count()===1,"preview recipient disclosed");t(await p.evaluate(()=>document.activeElement?.id==="checkin-preview"),"preview receives focus");
   await btn("Record fictional check-in").click();await p.getByText("Confirm the exact sharing preview.",{exact:true}).waitFor();t(same(initial,await read(p)),"no consent no writes");
   await check("I approve these exact fictional fields for my coach.");
   if(scenario==="abort")await p.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){const x=put.apply(this,args);this.transaction.abort();return x;};});
@@ -27,7 +27,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   }else if(scenario==="foreign"){
    await p.getByRole("heading",{name:"Coaching on hold",exact:true}).waitFor();t(journal(await read(p))===null,"no unsafe request");t(await btn("Record fictional check-in").count()===0&&await p.getByRole("heading",{name:"Review an interrupted save",exact:true}).count()===0,"preflight no stale draft");
   }else{
-   await saved();const j=journal(await read(p));t(same(j.events[0].args.data.sharing.preview.fields,{"session-count":2,"planned-session-count":null}),"only consented fields");
+   await saved();t(await p.evaluate(()=>document.activeElement?.textContent==="Weekly check-in 1"),"record confirmation focus");const j=journal(await read(p));t(same(j.events[0].args.data.sharing.preview.fields,{"session-count":2,"planned-session-count":null}),"only consented fields");
    t(await btn("Preview selected check-in fields").count()===0,"weekly allowance used");
    const clip=p.getByRole("heading",{name:"Included video review",exact:true}).locator("..");await clip.getByLabel("Confirm fictional request.",{exact:true}).check();await btn("Request included fictional review").click();await saved();
    t(!(await read(p)).snapshot.rows.some(([k])=>k==="bfit-fixture-video-v1"),"included review no purchased credit");
@@ -53,6 +53,13 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    t(await p.getByText("Included follow-up answered.",{exact:true}).count()===1,"included answered");
    const completed=await read(p);t(!completed.snapshot.rows.some(([k])=>k==="bfit-fixture-video-v1"),"no purchased credit or ledger touched");
    t(journal(completed).events.length===15,"nine included transitions, one obligation");
+   const call=p.getByRole("heading",{name:"Consultation 3",exact:true}).locator("..");
+   await call.getByLabel("I reviewed this fictional consultation request.",{exact:true}).check();await btn("Approve fictional consultation response").click();await saved();
+   await call.getByLabel("I checked the fictional delivery evidence.",{exact:true}).check();await btn("Record confirmed consultation response delivery").click();await saved();
+   t(await p.getByText("Open obligations: 1",{exact:true}).count()===1,"response never closes consultation obligation");
+   t(await p.getByText("Response status only; no appointment booked or completed.",{exact:true}).count()===1,"appointment completion not implied");
+   t(await p.getByText("Needs review: 1",{exact:true}).count()===1,"unverified consultation prioritized");
+   const beforeOffline=await read(p);await ctx.setOffline(true);await p.getByRole("heading",{name:"Coaching on hold",exact:true}).waitFor();t(await p.getByText(/Reconnect before recording or reconciling/).count()===1,"offline explanation");t(same(beforeOffline,await read(p)),"offline no writes");await ctx.setOffline(false);await p.getByRole("heading",{name:"Coaching on hold",exact:true}).waitFor({state:"detached"});t(same(beforeOffline,await read(p)),"reconnect no replay");
    t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px viewport");
   }
   t(errors.length===0,"no page errors "+errors.join(";"));t(await p.evaluate(()=>Object.keys(localStorage).length===0),"no legacy writes");
