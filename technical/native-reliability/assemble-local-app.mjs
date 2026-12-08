@@ -14,7 +14,7 @@ import {transform5KTransactionUI} from "./native-5k-transaction-ui-transform.mjs
 const main="main-source",paid="paid-source",run="5k-source",out="app-assembled",dir="technical/native-reliability";
 const lean=process.env.BFIT_LOCAL_FIRST==="1";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
-const pins={ [main]:"3e362b0f249f19289d5961ad3470bce748d1e4c9",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
+const pins={ [main]:"d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
 for(const [root,sha] of Object.entries(pins))assert.equal(git(root,"rev-parse","HEAD"),sha);
 const files={
  "milestones/first-push-up/index.html":"dc8ed026b9191034f28d6eaa20ffa62e96c96071",
