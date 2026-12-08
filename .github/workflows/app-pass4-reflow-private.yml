@@ -1,0 +1,90 @@
+name: BFit Pass 4 focused reflow correction (private)
+on:
+  push:
+    branches: [test/app-pass4-reflow-corrections-2026-12-08]
+    paths:
+      - 'technical/native-reliability/build-consolidated-app-audit.mjs'
+      - 'technical/native-reliability/check-app-pass4-accessibility-browser.mjs'
+      - '.github/workflows/app-pass4-reflow-private.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-pass4-reflow-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  transition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Check optimized scoped storage behavior
+        run: node technical/native-reliability/check-scoped-routine-storage.mjs
+      - name: Assemble exact source and private transaction package
+        id: assemble
+        run: |
+          node technical/native-reliability/assemble-local-app.mjs
+          node technical/native-reliability/build-production-writer.mjs
+          node technical/native-reliability/build-handoff-guarded-writer.mjs
+          node technical/native-reliability/build-controller-integration.mjs
+          node technical/native-reliability/build-migration-screen.mjs
+          node technical/native-reliability/build-exact-route-transition.mjs
+          node technical/native-reliability/build-common-safety-center.mjs
+          node technical/native-reliability/build-transactional-guide-education.mjs
+          node technical/native-reliability/build-transactional-glutes.mjs
+          node technical/native-reliability/build-transactional-mobility.mjs
+          node technical/native-reliability/build-transactional-conditioning.mjs
+          node technical/native-reliability/build-transactional-remaining-routines.mjs
+          node technical/native-reliability/build-consolidated-app-audit.mjs
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Inventory sealed offline training dependencies (Pass 3 preparation)
+        run: |
+          node technical/native-reliability/audit-offline-training-dependencies.mjs
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit technical/native-reliability/pass4-resource-baseline.json
+          node technical/native-reliability/check-pass4-resource-regression.mjs
+      - name: Install diagnostic browsers
+        id: browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0 axe-core@4.10.3
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Check exact candidate enlarged text and baseline accessibility
+        env:
+          BFIT_PASS4_FINAL: '1'
+          BFIT_PASS4_STRICT_REFLOW: '1'
+        run: node technical/native-reliability/check-app-pass4-accessibility-browser.mjs
+      - name: Retain reflow evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pass4-reflow-correction
+          path: |
+            pass4-accessibility-evidence/
+            app-resource-efficiency-audit.json
+          retention-days: 7
+          if-no-files-found: warn
