@@ -1,70 +1,72 @@
 {
   "schema": 1,
   "release": {
-    "status": "coming-soon",
-    "url": null,
-    "approvedRevision": null,
-    "ownerApproval": null,
-    "hostVerification": null,
+    "status": "available",
+    "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
+    "approvedRevision": "57c12476ed0be723f9823e56e5272987a99599bc",
+    "ownerApproval": "2026-12-08 owner explicitly authorized release as a small publicly accessible beta with direct feedback from a few invited testers; browser-first and advanced functionality deferred.",
+    "hostVerification": "{\"providerVersion\":\"58206c8c-234c-4d2c-8a16-c0c07e7a3929\",\"seal\":\"2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a\",\"protectedOpening\":\"2026-12-08 owner confirmed opening protected hosted app before enabling public access; subsequent exact public readback supersedes duplicate authenticated byte verification.\",\"authenticated\":null,\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/48184316732 — actual live HTTPS 98 exact file, security header and missing-route checks, completed successfully.\",\"beginner\":\"Actual HTTPS fresh-start admission, nine training-family paths, persistence and 5K readiness in run 48184316732. Beta activation workflow requires four viewport entry checks and generated guide navigation checks; no human participant claimed.\",\"accessibility\":\"Beta activation workflow requires actual shell automated accessibility checks with no serious or critical findings at four widths, plus generated guide automated accessibility, keyboard and reflow checks. Physical-device and human usability coverage deferred.\"}",
     "installVerification": null,
-    "sourceFingerprint": null,
-    "privacyVerification": null,
-    "supportVerification": null,
+    "sourceFingerprint": "9f8f3cd1f514fd7072529c1f750b0bf4fb55d11217e51080efa7437f7fd6a3e1",
+    "privacyVerification": "Actual live record persistence and export; beta activation workflow requires successful public shell checks for local-record disclosure and no outbound or write requests during inspected shell interactions. Same browser/device, no cloud restore. No blanket privacy guarantee.",
+    "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
     "notes": [],
-    "installScreenshots": []
+    "installScreenshots": [],
+    "accessMode": "browser-only",
+    "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — actual HTTPS 93 functional checks and three slow-start checks across Chromium, Firefox, WebKit; isolated test contexts. Physical-device testing deferred to beta."
   },
-  "reviewedCandidate": "a42e2e092541920dbe3a2ac65f27c77dc4f125b3",
+  "reviewedCandidate": "57c12476ed0be723f9823e56e5272987a99599bc",
   "features": [
     {
       "id": "today",
       "title": "Today",
       "planned": "See what you can work on today and pick up where you left off.",
       "available": "See what you can work on today and pick up where you left off.",
-      "status": "planned",
+      "status": "available",
       "access": "free",
       "help": "Start here when you return to training.",
       "verify": "Today screen and saved progress",
-      "evidence": null
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — fresh-start setup, admitted shell and return navigation; beta entry workflow also checks Today."
     },
     {
       "id": "train",
       "title": "Train",
       "planned": "Follow a workout or work toward your first push-up, pull-up, pistol squat or 5K.",
       "available": "Follow an available workout or work toward your first push-up, pull-up, pistol squat or 5K.",
-      "status": "planned",
+      "status": "available",
       "access": "free",
       "help": "Pick one goal and read the instructions first.",
       "verify": "Routine and milestone selection, safety and workout save",
-      "evidence": null
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — all nine training families exercised on actual HTTPS."
     },
     {
       "id": "progress",
       "title": "Progress",
       "planned": "See which workouts you’ve saved and look back at your progress.",
       "available": "Look back at the workouts you’ve saved and see how your training is going.",
-      "status": "planned",
+      "status": "available",
       "access": "free",
       "help": "Open Progress to review what you’ve saved.",
       "verify": "Confirmed records, partial versus completed, reload",
-      "evidence": null
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — native Push-Up and Pull-Up session summaries and reload persistence."
     },
     {
       "id": "learn",
       "title": "Learn",
       "planned": "Look up an exercise or read a guide when you want to know why something is in your workout.",
       "available": "Look up an exercise or read a guide without starting a workout.",
-      "status": "planned",
+      "status": "available",
       "access": "free",
       "help": "Open Learn when you want to look something up.",
       "verify": "Reading and exercise references without starting workouts",
-      "evidence": null
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — Learn and internet-required disclosure; beta entry workflow verifies educational link."
     },
     {
       "id": "offline",
       "title": "Training without a connection",
       "planned": "Download selected guides and workouts ahead of time so you can use them when you lose your connection.",
       "available": "Download selected guides and workouts while you have internet, then check that they open offline.",
-      "status": "planned",
+      "status": "hidden",
       "access": "free",
       "help": "Download what you need before you lose your connection.",
       "verify": "Download, offline opening and update on supported devices",
@@ -75,11 +77,11 @@
       "title": "Your saved workouts",
       "planned": "Keep your training history in the browser or app you use and download a copy to keep.",
       "available": "Your saved workouts stay in the browser or app you use. Open More to download a copy.",
-      "status": "planned",
+      "status": "available",
       "access": "free",
       "help": "Open More to download a copy.",
       "verify": "Local saving, download, privacy and recovery boundaries",
-      "evidence": null
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — local record download and persistence, read-only record review."
     }
   ]
 }
