@@ -21,7 +21,26 @@ const terms=new Set([...glossary.matchAll(/\["([a-z0-9-]+)","[^"]+","[^"]+",/g)]
 assert(terms.size>0);
 const pages=["guides/mobility/example-week.html","guides/run-strong/example-week.html","guides/understanding-macros/index.html","guides/foundation/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/gamer-fit/walkthrough.html","guides/50-plus/example-week.html","guides/build-your-glutes/index.html","guides/build-your-mobility/index.html","guides/build-your-conditioning/index.html","guides/weekend-warrior/index.html","guides/50-plus/plan/index.html","milestones/first-push-up/index.html","milestones/first-pull-up/index.html","milestones/first-pistol-squat/index.html","milestones/first-5k/index.html"];
 const unique=s=>[...new Set(s)].sort();
-const scan=(dir,path)=>{const s=read(dir,path),refs=unique(s.match(/BFIT-\d{5}/g)??[]),gloss=unique([...s.matchAll(/exercise-library\/\?term=([a-z0-9-]+)/g)].map(m=>m[1]));return {refs,gloss,sha256:hash(s)};};
+// The integration extracts the original inline workout controller to a
+// module. Count references in the page plus its explicitly loaded native
+// controller, not unrelated scripts or the entire library.
+const movedControllers=new Map([
+ ["guides/build-your-glutes/index.html","guides/build-your-glutes/transactional-routine.mjs"],
+ ["guides/build-your-mobility/index.html","guides/build-your-mobility/transactional-routine.mjs"],
+ ["guides/weekend-warrior/index.html","guides/weekend-warrior/transactional-routine.mjs"],
+ ["milestones/first-push-up/index.html","milestones/first-push-up/native-transaction-controller.js"],
+ ["milestones/first-pull-up/index.html","milestones/first-pull-up/native-transaction-controller.js"]
+]);
+const scan=(dir,path)=>{
+ const html=read(dir,path),files=[{path,sha256:hash(html)}];let s=html;
+ if(dir===root&&movedControllers.has(path)){
+  const module=movedControllers.get(path),basename=module.split("/").at(-1);
+  assert([...html.matchAll(/<script\\b[^>]*src=["']([^"']+)["']/g)].some(m=>m[1]===basename||m[1]==="./"+basename),path+" moved controller not loaded");
+  const code=read(dir,module);files.push({path:module,sha256:hash(code)});s+="\n"+code;
+ }
+ const refs=unique(s.match(/BFIT-\\d{5}/g)??[]),gloss=unique([...s.matchAll(/exercise-library\\/\\?term=([a-z0-9-]+)/g)].map(m=>m[1]));
+ return {refs,gloss,files};
+};
 const report=pages.map(path=>{const old=scan(main,path),next=scan(root,path);
  for(const id of [...old.refs,...next.refs])assert(ids.has(id),path+" missing exercise "+id);
  for(const term of [...old.gloss,...next.gloss])assert(terms.has(term),path+" missing glossary "+term);
