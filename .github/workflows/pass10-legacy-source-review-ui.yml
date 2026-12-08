@@ -1,0 +1,34 @@
+name: BFit Pass 10 legacy source review UI
+on:
+  push:
+    branches: [test/pass10-authority-transition-2026-12-08]
+    paths:
+      - 'technical/native-reliability/legacy-source-review-ui.*'
+      - 'technical/native-reliability/legacy-export-review.mjs'
+      - 'technical/native-reliability/check-legacy-source-review-ui-browser.mjs'
+      - '.github/workflows/pass10-legacy-source-review-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Restore locked dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Qualify source review with three browser engines
+        run: |
+          export HOME=/root
+          node technical/native-reliability/check-legacy-source-review-ui-browser.mjs
