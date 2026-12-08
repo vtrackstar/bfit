@@ -181,6 +181,30 @@ assert.deepEqual(navigation,[],"Unresolved internal navigation in consolidated p
 const entries=paths.map(path=>{assert(!/(^|\/)(technical|private|secrets|credentials|node_modules|\.git)(\/|$)/i.test(path),path);assert(!/\.(pem|key|env|sqlite|zip)$/i.test(path),path);const b=readFileSync(join(root,path));return {path,bytes:b.length,gzipBytes:gzipSync(b).length,sha256:createHash("sha256").update(b).digest("hex")};});
 const stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),gzipBytesEstimate:entries.reduce((n,e)=>n+e.gzipBytes,0),unresolvedNavigation:navigation.length};
 put(manifest,JSON.stringify({scope:"private consolidated audit package; not production admission",releaseAdmission:false,stats,entries},null,2));
+
+// Expand the private exact-route overlay to every integrated training entry
+// and every known educational page that can record safety events.
+// Keep the overlay outside the sealed app directory; never deploy it here.
+const overlayRoot="consolidated-route-handoff-rehearsal";
+assert(!existsSync(overlayRoot));
+const pin="d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca";
+assert.equal(execFileSync("git",["rev-parse","HEAD"],{cwd:"main-source",encoding:"utf8"}).trim(),pin);
+const titles=new Map([...routines.map(x=>[x[2],x[1]]),["guides/50-plus/index.html","Keep Moving 50+"],["guides/50-plus/plan/index.html","Keep Moving 50+ plan"],["guides/50-plus/progress/index.html","Keep Moving 50+ progress"],["milestones/first-push-up/index.html","Your First Push-Up"],["milestones/first-pull-up/index.html","Your First Pull-Up"],["milestones/first-pistol-squat/index.html","Your First Pistol Squat"],["milestones/first-5k/index.html","Your First 5K"],...educational.map(p=>[p,"BFit educational guide"])]);
+const handoffEntries=[];
+for(const [path,title] of titles){
+ assert(set.has(path)&&existsSync(join("main-source",path)),path);
+ const aliases=["/bfit/"+path];
+ if(path.endsWith("/index.html"))aliases.push("/bfit/"+path.slice(0,-"index.html".length));
+ const canonical="/bfit/app-rehearsal/"+path;
+ const old=readFileSync(join("main-source",path));
+ const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' | BFit</title><main><h1>'+title+'</h1><p>Open the shared BFit resource. Keep your original records.</p><p><a href="'+canonical+'">Open shared resource</a></p><p><a href="/bfit/app-rehearsal/app/migration.html">Review existing training records</a></p><p><a href="/bfit/">Back to Training Hub</a></p></main></html>';
+ const out=join(overlayRoot,path);mkdirSync(dirname(out),{recursive:true});writeFileSync(out,html);
+ handoffEntries.push({path,aliases,canonical,kind:educational.includes(path)?"education-safety":"training",sourceSha256:createHash("sha256").update(old).digest("hex"),replacementSha256:createHash("sha256").update(html).digest("hex")});
+}
+assert.equal(handoffEntries.length,19);
+assert.equal(new Set(handoffEntries.flatMap(e=>e.aliases)).size,31);
+writeFileSync(join(overlayRoot,"transition.json"),JSON.stringify({source:pin,packageInventorySha256:createHash("sha256").update(readFileSync(join(root,manifest))).digest("hex"),entries:handoffEntries,legacyWriterExclusionProven:false,deploy:false,releaseAdmission:false},null,2));
+console.log(JSON.stringify({scope:"complete known consolidated entry overlay; not old-code retirement",entries:handoffEntries.length,aliases:31,releaseAdmission:false}));
 writeFileSync("consolidated-app-navigation-audit.json",JSON.stringify({missing,externalRuntime,navigation,repairedNavigation,stats,releaseAdmission:false},null,2));
 console.log(JSON.stringify({scope:"consolidated exact-file inventory and direct runtime audit",...stats,releaseAdmission:false}));
 console.log("REPAIRED NAVIGATION "+JSON.stringify(repairedNavigation));

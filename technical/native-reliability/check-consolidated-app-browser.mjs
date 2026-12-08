@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
+import {createHash} from "node:crypto";
 import {chromium,firefox,webkit} from "playwright";
 const root="consolidated-app-audit",base="https://vtrackstar.github.io/bfit/app-rehearsal/";
 const paths=new Set(JSON.parse(readFileSync(root+"/app/package-inventory.json","utf8")).entries.map(e=>e.path));
+const transition=JSON.parse(readFileSync("consolidated-route-handoff-rehearsal/transition.json","utf8"));
+const digest=b=>createHash("sha256").update(b).digest("hex");
+assert.equal(transition.packageInventorySha256,digest(readFileSync(root+"/app/package-inventory.json")));
+const aliases=new Map(transition.entries.flatMap(e=>e.aliases.map(a=>[a,e])));
+for(const e of transition.entries){assert.equal(e.sourceSha256,digest(readFileSync(join("main-source",e.path))));assert.equal(e.replacementSha256,digest(readFileSync(join("consolidated-route-handoff-rehearsal",e.path))));}
 const names=["Build Your Glutes","Build Your Mobility","Build Your Conditioning","Keep Moving 50+","Weekend Warrior"];
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
 for(const [name,type] of Object.entries({chromium,firefox,webkit})){
@@ -11,7 +17,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  try{
   const ctx=await browser.newContext({viewport:{width:320,height:740},timezoneId:"America/New_York",reducedMotion:"reduce"});
   const missing=[],external=[];
-  await ctx.route("**/*",r=>{const url=r.request().url();if(!url.startsWith(base)){external.push(url);return r.abort();}let p=new URL(url).pathname.slice(new URL(base).pathname.length);if(!paths.has(p)){if(["script","stylesheet","document"].includes(r.request().resourceType()))missing.push(p);return r.abort();}return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(root,p))});});
+  await ctx.route("**/*",r=>{const url=r.request().url(),u=new URL(url),entry=aliases.get(u.pathname);if(u.origin===new URL(base).origin&&entry)return r.fulfill({contentType:"text/html",body:readFileSync(join("consolidated-route-handoff-rehearsal",entry.path))});if(!url.startsWith(base)){external.push(url);return r.abort();}let p=new URL(url).pathname.slice(new URL(base).pathname.length);if(!paths.has(p)){if(["script","stylesheet","document"].includes(r.request().resourceType()))missing.push(p);return r.abort();}return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(root,p))});});
   const p=await ctx.newPage(),pageErrors=[];p.on("pageerror",e=>pageErrors.push(e.message));await p.goto(base+"app/index.html");
   await p.getByRole("link",{name:"Review existing training records",exact:true}).waitFor();ck(await p.getByRole("link",{name:"Review existing training records",exact:true}).count()===1,name+" migration available before initialization");
   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
@@ -29,10 +35,22 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(await p.locator("#source option").count()===18,name+" common safety center reached with all native sources");
   await p.getByRole("link",{name:"Back to app",exact:true}).click();await p.getByRole("button",{name:"More",exact:true}).click();await p.getByRole("link",{name:"Review existing training records",exact:true}).click();await p.getByRole("heading",{name:"Review existing training"}).waitFor();
   ck(await p.getByRole("link",{name:"Back to BFit app",exact:true}).count()===1,name+" migration navigation");
+  // Exercise exact former website paths, not merely links on the new shell.
+  for(const [alias,entry] of aliases){
+   await p.goto(new URL(base).origin+alias+"#setup");
+   ck(await p.locator("script,form,iframe").count()===0,name+" former route has no executable writer "+alias);
+   ck(await p.getByRole("link",{name:"Open shared resource",exact:true}).getAttribute("href")===entry.canonical,name+" exact canonical target "+alias);
+  }
+  for(const entry of transition.entries){
+   await p.goto(new URL(base).origin+entry.aliases[0]);
+   await p.getByRole("link",{name:"Open shared resource",exact:true}).click();
+   await p.waitForURL(new URL(base).origin+entry.canonical);
+   ck(new URL(p.url()).pathname===entry.canonical,name+" former route reaches sealed resource "+entry.path);
+  }
   ck(missing.length===0,name+" no test-server fallback for document/script/style: "+JSON.stringify(missing));
   ck(await p.evaluate(()=>localStorage.length===0),name+" no competing storage");
   ck(pageErrors.length===0,name+" no uncaught page errors: "+JSON.stringify(pageErrors));
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"isolated consolidated package navigation and narrow viewport; no legacy source fallback",releaseAdmission:false}));assert.equal(checks,48);
+console.log(JSON.stringify({checks,scope:"sealed package navigation and exact 19-entry/31-alias overlay; no proof of old writer exclusion",releaseAdmission:false}));assert.equal(checks,291);
