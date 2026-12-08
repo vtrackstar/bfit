@@ -77,33 +77,44 @@ jobs:
       - name: Verify matching Playwright package and all browsers
         timeout-minutes: 5
         run: |
+          export HOME=/root
           npm install --no-save --no-package-lock --fetch-retries=1 --fetch-timeout=90000 playwright@1.64.0
           node --input-type=module -e 'import {chromium,firefox,webkit} from "playwright"; for(const [name,type] of Object.entries({chromium,firefox,webkit})){const b=await type.launch();try{const p=await b.newPage();await p.setContent("<title>BFit browser preflight</title>");if(await p.title()!=="BFit browser preflight")throw Error(name);console.log("Browser launch verified: "+name);}finally{await b.close();}}'
       - name: Strict backup bytes and receipt evidence
         if: matrix.suite == 'recovery'
         run: |
+          export HOME=/root
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/bfit-backup-final-http.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
           node technical/native-reliability/check-pass7-backup-bytes-browser.mjs
       - name: Privacy, protected copy and guarded startup
         if: matrix.suite == 'recovery'
         run: |
+          export HOME=/root
           node technical/native-reliability/check-pass7-local-privacy-browser.mjs
           node technical/native-reliability/check-routine-migration-browser.mjs
           node technical/native-reliability/check-handoff-guarded-writer-browser.mjs
           node technical/native-reliability/check-migration-screen-browser.mjs
       - name: Learning and exercise references with shared safety hold
         if: matrix.suite == 'integration'
-        run: node technical/native-reliability/check-pass8-learning-safety-browser.mjs
+        run: |
+          export HOME=/root
+          node technical/native-reliability/check-pass8-learning-safety-browser.mjs
       - name: Shared safety and educational controls
         if: matrix.suite == 'integration'
         run: |
+          export HOME=/root
           node technical/native-reliability/check-common-safety-center-browser.mjs
           node technical/native-reliability/check-transactional-guide-education-browser.mjs
       - name: Exact consolidated navigation, offline and beginner experience
         if: matrix.suite == 'integration'
         run: |
+          export HOME=/root
           node technical/native-reliability/check-consolidated-app-browser.mjs
           node technical/native-reliability/review-offline-runtime-closure.mjs
           node technical/native-reliability/check-offline-training-install-browser.mjs
