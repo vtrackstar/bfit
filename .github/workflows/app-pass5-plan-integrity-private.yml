@@ -57,6 +57,14 @@ jobs:
       - name: Verify personalized revision continuity and recovery
         if: always() && !cancelled()
         run: node technical/app-integration/check-pass5-personalized-continuity.mjs
+      - name: Verify free training synchronization and recovery
+        if: always() && !cancelled()
+        run: |
+          node technical/app-integration/check-training-sync-contract.mjs
+          node technical/app-integration/check-training-sync-receipt-contract.mjs
+          node technical/app-integration/check-guest-account-link.mjs
+          node technical/app-integration/check-account-sync-transport.mjs
+          node technical/app-integration/check-pass5-sync-continuity.mjs
       - name: Verify fictional private delivery admission
         if: always() && !cancelled()
         run: node technical/app-integration/private-delivery-admission.fixture.mjs
