@@ -2,8 +2,13 @@
 import {makeFixtureLifecycle} from "./plan-reference-lifecycle.fixture.mjs";
 import {validRichRow,normalizeRichActual,richCompletion} from "./personalized-multimodal.fixture.mjs";
 import {validSessionStructure,nextScheduledRow,validExternalWork,externalProjection} from "./personalized-structure.fixture.mjs";
-export function createPersonalizedFixture(){
+// The isolated replay caller owns all state; shared branches never escape until replay ends.
+// Live operations retain defensive copying and fresh authorization checks.
+export function createPersonalizedFixture({immutableReplay=false}={}){
  const refs=makeFixtureLifecycle(),id=x=>typeof x==="string"&&/^fixture-[a-z0-9][a-z0-9-]{0,62}$/.test(x),copy=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const frozenTree=x=>x===null||typeof x!=="object"||Object.isFrozen(x)&&Object.values(x).every(frozenTree);
+ const validatedHistorical=new WeakMap();
+ const branch=x=>immutableReplay?x:copy(x);
  const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(v=>Object.hasOwn(x,v));
  const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
  const safe=c=>c?.online===true&&c.storage==="verified"&&c.conflict===false&&c.safety?.ok===true&&c.safety.blocked===false;
@@ -12,6 +17,8 @@ export function createPersonalizedFixture(){
  const deny=(s,reason)=>({ok:false,state:copy(s),reason});
  function resolveSnapshot(raw,c,resolve){
   const ref=refs.parse(raw),r=resolve(ref),p=r?.snapshot;
+  const cached=immutableReplay&&r&&typeof r==="object"?validatedHistorical.get(r):null;
+  if(cached&&cached.raw===raw&&cached.owner===c.owner)return cached.value;
   if(ref.kind!=="personalized"||!id(c.owner)||r?.owner!==c.owner||r.approvedFixture!==true||r.adapterAdmitted!==true||r.eligibility!=="active"||r.termsMatched!==true||r.paymentVerified!==true||r.privateDeliveryVerified!==true||!same(r.reference,ref)||!(exact(p,["reference","approval","sessions"])||exact(p,["reference","approval","sessions","external"]))||!same(p.reference,ref)||!id(p.approval)||!Array.isArray(p.sessions)||!int(p.sessions.length,1,200))throw Error("unverified delivery");
   const sessions=new Set(),rows=new Set();
   for(const s of p.sessions){
@@ -24,7 +31,10 @@ export function createPersonalizedFixture(){
   }
   if(Object.hasOwn(p,"external")&&!validExternalWork(p.external,rows))throw Error("invalid external work");
   if(JSON.stringify(p).length>512000)throw Error("size");
-  return {broker:r,snapshot:copy(p)};
+  const frozen=immutableReplay&&frozenTree(r);
+  const value={broker:r,snapshot:frozen?p:copy(p)};
+  if(frozen)validatedHistorical.set(r,{raw,owner:c.owner,value});
+  return value;
  }
  function review(s,raw,c,resolve){
   if(!safe(c)||!ownerMatches(s,c)||s.active)return {status:"hold"};
@@ -39,28 +49,30 @@ export function createPersonalizedFixture(){
   if(confirmed!==true||q.status!=="preview"||!same(p,q))return deny(s,"review changed");
   const r=refs.activate(s.references,q.reference,raw,{...c,activeAttempt:false},ref=>({reference:ref,approvedFixture:true,adapterAdmitted:true,eligibility:"active"}),true);
   if(r.status!=="activated-fixture")return deny(s,"reference refused");
-  return {ok:true,state:{...copy(s),version:s.version+1,owner:c.owner,references:r.state,snapshots:[...copy(s.snapshots),q.snapshot]}};
+  return {ok:true,state:{...branch(s),version:s.version+1,owner:c.owner,references:r.state,snapshots:[...branch(s.snapshots),q.snapshot]}};
  }
  function current(s,c,resolve){
   if(!safe(c)||!ownerMatches(s,c))return null;
-  try{const p=s.snapshots.find(x=>x.reference.revision===s.references.active);return p&&same(resolveSnapshot(refs.encode(p.reference),c,resolve).snapshot,p)?p:null;}catch{return null;}
+  try{const p=s.snapshots.find(x=>x.reference.revision===s.references.active);if(!p)return null;const resolved=resolveSnapshot(refs.encode(p.reference),c,resolve).snapshot;return resolved===p||same(resolved,p)?p:null;}catch{return null;}
  }
  function begin(s,a,c,resolve){
   const p=current(s,c,resolve),session=p?.sessions.find(x=>x.id===a.session);
   if(a.expected!==s.version||a.confirmed!==true||s.active||!id(a.attempt)||!session||s.history.some(x=>x.attempt===a.attempt||(x.revision===p.reference.revision&&x.session===a.session&&x.complete)))return deny(s,"start refused");
-  return {ok:true,state:{...copy(s),version:s.version+1,active:{attempt:a.attempt,revision:p.reference.revision,session:a.session,rows:copy(session.rows),...(session.blocks?{blocks:copy(session.blocks)}:{}),actual:[]}}};
+  return {ok:true,state:{...branch(s),version:s.version+1,active:{attempt:a.attempt,revision:p.reference.revision,session:a.session,rows:branch(session.rows),...(session.blocks?{blocks:branch(session.blocks)}:{}),actual:[]}}};
  }
  function record(s,a,c,resolve){
   const p=current(s,c,resolve),w=s.active,r=w?.rows.find(x=>x.id===a.row);
   if(a.expected!==s.version||!w||!p||p.reference.revision!==w.revision||!r||w.actual.some(x=>x.row===a.row)||w.blocks&&nextScheduledRow(w)!==a.row)return deny(s,"entry refused");
   const actual=Array.isArray(r.metrics)?normalizeRichActual(r,a):exact(a,["expected","row","unit","actual","skipped"])&&a.unit===r.unit&&typeof a.skipped==="boolean"&&(a.skipped?a.actual===null:int(a.actual,0,100000))?{row:a.row,unit:a.unit,actual:a.actual,skipped:a.skipped}:null;
   if(!actual)return deny(s,"entry refused");
+  if(immutableReplay)return {ok:true,state:{...s,version:s.version+1,active:{...w,actual:[...w.actual,actual]}}};
   const n=copy(s);n.version++;n.active.actual.push(actual);return {ok:true,state:n};
  }
  function finish(s,a,c,resolve){
   if(a.expected!==s.version||!s.active||a.confirmed!==true||typeof a.complete!=="boolean"||!ownerMatches(s,c)||c?.storage!=="verified"||c.conflict!==false)return deny(s,"finish refused");
   const w=s.active,p=current(s,c,resolve);
   if(a.complete&&(!p||p.reference.revision!==w.revision||!w.rows.every(r=>w.actual.some(x=>Array.isArray(r.metrics)?richCompletion(r,x):x.row===r.id&&!x.skipped&&x.actual>0))))return deny(s,"incomplete or held");
+  if(immutableReplay)return {ok:true,state:{...s,version:s.version+1,history:[...s.history,{...w,complete:a.complete,prescribedRows:w.rows.length,recordedRows:w.actual.length}],active:null}};
   const n=copy(s);n.version++;n.history.push({...copy(w),complete:a.complete,prescribedRows:w.rows.length,recordedRows:w.actual.length});n.active=null;return {ok:true,state:n};
  }
  function viewExternal(s,c,resolve){const p=current(s,c,resolve);return p?{ok:true,rows:externalProjection(p)}:{ok:false,rows:[]};}
