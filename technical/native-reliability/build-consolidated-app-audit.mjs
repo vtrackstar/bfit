@@ -229,6 +229,14 @@ for(const path of [...routines.map(x=>x[2]),"guides/50-plus/plan/index.html","gu
  const css='<style id="bfit-pass4-workout-choices">@media screen{html body input:is([type=checkbox],[type=radio]){width:24px;height:24px;min-width:24px;min-height:24px;max-width:24px;flex-shrink:0;vertical-align:middle}html body label:has(>input:is([type=checkbox],[type=radio])){overflow-wrap:anywhere}html body .bfit-app-return a{display:inline-flex;align-items:center;min-height:44px;max-width:100%}html body details>summary{min-height:44px;box-sizing:border-box;padding-block:.5rem}'+extra+'}</style>';
  put(path,replace(html,"</head>",css+"</head>"));
 }
+// Shorten repeated instructional prose only. Retain original question labels,
+// explicit symptom choices, safety handling and both progression inputs.
+const mobilityPath="guides/build-your-mobility/transactional-routine.mjs";
+let mobility=get(mobilityPath);
+mobility=replace(mobility,"Reporting pain pauses this routine. Reporting uncertainty about symptoms also pauses other BFit guides that share this check in your browser. Your recorded practice stays available.","Pain pauses this routine. Uncertain symptoms also pause connected BFit guides in this browser. Your saved practice stays available.");
+mobility=replace(mobility,"After you finish, tell me how the movement went. If you had pain or unusual instability, select that option even if you completed the exercise.","After practice: choose how it felt. Report pain or unusual instability even if you finished.");
+put(mobilityPath,mobility);
+execFileSync(process.execPath,["--check",join(root,mobilityPath)],{stdio:"inherit"});
 // Independently enumerate every file rather than inheriting a partial inventory.
 function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const p=join(dir,n),st=lstatSync(p);assert(!st.isSymbolicLink(),p);if(st.isDirectory())result.push(...walk(p));else{assert(st.isFile(),p);result.push(relative(root,p));}}return result;}
 const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);

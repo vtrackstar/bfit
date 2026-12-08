@@ -170,6 +170,16 @@ try{
    await p.getByRole("button",{name:"Save how this felt",exact:true}).first().click();await ready();
    const mobility=await native("bfit-mobility-draft-v1"),practice=mobility.plan.find(x=>x.history.length);
    await scanState(p,engine,"Mobility saved practice");
+   if(stateAudit){
+    const forms=p.locator("#cards article form");assert(await forms.count()>0,engine+" remaining practice controls");
+    const before=await read(),first=forms.first();
+    assert(await first.getByLabel("I felt ready for this practice, without lingering discomfort or unusual fatigue",{exact:true}).isVisible());
+    assert(await first.getByLabel("I can already move the way I need to and want to keep that ability",{exact:true}).isVisible());
+    assert(await first.getByLabel("How did this movement feel?",{exact:true}).isVisible());
+    assert(await first.getByRole("button",{name:"Save how this felt",exact:true}).isVisible());
+    assert(JSON.stringify(before)===JSON.stringify(await read()),engine+" viewing next practice changed authority");
+    console.log("PASS4-MOBILITY "+engine+" required feedback, optional maintenance and explicit save retained");
+   }
    ck(!!practice,engine+" offline Mobility practice persisted");
    await p.reload();await ready();
    ck(JSON.stringify((await native("bfit-mobility-draft-v1")).plan.find(x=>x.key===practice.key&&x.side===practice.side).history)===JSON.stringify(practice.history),engine+" offline Mobility practice survives reload");

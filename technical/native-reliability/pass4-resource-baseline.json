@@ -1,0 +1,18 @@
+{
+  "scope": "sealed diagnostic package resource inventory",
+  "inventorySha256": "e42c427558943376b71c814425cebb5a8a56d3a6ea741cf042f849b1e41f5df7",
+  "totals": {
+    "files": 109,
+    "rawBytes": 2904554,
+    "gzipBytesEstimate": 822854,
+    "brotliBytesEstimate": 774440
+  },
+  "evidence": "48052865576 / 147430770115 / fa1f16327f09442633daaa645ceefe1af47c0f62",
+  "offline": {
+    "files": 72,
+    "logicalBytes": 1578602,
+    "twoCohortBytes": 3157239,
+    "totalPutCalls": 41,
+    "totalLogicalPutBytes": 692631
+  }
+}

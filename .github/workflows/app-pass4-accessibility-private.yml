@@ -1,7 +1,7 @@
-name: BFit Pass 4 progressive disclosure and regression (private)
+name: BFit Pass 4 mobility clarity and resource regression (private)
 on:
   push:
-    branches: [test/app-pass4-progressive-disclosure-2026-12-08]
+    branches: [test/app-pass4-resource-and-mobility-2026-12-08]
     paths:
       - 'technical/native-reliability/*transactional-*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
@@ -82,7 +82,8 @@ jobs:
       - name: Inventory sealed offline training dependencies (Pass 3 preparation)
         run: |
           node technical/native-reliability/audit-offline-training-dependencies.mjs
-          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit technical/native-reliability/pass4-resource-baseline.json
+          node technical/native-reliability/check-pass4-resource-regression.mjs
       - name: Install diagnostic browsers
         id: browsers
         run: |
