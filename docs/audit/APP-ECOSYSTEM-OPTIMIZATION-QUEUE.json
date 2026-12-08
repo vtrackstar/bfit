@@ -502,7 +502,7 @@
         "Verified scoped changes or retain decision, generated parity and identity deltas"
       ],
       "gate": "No altered programming, route intent or approved language without decision",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "C03",
@@ -516,7 +516,7 @@
         "Verified reusable interfaces/templates, versioned contract/compatibility checks"
       ],
       "gate": "Serialize any shared state changes; no second authority or speculative abstraction",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "C04",
@@ -530,7 +530,7 @@
         "Pinned dependencies, trigger/test coverage map, packaging classification, exact closure"
       ],
       "gate": "No weakened tests; preserve diagnostic/recovery evidence; no removal without proof",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "C05",
@@ -544,7 +544,7 @@
         "Matched measurements and retain/change decisions, scoped optimization batches"
       ],
       "gate": "Coordinate with C02-C04 when consumers overlap; no size-only pruning, no unapproved schema migration",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "I01",
@@ -561,7 +561,7 @@
         "One combined exact artifact/digest and complete impact/evidence map"
       ],
       "gate": "Re-pin after any change; test combined interactions, not independent green results",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "Q01",
@@ -575,7 +575,7 @@
         "Exact-head test evidence, historical route/fragment, writer/record/worker and rollback checks"
       ],
       "gate": "No unresolved material in-scope correctness or safety blocker",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "Q02",
@@ -589,7 +589,7 @@
         "Rendered comparisons, delivered language, applicable manual/device/AT/provider evidence"
       ],
       "gate": "Unknown independent evidence remains unknown; scope relevant release blocks",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "Q03",
@@ -695,9 +695,12 @@
     "allDependenciesExist": true,
     "topologicalWaves": 11,
     "readyForExecutionNow": [
-      "C05"
+      "Q03"
     ],
-    "blocked": []
+    "blocked": [
+      "F01: Q01/Q02/Q03 must finish",
+      "F02: separate owner adoption and actual production verification"
+    ]
   },
   "executionBatchPlan": {
     "decision": "OPT-STRATEGY-001 execution refinement 2026-12-08; owner requests fewer passes without reduced thoroughness",
@@ -5026,7 +5029,7 @@
     }
   },
   "batch2Execution": {
-    "state": "in_progress",
+    "state": "complete",
     "baseline": "b31836c7e44822fb477da9c8e4068136dd48b53b",
     "baselineSeal": "83f4e69b785b1f6ff8b9f676829d074595861485b426d097b72d8245f702cd1a",
     "branch": "test/ecosystem-optimization-batch2-2026-12-08",
@@ -5079,7 +5082,7 @@
         "scope": "Lock exact diagnostic browser dependencies, identify action/container/Node pin opportunities and coverage map by trigger+environment+assertions; reuse existing main CI approach, not historical workflow deletion.",
         "risk": "changing toolchain and therefore baseline comparability",
         "gate": "same browser versions, exact package seal; separate evidence for any upgraded toolchain; no unreviewed dependency or runtime additions",
-        "status": "in_progress",
+        "status": "complete_scoped",
         "lockCandidate": {
           "commit": "c2bcde2b71d89fa0a87830567ff56177492f95d3",
           "run": 48098101151,
@@ -5097,6 +5100,13 @@
             "reportedVulnerabilities": 0,
             "integratedRun": 48098921347
           }
+        },
+        "coverageMap": {
+          "path": "docs/audit/APP-ECOSYSTEM-CI-COVERAGE-2026-12-08.json",
+          "commit": "af13ec2781fc8a2208330686f5aa35fae3167fd9",
+          "mainWorkflows": 15,
+          "historicalWorkflowDefinitions": 68,
+          "decision": "Keep all original workflow definitions on their immutable refs; no historic branch-trigger activation or retirement. Use consolidated exact pipeline for current candidate, same dependency versions locked by integrity, pinned Actions. Node major and container tag still not digest-pinned, disclose rather than change toolchain mid-comparison."
         }
       },
       {
@@ -5109,7 +5119,7 @@
         "scope": "Compare canonical content and derived copies, prioritize repeated route/reading metadata and shared presentation; preserve intentional differences, approved voice and IDs; reuse existing registries rather than create editable duplicate authority.",
         "risk": "stale route/fragment/return, read-vs-train drift or changed programming",
         "gate": "generated parity or explicit scoped change decision; reference/route/beginner coverage and safety where affected",
-        "status": "in_progress",
+        "status": "complete_scoped",
         "visualAssurance": {
           "ownerDirection": "Visual standards explicitly apply across ecosystem and app; use existing BFit design authority, no separate competing palette or forced uniform layout.",
           "authority": [
@@ -5290,7 +5300,7 @@
         "scope": "Measure cold/warm and offline/cache/large record bottlenecks using existing probes and workload; evaluate 78,903 potential identical raw bytes only against context and measured benefit. No destructive compaction or claims of physical energy.",
         "risk": "extra latency, losing historical records or duplicate authority",
         "gate": "matched conditions, preserved actuals/targets/holds/receipts, no unapproved changes to storage or migration",
-        "status": "in_progress",
+        "status": "complete_scoped",
         "maintenanceOptimization": {
           "commit": "c2bcde2b71d89fa0a87830567ff56177492f95d3",
           "branch": "test/ecosystem-optimization-maintenance-2026-12-08",
@@ -5324,15 +5334,173 @@
           }
         },
         "runtimeReview": {
-          "state": "in_progress",
+          "state": "complete",
           "observed": "Existing shell already coalesces concurrent reading-manifest loads, retains the manifest in memory, avoids storage inspection on Learn and More, and uses view epoch checks to ignore stale async results. Do not remove safety inspection from Today/Train/Progress, or add cross-tab cache of authoritative records for speed. Existing size and offline activity probes distinguish package bytes and logical cache/writes from physical device/transfer.",
           "next": "Use sealed candidate package inventory to classify exact duplicate groups by offline/version/runtime role; measure matched cold and warm user journeys, requests, and storage activity with synthetic data before any runtime tuning. Preserve intentional offline duplication and rollback if no demonstrated benefit.",
           "measurement": {
             "commit": "031d36f9ec7ad8ad1bce119d35af1a101fbd0734",
             "branch": "test/ecosystem-optimization-runtime-2026-12-08",
             "run": 48100037468,
-            "status": "in_progress",
-            "design": "Five alternating before/after synthetic trials for each Chromium, Firefox, WebKit; exact original and canonical-color seals, 30 trials. Cold fresh context, initialized reload, first/warm reading, train navigation, routine open, weight/repetition save with authority revision and actuals readback. Intercepted raw response bytes and request counts, duplicate groups by paths. No HTTP cache, service worker, real network, energy or device latency claim; separately reuse prior exact offline stress. No runtime mutation."
+            "status": "qualified_diagnostic",
+            "design": "Five alternating before/after synthetic trials for each Chromium, Firefox, WebKit; exact original and canonical-color seals, 30 trials. Cold fresh context, initialized reload, first/warm reading, train navigation, routine open, weight/repetition save with authority revision and actuals readback. Intercepted raw response bytes and request counts, duplicate groups by paths. No HTTP cache, service worker, real network, energy or device latency claim; separately reuse prior exact offline stress. No runtime mutation.",
+            "evidence": {
+              "job": 147596561968,
+              "conclusion": "success",
+              "artifactId": 16185318862,
+              "archiveBytes": 4389,
+              "samples": 30,
+              "medians": {
+                "chromium": {
+                  "before": {
+                    "coldStartup": 34.88100200000008,
+                    "initialize": 52.638657999999964,
+                    "warmRecordReload": 30.697351999999682,
+                    "firstLearn": 56.76082099999985,
+                    "trainNavigation": 48.25218499999983,
+                    "warmLearn": 28.875588999999763,
+                    "routineOpen": 39.33044799999993,
+                    "saveWeightReadback": 21.788682000000335,
+                    "saveRepsReadback": 10.647167999999965
+                  },
+                  "after": {
+                    "coldStartup": 35.88355899999988,
+                    "initialize": 56.431016,
+                    "warmRecordReload": 29.471989000000008,
+                    "firstLearn": 53.88208400000008,
+                    "trainNavigation": 48.950070000000096,
+                    "warmLearn": 28.87730899999997,
+                    "routineOpen": 38.98894399999972,
+                    "saveWeightReadback": 21.35908900000004,
+                    "saveRepsReadback": 10.399998000000096
+                  }
+                },
+                "firefox": {
+                  "before": {
+                    "coldStartup": 63.09756800000105,
+                    "initialize": 92.84503699999914,
+                    "warmRecordReload": 44.90834799999993,
+                    "firstLearn": 65.06617199999982,
+                    "trainNavigation": 64.77192999999988,
+                    "warmLearn": 49.0382410000002,
+                    "routineOpen": 79.52026099999966,
+                    "saveWeightReadback": 34.554141999999956,
+                    "saveRepsReadback": 34.24340200000006
+                  },
+                  "after": {
+                    "coldStartup": 62.717452000000776,
+                    "initialize": 83.94934199999989,
+                    "warmRecordReload": 44.694518000000244,
+                    "firstLearn": 83.97030199999972,
+                    "trainNavigation": 59.43613699999878,
+                    "warmLearn": 49.407578999999714,
+                    "routineOpen": 76.55671399999937,
+                    "saveWeightReadback": 35.19288199999937,
+                    "saveRepsReadback": 19.100392000000284
+                  }
+                },
+                "webkit": {
+                  "before": {
+                    "coldStartup": 79.72154099999898,
+                    "initialize": 60.97324399999707,
+                    "warmRecordReload": 27.96386900000107,
+                    "firstLearn": 30.93810900000244,
+                    "trainNavigation": 31.295248000000356,
+                    "warmLearn": 30.67367000000013,
+                    "routineOpen": 67.37606400000004,
+                    "saveWeightReadback": 24.782215000001088,
+                    "saveRepsReadback": 32.6647269999994
+                  },
+                  "after": {
+                    "coldStartup": 81.00528300000224,
+                    "initialize": 50.9983889999985,
+                    "warmRecordReload": 28.323249000000942,
+                    "firstLearn": 31.32251499999984,
+                    "trainNavigation": 31.810943000000407,
+                    "warmLearn": 30.484773000000132,
+                    "routineOpen": 70.20789700000023,
+                    "saveWeightReadback": 25.687734000001,
+                    "saveRepsReadback": 33.58079699999871
+                  }
+                }
+              },
+              "duplicateRawBytes": 78903,
+              "duplicates": [
+                {
+                  "paths": [
+                    "exercise-library/app.js",
+                    "offline/releases/app-reading-1/exercise-library/app.js"
+                  ],
+                  "potentialDuplicateRawBytes": 8100,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "exercise-library/catalog-feed.js",
+                    "offline/releases/app-reading-1/exercise-library/catalog-feed.js"
+                  ],
+                  "potentialDuplicateRawBytes": 4837,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "exercise-library/feed-config.js",
+                    "offline/releases/app-reading-1/exercise-library/feed-config.js"
+                  ],
+                  "potentialDuplicateRawBytes": 138,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "exercise-library/glossary.js",
+                    "offline/releases/app-reading-1/exercise-library/glossary.js"
+                  ],
+                  "potentialDuplicateRawBytes": 11470,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "guides/guide-pages.js",
+                    "offline/releases/app-reading-1/guides/guide-pages.js"
+                  ],
+                  "potentialDuplicateRawBytes": 3303,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx",
+                    "offline/releases/app-reading-1/guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx"
+                  ],
+                  "potentialDuplicateRawBytes": 17847,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "offline/releases/app-reading-1/shared/free-guide-book.css",
+                    "shared/free-guide-book.css"
+                  ],
+                  "potentialDuplicateRawBytes": 18105,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "offline/releases/app-reading-1/shared/free-guide-book.js",
+                    "shared/free-guide-book.js"
+                  ],
+                  "potentialDuplicateRawBytes": 6648,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                },
+                {
+                  "paths": [
+                    "offline/releases/app-reading-1/shared/guide-navigation.js",
+                    "shared/guide-navigation.js"
+                  ],
+                  "potentialDuplicateRawBytes": 8455,
+                  "disposition": "versioned offline copy: preserve pending independent cohort/lifecycle evidence"
+                }
+              ],
+              "releaseAdmission": false,
+              "decision": "Retain runtime and storage boundaries: no demonstrated material user-facing benefit from speculative tuning; all nine exact duplicate groups are versioned offline pairs, preserve. Record Firefox firstLearn median +18.9 ms (~29%) as a diagnostic follow-up, not a proven causal regression; only shell colors changed between exact packages; five samples per engine/version, intercepted navigation and runner scheduling. No performance claim from noise. Q03 targeted repeated comparison if applicable; physical devices and actual network separate."
+            }
           }
         }
       }
@@ -5342,7 +5510,7 @@
       "First implementation is source/build orchestration only; no proven speed/size reduction yet.",
       "Existing app stress remains diagnostic. Manual device and novice, active restore and legacy writer exclusion, private provider/terms/fulfillment, host and owner release remain gated."
     ],
-    "next": "Review runtime measurements and duplicate classifications; retain safe versioned offline copies, tune only demonstrated bottlenecks. Complete C02–05 disposition, owner documentation and I01 integration with applicable prior evidence. Historical workflow coverage map and release gates still separate.",
+    "next": "Batch 3: exact complete local and synthetic-private regression; independent gates, future change rehearsals and owner closeout.",
     "integratedWorkingCandidate": {
       "commit": "c85bb4badd1f94983cd8fac736e86a17f1071f14",
       "branch": "test/ecosystem-optimization-routes-2026-12-08",
@@ -5351,6 +5519,49 @@
       "scope": "Build, visual and route refactor, maintenance batching and exact QA lock integrated; package and overlays verified against predecessor. Further runtime and final release assurance pending.",
       "seal": "44cde9302d25e58a20f7d2d8838a1be280fc3d363dd5469b94613a89a93e49fd",
       "priorRun": 48098921347
+    },
+    "closeout": {
+      "scope": "Batch 2 integrated diagnostic optimization, not production approval",
+      "acceptedCandidate": "c85bb4badd1f94983cd8fac736e86a17f1071f14",
+      "measurementCandidate": "031d36f9ec7ad8ad1bce119d35af1a101fbd0734",
+      "seal": "44cde9302d25e58a20f7d2d8838a1be280fc3d363dd5469b94613a89a93e49fd",
+      "evidenceRuns": [
+        48096829026,
+        48097928256,
+        48098101151,
+        48098921347,
+        48099489931,
+        48100037468
+      ],
+      "dispositions": {
+        "C02": "Shared design authority reused, six color roles plus heading/action ink derived at build, 30/21/9 website/app/offline pages and 169 shared snapshots, route metadata consolidation exact output; retain distinct resource layouts and offline copies. No forced theme migration or storefront edits.",
+        "C03": "Reuse build source contract and route classifications, preserve native domain programming and single-writer/storage/receipt interfaces. No new runtime abstraction or migration; direct negative and exact parity evidence.",
+        "C04": "Locked browser packages, pinned actions, historical coverage map, exact closure and retention; retain unreviewed diagnostic workflows and separate provider/private/production boundaries.",
+        "C05": "Measured 74.7% maintenance scanner median time reduction, exact report parity; synthetic startup/save medians, retained 78903 versioned duplicate bytes; no proven need for runtime rewrites. Firefox firstLearn follow-up in Q03; no physical performance claim.",
+        "I01": "All accepted changes integrated; exact 109-file app plus 25 overlay files independently rebuilt and verified after route refactor, all targeted integrated regressions pass and measurement runner verifies same seal. Full final regression launched as Batch 3."
+      }
     }
+  },
+  "batch3Execution": {
+    "state": "in_progress",
+    "candidate": "2815b082de1ecdf50c8d65b25ed4d3410d23e73d",
+    "branch": "test/ecosystem-optimization-final-2026-12-08",
+    "expectedSeal": "44cde9302d25e58a20f7d2d8838a1be280fc3d363dd5469b94613a89a93e49fd",
+    "finalRegression": {
+      "run": 48100513677,
+      "status": "in_progress",
+      "coverage": "Full Pass8 local and synthetic-private suites, 66 original command occurrences retained or delegated to validated runner, additional design/maintenance/lock checks, no production action."
+    },
+    "futureChangeRehearsals": {
+      "status": "ready",
+      "scope": "Isolated add/change/disable/retire rehearsals; prove stable source/route/ID/compatibility and owner effort; targeted Firefox firstLearn variability check if applicable."
+    },
+    "independentGates": [
+      "Real iPhone/Android and independent novice/manual assistive technology testing",
+      "Actual legacy writer exclusion, active restore qualification, HTTPS deployment/cache/rollback",
+      "Live private/provider admission, accepted terms, intake/fulfillment and storefront parity where applicable",
+      "Explicit owner adoption; no automatic release"
+    ],
+    "next": "Review final run, complete change rehearsals and focused performance follow-up, owner handbook and exact release record; scope any independent open gates."
   }
 }
