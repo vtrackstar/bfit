@@ -11,7 +11,7 @@ const required=["ownerApproval","authenticatedReadback","publicReadback","browse
 const template={schema:1,revision:rev,seal,providerVersion:version,url,accessMode:"install-verified",ownerApproval:null,authenticatedReadback:null,publicReadback:null,browserVerification:null,installVerification:null,privacyVerification:null,supportVerification:null,beginnerVerification:null,accessibilityVerification:null,features:{today:null,train:null,progress:null,learn:null,records:null}};
 // Evidence must be filled from observed results, not the synthetic fixture,
 // a provider build check, or the earlier intercepted/loopback tests.
-function evidence(s){return typeof s==="string"&&s.trim().length>=20&&!/synthetic only|pending|not verified|placeholder|TODO/i.test(s);}
+function evidence(s){return typeof s==="string"&&s.trim().length>=20&&!/synthetic only|pending|not verified|placeholder|TODO/i.test(s)&&(process.argv.includes("--check")||!/test fixture|synthetic|simulated|mock/i.test(s));}
 const verifyReadback=(x)=>x&&x.passed===true&&x.seal===seal&&x.checked===90&&x.missing===8&&Array.isArray(x.errors)&&x.errors.length===0&&x.origin===new URL(url).origin&&evidence(x.reference);
 function prepare(e){
  assert.equal(e.schema,1);assert.equal(e.revision,rev);assert.equal(e.seal,seal);assert.equal(e.providerVersion,version);assert.equal(e.url,url);
