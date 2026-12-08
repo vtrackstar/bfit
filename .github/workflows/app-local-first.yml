@@ -31,6 +31,7 @@ on:
       - 'technical/native-reliability/*transactional-remaining-routines*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
       - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'
+      - 'technical/native-reliability/check-routine-migration-browser.mjs'
       - 'technical/native-reliability/build-transactional-guide-education.mjs'
       - 'technical/native-reliability/transactional-free-guide-education.mjs'
       - 'technical/native-reliability/check-transactional-guide-education-browser.mjs'
@@ -214,6 +215,7 @@ jobs:
           node technical/native-reliability/build-transactional-remaining-routines.mjs
           node technical/native-reliability/check-transactional-remaining-routines-browser.mjs
           node technical/native-reliability/check-routine-timer-ownership-browser.mjs
+          node technical/native-reliability/check-routine-migration-browser.mjs
       - name: Verify sealed production path candidate and disabled writers
         run: node technical/native-reliability/check-production-release-candidate-browser.mjs
       - name: Test combined app routes and shared records

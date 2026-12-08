@@ -35,6 +35,13 @@ code=replace(code,"document.addEventListener('visibilitychange',()=>{if(!documen
 assert(code.trimEnd().endsWith("render();"));code=code.trimEnd()+"\nonStop(stopClock);\nreturn render;\n";
 put("guides/weekend-warrior/transactional-routine.mjs",'import {startRoutine} from "../../runtime/routine-transaction-runtime.mjs";\nawait startRoutine({key:"bfit-weekend-warrior-v1",renderHost:document.querySelector("main"),initialize:(localStorage,{run,onStop})=>{\n'+code+'}});');
 put(weekend,html.replace(match[0],'<script type="module" src="./transactional-routine.mjs"></script>'));
+// Extend only the consolidated migration screen. Routine records are opaque
+// preservation evidence, not validated programming state or training admission.
+const migrationPath="app/migration.mjs";
+let migration=readFileSync(join(root,migrationPath),"utf8");
+migration=replace(migration,'const keys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"]);','const routineNames=new Map([["bfit-glutes-v1","Build Your Glutes"],["bfit-mobility-draft-v1","Build Your Mobility"],["bfit.conditioning.public.v1","Build Your Conditioning"],["bfit-50plus-v1","Keep Moving 50+"],["bfit-weekend-warrior-v1","Weekend Warrior"]]);\\nconst keys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1",...routineNames.keys()]);'.replace("\\n","\n"));
+migration=replace(migration,' const row=document.createElement("li");row.textContent=p.other+" other records stay on the website.";summary.append(row);',' for(const [key,name] of routineNames){if(!p.snapshot.rows.some(([k])=>k===key))continue;const item=document.createElement("li");item.textContent=name+": existing record found — protected copy only; separate routine review required.";summary.append(item);}\\n const row=document.createElement("li");row.textContent=p.other+" other records stay on the website.";summary.append(row);'.replace("\\n","\n"));
+put(migrationPath,migration);
 const original=JSON.parse(readFileSync(join(root,"app/package-inventory.json"),"utf8")),all=[...new Set([...original.entries.map(e=>e.path),...paths])];
 const entries=all.map(path=>{const b=readFileSync(join(root,path));return {path,bytes:b.length,sha256:createHash("sha256").update(b).digest("hex")};});
 writeFileSync(join(root,"app/package-inventory.json"),JSON.stringify({scope:"private five-routine integration; timer and migration qualification outstanding",releaseAdmission:false,entries},null,2));

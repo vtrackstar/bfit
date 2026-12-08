@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {execFileSync} from "node:child_process";
+import {chromium,firefox,webkit} from "playwright";
+const root="transactional-all-routines-rehearsal",origin="https://vtrackstar.github.io",base=origin+"/bfit/app-rehearsal/",legacy=origin+"/bfit/";
+const paths=new Set(JSON.parse(readFileSync(root+"/app/package-inventory.json","utf8")).entries.map(e=>e.path));
+const main=new Set(execFileSync("git",["ls-files","-z"],{cwd:"main-source",encoding:"utf8"}).split("\0"));
+const keys=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
+let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
+for(const [name,type] of Object.entries({chromium,firefox,webkit})){
+ const browser=await type.launch();
+ try{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"});
+  await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();let p,dir;if(u.pathname.startsWith("/bfit/app-rehearsal/")){p=u.pathname.slice("/bfit/app-rehearsal/".length);dir=paths.has(p)?root:null;}else if(u.pathname.startsWith("/bfit/")){p=u.pathname.slice("/bfit/".length);dir=main.has(p)?"main-source":null;}if(!dir)return r.abort();return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(dir,p))});});
+  const w=await ctx.newPage(),p=await ctx.newPage();
+  for(const page of [w,p])await page.clock.install({time:new Date("2026-12-07T23:00:00Z")});
+  await w.goto(legacy+"guides/build-your-glutes/index.html");
+  await w.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await w.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).fill("8");
+  await w.goto(legacy+"guides/build-your-mobility/index.html");await w.getByRole("button",{name:"See my workout",exact:true}).click();
+  await w.getByLabel("How did this movement feel?",{exact:true}).first().selectOption("comfortable");await w.getByRole("button",{name:"Save how this felt",exact:true}).first().click();
+  await w.goto(legacy+"guides/build-your-conditioning/index.html");await w.locator("#setup-next").click();await w.locator('[data-step="1"]').waitFor();
+  await w.locator('[name="setup"]').fill("Fictional walk");await w.locator('[name="comfortableMinutes"]').fill("10");await w.locator("#setup-next").click();await w.locator('[data-step="2"]').waitFor();
+  await w.locator('[name="restricted"]').selectOption("false");await w.locator('[name="vigorousSuitable"]').selectOption("true");await w.locator("#setup-next").click();await w.locator('[data-step="3"]').waitFor();await w.locator("#setup-next").click();await w.locator('[data-step="4"]').waitFor();await w.locator("#setup-save").click();
+  await w.goto(legacy+"guides/weekend-warrior/index.html");await w.locator("#card0 h2 button").click();await w.locator("#card0 textarea").fill("Fictional training: 8 reps.");
+  await w.goto(legacy+"guides/50-plus/activities/index.html");await w.locator("#confidence").selectOption("review");
+  const originals=await w.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),keys);
+  for(const k of keys)ck(typeof originals[k]==="string"&&originals[k].length>2,name+" real website record "+k);
+  await w.evaluate(()=>localStorage.setItem("bfit-unclassified-test-v1","keep this original"));
+  const all=await w.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+  await p.goto(base+"app/migration.html");
+  const status=p.getByRole("status");await p.getByRole("button",{name:"Check existing records"}).click();await status.filter({hasText:"Records reviewed"}).waitFor();
+  ck(await p.getByText("protected copy only; separate routine review required.",{exact:false}).count()===5,name+" every routine clearly requires review");
+  await p.getByRole("checkbox").check();await p.getByRole("button",{name:"Stage protected copy"}).click();await status.filter({hasText:"Protected copy staged. Your original records are unchanged."}).waitFor();
+  const staged=await p.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
+  ck(staged.status==="quarantined",name+" no activation");
+  for(const key of keys)ck(staged.snapshot.rows.find(([k])=>k===key)?.[1]===originals[key],name+" byte-exact "+key);
+  ck(staged.snapshot.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:")),name+" safety event retained");
+  ck(!staged.snapshot.rows.some(([k])=>k==="bfit-unclassified-test-v1"),name+" unknown source retained only");
+  ck(await w.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))===all,name+" all originals intact");
+  await p.reload();await p.getByRole("button",{name:"Check existing records"}).click();await status.filter({hasText:"Records need review"}).waitFor();
+  ck(await p.getByRole("button",{name:"Stage protected copy"}).isDisabled(),name+" cannot overwrite staged copy");
+  await ctx.close();
+ }finally{await browser.close();}
+}
+console.log(JSON.stringify({checks,scope:"byte-exact preservation of all five actual website routine records; separate routine validation required",releaseAdmission:false}));assert.equal(checks,48);
