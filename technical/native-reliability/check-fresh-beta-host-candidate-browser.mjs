@@ -85,7 +85,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   }
 
   const p=ui.p;
-  for(const path of ["probe.html","wrong.html","offline/pilot.html","app/personalized.html","app/video-review.html","app/coaching.html","app/migration.html"]){const r=await p.goto(origin+base+path);ck(r.status()===404,name+" deferred/test route absent "+path);}
+  for(const path of ["probe.html","wrong.html","offline/pilot.html","app/personalized.html","app/video-review.html","app/coaching.html","app/migration.html"]){const r=live?await ui.c.request.get(origin+base+path,{maxRedirects:0}):await p.goto(origin+base+path);ck(r.status()===404,name+" deferred/test route absent "+path);}
   await p.goto(origin+base+"destination-record-review.html");ck(await p.getByLabel("Choose your saved BFit record file",{exact:true}).isEnabled(),name+" read-only recovery route available");
   await p.goto(origin+base+"app/index.html#learn");await p.getByText("This first release requires an internet connection.",{exact:true}).waitFor();ck(await p.getByRole("link",{name:"Manage offline reading",exact:true}).count()===0,name+" offline not advertised");
   if(live){
