@@ -1,0 +1,23 @@
+# BFit final host and beginner setup handoff
+2026-12-08. This is a preflight and evidence contract, not a deployment instruction or assertion of readiness.
+## Exact candidate
+- Final conflict-stop overlay seal: 3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee.
+- Parent installable candidate: 4471e7394815384a84f1f5029c04271f7df7b8ef3b05909b5bb7b195a2513a11.
+- 54 independent record-stop checks passed in run48172617129. Parent 143 integrated/setup checks and 100 hosting rehearsal checks previously passed. Final requalification workflow required before actual host deployment.
+- 89 inventory asset entries plus manifest; 2,061,933 asset bytes excluding manifest. No live release approval is inferred.
+- Proposed target: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html. Host not yet verified.
+- Independent production DB and scoped worker. Existing GitHub Pages training records and the existing two-file host rehearsal must not be modified.
+
+## Release handoff checklist
+1. Verify final workflow at its exact commit, all three browser engines, final asset readback/tamper results and setup guide PR129 checks. Record exact run IDs and seal; do not use an older parent artifact or permit automatic promotion.
+2. Build the exact host layout in CI using BFIT_FINAL_CANDIDATE=1; retain manifest, 90 asset files plus _headers, reviewed config and readback contract. No credentials or deployment command in public asset directory. Compare all hashes and exact tree; check the candidate has no private/test routes, preview host, personal data or alternate writer activation.
+3. Obtain approval for actual production-host setup and access, not the rehearsal Worker. Use separate bfit-app Worker, assets only, no fallback HTML, no preview URLs. Keep Hub app button disabled. A noindex header is not access control: before putting an active training runtime on a public host, explicitly scope the deployment to private qualification or accepted controlled beta. If a private qualification route needs provider authentication, configure it separately and verify it. Do not claim private exposure based on noindex.
+4. After approved host setup, run BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-cloudflare-beta-handoff.mjs --live against the exact origin. Compare all 90 decoded asset digests/sizes/statuses, header values, worker scope and missing paths. Record provider version, date and actual evidence. No write tests against live user history.
+5. Perform fresh-context device and beginner checks. Open actual entry in normal browser, confirm explicit fresh-start declaration only if no known prior records, choose a goal, save test workout, check Progress, download a copy, return to same browser after close/reopen. Optional home-screen access: test on supported iPhone Safari and Android Chrome, confirm consistent access method before saving; do not suggest browser/icon storage always shares records. If unsupported, use browser/bookmark. Never instruct clearing data. Exercise loss of connection/reconnect without pretending offline training exists.
+6. Use keyboard, text scaling, visible focus, labels, announcements and representative assistive technology tasks. Document actual devices/OS/browser versions and real novice observations; automated Chromium/Firefox/WebKit does not establish physical or human-participant evidence.
+7. Record owner acceptance of limitations (no advanced restore/cloud sync, old offline copies cannot globally be excluded, storage failure can prevent durable pause, optional home-screen behavior can vary). Confirm actual release scope, privacy/support and rollback plan. Do not replace earlier history or promote a synthetic diagnostic.
+8. Only after approval and evidence, activate Hub PR129 in appropriate release mode. Populate exact revision, URL, hosted/physical verification, owner approval, support/privacy and fingerprint; retain only qualified feature claims. Browser remains direct access; setup guide is not mandatory install wizard. Preserve existing Hub visual, language and navigation standards.
+9. Monitor release, stop new enrollment if a record or safety issue is found; preserve confirmed records and original sources. No rollback to an old writer or schema without compatibility evidence. Retain the final sealed artifacts and logs.
+
+## Parallel work and blockers
+The provider account/setup, physical-device/novice tests, and final publication evidence cannot be replaced by browser interception. All independent prep is available before those actions. The current host package remains a review output; the Hub is unchanged. No access credentials requested in chat or stored in repository.
