@@ -42,7 +42,7 @@ for(const [p,expected] of Object.entries(manifest)){
  const html=read(main,p);sourceSnapshots+=checkPage(html,expected,p);
  if(inventoryPaths.has(p)){appSnapshots+=checkPage(read(root,p),expected,"app/"+p,html);app.push(p);}
  for(const copy of inventoryPaths){
-  if(copy.startsWith("offline/releases/")&&copy.endsWith("/"+p)){
+  if(copy.match(/^offline\/releases\/[^/]+\/(.+)$/)?.[1]===p){
    offlineSnapshots+=checkPage(read(root,copy),expected,copy,html);offline.push(copy);
   }
  }
