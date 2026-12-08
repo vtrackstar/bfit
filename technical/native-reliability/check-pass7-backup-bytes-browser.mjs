@@ -7,7 +7,8 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  try{
   const ctx=await browser.newContext();
   await ctx.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
-  const p=await ctx.newPage();await p.goto(base+"/technical/native-reliability/local-record-backup.fixture.mjs");
+  await ctx.route(base+"/pass7-backup-probe.html",r=>r.fulfill({contentType:"text/html",body:"<!doctype html><title>Fictional backup integrity probe</title>"}));
+  const p=await ctx.newPage();await p.goto(base+"/pass7-backup-probe.html");
   const result=await p.evaluate(async()=>{
    const b=await import("/technical/native-reliability/local-record-backup.fixture.mjs"),a=await import("/technical/native-reliability/common-transaction.fixture.mjs");
    const id="11111111-1111-4111-8111-111111111111",id2="22222222-2222-4222-8222-222222222222";
