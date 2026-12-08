@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,cpSync,existsSync,mkdirSync,readdirSync,lstat
 import {join,dirname,relative,posix} from "node:path";
 import {createHash} from "node:crypto";
 import {gzipSync} from "node:zlib";
+import {execFileSync} from "node:child_process";
 const root="consolidated-app-audit",source="transactional-all-routines-rehearsal";
 assert(!existsSync(root));cpSync(source,root,{recursive:true,errorOnExist:true});
 const put=(path,raw)=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),raw);};
@@ -29,10 +30,12 @@ shell=replace(shell,'if(lean){action(s,"Browse educational resources"','if(lean)
  const copyEdits=[["Pinned educational reference","Learn the basics, then explore the examples at your own pace."],["Initialize fictional app records","Start saving workouts on this device"],["Fictional records initialized.","You can now save sample workouts on this device."],["Confirmed records unavailable","Your saved workouts are unavailable"],["No confirmed starting record","No starting check saved yet"],["Native journal available — open guide to review","Your Pistol Squat records are saved. Open the guide to review them."],["Native training record available","Your training history is saved"],["Create checked evidence file","Download a copy of your saved records"],["Review a checked evidence file (no import)","Check a saved file (does not replace your records)"],["Review a previous evidence file","Check a previously saved file"],["Check browser storage","Check how your browser saves records"],["Storage needs review: ","Your saved records need checking: "],["Confirmed training records","Your saved training"],["Do not replace or clear existing records. Initialize only this empty fictional diagnostic authority.","Keep your existing records. Check them before starting again."],["Choose training when you are ready. No account, payment or personal profile is required to set up local records.","Start saving sample workouts in this private test app when you are ready. You can read the guides first without setting anything up."]];
  for(const [old,next] of copyEdits)shell=replace(shell,old,next);
  const routineCopy={"build-glutes":"Build strength in your glutes and legs with a guided gym routine.","build-mobility":"Choose a movement or a short whole-body routine. Start with a comfortable version.","build-conditioning":"Build stamina or recover between efforts using an activity you already know.","keep-moving":"Choose manageable strength, balance and everyday movement for adults 50 and older.","weekend-warrior":"Fit short strength and cardio sessions around a busy week."};
- shell=replace(shell,'const routineRoutes='+JSON.stringify(routines)+';','const routineRoutes='+JSON.stringify(routines)+';\\nconst routineCopy='+JSON.stringify(routineCopy)+';'.replace("\\n","\n"));
+ shell=replace(shell,'const routineRoutes='+JSON.stringify(routines)+';','const routineRoutes='+JSON.stringify(routines)+';\nconst routineCopy='+JSON.stringify(routineCopy)+';');
  shell=replace(shell,'"Open your routine to build or review your training."','routineCopy[id]');
- shell=replace(shell,'if(selected==="Today")card("Choose or review your training"', 'if(selected==="Train"&&lean){const start=card("What would you like to work on?","Choose one guide that fits your goal. You can read the instructions before starting; you do not need to do every program.");action(start,"Read a guide first",()=>navigate("Learn"),true);}\\n  if(selected==="Today")card("Choose or review your training"'.replace("\\n","\n"));
+ shell=replace(shell,'if(selected==="Today")card("Choose or review your training"', 'if(selected==="Train"&&lean){const start=card("What would you like to work on?","Choose one guide that fits your goal. You can read the instructions before starting; you do not need to do every program.");action(start,"Read a guide first",()=>navigate("Learn"),true);}\n  if(selected==="Today")card("Choose or review your training"');
 put("app/shell.mjs",shell);
+// Validate emitted code, not just this generator, before starting browser tests.
+execFileSync(process.execPath,["--check",join(root,"app/shell.mjs")],{stdio:"inherit"});
 const integrated=[...routines.map(x=>x[2]),"guides/50-plus/index.html","guides/50-plus/plan/index.html","guides/50-plus/progress/index.html"];
 const educational=["guides/50-plus/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/foundation/example-week.html","guides/gamer-fit/walkthrough.html","guides/mobility/example-week.html","guides/run-strong/example-week.html"];
 for(const path of [...new Set([...integrated,...educational])]){
@@ -47,6 +50,34 @@ function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const
 const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);
 const missing=[],externalRuntime=[],navigation=[];
 const base="https://vtrackstar.github.io/bfit/app-rehearsal/";
+// Repair only inventoried links. Keep general learning references in the app;
+// don't send readers to an older, independently writable planner. Hub and
+// coaching links explicitly leave the app for their existing public destinations.
+const navRules=new Map([
+ ["guides/50-plus/plan/index.html|guides/mobility/index.html","guides/mobility/example-week.html"],
+ ["guides/build-your-glutes/index.html|guides/foundation/index.html","guides/foundation/example-week.html"],
+ ["guides/weekend-warrior/index.html|guides/foundation/index.html","guides/foundation/example-week.html"],
+ ["guides/build-your-mobility/index.html|","https://vtrackstar.github.io/bfit/"],
+ ["guides/gamer-fit/walkthrough.html|","https://vtrackstar.github.io/bfit/"],
+ ["guides/understanding-macros/index.html|","https://vtrackstar.github.io/bfit/"],
+ ["guides/foundation/example-week.html|coaching/index.html","https://vtrackstar.github.io/bfit/coaching/"]
+]);
+const repairedNavigation=[];
+for(const path of paths.filter(x=>x.endsWith(".html")&&!x.startsWith("offline/"))){
+ const html=get(path);
+ const patched=html.replace(/<a\b[^>]*\bhref\s*=\s*(["'])([^"']+)\1[^>]*>/gi,(tag,quote,raw)=>{
+  if(raw.startsWith("#")||/^(mailto:|tel:|data:)/i.test(raw))return tag;
+  const u=new URL(raw,base+path);if(!u.href.startsWith(base))return tag;
+  const target=u.pathname.slice(new URL(base).pathname.length).replace(/\/$/,"/index.html");
+  if(set.has(target))return tag;
+  const dest=navRules.get(path+"|"+target);if(!dest)return tag;
+  assert(dest.startsWith("https://")||set.has(dest),"Missing reviewed replacement: "+dest);
+  const next=(dest.startsWith("https://")?dest:posix.relative(posix.dirname(path),dest))+u.search+u.hash;
+  repairedNavigation.push({path,from:raw,to:next});
+  return tag.replace(/(\bhref\s*=\s*)(["'])([^"']+)\2/i,(_,prefix,q)=>prefix+q+next+q);
+ });
+ if(patched!==html)put(path,patched);
+}
 for(const path of paths.filter(x=>x.endsWith(".html"))){
  const html=get(path);
  for(const m of html.matchAll(/<(script|link)\b[^>]*>/gi)){
@@ -61,9 +92,11 @@ for(const path of paths.filter(x=>x.endsWith(".html"))){
  }
 }
 assert.deepEqual(missing,[],"Missing direct runtime dependency");assert.deepEqual(externalRuntime,[],"External runtime dependency");
+assert.deepEqual(navigation,[],"Unresolved internal navigation in consolidated package");
 const entries=paths.map(path=>{assert(!/(^|\/)(technical|private|secrets|credentials|node_modules|\.git)(\/|$)/i.test(path),path);assert(!/\.(pem|key|env|sqlite|zip)$/i.test(path),path);const b=readFileSync(join(root,path));return {path,bytes:b.length,gzipBytes:gzipSync(b).length,sha256:createHash("sha256").update(b).digest("hex")};});
 const stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),gzipBytesEstimate:entries.reduce((n,e)=>n+e.gzipBytes,0),unresolvedNavigation:navigation.length};
 put(manifest,JSON.stringify({scope:"private consolidated audit package; not production admission",releaseAdmission:false,stats,entries},null,2));
-writeFileSync("consolidated-app-navigation-audit.json",JSON.stringify({missing,externalRuntime,navigation,stats,releaseAdmission:false},null,2));
+writeFileSync("consolidated-app-navigation-audit.json",JSON.stringify({missing,externalRuntime,navigation,repairedNavigation,stats,releaseAdmission:false},null,2));
 console.log(JSON.stringify({scope:"consolidated exact-file inventory and direct runtime audit",...stats,releaseAdmission:false}));
+console.log("REPAIRED NAVIGATION "+JSON.stringify(repairedNavigation));
 console.log("UNRESOLVED NAVIGATION "+JSON.stringify(navigation.slice(0,50)));
