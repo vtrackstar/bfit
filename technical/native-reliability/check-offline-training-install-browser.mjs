@@ -71,7 +71,7 @@ try{
    const before=await read();
    ck(before.status==="missing",engine+" no training records before explicit initialization");
    // The install action is invoked by test harness only, not shipped UI.
-   await p.evaluate(async()=>{await navigator.serviceWorker.register("../training-worker-diagnostic.js",{scope:"../"});await navigator.serviceWorker.ready;});
+   await p.evaluate(async()=>{await navigator.serviceWorker.register("../training-worker-diagnostic.js",{scope:"../"});await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("Worker readiness timeout")),30000))]);});
    await p.reload();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
    ck(await p.evaluate(async n=>{const c=await caches.open(n);return (await c.keys()).length;},cacheName)===entries.length,engine+" all and only admitted files installed");
    ck(JSON.stringify(await read())===JSON.stringify(before),engine+" installation never creates training authority");
@@ -100,9 +100,9 @@ try{
    const reopened=await ctx.newPage();await reopened.goto(base+"app/index.html#train");await reopened.getByRole("link",{name:"Open Build Your Glutes",exact:true}).waitFor();
    ck(await reopened.evaluate(()=>!!navigator.serviceWorker.controller),engine+" disconnected new tab is controlled");
    await reopened.close();
-   const unknown=await p.evaluate(async url=>{const q=await fetch(url);return q.status;},base+"not-admitted.json").catch(()=>503);
+   const unknown=await p.evaluate(async url=>{const q=await fetch(url);return q.status;},base+"not-admitted.json");
    ck(unknown===503,engine+" unlisted offline resource not fabricated");
-   const badQuery=await p.evaluate(async url=>{const q=await fetch(url);return q.status;},base+"app/empty-records.json?unknown=1").catch(()=>503);
+   const badQuery=await p.evaluate(async url=>{const q=await fetch(url);return q.status;},base+"app/empty-records.json?unknown=1");
    ck(badQuery===503,engine+" unreviewed query not served from cohort");
    ck(JSON.stringify(await p.evaluate(async n=>(await (await caches.open(n)).keys()).map(r=>r.url).sort(),cacheName))===JSON.stringify(cacheKeys),engine+" unknown requests and training never expand cache");
    ck(await p.evaluate(()=>localStorage.length===0),engine+" no legacy storage writer");
