@@ -1,0 +1,30 @@
+name: BFit Pass 6 coaching workflow (private)
+on:
+  push:
+    branches: [test/app-pass6-coaching-workflow-2026-12-08]
+    paths:
+      - 'technical/app-integration/coaching-service.fixture.mjs'
+      - 'technical/app-integration/coach-workflow.fixture.mjs'
+      - 'technical/app-integration/included-review.fixture.mjs'
+      - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
+      - 'technical/app-integration/check-coaching-service.mjs'
+      - 'technical/app-integration/check-included-review.mjs'
+      - '.github/workflows/app-pass6-coaching-private.yml'
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify coach queue, consent and service obligations
+        run: |
+          node technical/app-integration/coach-workflow.fixture.mjs
+          node technical/app-integration/check-coaching-service.mjs
+          node technical/app-integration/check-included-review.mjs
