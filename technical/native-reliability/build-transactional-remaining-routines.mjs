@@ -31,7 +31,7 @@ code=replace(code,"window.addEventListener('storage',e=>{if(e.key===key||e.key==
 code=replace(code,"sound.onchange=async()=>{","sound.onchange=()=>{");
 code=replace(code,"if(data.sound){await enableAudio();cue('work')}","if(data.sound){void enableAudio().then(()=>cue('work'))}");
 code=replace(code,"ticker=setInterval(paintClock,200);","ticker=setInterval(()=>{void run(()=>paintClock());},1000);");
-code=replace(code,"document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepScreenAwake()});","document.addEventListener('visibilitychange',()=>{if(document.hidden&&startedAt!==null){void run(()=>{interruptClock();render();});}});");
+code=replace(code,"document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepScreenAwake()});","document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt(()=>{if(startedAt!==null){interruptClock();render();}});});");
 // Persist confirmed seconds only; never infer elapsed time across reload.
 code=replace(code,"function resetClock(){","function resetClock(){if(data.timerAttempt){const checkpoint=data.timerAttempt;const active=data.logs[checkpoint.week+'-1'];if(active&&!active.done){active.interrupted=true;active.interruptedSeconds=checkpoint.seconds;active.note=(active.note?active.note+'\\n':'')+'Circuit interrupted. Last confirmed timer time: '+checkpoint.seconds+' seconds.';}delete data.timerAttempt;save();}");
 code=replace(code,"if(finished){ stopClock(); elapsedMs=lapMs; }","if(finished){stopClock();elapsedMs=lapMs;if(data.timerAttempt){delete data.timerAttempt;save();}}else if(startedAt!==null||data.timerAttempt){if(!data.timerAttempt||data.timerAttempt.seconds!==seconds){data.timerAttempt={week:data.w,seconds};save();}}");
@@ -49,7 +49,7 @@ code=replace(code,"Interrupted for safety. Record actual work below. This visit 
 assert(code.trimEnd().endsWith("render();"));
 code=code.trimEnd().slice(0,-"render();".length)+"if(data.timerAttempt){const t=data.timerAttempt;if(!t||!['1','2','3','4'].includes(String(t.week))||!Number.isInteger(t.seconds)||t.seconds<0||t.seconds>=540||!data.logs[t.week+'-1'])throw Error('Unreviewed circuit checkpoint');resetClock();}\\nrender();".replace("\\n","\n");
 assert(code.trimEnd().endsWith("render();"));code=code.trimEnd()+"\nonStop(stopClock);\nreturn render;\n";
-put("guides/weekend-warrior/transactional-routine.mjs",'import {startRoutine} from "../../runtime/routine-transaction-runtime.mjs";\nawait startRoutine({key:"bfit-weekend-warrior-v1",renderHost:document.querySelector("main"),initialize:(localStorage,{run,onStop})=>{\n'+code+'}});');
+put("guides/weekend-warrior/transactional-routine.mjs",'import {startRoutine} from "../../runtime/routine-transaction-runtime.mjs";\nawait startRoutine({key:"bfit-weekend-warrior-v1",renderHost:document.querySelector("main"),initialize:(localStorage,{run,interrupt,onStop})=>{\n'+code+'}});');
 put(weekend,html.replace(match[0],'<script type="module" src="./transactional-routine.mjs"></script>'));
 // Extend only the consolidated migration screen. Routine records are opaque
 // preservation evidence, not validated programming state or training admission.

@@ -9,7 +9,7 @@ async function acquireRoutineTimer(locks){
 }
 export async function startRoutine({key,initialize,renderHost}){
  if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"].includes(key))throw Error("Private routine rehearsal only");
- let active=null,revision=null,busy=false,blocked=false,render=null,stopHandler=null,owner=null;
+ let active=null,revision=null,busy=false,blocked=false,render=null,stopHandler=null,owner=null,pendingInterrupt=null;
  const timerCapable=["bfit.conditioning.public.v1","bfit-weekend-warrior-v1"].includes(key);
  const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
  const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
@@ -29,7 +29,7 @@ export async function startRoutine({key,initialize,renderHost}){
    }
   }
  }
- function stop(message){blocked=true;try{stopHandler?.();}catch{}owner?.release();owner=null;renderHost.inert=true;status.textContent=message;}
+ function stop(message){blocked=true;pendingInterrupt=null;try{stopHandler?.();}catch{}owner?.release();owner=null;renderHost.inert=true;status.textContent=message;}
  async function execute(action){
   if(busy||blocked)return;busy=true;renderHost.inert=true;status.textContent="Saving and checking records…";
   try{
@@ -42,8 +42,11 @@ export async function startRoutine({key,initialize,renderHost}){
    if(!result.ok||result.quarantined){stop("Records changed or could not be saved. Stop training and reload to review confirmed records.");return;}
    revision=result.revision;status.textContent="Records checked and saved on this device.";renderHost.inert=false;
   }catch{stop("Records could not be confirmed. Stop training and reload to review.");}
-  finally{busy=false;}
+  finally{busy=false;if(pendingInterrupt&&!blocked){const next=pendingInterrupt;pendingInterrupt=null;void execute(next);}}
  }
+ // A hidden-page interruption may arrive while a previous native save is in flight.
+ // Queue only the stop action, not ordinary input or timer ticks.
+ function interrupt(action){if(blocked)return;if(busy){pendingInterrupt=action;return;}void execute(action);}
  addEventListener("pagehide",()=>stop("This page was closed or suspended. Reload to review records."),{once:true});
  if(timerCapable){
   owner=await acquireRoutineTimer(navigator.locks);
@@ -53,7 +56,7 @@ export async function startRoutine({key,initialize,renderHost}){
  let initial;try{initial=await inspectFixture(indexedDB);}catch{stop("Training records unavailable. Do not start training.");return;}
  if(initial.status!=="ready"){stop("Training records unavailable. Do not start training.");return;}
  revision=initial.snapshot.revision;
- await execute(()=>{render=initialize(storage,{run:execute,onStop:fn=>{if(typeof fn!=="function")throw Error("Invalid stop handler");stopHandler=fn;}});if(typeof render!=="function")throw Error("Missing native render");});
+ await execute(()=>{render=initialize(storage,{run:execute,interrupt,onStop:fn=>{if(typeof fn!=="function")throw Error("Invalid stop handler");stopHandler=fn;}});if(typeof render!=="function")throw Error("Missing native render");});
  // A fresh authority revision must be reviewed before interacting with the
  // stale in-memory controller. No automatic replay of another tab's changes.
  async function review(){if(busy||blocked)return;const observed=revision;renderHost.inert=true;try{const current=await inspectFixture(indexedDB);if(busy||blocked||revision!==observed)return;if(current.status!=="ready"||current.snapshot.revision!==revision){stop("Training or safety records changed. Reload before continuing.");return;}renderHost.inert=false;}catch{stop("Safety records could not be confirmed. Reload before continuing.");}}

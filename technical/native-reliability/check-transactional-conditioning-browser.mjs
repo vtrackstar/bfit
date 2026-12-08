@@ -50,6 +50,16 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const resumed=await native();
   ck(resumed.active.ticket.id===id&&resumed.active.timer.state==="running"&&resumed.active.timer.elapsedMs>=paused.active.timer.elapsedMs,name+" resume same native ticket");
   await tick();await tick();
+  const beforeHide=await native();
+  // Trigger a synthetic visibility interruption synchronously during the next
+  // real IDB put. Restore the test-only hook immediately, before commit.
+  await p.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){IDBObjectStore.prototype.put=put;const result=put.apply(this,args);Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});try{document.dispatchEvent(new Event("visibilitychange"));}finally{delete document.hidden;}return result;};});
+  await p.clock.runFor(1000);
+  let hidden=null;for(let i=0;i<100;i++){hidden=await native();if(hidden.active.timer.state==="interrupted")break;await new Promise(r=>setTimeout(r,25));}
+  await ready();
+  ck(hidden?.active.timer.state==="interrupted"&&hidden.active.timer.lastMs===null,name+" hidden event during IDB commit is not discarded");
+  ck(hidden.active.timer.elapsedMs>=beforeHide.active.timer.elapsedMs&&hidden.active.timer.elapsedMs<=beforeHide.active.timer.elapsedMs+1000,name+" queued interruption retains only confirmed elapsed time");
+  await command("start");await tick();await tick();
   const checkpoint=await native();
   ck(checkpoint.active.timer.state==="running"&&checkpoint.active.timer.elapsedMs>=resumed.active.timer.elapsedMs,name+" confirmed running checkpoint");
   await p.reload();await ready();
@@ -79,4 +89,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"native Conditioning setup, pause, interrupted timer and partial save; shared hold after save",timerQualification:false,releaseAdmission:false}));assert.equal(checks,54);
+console.log(JSON.stringify({checks,scope:"native Conditioning setup, pause, queued background interruption, reload and partial save; shared hold after save",timerQualification:false,releaseAdmission:false}));assert.equal(checks,60);

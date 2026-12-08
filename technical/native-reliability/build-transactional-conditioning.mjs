@@ -20,11 +20,11 @@ const change=(a,b)=>{assert.equal(code.split(a).length,2,a);code=code.replace(a,
 change('form.addEventListener("submit",e=>','listen(form,"submit",e=>');
 change('document.addEventListener("submit",e=>','listen(document,"submit",e=>');
 change('document.addEventListener("click",e=>','listen(document,"click",e=>');
-change('document.addEventListener("visibilitychange",()=>','listen(document,"visibilitychange",()=>');
+change('document.addEventListener("visibilitychange",()=>{if(document.hidden&&app?.active?.timer?.state==="running")guard(()=>command("hidden"));});','document.addEventListener("visibilitychange",()=>{if(document.hidden)interrupt(()=>{if(app?.active?.timer?.state==="running")guard(()=>command("hidden"));});});');
 const storage='window.addEventListener("storage",e=>{if(e.key===STORE&&e.newValue!==storedRaw){storageBlocked=true;msg("storage-message","Another tab changed your saved records. Reload this page before making changes.");}if(e.key===null||e.key?.startsWith("bfit-safety-v1:"))render();});';
 change(storage,'');
 const start=code.indexOf('$("import").addEventListener("change",async e=>');const end=code.indexOf('\ndocument.addEventListener("visibilitychange"',start);
-const actualEnd=end<0?code.indexOf('\nlisten(document,"visibilitychange"',start):end;assert(start>=0&&actualEnd>start);
+const actualEnd=end;assert(start>=0&&actualEnd>start);
 code=code.slice(0,start)+'$("import").disabled=true;msg("storage-message","Backup import requires a separate migration review in this rehearsal.");'+code.slice(actualEnd);
 change('setInterval(()=>{if(!app?.active?.timer||app.active.timer.state!=="running"||storageBlocked)return;guard(()=>{','const routineTicker=setInterval(()=>{if(!app?.active?.timer||app.active.timer.state!=="running"||storageBlocked)return;void run(()=>guard(()=>{');
 change('Math.ceil((next.active.timer.targetMs-next.active.timer.elapsedMs)/1000));});},1000);','Math.ceil((next.active.timer.targetMs-next.active.timer.elapsedMs)/1000));}));},1000);');
@@ -32,7 +32,7 @@ change('const n=decode(storedRaw);app=n.app;settings=n.settings;fillForm();','co
 assert(code.trimEnd().endsWith('showStep(settings?4:0);render();'));
 code=code.trimEnd()+'\nonStop(()=>clearInterval(routineTicker));\nreturn render;\n';
 const helper='function listen(target,type,fn){target.addEventListener(type,e=>{if(type==="submit"){if(target===document&&e.target===document.getElementById("setup"))return;e.preventDefault();}if(type==="click"){const b=e.target.closest("button");const jump=e.target.closest(\'a[href^="#"]\');if(!b){fn(e);return;}if(!b.dataset.move&&!b.dataset.skip&&!["next-cycle","ack-review"].includes(b.id)&&!b.hasAttribute("data-stop-warning")&&!b.dataset.timer)return;}if(type==="visibilitychange"&&!document.hidden)return;void run(()=>fn(e));});}\n';
-const module=imports[0]+'import {startRoutine} from "../../runtime/routine-transaction-runtime.mjs";\nawait startRoutine({key:"bfit.conditioning.public.v1",renderHost:document.querySelector("main"),initialize:(localStorage,{run,onStop})=>{\n'+helper+code+'}});';
+const module=imports[0]+'import {startRoutine} from "../../runtime/routine-transaction-runtime.mjs";\nawait startRoutine({key:"bfit.conditioning.public.v1",renderHost:document.querySelector("main"),initialize:(localStorage,{run,interrupt,onStop})=>{\n'+helper+code+'}});';
 const target="guides/conditioning/transactional-preview.mjs";writeFileSync(join(root,target),module);
 for(const path of dependencies)cpSync(join("main-source",path),join(root,path));
 const oldInventory=JSON.parse(readFileSync(join(root,"app/package-inventory.json"),"utf8"));
