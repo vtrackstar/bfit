@@ -7,6 +7,7 @@ on:
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
       - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'
       - 'technical/native-reliability/check-routine-migration-browser.mjs'
+      - 'technical/native-reliability/check-routine-interruption-browser.mjs'
       - 'technical/native-reliability/*migration-screen*'
       - 'technical/native-reliability/*exact-route-transition*'
       - 'technical/native-reliability/*common-safety*'
@@ -97,3 +98,6 @@ jobs:
       - name: Check preservation of all five existing website routine records
         if: always() && !cancelled()
         run: node technical/native-reliability/check-routine-migration-browser.mjs
+      - name: Check interrupted Weekend Warrior timer recovery
+        if: always() && !cancelled()
+        run: node technical/native-reliability/check-routine-interruption-browser.mjs
