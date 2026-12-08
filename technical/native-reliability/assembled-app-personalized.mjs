@@ -28,7 +28,7 @@ const broker2={...broker,reference:ref2,snapshot:snapshot2,exerciseIds:Object.ke
 const delivery=r=>JSON.stringify(r)===raw?broker:JSON.stringify(r)===raw2?broker2:null;
 const authority=openPersonalizedFixture({idb:indexedDB,L:BFitSafetyLedger,owner,resolve:delivery,online:()=>navigator.onLine,confirmed:true});
 const root=document.getElementById("screen"),status=document.getElementById("status");
-let q=null,recovery=null,preview=null,busy=false,deadline=null,timerDone=false,timerKind=null,restKey=null;
+let q=null,recovery=null,preview=null,busy=false,deadline=null,timerDone=false,timerKind=null,restKey=null,timerHandle=null;
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);return n;};
 const say=t=>{status.textContent=t;};
 function section(title,description){const s=el("section"),heading=el("h2",title);heading.tabIndex=-1;s.append(heading);if(description)s.append(el("p",description));root.append(s);return s;}
@@ -47,18 +47,19 @@ async function refresh(force=true){
  if(force||renderedKey!==key){renderedKey=key;draw();}
 }
 function blocked(){return !q?.ok||q.safety.blocked||q.requiresReview||recovery?.status!=="no-draft"||!navigator.onLine;}
-function stopRest(){deadline=null;timerDone=false;timerKind=null;paintRest();}
+function stopTick(){if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null;}}
+function stopRest(){stopTick();deadline=null;timerDone=false;timerKind=null;paintRest();}
 function paintRest(){
- if(deadline!==null&&performance.now()>=deadline){deadline=null;timerDone=true;}
+ if(deadline!==null&&performance.now()>=deadline){deadline=null;timerDone=true;stopTick();}
  for(const kind of ["rest","duration"]){const n=document.getElementById(kind+"-clock");if(!n)continue;
  const seconds=deadline===null||timerKind!==kind?0:Math.max(0,Math.ceil((deadline-performance.now())/1000));
- n.textContent=timerKind!==kind||deadline===null?(timerKind===kind&&timerDone?"Timer finished":"Timer not running"):Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");}
+ const next=timerKind!==kind||deadline===null?(timerKind===kind&&timerDone?"Timer finished":"Timer not running"):Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");if(n.textContent!==next)n.textContent=next;}
 }
-setInterval(paintRest,250);
+function startTick(){stopTick();paintRest();if(deadline!==null&&!document.hidden)timerHandle=setInterval(paintRest,250); }
 async function startTimer(kind,seconds){
  const fresh=await authority.inspect();
  if(!fresh.ok||fresh.revision!==q.revision||fresh.safety.blocked||fresh.requiresReview||(await authority.review()).status!=="no-draft"||!navigator.onLine){await refresh();say("Records changed. Review before continuing.");return;}
- timerKind=kind;deadline=performance.now()+seconds*1000;timerDone=false;paintRest();
+ timerKind=kind;deadline=performance.now()+seconds*1000;timerDone=false;startTick();
 }
 function timerControls(s,kind,seconds,label){
  const n=el("p");n.id=kind+"-clock";n.setAttribute("role","timer");n.setAttribute("aria-label",kind==="rest"?"Rest countdown":"Interval countdown");s.append(n);paintRest();
@@ -131,5 +132,5 @@ function draw(){root.replaceChildren(el("h1","Personalized training"));if(!q?.ok
 async function refreshConnection(){if(busy)return;await refresh();say(!navigator.onLine?"Connection lost. Review the saved record before continuing.":blocked()?"Records still need review before training.":"Connection restored. Review your current workout before continuing.");}
 window.addEventListener("online",()=>{void refreshConnection();});window.addEventListener("offline",()=>{void refreshConnection();});
 window.addEventListener("pagehide",stopRest);
-window.addEventListener("pageshow",()=>{if(!busy)void refresh(false);});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!busy)void refresh(false);});
+window.addEventListener("pageshow",()=>{if(!busy)void refresh(false);});document.addEventListener("visibilitychange",()=>{if(document.hidden){stopTick();return;}if(!busy)void refresh(false).then(()=>{if(!blocked()&&deadline!==null)startTick();});});
 await refresh();say(q?.ok?"Confirmed fictional records loaded.":"Records unavailable. Return to the app to review.");
