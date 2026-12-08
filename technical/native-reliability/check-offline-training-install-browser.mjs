@@ -289,6 +289,23 @@ try{
   await status();await p.getByLabel("If a reduced return check is required, I choose the reduced supported workout.",{exact:true}).check();await p.getByRole("button",{name:"Start today's workout",exact:true}).click();await p.getByRole("button",{name:"Record set",exact:true}).first().waitFor();
   const begun=await pistolRead();ck(!!begun.state.activeSession&&begun.state.history.length===0,engine+" actual session started");
    await scanState(p,engine,"Pistol Squat active sets");
+   // Optional evidence remains user-entered, discoverable and blank by
+   // default. Test opening and closing it without writing a training record.
+   if(stateAudit){
+    const first=p.getByRole("button",{name:"Record set",exact:true}).first().locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' card ')][1]");
+    const optional=first.locator("details").filter({has:p.getByText("Optional readiness observations",{exact:true})});
+    if(await optional.count()){
+     const before=await read(),choices=optional.locator('input[type="checkbox"]');
+     assert.equal(await choices.count(),7);
+     assert.equal(await optional.getAttribute("open"),null);
+     assert.equal(await choices.first().isVisible(),false);
+     await optional.locator("summary").click();assert(await choices.first().isVisible());
+     assert(await choices.evaluateAll(xs=>xs.every(x=>!x.checked)));
+     await optional.locator("summary").click();assert.equal(await optional.getAttribute("open"),null);
+     assert(same(before,await read()),engine+" optional details changed training authority");
+     console.log("PASS4-OPTIONAL "+engine+" optional readiness disclosure preserves empty evidence and canonical record");
+    }else throw Error(engine+" expected assisted-full optional observations");
+   }
   let n=0;
   for(;;){
    const a=(await pistolRead()).state.activeSession,row=a.sets.find(r=>!a.records.some(x=>x.setId===r.id));if(!row)break;

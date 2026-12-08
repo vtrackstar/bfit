@@ -213,6 +213,22 @@ for(const [path,target,label,description] of startingPaths){
  }
  put(path,replace(html,"</head>",style+"</head>"));
 }
+// Optional Pistol readiness observations retain exactly the same unchecked
+// defaults and recordFields closure. Native details only; required setup,
+// symptoms, reportBox and Record set remain visible, no automatic evidence.
+const pistolPath="milestones/first-pistol-squat/guide-preview.js";
+let pistol=get(pistolPath);
+pistol=replace(pistol,'const g=group(parent,"Optional readiness observations — check only what actually happened");observations=', 'const d=el("details");add(d,el("summary","Optional readiness observations"));add(parent,d);const g=group(d,"Check only what actually happened");observations=');
+put(pistolPath,pistol);new Function(pistol);
+// Exact accessibility manual-review findings and larger native choice glyphs.
+// Scope to the nine training entries and Keep Moving plan/progress, not reading.
+for(const path of [...routines.map(x=>x[2]),"guides/50-plus/plan/index.html","guides/50-plus/progress/index.html","milestones/first-push-up/index.html","milestones/first-pull-up/index.html","milestones/first-pistol-squat/index.html","milestones/first-5k/index.html"]){
+ let html=get(path);
+ if(path==="milestones/first-pistol-squat/index.html")html=replace(html,'<div class="actions" aria-label="Choose your experience">','<div class="actions" role="group" aria-label="Choose your experience">');
+ const extra=path==="guides/build-your-glutes/index.html"?'#note{color:#f7f7f4;background:#1b2832}':'';
+ const css='<style id="bfit-pass4-workout-choices">@media screen{html body input:is([type=checkbox],[type=radio]){width:24px;height:24px;min-width:24px;min-height:24px;max-width:24px;flex-shrink:0;vertical-align:middle}html body label:has(>input:is([type=checkbox],[type=radio])){overflow-wrap:anywhere}html body .bfit-app-return a{display:inline-flex;align-items:center;min-height:44px;max-width:100%}html body details>summary{min-height:44px;box-sizing:border-box;padding-block:.5rem}'+extra+'}</style>';
+ put(path,replace(html,"</head>",css+"</head>"));
+}
 // Independently enumerate every file rather than inheriting a partial inventory.
 function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const p=join(dir,n),st=lstatSync(p);assert(!st.isSymbolicLink(),p);if(st.isDirectory())result.push(...walk(p));else{assert(st.isFile(),p);result.push(relative(root,p));}}return result;}
 const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);

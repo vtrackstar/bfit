@@ -1,7 +1,7 @@
-name: BFit Pass 4 workout-state and accessibility (private)
+name: BFit Pass 4 progressive disclosure and regression (private)
 on:
   push:
-    branches: [test/app-pass4-workout-state-audit-2026-12-08]
+    branches: [test/app-pass4-progressive-disclosure-2026-12-08]
     paths:
       - 'technical/native-reliability/*transactional-*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
