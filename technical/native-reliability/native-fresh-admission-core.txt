@@ -1,0 +1,59 @@
+
+ // Private integration only; generated only for intercepted .invalid origin.
+ // Sidecar is in the SAME object store and transaction as the authority.
+ const ADMISSION="authority-admission-v1",CONFLICT="authority-external-conflict-v1";
+ function verifyAdmission(s,a,conflict){
+  if(!s||!a||Object.keys(a).sort().join(",")!=="destinationObservation,kind,releaseAdmission,version"||a.version!==1||a.kind!=="fresh-explicit"||a.releaseAdmission!==false||!/^[a-f0-9]{64}$/.test(a.destinationObservation))fail("Admission evidence unavailable");
+  const baseline=JSON.parse(s.rows.find(([k])=>k===BASELINE)?.[1]||"null");
+  if(baseline?.version!==1||baseline.sha256!==a.destinationObservation)fail("Destination observation mismatch");
+  if(conflict!==undefined&&(!s.quarantined||conflict.version!==1||conflict.kind!=="later-known-source-evidence"||typeof conflict.raw!=="string"||!/^[a-f0-9]{64}$/.test(conflict.digest)))fail("Conflict evidence inconsistent");
+ }
+ export async function admitFreshFixture(idb,{confirmed=false,existingRecordsDeclaration,initialRows=[]}={}){
+  if(location.origin!=="https://bfit-active-authority-fixture.invalid"||location.pathname!=="/bfit/app-rehearsal/probe.html"||globalThis.isSecureContext!==true)fail("Private admission fixture only");
+  watchLegacy(idb);
+  const c=await capture(),policy=await import("./active-authority-admission-policy.mjs");
+  const review=policy.reviewFreshAdmission({confirmed,existingRecordsDeclaration,destinationObservation:c.sha256});
+  if(review.status!=="fresh-candidate-only"||c.bytes!=="[]"||!sameSource(c))fail("Fresh admission requires explicit review and empty destination");
+  if(!Array.isArray(initialRows)||initialRows.length!==0)fail("Fixture admits empty starting authority only");
+  const admission={version:1,kind:"fresh-explicit",destinationObservation:c.sha256,releaseAdmission:false};
+  const seed=valid({schema:1,revision:0,quarantined:false,rows:[[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
+  await run(idb,(current,os,oldAdmission,conflict)=>{
+   if(current!==undefined||oldAdmission!==undefined||conflict!==undefined||!sameSource(c))fail("Admission conflict");
+   os.add(admission,ADMISSION);os.add(seed,KEY);
+  },{bootstrap:true});
+  authorityObserved=true;
+  if(!sameSource(c)){observedLegacyEvent=true;await inspectAuthority(idb);fail("Fresh admission needs review");}
+  const saved=await inspectAuthority(idb);
+  if(saved.status!=="ready"||JSON.stringify(saved.snapshot)!==JSON.stringify(seed))fail("Admission readback failed");
+  return {status:"fixture-fresh-admitted",trainingAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+ }
+ export async function inspectAdmissionFixture(idb){
+  try{return await run(idb,(s,os,a,c)=>({snapshot:s??null,admission:a??null,conflict:c??null}),{write:false});}catch{return null;}
+ }
+ // An explicit later-known source report is never an automatic merge or a
+ // clearance. Even malformed evidence requires review. Keep the first exact
+ // file atomically with the stop latch; never overwrite it with a later file.
+ export async function reportLaterSourceFixture(idb,file,{confirmed=false}={}){
+  if(location.origin!=="https://bfit-active-authority-fixture.invalid"||location.pathname!=="/bfit/app-rehearsal/probe.html"||globalThis.isSecureContext!==true||confirmed!==true||!(file instanceof Blob)||file.size<1||file.size>32*1024*1024)fail("Explicit fixture report required");
+  const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),x=>x.toString(16).padStart(2,"0")).join("");
+  const evidence={version:1,kind:"later-known-source-evidence",raw,digest};
+  await run(idb,(s,os,a,c)=>{
+   if(!s||!a)fail("Existing admission required");
+   if(c!==undefined)return;
+   if(s.revision===Number.MAX_SAFE_INTEGER)fail("Revision exhausted");
+   os.add(evidence,CONFLICT);
+   os.put(valid({...s,revision:s.revision+1,quarantined:true}),KEY);
+  },{create:false});
+  const saved=await inspectAdmissionFixture(idb);
+  if(!saved?.snapshot?.quarantined||!saved.conflict)fail("Conflict readback failed; do not resume");
+  return {status:"fixture-source-review-required",firstEvidenceRetained:saved.conflict.digest===digest,trainingAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+ }
+ export async function reviewImportFixture(idb,file,observations){
+  const backup=await import("./local-record-backup.fixture.mjs"),policy=await import("./active-authority-admission-policy.mjs");
+  const {snapshot}=await backup.parseBackup(file),review=await backup.reviewNativeBackup(idb,file);
+  await import("../shared/safety-ledger.js");
+  const map=new Map(snapshot.rows),keys=[...map.keys()],ledger=globalThis.BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null});
+  const safety=["first-push-up","first-pull-up","first-pistol-squat","first-5k","build-glutes","build-mobility","build-conditioning","keep-moving","weekend-warrior"].map(source=>{const q=ledger.inspect(source);return {source,ok:q.ok,blocked:q.blocked};});
+  return policy.reviewImportAdmission({snapshot,review,safety,sourceFirst:observations?.sourceFirst,sourceLatest:observations?.sourceLatest,draftState:observations?.draftState});
+ }
