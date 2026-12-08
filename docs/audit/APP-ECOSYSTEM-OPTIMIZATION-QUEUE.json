@@ -5084,7 +5084,7 @@
           "commit": "c2bcde2b71d89fa0a87830567ff56177492f95d3",
           "run": 48098101151,
           "scope": "Independent CI job generates lock candidate for same Playwright 1.64.0 and axe-core 4.10.3 only, no production install; inspect and commit exact lock after result.",
-          "status": "resolved",
+          "status": "qualified_diagnostic",
           "evidence": {
             "job": 147589645814,
             "versions": {
@@ -5092,7 +5092,10 @@
               "playwright-core": "1.64.0",
               "axe-core": "4.10.3"
             },
-            "scope": "Exact generated registry lock captured from successful runner, now committed to isolated integrated candidate; npm ci and high-severity audit must pass. Container tag and Node major still not immutable pins."
+            "scope": "Exact generated registry lock captured from successful runner, now committed to isolated integrated candidate; npm ci and high-severity audit must pass. Container tag and Node major still not immutable pins.",
+            "npmCiPassed": true,
+            "reportedVulnerabilities": 0,
+            "integratedRun": 48098921347
           }
         }
       },
@@ -5159,17 +5162,123 @@
         "shellAlignment": {
           "commit": "d8d62010c51e8402f4b83950c1276eaf25ca92ba",
           "run": 48098921347,
-          "status": "testing",
-          "scope": "Derived six shell role colors plus heading/action ink from canonical CSS at final local-first packaging. Preserve navigation, layout, status/focus colors, private diagnostic templates and all other package entries. Exact old/new independent rebuild and delta gate permits only app/index.html and generated inventory; reference, offline, accessibility, routing and beginner qualification required."
+          "status": "qualified_diagnostic",
+          "scope": "Derived six shell role colors plus heading/action ink from canonical CSS at final local-first packaging. Preserve navigation, layout, status/focus colors, private diagnostic templates and all other package entries. Exact old/new independent rebuild and delta gate permits only app/index.html and generated inventory; reference, offline, accessibility, routing and beginner qualification required.",
+          "evidence": {
+            "job": 147592573915,
+            "conclusion": "success",
+            "oldSeal": "83f4e69b785b1f6ff8b9f676829d074595861485b426d097b72d8245f702cd1a",
+            "newSeal": "44cde9302d25e58a20f7d2d8838a1be280fc3d363dd5469b94613a89a93e49fd",
+            "changed": [
+              "app/index.html",
+              "app/package-inventory.json"
+            ],
+            "files": 109,
+            "rawBytes": 2932162,
+            "gzipEstimate": 829535,
+            "brotliEstimate": 780860,
+            "canonicalRoleMatches": 6,
+            "contrastPairsPassed": 5,
+            "sourcePages": 30,
+            "appPages": 21,
+            "offlinePages": 9,
+            "accessibilityScreens": 80,
+            "textStressScreens": 48,
+            "overflow": 0,
+            "automatedViolations": 0,
+            "manualReview": "4 Glutes #note observations remain",
+            "routeChecks": 69,
+            "navigationChecks": 291,
+            "beginnerChecks": 126,
+            "offline": [
+              {
+                "engine": "chromium",
+                "cacheFiles": 72,
+                "logicalCacheBytes": 1606209,
+                "logicalSnapshotBytes": 31961,
+                "updatePeakLogicalCacheBytes": 3212453,
+                "activity": {
+                  "scope": "test instrumentation; IDB put calls/logical serialization estimates, not committed writes, CPU or battery measurements",
+                  "totalPutCalls": 41,
+                  "totalLogicalPutBytes": 692631,
+                  "glutesPutCalls": 2,
+                  "conditioningCheckpointPutCalls": 1,
+                  "conditioningCheckpointLogicalBytes": 8819,
+                  "sampleLimitReached": false
+                }
+              },
+              {
+                "engine": "firefox",
+                "cacheFiles": 72,
+                "logicalCacheBytes": 1606209,
+                "logicalSnapshotBytes": 31961,
+                "updatePeakLogicalCacheBytes": 3212453,
+                "activity": {
+                  "scope": "test instrumentation; IDB put calls/logical serialization estimates, not committed writes, CPU or battery measurements",
+                  "totalPutCalls": 41,
+                  "totalLogicalPutBytes": 692631,
+                  "glutesPutCalls": 2,
+                  "conditioningCheckpointPutCalls": 1,
+                  "conditioningCheckpointLogicalBytes": 8819,
+                  "sampleLimitReached": false
+                }
+              },
+              {
+                "engine": "webkit",
+                "cacheFiles": 72,
+                "logicalCacheBytes": 1606209,
+                "logicalSnapshotBytes": 31961,
+                "updatePeakLogicalCacheBytes": 3212453,
+                "activity": {
+                  "scope": "test instrumentation; IDB put calls/logical serialization estimates, not committed writes, CPU or battery measurements",
+                  "totalPutCalls": 41,
+                  "totalLogicalPutBytes": 692631,
+                  "glutesPutCalls": 2,
+                  "conditioningCheckpointPutCalls": 1,
+                  "conditioningCheckpointLogicalBytes": 8819,
+                  "sampleLimitReached": false
+                }
+              }
+            ],
+            "offlineChecks": 252,
+            "cancellationChecks": 18,
+            "coexistenceChecks": 66,
+            "retentionChecks": 23,
+            "finalStates": {
+              "screens": 45,
+              "engines": [
+                "chromium",
+                "firefox",
+                "webkit"
+              ],
+              "overflow": 0,
+              "releaseAdmission": false
+            },
+            "artifactId": 16185097182
+          }
         },
         "routeContract": {
           "commit": "c85bb4badd1f94983cd8fac736e86a17f1071f14",
           "branch": "test/ecosystem-optimization-routes-2026-12-08",
           "run": 48099489931,
-          "status": "testing",
+          "status": "qualified_diagnostic",
           "scope": "Derive 4 milestone route titles/slugs from existing shell declaration without executing shell code, and 7 educational safety routes from explicit classification of 9 existing reading entries. Two reference-only entries retain their boundaries. Centralize alias construction and reuse main revision lock in old overlay builder; no change to runtime storage identifiers, records or public routes.",
           "gate": "Compare every generated file SHA256 in app (109), consolidated and original exact-route overlay trees against independently rebuilt d8d62010; negative cases for duplicate/malformed/path traversal/unclassified metadata, keep independent route browser assertions.",
-          "dependency": "Integrated working candidate d8d62010 still under qualification; do not treat route candidate as approved if parent fails. Reuse browser evidence only on exact unchanged package and overlay bytes."
+          "dependency": "Integrated working candidate d8d62010 still under qualification; do not treat route candidate as approved if parent fails. Reuse browser evidence only on exact unchanged package and overlay bytes.",
+          "evidence": {
+            "job": 147594495513,
+            "conclusion": "success",
+            "exactByteParity": true,
+            "files": {
+              "application": 109,
+              "consolidatedOverlay": 20,
+              "legacyOverlay": 5
+            },
+            "milestones": 4,
+            "educationSafetyRoutes": 7,
+            "referenceOnly": 2,
+            "scope": "Independent rebuild both candidates, identical output; inherit exact integrated browser and offline evidence."
+          }
         }
       },
       {
@@ -5217,7 +5326,14 @@
         "runtimeReview": {
           "state": "in_progress",
           "observed": "Existing shell already coalesces concurrent reading-manifest loads, retains the manifest in memory, avoids storage inspection on Learn and More, and uses view epoch checks to ignore stale async results. Do not remove safety inspection from Today/Train/Progress, or add cross-tab cache of authoritative records for speed. Existing size and offline activity probes distinguish package bytes and logical cache/writes from physical device/transfer.",
-          "next": "Use sealed candidate package inventory to classify exact duplicate groups by offline/version/runtime role; measure matched cold and warm user journeys, requests, and storage activity with synthetic data before any runtime tuning. Preserve intentional offline duplication and rollback if no demonstrated benefit."
+          "next": "Use sealed candidate package inventory to classify exact duplicate groups by offline/version/runtime role; measure matched cold and warm user journeys, requests, and storage activity with synthetic data before any runtime tuning. Preserve intentional offline duplication and rollback if no demonstrated benefit.",
+          "measurement": {
+            "commit": "031d36f9ec7ad8ad1bce119d35af1a101fbd0734",
+            "branch": "test/ecosystem-optimization-runtime-2026-12-08",
+            "run": 48100037468,
+            "status": "in_progress",
+            "design": "Five alternating before/after synthetic trials for each Chromium, Firefox, WebKit; exact original and canonical-color seals, 30 trials. Cold fresh context, initialized reload, first/warm reading, train navigation, routine open, weight/repetition save with authority revision and actuals readback. Intercepted raw response bytes and request counts, duplicate groups by paths. No HTTP cache, service worker, real network, energy or device latency claim; separately reuse prior exact offline stress. No runtime mutation."
+          }
         }
       }
     ],
@@ -5226,13 +5342,15 @@
       "First implementation is source/build orchestration only; no proven speed/size reduction yet.",
       "Existing app stress remains diagnostic. Manual device and novice, active restore and legacy writer exclusion, private provider/terms/fulfillment, host and owner release remain gated."
     ],
-    "next": "Check integrated and route contract workflows; on exact parity retain earlier browser evidence only where unchanged. Continue matched resource and runtime measurements, review intentional duplication, CI coverage and owner workflows; then complete C02–C05 and I01.",
+    "next": "Review runtime measurements and duplicate classifications; retain safe versioned offline copies, tune only demonstrated bottlenecks. Complete C02–05 disposition, owner documentation and I01 integration with applicable prior evidence. Historical workflow coverage map and release gates still separate.",
     "integratedWorkingCandidate": {
-      "commit": "d8d62010c51e8402f4b83950c1276eaf25ca92ba",
-      "branch": "test/ecosystem-optimization-integrated-2026-12-08",
-      "run": 48098921347,
-      "status": "testing",
-      "scope": "Combines qualified build framework, visual audit, measured maintenance batching and new scoped shell color derivation/exact QA lock. Not final I01 qualification; C02–05 remaining implementation and full private/production release gates stay open."
+      "commit": "c85bb4badd1f94983cd8fac736e86a17f1071f14",
+      "branch": "test/ecosystem-optimization-routes-2026-12-08",
+      "run": 48099489931,
+      "status": "qualified_diagnostic",
+      "scope": "Build, visual and route refactor, maintenance batching and exact QA lock integrated; package and overlays verified against predecessor. Further runtime and final release assurance pending.",
+      "seal": "44cde9302d25e58a20f7d2d8838a1be280fc3d363dd5469b94613a89a93e49fd",
+      "priorRun": 48098921347
     }
   }
 }
