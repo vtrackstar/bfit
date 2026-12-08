@@ -1,8 +1,16 @@
 // Explicit private routine-controller adapter; no global Storage monkeypatch.
 import {inspectFixture,mutateFixture} from "./common-transaction.fixture.mjs";
+// A timer-capable routine owns one cooperating page at a time. No fallback on unsupported browsers.
+async function acquireRoutineTimer(locks){
+ if(!locks||typeof locks.request!=="function")return null;
+ let settle,release;const result=new Promise(r=>settle=r),hold=new Promise(r=>release=r);
+ try{void locks.request("bfit-rehearsal-routine-timer-owner-v1",{mode:"exclusive",ifAvailable:true},async lock=>{if(!lock){settle(null);return;}settle({release});await hold;}).catch(()=>settle(null));}catch{settle(null);}
+ return result;
+}
 export async function startRoutine({key,initialize,renderHost}){
  if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"].includes(key))throw Error("Private routine rehearsal only");
- let active=null,revision=null,busy=false,blocked=false,render=null,stopHandler=null;
+ let active=null,revision=null,busy=false,blocked=false,render=null,stopHandler=null,owner=null;
+ const timerCapable=["bfit.conditioning.public.v1","bfit-weekend-warrior-v1"].includes(key);
  const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
  const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
  const storage={get length(){const s=requireActive();return Array.from({length:s.length},(_,i)=>s.key(i)).filter(allowed).length;},key(i){const s=requireActive();return Array.from({length:s.length},(_,j)=>s.key(j)).filter(allowed)[i]??null;},getItem(k){if(!allowed(k))throw Error("Foreign routine read");return requireActive().getItem(k);},setItem(k,v){if(!allowed(k))throw Error("Foreign routine write");requireActive().setItem(k,v);}};
@@ -21,7 +29,7 @@ export async function startRoutine({key,initialize,renderHost}){
    }
   }
  }
- function stop(message){blocked=true;try{stopHandler?.();}catch{}renderHost.inert=true;status.textContent=message;}
+ function stop(message){blocked=true;try{stopHandler?.();}catch{}owner?.release();owner=null;renderHost.inert=true;status.textContent=message;}
  async function execute(action){
   if(busy||blocked)return;busy=true;renderHost.inert=true;status.textContent="Saving and checking records…";
   try{
@@ -30,10 +38,17 @@ export async function startRoutine({key,initialize,renderHost}){
     try{const outcome=action();if(outcome?.then)throw Error("Asynchronous routine mutation");bind();return {ok:true};}
     finally{active=null;}
    }});
+   if(blocked)return;
    if(!result.ok||result.quarantined){stop("Records changed or could not be saved. Stop training and reload to review confirmed records.");return;}
    revision=result.revision;status.textContent="Records checked and saved on this device.";renderHost.inert=false;
   }catch{stop("Records could not be confirmed. Stop training and reload to review.");}
   finally{busy=false;}
+ }
+ addEventListener("pagehide",()=>stop("This page was closed or suspended. Reload to review records."),{once:true});
+ if(timerCapable){
+  owner=await acquireRoutineTimer(navigator.locks);
+  if(blocked){owner?.release();owner=null;return;}
+  if(!owner){stop("Another timer-capable training page is open, or timer ownership is unavailable. Close the other page and reload.");return;}
  }
  let initial;try{initial=await inspectFixture(indexedDB);}catch{stop("Training records unavailable. Do not start training.");return;}
  if(initial.status!=="ready"){stop("Training records unavailable. Do not start training.");return;}
