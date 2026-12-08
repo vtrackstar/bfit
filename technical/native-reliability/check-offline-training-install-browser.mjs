@@ -90,6 +90,13 @@ try{
    ck(await bp.evaluate(async n=>!(await caches.has(n))&&!navigator.serviceWorker.controller,cacheName),engine+" failed initial install removes partial cache and leaves no controller");
    await bad.close();corrupt=false;
    const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"}),p=await ctx.newPage();
+   const activity=[];
+   await ctx.exposeBinding("diagnosticResourceSample",(_,sample)=>{if(activity.length<10000)activity.push(sample);});
+   await ctx.addInitScript(()=>{
+    // Test-only instrumentation: count calls, not physical flash writes.
+    const nativePut=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(value,...args){const started=performance.now();let bytes=null;try{bytes=new TextEncoder().encode(JSON.stringify(value)).length;}catch{}const result=nativePut.call(this,value,...args);const sample={path:location.pathname,kind:"idb-put",logicalBytes:bytes,callMs:performance.now()-started};void window.diagnosticResourceSample(sample).catch(()=>{});return result;};
+   });
    const errors=[],responseFailures=[];p.on("pageerror",e=>errors.push(e.message));p.on("response",res=>{if(res.status()>=400)responseFailures.push({url:res.url(),status:res.status()});});await p.clock.install({time:new Date("2026-12-07T12:00:00Z")});
    await p.goto(base+"app/index.html");await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).waitFor();
    const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
@@ -117,6 +124,7 @@ try{
    await ready();await p.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await ready();
    await p.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).fill("8");await ready();
    const g=await read();
+   const glutesSamples=activity.filter(x=>x.path.endsWith("/build-your-glutes/index.html"));
    ck(JSON.parse(g.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")[1]).records["1A"].moves.thrust.reps[0]==="8",engine+" actual offline Glutes record");
    await p.goto(base+"guides/weekend-warrior/index.html");await ready();
    await p.locator("#card0 h2 button").click();await ready();
@@ -162,10 +170,12 @@ try{
    await p.clock.pauseAt(new Date("2026-12-07T12:02:00Z"));
    await p.locator('[data-timer="start"]').click();await ready();
    const beforeTick=(await conditioning()).app.active.timer.elapsedMs;
+   const timerWriteStart=activity.length;
    await p.clock.runFor(1000);
    let measured=false;for(let i=0;i<100;i++){if((await conditioning()).app.active.timer.elapsedMs>beforeTick){measured=true;break;}await new Promise(r=>setTimeout(r,25));}
    await ready();ck(measured,engine+" offline actual confirmed timer checkpoint");
    const elapsed=(await conditioning()).app.active.timer.elapsedMs;
+   const checkpointSamples=activity.slice(timerWriteStart).filter(x=>x.kind==="idb-put"&&x.path.endsWith("/build-your-conditioning/index.html"));
    await p.reload();await ready();
    const resumed=(await conditioning()).app;
    ck(resumed.active.ticket.id===ticket&&resumed.active.timer.state==="interrupted"&&resumed.active.timer.elapsedMs===elapsed,engine+" offline reload interrupts without inferred credit");
@@ -413,7 +423,7 @@ try{
    await recoveredPage.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
    ck(await recoveredPage.locator("#gluteSharedStatus").isVisible(),engine+" recovered offline route still respects shared hold");
    await ctx.setOffline(false);serve=true;
-   results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length,updatePeakLogicalCacheBytes:beforeActivation.old.bytes+beforeActivation.next.bytes,storageEstimate:beforeActivation.storage??null});
+   results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length,updatePeakLogicalCacheBytes:beforeActivation.old.bytes+beforeActivation.next.bytes,storageEstimate:beforeActivation.storage??null,activity:{scope:"test instrumentation; IDB put calls/logical serialization estimates, not committed writes, CPU or battery measurements",totalPutCalls:activity.length,totalLogicalPutBytes:activity.reduce((n,x)=>n+(x.logicalBytes??0),0),glutesPutCalls:glutesSamples.length,conditioningCheckpointPutCalls:checkpointSamples.length,conditioningCheckpointLogicalBytes:checkpointSamples.reduce((n,x)=>n+(x.logicalBytes??0),0),sampleLimitReached:activity.length>=10000}});
    requests=[];await ctx.close();
   }finally{serve=true;corrupt=false;interruptPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
