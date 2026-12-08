@@ -40,7 +40,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   }
   async function installReading(){
-   await q.goto(base+"offline/pilot.html");await q.locator("#choices:not([disabled])").waitFor();
+   await q.goto(base+"offline/pilot.html");try{await q.locator("#choices:not([disabled])").waitFor();}catch(e){throw Error(label+" reading init "+JSON.stringify(await q.evaluate(async()=>({screen:document.body.innerText,controller:navigator.serviceWorker.controller?.scriptURL,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.scriptURL,waiting:r.waiting?.scriptURL,installing:r.installing?.scriptURL}))}))),{cause:e});}
    await q.locator("#resource-options input[value=library]").check();await q.locator("#resource-options input[value=mobility]").check();
    await q.getByRole("button",{name:"Download selected",exact:true}).click();
    await q.getByRole("link",{name:"Open Exercise Library",exact:true}).waitFor();await q.getByRole("link",{name:"Open Mobility",exact:true}).waitFor();
