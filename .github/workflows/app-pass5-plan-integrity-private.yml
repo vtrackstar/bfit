@@ -54,6 +54,9 @@ jobs:
         run: |
           node technical/app-integration/check-personalized-multimodal.mjs
           node technical/app-integration/check-personalized-structure.mjs
+      - name: Verify personalized revision continuity and recovery
+        if: always() && !cancelled()
+        run: node technical/app-integration/check-pass5-personalized-continuity.mjs
       - name: Verify fictional private delivery admission
         if: always() && !cancelled()
         run: node technical/app-integration/private-delivery-admission.fixture.mjs
