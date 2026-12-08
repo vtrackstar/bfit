@@ -7,6 +7,8 @@ on:
       - 'technical/native-reliability/check-host-bound-production-review-browser.mjs'
       - 'technical/native-reliability/build-production-transition-intake.mjs'
       - 'technical/app-integration/production-authority-intake.mjs'
+      - 'technical/app-integration/host-bound-package-integrity.mjs'
+      - 'technical/app-integration/check-host-bound-package-integrity.mjs'
       - '.github/workflows/pass10-host-bound-production-review.yml'
   workflow_dispatch:
 permissions:
@@ -74,3 +76,6 @@ jobs:
           export HOME=/root
           node technical/native-reliability/build-host-bound-production-review.mjs
           node technical/native-reliability/check-host-bound-production-review-browser.mjs
+
+      - name: Verify exact reviewed package and adversarial tamper rejection
+        run: node technical/app-integration/check-host-bound-package-integrity.mjs
