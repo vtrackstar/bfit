@@ -21,6 +21,7 @@ const server=createServer((req,res)=>{
  requests.push({method:req.method,path:u.pathname,query:u.search});
  res.setHeader("Cache-Control","no-store");
  if(!serve){res.writeHead(503);res.end("network unavailable");return;}
+ if(req.method==="GET"&&u.pathname==="/diagnostic-observer.html"&&!u.search){res.setHeader("Content-Type","text/html; charset=utf-8");res.end("<!doctype html><title>Worker activation observer</title>");return;}
  if(req.method!=="GET"||u.search||!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=u.pathname.slice(prefix.length);
  if(path==="training-worker-diagnostic.js"){res.setHeader("Content-Type","text/javascript");res.end(worker);return;}
@@ -45,7 +46,7 @@ try{
  const entries=[...bytes].map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
  cohort={id:hash(JSON.stringify(entries)),entries};
  worker="const COHORT="+JSON.stringify(cohort)+";\n"+readFileSync(new URL("./training-offline-worker-diagnostic.js",import.meta.url),"utf8");
- const cacheName="bfit-training-diagnostic-"+cohort.id;
+ const cacheName="bfit-training-diagnostic-"+cohort.id,firstWorker=worker,firstShell=bytes.get("app/index.html");
  let checks=0;const ck=(v,m)=>{assert(v,m);checks++},results=[];
  for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const browser=await type.launch();
@@ -226,7 +227,7 @@ try{
   await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");
   await p.getByRole("button",{name:"Show my workout",exact:true}).click();await p.locator("#workout").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
   await p.getByText("Sound and screen options",{exact:true}).click();
-  await p.locator("#sound").unck();await p.locator("#awake").unck();
+  await p.locator("#sound").uncheck();await p.locator("#awake").uncheck();
   await p.locator("#start").click();await p.locator("#timerState").filter({hasText:"Timer running"}).waitFor();
   await p.clock.runFor(1200);
   let observed;for(let i=0;i<50;i++){observed=row(await read(),runKey);if(observed.active.actual.reduce((a,b)=>a+b,0)>0)break;await p.waitForTimeout(20);}
@@ -266,11 +267,60 @@ try{
    await p.goto(base+"app/index.html#progress");await p.getByRole("heading",{name:"Your saved training"}).waitFor();
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" reconnect retains one authority");
    ck(errors.length===0,engine+" uncaught errors "+JSON.stringify(errors));
-   results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length});
+   // Distinct verified cohort with an inert HTML change only; no schema
+   // changes. A failed update must leave the original active and intact.
+   const nextShell=Buffer.concat([firstShell,Buffer.from("\n<!-- diagnostic second cohort -->\n")]);
+   bytes.set("app/index.html",nextShell);
+   const nextEntries=entries.map(e=>e.path==="app/index.html"?{path:e.path,bytes:nextShell.length,sha256:hash(nextShell)}:e);
+   const nextCohort={id:hash(JSON.stringify(nextEntries)),entries:nextEntries},nextName="bfit-training-diagnostic-"+nextCohort.id;
+   worker="const COHORT="+JSON.stringify(nextCohort)+";\n"+readFileSync(new URL("./training-offline-worker-diagnostic.js",import.meta.url),"utf8");
+   const update=()=>p.evaluate(async()=>{
+    const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)throw Error("Active worker missing");
+    const pending=new Promise((resolve,reject)=>{
+     let timer;
+     const track=()=>{
+      const w=reg.installing||reg.waiting;
+      if(!w)return;
+      const state=()=>{if(["redundant","installed","activated"].includes(w.state)){clearTimeout(timer);resolve(w.state);}};
+      w.addEventListener("statechange",state);state();
+     };
+     timer=setTimeout(()=>reject(Error("Update state timeout")),30000);reg.addEventListener("updatefound",track,{once:true});track();
+    });
+    // A failed install may reject update(); still inspect the worker state.
+    await reg.update().catch(()=>{});return pending;
+   });
+   corrupt=true;
+   ck(await update()==="redundant",engine+" damaged update rejected");
+   corrupt=false;
+   ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" failed update retains old verified cache only");
+   ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" failed update preserves workout and safety authority");
+   const state=await update();
+   ck(state==="installed",engine+" verified second cohort waits for active client");
+   await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
+   const beforeActivation=await p.evaluate(async ([old,next])=>{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const read=async n=>{const c=await caches.open(n),keys=await c.keys();let bytes=0;for(const k of keys)bytes+=(await (await c.match(k)).arrayBuffer()).byteLength;return {count:keys.length,bytes};};
+    const storage=typeof navigator.storage?.estimate==="function"?await navigator.storage.estimate().catch(()=>null):null;
+    return {old:await read(old),next:await read(next),waiting:!!reg.waiting,storage};
+   },[cacheName,nextName]);
+   ck(beforeActivation.waiting&&beforeActivation.old.count===entries.length&&beforeActivation.next.count===nextEntries.length,engine+" both complete cohorts retained while client active");
+   ck(!(await p.evaluate(async url=>(await (await fetch(url)).text()).includes("diagnostic second cohort"),base+"app/index.html")),engine+" active client receives old cohort until retirement");
+   const observer=await ctx.newPage();await observer.goto(origin+"/diagnostic-observer.html");
+   await p.close();
+   await observer.waitForFunction(async scope=>{const reg=await navigator.serviceWorker.getRegistration(scope);return !!reg?.active&&reg.active.state==="activated"&&!reg.waiting&&!reg.installing;},base,{timeout:30000});
+   const updated=await ctx.newPage();await updated.goto(base+"app/index.html#progress");await updated.getByRole("heading",{name:"Your saved training"}).waitFor();
+   ck(await updated.evaluate(async url=>(await (await fetch(url)).text()).includes("diagnostic second cohort"),base+"app/index.html"),engine+" new client uses new complete cohort");
+   ck(JSON.stringify(await updated.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);}))===JSON.stringify(saved),engine+" compatible update retains canonical history and holds");
+   await ctx.setOffline(true);serve=false;
+   await updated.reload();await updated.getByRole("heading",{name:"Your saved training"}).waitFor();
+   ck(await updated.evaluate(async url=>(await (await fetch(url)).text()).includes("diagnostic second cohort"),base+"app/index.html"),engine+" updated cohort works disconnected");
+   ck(await updated.evaluate(async ([old,next])=>(await caches.has(old))&&(await caches.has(next)),[cacheName,nextName]),engine+" old cohort retained for reviewed rollback, not automatically reactivated");
+   await ctx.setOffline(false);serve=true;
+   results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length,updatePeakLogicalCacheBytes:beforeActivation.old.bytes+beforeActivation.next.bytes,storageEstimate:beforeActivation.storage??null});
    requests=[];await ctx.close();
-  }finally{serve=true;corrupt=false;await browser.close();}
+  }finally{serve=true;corrupt=false;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
- assert.equal(checks,144);
- writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
- console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reopen/reconnect",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
+ assert.equal(checks,174);
+ writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys and compatible update rehearsal",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
+ console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}
