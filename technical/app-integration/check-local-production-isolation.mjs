@@ -37,4 +37,13 @@ ck(eventGuard.observe({key:"unrelated"}).status==="unchanged-observation","unrel
 ck(eventGuard.observe({key:"bfit-safety-v1:hold:later"}).status==="review-required","reverted event still latches");
 ck(createLegacyChangeGuard(make([])).observe({key:null}).status==="review-required","clear storage latches");
 ck(createLegacyChangeGuard({get length(){throw Error("denied")}}).check().status==="review-required","unavailable fails closed");
+const legacyOnly=["foundation-prototype-v1","gamerGuideSkillTreeV2","bfit-ui","bfit-completed","bfit-session-notes","bfit-performance-v2"];
+const legacyExtra=inspectLegacyWriters(make(legacyOnly.map(k=>[k,"{}"])));
+ck(legacyExtra.knownOther===6&&legacyExtra.otherTrainingRecords===6&&legacyExtra.unclassified===0,"legacy-only evidence classified but not imported");
+for(const k of legacyOnly){
+ const values=[],guard=createLegacyChangeGuard(make(values));values.push([k,"{}"]);
+ ck(guard.check().status==="review-required","legacy-only record changed "+k);
+ ck(createLegacyChangeGuard(make([])).observe({key:k}).status==="review-required","legacy-only event "+k);
+}
+ck(productionPreflight({location:good,secureContext:true,storage:make(legacyOnly.map(k=>[k,"{}"]))}).writeAuthorized===false,"legacy-only evidence never admits writer");
 console.log(JSON.stringify({checks,scope:"production isolation policy only",releaseAdmission:false}));
