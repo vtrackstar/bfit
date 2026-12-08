@@ -1,5 +1,6 @@
 // Private consolidated package, not production authority. Preserve original intermediate builds.
 import assert from "node:assert/strict";
+import {alignShellColors} from "./local-shell-design.mjs";
 import {sourcePins} from "./local-app-build-contract.mjs";
 import {readFileSync,writeFileSync,cpSync,existsSync,mkdirSync,readdirSync,lstatSync} from "node:fs";
 import {join,dirname,relative,posix} from "node:path";
@@ -270,6 +271,8 @@ put(glutesNotePath,replace(get(glutesNotePath),"#note{color:#f7f7f4;background:#
 
 // Independently enumerate every file rather than inheriting a partial inventory.
 function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const p=join(dir,n),st=lstatSync(p);assert(!st.isSymbolicLink(),p);if(st.isDirectory())result.push(...walk(p));else{assert(st.isFile(),p);result.push(relative(root,p));}}return result;}
+// Only local-first shell colors change; all training/runtime files remain byte-identical.
+put("app/index.html",alignShellColors(get("app/index.html"),readFileSync("main-source/assets/bfit-design.css","utf8")));
 const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);
 const missing=[],externalRuntime=[],navigation=[];
 const base="https://vtrackstar.github.io/bfit/app-rehearsal/";
