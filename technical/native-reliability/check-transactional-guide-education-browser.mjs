@@ -19,11 +19,11 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   });
   const p=await ctx.newPage();await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});await p.goto(base+"app/index.html");
   await p.getByRole("button",{name:"Initialize fictional app records",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
-  for(const e of entries){await p.goto(base+e.path);await p.locator("#manual-safety").getByLabel("Report a safety concern").waitFor();ck(await p.locator('script[data-bfit-transactional-safety]').getAttribute("data-safety-source")===e.source,engine+" actual guide "+e.path);}
-  await p.goto(base+"guides/mobility/example-week.html");await p.locator("#manual-safety").getByLabel("Report a safety concern").selectOption("unsure");await p.locator("#manual-safety").getByRole("status").filter({hasText:"Your training is paused"}).waitFor();
+  for(const e of entries){await p.goto(base+e.path+"#book-safety");await p.locator("#manual-safety").getByLabel("Report a safety concern").waitFor();ck(await p.locator('script[data-bfit-transactional-safety]').getAttribute("data-safety-source")===e.source,engine+" actual guide "+e.path);}
+  await p.goto(base+"guides/mobility/example-week.html"+"#book-safety");await p.locator("#manual-safety").getByLabel("Report a safety concern").selectOption("unsure");await p.locator("#manual-safety").getByRole("status").filter({hasText:"Your training is paused"}).waitFor();
   ck(await p.locator("html").getAttribute("data-example-safety")==="paused",engine+" actual educational report pauses practice");
   ck(await p.evaluate(()=>localStorage.length===0),engine+" no legacy writes");
-  await p.goto(base+"guides/conditioning/example-week.html");await p.getByText("A concern from another guide remains active.",{exact:false}).first().waitFor();
+  await p.goto(base+"guides/conditioning/example-week.html"+"#book-safety");await p.getByText("A concern from another guide remains active.",{exact:false}).first().waitFor();
   ck(await p.locator("#manual-safety").getByRole("button",{name:"Record my return after getting advice"}).count()===0,engine+" foreign return denied");
   await p.goto(base+"app/index.html");await p.getByText("Training paused — review the originating safety concern.",{exact:true}).first().waitFor();
   ck(await p.getByText("Training paused — review the originating safety concern.",{exact:true}).count()===4,engine+" native controllers see same hold");

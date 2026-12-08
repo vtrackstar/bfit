@@ -31,8 +31,9 @@ async function render(message=""){
  label.append(select);host.append(label);
 }
 addEventListener("focus",()=>{if(!busy)void render();});
+addEventListener("hashchange",()=>{if(!busy)void render();});
 addEventListener("pageshow",()=>{if(!busy)void render();});
-addEventListener("visibilitychange",()=>{if(!busy&&document.visibilityState==="visible")void render();});
+document.addEventListener("visibilitychange",()=>{if(!busy&&document.visibilityState==="visible")void render();});
 if(print)print.addEventListener("click",async()=>{mark(true);if(busy||failed)return;const q=await inspectSafety(indexedDB,source);if(!q.ok||q.blocked){await render();return;}mark(false);window.print();});
 // A synchronous browser print event cannot wait for a transaction. Fail closed.
 addEventListener("beforeprint",()=>mark(true));
