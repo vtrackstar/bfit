@@ -1,0 +1,110 @@
+name: BFit Pass 7–8 isolated browser qualification
+on:
+  push:
+    branches: [test/app-pass7-reliability-2026-12-08]
+    paths:
+      - 'technical/native-reliability/check-pass8-learning-safety-browser.mjs'
+      - 'technical/native-reliability/check-pass7-backup-bytes-browser.mjs'
+      - 'technical/native-reliability/local-record-backup.fixture.mjs'
+      - '.github/workflows/app-pass7-8-browser-isolated.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-pass7-8-split-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  transition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [recovery, integration]
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Check optimized scoped storage behavior
+        run: node technical/native-reliability/check-scoped-routine-storage.mjs
+      - name: Assemble exact source and private transaction package
+        id: assemble
+        run: |
+          node technical/native-reliability/assemble-local-app.mjs
+          node technical/native-reliability/build-production-writer.mjs
+          node technical/native-reliability/build-handoff-guarded-writer.mjs
+          node technical/native-reliability/build-controller-integration.mjs
+          node technical/native-reliability/build-migration-screen.mjs
+          node technical/native-reliability/build-exact-route-transition.mjs
+          node technical/native-reliability/build-common-safety-center.mjs
+          node technical/native-reliability/build-transactional-guide-education.mjs
+          node technical/native-reliability/build-transactional-glutes.mjs
+          node technical/native-reliability/build-transactional-mobility.mjs
+          node technical/native-reliability/build-transactional-conditioning.mjs
+          node technical/native-reliability/build-transactional-remaining-routines.mjs
+          node technical/native-reliability/build-consolidated-app-audit.mjs
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Inventory sealed offline training dependencies (Pass 3 preparation)
+        run: |
+          node technical/native-reliability/audit-offline-training-dependencies.mjs
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit
+      - name: Verify matching Playwright package and all browsers
+        timeout-minutes: 5
+        run: |
+          npm install --no-save --no-package-lock --fetch-retries=1 --fetch-timeout=90000 playwright@1.64.0
+          node --input-type=module -e 'import {chromium,firefox,webkit} from "playwright"; for(const [name,type] of Object.entries({chromium,firefox,webkit})){const b=await type.launch();try{const p=await b.newPage();await p.setContent("<title>BFit browser preflight</title>");if(await p.title()!=="BFit browser preflight")throw Error(name);console.log("Browser launch verified: "+name);}finally{await b.close();}}'
+      - name: Strict backup bytes and receipt evidence
+        if: matrix.suite == 'recovery'
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/bfit-backup-final-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node technical/native-reliability/check-pass7-backup-bytes-browser.mjs
+      - name: Privacy, protected copy and guarded startup
+        if: matrix.suite == 'recovery'
+        run: |
+          node technical/native-reliability/check-pass7-local-privacy-browser.mjs
+          node technical/native-reliability/check-routine-migration-browser.mjs
+          node technical/native-reliability/check-handoff-guarded-writer-browser.mjs
+          node technical/native-reliability/check-migration-screen-browser.mjs
+      - name: Learning and exercise references with shared safety hold
+        if: matrix.suite == 'integration'
+        run: node technical/native-reliability/check-pass8-learning-safety-browser.mjs
+      - name: Shared safety and educational controls
+        if: matrix.suite == 'integration'
+        run: |
+          node technical/native-reliability/check-common-safety-center-browser.mjs
+          node technical/native-reliability/check-transactional-guide-education-browser.mjs
+      - name: Exact consolidated navigation, offline and beginner experience
+        if: matrix.suite == 'integration'
+        run: |
+          node technical/native-reliability/check-consolidated-app-browser.mjs
+          node technical/native-reliability/review-offline-runtime-closure.mjs
+          node technical/native-reliability/check-offline-training-install-browser.mjs
+          node technical/native-reliability/check-app-beginner-journeys-browser.mjs
