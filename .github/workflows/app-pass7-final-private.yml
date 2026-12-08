@@ -17,7 +17,7 @@ concurrency:
 jobs:
   transition:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       BFIT_LOCAL_FIRST: '1'
     steps:
@@ -70,11 +70,24 @@ jobs:
         run: |
           node technical/native-reliability/audit-offline-training-dependencies.mjs
           node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit
-      - name: Install diagnostic browsers
+      - name: Install pinned diagnostic browser package
+        timeout-minutes: 4
+        run: npm install --no-save --no-package-lock --fetch-retries=1 --fetch-timeout=90000 playwright@1.64.0
+      - name: Install browsers and verify launch on existing runner libraries
         id: browsers
+        timeout-minutes: 9
+        env:
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '90000'
         run: |
-          npm install --no-save --no-package-lock playwright@1.64.0
-          npx playwright install --with-deps chromium firefox webkit
+          timeout 360s npx playwright install chromium firefox webkit
+          probe() {
+            node --input-type=module -e 'import {chromium,firefox,webkit} from "playwright"; for(const [name,type] of Object.entries({chromium,firefox,webkit})){const b=await type.launch();try{const p=await b.newPage();await p.setContent("<title>BFit browser preflight</title>");if(await p.title()!=="BFit browser preflight")throw Error(name);console.log("Browser launch verified: "+name);}finally{await b.close();}}'
+          }
+          if ! probe; then
+            echo "Existing runner libraries insufficient; bounded dependency installation."
+            timeout 120s npx playwright install-deps chromium firefox webkit
+            probe
+          fi
       - name: Check actual local record privacy and explicit file download
         run: node technical/native-reliability/check-pass7-local-privacy-browser.mjs
       - name: Recheck nine-routine preservation and protected copy
@@ -99,3 +112,5 @@ jobs:
           node technical/native-reliability/review-offline-runtime-closure.mjs
       - name: Recheck offline install and native training
         run: node technical/native-reliability/check-offline-training-install-browser.mjs
+      - name: Recheck beginner navigation and record review
+        run: node technical/native-reliability/check-app-beginner-journeys-browser.mjs
