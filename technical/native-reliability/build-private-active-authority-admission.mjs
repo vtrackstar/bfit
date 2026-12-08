@@ -28,8 +28,8 @@ shell=once(shell,"{initializeFixture,exportFixture,inspectShellFixture}","{admit
 shell=once(shell,'action(s,"Start saving workouts on this device",async()=>{if(busy)return;',`const declaration=el("label");const known=el("input");known.type="checkbox";declaration.append(known,document.createTextNode(" I have no known previous BFit training records to move or recover. This is a fresh start."));s.append(declaration);
  const start=action(s,"Start saving workouts on this device",async()=>{if(busy||!known.checked)return;`);
 shell=once(shell,"await initializeFixture(indexedDB,true,seed);",'await admitFreshFixture(indexedDB,{confirmed:true,existingRecordsDeclaration:"no-known-previous-bfit-training",initialRows:seed});');
-shell=once(shell,'if(lean){action(s,"Browse educational resources",()=>navigate("Learn"),true);action(s,"Check a previously saved file",()=>navigate("More"),true);}return;',`start.disabled=true;known.onchange=()=>{start.disabled=!known.checked||busy;};
- if(lean){action(s,"Browse educational resources",()=>navigate("Learn"),true);action(s,"Check a previously saved file",()=>navigate("More"),true);}return;`);
+shell=once(shell,'if(lean){external(s,"Review existing training records","./migration.html");action(s,"Browse educational resources",()=>navigate("Learn"),true);action(s,"Check a previously saved file",()=>navigate("More"),true);}return;',`start.disabled=true;known.onchange=()=>{start.disabled=!known.checked||busy;};
+ if(lean){external(s,"Review existing training records","./migration.html");action(s,"Browse educational resources",()=>navigate("Learn"),true);action(s,"Check a previously saved file",()=>navigate("More"),true);}return;`);
 mkdirSync(out);writeFileSync(out+"/common-transaction.fixture.mjs",s,{flag:"wx"});writeFileSync(out+"/shell.mjs",shell,{flag:"wx"});
 execFileSync(process.execPath,["--check",out+"/common-transaction.fixture.mjs"],{stdio:"inherit"});
 const report={sourceSeal:seal,sourceSha256:hash(original),outputSha256:hash(s),shellSha256:hash(shell),scope:"intercepted fresh authority admission and durable conflict rehearsal only",productionWrites:false,releaseAdmission:false,deploy:false};
