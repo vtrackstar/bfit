@@ -12,7 +12,7 @@ once("export async function stageQuarantinedAuthority","async function stageUnwr
 once("export async function inspectAuthority","async function inspectUnwrapped");
 raw+=`
 const BASELINE="bfit-fixture-cutover-baseline-v1";
-let watching=false,observedLegacyEvent=false;
+let watching=false,observedLegacyEvent=false,legacyEpoch=0,authorityObserved=false;
 const relevant=k=>/^bfit(?:[-.:_]|$)/i.test(k);
 function scanLegacy(){
  const scan=()=>{
@@ -27,14 +27,18 @@ function scanLegacy(){
  };
  const a=scan(),b=scan();if(a!==b)fail("Legacy storage changed");return a;
 }
-async function capture(){const bytes=scanLegacy();const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bytes))),x=>x.toString(16).padStart(2,"0")).join("");return {bytes,sha256};}
-function sameSource(c){try{return c&&!observedLegacyEvent&&scanLegacy()===c.bytes;}catch{return false;}}
+async function capture(){const epoch=legacyEpoch,bytes=scanLegacy();const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bytes))),x=>x.toString(16).padStart(2,"0")).join("");return {bytes,sha256,epoch};}
+function sameSource(c){try{return c&&!observedLegacyEvent&&legacyEpoch===c.epoch&&scanLegacy()===c.bytes;}catch{return false;}}
 // Event evidence is sticky even when another tab restores the same bytes.
-// Watch only after an authority exists; never treat this as writer exclusion.
+// Track the observation epoch before a new authority exists as well. A
+// protected copy can be explicitly re-reviewed; an established authority
+// never clears its event latch. This is not writer exclusion.
 function watchLegacy(idb){
  if(watching)return;watching=true;
  addEventListener("storage",e=>{
   if(e.storageArea!==globalThis.localStorage||!(e.key===null||typeof e.key==="string"&&relevant(e.key)))return;
+  legacyEpoch++;
+  if(!authorityObserved)return;
   observedLegacyEvent=true;
   void mutateUnwrapped(idb,{allowStaleSafety:true,decide:()=>({ok:false,quarantine:true,error:"Legacy storage event observed"})}).catch(()=>{});
  });
@@ -42,8 +46,10 @@ function watchLegacy(idb){
 export async function inspectAuthority(idb){
  // Install event observation before asynchronous reads, including startup.
  watchLegacy(idb);
- const result=await inspectUnwrapped(idb);
+ const epoch=legacyEpoch,result=await inspectUnwrapped(idb);
  if(result.status!=="ready")return result;
+ authorityObserved=true;
+ if(epoch!==legacyEpoch)observedLegacyEvent=true;
  let c,m;try{c=await capture();m=JSON.parse(result.snapshot.rows.find(([k])=>k===BASELINE)?.[1]);}catch{}
  if(m?.version===1&&m.sha256===c?.sha256&&sameSource(c))return result;
  // A previously closed page may have missed all storage events. Do not
@@ -62,7 +68,9 @@ export async function initializeAuthority(idb,confirmed,rows=[]){
  if(!Array.isArray(rows)||rows.length>2||rows.some(([k,v])=>!["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(k)||typeof v!=="string"||JSON.parse(v).profile!==null||!Array.isArray(JSON.parse(v).history)||JSON.parse(v).history.length))fail("Invalid empty seed");
  const seed=valid({schema:1,revision:0,quarantined:false,rows:[...structuredClone(rows),[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
  const result=await run(idb,(current,os)=>{if(current!==undefined||!sameSource(c))fail("Initialization conflict");os.add(seed,KEY);return true;});
- watchLegacy(idb);return result;
+ authorityObserved=true;
+ if(!sameSource(c)){await inspectAuthority(idb);fail("Initialization needs review");}
+ return result;
 }
 export async function mutateAuthority(idb,options){
  if(!options||typeof options.decide!=="function")fail("Native decision required");
@@ -71,6 +79,7 @@ export async function mutateAuthority(idb,options){
  // Check even if the requested revision is stale; a discovered conflict must latch.
  const inspected=await inspectUnwrapped(idb);
  if(inspected.status!=="ready")fail("Authority unavailable or quarantined");
+ authorityObserved=true;
  watchLegacy(idb);
  const marker=inspected.snapshot.rows.find(([k])=>k===BASELINE);
  let expected;try{expected=JSON.parse(marker[1]);}catch{}
@@ -104,7 +113,7 @@ export async function stageQuarantinedAuthority(idb,snapshot,options){
  const c=await capture(),marker=snapshot?.rows?.find(([k])=>k===BASELINE);
  let m;try{m=JSON.parse(marker[1]);}catch{}
  if(m?.version!==1||m.sha256!==c.sha256||!sameSource(c))fail("Legacy migration baseline mismatch");
- const result=await stageUnwrapped(idb,snapshot,options);watchLegacy(idb);return result;
+ const result=await stageUnwrapped(idb,snapshot,options);authorityObserved=true;return result;
 }
 `;
 writeFileSync(target,raw);
