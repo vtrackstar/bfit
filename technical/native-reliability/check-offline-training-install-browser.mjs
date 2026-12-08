@@ -224,8 +224,13 @@ try{
    }
    const pistolRead=()=>p.evaluate(async()=>{const {createPistolFixture}=await import("/bfit/app-rehearsal/runtime/common-pistol-adapter.fixture.mjs");return createPistolFixture({idb:indexedDB,J:BFitPistolJournal,L:BFitSafetyLedger,confirmed:true,calendar:true}).inspect();});
    {
-    await p.goto(base+"milestones/first-pistol-squat/index.html");
-    await p.getByText("You have no confirmed personal routine yet.",{exact:true}).waitFor();
+    // Native Pistol defaults to its educational Learn screen with no hash.
+    // The actual training directory links to #workout, where noPlan() appears.
+    await p.goto(base+"app/index.html#train");
+    await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();
+    assert.equal(new URL(p.url()).hash,"#workout",engine+" real Pistol training entry");
+    try{await p.getByText("You have no confirmed personal routine yet.",{exact:true}).waitFor({timeout:10000});}
+    catch(e){throw Error(engine+" Pistol entry failed: "+JSON.stringify({url:p.url(),body:(await p.locator("body").innerText()).slice(0,2000),errors,responseFailures}),{cause:e});}
   const empty=await read();
   await p.locator("#screen").getByRole("link",{name:"Start My Training",exact:true}).click();
   await p.getByLabel("Days available for this guide",{exact:true}).selectOption("2");await p.getByLabel("Training approach",{exact:true}).selectOption("complementary");await p.getByLabel("Existing demanding leg training",{exact:true}).selectOption("none");
