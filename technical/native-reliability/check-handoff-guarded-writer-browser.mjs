@@ -22,13 +22,23 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck((await action()).called,name+" unchanged legacy source allows rehearsal decision");
   await b.evaluate(()=>localStorage.setItem("bfit-safety-v1:hold:fixture","{}"));
   await a.waitForFunction(()=>localStorage.getItem("bfit-safety-v1:hold:fixture")==="{}");
-  const blocked=await action();ck(!blocked.called&&!blocked.r.ok&&blocked.r.quarantined,name+" stale legacy hold blocks decision");
+  const blocked=await action().catch(()=>({called:false,r:{ok:false,quarantined:false}}));
+  await a.waitForFunction(async()=>{const m=await import("./authority.mjs");return (await m.inspectAuthority(indexedDB)).status==="quarantined";});
+  ck(!blocked.called&&!blocked.r.ok,name+" stale legacy hold blocks decision");
   const held=await read();ck(held.status==="quarantined"&&JSON.stringify(held.snapshot.rows)===JSON.stringify(initial.snapshot.rows),name+" exact original authority preserved");
   ck(await b.evaluate(()=>localStorage.getItem("bfit-safety-v1:hold:fixture")==="{}"),name+" original source preserved");
   await b.evaluate(()=>localStorage.clear());await a.reload();
   ck((await read()).status==="quarantined",name+" reload and source reversal cannot clear quarantine");
   await ctx.close();
+  const aba=await browser.newContext();
+  await aba.route("**/*",r=>{const u=r.request().url();if(u===base+"authority.mjs")return r.fulfill({contentType:"text/javascript",body:source});if(u===base+"index.html"||u===legacy)return r.fulfill({contentType:"text/html",body:"<!doctype html><title>ABA rehearsal</title>"});return r.abort();});
+  const x=await aba.newPage(),y=await aba.newPage();await x.goto(base+"index.html");await y.goto(legacy);
+  await x.evaluate(async()=>{const m=await import("./authority.mjs");await m.initializeAuthority(indexedDB,true);});
+  await y.evaluate(()=>{localStorage.setItem("bfit-safety-v1:hold:fixture","{}");localStorage.removeItem("bfit-safety-v1:hold:fixture");});
+  await x.waitForFunction(async()=>{const m=await import("./authority.mjs");return (await m.inspectAuthority(indexedDB)).status==="quarantined";});
+  ck(await x.evaluate(()=>localStorage.length===0),name+" reverted source still causes durable quarantine");
+  await aba.close();
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"actual intercepted HTTPS guarded writer with simulated stale legacy tab",legacyWriterExclusionProven:false,releaseAdmission:false}));
-assert.equal(checks,21);
+assert.equal(checks,24);

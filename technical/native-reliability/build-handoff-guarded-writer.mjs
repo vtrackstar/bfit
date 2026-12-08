@@ -9,8 +9,10 @@ const once=(a,b)=>{assert.equal(raw.split(a).length,2,a);raw=raw.replace(a,b);};
 once("export async function initializeAuthority","async function initializeUnwrapped");
 once("export async function mutateAuthority","async function mutateUnwrapped");
 once("export async function stageQuarantinedAuthority","async function stageUnwrapped");
+once("export async function inspectAuthority","async function inspectUnwrapped");
 raw+=`
 const BASELINE="bfit-fixture-cutover-baseline-v1";
+let watching=false,observedLegacyEvent=false;
 const relevant=k=>/^bfit(?:[-.:_]|$)/i.test(k);
 function scanLegacy(){
  const scan=()=>{
@@ -26,7 +28,18 @@ function scanLegacy(){
  const a=scan(),b=scan();if(a!==b)fail("Legacy storage changed");return a;
 }
 async function capture(){const bytes=scanLegacy();const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bytes))),x=>x.toString(16).padStart(2,"0")).join("");return {bytes,sha256};}
-function sameSource(c){try{return c&&scanLegacy()===c.bytes;}catch{return false;}}
+function sameSource(c){try{return c&&!observedLegacyEvent&&scanLegacy()===c.bytes;}catch{return false;}}
+// Event evidence is sticky even when another tab restores the same bytes.
+// Watch only after an authority exists; never treat this as writer exclusion.
+function watchLegacy(idb){
+ if(watching)return;watching=true;
+ addEventListener("storage",e=>{
+  if(e.storageArea!==globalThis.localStorage||!(e.key===null||typeof e.key==="string"&&relevant(e.key)))return;
+  observedLegacyEvent=true;
+  void mutateUnwrapped(idb,{allowStaleSafety:true,decide:()=>({ok:false,quarantine:true,error:"Legacy storage event observed"})}).catch(()=>{});
+ });
+}
+export async function inspectAuthority(idb){const result=await inspectUnwrapped(idb);if(result.status==="ready")watchLegacy(idb);return result;}
 export async function initializeAuthority(idb,confirmed,rows=[]){
  if(confirmed!==true)fail("Explicit initialization required");
  // Never create a fresh history alongside existing legacy evidence.
@@ -34,7 +47,8 @@ export async function initializeAuthority(idb,confirmed,rows=[]){
  // Same strict transaction: record baseline with the seed, not a second write.
  if(!Array.isArray(rows)||rows.length>2||rows.some(([k,v])=>!["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(k)||typeof v!=="string"||JSON.parse(v).profile!==null||!Array.isArray(JSON.parse(v).history)||JSON.parse(v).history.length))fail("Invalid empty seed");
  const seed=valid({schema:1,revision:0,quarantined:false,rows:[...structuredClone(rows),[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
- return run(idb,(current,os)=>{if(current!==undefined||!sameSource(c))fail("Initialization conflict");os.add(seed,KEY);return true;});
+ const result=await run(idb,(current,os)=>{if(current!==undefined||!sameSource(c))fail("Initialization conflict");os.add(seed,KEY);return true;});
+ watchLegacy(idb);return result;
 }
 export async function mutateAuthority(idb,options){
  if(!options||typeof options.decide!=="function")fail("Native decision required");
@@ -42,6 +56,7 @@ export async function mutateAuthority(idb,options){
  // Check even if the requested revision is stale; a discovered conflict must latch.
  const inspected=await inspectAuthority(idb);
  if(inspected.status!=="ready")fail("Authority unavailable or quarantined");
+ watchLegacy(idb);
  const marker=inspected.snapshot.rows.find(([k])=>k===BASELINE);
  let expected;try{expected=JSON.parse(marker[1]);}catch{}
  const matches=storage=>{try{const m=JSON.parse(storage.getItem(BASELINE));return m.version===1&&m.sha256===c?.sha256&&sameSource(c);}catch{return false;}};
@@ -71,7 +86,7 @@ export async function stageQuarantinedAuthority(idb,snapshot,options){
  const c=await capture(),marker=snapshot?.rows?.find(([k])=>k===BASELINE);
  let m;try{m=JSON.parse(marker[1]);}catch{}
  if(m?.version!==1||m.sha256!==c.sha256||!sameSource(c))fail("Legacy migration baseline mismatch");
- return stageUnwrapped(idb,snapshot,options);
+ const result=await stageUnwrapped(idb,snapshot,options);watchLegacy(idb);return result;
 }
 `;
 writeFileSync(target,raw);
