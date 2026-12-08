@@ -430,7 +430,8 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   return Promise.all([a.seedMigrationGuardedFixture(indexedDB,raw,restored,{confirmed:true}),a.seedMigrationGuardedFixture(indexedDB,raw,restored,{confirmed:true})]);
  },{prefix,raw:cleanEvidence.raw,restored:cleanRestored.restored});
  ck(guardRace.filter(x=>x.status==="fictional-controller-seeded").length===1&&guardRace.filter(x=>x.status==="blocked").length===1&&guardRace.every(x=>!x.trainingAuthorized&&!x.releaseAdmission),name+" clean isolated migration admits exactly one synthetic authority");
- await cleanPage.goto(controllerOrigin+prefix+"milestones/first-pistol-squat/index.html");
+ await cleanPage.goto(controllerOrigin+prefix+"app/index.html");
+ await cleanPage.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();
  await cleanPage.getByRole("button",{name:"Start today's workout",exact:true}).waitFor();
  const prior=await pistolInspect(cleanPage);
  ck(prior.ok&&!prior.safety.blocked&&!prior.state.activeSession&&JSON.stringify(prior.state.history)===JSON.stringify(cleanEvidence.history),name+" restored clean Pistol history exact before next workout");
