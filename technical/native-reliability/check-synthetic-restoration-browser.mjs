@@ -147,7 +147,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck(reread.milestones.find(g=>g.guide==="first-pistol-squat").interrupted&&reread.milestones.find(g=>g.guide==="first-5k").interrupted,name+" actual milestone interruption reread");
  ck(!reread.trainingAuthorized&&!reread.restoreAuthorized&&!reread.releaseAdmission,name+" reread never authorizes training");
  const wrong=await ctx.newPage();await wrong.goto(dst+prefix+"wrong.html");
- ck(await wrong.evaluate(async prefix=>(await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB)===null,prefix),name+" wrong path denied");
+ ck(await wrong.evaluate(async prefix=>(await (await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB))===null,prefix),name+" wrong path denied");
  ck(await w.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))===before,name+" legacy source still unchanged after synthetic restore");
 
  await ctx.close();
