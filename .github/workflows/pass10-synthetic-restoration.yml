@@ -1,0 +1,58 @@
+name: BFit Pass 10 synthetic restoration transaction
+on:
+  push:
+    branches: [test/pass10-authority-transition-2026-12-08]
+    paths:
+      - 'technical/native-reliability/synthetic-restoration-transaction.mjs'
+      - 'technical/native-reliability/check-synthetic-restoration-browser.mjs'
+      - '.github/workflows/pass10-synthetic-restoration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Restore locked browser dependencies and rebuild sealed source
+        run: |
+          export HOME=/root
+          for repo in . main-source paid-source 5k-source offline-source; do git config --global --add safe.directory "$(cd "$repo" && pwd -P)"; done
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node technical/native-reliability/run-local-app-build.mjs
+      - name: Qualify nine-family fictional restoration, atomic abort and duplicate denial
+        run: |
+          export HOME=/root
+          node technical/native-reliability/check-synthetic-restoration-browser.mjs
