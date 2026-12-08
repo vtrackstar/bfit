@@ -7,6 +7,8 @@ const origin="https://legacy.bfit.invalid",base=origin+"/bfit/";
 const inventory=JSON.parse(readFileSync("supported-route-bridge-inventory.json","utf8"));
 const seeds=[["bfit-first-pushup-v1",'{"sample":1}'],["bfit-safety-v1:sample",'{"hold":true}'],["bfit-reference-visible-v1","on"],["foundation-prototype-v1",'{"excluded":true}']];
 const lookup=new Map(inventory.routes.flatMap(r=>r.aliases.map(a=>[a,r])));
+const additional=JSON.parse(readFileSync("additional-legacy-entry-preview/additional-entry-manifest.json","utf8")).routes;
+const extraLookup=new Map(additional.flatMap(r=>r.aliases.map(a=>[a,r])));
 const mime={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff2":"font/woff2"};
 const snapshot=page=>page.evaluate(()=>Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]));
 let checks=0;const verify=(condition,msg)=>{assert(condition,msg);checks++;};
@@ -20,6 +22,8 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
    if(u.origin!==origin||!u.pathname.startsWith("/bfit/"))return route.abort();
    const p=u.pathname.slice(6),entry=lookup.get(u.pathname);
    if(p==="seed.html")return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Private test</title>"});
+   const extra=extraLookup.get(u.pathname);
+   if(extra)return route.fulfill({contentType:"text/html",body:readFileSync(resolve("additional-legacy-entry-preview",extra.path))});
    if(entry){
     const dir=entry.kind==="training-entry"?"supported-route-bridge-preview":"education-transition-preview";
     return route.fulfill({contentType:"text/html",body:readFileSync(resolve(dir,entry.path))});
@@ -66,9 +70,27 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
     assert.deepEqual(await snapshot(page),before,alias+" source mutation");checks++;
    }
   }
+  for(const entry of additional){
+   for(const alias of entry.aliases){
+    const response=await page.goto(origin+alias+"#unmapped-previous-bookmark");verify(response.status()===200,alias);
+    verify(await page.locator("script,form").count()===0,alias+" no legacy execution");
+    verify(await page.locator("main").innerText().then(t=>t.includes("do not have an exact match")),alias+" honest fallback");
+    verify(await page.locator('a[href="/bfit/record-review/index.html"]').count()===1,alias+" record review");
+    verify(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),alias+" mobile width");
+    for(const m of entry.topicMappings){
+     await page.goto(origin+alias+"#"+m.from);
+     const link=page.locator("li").filter({has:page.locator('a[href="/bfit/'+entry.current+'#'+m.to+'"]')}).locator("a");
+     verify(await link.count()===1,alias+" topic link "+m.from);
+     await link.click();
+     await page.waitForFunction(()=>document.documentElement.dataset.bookReady==="true");
+     verify(await page.evaluate(id=>{const el=document.getElementById(id);return Boolean(el&&el.getClientRects().length)},m.to),alias+" visible destination "+m.to);
+    }
+    assert.deepEqual(await snapshot(page),before,alias+" source mutation");checks++;
+   }
+  }
   verify(refused.size===0,"Unexpected scripts: "+[...refused].join(","));
   verify(errors.length===0,"Runtime errors: "+errors.join("; "));
   await ctx.close();console.log(name+" private overlay checks passed");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,browserEngines:3,aliases:31,scope:"private intercepted overlays and representative education anchors; no actual cutover",trainingAuthorized:false,deploy:false}));
+console.log(JSON.stringify({checks,browserEngines:3,aliases:39,scope:"private intercepted overlays and representative education anchors; no actual cutover",trainingAuthorized:false,deploy:false}));
