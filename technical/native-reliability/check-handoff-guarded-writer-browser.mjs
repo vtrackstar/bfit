@@ -12,13 +12,16 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const a=await ctx.newPage(),b=await ctx.newPage();await a.goto(base+"index.html");await b.goto(legacy);
   await b.evaluate(()=>localStorage.setItem("bfit-first-pushup-v1","{}"));
   ck(await a.evaluate(async()=>{const m=await import("./authority.mjs");try{await m.initializeAuthority(indexedDB,true);return false;}catch{return (await m.inspectAuthority(indexedDB)).status==="missing";}}),name+" existing history blocks fresh initialization");
+  // Synchronize the browser's observed storage state, not just the writer's promise.
   await b.evaluate(()=>localStorage.clear());
+  await a.waitForFunction(()=>localStorage.getItem("bfit-first-pushup-v1")===null&&localStorage.length===0);
   await a.evaluate(async()=>{const m=await import("./authority.mjs");await m.initializeAuthority(indexedDB,true);});
   const read=()=>a.evaluate(async()=>(await import("./authority.mjs")).inspectAuthority(indexedDB));
   const initial=await read();ck(initial.status==="ready"&&initial.snapshot.rows.length===1,name+" atomic baseline");
   const action=()=>a.evaluate(async()=>{const m=await import("./authority.mjs");let called=false;const r=await m.mutateAuthority(indexedDB,{expectedRevision:0,decide:s=>{called=true;return {ok:true};}});return {r,called};});
   ck((await action()).called,name+" unchanged legacy source allows rehearsal decision");
   await b.evaluate(()=>localStorage.setItem("bfit-safety-v1:hold:fixture","{}"));
+  await a.waitForFunction(()=>localStorage.getItem("bfit-safety-v1:hold:fixture")==="{}");
   const blocked=await action();ck(!blocked.called&&!blocked.r.ok&&blocked.r.quarantined,name+" stale legacy hold blocks decision");
   const held=await read();ck(held.status==="quarantined"&&JSON.stringify(held.snapshot.rows)===JSON.stringify(initial.snapshot.rows),name+" exact original authority preserved");
   ck(await b.evaluate(()=>localStorage.getItem("bfit-safety-v1:hold:fixture")==="{}"),name+" original source preserved");

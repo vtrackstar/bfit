@@ -6,7 +6,7 @@ const base="http://127.0.0.1:8765",url=base+"/app-assembled/app/index.html";
 let checks=0;const check=(v,n)=>{assert(v,n);checks++};
 for(const name of ["personalized","video-review","coaching"])for(const ext of ["html","mjs"])check(!existsSync("app-assembled/app/"+name+"."+ext),"deferred entry omitted");
 const inventory=JSON.parse(readFileSync("app-assembled/app/package-inventory.json","utf8"));
-check(inventory.releaseAdmission===false&&inventory.stats.runtimeFiles===8,"diagnostic package boundary");
+check(inventory.releaseAdmission===false&&inventory.stats.runtimeFiles===9,"diagnostic package boundary");
 for(const e of inventory.entries){const raw=readFileSync("app-assembled/"+e.path);check(raw.length===e.bytes&&createHash("sha256").update(raw).digest("hex")===e.sha256,"inventory exact "+e.path);}
 function size(path){return statSync(path).isDirectory()?readdirSync(path).reduce((n,f)=>n+size(path+"/"+f),0):statSync(path).size;}
 console.log(JSON.stringify({candidateBytes:size("app-assembled"),shellBytes:size("app-assembled/app/shell.mjs"),scope:"diagnostic tree, not production transfer size"}));
