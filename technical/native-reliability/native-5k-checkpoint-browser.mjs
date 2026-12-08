@@ -1,0 +1,74 @@
+// Actual 5K native controller, baseline and separate served checkpoint candidate.
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {readFileSync} from "node:fs";
+import {chromium,firefox,webkit} from "playwright";
+import {transform5KCheckpoint} from "./native-5k-checkpoint-transform.mjs";
+const root="5k-source",path="milestones/first-5k/workout.js",base="http://127.0.0.1:8765",key="bfit-first-5k-dev-v1";
+const git=(...a)=>execFileSync("git",a,{cwd:root,encoding:"utf8"}).trim();
+assert.equal(git("rev-parse","HEAD"),"87033a58a97db79d67bfbbc770d56f30eb72308f");assert.equal(git("hash-object",path),"448f08cfa71511c6d9332522185bd81238cf0e82");
+const original=readFileSync(root+"/"+path,"utf8"),candidate=transform5KCheckpoint(original);
+const url=base+"/"+root+"/milestones/first-5k/index.html",fixed=new Date("2026-12-07T12:00:00Z");
+const read=p=>p.evaluate(k=>localStorage.getItem(k),key);
+const actual=s=>s.active?.actual.reduce((a,b)=>a+b,0)??0;
+const failWrite=p=>p.evaluate(k=>{const put=Storage.prototype.setItem;Storage.prototype.setItem=function(name,value){if(name===k)throw new DOMException("Synthetic quota failure","QuotaExceededError");return put.call(this,name,value);};},key);
+let checks=0,baselineFailures=0;const check=(v,label)=>{assert(v,label);checks++};
+for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
+ const browser=await type.launch();
+ try{for(const variant of ["baseline","candidate"])for(const scenario of ["timer-failure","recovery","recovery-failure"]){
+  const label=engine+"/"+variant+"/"+scenario,ctx=await browser.newContext({timezoneId:"UTC",acceptDownloads:true});
+  await ctx.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
+  if(variant==="candidate")await ctx.route("**/"+path,r=>r.fulfill({contentType:"application/javascript",body:candidate}));
+  const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));
+  await p.clock.install({time:fixed});await p.goto(url);
+  await p.locator("#walk").selectOption("5");await p.locator("#days").selectOption("2");await p.locator("#ready").check();
+  await p.locator("#intake button").click();await p.locator("#pre").waitFor();
+  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");await p.getByRole("button",{name:"Show my workout",exact:true}).click();
+  await p.locator("#workout").waitFor();
+  check(JSON.parse(await read(p)).active!==null,label+" native planned session");
+  await p.evaluate(()=>{document.getElementById("sound").checked=false;document.getElementById("awake").checked=false;});
+  await p.locator("#start").click();await p.clock.runFor(1200);
+  const checkpoint=await read(p);check(actual(JSON.parse(checkpoint))>0,label+" recorded native elapsed time");
+  if(scenario==="timer-failure"){
+   await failWrite(p);await p.clock.runFor(800);
+   check(await read(p)===checkpoint,label+" failed checkpoint does not replace persisted record");
+   if(variant==="baseline"){
+    check((await p.locator("#timerState").textContent()).includes("Timer running"),label+" baseline timer continues after failed save");baselineFailures++;
+    check(await p.locator("#backupReview").isHidden(),label+" baseline no mandatory review");
+   }else{
+    await p.locator("#backupReview").waitFor();check(await p.locator("#dashboard").isHidden(),label+" candidate stops and holds training");
+    check((await p.locator("#status").textContent()).includes("Save outcome needs review"),label+" accurate uncertainty");
+    const [d]=await Promise.all([p.waitForEvent("download"),p.getByRole("button",{name:"Download unconfirmed action",exact:true}).click()]);
+    const u=JSON.parse(readFileSync(await d.path(),"utf8"));check(u.kind==="bfit-unconfirmed-5k-review"&&actual(u.snapshot)>actual(JSON.parse(checkpoint)),label+" unconfirmed elapsed evidence separated");
+   }
+  }else{
+   // Simulated suspension does not count an unobserved gap.
+   await p.clock.fastForward(6500);check(actual(JSON.parse(await read(p)))===actual(JSON.parse(checkpoint)),label+" inactive gap not credited");
+   check((await p.locator("#timerState").textContent()).includes("paused"),label+" timer paused");
+   await p.locator("#start").click();await p.clock.runFor(1200);await p.locator("#finish").click();await p.locator("#logging").waitFor();
+   await p.locator("#effort").selectOption("incomplete");await p.locator("#postSymptoms").selectOption("none");await p.getByRole("button",{name:"Save workout",exact:true}).click();await p.locator("#pending").waitFor();
+   const pending=await read(p);const s=JSON.parse(pending);check(!s.active&&s.pending&&s.state.history.length===0&&!s.pending.record.completed,label+" pending actual partial workout without credit");
+   await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await p.getByRole("button",{name:"Confirm recovery",exact:true}).click();
+   check(await read(p)===pending,label+" same-day recovery cannot finalize");
+   await p.clock.setSystemTime(new Date(fixed.getTime()+86400000));await p.reload();await p.locator("#pending").waitFor();
+   await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
+   if(scenario==="recovery-failure")await failWrite(p);
+   await p.getByRole("button",{name:"Confirm recovery",exact:true}).click();
+   if(scenario==="recovery"){
+    const final=JSON.parse(await read(p));check(final.pending===null&&final.state.history.length===1&&final.state.history[0].completed===false&&!final.state.completed,label+" next-day partial record finalized once");
+    await p.reload();check(JSON.parse(await read(p)).state.history.length===1,label+" recovery survives reload");
+   }else{
+    check(await read(p)===pending,label+" failed recovery retains persisted pending record");
+    if(variant==="baseline"){
+     check(await p.locator("#pending").isHidden()&&await p.locator("#backupReview").isHidden(),label+" baseline displays advanced state without confirmed save");baselineFailures++;
+    }else{
+     await p.locator("#backupReview").waitFor();check(await p.locator("#dashboard").isHidden(),label+" candidate blocks unconfirmed recovery");
+     const [d]=await Promise.all([p.waitForEvent("download"),p.getByRole("button",{name:"Download unconfirmed action",exact:true}).click()]);
+     const u=JSON.parse(readFileSync(await d.path(),"utf8"));check(u.snapshot.pending===null&&u.snapshot.state.history.length===1,label+" unconfirmed recovery evidence separate");
+    }
+   }
+  }
+  check(errors.length===0,label+" no page errors "+errors.join(";"));await ctx.close();console.log("5K-CHECKPOINT "+label+" PASS");
+ }}finally{await browser.close();}
+}
+console.log(JSON.stringify({checks,baselineFailures,releaseAdmission:false,scope:"simulated clock, native UI and local storage failure; no actual exercise or production transaction"}));assert.equal(checks,150);assert.equal(baselineFailures,6);
