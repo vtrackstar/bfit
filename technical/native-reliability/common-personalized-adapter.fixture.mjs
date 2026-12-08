@@ -2,7 +2,7 @@
 import {createPersonalizedFixture} from "../app-integration/personalized-plan-execution.fixture.mjs";
 import {initializeFixture,mutateFixture,exportFixture} from "./common-transaction.fixture.mjs";
 import {createRecoveryFixture} from "./pistol-action-recovery.fixture.mjs";
-import {PERSONALIZED_KEY,decodePersonalized,appendPersonalized,historicalDelivery,actionShape} from "./personalized-journal.fixture.mjs";
+import {PERSONALIZED_KEY,decodePersonalized,appendPersonalized,historicalDelivery,actionShape,reviewPersonalizedCapacity} from "./personalized-journal.fixture.mjs";
 export const PERSONALIZED_SAFETY_SOURCE="paid-tracker-preview";
 const id=x=>typeof x==="string"&&/^fixture-[a-z0-9][a-z0-9-]{0,62}$/.test(x);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),fail=error=>({ok:false,error});
@@ -31,6 +31,7 @@ export function openPersonalizedFixture({idb,L,owner,resolve,online=()=>true,con
     result=m[method](r.state,args,ctx(r.safety,r),resolve);event={method,args};
    }
    if(!result.ok)return fail(result.reason||"Action refused");
+   const capacity=reviewPersonalizedCapacity(r.journal,r.state,event);if(!capacity.ok)return capacity;
    const next=appendPersonalized(r.journal,event);
    if(!next.ok||!same(next.state,result.state))return fail("Replay verification failed");
 
