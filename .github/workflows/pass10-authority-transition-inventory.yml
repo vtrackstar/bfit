@@ -12,6 +12,8 @@ on:
       - 'technical/native-reliability/check-legacy-export-review.mjs'
       - 'technical/app-integration/protected-evidence-reconciliation.mjs'
       - 'technical/app-integration/check-protected-evidence-reconciliation.mjs'
+      - 'technical/app-integration/inert-hosting-adapter.mjs'
+      - 'technical/app-integration/check-inert-hosting-adapter.mjs'
       - '.github/workflows/pass10-authority-transition-inventory.yml'
   workflow_dispatch:
 permissions:
@@ -45,3 +47,6 @@ jobs:
 
       - name: Qualify protected evidence reconciliation without authority admission
         run: node technical/app-integration/check-protected-evidence-reconciliation.mjs
+
+      - name: Qualify inert static host adapter and response matching
+        run: node technical/app-integration/check-inert-hosting-adapter.mjs
