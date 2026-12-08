@@ -1,5 +1,5 @@
 # Owner release decision — full application remains target
-PR 112 remains draft. No production deployment or spend.
+PR 112 remains draft. Owner explicitly selected the full integrated application on 2026-12-07 ("That’s cool full it is"). Retain transactional native authority, integrated progress and offline resources. Optional connected accounts remain independently gated. Navigation-only launcher is contingency only; no scope downgrade. This is architecture selection, not authorization to deploy, incur expense or relax transition safeguards.
 Verified: full local-first workflow 47955510610, native synchronization 47956584014, isolated integration 47956583605, historical PostgreSQL recovery 47955841635, optional launcher 47956583775. User-facing migration screen 47957033647 remains pending as of this record.
 ## What remains genuinely unresolved
 - A source inventory and cooperative retirement of current web writers cannot forcibly stop arbitrary JavaScript in previously open tabs or cached pages. Guarded IndexedDB plus legacy scans and storage-event quarantine detects observed divergence, not an atomic transaction with legacy localStorage. Current broad safety records can also be modified by non-integrated guide pages.
