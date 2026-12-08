@@ -43,13 +43,13 @@ backup=replace(backup,'!(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||[',
 backup=replace(backup,'if(!record||typeof record!=="object"||Array.isArray(record))','if(!record||typeof record!=="object"||(Array.isArray(record)&&k!=="bfit-mobility-draft-v1"))');
 backup=replace(backup,'const nativeRecordCount=s.rows.filter(([k])=>nativeKeys.includes(k)).length;','const nativeRecordCount=s.rows.filter(([k])=>nativeKeys.includes(k)).length;\n const routineRecordCount=s.rows.filter(([k])=>routineKeys.includes(k)).length;');
 backup=replace(backup,'recordCount:s.rows.length,nativeRecordCount,','recordCount:s.rows.length,nativeRecordCount,routineRecordCount,');
-backup=replace(backup,'const native=reviewNativeSnapshot(snapshot),current=await inspectFixture(idb);','const native=reviewNativeSnapshot(snapshot),current=await inspectFixture(idb);\n const {reviewRoutineRecords}=await import("../app/routine-record-review.mjs");\n const routines=reviewRoutineRecords(snapshot);');
-backup=replace(backup,'||native.attempt==="invalid";','||native.attempt==="invalid"||routines.records.some(r=>r.status==="manual-review-required");');
+backup=replace(backup,'const native=reviewNativeSnapshot(snapshot),current=await inspectFixture(idb);','const native=reviewNativeSnapshot(snapshot),current=await inspectFixture(idb);\n const {reviewRoutineSemantics}=await import("../app/routine-record-review.mjs");\n const routines=reviewRoutineSemantics(snapshot);');
+backup=replace(backup,'||native.attempt==="invalid";','||native.attempt==="invalid"||routines.records.some(r=>r.semanticStatus==="manual-review-required");');
 backup=replace(backup,'return {digest,native,disposition:','return {digest,native,routines,disposition:');
 backup=replace(backup,'if(digest!==reviewDigest)throw Error("Evidence changed; review again");','if(digest!==reviewDigest)throw Error("Evidence changed; review again");\n if(snapshot.rows.some(([k])=>routineKeys.includes(k)))throw Error("Routine evidence requires separate native restore qualification; no staging");');
 put(backupPath,backup);
 execFileSync(process.execPath,["--check",join(root,backupPath)],{stdio:"inherit"});
-shell=replace(shell,'+" training records pass native checks.")+" No records changed. Restore and training authorization are unavailable."','+" milestone records pass native checks; "+native.routines.records.filter(r=>r.status==="structural-review-passed").length+" routine records pass structure checks (not restore validation).")+" No records changed. Restore and training authorization are unavailable."');
+shell=replace(shell,'+" training records pass native checks.")+" No records changed. Restore and training authorization are unavailable."','+" milestone records pass native checks; "+native.routines.records.filter(r=>r.semanticStatus==="semantic-checks-passed").length+" routine records pass preliminary meaning checks (not restore validation).")+" No records changed. Restore and training authorization are unavailable."');
 // The shell and inspection paths must not advertise ready records if the
 // legacy source changed while no app page was listening for storage events.
 // This is detection and fail-closed quarantine, NOT stale writer exclusion.

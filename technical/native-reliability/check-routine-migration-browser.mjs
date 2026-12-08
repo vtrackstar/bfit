@@ -61,6 +61,41 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(result.basic.routineRecordCount===5&&result.basic.status==="identical",name+" all five routines in backup review");
   ck(result.native.routines.records.every(r=>r.status==="structural-review-passed")&&result.native.restoreAuthorized===false,name+" separate routine review without restore admission");
   ck(result.refused,name+" routine backup staging explicitly gated");
+  ck(result.native.routines.records.every(r=>r.semanticStatus==="semantic-checks-passed"),name+" five actual legacy rows pass preliminary semantic checks "+JSON.stringify(result.native.routines.records));
+  ck(result.native.routines.records.find(r=>r.key==="bfit-50plus-v1").recoveryRequired===true,name+" local older-adult safety restriction retained");
+  const altered=await p.evaluate(async raw=>{
+   const {reviewRoutineSemantics}=await import("./routine-record-review.mjs"),backup=await import("../runtime/local-record-backup.fixture.mjs");
+   const original=JSON.parse(raw),cases=[
+    ["bfit-glutes-v1","glutes-exercise",v=>{v.records["1A"].moves.unknown=structuredClone(v.records["1A"].moves.thrust);}],
+    ["bfit-glutes-v1","glutes-completion-evidence",v=>{v.records["1A"].done=true;v.records["1A"].outcome="normal";}],
+    ["bfit-glutes-v1","glutes-selection",v=>{v.records["1A"].selected[0]="press";}],
+    ["bfit-mobility-draft-v1","mobility-duplicate-identity",v=>{v.plan.push(structuredClone(v.plan[0]));}],
+    ["bfit-mobility-draft-v1","mobility-history-result",v=>{v.plan.find(x=>x.history.length).history[0].result="invented";}],
+    ["bfit.conditioning.public.v1","conditioning-envelope",v=>{v.settings.extra="unknown";}],
+    ["bfit-50plus-v1","keep-moving-selections",v=>{v.activities=["invented"]; }],
+    ["bfit-50plus-v1","keep-moving-review-rating",v=>{v.reviews["1"]={sessions:["strength"],rating:"6"};}],
+    ["bfit-weekend-warrior-v1","weekend-optional-overlap",v=>{v.o=v.a;}],
+    ["bfit-weekend-warrior-v1","weekend-timer-attempt",v=>{v.logs["1-1"]={note:"",done:false,mode:"Cardio"};v.timerAttempt={week:"1",seconds:4};}]
+   ],results=[];
+   for(const [key,reason,mutate] of cases){
+    const envelope=structuredClone(original),row=envelope.payload.snapshot.rows.find(x=>x[0]===key),v=JSON.parse(row[1]);mutate(v);row[1]=JSON.stringify(v);
+    const review=reviewRoutineSemantics(envelope.payload.snapshot),item=review.records.find(r=>r.key===key);
+    // The checksum can be recomputed by anyone; it must not override native review.
+    envelope.sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(envelope.payload)))),x=>x.toString(16).padStart(2,"0")).join("");
+    const parsed=await backup.reviewNativeBackup(indexedDB,new Blob([JSON.stringify(envelope)],{type:"application/json"}));
+    results.push({reason,matched:item.semanticStatus==="manual-review-required"&&item.reasons.includes(reason),rejected:parsed.disposition==="invalid-native-evidence"&&!parsed.restoreAuthorized&&!parsed.trainingAuthorized});
+   }
+   return results;
+  },raw);
+  for(const q of altered){ck(q.matched,name+" reasoned semantic rejection "+q.reason);ck(q.rejected,name+" rehashed invalid evidence remains blocked "+q.reason);}
+  // Independently review the exact exported file in a fresh browser context.
+  const independent=await browser.newContext({timezoneId:"America/New_York"});
+  await independent.route("**/*",route);
+  const dest=await independent.newPage();await dest.clock.install({time:new Date("2026-12-07T23:00:00Z")});await dest.goto(base+"app/index.html#more");
+  const roundtrip=await dest.evaluate(async raw=>{const m=await import("../runtime/local-record-backup.fixture.mjs"),a=await import("../runtime/common-transaction.fixture.mjs"),f=new Blob([raw],{type:"application/json"});const before=await a.inspectFixture(indexedDB),review=await m.reviewNativeBackup(indexedDB,f),after=await a.inspectFixture(indexedDB);return {before,review,after};},raw);
+  ck(roundtrip.before.status==="missing"&&roundtrip.after.status==="missing",name+" independent file review does not initialize destination");
+  ck(roundtrip.review.routines.records.every(r=>r.semanticStatus==="semantic-checks-passed")&&!roundtrip.review.restoreAuthorized,name+" independent native review of original file without restoration");
+  await independent.close();
   await p.locator('input[type=file]').setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(raw)});
   await p.getByRole("status").filter({hasText:"No records changed. Restore and training authorization are unavailable."}).waitFor();
   ck(JSON.stringify(await p.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);}))===JSON.stringify(staged),name+" actual UI review never changes quarantined history");
@@ -92,4 +127,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await late.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"routine preservation, consolidated evidence download/review, late legacy write detection; exclusion and native restore still gated",releaseAdmission:false}));assert.equal(checks,93);
+console.log(JSON.stringify({checks,scope:"routine preservation, independent semantic evidence review and adversarial rehashed files, late legacy write detection; native restore and exclusion still gated",releaseAdmission:false}));assert.equal(checks,165);
