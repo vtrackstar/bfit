@@ -47,7 +47,10 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
     }else{
      await page.waitForFunction(()=>document.documentElement.dataset.bookReady==="true");
      verify(await page.locator("html").getAttribute("data-example-safety")==="paused",alias+" safety");
-     verify(await page.locator("[data-print-guide]").isDisabled(),alias+" print");
+     const print=page.locator("[data-print-guide]");
+     const expectedPrint=entry.path==="guides/gamer-fit/walkthrough.html"?0:1;
+     verify(await print.count()===expectedPrint,alias+" original print availability");
+     if(expectedPrint)verify(await print.isDisabled(),alias+" print disabled");
      const target=await page.locator('[data-book-chapter="lesson"]').first().getAttribute("id");
      verify(Boolean(target),alias+" chapter");
      await page.evaluate(id=>location.hash=id,target);
