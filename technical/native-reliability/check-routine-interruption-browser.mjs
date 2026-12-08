@@ -18,9 +18,11 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");const x=await m.inspectFixture(indexedDB);return JSON.parse(x.snapshot.rows.find(([k])=>k==="bfit-weekend-warrior-v1")[1]);});
   await p.goto(base+"guides/weekend-warrior/index.html");await ready();await p.locator("#card1 h2 button").click();await ready();
   await p.locator("#card1 .body select").selectOption("HIIT");await ready();
+  await p.clock.pauseAt(new Date("2026-12-07T23:01:00Z"));
   await p.locator("#timerButton").click();await ready();
   const initial=await read();ck(initial.timerAttempt?.week==="1"&&initial.timerAttempt.seconds>=0,name+" durable attempt before elapsed time");
-  await p.clock.runFor(4000);await ready();const checkpoint=await read();ck(checkpoint.timerAttempt.seconds>=1&&checkpoint.timerAttempt.seconds<=5,name+" confirmed elapsed checkpoint");
+  const tick=async()=>{const before=(await read()).timerAttempt.seconds;await p.clock.runFor(1000);for(let i=0;i<100;i++){const q=await read();if(q.timerAttempt?.seconds>before){await ready();return q;}await new Promise(r=>setTimeout(r,25));}throw Error(name+" no committed circuit tick");};
+  await tick();await tick();const checkpoint=await tick();ck(checkpoint.timerAttempt.seconds>=1&&checkpoint.timerAttempt.seconds<=5,name+" confirmed elapsed checkpoint");
   await p.reload();await ready();const recovered=await read();
   ck(!recovered.timerAttempt&&recovered.logs["1-1"].interrupted===true&&!recovered.logs["1-1"].done,name+" recovery never counts completion");
   ck(recovered.logs["1-1"].interruptedSeconds>=checkpoint.timerAttempt.seconds&&recovered.logs["1-1"].interruptedSeconds<=checkpoint.timerAttempt.seconds+1,name+" confirmed time only");
@@ -32,7 +34,6 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator("#card1 .body select").selectOption("HIIT");await ready();
   await p.clock.pauseAt(new Date("2026-12-07T23:02:00Z"));
   await p.locator("#timerButton").click();await ready();
-  const tick=async()=>{const before=(await read()).timerAttempt.seconds;await p.clock.runFor(1000);for(let i=0;i<100;i++){const q=await read();if(q.timerAttempt?.seconds>before){await ready();return q;}await new Promise(r=>setTimeout(r,25));}throw Error(name+" no committed circuit tick");};
   await tick();await tick();
   await p.locator("#timerButton").click();await ready();
   const paused=await read();
