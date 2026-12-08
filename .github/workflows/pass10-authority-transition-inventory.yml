@@ -10,6 +10,8 @@ on:
       - 'technical/native-reliability/build-supported-route-bridge-preview.mjs'
       - 'technical/native-reliability/build-education-transition-preview.mjs'
       - 'technical/native-reliability/review-additional-legacy-dependencies.mjs'
+      - 'technical/native-reliability/review-training-bookmarks.mjs'
+      - 'technical/native-reliability/build-additional-legacy-entry-preview.mjs'
       - 'technical/native-reliability/legacy-source-review-ui.*'
       - 'technical/app-integration/portable-transfer-contract.mjs'
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
@@ -74,3 +76,8 @@ jobs:
 
       - name: Validate all 18 individually reviewed additional dependency records
         run: node technical/native-reliability/review-additional-legacy-dependencies.mjs
+
+      - name: Inventory training route bookmarks and additional historical entry previews
+        run: |
+          node technical/native-reliability/review-training-bookmarks.mjs
+          node technical/native-reliability/build-additional-legacy-entry-preview.mjs
