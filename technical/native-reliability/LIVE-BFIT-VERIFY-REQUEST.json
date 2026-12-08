@@ -1,10 +1,12 @@
 {
   "origin": "https://bfit-app.trainwithbfit.workers.dev",
-  "seal": "3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee",
+  "seal": "2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a",
   "ownerConfirmedPublicAccess": true,
   "publishHub": false,
   "confirmed": "2026-12-08",
   "scope": "Owner confirmed turning off Access; run exact HTTPS integrity and isolated fictional browser journeys only.",
-  "retry": 4,
-  "reason": "Run3: all 98 public readback checks and Chromium complete journey passed; Firefox nine-family and persisted authority passed, then Firefox empty-body 404 document navigation raises NS_ERROR_NET_EMPTY_RESPONSE. Use direct real HTTP request with no redirects and strict status 404, preserving all checks. Independent 5K slow first-click run in progress."
+  "retry": 5,
+  "reason": "Corrected Cloudflare app deployment reported successful; verify exact new seal, all nine-family journeys, and actual slow 5K readiness before Hub activation.",
+  "providerVersion": "58206c8c-234c-4d2c-8a16-c0c07e7a3929",
+  "revision": "57c12476ed0be723f9823e56e5272987a99599bc"
 }
