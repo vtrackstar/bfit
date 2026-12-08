@@ -36,6 +36,7 @@ class DurableFixtureSessions(FixtureSessions):
         if not token(key) or type(now) is not int or not self._active(db):return None
         row=db.execute("SELECT * FROM bfit_synthetic.app_session_authority WHERE token_digest=%s AND generation=%s",(digest(key),self._generation)).fetchone()
         if not row:return None
+        if db.execute("SELECT 1 FROM bfit_synthetic.app_account_access_fence WHERE tenant=%s AND owner_id=%s",(row["tenant"],row["actor"])).fetchone():return None
         a=self._current(row["tenant"],row["actor"])
         if not a or a["epoch"]!=row["epoch"] or a["role"]!=row["role"] or now>=row["expires"] or not 0<=now-row["verified_at"]<=FRESH_MS:
             db.execute("DELETE FROM bfit_synthetic.app_session_authority WHERE token_digest=%s",(digest(key),))
@@ -48,6 +49,7 @@ class DurableFixtureSessions(FixtureSessions):
             if not self._active(db):raise ValueError("Generation unavailable")
             now=self._clock()
             p,a=self._verified_proof(proof_handle,now)
+            if db.execute("SELECT 1 FROM bfit_synthetic.app_account_access_fence WHERE tenant=%s AND owner_id=%s",(a["tenant"],a["actor"])).fetchone():raise ValueError("Account unavailable")
             if now<0 or p["verifiedAt"]<0 or p["epoch"]>9223372036854775807:raise ValueError("Proof unavailable")
             expires=min(now+LIFETIME_MS,p["expires"],p["verifiedAt"]+FRESH_MS+1)
             # Proof freshness is bounded, even if an injected provider gives a very long expiry.
