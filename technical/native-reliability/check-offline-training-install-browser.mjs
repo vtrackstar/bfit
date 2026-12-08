@@ -354,25 +354,41 @@ try{
     // A failed install may reject update(); still inspect the worker state.
     await reg.update().catch(()=>{});return pending;
    });
+   // Worker state and cache visibility are separate browser operations.
+   // Keep the fault active until cleanup settles; never delete caches here.
+   const failedCleanup=async(label)=>{
+    try{await p.waitForFunction(async ([old,next])=>{
+     const reg=await navigator.serviceWorker.getRegistration(),names=await caches.keys();
+     return !!reg?.active&&reg.active.state==="activated"&&!reg.installing&&!reg.waiting&&names.includes(old)&&!names.includes(next);
+    },[cacheName,nextName],{timeout:10000,polling:100});return true;}
+    catch(e){
+     const observed=await p.evaluate(async()=>{
+      const reg=await navigator.serviceWorker.getRegistration(),names=await caches.keys(),counts=[];
+      for(const name of names){if(!name.startsWith("bfit-training-diagnostic-"))continue;const cache=await caches.open(name);counts.push({name,count:(await cache.keys()).length});}
+      return {names,counts,active:reg?.active?.state??null,installing:reg?.installing?.state??null,waiting:reg?.waiting?.state??null,controller:navigator.serviceWorker.controller?.state??null};
+     });
+     throw Error(engine+" "+label+" cleanup not confirmed "+JSON.stringify({observed,old:cacheName,next:nextName,requests:requests.slice(-20)}),{cause:e});
+    }
+   };
    corrupt=true;
    ck(await update()==="redundant",engine+" damaged update rejected");
+   ck(await failedCleanup("integrity failure"),engine+" failed update retains old verified cache only");
    corrupt=false;
-   ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" failed update retains old verified cache only");
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" failed update preserves workout and safety authority");
    // Fail after earlier files have already been cached; exercise network
    // interruption independently of the content-integrity failure above.
    interruptPath=nextEntries.at(-1).path;
    ck(await update()==="redundant",engine+" interrupted final resource refuses activation");
+   ck(await failedCleanup("network interruption"),engine+" interrupted download discards only its partial cohort");
    interruptPath=null;
-   ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" interrupted download discards only its partial cohort");
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" interrupted download leaves records unchanged");
    // Inject a storage-specific rejection at the last Cache.put. This is a
    // synthetic QuotaExceededError in a real worker, not actual disk pressure.
    const validNextWorker=worker;
    worker="const originalDiagnosticPut=Cache.prototype.put;Cache.prototype.put=function(request,response){if(new URL(typeof request==='string'?request:request.url).pathname.endsWith("+JSON.stringify("/"+nextEntries.at(-1).path)+"))return Promise.reject(new DOMException('Diagnostic storage limit','QuotaExceededError'));return originalDiagnosticPut.call(this,request,response);};\n"+validNextWorker;
    ck(await update()==="redundant",engine+" injected cache quota failure rejects installation");
+   ck(await failedCleanup("quota rejection"),engine+" quota rejection preserves only previous verified cohort");
    worker=validNextWorker;
-   ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" quota rejection preserves only previous verified cohort");
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" injected quota error preserves canonical training history");
    const state=await update();
    ck(state==="installed",engine+" verified second cohort waits for active client");

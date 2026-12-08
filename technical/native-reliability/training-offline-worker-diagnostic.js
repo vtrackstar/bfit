@@ -24,7 +24,11 @@ self.addEventListener("install",event=>event.waitUntil((async()=>{
    await cache.put(url,await verified(response,e));
   }
   await checkComplete(cache);
- }catch(e){await caches.delete(name);throw e;}
+ }catch(e){
+  const removed=await caches.delete(name);
+  if(!removed&&await caches.has(name))throw Error("Incomplete cohort cleanup not confirmed",{cause:e});
+  throw e;
+ }
 })()));
 // Normal browser lifecycle only: do not force activate over active sessions,
 // do not claim old clients, and do not delete reading or older cohort caches.
