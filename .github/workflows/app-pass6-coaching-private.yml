@@ -9,6 +9,8 @@ on:
       - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
       - 'technical/app-integration/check-coaching-service.mjs'
       - 'technical/app-integration/check-included-review.mjs'
+      - 'technical/app-integration/coach-source-reconciliation.fixture.mjs'
+      - 'technical/app-integration/check-coach-source-reconciliation.mjs'
       - '.github/workflows/app-pass6-coaching-private.yml'
 permissions:
   contents: read
@@ -28,3 +30,4 @@ jobs:
           node technical/app-integration/coach-workflow.fixture.mjs
           node technical/app-integration/check-coaching-service.mjs
           node technical/app-integration/check-included-review.mjs
+          node technical/app-integration/check-coach-source-reconciliation.mjs
