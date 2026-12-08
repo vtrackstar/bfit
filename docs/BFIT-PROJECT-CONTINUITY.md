@@ -34,3 +34,6 @@ A new reader should locate the right branch, actual current source, owner intent
 
 ## 7. Latest owner handoff — December 8
 Owner assigned complete ecosystem optimization and synchronization to the maintenance workstream, including final app-folder optimization after feature completion. Read [Execution Handoff](BFIT-ECOSYSTEM-OPTIMIZATION-EXECUTION-HANDOFF.md) first for latest responsibility, Pass6/7 delta and R1–R5 execution queue; it supersedes earlier responsibility split, not the requirement for app feature qualification or owner approvals. Refresh actual current app head and workflow results. No additional workstream, new automation or production sync authorization. Owner remains in learning mode.
+
+## 8. Identity preservation — owner direction December 8
+Preserve BFit's recognizable identity while optimizing. Read [identity preservation](BFIT-IDENTITY-PRESERVATION-AND-OPTIMIZATION.md) alongside the existing design, editorial, coaching and programming standards. Optimize implementation rather than replace the philosophy, voice, visual character, independent free resources or approved business identity. Stable technical IDs and historical records are protected. Future rebranding or material changes are separate owner decisions. Keep this requirement in all future handoffs.
