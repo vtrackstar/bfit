@@ -14,10 +14,11 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const btn=n=>p.getByRole("button",{name:n,exact:true}),saved=()=>p.getByText("Saved on this device.",{exact:true}).waitFor();
   const actual=async(unit,value)=>{await p.getByLabel("Actual "+unit,{exact:true}).fill(String(value));await p.getByLabel("Recovery",{exact:true}).selectOption("normal");await p.getByLabel("No pain or uncertainty about symptoms during this row.",{exact:true}).check();};
   await p.goto(url);await btn("Initialize fictional app records").click();await btn("Train").click();await p.getByRole("link",{name:"Open personalized training preview",exact:true}).click();await btn("Preview fictional plan").waitFor();
-  const initial=await read(p);await btn("Preview fictional plan").click();await btn("Activate this fictional plan").waitFor();t(same(initial,await read(p)),engine+" "+scenario+" preview no writes");
+  const initial=await read(p);await btn("Preview fictional plan").click();await btn("Activate this fictional plan").waitFor();t(same(initial,await read(p)),engine+" "+scenario+" preview no writes");t(await p.evaluate(()=>document.activeElement?.textContent==="Plan preview"),"preview focus follows changed screen");t(await p.getByText(/Activating puts the plan on your workout screen/).count()===1,"activation explained before confirmation");
   await btn("Activate this fictional plan").click();await saved();await btn("Start workout").waitFor();
-  t(journal(await read(p)).events.length===1,"single activation");await btn("Start workout").click();await saved();
+  t(journal(await read(p)).events.length===1,"single activation");t(await p.evaluate(()=>document.activeElement?.textContent==="Your workout"),"activation focus at next step");await btn("Start workout").click();await saved();
   await p.getByRole("heading",{name:"Example strength movement A",exact:true}).waitFor();
+  t(await p.getByText(/Superset — alternate the paired exercises/).count()===1,"beginner grouping explanation");t(await p.getByText(/RPE 7 \(effort out of 10\)/).count()===1,"effort terminology explained");
   const open=await read(p);await p.getByLabel("Actual sets",{exact:true}).fill("1");await p.getByLabel("Recovery",{exact:true}).selectOption("normal");await btn("Save actual row").click();await p.getByText("Confirm your recovery, symptom status and actual measurements before saving.",{exact:true}).waitFor();
   t(same(open,await read(p)),"no symptom confirmation no write");
   await actual("sets",1);
@@ -46,11 +47,12 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     t(journal(await read(p)).events.at(-1).method==="report"&&await btn("Save actual row").count()===0,"actual safety stop");
   }else{
     await btn("Save actual row").click();await saved();
-    const after=await read(p);t(journal(after).events.at(-1).args.variables.load.value===17.5,"actual load saved");
+    const after=await read(p);t(journal(after).events.at(-1).args.variables.load.value===17.5,"actual load saved");t(await p.evaluate(()=>document.activeElement?.textContent==="Example strength movement B"),"save focus at next exercise");
     await p.getByRole("heading",{name:"Example strength movement B",exact:true}).waitFor();
     t(await btn("Complete workout").count()===0,"not completed after one set");
     await btn("Start 45-second rest").click();await p.getByRole("timer",{name:"Rest countdown"}).filter({hasText:/0:4[0-5]/}).waitFor();await p.clock.fastForward(46000);
     await p.getByRole("timer",{name:"Rest countdown"}).getByText("Timer finished",{exact:true}).count();t((await p.locator("#rest-clock").textContent())==="Timer finished"&&same(after,await read(p)),"timer no workout credit");
+    await ctx.setOffline(true);await p.getByRole("heading",{name:"Delivery verification unavailable",exact:true}).waitFor();t(await btn("Save actual row").count()===0,"offline blocks new entry");t(await p.getByText(/Already confirmed work stays on this device. Unsaved entries are not recorded/).count()===1,"offline distinguishes saved and unsaved entries");t(same(after,await read(p)),"offline transition retains exact confirmed bytes");await ctx.setOffline(false);await p.getByRole("heading",{name:"Example strength movement B",exact:true}).waitFor();t(same(after,await read(p)),"reconnection does not replay work");
     await p.reload();await p.getByRole("heading",{name:"Example strength movement B",exact:true}).waitFor();
     t((await p.locator("#rest-clock").textContent())==="Timer not running"&&same(after,await read(p)),"reload resets timer preserves row");
     await actual("sets",1);await btn("Save actual row").click();await saved();
@@ -61,13 +63,13 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     await p.getByRole("heading",{name:"Example recovery interval",exact:true}).waitFor();await actual("seconds",60);await btn("Save actual row").click();await saved();
     await btn("Complete workout").click();await saved();
     await p.getByText("Completed workout · 4 of 4 rows recorded",{exact:true}).waitFor();const done=await read(p);t(journal(done).events.filter(x=>x.method==="record").length===4&&journal(done).events.at(-1).args.complete===true,"complete once only");
-    t(await btn("Start workout").count()===0,"no repeated completed session");
+    t(await btn("Start workout").count()===0,"no repeated completed session");await p.getByText("Review recorded measurements",{exact:true}).click();t(await p.getByText("Actual load: 17.5 kg",{exact:true}).count()===1,"history shows actual measured load");t(await p.getByText(/Original target:.*20 kg/).count()===1,"history shows original target beside actual");
     t(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"320px no horizontal overflow");
     await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();await btn("Train").click();await p.getByRole("link",{name:"Open personalized training preview",exact:true}).click();await p.getByText("Completed workout · 4 of 4 rows recorded",{exact:true}).waitFor();
     t(same(done,await read(p)),"navigation retains exact history");
     const beforeRevision=await read(p);await btn("Preview revised fictional plan").click();await btn("Activate this fictional revision").waitFor();
     t(same(beforeRevision,await read(p)),"revision preview does not mutate");
-    await btn("Close plan preview").click();t(same(beforeRevision,await read(p)),"declined revision leaves history");
+    await btn("Close plan preview").click();t(await p.evaluate(()=>document.activeElement?.textContent==="Approved plan revision"),"dismissed revision returns focus");t(same(beforeRevision,await read(p)),"declined revision leaves history");
     await btn("Preview revised fictional plan").click();await btn("Activate this fictional revision").click();await saved();
     const revised=journal(await read(p));t(revised.events.at(-1).method==="activate"&&revised.events.at(-1).delivery.reference.revision==="fixture-r2"&&same(revised.events.slice(0,-1),journal(done).events),"revision append only");
     await p.getByText("Completed workout · 4 of 4 rows recorded",{exact:true}).waitFor();await btn("Start workout").click();await saved();
