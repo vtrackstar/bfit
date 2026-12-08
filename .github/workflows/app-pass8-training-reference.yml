@@ -1,0 +1,71 @@
+name: BFit Pass 8 training reference reconciliation
+on:
+  push:
+    branches: [test/app-pass7-reliability-2026-12-08]
+    paths:
+      - 'technical/app-integration/audit-pass8-training-references.mjs'
+      - '.github/workflows/app-pass8-training-reference.yml'
+permissions:
+
+  contents: read
+concurrency:
+  group: bfit-pass8-reference-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  transition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Check optimized scoped storage behavior
+        run: node technical/native-reliability/check-scoped-routine-storage.mjs
+      - name: Assemble exact source and private transaction package
+        id: assemble
+        run: |
+          node technical/native-reliability/assemble-local-app.mjs
+          node technical/native-reliability/build-production-writer.mjs
+          node technical/native-reliability/build-handoff-guarded-writer.mjs
+          node technical/native-reliability/build-controller-integration.mjs
+          node technical/native-reliability/build-migration-screen.mjs
+          node technical/native-reliability/build-exact-route-transition.mjs
+          node technical/native-reliability/build-common-safety-center.mjs
+          node technical/native-reliability/build-transactional-guide-education.mjs
+          node technical/native-reliability/build-transactional-glutes.mjs
+          node technical/native-reliability/build-transactional-mobility.mjs
+          node technical/native-reliability/build-transactional-conditioning.mjs
+          node technical/native-reliability/build-transactional-remaining-routines.mjs
+          node technical/native-reliability/build-consolidated-app-audit.mjs
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Inventory sealed offline training dependencies (Pass 3 preparation)
+        run: |
+          node technical/native-reliability/audit-offline-training-dependencies.mjs
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit
+      - name: Validate exact catalog and cross-resource references
+        run: node technical/app-integration/audit-pass8-training-references.mjs
