@@ -1,0 +1,31 @@
+name: Verify published BFit beta links
+on:
+  push:
+    branches: [verify/bfit-beta-publication-2026-12-08]
+permissions:
+  contents: read
+jobs:
+  public-readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify exact published Hub, setup guide and live app seal
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import {createHash} from "node:crypto";
+          const base="https://vtrackstar.github.io/bfit/",app="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",sha=b=>createHash("sha256").update(b).digest("hex");
+          for(const [url,path] of [[base,"index.html"],[base+"app-guide/","app-guide/index.html"]]){
+           const r=await fetch(url,{redirect:"follow",headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(20000)});assert.equal(r.status,200,url);const raw=Buffer.from(await r.arrayBuffer());assert.equal(sha(raw),sha(fs.readFileSync(path)),url+" published exact bytes");console.log("PUBLIC HUB MATCH",url,sha(raw));
+          }
+          const guide=fs.readFileSync("app-guide/index.html","utf8"),hub=fs.readFileSync("index.html","utf8");assert(hub.includes('href="app-guide/"')&&guide.includes('href="'+app+'"')&&guide.includes("early public beta"));
+          const p=await fetch(app,{redirect:"manual"});assert.equal(p.status,200);const m=await fetch(new URL("package-inventory.json",app),{redirect:"manual"});assert.equal(m.status,200);assert.equal(sha(Buffer.from(await m.arrayBuffer())),"2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a");console.log("PUBLIC BETA LINK CHAIN VERIFIED",JSON.stringify({hub:base,guide:base+"app-guide/",app,seal:"2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a",physicalDevice:false}));
+          JS
