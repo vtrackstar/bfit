@@ -74,3 +74,16 @@ jobs:
           BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs
           BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/build-cloudflare-beta-handoff.mjs
           BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-cloudflare-beta-handoff.mjs
+      - name: Bind final handoff contract to verified release candidate
+        run: |
+          test "$(sha256sum cloudflare-beta-handoff/host-readback-contract.json | cut -d ' ' -f 1)" = "600130693d4e38d5cf3f6e9cf68860800d75cc50f0dbfb4e7283be4948038ae2"
+          test "$(sha256sum cloudflare-beta-handoff/assets/bfit/app/app/package-inventory.json | cut -d ' ' -f 1)" = "3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee"
+      - name: Preserve exact final qualification handoff
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-final-host-handoff-3233d08a
+          path: cloudflare-beta-handoff/
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: false
+          compression-level: 6
