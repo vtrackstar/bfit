@@ -49,11 +49,15 @@ def workbook_records(path):
         for row in ET.fromstring(source.read(location)).find(XML + "sheetData"):
             row_no = int(row.attrib["r"])
             values = {}
+            unsafe_columns = set()
             for cell in row:
                 column = re.match(r"[A-Z]+", cell.attrib["r"]).group()
                 if row_no != 1 and column not in columns:
                     continue
                 kind = cell.get("t")
+                # Ledger input cells must be literal evidence, not cached formula results or Excel errors.
+                if cell.find(XML + "f") is not None or kind == "e":
+                    unsafe_columns.add(column)
                 value = cell.findtext(XML + "v")
                 if kind == "s" and value is not None:
                     value = strings[int(value)]
@@ -62,10 +66,14 @@ def workbook_records(path):
                 values[column] = value
             if row_no == 1:
                 columns = {column: value for column, value in values.items() if value in FIELDS}
-                if len(set(columns.values())) != len(columns) or set(FIELDS) - OPTIONAL - set(columns.values()):
+                if unsafe_columns.intersection(columns) or len(set(columns.values())) != len(columns) or set(FIELDS) - OPTIONAL - set(columns.values()):
                     raise ValueError("Missing or duplicate required ledger header")
                 continue
             clean = {name: values.get(col) for col, name in columns.items()}
+            if unsafe_columns.intersection(columns):
+                # Keep cached identity values solely for duplicate-reference quarantine.
+                # Never count the row or use formula/error cells as verified payment evidence.
+                clean["_unsafe_ledger_cell"] = True
             if any(v not in (None, "") for v in clean.values()):
                 yield row_no, clean, epoch
 
@@ -91,6 +99,9 @@ def recorded_date(value, epoch):
 
 
 def ledger_row(row_no, cells, epoch):
+    if cells.get("_unsafe_ledger_cell"):
+        raise ValueError("Ledger input contains a formula or Excel error")
+
     def field(name):
         return (cells.get(name) or "").strip() or None
 
@@ -183,6 +194,33 @@ def payment_entry_review(db, today, report_at=None):
             "writes_enabled": False, "requires_private_owner_review": True}
 
 
+def owner_attention_summary(queue, holds, malformed, payment_report, response_report, reminders):
+    """Summarize existing read-only queues; never infer live completeness or authorize actions."""
+    actions = {}
+    for row in queue:
+        action = row["action"]
+        actions[action] = actions.get(action, 0) + 1
+    affected_rows = {row["row_number"] for row in queue}
+    affected_rows.update(row["row_number"] for row in holds)
+    affected_rows.update(malformed)
+    return {
+        "distinct_workbook_rows_requiring_attention": len(affected_rows),
+        "workbook_payment_hold_rows": len({row["row_number"] for row in holds}),
+        "malformed_workbook_rows": len(set(malformed)),
+        "fulfillment_actions": dict(sorted(actions.items())),
+        "payment_entry_candidates": None if payment_report is None else
+            len(payment_report["entry_review"]["entry_candidates"]),
+        "unlinked_questionnaire_responses": None if response_report is None else
+            response_report["unlinked_responses"],
+        "reminder_review_candidates": None if reminders is None else len(reminders),
+        "payment_export_supplied": payment_report is not None,
+        "questionnaire_export_supplied": response_report is not None,
+        "provider_coverage_verified": False,
+        "scope": "Workbook and supplied exports only; confirm provider coverage, freshness and exceptions privately.",
+        "automatic_actions_authorized": False,
+    }
+
+
 def summarize(records, today, *, payments=None, questionnaires=None, reminders_at=None):
     if not isinstance(today, date):
         raise ValueError("Expected a report date")
@@ -194,6 +232,7 @@ def summarize(records, today, *, payments=None, questionnaires=None, reminders_a
     with closing(sqlite3.connect(":memory:")) as db:
         db.row_factory = sqlite3.Row
         db.executescript((ROOT / "technical/sql/016_workbook_operations.sql").read_text(encoding="utf8"))
+        db.execute("INSERT INTO report_cutoff VALUES (?)", (today.isoformat(),))
         for row_no, cells, epoch in records:
             try:
                 row = ledger_row(row_no, cells, epoch)
@@ -273,11 +312,33 @@ def summarize(records, today, *, payments=None, questionnaires=None, reminders_a
             """, (cutoff.isoformat(timespec="microseconds"), today.isoformat()))]
     return {
         "source": SHEET, "as_of": today.isoformat(),
+        # A normalized file is not a signed, complete or fresh provider snapshot.
+        # Keep recorded metrics for compatibility; explicitly separate their
+        # coverage from actual business-wide results and target attainment.
+        "coverage": {
+            "workbook": "recorded_rows_only",
+            "payment_export": "supplied_unattested" if payments is not None else "not_supplied",
+            "questionnaire_export": "supplied_unattested" if questionnaires is not None else "not_supplied",
+            "all_source_business_revenue": "not_established",
+            "actual_gross_target_gap_cents": None,
+            "reminder_authorized": False,
+        },
         "recorded_receipts_by_service_and_collection_month": by_service,
         "this_month": {"gross_cents": gross, "gap_to_10000_cents": max(1000000-gross, 0),
                        "gap_to_15000_cents": max(1500000-gross, 0)},
         "payment_holds": holds, "owner_queue": queue, "incomplete_rows": malformed,
+        "owner_attention_summary": owner_attention_summary(queue, holds, malformed, provider_report, response_report, reminders),
         "seven_day_fulfillment_workload": workload,
+        "capacity_review": {
+            "recorded_open_noncoaching_orders": sum(x["open_orders"] for x in workload),
+            "recorded_overdue_orders": sum(x["overdue"] for x in workload),
+            "recorded_due_next_seven_days": sum(x["due_next_seven_days"] for x in workload),
+            "recorded_orders_without_deadline": sum(x["no_recorded_deadline"] for x in workload),
+            "known_remaining_review_credits": sum(x["remaining_recorded_review_credits"] or 0 for x in workload),
+            "orders_with_unknown_review_balance": sum(x["orders_with_unknown_review_balance"] for x in workload),
+            "actual_remaining_service_minutes": None,
+            "reason": "Recorded noncoaching obligations only; requires measured remaining work, complete provider evidence and coaching capacity before estimating actual hours.",
+        },
         "recorded_buyer_counts": buyer_counts, "recorded_coaching_commitments": coaching,
         "provider_payment_evidence": provider_report, "questionnaire_evidence": response_report,
         "questionnaire_reminder_review": reminders,
@@ -294,6 +355,7 @@ def fulfillment_queue(db, today, compare_payments, compare_responses):
                     WHEN disputed THEN 'Review dispute'
                     WHEN refunds_cents IS NULL THEN 'Reconcile refunds'
                     WHEN closed THEN NULL
+                    WHEN work_type = 'Video review' AND available_credits IS NULL THEN 'Reconcile video credit balance'
                     WHEN :compare_payments AND provider_result <> 'Matched' THEN 'Reconcile Stripe evidence'
                     WHEN work_type = 'Coaching' AND period_end IS NULL THEN 'Verify paid coaching period'
                     WHEN :compare_responses AND work_type <> 'Coaching' AND undelivered
@@ -327,7 +389,8 @@ def fulfillment_queue(db, today, compare_payments, compare_responses):
                COUNT(CASE WHEN due_date < :today THEN 1 END) AS overdue,
                COUNT(CASE WHEN due_date BETWEEN :today AND DATE(:today, '+7 days') THEN 1 END) AS due_next_seven_days,
                COUNT(CASE WHEN due_date IS NULL THEN 1 END) AS no_recorded_deadline,
-               SUM(CASE WHEN work_type = 'Video review' THEN available_credits END) AS remaining_recorded_review_credits
+               SUM(CASE WHEN work_type = 'Video review' THEN available_credits END) AS remaining_recorded_review_credits,
+               COUNT(CASE WHEN work_type = 'Video review' AND available_credits IS NULL THEN 1 END) AS orders_with_unknown_review_balance
         FROM fulfillment_evidence
         WHERE NOT closed AND undelivered AND work_type <> 'Coaching' AND paid_date <= :today
         GROUP BY service_id, work_type ORDER BY service_id, work_type

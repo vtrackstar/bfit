@@ -11,6 +11,9 @@ on:
       - 'scripts/single-file-storefront.mjs'
       - 'scripts/build-live-storefront.mjs'
       - 'scripts/build-live-storefront.test.mjs'
+      - 'scripts/build-self-directed-storefront.mjs'
+      - 'scripts/build-self-directed-storefront.test.mjs'
+      - 'config/bfit-self-directed-release-candidate.json'
       - 'scripts/program-browsing-preview.mjs'
       - 'scripts/program-browsing-browser.mjs'
       - 'coaching/**'
@@ -40,7 +43,7 @@ jobs:
       - run: node scripts/build-paid-catalog.mjs --test
       - run: node scripts/paid-intake-review-fixtures.mjs
       - run: node scripts/build-paid-catalog.mjs --check-closed
-      - run: node --test scripts/build-live-storefront.test.mjs
+      - run: node --test scripts/build-live-storefront.test.mjs scripts/build-self-directed-storefront.test.mjs
 
   storefront-browsing:
     runs-on: ubuntu-latest

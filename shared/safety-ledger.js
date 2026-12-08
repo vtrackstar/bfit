@@ -7,9 +7,9 @@
 (function(root){
 'use strict';
 const PREFIX='bfit-safety-v1:';
-const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education']);
+const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education','paid-hypertrophy','paid-body-recomposition','paid-tracker-preview']);
 // Related education/first-routine surfaces share affected local concerns without changing the origin or return authorization.
-const RELATED=Object.freeze([Object.freeze(['mobility-education','build-mobility']),Object.freeze(['conditioning-education','build-conditioning'])]);
+const RELATED=Object.freeze([Object.freeze(['mobility-education','build-mobility']),Object.freeze(['conditioning-education','build-conditioning']),Object.freeze(['paid-hypertrophy','paid-body-recomposition'])]);
 const related=(a,b)=>a===b||RELATED.some(group=>group.includes(a)&&group.includes(b));
 const sourceOK=s=>SOURCES.includes(s);
 const idOK=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{16,100}$/.test(s);
@@ -43,8 +43,9 @@ function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay
  function inspect(source){
   if(!sourceOK(source))return err('unknown-guide');
   const r=read();if(!r.ok)return r;
-  const active=[...r.holds.values()].filter(h=>!r.returns.has(h.id)&&(h.scope==='broad'||related(h.source,source)));
-  return {ok:true,blocked:active.length>0,active};
+  const relevant=[...r.holds.values()].filter(h=>h.scope==='broad'||related(h.source,source));
+  const active=relevant.filter(h=>!r.returns.has(h.id));
+  return {ok:true,blocked:active.length>0,active,history:relevant.map(h=>h.id).sort()};
  }
  function report(source,scope){
   if(!sourceOK(source)||!['local','broad'].includes(scope))return err('invalid-report');

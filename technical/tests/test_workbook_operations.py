@@ -2,8 +2,10 @@ from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
+from xml.etree import ElementTree as ET
 
-from technical.bfit.operations import summarize
+from technical.bfit.operations import summarize, workbook_records, FIELDS, XML, REL_ID
 
 
 class OperationalReportTests(unittest.TestCase):
@@ -196,3 +198,99 @@ class OperationalReportTests(unittest.TestCase):
         self.assertEqual(report["questionnaire_reminder_review"], [
             {"row_number": 2, "service_id": "S13", "due_date": None},
         ])
+
+    def test_zero_recorded_receipts_do_not_claim_complete_business_coverage(self):
+        report=summarize([],self.today)
+        self.assertEqual(report["this_month"]["gross_cents"],0)
+        self.assertEqual(report["coverage"]["workbook"],"recorded_rows_only")
+        self.assertEqual(report["coverage"]["all_source_business_revenue"],"not_established")
+        self.assertIsNone(report["coverage"]["actual_gross_target_gap_cents"])
+        self.assertFalse(report["coverage"]["reminder_authorized"])
+        with TemporaryDirectory() as directory:
+            p=Path(directory)/"payments.csv"
+            p.write_text("payment_ref,service_id,gross_cents,currency,status,livemode\n",encoding="utf8")
+            r=Path(directory)/"responses.csv"
+            r.write_text("response_id,order_id,buyer_id,service_id\n",encoding="utf8")
+            covered=summarize([],self.today,payments=p,questionnaires=r)
+            self.assertEqual(covered["coverage"]["payment_export"],"supplied_unattested")
+            self.assertEqual(covered["coverage"]["questionnaire_export"],"supplied_unattested")
+            self.assertIsNone(covered["coverage"]["actual_gross_target_gap_cents"])
+
+    def test_future_payment_excluded_from_as_of_totals_and_buyer_counts(self):
+        r=summarize([self.row(2),self.row(3,**{"Payment date":"2026-12-06"})],self.today)
+        self.assertEqual(r["this_month"]["gross_cents"],3999)
+        self.assertEqual(r["recorded_buyer_counts"]["repeat_buyers"],0)
+        self.assertEqual(r["payment_holds"],[{"row_number":3,"payment_hold":"Payment date after report date"}])
+
+    def test_unknown_video_balance_is_not_completed_or_zero_capacity(self):
+        r=summarize([self.row(2,**{"Billing type":"Pack","Delivered date":"2026-12-04","Status":"Delivered","Credits sold":"3"}),
+                     self.row(3,**{"Billing type":"Pack","Credits sold":"3","Credits used":"1","Delivered date":"2026-12-04"}),
+                     self.row(4,**{"Billing type":"Pack","Credits sold":"3","Credits used":"4"}),
+                     self.row(5,**{"Billing type":"Pack","Credits sold":"3","Refunds":"39.99"})],self.today)
+        self.assertEqual(r["capacity_review"]["orders_with_unknown_review_balance"],2)
+        self.assertEqual(r["capacity_review"]["known_remaining_review_credits"],2)
+        self.assertEqual(r["capacity_review"]["recorded_open_noncoaching_orders"],3)
+        self.assertIsNone(r["capacity_review"]["actual_remaining_service_minutes"])
+        self.assertEqual([q["row_number"] for q in r["owner_queue"] if q["action"]=="Reconcile video credit balance"],[2,4])
+
+    def test_workbook_literal_evidence_quarantines_cached_formulas_and_errors(self):
+        def column(n):
+            name = ""
+            while n:
+                n, remainder = divmod(n - 1, 26)
+                name = chr(65 + remainder) + name
+            return name
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "synthetic.xlsx"
+            book = ET.Element(XML + "workbook")
+            sheets = ET.SubElement(book, XML + "sheets")
+            ET.SubElement(sheets, XML + "sheet", {"name": "Orders & Fulfillment", REL_ID: "rId1"})
+            relations = ET.Element("Relationships")
+            ET.SubElement(relations, "Relationship", {"Id": "rId1", "Target": "worksheets/sheet1.xml"})
+            worksheet = ET.Element(XML + "worksheet")
+            data = ET.SubElement(worksheet, XML + "sheetData")
+
+            def add_row(n, values, unsafe=None):
+                row = ET.SubElement(data, XML + "row", {"r": str(n)})
+                for i, name in enumerate(FIELDS, 1):
+                    if name not in values:
+                        continue
+                    cell = ET.SubElement(row, XML + "c", {"r": column(i) + str(n), "t": "str"})
+                    if unsafe == (name, "formula"):
+                        ET.SubElement(cell, XML + "f").text = "1+1"
+                    if unsafe == (name, "error"):
+                        cell.set("t", "e")
+                    ET.SubElement(cell, XML + "v").text = values[name]
+                return row
+
+            header = add_row(1, {name: name for name in FIELDS})
+            add_row(2, self.row(2)[1])
+            add_row(3, self.row(3, **{"Stripe reference": "SYN-pay-2"})[1],
+                    ("Gross collected", "formula"))
+            add_row(4, self.row(4, **{"Payment fees": "#VALUE!"})[1],
+                    ("Payment fees", "error"))
+            clean_row = add_row(5, self.row(5)[1])
+            # Existing workbook calculation columns are outside the literal input fields.
+            cell = ET.SubElement(clean_row, XML + "c", {"r": "AZ5"})
+            ET.SubElement(cell, XML + "f").text = "1+1"
+            ET.SubElement(cell, XML + "v").text = "2"
+
+            def save_fixture():
+                with ZipFile(path, "w") as z:
+                    z.writestr("xl/workbook.xml", ET.tostring(book))
+                    z.writestr("xl/_rels/workbook.xml.rels", ET.tostring(relations))
+                    z.writestr("xl/worksheets/sheet1.xml", ET.tostring(worksheet))
+
+            save_fixture()
+            before = path.read_bytes()
+            report = summarize(workbook_records(path), self.today)
+            self.assertEqual(report["incomplete_rows"], [3, 4])
+            self.assertEqual(report["this_month"]["gross_cents"], 3999)
+            self.assertEqual({x["row_number"] for x in report["payment_holds"]}, {2, 3, 4})
+            self.assertEqual(path.read_bytes(), before)
+            # A computed header cannot define an authoritative ledger column.
+            ET.SubElement(header[0], XML + "f").text = '"Order ID"'
+            save_fixture()
+            with self.assertRaisesRegex(ValueError, "ledger header"):
+                list(workbook_records(path))

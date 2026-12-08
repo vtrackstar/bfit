@@ -1,0 +1,37 @@
+name: Paid workout tracker (isolated)
+on:
+  pull_request:
+    paths:
+      - 'technical/scaling/tracker/**'
+      - 'shared/safety-ledger.js'
+      - 'technical/scaling/apps-script/**'
+      - '.github/workflows/paid-workout-tracker.yml'
+permissions:
+  contents: read
+jobs:
+  tracker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test technical/scaling/tracker/workout-tracker.test.mjs technical/scaling/tracker/paid-session-guard.test.mjs technical/scaling/tracker/private-plan-adapter.test.mjs technical/scaling/apps-script/support-dry-run.test.mjs technical/scaling/apps-script/owner-smoke.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: sudo apt-get update
+      - run: npx playwright install --with-deps chromium
+      - name: Browser checks and screenshots
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-tracker-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/technical/scaling/tracker/preview.html >/dev/null && break; sleep 1; done
+          node technical/scaling/tracker/tracker-browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bfit-paid-tracker-synthetic-screenshots
+          path: tracker-qa/
+          if-no-files-found: ignore
+          retention-days: 14
