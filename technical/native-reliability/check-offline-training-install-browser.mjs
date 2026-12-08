@@ -120,7 +120,7 @@ try{
     return {controller,secure,online,storedStatus,defaultFetch:await probe("default"),noStoreFetch:await probe("no-store")};
    },{name:cacheName,url:base+"app/empty-records.json"});
    console.log("OFFLINE-SEED-DIAGNOSTIC "+JSON.stringify({engine,...seedDiagnostic}));
-   assert(seedDiagnostic.controller&&seedDiagnostic.storedStatus===200&&seedDiagnostic.noStoreFetch.status===200,engine+" disconnected seed transport failed "+JSON.stringify(seedDiagnostic));
+   assert(seedDiagnostic.controller&&seedDiagnostic.storedStatus===200&&seedDiagnostic.defaultFetch.status===200&&seedDiagnostic.defaultFetch.bytes===bytes.get("app/empty-records.json").length,engine+" disconnected seed transport failed "+JSON.stringify(seedDiagnostic));
    await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
    try{await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor({timeout:10000});}catch(e){throw Error(engine+" offline initialization failed: "+JSON.stringify({seedDiagnostic,screen:(await p.locator("body").innerText()).slice(0,2000),authority:await read().catch(e=>({error:String(e)})),errors,responseFailures,serverRequests:requests.slice(-12)}),{cause:e});}
    ck((await read()).status==="ready",engine+" real offline initial local record setup");

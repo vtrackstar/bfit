@@ -20,6 +20,11 @@ const routines=[
  ["weekend-warrior","Weekend Warrior","guides/weekend-warrior/index.html"]
 ];
 let shell=get("app/shell.mjs");
+// Immutable cohort seed: normal fetch is service-worker interceptable in
+// Firefox; explicit no-store bypassed the worker in disconnected CI.
+// Worker verifies exact bytes, server no-store remains independent, and
+// initializeAuthority still checks emptiness and native seed semantics.
+shell=replace(shell,'fetch("empty-records.json",{cache:"no-store"})','fetch("empty-records.json")');
 shell=replace(shell,'const tabs=["Today","Train","Progress","Learn","More"];','const tabs=["Today","Train","Progress","Learn","More"];\nconst routineRoutes='+JSON.stringify(routines)+';');
 shell=replace(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){\n  const records=card("Safety and existing training","Review safety restrictions or prepare a protected copy of older website records. These private tools do not activate imported training.");external(records,"Review safety records","./safety-center.html");external(records,"Review existing training records","./migration.html");');
 shell=replace(shell,'if(selected==="Train"&&lean){const s=card("Personalized programs"', 'if(selected==="Train"&&lean){for(const [id,title,path] of routineRoutes){const q=safety(id),s=card(title,!q.ok?"Safety record needs review.":q.blocked?"Training paused — review the originating safety concern.":"Open your routine to build or review your training.");if(!q.ok||q.blocked)s.classList.add("warning");external(s,"Open "+title,"../"+path);}const s=card("Personalized programs"');
