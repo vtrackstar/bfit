@@ -1,0 +1,36 @@
+// Pass 8 reference reconciliation, no writes to source or production.
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {join} from "node:path";
+const pin="d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",main="main-source",root="consolidated-app-audit";
+assert.equal(execFileSync("git",["rev-parse","HEAD"],{cwd:main,encoding:"utf8"}).trim(),pin);
+const read=(dir,path)=>readFileSync(join(dir,path),"utf8");
+const hash=s=>createHash("sha256").update(s).digest("hex");
+const embedded=h=>JSON.parse(h.match(/<script\b[^>]*id=["']catalog["'][^>]*>([\s\S]*?)<\/script>/i)[1]);
+const published=JSON.parse(read(main,"exercise-library/catalog.json")),source=embedded(read(main,"exercise-library/index.html")),candidate=embedded(read(root,"exercise-library/index.html"));
+assert.deepEqual(source,published,"published and embedded catalogs differ");
+assert.deepEqual(candidate,source,"assembled exercise content drift");
+const ids=new Set(source.entries.map(e=>e.id));
+assert.equal(ids.size,source.entries.length,"duplicate exercise identifiers");
+assert([...ids].every(id=>/^BFIT-\d{5}$/.test(id)));
+const glossary=read(main,"exercise-library/glossary.js");
+assert.equal(read(root,"exercise-library/glossary.js"),glossary,"glossary drift");
+const terms=new Set([...glossary.matchAll(/\["([a-z0-9-]+)","[^"]+","[^"]+",/g)].map(m=>m[1]));
+assert(terms.size>0);
+const pages=["guides/mobility/example-week.html","guides/run-strong/example-week.html","guides/understanding-macros/index.html","guides/foundation/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/gamer-fit/walkthrough.html","guides/50-plus/example-week.html","guides/build-your-glutes/index.html","guides/build-your-mobility/index.html","guides/build-your-conditioning/index.html","guides/weekend-warrior/index.html","guides/50-plus/plan/index.html","milestones/first-push-up/index.html","milestones/first-pull-up/index.html","milestones/first-pistol-squat/index.html","milestones/first-5k/index.html"];
+const unique=s=>[...new Set(s)].sort();
+const scan=(dir,path)=>{const s=read(dir,path),refs=unique(s.match(/BFIT-\d{5}/g)??[]),gloss=unique([...s.matchAll(/exercise-library\/\?term=([a-z0-9-]+)/g)].map(m=>m[1]));return {refs,gloss,sha256:hash(s)};};
+const report=pages.map(path=>{const old=scan(main,path),next=scan(root,path);
+ for(const id of [...old.refs,...next.refs])assert(ids.has(id),path+" missing exercise "+id);
+ for(const term of [...old.gloss,...next.gloss])assert(terms.has(term),path+" missing glossary "+term);
+ // Any changed reference is surfaced rather than silently accepted.
+ return {path,source:old,candidate:next,added:next.refs.filter(x=>!old.refs.includes(x)),removed:old.refs.filter(x=>!next.refs.includes(x)),addedTerms:next.gloss.filter(x=>!old.gloss.includes(x)),removedTerms:old.gloss.filter(x=>!next.gloss.includes(x))};
+});
+const changed=report.filter(x=>x.added.length||x.removed.length||x.addedTerms.length||x.removedTerms.length);
+const inventory=read(root,"app/package-inventory.json");assert.equal(JSON.parse(inventory).releaseAdmission,false);
+const result={scope:"static exact public source and sealed candidate exercise ID/glossary reconciliation; no clinical or human validation",pin,inventorySha256:hash(inventory),catalogCount:ids.size,glossaryCount:terms.size,sourcePages:report.length,sourceReferences:report.reduce((n,r)=>n+r.source.refs.length,0),sourceDistinctReferences:unique(report.flatMap(r=>r.source.refs)).length,candidateReferences:report.reduce((n,r)=>n+r.candidate.refs.length,0),changed:changed.map(({path,added,removed,addedTerms,removedTerms})=>({path,added,removed,addedTerms,removedTerms})),releaseAdmission:false};
+writeFileSync("pass8-training-reference-audit.json",JSON.stringify({...result,pages:report},null,2));
+console.log(JSON.stringify(result));
+assert.equal(changed.length,0,"review reference changes before qualification");
