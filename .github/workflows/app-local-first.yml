@@ -32,6 +32,7 @@ on:
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
       - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'
       - 'technical/native-reliability/check-routine-migration-browser.mjs'
+      - 'technical/native-reliability/routine-record-review.mjs'
       - 'technical/native-reliability/check-routine-interruption-browser.mjs'
       - 'technical/native-reliability/build-transactional-guide-education.mjs'
       - 'technical/native-reliability/transactional-free-guide-education.mjs'

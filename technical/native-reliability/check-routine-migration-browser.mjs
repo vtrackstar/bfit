@@ -34,6 +34,11 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("checkbox").check();await p.getByRole("button",{name:"Stage protected copy"}).click();await status.filter({hasText:"Protected copy staged. Your original records are unchanged."}).waitFor();
   const staged=await p.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
   ck(staged.status==="quarantined",name+" no activation");
+  const reviewed=await p.evaluate(async snapshot=>{const m=await import("./routine-record-review.mjs");return m.reviewRoutineRecords(snapshot);},staged.snapshot);
+  ck(reviewed.records.every(r=>r.status==="structural-review-passed"),name+" all five real records pass conservative review: "+JSON.stringify(reviewed.records));
+  ck(reviewed.trainingAuthorized===false&&reviewed.quarantineRequired===true,name+" review never activates training");
+  const malformed=await p.evaluate(async snapshot=>{const m=await import("./routine-record-review.mjs");return m.reviewRoutineRecords({...snapshot,rows:snapshot.rows.map(([k,v])=>[k,k.startsWith("bfit-safety-v1:")||k.includes("baseline")?v:"{}"])});},staged.snapshot);
+  ck(malformed.records.every(r=>r.status==="manual-review-required"),name+" malformed routine records require manual review");
   for(const key of keys)ck(staged.snapshot.rows.find(([k])=>k===key)?.[1]===originals[key],name+" byte-exact "+key);
   ck(staged.snapshot.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:")),name+" safety event retained");
   ck(!staged.snapshot.rows.some(([k])=>k==="bfit-unclassified-test-v1"),name+" unknown source retained only");
@@ -43,4 +48,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"byte-exact preservation of all five actual website routine records; separate routine validation required",releaseAdmission:false}));assert.equal(checks,48);
+console.log(JSON.stringify({checks,scope:"byte-exact preservation of all five actual website routine records; separate routine validation required",releaseAdmission:false}));assert.equal(checks,57);

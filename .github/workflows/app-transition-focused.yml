@@ -7,6 +7,7 @@ on:
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
       - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'
       - 'technical/native-reliability/check-routine-migration-browser.mjs'
+      - 'technical/native-reliability/routine-record-review.mjs'
       - 'technical/native-reliability/check-routine-interruption-browser.mjs'
       - 'technical/native-reliability/*migration-screen*'
       - 'technical/native-reliability/*exact-route-transition*'
