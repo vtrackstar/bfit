@@ -53,13 +53,16 @@ jobs:
       - name: Verify source authority and preserved public tree
         run: |
           export HOME=/root
+          # Trust only these six explicitly checked-out directories, never a wildcard.
+          for repo in . main-source paid-source 5k-source offline-source app-reference; do
+            git config --global --add safe.directory "$(cd "$repo" && pwd -P)"
+          done
           python3 - <<'PY'
           import subprocess
           def files(repo, ref='HEAD'):
               raw=subprocess.check_output(['git','-C',repo,'ls-tree','-r','-z',ref])
               return {p.decode(): m.decode() for m,p in (v.split(b'\t',1) for v in raw.split(b'\0') if v)}
           main,app,head=files('main-source'),files('app-reference'),files('.')
-          base=files('app-reference','HEAD')  # app technical source bytes are authoritative only for app-specific paths
           public={k:v for k,v in main.items() if not k.startswith('technical/')}
           assert all(head.get(k)==v for k,v in public.items())
           assert set(head)-set(main)-set(app)=={'.github/workflows/ecosystem-batch1-baseline.yml'}
