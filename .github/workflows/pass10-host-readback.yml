@@ -1,0 +1,30 @@
+name: BFit Pass 10 deployed inert hosting readback
+on:
+  push:
+    branches: [test/pass10-authority-transition-2026-12-08]
+    paths: ['.github/workflows/pass10-host-readback.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 2bd1c2f7c05cd524130ebd0e6177287dbc87c517
+          path: deployed-source
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Materialize exact expected bundle and verify deployed commit files
+        run: |
+          node technical/app-integration/materialize-inert-hosting-rehearsal.mjs materialize https://bfit-host-rehearsal.trainwithbfit.workers.dev expected-rehearsal
+          diff -r --exclude=.git expected-rehearsal deployed-source
+      - name: Actual bounded HTTPS readback including negative missing path
+        run: node technical/app-integration/materialize-inert-hosting-rehearsal.mjs readback expected-rehearsal
