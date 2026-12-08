@@ -399,7 +399,7 @@
         "Identity baseline and intentional variations"
       ],
       "gate": "All known contracts accounted for; unknown consumers retained",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "L02",
@@ -441,7 +441,7 @@
         "Package closure, matched benchmarks, CI locks/triggers and costs, missing measurements"
       ],
       "gate": "Comparable workloads, raw/transfer/cache/device evidence kept distinct",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "L05",
@@ -473,7 +473,7 @@
         "Reviewed candidate tree, source/derived hashes, baseline contract regression, prioritized findings"
       ],
       "gate": "Required baseline tests pass or affected blocker isolated and resolved; no optimization on broken baseline",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "C01",
@@ -695,8 +695,7 @@
     "allDependenciesExist": true,
     "topologicalWaves": 11,
     "readyForExecutionNow": [
-      "L01",
-      "L04"
+      "C01"
     ],
     "blocked": []
   },
@@ -803,7 +802,7 @@
     }
   },
   "batch1Execution": {
-    "state": "in_progress",
+    "state": "complete",
     "ownerDirection": "2026-12-08 take over optimization; diagnostic baseline accepted, not production admission",
     "refs": {
       "main": "d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",
@@ -4890,7 +4889,7 @@
       "No current host parity, real device/AT/novice, actual provider or active restore proof.",
       "No runtime edits, provider writes, branch merge/deployment or new paid service."
     ],
-    "next": "Review static findings and workflow coverage from 48095233766, isolate generated/diagnostic vs genuine public gaps; then close L01/L04 and B01 if supported. Start C01 risk-ranked change plan and implement safe batches only after baseline gate.",
+    "next": "C01 risk-ranked implementation plan; then scoped C02–C05 changes; preserve baseline ref and no production adoption.",
     "combinedCandidate": {
       "branch": "test/ecosystem-optimization-batch1-2026-12-08",
       "commit": "b31836c7e44822fb477da9c8e4068136dd48b53b",
@@ -4985,17 +4984,45 @@
     },
     "auditLaneDisposition": {
       "H02": "Complete for frozen diagnostic scope; exact rebuild reproduces seal from immutable source refs and preserved main, recovery artifact metadata and original references recorded. Archive not independently extracted; actual host/device restore remains separate.",
-      "L01": "In progress: 19 routes and 31 aliases, 69+291 scoped checks; static edge exceptions 40 + one root-relative hint need contextual review before complete. Unknown consumers retained.",
+      "L01": "Complete for baseline scope: all 41 static path exceptions in technical diagnostic sources, no public-source missing targets; 354 exercise fragment hints match 168 valid catalog IDs, 19 route source pins and 31 aliases retained. Exact sealed navigation and runtime closure passed. Historical generated/diagnostic consumers retained, not blanket-declared false positives; detailed classification before any retirement or change.",
       "L02": "Complete diagnostic reconciliation: P7-EV-001/002/003/004/005 distinguish guarded observed conflict vs true exclusion, strict receipt/file screening vs authenticity, quarantined copy vs active restore; plaintext local confirmed-only backup excludes unconfirmed action journal; separate draft/authority DBs not atomic. Offline closure identical, Pass8 synthetic storage/cache/recovery evidence reused on same seal. Production writer exclusion, active restore, physical cache lifecycle separate unresolved release gates.",
       "L03": "Complete scoped diagnosis: P8-EV-001 through 004 and PR124 registry; 28 public program rows, 4 public mapped IDs, 24 private-only mappings, 3 new active vs 3 inactive historical, nine forms, actual accepted terms/order binding/fulfillment/private access unresolved. Owner-confirmed storefront stays unchanged; no provider writes and no inferred rights. No new live verification.",
-      "L04": "In progress: matched exact package and resource metrics, existing main locks and action SHA pins; historic workflow triggers and literal command reuse now being enumerated, no coverage deletions. Actual physical energy/transfer and job-cost evidence unknown.",
+      "L04": "Complete for diagnostic baseline: exact matched package, resource and stress measurements; 68 historical workflows, 201 distinct literal commands, 83 repeated commands, 49 unlocked-install workflows. No equivalence inferred from names. Prioritize reproducible CI and preserve exact checks. Actual device energy, network transfer, and cost measurements unavailable, no claims.",
       "L05": "Complete diagnostic reconciliation: P8-EV-006/007/008 preserve purpose separation, save/recovery states, external commerce; independent novice and physical device checklist retained, Glutes contrast/small targets unresolved manual gates. 126 repeated automated beginner checks on exact seal; not new human evidence. Existing design tokens, journey manifest, exercise library, resource-specific native engines and common transactions retained; modular source/derived ownership and add/change/disable/retire rehearsal in Batch 3."
     },
     "referenceReview": {
       "commit": "50e2d243d4e6efe696c1b71fff7dab012fa07fdd",
       "run": 48095233766,
-      "status": "in_progress",
-      "scope": "read-only static reference, fragment and workflow trigger/command/installation inventory; exact baseline checkout; no browser tests or provider calls. New workflow only, separate from validated executable candidate."
+      "status": "success",
+      "scope": "read-only static reference, fragment and workflow trigger/command/installation inventory; exact baseline checkout; no browser tests or provider calls. New workflow only, separate from validated executable candidate.",
+      "job": 147579421622,
+      "results": {
+        "staticIssues": 41,
+        "technicalSourceIssues": 41,
+        "missingStaticTargets": 40,
+        "unverifiedRootRelative": 1,
+        "sourceFiles": 26,
+        "publicSourceMissingTargets": 0,
+        "fragmentHints": 354,
+        "catalogMatchingFragmentHints": 354,
+        "distinctMatchingExerciseIDs": 168,
+        "workflowDefinitions": 68,
+        "distinctLiteralCommands": 201,
+        "repeatedLiteralCommands": 83,
+        "unlockedInstallWorkflows": 49,
+        "storageSensitivePaths": 144,
+        "scope": "Read-only scanner and catalog ID cross-check; technical hints retained, no claim every historical generated path executes or every fragment renders. Sealed baseline navigation/closure tests separately passed."
+      }
+    },
+    "closeout": {
+      "scope": "Diagnostic reconciliation only, not release qualification",
+      "decision": "Accept exact byte-identical combined baseline b31836c7 and prior Pass8 scoped stress as optimization comparison point. Technical static exceptions isolated to diagnostic sources; retain them and review before affected modifications; no new unverified dependency admitted. Physical device, novice, accessibility manual flags, writer retirement, active restore, actual provider/private and hosting remain separate release gates.",
+      "evidence": [
+        48094401644,
+        48095233766,
+        48090900522
+      ],
+      "next": "C01 risk-ranked implementation plan; then scoped C02–C05 changes; preserve baseline ref and no production adoption."
     }
   }
 }
