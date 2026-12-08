@@ -50,7 +50,7 @@ export function buildBridgeInventory(){
  const candidates=[];
  for(const path of tracked){
   const b=read(path),s=b.toString("utf8");
-  const safety=/BFitSafetyLedger|(?:safety-ledger|manual-safety|free-guide-education)\.js/.test(s);
+  const safety=/BFitSafetyLedger|BFitManualSafety|(?:safety-ledger|manual-safety|free-guide-education)\.js/.test(s);
   const localMutation=/\b(?:localStorage|sessionStorage)\b/.test(s)&&/\b(?:setItem|removeItem|clear)\s*\(/.test(s);
   const worker=/serviceWorker|importScripts|skipWaiting|clients\.claim/.test(s);
   const database=/\bindexedDB\b/.test(s);
