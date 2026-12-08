@@ -51,3 +51,30 @@ class AccountDeletionReviewTests(unittest.TestCase):
             evidence=[dict(r) for r in db.execute("SELECT * FROM bfit_synthetic.app_account_access_fence ORDER BY tenant,owner_id")]
             self.assertEqual(reconcile_restore_fences(db,evidence,fictional=True)["count"],1)
             with self.assertRaises(Hold):reconcile_restore_fences(db,[],fictional=True)
+
+        # Populate two isolated owners with exact synthetic training evidence.
+        from .training_erasure import erase_training,TABLES
+        from psycopg.types.json import Jsonb
+        from psycopg import sql
+        with connect() as db:
+            for who,intent in ((o,"fixture-erase-a"),("fixture-other-owner","fixture-erase-b")):
+                db.execute("INSERT INTO bfit_synthetic.app_training_sync_receipt VALUES (%s,%s,%s,%s,%s,%s,'committed')",(t,who,intent,"a"*64,"b"*64,"c"*64))
+                db.execute("INSERT INTO bfit_synthetic.app_training_sync_snapshot VALUES (%s,%s,1,%s,%s,%s)",(t,who,intent,"d"*64,Jsonb([])))
+                db.execute("INSERT INTO bfit_synthetic.app_training_sync_blob VALUES (%s,%s,%s,%s)",(t,who,"e"*64,"{}"))
+                db.execute("INSERT INTO bfit_synthetic.app_training_sync_manifest VALUES (%s,%s,2,%s,%s)",(t,who,intent,"f"*64))
+                db.execute("INSERT INTO bfit_synthetic.app_training_sync_manifest_row VALUES (%s,%s,2,%s,%s)",(t,who,"bfit-first-pushup-v1","e"*64))
+            with self.assertRaises(Exception):
+                with db.transaction():db.execute("DELETE FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(t,o))
+        def erase(evidence=q["evidenceDigest"],confirmed=True):
+            return erase_training(t,o,reviewer,evidence=evidence,confirmed=confirmed,fictional=True)
+        with self.assertRaises(Hold):erase(confirmed=False)
+        with self.assertRaises(Hold):erase(evidence="0"*64)
+        result=erase()
+        self.assertEqual(result["status"],"fictional-training-erased")
+        self.assertFalse(result["completeAccountDeletion"])
+        self.assertEqual(set(result["counts"].values()),{1})
+        self.assertEqual(erase()["status"],"fictional-erasure-replay")
+        with connect() as db:
+            for table in TABLES:
+                for who,expected in ((o,0),("fixture-other-owner",1)):
+                    self.assertEqual(db.execute(sql.SQL("SELECT count(*) n FROM bfit_synthetic.{} WHERE tenant=%s AND owner_id=%s").format(sql.Identifier(table)),(t,who)).fetchone()["n"],expected)
