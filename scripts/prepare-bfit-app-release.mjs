@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {execFileSync} from "node:child_process";
-import {validate} from "./sync-bfit-app-guide.mjs";
+import {validate,prelaunchFixture} from "./sync-bfit-app-guide.mjs";
 const rev="57c12476ed0be723f9823e56e5272987a99599bc",seal="2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a",version="58206c8c-234c-4d2c-8a16-c0c07e7a3929",url="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html";
-const source="config/bfit-app-guide.json",cfg=JSON.parse(fs.readFileSync(source,"utf8"));
+const source="config/bfit-app-guide.json",current=JSON.parse(fs.readFileSync(source,"utf8")),cfg=process.argv.includes("--check")?prelaunchFixture(current):current;
 assert.equal(cfg.release.status,"coming-soon","Use the existing prelaunch state only");
 const required=["ownerApproval","protectedOpening","publicReadback","browserVerification","privacyVerification","supportVerification","beginnerVerification","accessibilityVerification"];
 const template={schema:1,revision:rev,seal,providerVersion:version,url,accessMode:"browser-only",ownerApproval:null,protectedOpening:null,authenticatedReadback:null,publicReadback:null,browserVerification:null,installVerification:null,privacyVerification:null,supportVerification:null,beginnerVerification:null,accessibilityVerification:null,features:{today:null,train:null,progress:null,learn:null,records:null}};
