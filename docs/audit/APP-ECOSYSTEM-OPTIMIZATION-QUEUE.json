@@ -5161,6 +5161,15 @@
           "run": 48098921347,
           "status": "testing",
           "scope": "Derived six shell role colors plus heading/action ink from canonical CSS at final local-first packaging. Preserve navigation, layout, status/focus colors, private diagnostic templates and all other package entries. Exact old/new independent rebuild and delta gate permits only app/index.html and generated inventory; reference, offline, accessibility, routing and beginner qualification required."
+        },
+        "routeContract": {
+          "commit": "c85bb4badd1f94983cd8fac736e86a17f1071f14",
+          "branch": "test/ecosystem-optimization-routes-2026-12-08",
+          "run": 48099489931,
+          "status": "testing",
+          "scope": "Derive 4 milestone route titles/slugs from existing shell declaration without executing shell code, and 7 educational safety routes from explicit classification of 9 existing reading entries. Two reference-only entries retain their boundaries. Centralize alias construction and reuse main revision lock in old overlay builder; no change to runtime storage identifiers, records or public routes.",
+          "gate": "Compare every generated file SHA256 in app (109), consolidated and original exact-route overlay trees against independently rebuilt d8d62010; negative cases for duplicate/malformed/path traversal/unclassified metadata, keep independent route browser assertions.",
+          "dependency": "Integrated working candidate d8d62010 still under qualification; do not treat route candidate as approved if parent fails. Reuse browser evidence only on exact unchanged package and overlay bytes."
         }
       },
       {
@@ -5204,6 +5213,11 @@
             "percentTimeReduction": 74.7028,
             "scope": "Maintenance scan only; same pinned tree and report, not user-facing runtime or physical device."
           }
+        },
+        "runtimeReview": {
+          "state": "in_progress",
+          "observed": "Existing shell already coalesces concurrent reading-manifest loads, retains the manifest in memory, avoids storage inspection on Learn and More, and uses view epoch checks to ignore stale async results. Do not remove safety inspection from Today/Train/Progress, or add cross-tab cache of authoritative records for speed. Existing size and offline activity probes distinguish package bytes and logical cache/writes from physical device/transfer.",
+          "next": "Use sealed candidate package inventory to classify exact duplicate groups by offline/version/runtime role; measure matched cold and warm user journeys, requests, and storage activity with synthetic data before any runtime tuning. Preserve intentional offline duplication and rollback if no demonstrated benefit."
         }
       }
     ],
@@ -5212,7 +5226,7 @@
       "First implementation is source/build orchestration only; no proven speed/size reduction yet.",
       "Existing app stress remains diagnostic. Manual device and novice, active restore and legacy writer exclusion, private provider/terms/fulfillment, host and owner release remain gated."
     ],
-    "next": "Check integrated working candidate run 48098921347; preserve qualified baseline; complete content/route contract reuse, remaining runtime measurements and evidence-backed keep/change decisions; only then qualify I01. No deployment.",
+    "next": "Check integrated and route contract workflows; on exact parity retain earlier browser evidence only where unchanged. Continue matched resource and runtime measurements, review intentional duplication, CI coverage and owner workflows; then complete C02–C05 and I01.",
     "integratedWorkingCandidate": {
       "commit": "d8d62010c51e8402f4b83950c1276eaf25ca92ba",
       "branch": "test/ecosystem-optimization-integrated-2026-12-08",
