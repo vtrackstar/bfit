@@ -23,6 +23,8 @@ on:
       - 'technical/native-reliability/check-handoff-guarded-writer-browser.mjs'
       - 'technical/native-reliability/build-controller-integration.mjs'
       - 'technical/native-reliability/build-migration-screen.mjs'
+      - 'technical/native-reliability/build-exact-route-transition.mjs'
+      - 'technical/native-reliability/check-exact-route-transition-browser.mjs'
       - 'technical/native-reliability/migration-screen.mjs'
       - 'technical/native-reliability/check-migration-screen-browser.mjs'
       - 'technical/native-reliability/build-production-release-candidate.mjs'
@@ -180,6 +182,10 @@ jobs:
         run: |
           node technical/native-reliability/build-migration-screen.mjs
           node technical/native-reliability/check-migration-screen-browser.mjs
+      - name: Exercise exact former website routes against shared authority
+        run: |
+          node technical/native-reliability/build-exact-route-transition.mjs
+          node technical/native-reliability/check-exact-route-transition-browser.mjs
       - name: Verify sealed production path candidate and disabled writers
         run: node technical/native-reliability/check-production-release-candidate-browser.mjs
       - name: Test combined app routes and shared records
