@@ -1,0 +1,37 @@
+name: BFit live HTTPS qualification
+on:
+  push:
+    branches: [test/pass10-authority-transition-2026-12-08]
+    paths:
+      - 'technical/native-reliability/LIVE-BFIT-VERIFY-REQUEST.json'
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Confirm explicit qualification request
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const x=JSON.parse(fs.readFileSync("technical/native-reliability/LIVE-BFIT-VERIFY-REQUEST.json"));assert.equal(x.origin,"https://bfit-app.trainwithbfit.workers.dev");assert.equal(x.seal,"3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee");assert.equal(x.ownerConfirmedPublicAccess,true);assert.equal(x.publishHub,false);'
+      - name: Reconstruct exact expected handoff and verify live HTTPS bytes
+        run: |
+          export HOME=/root
+          git config --global --add safe.directory "$(pwd -P)"
+          node technical/native-reliability/prepare-cloudflare-final-version.mjs
+          BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-cloudflare-beta-handoff.mjs --live
+      - name: Run actual hosted nine-family journeys in isolated test contexts
+        run: |
+          export HOME=/root
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          BFIT_FINAL_CANDIDATE=1 BFIT_LIVE_HOST=1 node technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs
