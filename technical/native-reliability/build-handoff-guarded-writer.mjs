@@ -21,7 +21,7 @@ function scanLegacy(){
    if(relevant(k)){const v=storage.getItem(k);if(typeof v!=="string")fail("Legacy storage changed");bytes+=k.length+v.length;if(bytes>8000000||rows.length>=10000)fail("Legacy evidence limit");rows.push([k,v]);}
   }
   if(storage.length!==n)fail("Legacy storage changed");
-  return JSON.stringify(rows.sort(([a],[b])=>a<b?-1:a>b?1:0));
+  return JSON.stringify(rows.sort(([a],[b])=>a.localeCompare(b)));
  };
  const a=scan(),b=scan();if(a!==b)fail("Legacy storage changed");return a;
 }
