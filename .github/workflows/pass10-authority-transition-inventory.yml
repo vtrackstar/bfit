@@ -9,6 +9,7 @@ on:
       - 'technical/native-reliability/audit-supported-route-bridge.mjs'
       - 'technical/native-reliability/build-supported-route-bridge-preview.mjs'
       - 'technical/native-reliability/build-education-transition-preview.mjs'
+      - 'technical/native-reliability/review-additional-legacy-dependencies.mjs'
       - 'technical/native-reliability/legacy-source-review-ui.*'
       - 'technical/app-integration/portable-transfer-contract.mjs'
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
@@ -70,3 +71,6 @@ jobs:
 
       - name: Report exact additional dependency inventory for review
         run: node -e 'const x=require("./supported-route-bridge-inventory.json"); for(const r of x.additional) console.log(JSON.stringify(r))'
+
+      - name: Validate all 18 individually reviewed additional dependency records
+        run: node technical/native-reliability/review-additional-legacy-dependencies.mjs
