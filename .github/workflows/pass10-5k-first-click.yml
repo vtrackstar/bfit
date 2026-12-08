@@ -1,0 +1,27 @@
+name: BFit live 5K first-click readiness
+on:
+  push:
+    branches: [test/pass10-authority-transition-2026-12-08]
+    paths:
+      - 'technical/native-reliability/check-live-5k-first-click.mjs'
+      - '.github/workflows/pass10-5k-first-click.yml'
+permissions:
+  contents: read
+jobs:
+  cold-start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Slow real HTTPS first-click journey
+        run: |
+          export HOME=/root
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node technical/native-reliability/check-live-5k-first-click.mjs
