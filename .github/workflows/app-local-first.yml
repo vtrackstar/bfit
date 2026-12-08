@@ -27,6 +27,7 @@ on:
       - 'technical/native-reliability/build-common-safety-center.mjs'
       - 'technical/native-reliability/*transactional-glutes*'
       - 'technical/native-reliability/*transactional-mobility*'
+      - 'technical/native-reliability/*transactional-conditioning*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
       - 'technical/native-reliability/build-transactional-guide-education.mjs'
       - 'technical/native-reliability/transactional-free-guide-education.mjs'
@@ -206,6 +207,8 @@ jobs:
           node technical/native-reliability/check-transactional-glutes-browser.mjs
           node technical/native-reliability/build-transactional-mobility.mjs
           node technical/native-reliability/check-transactional-mobility-browser.mjs
+          node technical/native-reliability/build-transactional-conditioning.mjs
+          node technical/native-reliability/check-transactional-conditioning-browser.mjs
       - name: Verify sealed production path candidate and disabled writers
         run: node technical/native-reliability/check-production-release-candidate-browser.mjs
       - name: Test combined app routes and shared records

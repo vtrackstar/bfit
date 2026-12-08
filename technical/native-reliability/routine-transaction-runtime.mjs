@@ -1,7 +1,7 @@
 // Explicit private routine-controller adapter; no global Storage monkeypatch.
 import {inspectFixture,mutateFixture} from "./common-transaction.fixture.mjs";
 export async function startRoutine({key,initialize,renderHost}){
- if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1"].includes(key))throw Error("Private routine rehearsal only");
+ if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1"].includes(key))throw Error("Private routine rehearsal only");
  let active=null,revision=null,busy=false,blocked=false,render=null;
  const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
  const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
@@ -38,7 +38,7 @@ export async function startRoutine({key,initialize,renderHost}){
  let initial;try{initial=await inspectFixture(indexedDB);}catch{stop("Training records unavailable. Do not start training.");return;}
  if(initial.status!=="ready"){stop("Training records unavailable. Do not start training.");return;}
  revision=initial.snapshot.revision;
- await execute(()=>{render=initialize(storage);if(typeof render!=="function")throw Error("Missing native render");});
+ await execute(()=>{render=initialize(storage,{run:execute});if(typeof render!=="function")throw Error("Missing native render");});
  // A fresh authority revision must be reviewed before interacting with the
  // stale in-memory controller. No automatic replay of another tab's changes.
  async function review(){if(busy||blocked)return;const observed=revision;renderHost.inert=true;try{const current=await inspectFixture(indexedDB);if(busy||blocked||revision!==observed)return;if(current.status!=="ready"||current.snapshot.revision!==revision){stop("Training or safety records changed. Reload before continuing.");return;}renderHost.inert=false;}catch{stop("Safety records could not be confirmed. Reload before continuing.");}}
