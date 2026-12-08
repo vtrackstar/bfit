@@ -12,6 +12,8 @@ on:
       - 'technical/native-reliability/review-additional-legacy-dependencies.mjs'
       - 'technical/native-reliability/review-training-bookmarks.mjs'
       - 'technical/native-reliability/build-additional-legacy-entry-preview.mjs'
+      - 'technical/native-reliability/build-production-transition-intake.mjs'
+      - 'technical/app-integration/production-authority-intake.mjs'
       - 'technical/native-reliability/legacy-source-review-ui.*'
       - 'technical/app-integration/portable-transfer-contract.mjs'
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
@@ -81,3 +83,6 @@ jobs:
         run: |
           node technical/native-reliability/review-training-bookmarks.mjs
           node technical/native-reliability/build-additional-legacy-entry-preview.mjs
+
+      - name: Bind exact route previews to separate-origin production proposal
+        run: node technical/native-reliability/build-production-transition-intake.mjs
