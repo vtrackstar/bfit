@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
 import {chromium,firefox,webkit} from "playwright";
-const root="transactional-all-routines-rehearsal",origin="https://vtrackstar.github.io",base=origin+"/bfit/app-rehearsal/",legacy=origin+"/bfit/";
+const root="consolidated-app-audit",origin="https://vtrackstar.github.io",base=origin+"/bfit/app-rehearsal/",legacy=origin+"/bfit/";
 const paths=new Set(JSON.parse(readFileSync(root+"/app/package-inventory.json","utf8")).entries.map(e=>e.path));
 const main=new Set(execFileSync("git",["ls-files","-z"],{cwd:"main-source",encoding:"utf8"}).split("\0"));
 const keys=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
@@ -45,7 +45,25 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(await w.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))===all,name+" all originals intact");
   await p.reload();await p.getByRole("button",{name:"Check existing records"}).click();await status.filter({hasText:"Records need review"}).waitFor();
   ck(await p.getByRole("button",{name:"Stage protected copy"}).isDisabled(),name+" cannot overwrite staged copy");
+  // Verify the actual app-wide evidence download after all five routine rows exist.
+  await p.goto(base+"app/index.html#more");
+  const btn=p.getByRole("button",{name:"Download a copy of your saved records",exact:true});
+  const [download]=await Promise.all([p.waitForEvent("download"),btn.click()]);
+  const raw=readFileSync(await download.path(),"utf8"),file=JSON.parse(raw);
+  ck(file.payload.snapshot.rows.every(([k,v])=>staged.snapshot.rows.some(([a,b])=>a===k&&b===v))&&file.payload.snapshot.rows.length===staged.snapshot.rows.length,name+" all evidence rows preserved in actual download");
+  ck(file.payload.trainingAuthorized===false&&file.payload.restoreAuthorized===false,name+" download never authorizes training");
+  const result=await p.evaluate(async raw=>{
+   const m=await import("../runtime/local-record-backup.fixture.mjs"),f=new Blob([raw],{type:"application/json"}),basic=await m.reviewBackup(indexedDB,f),native=await m.reviewNativeBackup(indexedDB,f);
+   let refused=false;try{await m.stageBackup(indexedDB,f,{confirmed:true,reviewDigest:basic.digest});}catch(e){refused=String(e).includes("Routine evidence requires separate native restore qualification");}
+   return {basic,native,refused};
+  },raw);
+  ck(result.basic.routineRecordCount===5&&result.basic.status==="identical",name+" all five routines in backup review");
+  ck(result.native.routines.records.every(r=>r.status==="structural-review-passed")&&result.native.restoreAuthorized===false,name+" separate routine review without restore admission");
+  ck(result.refused,name+" routine backup staging explicitly gated");
+  await p.locator('input[type=file]').setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(raw)});
+  await p.getByRole("status").filter({hasText:"No records changed. Restore and training authorization are unavailable."}).waitFor();
+  ck(JSON.stringify(await p.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);}))===JSON.stringify(staged),name+" actual UI review never changes quarantined history");
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"byte-exact preservation of all five actual website routine records; separate routine validation required",releaseAdmission:false}));assert.equal(checks,57);
+console.log(JSON.stringify({checks,scope:"byte-exact routine preservation and consolidated evidence download/review; native restore still gated",releaseAdmission:false}));assert.equal(checks,75);

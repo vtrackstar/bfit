@@ -33,6 +33,23 @@ shell=replace(shell,'if(lean){action(s,"Browse educational resources"','if(lean)
  shell=replace(shell,'const routineRoutes='+JSON.stringify(routines)+';','const routineRoutes='+JSON.stringify(routines)+';\nconst routineCopy='+JSON.stringify(routineCopy)+';');
  shell=replace(shell,'"Open your routine to build or review your training."','routineCopy[id]');
  shell=replace(shell,'if(selected==="Today")card("Choose or review your training"', 'if(selected==="Train"&&lean){const start=card("What would you like to work on?","Choose one guide that fits your goal. You can read the instructions before starting; you do not need to do every program.");action(start,"Read a guide first",()=>navigate("Learn"),true);}\n  if(selected==="Today")card("Choose or review your training"');
+// Extend evidence export/review only in the nine-routine rehearsal. Earlier
+// four-guide and production-boundary candidates retain their exact scope.
+const backupPath="runtime/local-record-backup.fixture.mjs";
+let backup=get(backupPath);
+const routineKeys=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
+backup=replace(backup,'const LIMIT=32*1024*1024;','const LIMIT=32*1024*1024;\nconst routineKeys='+JSON.stringify(routineKeys)+';');
+backup=replace(backup,'!(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||[','!(/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(k)||routineKeys.includes(k)||[');
+backup=replace(backup,'if(!record||typeof record!=="object"||Array.isArray(record))','if(!record||typeof record!=="object"||(Array.isArray(record)&&k!=="bfit-mobility-draft-v1"))');
+backup=replace(backup,'const nativeRecordCount=s.rows.filter(([k])=>nativeKeys.includes(k)).length;','const nativeRecordCount=s.rows.filter(([k])=>nativeKeys.includes(k)).length;\n const routineRecordCount=s.rows.filter(([k])=>routineKeys.includes(k)).length;');
+backup=replace(backup,'recordCount:s.rows.length,nativeRecordCount,','recordCount:s.rows.length,nativeRecordCount,routineRecordCount,');
+backup=replace(backup,'const native=reviewNativeSnapshot(snapshot),current=await inspectFixture(idb);','const native=reviewNativeSnapshot(snapshot),current=await inspectFixture(idb);\n const {reviewRoutineRecords}=await import("../app/routine-record-review.mjs");\n const routines=reviewRoutineRecords(snapshot);');
+backup=replace(backup,'||native.attempt==="invalid";','||native.attempt==="invalid"||routines.records.some(r=>r.status==="manual-review-required");');
+backup=replace(backup,'return {digest,native,disposition:','return {digest,native,routines,disposition:');
+backup=replace(backup,'if(digest!==reviewDigest)throw Error("Evidence changed; review again");','if(digest!==reviewDigest)throw Error("Evidence changed; review again");\n if(snapshot.rows.some(([k])=>routineKeys.includes(k)))throw Error("Routine evidence requires separate native restore qualification; no staging");');
+put(backupPath,backup);
+execFileSync(process.execPath,["--check",join(root,backupPath)],{stdio:"inherit"});
+shell=replace(shell,'+" training records pass native checks.")+" No records changed. Restore and training authorization are unavailable."','+" milestone records pass native checks; "+native.routines.records.filter(r=>r.status==="structural-review-passed").length+" routine records pass structure checks (not restore validation).")+" No records changed. Restore and training authorization are unavailable."');
 put("app/shell.mjs",shell);
 // Validate emitted code, not just this generator, before starting browser tests.
 execFileSync(process.execPath,["--check",join(root,"app/shell.mjs")],{stdio:"inherit"});

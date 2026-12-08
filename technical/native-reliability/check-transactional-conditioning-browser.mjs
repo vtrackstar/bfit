@@ -35,10 +35,13 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await p.locator('#start-workout button[type="submit"]').click();await ready();
   const planned=await native(),id=planned.active?.ticket.id;
   ck(!!id&&planned.active.method==="timer"&&planned.active.timer.state==="ready"&&planned.history.logs.length===0,name+" actual timer ticket ready without completion");
+  // Drive one tick at a time and await its actual committed state. Advancing several fake seconds at once can starve asynchronous IndexedDB writes.
+  await p.clock.pauseAt(new Date("2026-12-07T23:01:00Z"));
   await command("start");
   const started=await native();
   ck(started.active.ticket.id===id&&started.active.timer.state==="running"&&Number.isSafeInteger(started.active.timer.lastMs),name+" running timer checkpoint committed");
-  await p.clock.runFor(4000);await ready();await command("pause");
+  const tick=async()=>{const before=await native();await p.clock.runFor(1000);for(let i=0;i<100;i++){const after=await native();if(after.active.timer.state!=="running"||after.active.timer.elapsedMs>before.active.timer.elapsedMs){await ready();return after;}await new Promise(r=>setTimeout(r,25));}throw Error(name+" no confirmed timer tick: "+JSON.stringify((await native()).active.timer));};
+  await tick();await tick();await command("pause");
   const paused=await native();
   ck(paused.active.timer.state==="paused"&&paused.active.timer.elapsedMs>0&&paused.active.timer.elapsedMs<paused.active.timer.targetMs,name+" pause preserves measured partial time");
   await p.clock.runFor(4000);await ready();
@@ -46,13 +49,13 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await command("start");
   const resumed=await native();
   ck(resumed.active.ticket.id===id&&resumed.active.timer.state==="running"&&resumed.active.timer.elapsedMs>=paused.active.timer.elapsedMs,name+" resume same native ticket");
-  await p.clock.runFor(3000);await ready();
+  await tick();await tick();
   const checkpoint=await native();
   ck(checkpoint.active.timer.state==="running"&&checkpoint.active.timer.elapsedMs>=resumed.active.timer.elapsedMs,name+" confirmed running checkpoint");
   await p.reload();await ready();
   const recovered=await native();
   ck(recovered.active.ticket.id===id&&recovered.active.timer.state==="interrupted"&&recovered.active.timer.lastMs===null,name+" reload persists interruption");
-  ck(recovered.active.timer.elapsedMs>=checkpoint.active.timer.elapsedMs&&recovered.active.timer.elapsedMs<=checkpoint.active.timer.elapsedMs+3000,name+" no inferred suspended interval");
+  ck(recovered.active.timer.elapsedMs===checkpoint.active.timer.elapsedMs,name+" no inferred suspended interval");
   ck(recovered.history.logs.length===0,name+" reload never counts a completed workout");
   await p.locator("#end-reason").selectOption("time");await command("end");
   const finished=await native();
