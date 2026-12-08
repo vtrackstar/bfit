@@ -13,6 +13,7 @@ on:
       - 'technical/app-integration/protected-evidence-reconciliation.mjs'
       - 'technical/app-integration/check-protected-evidence-reconciliation.mjs'
       - 'technical/app-integration/inert-hosting-adapter.mjs'
+      - 'technical/app-integration/materialize-inert-hosting-rehearsal.mjs'
       - 'technical/app-integration/check-inert-hosting-adapter.mjs'
       - '.github/workflows/pass10-authority-transition-inventory.yml'
   workflow_dispatch:
@@ -50,3 +51,6 @@ jobs:
 
       - name: Qualify inert static host adapter and response matching
         run: node technical/app-integration/check-inert-hosting-adapter.mjs
+
+      - name: Verify inert hosting bundle materialization and mocked readback
+        run: node technical/app-integration/materialize-inert-hosting-rehearsal.mjs self-test
