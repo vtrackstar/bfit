@@ -1,0 +1,46 @@
+// Explicit private routine-controller adapter; no global Storage monkeypatch.
+import {inspectFixture,mutateFixture} from "./common-transaction.fixture.mjs";
+export async function startRoutine({key,initialize,renderHost}){
+ if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||key!=="bfit-glutes-v1")throw Error("Private routine rehearsal only");
+ let active=null,revision=null,busy=false,blocked=false,render=null;
+ const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
+ const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
+ const storage={get length(){const s=requireActive();return Array.from({length:s.length},(_,i)=>s.key(i)).filter(allowed).length;},key(i){const s=requireActive();return Array.from({length:s.length},(_,j)=>s.key(j)).filter(allowed)[i]??null;},getItem(k){if(!allowed(k))throw Error("Foreign routine read");return requireActive().getItem(k);},setItem(k,v){if(!allowed(k))throw Error("Foreign routine write");requireActive().setItem(k,v);}};
+ const status=document.createElement("p");status.setAttribute("role","status");status.id="bfit-routine-transaction-status";renderHost.before(status);
+ const wrapped=new WeakSet();
+ function bind(){
+  // Exact legacy script assigns property callbacks, including dynamically
+  // rendered set fields. Clipboard/download remain read-only original actions.
+  for(const node of renderHost.querySelectorAll("*")){
+   if(["copy","download"].includes(node.id))continue;
+   for(const property of ["onclick","oninput","onchange","ontoggle"]){
+    const fn=node[property];if(typeof fn!=="function"||wrapped.has(fn))continue;
+    const callback=function(event){if(blocked||busy){event?.preventDefault();return;}void execute(()=>fn.call(node,event));};
+    wrapped.add(callback);node[property]=callback;
+   }
+  }
+ }
+ function stop(message){blocked=true;renderHost.inert=true;status.textContent=message;}
+ async function execute(action){
+  if(busy||blocked)return;busy=true;renderHost.inert=true;status.textContent="Saving and checking records…";
+  try{
+   const result=await mutateFixture(indexedDB,{expectedRevision:revision,decide:s=>{
+    active=s;
+    try{const outcome=action();if(outcome?.then)throw Error("Asynchronous routine mutation");bind();return {ok:true};}
+    finally{active=null;}
+   }});
+   if(!result.ok||result.quarantined){stop("Records changed or could not be saved. Stop training and reload to review confirmed records.");return;}
+   revision=result.revision;status.textContent="Records checked and saved on this device.";renderHost.inert=false;
+  }catch{stop("Records could not be confirmed. Stop training and reload to review.");}
+  finally{busy=false;}
+ }
+ const initial=await inspectFixture(indexedDB);
+ if(initial.status!=="ready"){stop("Training records unavailable. Do not start training.");return;}
+ revision=initial.snapshot.revision;
+ await execute(()=>{render=initialize(storage);if(typeof render!=="function")throw Error("Missing native render");});
+ // A fresh authority revision must be reviewed before interacting with the
+ // stale in-memory controller. No automatic replay of another tab's changes.
+ async function review(){if(busy||blocked)return;const current=await inspectFixture(indexedDB);if(current.status!=="ready"||current.snapshot.revision!==revision)stop("Training or safety records changed. Reload before continuing.");}
+ addEventListener("focus",()=>{void review();});addEventListener("pageshow",()=>{void review();});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void review();});
+}
