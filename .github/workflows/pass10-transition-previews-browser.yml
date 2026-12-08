@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/native-reliability/build-supported-route-bridge-preview.mjs'
       - 'technical/native-reliability/build-education-transition-preview.mjs'
+      - 'technical/native-reliability/build-additional-legacy-entry-preview.mjs'
       - 'technical/native-reliability/check-transition-previews-browser.mjs'
       - '.github/workflows/pass10-transition-previews-browser.yml'
   workflow_dispatch:
@@ -37,6 +38,7 @@ jobs:
           node technical/native-reliability/audit-supported-route-bridge.mjs
           node technical/native-reliability/build-supported-route-bridge-preview.mjs
           node technical/native-reliability/build-education-transition-preview.mjs
+          node technical/native-reliability/build-additional-legacy-entry-preview.mjs
       - name: Test private transition overlays across three browser engines
         run: |
           export HOME=/root
