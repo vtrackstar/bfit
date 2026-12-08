@@ -1,0 +1,43 @@
+name: BFit Pass 10 transition overlay browsers
+on:
+  push:
+    branches: [test/pass10-authority-transition-2026-12-08]
+    paths:
+      - 'technical/native-reliability/build-supported-route-bridge-preview.mjs'
+      - 'technical/native-reliability/build-education-transition-preview.mjs'
+      - 'technical/native-reliability/check-transition-previews-browser.mjs'
+      - '.github/workflows/pass10-transition-previews-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  overlays:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Restore locked dependencies and assemble private overlays
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/main-source"
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node technical/native-reliability/audit-supported-route-bridge.mjs
+          node technical/native-reliability/build-supported-route-bridge-preview.mjs
+          node technical/native-reliability/build-education-transition-preview.mjs
+      - name: Test private transition overlays across three browser engines
+        run: |
+          export HOME=/root
+          node technical/native-reliability/check-transition-previews-browser.mjs
