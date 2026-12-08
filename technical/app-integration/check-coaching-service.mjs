@@ -48,4 +48,15 @@ t(f.dashboard(r,{...e,service:"ended"},asOf,coach,cap).counts.open===1,"ended ob
 t(f.dashboard(d.state,e,asOf,coach,cap).counts.open===0,"closed delivery removed from open queue");
 t(s.version===0&&s.tasks.length===0,"source not mutated");
 let rejected=false;try{f.initial({...e,agreement:{...a,windows:[...a.windows,{...a.windows[0],id:"fixture-overlap"}]}},asOf)}catch{rejected=true}t(rejected,"overlapping allowance windows rejected");
+// Unknown/mismatched workload evidence must not inflate capacity.
+for(const map of [{estimates:null},{actuals:[]},{estimates:{"fixture-unknown":0}},{actuals:{"fixture-task":-1}},{estimates:{"fixture-task":1.5}}])t(f.dashboard(r,e,asOf,coach,{...cap,...map}).ok===false,"invalid capacity mapping refused");
+t(f.dashboard(r,e,asOf,coach,{...cap,actuals:{"fixture-task":15}}).workload.remainingMinutes===45,"already spent time separate from remaining estimate");
+t(f.dashboard(r,e,asOf,coach,{...cap,coverage:"partial"}).workload.remainingMinutes===null,"partial workload cannot imply admission");
+const call=run(s,client,"request",{window:"fixture-call",minutes:20,sharing:null});
+const callApproved=run(call.state,coach,"approve",{feedback:"fixture-call-response",revision:null,evidenceMatched:true});
+t(callApproved.ok,"consultation response human approved");
+const callDelivered=run(callApproved.state,coach,"delivery",{feedback:"fixture-call-response",receipt:"fixture-call-receipt",verified:true,outcome:"confirmed"});
+t(callDelivered.ok,"response receipt recorded");
+const callQueue=f.dashboard(callDelivered.state,e,asOf,coach,cap);
+t(callQueue.counts.open===1&&callQueue.rows[0].disposition==="review"&&callQueue.rows[0].deadline==="unknown","response is not verified appointment completion");
 console.log(JSON.stringify({checks,scope:"fictional coaching agreement lifecycle",releaseAdmission:false}));
