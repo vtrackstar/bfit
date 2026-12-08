@@ -76,6 +76,13 @@ export async function selfTest(){
   const result=materialize(config,root),bundle=verifyMaterialized(root);
   assert.equal(result.adapterDigest,bundle.adapterDigest);
   assert.equal(result.inventory.length,2);
+  const cf=buildHostingRehearsal(configFor("https://bfit-host-rehearsal.trainwithbfit.workers.dev"));
+  const wrangler=JSON.parse(cf.providerConfigs["wrangler.jsonc"]);
+  assert.equal(wrangler.workers_dev,true);assert.equal(wrangler.preview_urls,false);
+  assert.equal(JSON.parse(bundle.providerConfigs["wrangler.jsonc"]).workers_dev,false);
+  assert.throws(()=>buildHostingRehearsal(configFor("https://wrong.trainwithbfit.workers.dev")));
+  assert.throws(()=>buildHostingRehearsal(configFor("https://trainwithbfit.workers.dev")));
+  assert.throws(()=>buildHostingRehearsal(configFor("https://bfit-host-rehearsal.extra.trainwithbfit.workers.dev")));
   assert.throws(()=>materialize(config,root));
   assert.throws(()=>materialize(configFor("https://vtrackstar.github.io"),join(parent,"blocked")));
   const headers=Object.fromEntries(bundle.headerFile.trim().split("\n").slice(1).map(line=>{const i=line.indexOf(":");return [line.slice(0,i).trim(),line.slice(i+1).trim()]}));
