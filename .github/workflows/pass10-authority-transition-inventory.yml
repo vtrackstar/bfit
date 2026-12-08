@@ -10,6 +10,8 @@ on:
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
       - 'technical/native-reliability/legacy-export-review.mjs'
       - 'technical/native-reliability/check-legacy-export-review.mjs'
+      - 'technical/app-integration/protected-evidence-reconciliation.mjs'
+      - 'technical/app-integration/check-protected-evidence-reconciliation.mjs'
       - '.github/workflows/pass10-authority-transition-inventory.yml'
   workflow_dispatch:
 permissions:
@@ -40,3 +42,6 @@ jobs:
 
       - name: Qualify read-only legacy export review
         run: node technical/native-reliability/check-legacy-export-review.mjs
+
+      - name: Qualify protected evidence reconciliation without authority admission
+        run: node technical/app-integration/check-protected-evidence-reconciliation.mjs
