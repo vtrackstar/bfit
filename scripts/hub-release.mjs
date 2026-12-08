@@ -218,7 +218,8 @@ try {
       await page.goto(host+'/');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
-      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/','https://bfittraining.tiiny.site/','#guides','#your-first','#your-first','guides/foundation/example-week.html']){
+      const appLive=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8')).release.status==='available';
+      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/',...(appLive?['app-guide/']:[]),'https://bfittraining.tiiny.site/','#guides','#your-first','#your-first','guides/foundation/example-week.html']){
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
       }
