@@ -9,7 +9,7 @@ export const productionBoundary=Object.freeze({
 const nativeKeys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"]);
 // All BFit-prefixed storage is observed, including new or unknown writers. Known
 // non-integrated records are never copied into the four-guide authority.
-const otherKnown=new Set(["bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-glutes-v1","bfit-weekend-warrior-v1"]);
+const otherKnown=new Set(["bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-glutes-v1","bfit-weekend-warrior-v1","bfit-50plus-v1"]);
 const relevant=k=>/^bfit(?:[-.:_]|$)/i.test(k);
 export function matchesProductionPage(loc,secure){
  if(secure!==true||loc?.origin!==productionBoundary.origin||typeof loc.pathname!=="string")return false;
