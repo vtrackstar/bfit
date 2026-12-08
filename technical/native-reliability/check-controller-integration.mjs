@@ -21,6 +21,11 @@ for(const file of files){
  });`);
  raw=raw.replace('const base="http://127.0.0.1:8765"','const base="https://vtrackstar.github.io"').replaceAll("/app-assembled/",prefix).replaceAll("/technical/native-reliability/",prefix+"runtime/");
  assert(!raw.includes('r.continue()')&&!raw.includes("http://127.0.0.1:8765")&&!raw.includes("/technical/native-reliability/"));
+ if(file==="assembled-app-browser.mjs"){
+  const old='empty.snapshot.rows.length===2';
+  assert.equal(raw.split(old).length,2);
+  raw=raw.replace(old,'empty.snapshot.rows.length===3&&empty.snapshot.rows.some(([k,v])=>k==="bfit-fixture-cutover-baseline-v1"&&JSON.parse(v).version===1)');
+ }
  raw='import {readFileSync} from "node:fs";\nimport {join} from "node:path";\nconst admitted=new Set(JSON.parse(readFileSync("production-controller-rehearsal/app/package-inventory.json","utf8")).entries.map(x=>x.path));\n'+raw;
  writeFileSync(join(generated,file),raw);
 }

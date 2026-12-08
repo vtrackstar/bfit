@@ -14,9 +14,10 @@ const change=(path,a,b)=>{
  assert.equal(raw.split(a).length,2,path+" exact anchor "+a);
  writeFileSync(join(root,path),raw.replace(a,b));
 };
-const writer=readFileSync("production-writer-preview/authority-rehearsal.mjs","utf8");
+const writer=readFileSync("production-writer-preview/authority-handoff-rehearsal.mjs","utf8");
 assert(writer.includes("const REHEARSAL=true;")&&writer.includes("const PUBLIC_WRITE_ADMITTED=false;"));
 assert(writer.includes('const DB="bfit-local-public-writer-rehearsal-v1"'));
+assert(writer.includes("async function mutateUnwrapped")&&writer.includes("async function capture()"));
 writeFileSync(join(root,"runtime/common-transaction.fixture.mjs"),writer+
  '\nexport {initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};\n');
 change("runtime/native-snapshot-workout-runtime.mjs",'location.hostname!=="127.0.0.1"','!'+admitted);
