@@ -44,7 +44,7 @@ for(const [engine,type,width] of cases){
   const key=engine+"-"+width+"-"+label.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
   await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:join(out,key+".png"),animations:"disabled"});
   const entry={engine,width,label,url:p.url(),layout,audit,focus};results.push(entry);
-  console.log("PASS4-SCAN "+JSON.stringify({engine,width,label,overflow:layout.overflow,controls:layout.visibleControls,smallTargets:layout.smallTargets.length,violations:audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>n.target)})),manualReview:audit.manualReview.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),smallTargetDetails:layout.smallTargets,labelTargets:layout.labelTargets}));
+  console.log("PASS4-SCAN "+JSON.stringify({engine,width,label,overflow:layout.overflow,controls:layout.visibleControls,smallTargets:layout.smallTargets.length,violations:audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>({target:n.target,summary:n.summary}))})),manualReview:audit.manualReview.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),smallTargetDetails:layout.smallTargets,labelTargets:layout.labelTargets}));
  };
  await p.goto(base+"app/index.html");await tab("Start saving workouts on this device").waitFor();await scan("First visit");
  await tab("Learn").click();await p.getByRole("heading",{name:"Learn",exact:true}).waitFor();await p.getByRole("link",{name:"Manage offline reading",exact:true}).waitFor();await scan("Learn");

@@ -1,7 +1,7 @@
-name: BFit Pass 4 accessibility baseline (private)
+name: BFit Pass 4 workout-state and accessibility (private)
 on:
   push:
-    branches: [test/app-pass4-beginner-paths-2026-12-08]
+    branches: [test/app-pass4-workout-state-audit-2026-12-08]
     paths:
       - 'technical/native-reliability/*transactional-*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
@@ -88,6 +88,24 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0 axe-core@4.10.3
           npx playwright install --with-deps chromium firefox webkit
+      - name: Audit standalone consolidated app navigation
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/check-consolidated-app-browser.mjs
+      - name: Reconcile runtime requests with static offline candidates
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/review-offline-runtime-closure.mjs
+      - name: Observe real offline workout states and rerun 252 reliability checks
+        env:
+          BFIT_PASS4_STATE_AUDIT: '1'
+        run: node technical/native-reliability/check-offline-training-install-browser.mjs
+      - name: Retain native state audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pass4-workout-state-evidence
+          path: pass4-workout-state-evidence/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Capture cross-browser accessibility and beginner screen evidence
         run: node technical/native-reliability/check-app-pass4-accessibility-browser.mjs
       - name: Retain report and fictional-state screenshots

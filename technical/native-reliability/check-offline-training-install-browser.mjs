@@ -3,11 +3,27 @@
 // The transformed bytes get their own manifest/digest; do not call this exact
 // deployed artifact qualification. No backup activation, no real user records.
 import assert from "node:assert/strict";
-import {readFileSync,writeFileSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {createServer} from "node:http";
 import {chromium,firefox,webkit} from "playwright";
+const stateAudit=process.env.BFIT_PASS4_STATE_AUDIT==="1",stateResults=[];
+if(stateAudit)mkdirSync("pass4-workout-state-evidence",{recursive:true});
+async function scanState(p,engine,label){
+ if(!stateAudit)return;
+ const data=await p.evaluate(()=>{
+  const visible=e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return b.width>0&&b.height>0&&s.visibility!=="hidden"&&s.display!=="none"&&!e.closest("[hidden],[inert]");};
+  const controls=[...document.querySelectorAll("button,a[href],input:not([type=hidden]),select,textarea,summary")].filter(e=>visible(e)&&!e.disabled);
+  const names=controls.map(e=>{const b=e.getBoundingClientRect();return {tag:e.tagName,id:e.id||null,name:(e.getAttribute("aria-label")||e.innerText||e.labels?.[0]?.innerText||"").trim().slice(0,120),width:Math.round(b.width),height:Math.round(b.height),inline:e.tagName==="A"&&getComputedStyle(e).display==="inline",labels:[...(e.labels||[])].map(l=>{const r=l.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];})};});
+  return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>innerWidth+1,headings:[...document.querySelectorAll("h1,h2,h3")].filter(visible).map(e=>e.innerText.trim().slice(0,150)),status:[...document.querySelectorAll("[role=status],[aria-live=polite],[role=alert]")].filter(visible).map(e=>e.innerText.trim().slice(0,300)),controls:names,visibleWords:document.body.innerText.trim().split(/\s+/).length};
+ });
+ const entry={engine,label,url:p.url(),...data};stateResults.push(entry);
+ // No injected axe, timer changes, scrolling or focus perturbation during live
+ // workout/recovery qualification. Layout and text capture only.
+ console.log("PASS4-STATE "+JSON.stringify({engine,label,overflow:data.overflow,controls:data.controls.length,small:data.controls.filter(c=>c.width<24||c.height<24),headings:data.headings,status:data.status,visibleWords:data.visibleWords}));
+ writeFileSync("pass4-workout-state-evidence/report.json",JSON.stringify({scope:"read-only layout and control observations during actual offline workout journeys",results:stateResults,releaseAdmission:false},null,2));
+}
 const root="consolidated-app-audit",prefix="/bfit/app-rehearsal/",site="https://vtrackstar.github.io";
 const raw=readFileSync(join(root,"app/package-inventory.json")),hash=b=>createHash("sha256").update(b).digest("hex"),inventory=JSON.parse(raw),review=JSON.parse(readFileSync("offline-training-closure-review.json"));
 assert.equal(review.inventorySha256,hash(raw));assert.equal(review.releaseAdmission,false);assert.equal(review.workoutTraceComplete,false);
@@ -134,11 +150,13 @@ try{
    await ready();await p.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await ready();
    await p.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).fill("8");await ready();
    const g=await read();
+   await scanState(p,engine,"Glutes entered weight and repetitions");
    const glutesSamples=activity.filter(x=>x.path.endsWith("/build-your-glutes/index.html"));
    ck(JSON.parse(g.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")[1]).records["1A"].moves.thrust.reps[0]==="8",engine+" actual offline Glutes record");
    await p.goto(base+"guides/weekend-warrior/index.html");await ready();
    await p.locator("#card0 h2 button").click();await ready();
    await p.locator("#card0 textarea").fill("Fictional offline session");await ready();
+   await scanState(p,engine,"Weekend Warrior session before completion");
    await p.locator("#card0 .panel").getByRole("checkbox",{name:"I finished this session"}).check();await ready();
    const weekendSaved=await read(),ww=JSON.parse(weekendSaved.snapshot.rows.find(([k])=>k==="bfit-weekend-warrior-v1")[1]);
    ck(ww.logs["1-0"].done&&ww.logs["1-0"].note==="Fictional offline session",engine+" actual offline Weekend Warrior completion");
@@ -151,6 +169,7 @@ try{
    await p.getByLabel("How did this movement feel?",{exact:true}).first().selectOption("comfortable");await ready();
    await p.getByRole("button",{name:"Save how this felt",exact:true}).first().click();await ready();
    const mobility=await native("bfit-mobility-draft-v1"),practice=mobility.plan.find(x=>x.history.length);
+   await scanState(p,engine,"Mobility saved practice");
    ck(!!practice,engine+" offline Mobility practice persisted");
    await p.reload();await ready();
    ck(JSON.stringify((await native("bfit-mobility-draft-v1")).plan.find(x=>x.key===practice.key&&x.side===practice.side).history)===JSON.stringify(practice.history),engine+" offline Mobility practice survives reload");
@@ -161,6 +180,7 @@ try{
    await p.locator("#confidenceRating").selectOption("4");await p.locator("#movementRating").selectOption("same");
    await p.locator("#saveReview").click();await ready();
    const older=(await native("bfit-50plus-v1")).reviews["1"];
+   await scanState(p,engine,"Keep Moving saved weekly review");
    ck(older.sessions.includes("strength")&&older.checks.includes("schedule")&&older.rating==="4"&&older.movement==="same",engine+" offline weekly review saved");
    await p.goto(base+"guides/50-plus/plan/index.html");await ready();
    ck(JSON.stringify((await native("bfit-50plus-v1")).reviews["1"])===JSON.stringify(older),engine+" offline plan and progress same record");
@@ -177,6 +197,7 @@ try{
    await p.locator('#start-workout button[type="submit"]').click();await ready();
    const ticket=(await conditioning()).app.active.ticket.id;
    ck((await conditioning()).app.active.timer.state==="ready",engine+" offline timer ready");
+   await scanState(p,engine,"Conditioning timer ready");
    await p.clock.pauseAt(new Date("2026-12-07T12:02:00Z"));
    await p.locator('[data-timer="start"]').click();await ready();
    const beforeTick=(await conditioning()).app.active.timer.elapsedMs;
@@ -189,6 +210,7 @@ try{
    await p.reload();await ready();
    const resumed=(await conditioning()).app;
    ck(resumed.active.ticket.id===ticket&&resumed.active.timer.state==="interrupted"&&resumed.active.timer.elapsedMs===elapsed,engine+" offline reload interrupts without inferred credit");
+   await scanState(p,engine,"Conditioning interrupted timer");
    await p.locator("#end-reason").selectOption("time");await p.locator('[data-timer="end"]').click();await ready();
    const feedback=p.locator("#feedback");await feedback.locator('[name="effort"]').fill("3");await feedback.locator('[name="quality"]').selectOption("true");await feedback.locator('[name="confirmed"]').check();await feedback.locator('button[type="submit"]').click();await ready();
    const completed=(await conditioning()).app;
@@ -210,9 +232,11 @@ try{
   await p.locator("#checkReps").fill(push?"2":"3");if(push)await p.locator("#checkResult").selectOption("manageable");else{await radio("#check","effort","steady");await radio("#check","pain","no");}
   await p.getByRole("button",{name:push?"Record check":"Save my starting check",exact:true}).click();await saved();
   if(push){await p.getByRole("button",{name:"Use this surface",exact:true}).click();await saved();}
+   await scanState(p,engine,guide+" workout ready");
   if(push){await p.locator("#rep1").fill("2");await p.locator("#recovery").selectOption("ready");await radio("#logForm","effortChoice","manageable");await radio("#logForm","logPainChoice","no");}
   else{await p.locator("#r2").fill("3");if(await p.locator('#workout input[type="radio"][name="lowerings"][value="0"]').count())await radio("#workout","lowerings","0");await radio("#workout","effort","steady");await radio("#workout","recovery","ready");await radio("#workout","pain","no");await radio("#workout","changed","no");}
   await p.getByRole("button",{name:"Save session",exact:true}).click();await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
+   await scanState(p,engine,guide+" saved progress");
     const complete=await native(key);
     ck(complete.profile!==null&&complete.history.length===1,engine+" actual offline "+guide+" assessment and session");
     // Saving sends the guide to its progress screen. Check the native
@@ -264,6 +288,7 @@ try{
   }
   await status();await p.getByLabel("If a reduced return check is required, I choose the reduced supported workout.",{exact:true}).check();await p.getByRole("button",{name:"Start today's workout",exact:true}).click();await p.getByRole("button",{name:"Record set",exact:true}).first().waitFor();
   const begun=await pistolRead();ck(!!begun.state.activeSession&&begun.state.history.length===0,engine+" actual session started");
+   await scanState(p,engine,"Pistol Squat active sets");
   let n=0;
   for(;;){
    const a=(await pistolRead()).state.activeSession,row=a.sets.find(r=>!a.records.some(x=>x.setId===r.id));if(!row)break;
@@ -292,6 +317,7 @@ try{
   const runKey="bfit-first-5k-dev-v1";
   await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");
   await p.getByRole("button",{name:"Show my workout",exact:true}).click();await p.locator("#workout").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+   await scanState(p,engine,"5K workout ready");
   await p.getByText("Sound and screen options",{exact:true}).click();
   await p.locator("#sound").uncheck();await p.locator("#awake").uncheck();
   await p.locator("#start").click();await p.locator("#timerState").filter({hasText:"Timer running"}).waitFor();
@@ -299,10 +325,12 @@ try{
   let observed;for(let i=0;i<50;i++){observed=row(await read(),runKey);if(observed.active.actual.reduce((a,b)=>a+b,0)>0)break;await p.waitForTimeout(20);}
   ck(observed.active.actual.reduce((a,b)=>a+b,0)>0,engine+" actual elapsed checkpoint");
   await p.locator("#pause").click();await p.getByText("Timer paused. Confirmed elapsed time is kept.",{exact:true}).waitFor();
+   await scanState(p,engine,"5K paused timer");
   await p.locator("#finish").click();await p.locator("#logging").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
   await p.locator("#effort").selectOption("incomplete");await p.locator("#postSymptoms").selectOption("none");
   await p.getByRole("button",{name:"Save workout",exact:true}).click();await p.locator("#pending").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
   ck(row(await read(),runKey).state.history.length===0,engine+" pending partial workout not credited early");
+   await scanState(p,engine,"5K recovery pending");
   await p.clock.setSystemTime(new Date("2026-12-08T12:00:00Z"));await p.reload();await p.locator("#pending").waitFor();
   await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
   await p.getByRole("button",{name:"Confirm recovery",exact:true}).click();await p.getByText("Saved on this device.",{exact:true}).waitFor();
@@ -316,6 +344,7 @@ try{
    ck(held.snapshot.rows.some(([k,v])=>k.startsWith("bfit-safety-v1:hold:")&&JSON.parse(v).source==="keep-moving"),engine+" offline concern retained in canonical ledger");
    await p.goto(base+"guides/build-your-conditioning/index.html");await ready();
    ck(await p.locator("#next-title").textContent()==="Training paused for safety",engine+" offline concern blocks Conditioning");
+   await scanState(p,engine,"Conditioning shared safety hold");
    const saved=await read();
    ck(saved.snapshot.rows.find(([k])=>k==="bfit-weekend-warrior-v1")[1]===weekendSaved.snapshot.rows.find(([k])=>k==="bfit-weekend-warrior-v1")[1]&&JSON.stringify((await conditioning()).app)===JSON.stringify(completed),engine+" offline cross-routine hold preserves earlier completed/partial records");
    await p.reload();await ready();
@@ -530,6 +559,7 @@ try{
   }finally{serve=true;corrupt=false;interruptPath=null;quotaWorker=null;faultWorker=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
  assert.equal(checks,252);
+ if(stateAudit){assert.equal(stateResults.length,45);console.log("PASS4-STATE-BASELINE "+JSON.stringify({screens:stateResults.length,overflow:stateResults.filter(x=>x.overflow).map(x=>({engine:x.engine,label:x.label})),releaseAdmission:false}));}
  writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback, injected quota failure and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
  console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update/rollback/cache loss",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}

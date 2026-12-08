@@ -168,6 +168,8 @@ html[data-bfit-launch="local-first"] input[type=file]::file-selector-button{min-
 html[data-bfit-launch="local-first"] input[type=checkbox]{inline-size:24px;block-size:24px;vertical-align:middle;accent-color:var(--accent)}
 html[data-bfit-launch="local-first"] fieldset{min-inline-size:0}
 html[data-bfit-launch="local-first"] :is(input,button,a,summary):focus-visible{scroll-margin-block:1rem 6rem}
+@media(min-width:761px){html[data-bfit-launch="local-first"] .navigation{position:static}}
+html[data-bfit-launch="local-first"] section>.action{min-inline-size:0;min-block-size:48px;flex-shrink:0}
 }
 `;
 const keepCss=`
