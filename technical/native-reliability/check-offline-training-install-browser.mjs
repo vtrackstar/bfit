@@ -65,7 +65,7 @@ try{
    ck(await bp.evaluate(async n=>!(await caches.has(n))&&!navigator.serviceWorker.controller,cacheName),engine+" failed initial install removes partial cache and leaves no controller");
    await bad.close();corrupt=false;
    const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"}),p=await ctx.newPage();
-   const errors=[];p.on("pageerror",e=>errors.push(e.message));
+   const errors=[];p.on("pageerror",e=>errors.push(e.message));await p.clock.install({time:new Date("2026-12-07T12:00:00Z")});
    await p.goto(base+"app/index.html");await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).waitFor();
    const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
    const before=await read();
@@ -130,7 +130,7 @@ try{
    await p.locator('#start-workout button[type="submit"]').click();await ready();
    const ticket=(await conditioning()).app.active.ticket.id;
    ck((await conditioning()).app.active.timer.state==="ready",engine+" offline timer ready");
-   await p.clock.install({time:new Date()});await p.clock.pauseAt(new Date(Date.now()+60000));
+   await p.clock.pauseAt(new Date("2026-12-07T12:02:00Z"));
    await p.locator('[data-timer="start"]').click();await ready();
    const beforeTick=(await conditioning()).app.active.timer.elapsedMs;
    await p.clock.runFor(1000);
@@ -144,6 +144,105 @@ try{
    const feedback=p.locator("#feedback");await feedback.locator('[name="effort"]').fill("3");await feedback.locator('[name="quality"]').selectOption("true");await feedback.locator('[name="confirmed"]').check();await feedback.locator('button[type="submit"]').click();await ready();
    const completed=(await conditioning()).app;
    ck(completed.active===null&&completed.history.logs.length===1&&completed.history.logs[0].id===ticket&&completed.history.logs[0].status==="shortened",engine+" offline partial workout recorded exactly once");
+   // Four milestone journeys reuse the qualified native controls. All run
+   // with the same worker cache and canonical authority, before the broad hold.
+   // Restore real clock ticking for draft autosave and native set controls.
+   await p.clock.resume();
+   const row=(e,k)=>JSON.parse(e.snapshot.rows.find(([id])=>id===k)?.[1]??"null");
+   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   for(const guide of ["first-push-up","first-pull-up"]){
+    const push=guide==="first-push-up",key=push?"bfit-first-pushup-v1":"bfit-first-pullup-v1";
+    await p.goto(base+"milestones/"+guide+"/index.html");
+    const radio=(form,name,value)=>p.locator(form+' input[name="'+name+'"][value="'+value+'"]').check();
+  const saved=()=>p.getByText("Starting check saved. No workout completion counted.",{exact:true}).waitFor();
+  if(push){await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");}
+  else{await radio("#setup","method","machine");await p.locator("#setting").fill("70 lb assistance");await radio("#setup","mode","solo");await radio("#setup","days","2");await radio("#setup","pain","no");}
+  await p.getByRole("button",{name:"Continue to movement check",exact:true}).click();await saved();
+  await p.locator("#checkReps").fill(push?"2":"3");if(push)await p.locator("#checkResult").selectOption("manageable");else{await radio("#check","effort","steady");await radio("#check","pain","no");}
+  await p.getByRole("button",{name:push?"Record check":"Save my starting check",exact:true}).click();await saved();
+  if(push){await p.getByRole("button",{name:"Use this surface",exact:true}).click();await saved();}
+  if(push){await p.locator("#rep1").fill("2");await p.locator("#recovery").selectOption("ready");await radio("#logForm","effortChoice","manageable");await radio("#logForm","logPainChoice","no");}
+  else{await p.locator("#r2").fill("3");if(await p.locator('#workout input[type="radio"][name="lowerings"][value="0"]').count())await radio("#workout","lowerings","0");await radio("#workout","effort","steady");await radio("#workout","recovery","ready");await radio("#workout","pain","no");await radio("#workout","changed","no");}
+  await p.getByRole("button",{name:"Save session",exact:true}).click();await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
+    const complete=await native(key);
+    ck(complete.profile!==null&&complete.history.length===1,engine+" actual offline "+guide+" assessment and session");
+    await p.reload();await p.getByRole("button",{name:"Recheck my starting point",exact:true}).waitFor();
+    ck(same(complete,await native(key)),engine+" offline "+guide+" native history survives reload");
+    ck(await p.getByRole("button",{name:"Recheck my starting point",exact:true}).isDisabled(),engine+" offline "+guide+" same-day reassessment blocked");
+   }
+   const pistolRead=()=>p.evaluate(async()=>{const {createPistolFixture}=await import("/bfit/app-rehearsal/runtime/common-pistol-adapter.fixture.mjs");return createPistolFixture({idb:indexedDB,J:BFitPistolJournal,L:BFitSafetyLedger,confirmed:true,calendar:true}).inspect();});
+   {
+    await p.goto(base+"milestones/first-pistol-squat/index.html");
+    await p.getByText("You have no confirmed personal routine yet.",{exact:true}).waitFor();
+  const empty=await read();
+  await p.locator("#screen").getByRole("link",{name:"Start My Training",exact:true}).click();
+  await p.getByLabel("Days available for this guide",{exact:true}).selectOption("2");await p.getByLabel("Training approach",{exact:true}).selectOption("complementary");await p.getByLabel("Existing demanding leg training",{exact:true}).selectOption("none");
+  const days=p.getByRole("group",{name:"Days you can train",exact:true});
+  await days.getByLabel("Monday",{exact:true}).check();await days.getByLabel("Thursday",{exact:true}).check();
+  for(const name of ["A sturdy fixed rail or counter","Stable chair or purpose-built seat","Secure nonslip wedge","Light weight you can safely hold","Wall for ankle practice"])await p.getByLabel(name,{exact:true}).check();
+  for(const side of ["Left leg","Right leg"]){
+   const group=p.getByRole("group",{name:side,exact:true});await group.getByLabel("Pain or uncertainty?",{exact:true}).selectOption("no");await group.getByLabel("Which best describes your current ability?",{exact:true}).selectOption("full");
+   for(const name of ["I can control a shallow single-leg squat holding a fixed support.","I can control a comfortable squat on both feet.","I know how to enter and exit the movement safely.","This supported shallow practice feels easy.","Two-foot practice feels easy."])await group.getByLabel(name,{exact:true}).check();
+  }
+  await p.getByRole("button",{name:"Preview my routine",exact:true}).click();await p.getByRole("button",{name:"Use This Routine",exact:true}).waitFor();
+  ck(same(empty,await read()),engine+" preview is read-only");
+  await p.getByRole("button",{name:"Use This Routine",exact:true}).click();await p.getByRole("button",{name:"Start today's workout",exact:true}).waitFor();
+  const created=await pistolRead();
+  ck(created.state.profile.id==="synthetic-pistol"&&created.state.history.length===0&&!created.state.activeSession,engine+" actual intake confirmed once");
+  async function status(){
+   for(const l of await p.getByLabel("How does this side feel?",{exact:true}).all())await l.selectOption("normal");
+   for(const l of await p.getByLabel("Recovery",{exact:true}).all())await l.selectOption("normal");
+   for(const l of await p.getByLabel("Can you enter and leave the movement safely?",{exact:true}).all())await l.selectOption("yes");
+   for(const l of await p.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).all())await l.check();
+  }
+  await status();await p.getByLabel("If a reduced return check is required, I choose the reduced supported workout.",{exact:true}).check();await p.getByRole("button",{name:"Start today's workout",exact:true}).click();await p.getByRole("button",{name:"Record set",exact:true}).first().waitFor();
+  const begun=await pistolRead();ck(!!begun.state.activeSession&&begun.state.history.length===0,engine+" actual session started");
+  let n=0;
+  for(;;){
+   const a=(await pistolRead()).state.activeSession,row=a.sets.find(r=>!a.records.some(x=>x.setId===r.id));if(!row)break;
+   if(++n>80)throw Error("Native row bound exceeded");
+   const card=p.getByRole("button",{name:"Record set",exact:true}).first().locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' card ')][1]");
+   await card.getByLabel("Actual "+row.unit+" attempted",{exact:true}).fill(String(row.target));await card.getByLabel("Actual controlled "+row.unit,{exact:true}).fill(String(row.target));
+   await card.getByLabel("How did the movement feel?",{exact:true}).selectOption("controlled");await card.getByLabel("Hand help",{exact:true}).selectOption("two-hands");await card.getByLabel("Repeatable depth marker or comfortable range",{exact:true}).fill("fictional range");await card.getByLabel("Free leg",{exact:true}).selectOption("near-straight");
+   for(const [name,value] of [["Stable seat height (cm)","40"],["Wedge height (cm)","2"],["Weight (kg)","2"]])if(await card.getByLabel(name,{exact:true}).count())await card.getByLabel(name,{exact:true}).fill(value);
+   await card.getByLabel("No pain or uncertainty during this set.",{exact:true}).check();await card.getByRole("button",{name:"Record set",exact:true}).click();await p.getByText(new RegExp(n+" of .* prescribed rows recorded")).waitFor();
+   if(n===1){
+    const partial=await read();await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await p.getByRole("link",{name:"Open Your First Pistol Squat",exact:true}).click();await p.getByText(new RegExp(n+" of .* prescribed rows recorded")).waitFor();
+    ck(same(partial,await read()),engine+" confirmed set survives app exit and reopen");
+   }
+  }
+  ck(n>0&&(await pistolRead()).state.activeSession.records.length===n,engine+" all prescribed rows confirmed");
+  await status();await p.getByRole("button",{name:"Save Workout",exact:true}).click();await p.locator("#screen-title").filter({hasText:"5. Track Your Progress"}).waitFor();
+  const final=await pistolRead();ck(final.state.activeSession===null&&final.state.history.length===1&&final.state.history[0].complete&&final.state.history[0].records.length===n,engine+" actual native session closed once");
+   }
+   {
+    await p.goto(base+"app/index.html#train");
+    await p.getByRole("link",{name:"Open Your First 5K",exact:true}).click();
+    await p.locator("#walk").selectOption("5");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await p.locator("#intake button").click();
+  await p.locator("#pre").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  ck(row(await read(),"bfit-first-5k-dev-v1").state.history.length===0,engine+" native 5K intake on same authority");
+  // Ordinary return from an actual recorded workout and a 28+ day break, no seeded history.
+  const runKey="bfit-first-5k-dev-v1";
+  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");
+  await p.getByRole("button",{name:"Show my workout",exact:true}).click();await p.locator("#workout").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  await p.getByText("Sound and screen options",{exact:true}).click();
+  await p.locator("#sound").unck();await p.locator("#awake").unck();
+  await p.locator("#start").click();await p.locator("#timerState").filter({hasText:"Timer running"}).waitFor();
+  await p.clock.runFor(1200);
+  let observed;for(let i=0;i<50;i++){observed=row(await read(),runKey);if(observed.active.actual.reduce((a,b)=>a+b,0)>0)break;await p.waitForTimeout(20);}
+  ck(observed.active.actual.reduce((a,b)=>a+b,0)>0,engine+" actual elapsed checkpoint");
+  await p.locator("#pause").click();await p.getByText("Timer paused. Confirmed elapsed time is kept.",{exact:true}).waitFor();
+  await p.locator("#finish").click();await p.locator("#logging").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  await p.locator("#effort").selectOption("incomplete");await p.locator("#postSymptoms").selectOption("none");
+  await p.getByRole("button",{name:"Save workout",exact:true}).click();await p.locator("#pending").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+  ck(row(await read(),runKey).state.history.length===0,engine+" pending partial workout not credited early");
+  await p.clock.setSystemTime(new Date("2026-12-08T12:00:00Z"));await p.reload();await p.locator("#pending").waitFor();
+  await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
+  await p.getByRole("button",{name:"Confirm recovery",exact:true}).click();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+    const confirmed=await native(runKey);
+    ck(confirmed.state.history.length===1&&!confirmed.state.history[0].completed&&!confirmed.pending,engine+" offline 5K partial workout confirmed after recovery");
+   }
+   ck((await native("bfit-first-pushup-v1")).history.length===1&&(await native("bfit-first-pullup-v1")).history.length===1,engine+" offline milestones preserve earlier records");
    // Real safety action while disconnected must still propagate to native routes.
    await p.goto(base+"guides/50-plus/activities/index.html");await ready();await p.locator("#confidence").selectOption("review");await ready();
    const held=await read();
@@ -171,7 +270,7 @@ try{
    requests=[];await ctx.close();
   }finally{serve=true;corrupt=false;await browser.close();}
  }
- assert.equal(checks,93);
- writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, five native routine journeys",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
- console.log(JSON.stringify({scope:"real service worker install/corruption/five native offline routines/shared hold/reopen/reconnect",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
+ assert.equal(checks,144);
+ writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
+ console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reopen/reconnect",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}
