@@ -21,9 +21,9 @@ for(const storage of [make(rows),make([]),{get length(){throw Error("denied")}}]
  ck(r.legacy.legacyWriterExclusionProven===false,"no inference");
 }
 ck(new Set([productionBoundary.authorityDB,productionBoundary.draftDB,productionBoundary.timerLock,"bfit-common-native-fixture-v1","bfit-fictional-action-recovery-v1","bfit-fictional-5k-page-owner-v1"]).size===6,"namespace distinct");
-const extras=["bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-glutes-v1","bfit-weekend-warrior-v1","bfit-future-unclassified"];
+const extras=["bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-glutes-v1","bfit-weekend-warrior-v1","bfit-50plus-v1","bfit-future-unclassified"];
 const other=inspectLegacyWriters(make(extras.map(k=>[k,"{}"])));
-ck(other.knownOther===4&&other.unclassified===1&&other.otherTrainingRecords===5,"other website writers counted");
+ck(other.knownOther===5&&other.unclassified===1&&other.otherTrainingRecords===6,"other website writers counted");
 for(const k of [...extras,"bfit-first-pushup-v1","bfit-safety-v1:hold:later","bfit-workout-v1:old"]){
  const values=[],g=createLegacyChangeGuard(make(values));
  ck(g.check().status==="unchanged-observation"&&!g.check().writeAuthorized,"baseline not admission");
