@@ -3,7 +3,7 @@
 const scope="/bfit/app-rehearsal/",script=scope+"training-worker-diagnostic.js";
 const el=id=>document.getElementById(id),status=el("status"),details=el("details"),download=el("download"),check=el("check"),update=el("update"),cancel=el("cancel"),working=el("working"),open=el("open");
 const mb=n=>(n/1000000).toFixed(2)+" MB";
-let busy=false,available=false,reg=null,initialInstall=false,cancelPending=false,cancelledCache=null;
+let busy=false,available=false,reg=null,initialInstall=false,cancelPending=false,cancelledCache=null,cancelResponse=null;
 function controls(){download.disabled=busy||!available||!!reg?.active||!!reg?.installing||!!reg?.waiting;check.disabled=busy||!available||!reg?.active;update.disabled=busy||!available||!reg?.active||!!reg?.waiting||!!reg?.installing;working.hidden=!busy;cancel.hidden=!initialInstall;cancel.disabled=!initialInstall||!busy||cancelPending||!reg?.installing||!!reg.active||!!reg.waiting;}
 function ask(w,verify=false,kind="bfit-diagnostic-download-status"){return new Promise((resolve,reject)=>{
  const channel=new MessageChannel();let timer=setTimeout(()=>{channel.port1.close();reject(Error("Download status unavailable"));},30000);
@@ -22,7 +22,7 @@ async function refresh({verify=false}={}){
  details.textContent=info.files+" saved files · "+mb(info.bytes)+" of application content. Not total browser storage.";
  open.hidden=false;
 }
-async function run(fn){if(busy||!available)return;busy=true;controls();try{await fn();}catch{status.textContent="Download could not be confirmed. Keep your saved records and try again when connected.";try{reg=await navigator.serviceWorker.getRegistration(scope);if(cancelledCache&&!reg?.active&&!reg?.installing&&!reg?.waiting&&!await caches.has(cancelledCache))status.textContent="Download cancelled. No verified training download was installed.";}catch{}}finally{busy=false;initialInstall=false;cancelPending=false;cancelledCache=null;controls();}}
+async function run(fn){if(busy||!available)return;busy=true;controls();try{await fn();}catch{status.textContent="Download could not be confirmed. Keep your saved records and try again when connected.";try{if(cancelResponse)await cancelResponse.catch(()=>{});reg=await navigator.serviceWorker.getRegistration(scope);if(cancelledCache&&!reg?.active&&!reg?.installing&&!reg?.waiting&&!await caches.has(cancelledCache))status.textContent="Download cancelled. No verified training download was installed.";}catch{}}finally{busy=false;initialInstall=false;cancelPending=false;cancelledCache=null;cancelResponse=null;controls();}}
 function observe(registration,{initial=false}={}){return new Promise((resolve,reject)=>{
  let w=null,timer=setTimeout(()=>finish(Error("Download status timeout")),45000);
  function finish(error,value){clearTimeout(timer);registration.removeEventListener("updatefound",track);w?.removeEventListener("statechange",state);error?reject(error):resolve(value);}
@@ -38,7 +38,7 @@ cancel.onclick=async()=>{
  if(cancel.disabled||!reg?.installing||reg.active||reg.waiting)return;
  cancelPending=true;controls();
  try{
-  const result=await ask(reg.installing,false,"bfit-diagnostic-cancel-initial-install");
+  cancelResponse=ask(reg.installing,false,"bfit-diagnostic-cancel-initial-install");const result=await cancelResponse;
   if(result.accepted===true&&/^bfit-training-diagnostic-[a-f0-9]{64}$/.test(result.cacheName)){
    cancelledCache=result.cacheName;status.textContent="Cancellation requested. Checking that the partial download is removed…";
   }else status.textContent="The download can no longer be cancelled. Check the final result.";
