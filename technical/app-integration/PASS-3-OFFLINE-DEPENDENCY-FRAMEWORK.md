@@ -36,3 +36,6 @@ This is a seed inventory, not verified dependency closure. Read actual emitted m
 3. Use one installation/update path where compatible, deduplicate assets only when version and rollback invariants remain intact. No fabricated release or destructive cleanup. Measure unique bytes, actual network, storage and device timings; keep previous offline reading available as verified.
 4. Add failure injection and disconnected training tests; then physical devices and exact deployment checks. Preserve all existing website routes and commercial delivery boundaries.
 5. Carry open blockers forward; do not call reading-only download evidence full offline training. No implementation or additional tests executed by this framework.
+
+## Mandatory resource-efficiency exit gate — owner addition
+P3-G10 is required before Pass 3 closeout: [resource efficiency, file optimization and scale](PASS-3-RESOURCE-EFFICIENCY-EXIT-GATE.md). Run the staged measurement script against the exact final sealed offline candidate, compare before/after, verify storage, compute, energy proxies and physical-device evidence, and resolve hard failures without weakening safety, durability or rollback. Pass 4 reuses this evidence; Pass 5 handles repository cleanup separately. Prepared in parallel; no completed optimization or battery claim.
