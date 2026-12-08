@@ -52,21 +52,50 @@ for(const [engine,type,width] of cases){
     const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"&&!e.closest("[hidden],[inert]");};
     return {width:innerWidth,scrollWidth:root.scrollWidth,overflow:root.scrollWidth>innerWidth+1,controls:[...document.querySelectorAll("button,a[href],input:not([type=hidden]),select,textarea,summary")].filter(visible).length};
    });
+   // Diagnose element-level reflow instead of relying on document width alone.
+   // A local scrolling table may be legitimate; clipped controls never count as fixed.
+   const offenders=()=>p.evaluate(()=>{
+    const w=innerWidth, out=[];
+    for(const e of document.body.querySelectorAll("*")){
+     if(!(e instanceof HTMLElement)||e.closest("[hidden],[inert]"))continue;
+     const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+     if(!r.width||!r.height||c.visibility==="hidden"||c.display==="none")continue;
+     if(r.right<=w+1&&r.left>=-1&&e.scrollWidth<=e.clientWidth+1)continue;
+     const scrollAncestor=(()=>{for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){if(/^(auto|scroll)$/.test(getComputedStyle(a).overflowX)&&a.scrollWidth>a.clientWidth+1)return a.id||a.tagName+"."+[...a.classList].slice(0,3).join(".");}return null;})();
+     const selector=e.id?"#"+e.id:e.tagName.toLowerCase()+[...e.classList].slice(0,4).map(x=>"."+x).join("");
+     out.push({selector,parent:e.parentElement?.id||e.parentElement?.className||null,right:Math.round(r.right),left:Math.round(r.left),width:Math.round(r.width),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,display:c.display,minWidth:c.minWidth,maxWidth:c.maxWidth,widthRule:c.width,whiteSpace:c.whiteSpace,overflowX:c.overflowX,grid:c.gridTemplateColumns,flex:c.flex,scrollAncestor,interactive:e.matches("a,button,input,select,textarea,summary,[role=button]")});
+    }
+    return out.sort((a,b)=>(Number(b.interactive)-Number(a.interactive))||Math.max(b.right-w,b.scrollWidth-b.clientWidth,-b.left)-Math.max(a.right-w,a.scrollWidth-a.clientWidth,-a.left)).slice(0,30);
+   });
    const before=await stressLayout();
    const spacing=await p.addStyleTag({content:"*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-block-end:2em!important}"});
-   const spaced=await stressLayout();await spacing.evaluate(e=>e.remove());
+   const spaced=await stressLayout();
+   const spacingOffenders=spaced.overflow?await offenders():[];
+   await spacing.evaluate(e=>e.remove());
    // Explicitly snapshot computed font sizes before scaling. Avoid nested
    // relative font multiplication; retain all original non-font style rules.
    const enlarged=await p.evaluate(()=>{
     const els=[document.documentElement,...document.querySelectorAll("body,body *")].filter(e=>e instanceof HTMLElement);
     const saved=els.map(e=>[e,e.style.getPropertyValue("font-size"),e.style.getPropertyPriority("font-size"),parseFloat(getComputedStyle(e).fontSize)]);
     for(const [e,, ,size] of saved)if(Number.isFinite(size))e.style.setProperty("font-size",size*2+"px","important");
-    try{return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>innerWidth+1};}
+    try{
+     const w=innerWidth,out=[];
+     for(const e of els){const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+      if(!r.width||!r.height||c.visibility==="hidden"||c.display==="none"||e.closest("[hidden],[inert]"))continue;
+      if(r.right<=w+1&&r.left>=-1&&e.scrollWidth<=e.clientWidth+1)continue;
+      const selector=e.id?"#"+e.id:e.tagName.toLowerCase()+[...e.classList].slice(0,4).map(x=>"."+x).join("");
+      let scrollAncestor=null;for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){if(/^(auto|scroll)$/.test(getComputedStyle(a).overflowX)&&a.scrollWidth>a.clientWidth+1){scrollAncestor=a.id||a.tagName+"."+[...a.classList].slice(0,3).join(".");break;}}
+      out.push({selector,parent:e.parentElement?.id||e.parentElement?.className||null,right:Math.round(r.right),left:Math.round(r.left),width:Math.round(r.width),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,display:c.display,minWidth:c.minWidth,maxWidth:c.maxWidth,widthRule:c.width,whiteSpace:c.whiteSpace,overflowX:c.overflowX,grid:c.gridTemplateColumns,flex:c.flex,scrollAncestor,interactive:e.matches("a,button,input,select,textarea,summary,[role=button]")});
+     }
+     return {width:w,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>w+1,offenders:out.sort((a,b)=>(Number(b.interactive)-Number(a.interactive))||Math.max(b.right-w,b.scrollWidth-b.clientWidth,-b.left)-Math.max(a.right-w,a.scrollWidth-a.clientWidth,-a.left)).slice(0,30)};
+    }
     finally{for(const [e,value,priority] of saved){if(value)e.style.setProperty("font-size",value,priority);else e.style.removeProperty("font-size");}}
    });
    const restored=await stressLayout();
    assert.deepEqual(restored,before,engine+" "+label+" stress must restore layout");
-   const row={engine,label,spacing:spaced,syntheticFont200:enlarged,baseline:before};
+   const {offenders:fontOffenders,...fontMetrics}=enlarged;
+   const row={engine,label,spacing:spaced,syntheticFont200:fontMetrics,baseline:before,spacingOffenders,fontOffenders};
+   if(spaced.overflow||fontMetrics.overflow)console.log("PASS4-REFLOW-ROOTS "+JSON.stringify({engine,label,spacing:spacingOffenders.slice(0,8),font:fontOffenders.slice(0,8)}));
    stress.push(row);console.log("PASS4-TEXT-STRESS "+JSON.stringify(row));
   }
   console.log("PASS4-SCAN "+JSON.stringify({engine,width,label,overflow:layout.overflow,controls:layout.visibleControls,smallTargets:layout.smallTargets.length,violations:audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>({target:n.target,summary:n.summary}))})),manualReview:audit.manualReview.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),smallTargetDetails:layout.smallTargets,labelTargets:layout.labelTargets}));
@@ -103,5 +132,6 @@ if(finalGate){
  assert.equal(counts.violationScreens,0,"Previously corrected automated accessibility rules regressed");
  // Text stress may surface new findings, including legitimately horizontally
  // scrollable content. Record separately; human adjudication is required.
- console.log("PASS4-FINAL-INTRO "+JSON.stringify({screens:counts.screens,stressCases:stress.length,spacingOverflow:stress.filter(x=>x.spacing.overflow),font200Overflow:stress.filter(x=>x.syntheticFont200.overflow),manualReview:results.flatMap(x=>x.audit.manualReview.map(v=>({engine:x.engine,width:x.width,label:x.label,id:v.id,targets:v.nodes.map(n=>n.target)}))),releaseAdmission:false}));
+ const concise=({spacingOffenders,fontOffenders,...row})=>row;
+ console.log("PASS4-FINAL-INTRO "+JSON.stringify({screens:counts.screens,stressCases:stress.length,spacingOverflow:stress.filter(x=>x.spacing.overflow).map(concise),font200Overflow:stress.filter(x=>x.syntheticFont200.overflow).map(concise),manualReview:results.flatMap(x=>x.audit.manualReview.map(v=>({engine:x.engine,width:x.width,label:x.label,id:v.id,targets:v.nodes.map(n=>n.target)}))),releaseAdmission:false}));
 }
