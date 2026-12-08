@@ -302,6 +302,14 @@ try{
    interruptPath=null;
    ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" interrupted download discards only its partial cohort");
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" interrupted download leaves records unchanged");
+   // Inject a storage-specific rejection at the last Cache.put. This is a
+   // synthetic QuotaExceededError in a real worker, not actual disk pressure.
+   const validNextWorker=worker;
+   worker="const originalDiagnosticPut=Cache.prototype.put;Cache.prototype.put=function(request,response){if(new URL(typeof request==='string'?request:request.url).pathname.endsWith("+JSON.stringify("/"+nextEntries.at(-1).path)+"))return Promise.reject(new DOMException('Diagnostic storage limit','QuotaExceededError'));return originalDiagnosticPut.call(this,request,response);};\n"+validNextWorker;
+   ck(await update()==="redundant",engine+" injected cache quota failure rejects installation");
+   worker=validNextWorker;
+   ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" quota rejection preserves only previous verified cohort");
+   ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" injected quota error preserves canonical training history");
    const state=await update();
    ck(state==="installed",engine+" verified second cohort waits for active client");
    await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
@@ -369,7 +377,7 @@ try{
    requests=[];await ctx.close();
   }finally{serve=true;corrupt=false;interruptPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
- assert.equal(checks,219);
- writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
+ assert.equal(checks,228);
+ writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback, injected quota failure and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
  console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update/rollback/cache loss",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}
