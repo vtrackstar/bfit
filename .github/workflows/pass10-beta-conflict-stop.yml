@@ -5,6 +5,9 @@ on:
     paths:
       - 'technical/native-reliability/build-beta-conflict-stop-overlay.mjs'
       - 'technical/native-reliability/check-beta-conflict-stop-browser.mjs'
+      - 'technical/native-reliability/build-cloudflare-beta-handoff.mjs'
+      - 'technical/native-reliability/check-cloudflare-beta-handoff.mjs'
+      - 'technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs'
       - '.github/workflows/pass10-beta-conflict-stop.yml'
   workflow_dispatch:
 permissions:
@@ -65,3 +68,9 @@ jobs:
           node technical/native-reliability/build-installable-beta-candidate.mjs
           node technical/native-reliability/build-beta-conflict-stop-overlay.mjs
           node technical/native-reliability/check-beta-conflict-stop-browser.mjs
+      - name: Qualify exact final candidate and hosting handoff
+        run: |
+          export HOME=/root
+          BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs
+          BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/build-cloudflare-beta-handoff.mjs
+          BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-cloudflare-beta-handoff.mjs
