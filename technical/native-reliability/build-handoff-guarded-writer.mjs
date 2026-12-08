@@ -39,9 +39,23 @@ function watchLegacy(idb){
   void mutateUnwrapped(idb,{allowStaleSafety:true,decide:()=>({ok:false,quarantine:true,error:"Legacy storage event observed"})}).catch(()=>{});
  });
 }
-export async function inspectAuthority(idb){const result=await inspectUnwrapped(idb);if(result.status==="ready")watchLegacy(idb);return result;}
+export async function inspectAuthority(idb){
+ // Install event observation before asynchronous reads, including startup.
+ watchLegacy(idb);
+ const result=await inspectUnwrapped(idb);
+ if(result.status!=="ready")return result;
+ let c,m;try{c=await capture();m=JSON.parse(result.snapshot.rows.find(([k])=>k===BASELINE)?.[1]);}catch{}
+ if(m?.version===1&&m.sha256===c?.sha256&&sameSource(c))return result;
+ // A previously closed page may have missed all storage events. Do not
+ // present readiness on reload when its saved baseline no longer matches.
+ // Quarantine is a durable safety write, not a record replacement.
+ try{await mutateUnwrapped(idb,{allowStaleSafety:true,decide:()=>({ok:false,quarantine:true,error:"Legacy baseline changed before inspection"})});}catch{}
+ const checked=await inspectUnwrapped(idb);
+ return checked.status==="quarantined"?checked:{status:"unavailable",snapshot:null};
+}
 export async function initializeAuthority(idb,confirmed,rows=[]){
  if(confirmed!==true)fail("Explicit initialization required");
+ watchLegacy(idb);
  // Never create a fresh history alongside existing legacy evidence.
  const c=await capture();if(c.bytes!=="[]"||!sameSource(c))fail("Legacy records require migration review");
  // Same strict transaction: record baseline with the seed, not a second write.
@@ -52,9 +66,10 @@ export async function initializeAuthority(idb,confirmed,rows=[]){
 }
 export async function mutateAuthority(idb,options){
  if(!options||typeof options.decide!=="function")fail("Native decision required");
+ watchLegacy(idb);
  let c;try{c=await capture();}catch{}
  // Check even if the requested revision is stale; a discovered conflict must latch.
- const inspected=await inspectAuthority(idb);
+ const inspected=await inspectUnwrapped(idb);
  if(inspected.status!=="ready")fail("Authority unavailable or quarantined");
  watchLegacy(idb);
  const marker=inspected.snapshot.rows.find(([k])=>k===BASELINE);
@@ -85,6 +100,7 @@ export async function mutateAuthority(idb,options){
 }
 export async function stageQuarantinedAuthority(idb,snapshot,options){
  // Staging is never activation; preserve reviewed originals and their baseline.
+ watchLegacy(idb);
  const c=await capture(),marker=snapshot?.rows?.find(([k])=>k===BASELINE);
  let m;try{m=JSON.parse(marker[1]);}catch{}
  if(m?.version!==1||m.sha256!==c.sha256||!sameSource(c))fail("Legacy migration baseline mismatch");
