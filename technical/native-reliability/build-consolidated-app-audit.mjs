@@ -184,6 +184,33 @@ for(const [path,css] of [["app/index.html",appCss],["guides/50-plus/activities/i
  let html=get(path);assert.equal(html.split("</head>").length,2,path);
  put(path,html.replace("</head>",'<style id="bfit-pass4-local-accessibility">'+css+'</style></head>'));
 }
+// Beginner orientation is static and non-prescriptive. Existing native
+// controls remain the source of truth; no new progression or readiness rule.
+// Keep safety and existing-return state visible; don't invent a next workout.
+const startingPaths=[
+ ["guides/build-your-glutes/index.html","training-setup","Choose your week and workout","If this is your first visit, read the first-workout instructions before choosing a starting weight."],
+ ["guides/build-your-mobility/index.html","setup","Choose your starting options","New to mobility? Keep the suggested general routine if it fits your needs."],
+ ["guides/build-your-conditioning/index.html","plan","Review your starting workout options","Choose a familiar activity and answer the starting questions. If you have already saved a plan, review it before changing anything."],
+ ["guides/50-plus/activities/index.html","start","Choose your starting point","Start with how active and steady you feel. Then choose the everyday activities that matter to you."],
+ ["guides/weekend-warrior/index.html","training-setup","Review your training days","Choose days that fit your week. If you have already started, check your saved plan before changing it."],
+ ["milestones/first-5k/index.html","startHere","Open my training","Use the starting check if you are new. If you have saved training, review your current workout and any recovery or safety messages."]
+];
+for(const [path,target,label,description] of startingPaths){
+ let html=get(path);assert(new RegExp('id=["\x27]'+target+'["\x27]').test(html),path+" target missing");
+ // Place after the main introductory heading's enclosing header/hero where
+ // possible; not above a native safety alert, not inside a form.
+ const panel='<aside class="bfit-starting-path" aria-label="Find your next step"><p><strong>Find your next step</strong> · '+description+'</p><a href="#'+target+'">'+label+'</a></aside>';
+ const style='<style id="bfit-pass4-starting-path">@media screen{.bfit-starting-path{border:1px solid currentColor;border-radius:12px;padding:.75rem 1rem;margin:1rem 0;max-width:100%;overflow-wrap:anywhere}.bfit-starting-path p{margin:0 0 .35rem}.bfit-starting-path a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:700}.bfit-starting-path a:focus-visible{outline:3px solid currentColor;outline-offset:3px}}@media print{.bfit-starting-path{display:none}}</style>';
+ // Use the existing app-return paragraph where present; otherwise locate
+ // the main first header in 5K. Preserve all original content.
+ if(path.startsWith("guides/")){
+  const m=html.match(/<p class="bfit-app-return">[\s\S]*?<\/p>/);assert(m,path);
+  html=replace(html,m[0],m[0]+panel);
+ }else{
+  const m=html.match(/<main\b[^>]*>[\s\S]*?<\/header>/);assert(m,path);html=replace(html,m[0],m[0]+panel);
+ }
+ put(path,replace(html,"</head>",style+"</head>"));
+}
 // Independently enumerate every file rather than inheriting a partial inventory.
 function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const p=join(dir,n),st=lstatSync(p);assert(!st.isSymbolicLink(),p);if(st.isDirectory())result.push(...walk(p));else{assert(st.isFile(),p);result.push(relative(root,p));}}return result;}
 const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);

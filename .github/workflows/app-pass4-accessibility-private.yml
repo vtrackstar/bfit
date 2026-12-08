@@ -1,7 +1,7 @@
 name: BFit Pass 4 accessibility baseline (private)
 on:
   push:
-    branches: [test/app-pass4-accessibility-baseline-2026-12-08]
+    branches: [test/app-pass4-beginner-paths-2026-12-08]
     paths:
       - 'technical/native-reliability/*transactional-*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'

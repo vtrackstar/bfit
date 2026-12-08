@@ -50,7 +50,17 @@ for(const [engine,type,width] of cases){
  await tab("Learn").click();await p.getByRole("heading",{name:"Learn",exact:true}).waitFor();await p.getByRole("link",{name:"Manage offline reading",exact:true}).waitFor();await scan("Learn");
  await tab("Today").click();await tab("Start saving workouts on this device").click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
  await goTrain();await scan("Train");
- for(const name of names){await goTrain();const link=p.getByRole("link",{name:"Open "+name,exact:true});await link.click();await p.waitForLoadState("networkidle");if(name.startsWith("Build")||name==="Keep Moving 50+"||name==="Weekend Warrior")await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();await scan(name);}
+ for(const name of names){await goTrain();const link=p.getByRole("link",{name:"Open "+name,exact:true});await link.click();await p.waitForLoadState("networkidle");if(name.startsWith("Build")||name==="Keep Moving 50+"||name==="Weekend Warrior")await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();await scan(name);
+ const expected={"Build Your Glutes":"training-setup","Build Your Mobility":"setup","Build Your Conditioning":"plan","Keep Moving 50+":"start","Weekend Warrior":"training-setup","Your First 5K":"startHere"}[name];
+ if(expected){
+  const next=p.getByRole("complementary",{name:"Find your next step"}).getByRole("link");
+  assert.equal(await next.getAttribute("href"),"#"+expected);
+  const box=await next.boundingBox();assert(box&&box.height>=44,engine+" "+name+" starting path touch target");
+  await next.focus();await p.keyboard.press("Enter");await p.waitForFunction(target=>location.hash==="#"+target,expected);
+  assert.equal(await p.locator("[id="+JSON.stringify(expected)+"]").count(),1);
+  console.log("PASS4-STARTING-PATH "+JSON.stringify({engine,width,name,target:expected,keyboard:true}));
+ }
+ }
  await p.goto(base+"app/index.html#progress");await p.getByRole("heading",{name:"Your saved training"}).waitFor();await scan("Progress");
  await tab("More").click();await p.getByRole("button",{name:"Download a copy of your saved records",exact:true}).waitFor();await scan("More");
  await p.getByRole("link",{name:"Review safety records",exact:true}).click();await p.getByRole("status").filter({hasText:"No active concern recorded for this guide"}).waitFor();await scan("Safety records");
