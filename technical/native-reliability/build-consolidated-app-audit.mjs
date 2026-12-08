@@ -237,6 +237,42 @@ mobility=replace(mobility,"Reporting pain pauses this routine. Reporting uncerta
 mobility=replace(mobility,"After you finish, tell me how the movement went. If you had pain or unusual instability, select that option even if you completed the exercise.","After practice: choose how it felt. Report pain or unusual instability even if you finished.");
 put(mobilityPath,mobility);
 execFileSync(process.execPath,["--check",join(root,mobilityPath)],{stdio:"inherit"});
+// Pass 4 narrow reflow candidate. Preserve content, native controls, values,
+// safety decisions, record authority and offline file inventory. Do not hide
+// horizontal overflow: allow real wrapping and shrinkable layout tracks.
+const narrowReflow = `
+@media screen and (max-width:480px){
+ body{overflow-wrap:anywhere}
+ main,section,article,aside,fieldset,legend,header,nav,footer,form,details,summary{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+ :is(h1,h2,h3,h4,p,li,legend,label,summary){overflow-wrap:anywhere}
+ :is(button,a,input:not([type=checkbox]):not([type=radio]),select,textarea){max-inline-size:100%;min-inline-size:0;box-sizing:border-box}
+ :is(button,a,summary,label){white-space:normal;overflow-wrap:anywhere}
+ :is(button,a,.bfit-starting-path,.bfit-app-return,.bfit-common-menu,.bfit-common-hub,.bfit-nav-chip,.bfit-nav-card){min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+ :is(img,svg,video,iframe,canvas){max-inline-size:100%}
+ :is(header,nav,.actions,.button-row,.top-in,.top-links,.page-moves,.bfit-app-return){flex-wrap:wrap}
+ :is(header,nav,.actions,.button-row,.top-in,.top-links,.page-moves,.choice,.choices,.check,.tick)>*{min-inline-size:0;max-inline-size:100%}
+ :is(.choice,.choices,.check,.tick) :is(input[type=checkbox],input[type=radio]){min-inline-size:24px;max-inline-size:24px;flex-shrink:0}
+ :is(.row,.two,.repgrid,.grid,.form-grid,.hero,.page-nav,.choice-list,.position-diagrams){grid-template-columns:minmax(0,1fr)}
+ :is(.row,.two,.repgrid,.grid,.form-grid,.hero,.page-nav,.choice-list,.position-diagrams)>*{min-inline-size:0;max-inline-size:100%}
+ .bfit-starting-path a{white-space:normal;overflow-wrap:anywhere}
+}
+`;
+const reflowRoutes=[
+ ["guides/build-your-conditioning/index.html",`@media screen and (max-width:480px){header{position:static;align-items:flex-start}header nav{flex:1 1 100%}header .brand{flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere}.layout{min-width:0}aside:not(.bfit-starting-path) nav{grid-template-columns:minmax(0,1fr)}.clock{overflow-wrap:anywhere}.table-scroll{min-width:0;max-width:100%}.calendar-row span:first-child{min-width:0}}`],
+ ["guides/build-your-mobility/index.html",`@media screen and (max-width:480px){header{position:static;align-items:flex-start}header nav{flex:1 1 100%}header .brand{flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere}.layout{min-width:0}aside:not(.bfit-starting-path) nav{grid-template-columns:minmax(0,1fr)}#existing{grid-template-columns:minmax(0,1fr)}}`],
+ ["guides/50-plus/activities/index.html",`@media screen and (max-width:480px){.top-in,.top-links{min-width:0;max-width:100%}.page-nav a,.page-moves .btn{min-width:0;overflow-wrap:anywhere}.page-nav{grid-template-columns:minmax(0,1fr)}.form-field,.choice span,.bfit-guide-switch{min-width:0;max-width:100%;white-space:normal}}`],
+ ["guides/weekend-warrior/index.html",`@media screen and (max-width:480px){.row{grid-template-columns:minmax(0,1fr)}.sound{margin-left:0;flex-wrap:wrap;max-width:100%}.clock,#upNext{overflow-wrap:anywhere}.prior{overflow-wrap:anywhere}}`],
+ ["milestones/first-push-up/index.html",`@media screen and (max-width:480px){nav{flex-wrap:wrap;position:static}nav button{flex:1 1 min(100%,120px);min-width:0}.step>*:not(.num){min-width:0}.num{width:auto;min-width:32px;height:auto;min-height:32px}.tap-options label{min-width:0}.position-diagrams{grid-template-columns:minmax(0,1fr)}}`],
+ ["milestones/first-pull-up/index.html",`@media screen and (max-width:480px){header{align-items:flex-start}nav{position:static}.choices label,.tick{min-width:0}.choices label>span,.tick>span{min-width:0;overflow-wrap:anywhere}.repgrid{grid-template-columns:minmax(0,1fr)}.timer>*{min-width:0;max-width:100%}}`],
+ ["app/safety-center.html",`@media screen and (max-width:480px){main{max-width:100%;box-sizing:border-box}select{display:block;width:100%;min-width:0;max-width:100%}label,button{overflow-wrap:anywhere}h1{overflow-wrap:anywhere}}`]
+];
+for(const [path,extra] of reflowRoutes){
+ const html=get(path);put(path,replace(html,"</head>",'<style id="bfit-pass4-narrow-reflow">'+narrowReflow+extra+'</style></head>'));
+}
+// Explicit readable placeholder as well as entered text; do not change the note.
+const glutesNotePath="guides/build-your-glutes/index.html";
+put(glutesNotePath,replace(get(glutesNotePath),"#note{color:#f7f7f4;background:#1b2832}","#note{color:#f7f7f4;background:#1b2832}#note::placeholder{color:#d9e2ea;opacity:1}"));
+
 // Independently enumerate every file rather than inheriting a partial inventory.
 function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const p=join(dir,n),st=lstatSync(p);assert(!st.isSymbolicLink(),p);if(st.isDirectory())result.push(...walk(p));else{assert(st.isFile(),p);result.push(relative(root,p));}}return result;}
 const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);
