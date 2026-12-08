@@ -1,9 +1,11 @@
 name: BFit native resource stress (private)
 on:
   push:
-    branches: [test/app-pass3-resource-stress-2026-12-07]
+    branches: [test/app-pass3-resource-stress-2026-12-07, test/app-pass3-scoped-storage-efficiency-2026-12-07]
     paths:
       - 'technical/native-reliability/check-native-resource-stress-browser.mjs'
+      - 'technical/native-reliability/routine-transaction-runtime.mjs'
+      - 'technical/native-reliability/check-scoped-routine-storage.mjs'
       - '.github/workflows/app-resource-stress-private.yml'
 permissions:
   contents: read
@@ -43,6 +45,8 @@ jobs:
           ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
           path: offline-source
           persist-credentials: false
+      - name: Check transaction-local scoped storage projection
+        run: node technical/native-reliability/check-scoped-routine-storage.mjs
       - name: Assemble exact source and private transaction package
         id: assemble
         run: |

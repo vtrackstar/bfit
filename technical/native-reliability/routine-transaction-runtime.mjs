@@ -7,13 +7,29 @@ async function acquireRoutineTimer(locks){
  try{void locks.request("bfit-rehearsal-routine-timer-owner-v1",{mode:"exclusive",ifAvailable:true},async lock=>{if(!lock){settle(null);return;}settle({release});await hold;}).catch(()=>settle(null));}catch{settle(null);}
  return result;
 }
+// Cache the key projection only for the current transaction-local storage
+// object. Each mutation receives a fresh map; never retain values, revisions
+// or safety decisions. Newly added keys invalidate the projection immediately.
+export function createScopedRoutineStorage(requireActive,allowed){
+ let previous=null,keys=null;
+ function projection(s){if(previous!==s){previous=s;keys=null;}return keys??=Array.from({length:s.length},(_,i)=>s.key(i)).filter(allowed);}
+ return {
+  get length(){return projection(requireActive()).length;},
+  key(i){return projection(requireActive())[i]??null;},
+  getItem(k){if(!allowed(k))throw Error("Foreign routine read");return requireActive().getItem(k);},
+  setItem(k,v){if(!allowed(k))throw Error("Foreign routine write");const s=requireActive(),added=s.getItem(k)===null;s.setItem(k,v);if(added)keys=null;},
+  // Called at transaction exit: no previous map retained between saves.
+  release(){previous=null;keys=null;}
+ };
+}
 export async function startRoutine({key,initialize,renderHost}){
  if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"].includes(key))throw Error("Private routine rehearsal only");
  let active=null,revision=null,busy=false,blocked=false,render=null,stopHandler=null,owner=null,pendingInterrupt=null;
  const timerCapable=["bfit.conditioning.public.v1","bfit-weekend-warrior-v1"].includes(key);
  const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
  const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
- const storage={get length(){const s=requireActive();return Array.from({length:s.length},(_,i)=>s.key(i)).filter(allowed).length;},key(i){const s=requireActive();return Array.from({length:s.length},(_,j)=>s.key(j)).filter(allowed)[i]??null;},getItem(k){if(!allowed(k))throw Error("Foreign routine read");return requireActive().getItem(k);},setItem(k,v){if(!allowed(k))throw Error("Foreign routine write");requireActive().setItem(k,v);}};
+ const scoped=createScopedRoutineStorage(requireActive,allowed),release=scoped.release;
+ const storage={get length(){return scoped.length;},key:i=>scoped.key(i),getItem:k=>scoped.getItem(k),setItem:(k,v)=>scoped.setItem(k,v)};
  renderHost.inert=true;
  const status=document.createElement("p");status.setAttribute("role","status");status.id="bfit-routine-transaction-status";renderHost.before(status);
  const wrapped=new WeakSet();
@@ -36,7 +52,7 @@ export async function startRoutine({key,initialize,renderHost}){
    const result=await mutateFixture(indexedDB,{expectedRevision:revision,decide:s=>{
     active=s;
     try{const outcome=action();if(outcome?.then)throw Error("Asynchronous routine mutation");bind();return {ok:true};}
-    finally{active=null;}
+    finally{release();active=null;}
    }});
    if(blocked)return;
    if(!result.ok||result.quarantined){stop("Records changed or could not be saved. Stop training and reload to review confirmed records.");return;}
