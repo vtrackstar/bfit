@@ -4,6 +4,7 @@ on:
     branches: [test/ecosystem-optimization-visual-2026-12-08]
     paths:
       - '.github/workflows/ecosystem-visual-contract.yml'
+      - 'technical/native-reliability/check-ecosystem-visual-contract.mjs'
 permissions:
   contents: read
 concurrency:
