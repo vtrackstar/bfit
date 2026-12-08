@@ -1,0 +1,39 @@
+name: Verify live Hub discovery update
+on:
+  push:
+    branches: [verify/bfit-hub-discovery-2026-12-08]
+permissions:
+  contents: read
+jobs:
+  public-readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify public homepage and beginner path against merged bytes
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import {createHash} from "node:crypto";
+          const base="https://vtrackstar.github.io/bfit/",digest=b=>createHash("sha256").update(b).digest("hex");
+          for(const [route,path] of [["","index.html"],["start/","start/index.html"],["app-guide/","app-guide/index.html"]]){
+            const r=await fetch(base+route,{headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(20000)});
+            assert.equal(r.status,200);
+            const data=Buffer.from(await r.arrayBuffer());
+            assert.equal(digest(data),digest(fs.readFileSync(path)),route+" exact publication mismatch");
+            console.log("PUBLIC MATCH",route||"homepage",digest(data));
+          }
+          const h=fs.readFileSync("index.html","utf8"),s=fs.readFileSync("start/index.html","utf8");
+          const start=h.indexOf('class="start-discovery" href="start/"'),app=h.indexOf('class="start-discovery app-discovery" href="app-guide/"'),paid=h.indexOf('class="start-discovery personalized-discovery"');
+          assert(start>=0&&app>start&&paid>app);
+          assert.equal((h.match(/data-app-guide="available"/g)||[]).length,1);
+          assert.match(s,/data-bfit-app-path[\s\S]*?href="\.\.\/app-guide\//);
+          console.log("LIVE DISCOVERY CHAIN VERIFIED");
+          JS
