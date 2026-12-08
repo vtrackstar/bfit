@@ -214,6 +214,17 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck(await page.locator("#card0 textarea").inputValue()==="Fictional training: 8 reps.",name+" restored Weekend note visible");
  await page.locator("#card0 .panel").getByRole("checkbox",{name:"I finished this session"}).check();await ready(page);
  const weekend=await row("bfit-weekend-warrior-v1");ck(weekend.logs["1-0"].done&&weekend.logs["1-0"].note==="Fictional training: 8 reps.",name+" native Weekend completion retains note");
+ await page.goto(controllerOrigin+prefix+"guides/build-your-conditioning/index.html");await ready(page);
+ const conditioningBefore=await row("bfit.conditioning.public.v1");
+ ck(JSON.stringify(conditioningBefore.settings)===JSON.stringify(initial["bfit.conditioning.public.v1"].settings)&&conditioningBefore.app.history.logs.length===0,name+" restored Conditioning plan and no invented history");
+ await page.locator('#start-workout [name="recovery"]').selectOption("normal");
+ await page.locator('#start-workout [name="method"]').selectOption("timer");
+ await page.locator('#start-workout button[type="submit"]').click();await ready(page);
+ const ticket=await row("bfit.conditioning.public.v1");
+ ck(!!ticket.app.active?.ticket.id&&ticket.app.active.timer.state==="ready"&&ticket.app.history.logs.length===0,name+" restored Conditioning creates native timer ticket without workout credit");
+ await page.reload();await ready(page);
+ const ticketReadback=await row("bfit.conditioning.public.v1");
+ ck(ticketReadback.app.active.ticket.id===ticket.app.active.ticket.id&&ticketReadback.app.active.timer.state==="ready"&&ticketReadback.app.history.logs.length===0,name+" restored Conditioning ticket persists without timer auto-start");
  await page.goto(controllerOrigin+prefix+"guides/build-your-mobility/index.html");await ready(page);
  const old=initial["bfit-mobility-draft-v1"].plan.find(x=>x.history.length>0),identity=x=>x.key===old.key&&x.side===old.side;
  const firstDay=await row("bfit-mobility-draft-v1");ck(JSON.stringify(firstDay.plan.find(identity).history)===JSON.stringify(old.history),name+" restored Mobility history");
@@ -228,7 +239,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  const older=await row("bfit-50plus-v1");ck(older.reviews["1"].sessions.includes("strength")&&older.reviews["1"].checks.includes("schedule"),name+" native Keep Moving review persisted");
  ck(JSON.stringify(older.activities)===JSON.stringify(initial["bfit-50plus-v1"].activities),name+" prior activity selection preserved");
  await page.goto(controllerOrigin+prefix+"guides/build-your-conditioning/index.html");await ready(page);
- const conditioning=await row("bfit.conditioning.public.v1");ck(JSON.stringify(conditioning.settings)===JSON.stringify(initial["bfit.conditioning.public.v1"].settings)&&conditioning.app.history.logs.length===0,name+" Conditioning prior plan retained; no invented workout");
+ const conditioning=await row("bfit.conditioning.public.v1");ck(JSON.stringify(conditioning.settings)===JSON.stringify(initial["bfit.conditioning.public.v1"].settings)&&conditioning.app.history.logs.length===0&&conditioning.app.active?.ticket.id===ticket.app.active.ticket.id,name+" Conditioning restored plan and ticket retained after other routines");
  await page.goto(controllerOrigin+prefix+"app/index.html");await page.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
  for(const [key] of restored.rows.filter(([k])=>k.startsWith("bfit-first"))){ck(JSON.stringify(await row(key))===JSON.stringify(initial[key]),name+" untouched milestone history "+key);}
  // Genuine pre-hold restore: use native next-action screens, never edit the held backup.
