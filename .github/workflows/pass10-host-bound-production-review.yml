@@ -9,6 +9,8 @@ on:
       - 'technical/app-integration/production-authority-intake.mjs'
       - 'technical/app-integration/host-bound-package-integrity.mjs'
       - 'technical/app-integration/check-host-bound-package-integrity.mjs'
+      - 'technical/native-reliability/build-record-review-only-host-package.mjs'
+      - 'technical/native-reliability/check-record-review-only-host-browser.mjs'
       - '.github/workflows/pass10-host-bound-production-review.yml'
   workflow_dispatch:
 permissions:
@@ -79,3 +81,11 @@ jobs:
 
       - name: Verify exact reviewed package and adversarial tamper rejection
         run: node technical/app-integration/check-host-bound-package-integrity.mjs
+
+      - name: Derive and qualify minimum file-review-only host surface
+        run: |
+          export HOME=/root
+          node --check technical/native-reliability/build-record-review-only-host-package.mjs
+          node --check technical/native-reliability/check-record-review-only-host-browser.mjs
+          node technical/native-reliability/build-record-review-only-host-package.mjs
+          node technical/native-reliability/check-record-review-only-host-browser.mjs
