@@ -1,0 +1,95 @@
+name: BFit Batch 2 build contract parity (diagnostic only)
+on:
+  push:
+    branches: [test/ecosystem-optimization-batch2-2026-12-08]
+    paths:
+      - '.github/workflows/ecosystem-batch2-build.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-batch2-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f5705735de390687b93829cd11ffc97baf6f50a5
+          path: app-reference
+          persist-credentials: false
+      - name: Verify exact source locks and ordered build contract
+        run: |
+          export HOME=/root
+          for repo in . main-source paid-source 5k-source offline-source app-reference; do
+            git config --global --add safe.directory "$(cd "$repo" && pwd -P)"
+          done
+          node technical/native-reliability/check-local-app-build-contract.mjs
+          node --check technical/native-reliability/run-local-app-build.mjs
+      - name: Assemble using centralized build sequence
+        run: |
+          export HOME=/root
+          node technical/native-reliability/run-local-app-build.mjs
+      - name: Verify exact prior sealed diagnostic package and training references
+        run: |
+          export HOME=/root
+          test "$(sha256sum consolidated-app-audit/app/package-inventory.json | cut -d' ' -f1)" = 83f4e69b785b1f6ff8b9f676829d074595861485b426d097b72d8245f702cd1a
+          node technical/app-integration/audit-pass8-training-references.mjs
+          node technical/native-reliability/audit-offline-training-dependencies.mjs
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit technical/native-reliability/pass4-resource-baseline.json
+          node technical/native-reliability/check-pass4-resource-regression.mjs
+      - name: Verify route, beginner and runtime closure against combined source
+        run: |
+          export HOME=/root
+          npm install --no-save --no-package-lock playwright@1.64.0 axe-core@4.10.3
+          node --input-type=module -e 'import {chromium,firefox,webkit} from "playwright"; for(const [name,type] of Object.entries({chromium,firefox,webkit})){const b=await type.launch();await b.close();console.log("Browser launch verified: "+name);}'
+          node technical/native-reliability/check-exact-route-transition-browser.mjs
+          node technical/native-reliability/check-consolidated-app-browser.mjs
+          node technical/native-reliability/review-offline-runtime-closure.mjs
+          node technical/native-reliability/check-app-beginner-journeys-browser.mjs
+      - name: Preserve sanitized baseline evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: batch2-build-contract-evidence
+          path: |
+            pass8-training-reference-audit.json
+            consolidated-app-navigation-audit.json
+            consolidated-app-audit/app/package-inventory.json
+            app-resource-efficiency-audit.json
+            offline-training-runtime-trace.json
+            offline-training-closure-review.json
+          retention-days: 7
+          if-no-files-found: warn

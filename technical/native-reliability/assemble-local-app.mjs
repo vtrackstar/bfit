@@ -1,5 +1,6 @@
 // Build a loopback-only, fictional assembled app. Never write to the source checkout or deploy this tree.
 import assert from "node:assert/strict";
+import {sourcePins} from "./local-app-build-contract.mjs";
 import {execFileSync} from "node:child_process";
 import {readFileSync,writeFileSync,mkdirSync,cpSync,existsSync} from "node:fs";
 import {dirname,resolve} from "node:path";
@@ -14,7 +15,7 @@ import {transform5KTransactionUI} from "./native-5k-transaction-ui-transform.mjs
 const main="main-source",paid="paid-source",run="5k-source",out="app-assembled",dir="technical/native-reliability";
 const lean=process.env.BFIT_LOCAL_FIRST==="1";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
-const pins={ [main]:"d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",[paid]:"d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",[run]:"04660120a742fec25543dc5a8e0d53f3d0926110"};
+const pins={ [main]:sourcePins[main],[paid]:sourcePins[paid],[run]:sourcePins[run]};
 for(const [root,sha] of Object.entries(pins))assert.equal(git(root,"rev-parse","HEAD"),sha);
 const files={
  "milestones/first-push-up/index.html":"dc8ed026b9191034f28d6eaa20ffa62e96c96071",

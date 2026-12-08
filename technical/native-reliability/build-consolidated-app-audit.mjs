@@ -1,5 +1,6 @@
 // Private consolidated package, not production authority. Preserve original intermediate builds.
 import assert from "node:assert/strict";
+import {sourcePins} from "./local-app-build-contract.mjs";
 import {readFileSync,writeFileSync,cpSync,existsSync,mkdirSync,readdirSync,lstatSync} from "node:fs";
 import {join,dirname,relative,posix} from "node:path";
 import {createHash} from "node:crypto";
@@ -324,7 +325,7 @@ put(manifest,JSON.stringify({scope:"private consolidated audit package; not prod
 // Keep the overlay outside the sealed app directory; never deploy it here.
 const overlayRoot="consolidated-route-handoff-rehearsal";
 assert(!existsSync(overlayRoot));
-const pin="d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca";
+const pin=sourcePins["main-source"];
 assert.equal(execFileSync("git",["rev-parse","HEAD"],{cwd:"main-source",encoding:"utf8"}).trim(),pin);
 const titles=new Map([...routines.map(x=>[x[2],x[1]]),["guides/50-plus/index.html","Keep Moving 50+"],["guides/50-plus/plan/index.html","Keep Moving 50+ plan"],["guides/50-plus/progress/index.html","Keep Moving 50+ progress"],["milestones/first-push-up/index.html","Your First Push-Up"],["milestones/first-pull-up/index.html","Your First Pull-Up"],["milestones/first-pistol-squat/index.html","Your First Pistol Squat"],["milestones/first-5k/index.html","Your First 5K"],...educational.map(p=>[p,"BFit educational guide"])]);
 const handoffEntries=[];

@@ -1,6 +1,7 @@
 // Reuse the exact verified offline engine, durable metadata and worker on the app's new reading copies.
 // Only generated public education bytes are eligible. No workout, private, paid, or authority module.
 import assert from "node:assert/strict";
+import {sourcePins} from "./local-app-build-contract.mjs";
 import {execFileSync} from "node:child_process";
 import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {dirname} from "node:path";
@@ -9,7 +10,7 @@ import {readingEntries} from "./assembled-reading-builder.mjs";
 const sha=b=>createHash("sha256").update(b).digest("hex");
 export function buildOfflineReading(main,out,pilot="offline-source"){
  const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
- assert.equal(git(pilot,"rev-parse","HEAD"),"471427676f27ce609ffb131e1e19a5cbd5b61de3");
+ assert.equal(git(pilot,"rev-parse","HEAD"),sourcePins["offline-source"]);
  const pinned={"engine.js":"f36406ae61d259e01e2a78f6216112ca18b2f4ad","durable-store.js":"b4c25a324021371f42d2f0299d6503dbc4275e37","navigation.js":"6b5a5df00abb9c5a49a48c95a9be7042e8186732","maintenance.js":"5fc7416fd14b83e82ca45d7cdff1f515c4083d6c","advanced-worker.js":"95469582f8617b39a30a18afc28bf47ef513cbf7","pilot-ui.html":"c38595ed69b2e408a810ddad1f3603468dbb3919","pilot-ui.js":"e9e3129c108468daa63fc61de83dd0e2a16279c4"};
  const source=p=>readFileSync(pilot+"/technical/offline/native/"+p);
  for(const [p,h] of Object.entries(pinned))assert.equal(git(pilot,"hash-object","technical/offline/native/"+p),h,p);

@@ -1,10 +1,11 @@
 // Pass 8 reference reconciliation, no writes to source or production.
 import assert from "node:assert/strict";
+import {sourcePins} from "../native-reliability/local-app-build-contract.mjs";
 import {readFileSync,writeFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
-const pin="d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",main="main-source",root="consolidated-app-audit";
+const pin=sourcePins["main-source"],main="main-source",root="consolidated-app-audit";
 assert.equal(execFileSync("git",["rev-parse","HEAD"],{cwd:main,encoding:"utf8"}).trim(),pin);
 const read=(dir,path)=>readFileSync(join(dir,path),"utf8");
 const hash=s=>createHash("sha256").update(s).digest("hex");
