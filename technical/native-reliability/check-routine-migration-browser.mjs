@@ -123,6 +123,33 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await dest.reload();await dest.getByRole("button",{name:"Check records again",exact:true}).waitFor();
   ck(await dest.evaluate(async()=>{const a=await import("../runtime/common-transaction.fixture.mjs");return (await a.inspectFixture(indexedDB)).status==="quarantined";}),name+" archive quarantine durable");
   await independent.close();
+  // Exercise the actual private user-facing protected-copy controls.
+  const ui=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"});await ui.route("**/*",route);
+  const copy=await ui.newPage();await copy.clock.install({time:new Date("2026-12-07T23:00:00Z")});await copy.goto(base+"app/index.html#more");
+  const input=copy.locator('input[type=file]'),panel=copy.getByRole("group",{name:"Keep a protected copy"}),save=copy.getByRole("button",{name:"Save protected copy on this device",exact:true});
+  const reviewStatus=copy.getByRole("status").filter({hasText:"No records changed. Restore and training authorization are unavailable."});
+  const readCopy=()=>copy.evaluate(async()=>{const a=await import("../runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+  await input.setInputFiles({name:"recovery.json",mimeType:"application/json",buffer:Buffer.from(raw)});
+  await reviewStatus.waitFor();await panel.waitFor();
+  ck(await save.isDisabled()&&(await readCopy()).status==="missing",name+" UI review cannot write or bypass consent");
+  await panel.getByRole("checkbox").check();
+  ck(!await save.isDisabled(),name+" explicit protected-copy choice");
+  await input.setInputFiles({name:"bad.json",mimeType:"application/json",buffer:Buffer.from("{}")});
+  await copy.getByRole("status").filter({hasText:"Evidence could not be verified"}).waitFor();
+  ck(!await panel.isVisible()&&(await readCopy()).status==="missing",name+" changed file invalidates previous consent");
+  await input.setInputFiles({name:"recovery.json",mimeType:"application/json",buffer:Buffer.from(raw)});
+  await reviewStatus.waitFor();await panel.waitFor();
+  ck(await save.isDisabled(),name+" new file requires fresh consent");
+  await panel.getByRole("checkbox").check();await save.click();
+  await copy.getByRole("status").filter({hasText:"Protected copy saved. Keep your original file. Training is still unavailable."}).waitFor();
+  const uiState=await readCopy();
+  ck(uiState.status==="quarantined"&&JSON.stringify(uiState.snapshot.rows)===JSON.stringify(file.payload.snapshot.rows),name+" actual UI stores exact protected records");
+  await input.setInputFiles({name:"recovery.json",mimeType:"application/json",buffer:Buffer.from(raw)});
+  await reviewStatus.waitFor();
+  ck(!await panel.isVisible()&&JSON.stringify(await readCopy())===JSON.stringify(uiState),name+" existing protected destination offers no second copy");
+  await copy.getByRole("button",{name:"Train",exact:true}).click();await copy.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  ck(await copy.getByRole("link",{name:"Open Your First Push-Up",exact:true}).count()===0,name+" actual user journey does not activate training");
+  await ui.close();
   const legacyDest=await browser.newContext({timezoneId:"America/New_York"});await legacyDest.route("**/*",route);
   const oldDest=await legacyDest.newPage();await oldDest.goto(legacy+"guides/build-your-glutes/index.html");
   await oldDest.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("15");
@@ -204,4 +231,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await late.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"routine preservation, protected copy, adversarial files, synthetic behavioral roundtrip of five native controllers with/without hold, late legacy detection; active restore and exclusion still gated",releaseAdmission:false}));assert.equal(checks,258);
+console.log(JSON.stringify({checks,scope:"routine preservation, protected copy, adversarial files, synthetic behavioral roundtrip of five native controllers with/without hold, late legacy detection; active restore and exclusion still gated",releaseAdmission:false}));assert.equal(checks,279);

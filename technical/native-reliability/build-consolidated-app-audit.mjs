@@ -118,6 +118,31 @@ export async function inspectShellFixture(idb){
 `;
 put(authorityPath,authority);
 execFileSync(process.execPath,["--check",join(root,authorityPath)],{stdio:"inherit"});
+
+// Expose only the verified protected-copy operation, not an active restore.
+// Review and confirmation are separate, file and digest bound to this view.
+shell=replace(shell,'file.onchange=async()=>{const epoch=viewEpoch,chosen=file.files?.[0];if(!chosen)return;file.disabled=true;',`const protectedPanel=el("fieldset"),protectedLegend=el("legend","Keep a protected copy"),protectedLabel=el("label"),protectedConsent=el("input");
+  protectedConsent.type="checkbox";protectedLabel.append(protectedConsent,document.createTextNode(" I understand this copy is for review only and will not let me resume training. Keep my original file."));
+  protectedPanel.append(protectedLegend,el("p","Only use this on a device without existing BFit records. This saves a protected copy, not an active training history."),protectedLabel);
+  protectedPanel.hidden=true;data.append(protectedPanel);
+  let reviewedFile=null,reviewedDigest=null,reviewEpoch=0;
+  const saveProtected=action(protectedPanel,"Save protected copy on this device",async()=>{
+   if(saveProtected.disabled||!reviewedFile||!protectedConsent.checked||reviewEpoch!==viewEpoch)return;
+   const epoch=viewEpoch,chosen=reviewedFile,digest=reviewedDigest;
+   saveProtected.disabled=true;file.disabled=true;protectedConsent.disabled=true;
+   try{
+    const {stageProtectedBackup}=await import("../runtime/local-record-backup.fixture.mjs");
+    if(epoch!==viewEpoch)return;
+    const result=await stageProtectedBackup(indexedDB,chosen,{confirmed:true,reviewDigest:digest});
+    if(result.status!=="staged-protected-copy")throw Error("Protected copy not confirmed");
+    if(epoch===viewEpoch){protectedPanel.hidden=true;reviewedFile=null;reviewedDigest=null;status.textContent="Protected copy saved. Keep your original file. Training is still unavailable.";}
+   }catch{if(epoch===viewEpoch){protectedPanel.hidden=true;reviewedFile=null;reviewedDigest=null;status.textContent="Protected copy could not be confirmed. Keep your original file and check existing records before trying again.";}}
+   finally{file.disabled=false;protectedConsent.disabled=false;protectedConsent.checked=false;}
+  });
+  saveProtected.disabled=true;protectedConsent.onchange=()=>{saveProtected.disabled=!protectedConsent.checked||!reviewedFile||reviewEpoch!==viewEpoch;};
+  file.onchange=async()=>{const epoch=viewEpoch,chosen=file.files?.[0];protectedPanel.hidden=true;reviewedFile=null;reviewedDigest=null;protectedConsent.checked=false;saveProtected.disabled=true;if(!chosen)return;file.disabled=true;`);
+shell=replace(shell,'if(epoch!==viewEpoch)return;status.textContent="Evidence revision "+r.revision','if(epoch!==viewEpoch)return;if(native.disposition==="archive-review-only"&&r.status==="destination-missing"&&native.digest===r.digest){reviewedFile=chosen;reviewedDigest=r.digest;reviewEpoch=epoch;protectedPanel.hidden=false;}status.textContent="Evidence revision "+r.revision');
+shell=replace(shell,'Reviewing a file does not import it or restore training access.','Checking a file never changes your records. If this device is empty, you can separately choose to save a protected copy for review. It does not restore training access.');
 put("app/shell.mjs",shell);
 // Validate emitted code, not just this generator, before starting browser tests.
 execFileSync(process.execPath,["--check",join(root,"app/shell.mjs")],{stdio:"inherit"});
