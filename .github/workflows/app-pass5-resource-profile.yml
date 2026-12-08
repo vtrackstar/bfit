@@ -1,0 +1,23 @@
+name: BFit Pass 5 resource profile (private)
+on:
+  push:
+    branches: [test/app-pass5-plan-integrity-2026-12-08]
+    paths:
+      - 'technical/app-integration/check-pass5-resource-profile.mjs'
+      - 'technical/native-reliability/personalized-journal.fixture.mjs'
+      - '.github/workflows/app-pass5-resource-profile.yml'
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Profile bounded synthetic training history and capacity boundary
+        run: node technical/app-integration/check-pass5-resource-profile.mjs
