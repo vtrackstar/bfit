@@ -384,7 +384,7 @@
         "Actual artifact/input hashes, recoverable references, concurrent PR ownership"
       ],
       "gate": "Current relevant sources and artifacts reconciled; no deletion",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "L01",
@@ -399,7 +399,7 @@
         "Identity baseline and intentional variations"
       ],
       "gate": "All known contracts accounted for; unknown consumers retained",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "L02",
@@ -413,7 +413,7 @@
         "Writer/receipt/version/hold inventory, cache scope and restoration/rollback matrix"
       ],
       "gate": "Detect vs exclude and protected copy vs restore clearly separated",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "L03",
@@ -427,7 +427,7 @@
         "Current catalog/terms/period mapping, provider scope, privacy copy and admission gaps"
       ],
       "gate": "No provider writes; unknown private/hosted evidence explicitly scoped",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "L04",
@@ -441,7 +441,7 @@
         "Package closure, matched benchmarks, CI locks/triggers and costs, missing measurements"
       ],
       "gate": "Comparable workloads, raw/transfer/cache/device evidence kept distinct",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "L05",
@@ -455,7 +455,7 @@
         "Affected tasks, applicable research trio and decision IDs, existing template/reuse opportunities"
       ],
       "gate": "No fabricated human evidence; preserve identity and distinct purposes",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "B01",
@@ -695,7 +695,8 @@
     "allDependenciesExist": true,
     "topologicalWaves": 11,
     "readyForExecutionNow": [
-      "H02"
+      "L01",
+      "L04"
     ],
     "blocked": []
   },
@@ -4875,6 +4876,13 @@
         "priority": "private-scope-blocking",
         "finding": "PR124 registry records owner-confirmed 36-offer upload and working storefront, exact candidate digest, private backup, but no independent hosted parity. Earlier 38-offer reconstruction is superseded, not uploadable. Current video ordering terms require schedule first and reviews/follow-up within 30 days; older credit model deferred. Nine postpayment editor IDs reportedly recovered; schema inspection blocked by prior Zapier cap.",
         "disposition": "Honor owner-confirmed working storefront; don't rebuild or overwrite it for missing host parity. Keep actual accepted terms, private rights/fulfillment and current Forms schema verification separate. Reuse existing provider readback; no provider writes."
+      },
+      {
+        "id": "E1-010",
+        "lane": "L01/L04",
+        "priority": "high until classified",
+        "finding": "Successful exact combined rebuild and targeted qualification; static repository scanner reports 40 missing targets plus one root-relative unverified (advisory, not necessarily runtime defects); 1752 present edges, no duplicate static IDs. Existing scanner does not understand every generated fixture or transformed path.",
+        "disposition": "Review actual edges at exact baseline via lightweight static-only workflow; keep all unknown consumers, do not repeat stress or delete paths on scan output."
       }
     ],
     "limitations": [
@@ -4882,7 +4890,7 @@
       "No current host parity, real device/AT/novice, actual provider or active restore proof.",
       "No runtime edits, provider writes, branch merge/deployment or new paid service."
     ],
-    "next": "Verify corrected baseline CI run on b31836c7; source parity independently confirmed via API, but no runner baseline credit until successful package seal/targeted checks. Review actual inventory, route/reference and closure findings and advance H02/L01–L05/B01 gates; do not rerun unrelated successful stress suites.",
+    "next": "Review static findings and workflow coverage from 48095233766, isolate generated/diagnostic vs genuine public gaps; then close L01/L04 and B01 if supported. Start C01 risk-ranked change plan and implement safe batches only after baseline gate.",
     "combinedCandidate": {
       "branch": "test/ecosystem-optimization-batch1-2026-12-08",
       "commit": "b31836c7e44822fb477da9c8e4068136dd48b53b",
@@ -4900,7 +4908,7 @@
       "newScopedWorkflow": ".github/workflows/ecosystem-batch1-baseline.yml",
       "workflowBlob": "cac2e6b420ded5689aa2b4b1037b3a4959bc599f",
       "run": 48094401644,
-      "status": "in_progress",
+      "status": "success",
       "scope": "Isolated nonrelease baseline; keep all 60 original app workflow paths on immutable qualified app ref, no source deletions. One targeted CI run uses previous identical four build input pins and commands, verifies source-tree parity, existing maintenance tests/inventory, exact generated seal, reference/resource checks and route/beginner/closure. Full prior stress evidence retained, no redundant private stress while sources are byte-identical. New workflow pinned action versions from main, same diagnostic browser/container versions as Pass8; not yet a verified reproducible toolchain upgrade.",
       "sourcePinsVerified": {
         "matched": 43,
@@ -4922,7 +4930,72 @@
         }
       ],
       "previousCommit": "35ba3e8181fae2ba30f26eaa9de478ad67739cbc",
-      "runnerCorrection": "Explicit trust of six checkout directories only under runner /root Git config; no wildcard, source assertion change or app code change. Compared correction commits: only diagnostic workflow, +4/-1."
+      "runnerCorrection": "Explicit trust of six checkout directories only under runner /root Git config; no wildcard, source assertion change or app code change. Compared correction commits: only diagnostic workflow, +4/-1.",
+      "job": 147576474124,
+      "evidence": {
+        "artifactId": 16180824870,
+        "archiveBytes": 24092,
+        "archiveDigest": "sha256:17b1e61e07131f3928286868ae485f973b59312669e2c84fb6865db644aecbc3",
+        "verifiedMetadata": true,
+        "archiveContentsIndependentlyRead": false,
+        "sealDigest": "83f4e69b785b1f6ff8b9f676829d074595861485b426d097b72d8245f702cd1a",
+        "packageFiles": 109,
+        "rawBytes": 2932162,
+        "referenceParity": {
+          "catalog": 264,
+          "glossary": 24,
+          "pages": 17,
+          "references": 131,
+          "distinct": 79,
+          "changed": 0
+        },
+        "tests": {
+          "maintenance": 43,
+          "routeHandoff": 69,
+          "navigation": 291,
+          "beginner": 126
+        },
+        "runtimeClosure": {
+          "engines": [
+            "chromium",
+            "firefox",
+            "webkit"
+          ],
+          "files": 72,
+          "bytes": 1606257,
+          "staticFiles": 60,
+          "observedFiles": 70,
+          "runtimeOnly": 12,
+          "staticOnly": 2,
+          "notAdmitted": 0,
+          "excluded": 0
+        },
+        "repositoryInventory": {
+          "trackedFiles": 904,
+          "trackedBytes": 12173980,
+          "textFilesScanned": 897,
+          "presentEdges": 1752,
+          "missingStaticTargetEdges": 40,
+          "rootRelativeUnverifiedEdges": 1,
+          "duplicateStaticIDs": 0,
+          "duplicateBlobGroups": 0
+        },
+        "qualification": "All named job steps including archive and cleanup succeeded; logs independently reviewed. Static scanner advisory exceptions still need classification."
+      }
+    },
+    "auditLaneDisposition": {
+      "H02": "Complete for frozen diagnostic scope; exact rebuild reproduces seal from immutable source refs and preserved main, recovery artifact metadata and original references recorded. Archive not independently extracted; actual host/device restore remains separate.",
+      "L01": "In progress: 19 routes and 31 aliases, 69+291 scoped checks; static edge exceptions 40 + one root-relative hint need contextual review before complete. Unknown consumers retained.",
+      "L02": "Complete diagnostic reconciliation: P7-EV-001/002/003/004/005 distinguish guarded observed conflict vs true exclusion, strict receipt/file screening vs authenticity, quarantined copy vs active restore; plaintext local confirmed-only backup excludes unconfirmed action journal; separate draft/authority DBs not atomic. Offline closure identical, Pass8 synthetic storage/cache/recovery evidence reused on same seal. Production writer exclusion, active restore, physical cache lifecycle separate unresolved release gates.",
+      "L03": "Complete scoped diagnosis: P8-EV-001 through 004 and PR124 registry; 28 public program rows, 4 public mapped IDs, 24 private-only mappings, 3 new active vs 3 inactive historical, nine forms, actual accepted terms/order binding/fulfillment/private access unresolved. Owner-confirmed storefront stays unchanged; no provider writes and no inferred rights. No new live verification.",
+      "L04": "In progress: matched exact package and resource metrics, existing main locks and action SHA pins; historic workflow triggers and literal command reuse now being enumerated, no coverage deletions. Actual physical energy/transfer and job-cost evidence unknown.",
+      "L05": "Complete diagnostic reconciliation: P8-EV-006/007/008 preserve purpose separation, save/recovery states, external commerce; independent novice and physical device checklist retained, Glutes contrast/small targets unresolved manual gates. 126 repeated automated beginner checks on exact seal; not new human evidence. Existing design tokens, journey manifest, exercise library, resource-specific native engines and common transactions retained; modular source/derived ownership and add/change/disable/retire rehearsal in Batch 3."
+    },
+    "referenceReview": {
+      "commit": "50e2d243d4e6efe696c1b71fff7dab012fa07fdd",
+      "run": 48095233766,
+      "status": "in_progress",
+      "scope": "read-only static reference, fragment and workflow trigger/command/installation inventory; exact baseline checkout; no browser tests or provider calls. New workflow only, separate from validated executable candidate."
     }
   }
 }
