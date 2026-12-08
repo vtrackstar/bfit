@@ -51,7 +51,7 @@ try{
  cohort={id:hash(JSON.stringify(entries)),entries};
  worker="const COHORT="+JSON.stringify(cohort)+";\n"+readFileSync(new URL("./training-offline-worker-diagnostic.js",import.meta.url),"utf8");
  const cacheName="bfit-training-diagnostic-"+cohort.id,firstWorker=worker,firstShell=bytes.get("app/index.html");
- let checks=0;const ck=(v,m)=>{assert(v,m);checks++},results=[];
+ let checks=0;const ck=(v,m)=>{assert(v,m);checks++;console.log("OFFLINE-CHECK "+checks+" "+m);},results=[];
  for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const browser=await type.launch();
   try{
@@ -191,9 +191,19 @@ try{
   await p.getByRole("button",{name:"Save session",exact:true}).click();await p.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
     const complete=await native(key);
     ck(complete.profile!==null&&complete.history.length===1,engine+" actual offline "+guide+" assessment and session");
-    await p.reload();await p.getByRole("button",{name:"Recheck my starting point",exact:true}).waitFor();
-    ck(same(complete,await native(key)),engine+" offline "+guide+" native history survives reload");
+    // Saving sends the guide to its progress screen. Check the native
+    // reassessment control there, then reenter through the real app route.
     ck(await p.getByRole("button",{name:"Recheck my starting point",exact:true}).isDisabled(),engine+" offline "+guide+" same-day reassessment blocked");
+    await p.goto(base+"app/index.html#train");
+    await p.getByRole("link",{name:push?"Open Your First Push-Up":"Open Your First Pull-Up",exact:true}).click();
+    await p.waitForLoadState("networkidle");
+    // The next screen may be the native rest view, not the previous progress
+    // control. Verify the persisted history after the controller has loaded.
+    const restored=await native(key);
+    ck(same(complete,restored),engine+" offline "+guide+" native history survives fresh navigation");
+    const recheck=p.getByRole("button",{name:"Recheck my starting point",exact:true});
+    if(await recheck.count())assert(await recheck.isDisabled(),engine+" "+guide+" recheck unexpectedly enabled after reopening");
+    else assert(await p.getByRole("heading",{name:"Practice finished for today",exact:true}).isVisible(),engine+" "+guide+" expected native rest screen; actual: "+(await p.locator("main").innerText().catch(()=>p.locator("body").innerText())).slice(0,1200));
    }
    const pistolRead=()=>p.evaluate(async()=>{const {createPistolFixture}=await import("/bfit/app-rehearsal/runtime/common-pistol-adapter.fixture.mjs");return createPistolFixture({idb:indexedDB,J:BFitPistolJournal,L:BFitSafetyLedger,confirmed:true,calendar:true}).inspect();});
    {
