@@ -175,10 +175,33 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await heldPage.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
   ck(await heldPage.getByRole("button",{name:"Save session",exact:true}).count()===0,name+" restored hold blocks "+guide+" save");
  }
+ await heldPage.goto(controllerOrigin+prefix+"milestones/first-pistol-squat/index.html#workout");
+ await heldPage.getByRole("button",{name:"Save interrupted workout",exact:true}).waitFor();
+ const pistolInspect=p=>p.evaluate(async prefix=>{
+  const a=await import(prefix+"runtime/common-pistol-adapter.fixture.mjs");
+  return a.createPistolFixture({idb:indexedDB,J:BFitPistolJournal,L:BFitSafetyLedger,confirmed:true,calendar:true}).inspect();
+ },prefix);
+ const pistolBefore=await pistolInspect(heldPage);
+ ck(pistolBefore.ok&&pistolBefore.safety.blocked&&pistolBefore.state.activeSession.interrupted&&pistolBefore.state.activeSession.records.length>0,name+" restored Pistol journal contains held partial work");
+ ck(await heldPage.getByRole("button",{name:"Record set",exact:true}).count()===0,name+" restored held Pistol cannot record new sets");
+ for(const label of await heldPage.getByLabel("How does this side feel?",{exact:true}).all())await label.selectOption("normal");
+ for(const label of await heldPage.getByLabel("Recovery",{exact:true}).all())await label.selectOption("normal");
+ for(const label of await heldPage.getByLabel("Can you enter and leave the movement safely?",{exact:true}).all())await label.selectOption("yes");
+ for(const label of await heldPage.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).all())await label.check();
+ await heldPage.getByRole("button",{name:"Save interrupted workout",exact:true}).click();
+ await heldPage.getByText("Interrupted workout saved without completion credit. Saved on this device.",{exact:true}).waitFor();
+ const pistolAfter=await pistolInspect(heldPage),partial=pistolAfter.state.history.at(-1);
+ ck(pistolAfter.ok&&pistolAfter.safety.blocked&&!pistolAfter.state.activeSession&&pistolAfter.state.history.length===pistolBefore.state.history.length+1&&!partial.complete&&!partial.qualified&&JSON.stringify(partial.records)===JSON.stringify(pistolBefore.state.activeSession.records),name+" actual Pistol interrupted close retains exact sets without completion");
+ await heldPage.reload();
+ ck(JSON.stringify((await pistolInspect(heldPage)).state.history)===JSON.stringify(pistolAfter.state.history),name+" restored interrupted Pistol history survives reload");
  await heldPage.goto(controllerOrigin+prefix+"milestones/first-5k/index.html");
  await heldPage.locator("#backupReview").waitFor();
  ck(!await heldPage.locator("#dashboard").isVisible(),name+" restored hold blocks 5K dashboard");
  ck(!await heldPage.locator("#start").isVisible(),name+" restored hold blocks 5K timer");
+ const runHeld=await readNative(heldPage),runRaw=runHeld.snapshot.rows.find(([k])=>k==="bfit-first-5k-dev-v1")[1];
+ ck(runRaw===syntheticResults.after.restored.rows.find(([k])=>k==="bfit-first-5k-dev-v1")[1],name+" blocked 5K leaves restored active attempt byte-exact for review");
+ await heldPage.reload();await heldPage.locator("#backupReview").waitFor();
+ ck((await readNative(heldPage)).snapshot.rows.find(([k])=>k==="bfit-first-5k-dev-v1")[1]===runRaw,name+" 5K held reload never auto-resumes or credits attempt");
  const heldChecks=[
  ["guides/build-your-glutes/index.html",async p=>p.locator("#gluteSharedStatus").isVisible()],
  ["guides/build-your-mobility/index.html",async p=>p.getByRole("button",{name:"Save how this felt",exact:true}).count().then(n=>n===0)],
