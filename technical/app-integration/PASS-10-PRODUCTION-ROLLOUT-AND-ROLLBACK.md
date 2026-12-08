@@ -1,0 +1,22 @@
+# Pass 10 — Production rollout and rollback preparation
+2026-12-08 | Internal engineering procedure, not a deployment authorization.
+
+## Deployment identity and preservation
+Selected separate app origin proposal: https://bfit-app.trainwithbfit.workers.dev, base /bfit/app/. Existing GitHub Pages Hub and inert rehearsal Worker are not deployment targets. The selected hostname is not provisioned or verified. Preserve free-first hosting, portable static assets, exact package hashes, original legacy files and browser records. No payments, provisioning, DNS, route updates or release activation in this procedure.
+
+Known private candidate seal: 5216b4d77be979de203814fa791cd7b7a63bdd22399c7dc3428628cc4e569862 (112 files, 2,918,779 asset bytes excluding manifest; run48162382166). This is NOT the public build; authority and draft opens and timer locks hard-denied, offline worker denied by proposed header, 16 remaining diagnostic-reference files. No active restoration or public training admission.
+
+## Release stages (each separately recorded; do not skip)
+1. Build reproducible candidate from exact reviewed pins, verify allowlist, bytes and dependency graph, validate configuration and route intake with separate reviewed hashes. Treat a checksum as corruption detection, not authentication. Do not deploy the diagnostic or synthetic fixtures.
+2. Qualify a separately isolated non-writing host package: provider target identity, actual HTTPS headers, path behavior, 404, no cookies, byte readback and previous-version preservation. Keep offline worker disabled until cache/upgrade behavior separately qualified. Do not route existing users here.
+3. Prepare actual active runtime on the chosen origin: current production authority, separate source and destination evidence, atomic admission and mutation, explicit blocked-record disposition, supported online legacy write transition, safety and later-known evidence review. No blind rebind of an imported source baseline; no test bypass, synthetic seed, training-authorized flag flip or implicit restoration.
+4. Qualify full actual integrated package with native actions, source conflict tests, network/cache update scenarios, real devices, novice and independent accessibility checks, performance/scalability and applicable service/commercial gates. Require owner acceptance of residual boundary (old offline copies cannot be revoked or globally observed), then explicit scope and release authorization.
+5. Before any cutover, record exact previous and next provider deployment IDs, verified asset seals, route change set, independent backup/readback verification and recovery plan. Confirm rollback compatibility against destination authority schema. Keep source archive and raw file access; never clear browser storage. Enable only qualified scope after final readback.
+
+## Failure response
+If provider readback, migration, storage integrity, safety evidence, unexpected traffic, or cache/version behavior fails: stop affected new training admission, keep readable records and educational resources available where verified, retain evidence, investigate. Do not attempt automatic reconciliation or retry ambiguous transactions. A review UI cannot grant return-to-training clearance.
+If app code needs rollback after accepted new records exist, do not overwrite those records, clear storage, revert schema blindly, or repoint users to obsolete active legacy writers. A prior code deployment is usable only if it has been qualified against current data and authority state, including immutable receipts and holds; otherwise publish a separately qualified non-writing recovery surface and preserve origin and records. Repointing to a different origin strands local records and is not a recovery strategy.
+Actual provider rollback, cache/service-worker upgrade and recovery from a preserved export are separate tests. A successful private package integrity check does not establish rollback safety.
+
+## Incident and owner handoff evidence
+Record UTC time, current and intended deployment versions, exact package/route hashes, observed failure without personal record contents, affected scope, whether authority writes occurred, containment, retained evidence, independently verified readback, and explicit reviewer decision. No secrets or customer records in GitHub logs. Maintain this runbook and decision record with each release; no automatic publication.
