@@ -59,6 +59,7 @@ jobs:
           node technical/native-reliability/build-common-safety-center.mjs
           node technical/native-reliability/build-transactional-guide-education.mjs
           node technical/native-reliability/build-transactional-glutes.mjs
+          node technical/native-reliability/build-transactional-mobility.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
@@ -77,3 +78,6 @@ jobs:
       - name: Check native Glutes controller
         if: always() && !cancelled()
         run: node technical/native-reliability/check-transactional-glutes-browser.mjs
+      - name: Check native Mobility and cross-routine authority
+        if: always() && !cancelled()
+        run: node technical/native-reliability/check-transactional-mobility-browser.mjs

@@ -1,7 +1,7 @@
 // Explicit private routine-controller adapter; no global Storage monkeypatch.
 import {inspectFixture,mutateFixture} from "./common-transaction.fixture.mjs";
 export async function startRoutine({key,initialize,renderHost}){
- if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||key!=="bfit-glutes-v1")throw Error("Private routine rehearsal only");
+ if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1"].includes(key))throw Error("Private routine rehearsal only");
  let active=null,revision=null,busy=false,blocked=false,render=null;
  const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
  const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
@@ -14,7 +14,7 @@ export async function startRoutine({key,initialize,renderHost}){
   // rendered set fields. Clipboard/download remain read-only original actions.
   for(const node of renderHost.querySelectorAll("*")){
    if(["copy","download"].includes(node.id))continue;
-   for(const property of ["onclick","oninput","onchange","ontoggle"]){
+   for(const property of ["onclick","oninput","onchange","ontoggle","onsubmit"]){
     const fn=node[property];if(typeof fn!=="function"||wrapped.has(fn))continue;
     const callback=function(event){if(blocked||busy){event?.preventDefault();return;}if(event?.type==="submit")event.preventDefault();void execute(()=>fn.call(node,event));};
     wrapped.add(callback);node[property]=callback;
