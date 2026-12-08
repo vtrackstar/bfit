@@ -4861,6 +4861,20 @@
         "priority": "medium",
         "finding": "Synthetic journal edge refuses final finish at 2000 events; no permission to truncate. Performance observations are diagnostic, not real energy or customer capacity.",
         "disposition": "Measure matched history and storage workloads, improve only preservation-safe bottlenecks; maintain refusal and recovery until separately approved."
+      },
+      {
+        "id": "E1-008",
+        "lane": "L01/L04",
+        "priority": "high",
+        "finding": "Combined candidate 904 tracked files preserves all main paths and 509 app technical files by mode/blob; deliberately keeps main CI and adds only scoped baseline workflow. 43/43 previously recorded source-pin occurrences still match and 19/19 route source blobs match, but 31 aliases do not prove all fragment navigation.",
+        "disposition": "Verify exact rebuilt package digest and rendered route/closure/maintenance evidence on run 48094070366 before baseline gate. Do not deploy diagnostic tree or retire original workflows."
+      },
+      {
+        "id": "E1-009",
+        "lane": "L03",
+        "priority": "private-scope-blocking",
+        "finding": "PR124 registry records owner-confirmed 36-offer upload and working storefront, exact candidate digest, private backup, but no independent hosted parity. Earlier 38-offer reconstruction is superseded, not uploadable. Current video ordering terms require schedule first and reviews/follow-up within 30 days; older credit model deferred. Nine postpayment editor IDs reportedly recovered; schema inspection blocked by prior Zapier cap.",
+        "disposition": "Honor owner-confirmed working storefront; don't rebuild or overwrite it for missing host parity. Keep actual accepted terms, private rights/fulfillment and current Forms schema verification separate. Reuse existing provider readback; no provider writes."
       }
     ],
     "limitations": [
@@ -4868,6 +4882,36 @@
       "No current host parity, real device/AT/novice, actual provider or active restore proof.",
       "No runtime edits, provider writes, branch merge/deployment or new paid service."
     ],
-    "next": "Finish H02 artifact/recovery and source authority reconciliation; complete L01–L05 audits against immutable pins; establish B01 behavior-preserving integrated baseline; proceed to E2 only after B01 gate."
+    "next": "Check run 48094070366 and inspect targeted failures/evidence; do not claim B01 until applicable gates pass. Complete lane-specific review and consolidate findings; no new broad planning pass. Preserve existing local-only/private release boundaries.",
+    "combinedCandidate": {
+      "branch": "test/ecosystem-optimization-batch1-2026-12-08",
+      "commit": "35ba3e8181fae2ba30f26eaa9de478ad67739cbc",
+      "tree": "d9395ac9b1c5e04b34edaad5bc2174c825b7eab1",
+      "trackedFiles": 904,
+      "mainNonTechnicalPreserved": 393,
+      "appTechnicalPreserved": 509,
+      "mainPathsMissing": 0,
+      "technicalOverlay": {
+        "added": 400,
+        "modified": 2
+      },
+      "retainedMainAcquisitionReadme": true,
+      "diagnosticWorkflowsNotImported": 60,
+      "newScopedWorkflow": ".github/workflows/ecosystem-batch1-baseline.yml",
+      "workflowBlob": "6c9446f1fdfd5e72d93e9d36e16d69671cbacdfa",
+      "run": 48094070366,
+      "status": "in_progress",
+      "scope": "Isolated nonrelease baseline; keep all 60 original app workflow paths on immutable qualified app ref, no source deletions. One targeted CI run uses previous identical four build input pins and commands, verifies source-tree parity, existing maintenance tests/inventory, exact generated seal, reference/resource checks and route/beginner/closure. Full prior stress evidence retained, no redundant private stress while sources are byte-identical. New workflow pinned action versions from main, same diagnostic browser/container versions as Pass8; not yet a verified reproducible toolchain upgrade.",
+      "sourcePinsVerified": {
+        "matched": 43,
+        "total": 43,
+        "routeMainBlobsMatched": 19,
+        "routeMainBlobsTotal": 19,
+        "aliases": 31,
+        "scope": "Fresh read of prior pin occurrence list against exact current source blobs and current generator literals; not exhaustive new dependency discovery or actual route traversal."
+      },
+      "mainWorkflowSafety": "All 15 main workflows inspected; none targets this branch on push. No Pages deployment or real provider steps in the new workflow; repo Pages settings read not available. No merge/publication.",
+      "knownEvidenceLimit": "Container has no network access, so GitHub runner is execution environment. Previous artifact metadata verified but archive contents not independently recovered; expected seal required from fresh reconstruction."
+    }
   }
 }
