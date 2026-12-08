@@ -14,43 +14,43 @@
     {
       "id": "today",
       "title": "Today",
-      "planned": "See where you left off and what you can work on today.",
-      "available": "See where you left off and choose your next workout.",
+      "planned": "See what you can work on today and pick up where you left off.",
+      "available": "See what you can work on today and pick up where you left off.",
       "status": "planned"
     },
     {
       "id": "train",
       "title": "Train",
-      "planned": "Choose a workout or work toward your first push-up, pull-up, pistol squat or 5K.",
-      "available": "Choose an available routine or work toward your first push-up, pull-up, pistol squat or 5K.",
+      "planned": "Follow a workout or work toward your first push-up, pull-up, pistol squat or 5K.",
+      "available": "Follow an available workout or work toward your first push-up, pull-up, pistol squat or 5K.",
       "status": "planned"
     },
     {
       "id": "progress",
       "title": "Progress",
-      "planned": "Keep track of the workouts you save and see how your training is going.",
-      "available": "Review the workouts you’ve saved and see how your training is going.",
+      "planned": "See which workouts you’ve saved and look back at your progress.",
+      "available": "Look back at the workouts you’ve saved and see how your training is going.",
       "status": "planned"
     },
     {
       "id": "learn",
       "title": "Learn",
-      "planned": "Look up exercises and read the guides when you want to understand something about your training.",
-      "available": "Look up exercises and read the available guides without starting a workout.",
+      "planned": "Look up an exercise or read a guide when you want to know why something is in your workout.",
+      "available": "Look up an exercise or read a guide without starting a workout.",
       "status": "planned"
     },
     {
       "id": "offline",
       "title": "Training without a connection",
-      "planned": "I’m working on ways to keep selected guides and workouts available when you don’t have internet.",
-      "available": "Use the download options inside the app to save available resources before you lose your connection.",
+      "planned": "Download selected guides and workouts ahead of time so you can use them when you lose your connection.",
+      "available": "Download selected guides and workouts while you have internet, then check that they open offline.",
       "status": "planned"
     },
     {
       "id": "records",
       "title": "Your saved workouts",
-      "planned": "Keep a record of your training on the device you use and have a way to download a copy.",
-      "available": "Your workouts are saved in the browser or app on this device. Download a copy of your records from More.",
+      "planned": "Keep your training history in the browser or app you use and download a copy to keep.",
+      "available": "Your saved workouts stay in the browser or app you use. Open More to download a copy.",
       "status": "planned"
     }
   ]
