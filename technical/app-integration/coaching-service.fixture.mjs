@@ -101,7 +101,18 @@ export function createCoachingServiceFixture(){
   const a=s.agreement,eligible=active(e,asOf)&&same(a,e.agreement);
   if(!exact(capacity,["coverage","available","buffer","otherCommitments","estimates","actuals"]))return {ok:false};
   try{
-   const tasks=s.tasks.map(t=>({id:t.id,client:a.owner,kind:t.kind,state:t.status==="delivered"?(t.review?.tasks[0]?.followups.some(f=>f.answer===null)?"open":"closed"):t.status==="requested"?"draft":t.status,due:t.due,estimate:capacity.estimates[t.id]??null,actual:capacity.actuals[t.id]??null,revision:"fixture-task-revision",evidence:t.status==="uncertain"?"unknown":"verified",safety:e.safety,origin:t.status==="approved"?"human":"none"}));
+   const taskIds=new Set(s.tasks.map(t=>t.id));
+   // A workload projection cannot silently ignore unmatched estimates or count
+   // a closed task's estimate as future work. Missing values remain unknown.
+   for(const map of [capacity.estimates,capacity.actuals]){
+    if(!map||typeof map!=="object"||Array.isArray(map)||Object.entries(map).some(([k,v])=>!taskIds.has(k)||v!==null&&!int(v,0,10080)))return {ok:false};
+   }
+   const tasks=s.tasks.map(t=>{
+    const followupPending=t.status==="delivered"&&t.review?.tasks[0]?.followups.some(f=>f.answer===null)===true;
+    return {id:t.id,client:a.owner,kind:t.kind,state:t.status==="delivered"?(followupPending?"open":"closed"):t.status==="requested"?"draft":t.status,
+     // Original delivery deadline is not a verified follow-up deadline.
+     due:followupPending?null:t.due,estimate:capacity.estimates[t.id]??null,actual:capacity.actuals[t.id]??null,revision:"fixture-task-revision",evidence:t.status==="uncertain"?"unknown":"verified",safety:e.safety,origin:t.status==="approved"?"human":"none"};
+   });
    const q=coachModel.project({asOf,coverage:capacity.coverage,available:capacity.available,buffer:capacity.buffer,otherCommitments:capacity.otherCommitments,clients:[{id:a.owner,tier:a.tier,period:eligible?"active":"unknown",start:a.start,end:a.end,verification:eligible?"verified":"unknown",accepted:true,terms:a.terms,access:e.safety}],tasks});
    return {ok:true,...q};
   }catch{return {ok:false};}
