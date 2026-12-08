@@ -1,0 +1,32 @@
+name: BFit Pass 10 authority transition inventory (diagnostic only)
+on:
+  push:
+    branches: [test/pass10-authority-transition-2026-12-08]
+    paths:
+      - 'technical/app-integration/local-production-isolation.mjs'
+      - 'technical/app-integration/check-local-production-isolation.mjs'
+      - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'
+      - '.github/workflows/pass10-authority-transition-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Check production preflight continues to deny writes and recognizes nine training identities
+        run: node technical/app-integration/check-local-production-isolation.mjs
+      - name: Inventory pinned public source and classify nine training identities
+        run: node technical/native-reliability/audit-legacy-writer-inventory.mjs
