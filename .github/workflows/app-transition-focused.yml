@@ -52,6 +52,7 @@ jobs:
           path: offline-source
           persist-credentials: false
       - name: Assemble exact source and private transaction package
+        id: assemble
         run: |
           node technical/native-reliability/assemble-local-app.mjs
           node technical/native-reliability/build-production-writer.mjs
@@ -66,38 +67,39 @@ jobs:
           node technical/native-reliability/build-transactional-conditioning.mjs
           node technical/native-reliability/build-transactional-remaining-routines.mjs
       - name: Install diagnostic browsers
+        id: browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
           npx playwright install --with-deps chromium firefox webkit
       - name: Check user-facing migration
         run: node technical/native-reliability/check-migration-screen-browser.mjs
       - name: Check exact route handoff
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-exact-route-transition-browser.mjs
       - name: Check shared safety center
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-common-safety-center-browser.mjs
       - name: Check educational safety controls
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-transactional-guide-education-browser.mjs
       - name: Check native Glutes controller
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-transactional-glutes-browser.mjs
       - name: Check native Mobility and cross-routine authority
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-transactional-mobility-browser.mjs
       - name: Check native Conditioning setup and shared hold
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-transactional-conditioning-browser.mjs
       - name: Check native Keep Moving and Weekend Warrior
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-transactional-remaining-routines-browser.mjs
       - name: Check cooperating timer page ownership
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-routine-timer-ownership-browser.mjs
       - name: Check preservation of all five existing website routine records
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-routine-migration-browser.mjs
       - name: Check interrupted Weekend Warrior timer recovery
-        if: always() && !cancelled()
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-routine-interruption-browser.mjs

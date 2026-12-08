@@ -35,9 +35,8 @@ code=replace(code,"document.addEventListener('visibilitychange',()=>{if(!documen
 // Persist confirmed seconds only; never infer elapsed time across reload.
 code=replace(code,"function resetClock(){","function resetClock(){if(data.timerAttempt){const checkpoint=data.timerAttempt;const active=data.logs[checkpoint.week+'-1'];if(active&&!active.done){active.interrupted=true;active.interruptedSeconds=checkpoint.seconds;active.note=(active.note?active.note+'\\n':'')+'Circuit interrupted. Last confirmed timer time: '+checkpoint.seconds+' seconds.';}delete data.timerAttempt;save();}");
 code=replace(code,"if(finished){ stopClock(); elapsedMs=lapMs; }","if(finished){stopClock();elapsedMs=lapMs;if(data.timerAttempt){delete data.timerAttempt;save();}}else if(startedAt!==null||data.timerAttempt){if(!data.timerAttempt||data.timerAttempt.seconds!==seconds){data.timerAttempt={week:data.w,seconds};save();}}");
-code=replace(code,"startedAt=Date.now();\\n   keepScreenAwake();","startedAt=Date.now();data.timerAttempt={week:data.w,seconds:lastShownSeconds};if(!save()){stopClock();return;}\\n   keepScreenAwake();".replaceAll("\\n","\n"));
+code=replace(code,"startedAt=Date.now();\n   keepScreenAwake();","startedAt=Date.now();data.timerAttempt={week:data.w,seconds:lastShownSeconds};if(!save()){stopClock();return;}\n   keepScreenAwake();");
 code=replace(code,"save();}resetClock();}","delete data.timerAttempt;save();}resetClock();}");
-code=replace(code,"function render(){if(!canTrain())interruptClock();","function render(){if(!canTrain())interruptClock();");
 assert(code.trimEnd().endsWith("render();"));
 code=code.trimEnd().slice(0,-"render();".length)+"if(data.timerAttempt){const t=data.timerAttempt;if(!t||!['1','2','3','4'].includes(String(t.week))||!Number.isInteger(t.seconds)||t.seconds<0||t.seconds>=540||!data.logs[t.week+'-1'])throw Error('Unreviewed circuit checkpoint');resetClock();}\\nrender();".replace("\\n","\n");
 assert(code.trimEnd().endsWith("render();"));code=code.trimEnd()+"\nonStop(stopClock);\nreturn render;\n";
