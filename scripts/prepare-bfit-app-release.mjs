@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {execFileSync} from "node:child_process";
 import {validate} from "./sync-bfit-app-guide.mjs";
-const rev="3e8f52a744b66bbeb0ada663a377b046e30f6fe2",seal="3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee",version="d6783328-ca5b-4578-acff-5fb973eac4a9",url="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html";
+const rev="57c12476ed0be723f9823e56e5272987a99599bc",seal="2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a",version="58206c8c-234c-4d2c-8a16-c0c07e7a3929",url="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html";
 const source="config/bfit-app-guide.json",cfg=JSON.parse(fs.readFileSync(source,"utf8"));
 assert.equal(cfg.release.status,"coming-soon","Use the existing prelaunch state only");
 const required=["ownerApproval","protectedOpening","publicReadback","browserVerification","privacyVerification","supportVerification","beginnerVerification","accessibilityVerification"];
-const template={schema:1,revision:rev,seal,providerVersion:version,url,accessMode:"install-verified",ownerApproval:null,protectedOpening:null,authenticatedReadback:null,publicReadback:null,browserVerification:null,installVerification:null,privacyVerification:null,supportVerification:null,beginnerVerification:null,accessibilityVerification:null,features:{today:null,train:null,progress:null,learn:null,records:null}};
+const template={schema:1,revision:rev,seal,providerVersion:version,url,accessMode:"browser-only",ownerApproval:null,protectedOpening:null,authenticatedReadback:null,publicReadback:null,browserVerification:null,installVerification:null,privacyVerification:null,supportVerification:null,beginnerVerification:null,accessibilityVerification:null,features:{today:null,train:null,progress:null,learn:null,records:null}};
 // Evidence must be filled from observed results, not the synthetic fixture,
 // a provider build check, or the earlier intercepted/loopback tests.
 function evidence(s){return typeof s==="string"&&s.trim().length>=20&&!/synthetic only|pending|not verified|placeholder|TODO/i.test(s)&&(process.argv.includes("--check")||!/test fixture|synthetic|simulated|mock/i.test(s));}
@@ -36,7 +36,7 @@ if(process.argv.includes("--template")){
  // Explicit, non-persisted synthetic evidence for tests only. Reject incomplete
  // records independently; never output this fixture as launch evidence.
  const readback={passed:true,seal,checked:90,missing:8,errors:[],origin:new URL(url).origin,reference:"Test fixture: exact host readback"};
- const sample={...template,authenticatedReadback:readback,publicReadback:readback,features:Object.fromEntries(Object.keys(template.features).map(k=>[k,"Test fixture: feature verification "+k])),installVerification:"Test fixture: device verification"};
+ const sample={...template,accessMode:"install-verified",authenticatedReadback:readback,publicReadback:readback,features:Object.fromEntries(Object.keys(template.features).map(k=>[k,"Test fixture: feature verification "+k])),installVerification:"Test fixture: device verification"};
  for(const k of required.filter(k=>!k.endsWith("Readback")))sample[k]="Test fixture: evidence contract "+k;
  const good=prepare(sample);assert.equal(good.release.url,url);assert.equal(good.release.approvedRevision,rev);
  assert.equal(good.features.find(f=>f.id==="offline").status,"hidden");
