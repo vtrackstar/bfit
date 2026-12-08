@@ -20,14 +20,38 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await weight.fill("20");await ready();await p.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).fill("8");await ready();
   const saved=await read(),raw=saved.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")?.[1];
   ck(typeof raw==="string"&&JSON.parse(raw).records["1A"].moves.thrust.reps[0]==="8",name+" actual routine practice stored");
+  // The native full-workout path must preserve the separate unfinished Day A.
+  const glutes=async()=>JSON.parse((await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1")[1]);
+  await p.locator("#day").selectOption("B");await ready();
+  for(const card of [p.locator("#cards article").nth(0),p.locator("#cards article").nth(1)]){
+   await card.getByLabel(/: Weight$/).fill("20");await ready();
+   await card.getByLabel(/: Set 1 reps$/).fill("8");await ready();
+   await card.getByLabel(/: Set 2 reps$/).fill("8");await ready();
+   await card.getByLabel(/: My reps felt controlled$/).check();await ready();
+  }
+  await p.locator("#sessionOutcome").selectOption("normal");await ready();
+  await p.locator("#finish").click();await ready();
+  const complete=await glutes();
+  ck(complete.records["1B"].done===true&&!complete.records["1B"].shortened&&!complete.records["1B"].interrupted,name+" full native workout saved");
+  ck(complete.records["1A"].moves.thrust.reps[0]==="8"&&!complete.records["1A"].done,name+" separate unfinished practice retained");
+  await p.reload();await ready();
+  ck((await glutes()).records["1B"].done===true&&await p.locator("#finish").textContent()==="Reopen workout",name+" completion and intentional reopen control survive reload");
+  await p.locator("#finish").click();await ready();
+  ck((await glutes()).records["1B"].done===false,name+" explicit reopen changes same visit");
+  await p.locator("#finish").click();await ready();
+  const finished=await glutes();
+  ck(Object.values(finished.records).filter(r=>r.done).length===1&&finished.records["1B"].done===true,name+" refinish does not create duplicate visit");
+  await p.locator("#day").selectOption("A");await ready();
+  const beforeHold=await read();
   await p.locator("#sessionOutcome").selectOption("unsure");await ready();
   const held=await read(),record=JSON.parse(held.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")[1]);
   ck(record.records["1A"].interrupted===true&&record.records["1A"].moves.thrust.reps[0]==="8",name+" incomplete practice retained");
   ck(held.snapshot.rows.some(([k,v])=>k.startsWith("bfit-safety-v1:hold:")&&JSON.parse(v).source==="build-glutes"&&JSON.parse(v).scope==="broad"),name+" shared hold persisted with routine");
-  ck(held.snapshot.revision===saved.snapshot.revision+1,name+" one transaction for concern and workout");
+  ck(held.snapshot.revision===beforeHold.snapshot.revision+1,name+" one transaction for concern and workout");
+  ck(JSON.stringify(record.records["1B"])===JSON.stringify(finished.records["1B"]),name+" safety interruption retains prior completed visit");
   ck(await p.evaluate(()=>localStorage.length===0),name+" no competing storage");
   await p.goto(base+"app/index.html");await p.getByText("Training paused — review the originating safety concern.",{exact:true}).first().waitFor();ck(await p.getByText("Training paused — review the originating safety concern.",{exact:true}).count()===4,name+" four native controllers see Glutes hold");
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"actual Glutes controller in private common transaction",releaseAdmission:false}));assert.equal(checks,18);
+console.log(JSON.stringify({checks,scope:"actual Glutes controller in private common transaction",releaseAdmission:false}));assert.equal(checks,36);

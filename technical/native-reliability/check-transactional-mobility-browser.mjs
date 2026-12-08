@@ -22,15 +22,32 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await field.selectOption("comfortable");await ready();
   await p.getByRole("button",{name:"Save how this felt",exact:true}).first().click();await ready();
   const practiced=await read(),record=JSON.parse(practiced.snapshot.rows.find(([k])=>k==="bfit-mobility-draft-v1")[1]);ck(record.plan.some(x=>x.history.length>0),name+" confirmed practice saved");
+  const item=record.plan.find(x=>x.history.length>0),identity=x=>x.key===item.key&&x.side===item.side;
+  const mobility=async()=>JSON.parse((await read()).snapshot.rows.find(([k])=>k==="bfit-mobility-draft-v1")[1]);
+  await p.reload();await ready();
+  const reopened=await mobility();
+  ck(JSON.stringify(reopened.plan.find(identity).history)===JSON.stringify(item.history),name+" saved practice survives reload");
+  const index=reopened.plan.findIndex(identity);
+  ck(await p.locator("#cards article").nth(index).getByText("Practice recorded today. Return another day to record again.",{exact:true}).isVisible(),name+" same-day duplicate practice explicitly unavailable");
+  ck(await p.locator("#cards article").nth(index).getByRole("button",{name:"Save how this felt",exact:true}).count()===0,name+" no duplicate save control for same exercise and day");
+  await p.clock.setFixedTime(new Date("2026-12-08T23:00:00Z"));await p.reload();await ready();
+  const next=await mobility(),card=p.locator("#cards article").nth(next.plan.findIndex(identity));
+  await card.getByLabel("How did this movement feel?",{exact:true}).selectOption("comfortable");await ready();
+  await card.getByRole("button",{name:"Save how this felt",exact:true}).click();await ready();
+  const repeated=await mobility(),history=repeated.plan.find(identity).history;
+  ck(history.length===item.history.length+1&&JSON.stringify(history.slice(0,-1))===JSON.stringify(item.history),name+" next-day practice appends without replacing history");
+  ck(JSON.stringify(repeated.archive.find(identity).history)===JSON.stringify(history),name+" archive and active exercise history agree");
+  const beforeHold=await read();
   await p.getByLabel("How did this movement feel?",{exact:true}).first().selectOption("unsure");await ready();
   const stopped=await read(),hold=JSON.parse(stopped.snapshot.rows.find(([k])=>k==="bfit-mobility-draft-v1")[1]);
   ck(!!hold.safetyHold&&hold.plan.some(x=>x.history.length>0),name+" interrupted routine preserves practice");
   ck(stopped.snapshot.rows.some(([k,v])=>k.startsWith("bfit-safety-v1:hold:")&&JSON.parse(v).source==="build-mobility"&&JSON.parse(v).scope==="broad"),name+" shared safety event");
-  ck(stopped.snapshot.revision===practiced.snapshot.revision+1,name+" atomic routine interruption");
+  ck(stopped.snapshot.revision===beforeHold.snapshot.revision+1,name+" atomic routine interruption");
+  ck(hold.archive.find(identity).history.length>=history.length,name+" safety interruption preserves earlier practice archive");
   ck(await p.evaluate(()=>localStorage.length===0),name+" no independent writer");
   await p.goto(base+"guides/build-your-glutes/index.html");await ready();ck(await p.locator("#gluteSharedStatus").isVisible(),name+" Glutes sees same common hold");
   await p.goto(base+"app/index.html");await p.getByText("Training paused — review the originating safety concern.",{exact:true}).first().waitFor();ck(await p.getByText("Training paused — review the originating safety concern.",{exact:true}).count()===4,name+" native app shares hold");
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"actual Mobility and Glutes routines sharing native safety authority",releaseAdmission:false}));assert.equal(checks,24);
+console.log(JSON.stringify({checks,scope:"actual Mobility and Glutes routines sharing native safety authority",releaseAdmission:false}));assert.equal(checks,42);
