@@ -1,0 +1,44 @@
+name: BFit Pass 5 plan integrity (private)
+on:
+  push:
+    branches: [test/app-pass5-plan-integrity-2026-12-08]
+    paths:
+      - 'technical/app-integration/**'
+      - '.github/workflows/app-pass5-plan-integrity-private.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-pass5-integrity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: native-source
+          persist-credentials: false
+      - name: Verify native premade prescription and record preservation
+        run: node technical/app-integration/check-pass5-native-plan-integrity.mjs native-source
+      - name: Verify reference and revision lifecycle
+        if: always() && !cancelled()
+        run: node technical/app-integration/plan-reference-lifecycle.fixture.mjs
+      - name: Verify personalized workout execution
+        if: always() && !cancelled()
+        run: node technical/app-integration/personalized-plan-execution.fixture.mjs
+      - name: Verify personalized multimodal and structured scheduling
+        if: always() && !cancelled()
+        run: |
+          node technical/app-integration/check-personalized-multimodal.mjs
+          node technical/app-integration/check-personalized-structure.mjs
+      - name: Verify fictional private delivery admission
+        if: always() && !cancelled()
+        run: node technical/app-integration/private-delivery-admission.fixture.mjs
