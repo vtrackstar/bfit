@@ -139,9 +139,15 @@ export function createPaidSessionGuard({plan,storage,ledger,clock=()=>new Date()
   function restore(raw){
     assertUsable();if(active())throw Error("Close or review the active workout before restoring.");
     const previous=storage.getItem(storageKey(plan));
-    const next=preserveInterruptions(plan,getLog(),restoreJSON(plan,raw,clock()));
+    const current=getLog();
+    const next=preserveInterruptions(plan,current,restoreJSON(plan,raw,clock()));
     if(next.entries.some(e=>complete(e)&&interrupted(e.session_id)))throw Error("Backup includes an interrupted workout. Keep the current log for review.");
     assertUsable();if(active())throw Error("Workout started before restore.");ensureCurrent(previous);
+    // Candidate: no replacement of an existing record. Identical validated backup is a no-op.
+    if(previous!==null){
+      if(JSON.stringify(current)!==JSON.stringify(next))throw Error("Your current workout record has not been replaced. Keep both backups for review.");
+      return inspect();
+    }
     try{writeLog(next);}catch(e){failed=true;throw e;}
     return inspect();
   }
