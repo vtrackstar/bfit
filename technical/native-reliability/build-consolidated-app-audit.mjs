@@ -1,5 +1,6 @@
 // Private consolidated package, not production authority. Preserve original intermediate builds.
 import assert from "node:assert/strict";
+import {milestoneRoutes,educationRoutes,legacyAliases} from "./local-app-route-contract.mjs";
 import {alignShellColors} from "./local-shell-design.mjs";
 import {sourcePins} from "./local-app-build-contract.mjs";
 import {readFileSync,writeFileSync,cpSync,existsSync,mkdirSync,readdirSync,lstatSync} from "node:fs";
@@ -148,7 +149,7 @@ put("app/shell.mjs",shell);
 // Validate emitted code, not just this generator, before starting browser tests.
 execFileSync(process.execPath,["--check",join(root,"app/shell.mjs")],{stdio:"inherit"});
 const integrated=[...routines.map(x=>x[2]),"guides/50-plus/index.html","guides/50-plus/plan/index.html","guides/50-plus/progress/index.html"];
-const educational=["guides/50-plus/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/foundation/example-week.html","guides/gamer-fit/walkthrough.html","guides/mobility/example-week.html","guides/run-strong/example-week.html"];
+const educational=educationRoutes();
 for(const path of [...new Set([...integrated,...educational])]){
  let html=get(path);assert(/<main\b[^>]*>/.test(html));
  const relativeApp=posix.relative(posix.dirname(path),"app/index.html");
@@ -330,12 +331,11 @@ const overlayRoot="consolidated-route-handoff-rehearsal";
 assert(!existsSync(overlayRoot));
 const pin=sourcePins["main-source"];
 assert.equal(execFileSync("git",["rev-parse","HEAD"],{cwd:"main-source",encoding:"utf8"}).trim(),pin);
-const titles=new Map([...routines.map(x=>[x[2],x[1]]),["guides/50-plus/index.html","Keep Moving 50+"],["guides/50-plus/plan/index.html","Keep Moving 50+ plan"],["guides/50-plus/progress/index.html","Keep Moving 50+ progress"],["milestones/first-push-up/index.html","Your First Push-Up"],["milestones/first-pull-up/index.html","Your First Pull-Up"],["milestones/first-pistol-squat/index.html","Your First Pistol Squat"],["milestones/first-5k/index.html","Your First 5K"],...educational.map(p=>[p,"BFit educational guide"])]);
+const titles=new Map([...routines.map(x=>[x[2],x[1]]),["guides/50-plus/index.html","Keep Moving 50+"],["guides/50-plus/plan/index.html","Keep Moving 50+ plan"],["guides/50-plus/progress/index.html","Keep Moving 50+ progress"],...milestoneRoutes().map(([slug,title])=>["milestones/"+slug+"/index.html",title]),...educational.map(p=>[p,"BFit educational guide"])]);
 const handoffEntries=[];
 for(const [path,title] of titles){
  assert(set.has(path)&&existsSync(join("main-source",path)),path);
- const aliases=["/bfit/"+path];
- if(path.endsWith("/index.html"))aliases.push("/bfit/"+path.slice(0,-"index.html".length));
+ const aliases=legacyAliases(path);
  const canonical="/bfit/app-rehearsal/"+path;
  const old=readFileSync(join("main-source",path));
  const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' | BFit</title><main><h1>'+title+'</h1><p>Open the shared BFit resource. Keep your original records.</p><p><a href="'+canonical+'">Open shared resource</a></p><p><a href="/bfit/app-rehearsal/app/migration.html">Review existing training records</a></p><p><a href="/bfit/">Back to Training Hub</a></p></main></html>';
