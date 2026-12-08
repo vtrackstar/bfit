@@ -1,0 +1,26 @@
+name: BFit Pass 6 historical period extension (private)
+on:
+  push:
+    branches: [test/app-pass6-coaching-workflow-2026-12-08]
+    paths:
+      - 'technical/app-integration/coach-period-reconciliation.fixture.mjs'
+      - 'technical/app-integration/check-coach-period-reconciliation.mjs'
+      - 'technical/app-integration/coach-source-reconciliation.fixture.mjs'
+      - 'technical/app-integration/coach-workflow.fixture.mjs'
+      - '.github/workflows/app-pass6-period-extension.yml'
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node technical/app-integration/check-coach-source-reconciliation.mjs
+          node technical/app-integration/check-coach-period-reconciliation.mjs
