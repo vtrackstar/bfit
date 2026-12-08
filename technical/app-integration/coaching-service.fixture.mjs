@@ -30,6 +30,10 @@ function active(e,asOf){
 }
 function identity(actor,a,role){return actor?.verified===true&&actor.fresh===true&&actor.online===true&&actor.tenant===a.tenant&&actor.role===role&&(role==="client"?actor.actor===a.owner:actor.actor===a.coach&&actor.assignedClients?.includes(a.owner));}
 function allowance(s,w){return s.tasks.filter(t=>t.window===w.id).length;}
+// Included reviews mirror feedback and receipt into their parent task. Count the
+// authoritative nested evidence once; compare against ordinary coaching tasks too.
+function evidenceIds(t){const v=t.review?.tasks[0];return v?[...v.submissions,v.feedback,v.delivery?.receipt,...v.followups.flatMap(f=>[f.question,f.answer])].filter(Boolean):[t.feedback,t.receipt].filter(Boolean);}
+function uniqueEvidence(tasks,target){const ids=evidenceIds(target);return new Set(ids).size===ids.length&&!tasks.some(other=>other.id!==target.id&&evidenceIds(other).some(k=>ids.includes(k)));}
 function privateBoundary(actor,a,action,extra={}){
  return authorizeFixture({tenant:a.tenant,owner:a.owner,action,publicOrigin:false,privateCache:false,revisionMatched:true,...extra},{...actor,service:"active",termsMatched:true,paymentVerified:true}).allow;
 }
@@ -65,9 +69,7 @@ export function createCoachingServiceFixture(){
     const updated=applyIncludedReview(t,a,e,actor,d,asOf);
     if(!updated)return fail(s,"Included review needs reconciliation");
     // Receipt and pointer identifiers cannot be reused across distinct included obligations.
-    const identifiers=x=>{const v=x.review?.tasks[0];return v?[...v.submissions,v.feedback,v.delivery?.receipt,...v.followups.flatMap(f=>[f.question,f.answer])].filter(Boolean):[];};
-    const ids=identifiers(updated);
-    if(new Set(ids).size!==ids.length||n.tasks.some(other=>other!==t&&(identifiers(other).some(k=>ids.includes(k))||other.receipt&&ids.includes(other.receipt))))return fail(s,"Review evidence reused");
+    if(!uniqueEvidence(n.tasks,updated))return fail(s,"Review evidence reused");
     n.tasks[n.tasks.indexOf(t)]=updated;
    }else{
     if(!t||!coach||t.kind==="video-review")return fail(s,"Assigned human coach or included review workflow required");
@@ -86,6 +88,10 @@ export function createCoachingServiceFixture(){
      t.status="delivered";
     }else return fail(s,"Unsupported action");
    }
+   // Symmetric uniqueness: no action can claim another obligation\u2019s feedback,
+   // footage, answer or receipt, regardless of which service was handled first.
+   const changed=n.tasks.find(x=>x.id===r.task);
+   if(!changed||!uniqueEvidence(n.tasks,changed))return fail(s,"Review evidence reused");
    n.version++;n.events.push({version:n.version,task:r.task,action:r.action});
    return {ok:true,state:n,sent:false,planActivated:false,releaseAdmission:false};
   }catch{return fail(s,"Invalid coaching action");}
