@@ -62,15 +62,16 @@ try {
         assert.equal(await page.locator('h1').count(), 1);
         assert.equal(await page.locator('#guides > .cards > a.card').count(), expected.length);
         const appGuide=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8'));
-        const teaser=page.locator('.upcoming .card--coming');
+        const teaser=page.locator('.discovery-paths [data-app-guide]');
         const live=appGuide.release.status==='available';
-        assert.equal((await teaser.locator('.coming-title').innerText()).trim(),'The BFit App');
-        assert.equal(await page.locator('#upcoming-title').innerText(),live?'The BFit App':'Coming next');
-        assert.equal((await teaser.locator('.card-action').innerText()).trim(),live?'Explore the BFit App':'Coming Soon');
-        if(live){assert.equal(await teaser.getAttribute('href'),'app-guide/');assert.equal(await teaser.isEnabled(),true);}
+        assert.equal(await teaser.count(),1);
+        assert.equal(await page.locator('[data-app-guide]').count(),1,'One app entry only');
+        assert.equal((await teaser.locator('strong').innerText()).trim(),'The BFit App');
+        assert.equal(await page.locator('#upcoming-title').innerText(),'The BFit App');
+        assert.equal((await teaser.locator('.start-action').innerText()).trim(),live?'Explore the BFit App →':'Coming Soon');
+        if(live){assert.equal(await teaser.getAttribute('href'),'app-guide/');assert.equal(await teaser.isEnabled(),true);if(appGuide.release.accessMode==='browser-only')assert.equal(await teaser.locator('.app-beta-label').innerText(),'Public beta');}
         else{assert.equal(await teaser.getAttribute('disabled'),'');assert.equal(await teaser.locator('a,input').count(),0);assert.equal(await teaser.getAttribute('href'),null);}
-        assert.deepEqual(await teaser.locator('.app-teaser-areas > span').allTextContents(),['Train','Track','Learn']);
-        assert.ok(await teaser.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'App teaser must not overflow');
+        assert.ok(await teaser.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'App entry must not overflow');
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Free Your First resources must precede paid programs');
         assert.equal(await page.locator('a[href="#coaching"]').count() > 0, true, 'Coaching must be easy to find from hub nav');
         const metrics = await page.evaluate(() => ({
@@ -108,14 +109,15 @@ try {
         }
         assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
         assert.equal(await page.locator('.collection-nav.paid-store-link a[href="https://bfittraining.tiiny.site/"]').count(),1);
-        const discovery=page.locator('.discovery-paths a');
-        assert.equal(await discovery.count(),2);
+        const discovery=page.locator('.discovery-paths > .start-discovery');
+        assert.equal(await discovery.count(),3);
         assert.equal(await discovery.first().getAttribute('href'),'start/');
+        assert.equal(await discovery.nth(1).getAttribute('data-app-guide'),live?'available':'coming-soon');
         assert.equal(await discovery.last().getAttribute('href'),'https://bfittraining.tiiny.site/');
-        const [freeBox,paidBox]=await Promise.all([discovery.first().boundingBox(),discovery.last().boundingBox()]);
-        for(const box of [freeBox,paidBox])assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Discovery card clipped or too small');
-        if(screen.width<=680)assert.ok(paidBox.y>=freeBox.y+freeBox.height-1,'Mobile discovery cards must stack free-first');
-        else assert.ok(paidBox.x>=freeBox.x+freeBox.width-1,'Wide discovery cards must sit side by side');
+        const [freeBox,appBox,paidBox]=await Promise.all([discovery.first().boundingBox(),discovery.nth(1).boundingBox(),discovery.last().boundingBox()]);
+        for(const box of [freeBox,appBox,paidBox])assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Discovery card clipped or too small');
+        if(screen.width<=680){assert.ok(appBox.y>=freeBox.y+freeBox.height-1&&paidBox.y>=appBox.y+appBox.height-1,'Mobile discovery cards must stack beginner, app, paid');assert.ok(Math.abs(freeBox.width-appBox.width)<=2&&Math.abs(appBox.width-paidBox.width)<=2);}
+        else{assert.ok(appBox.x>=freeBox.x+freeBox.width-1&&paidBox.x>=appBox.x+appBox.width-1,'Wide discovery cards must sit side by side');assert.ok(Math.abs(freeBox.width-appBox.width)<=2&&Math.abs(appBox.width-paidBox.width)<=2);assert.ok(Math.abs(freeBox.height-appBox.height)<=2&&Math.abs(appBox.height-paidBox.height)<=2);}
         assert.equal(await page.locator('nav a[href="services/"]').count(),1);
         assert.equal(await page.locator('[data-paid-program]').count(),0);
         assert.equal(await page.locator('.combine-guides summary').count(),0);

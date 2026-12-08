@@ -76,10 +76,11 @@ export const validate=(cfg,fingerprint)=>{
  if(rel.sourceFingerprint!==fingerprint)fail("App source changed; review feature availability, installation and saving instructions, and refresh evidence before publishing.");
 };
 export const teaser=(html,cfg)=>{
- const m=html.match(/<(?:button|a)\b[^>]*class="card card--coming"[^>]*>[\s\S]*?<\/(?:button|a)>/);if(!m)throw Error("Missing Hub teaser");
- let block=m[0];const live=cfg.release.status==="available";
- block=block.replace(/^<(?:button|a)\b[^>]*>/,live?'<a class="card card--coming" href="app-guide/" data-app-guide="available">':'<button class="card card--coming" type="button" disabled data-app-guide="coming-soon">').replace(/<\/(?:button|a)>$/g,live?"</a>":"</button>").replace(/<span class="card-action">[^<]*<\/span>/,`<span class="card-action">${live?"Explore the BFit App":"Coming Soon"}</span>`).replace(/<span class="coming-description">[^<]*<\/span>/,`<span class="coming-description">${live?"See what you can use the BFit App for and how to open it on your device.":"I'm building an app to make it easier to follow your workouts, track your progress and stay consistent with your training."}</span>`);
- return html.replace(m[0],block).replace(/(<h2 id="upcoming-title">)[^<]*(<\/h2>)/,(_,open,close)=>open+(live?"The BFit App":"Coming next")+close);
+ const begin="<!-- BFit:app-entry:start -->",end="<!-- BFit:app-entry:end -->",live=cfg.release.status==="available",browserOnly=live&&cfg.release.accessMode==="browser-only";
+ if(html.split(begin).length!==2||html.split(end).length!==2)throw Error("Missing or duplicate Hub app entry marker");
+ const block=live?'<a class="start-discovery app-discovery" href="app-guide/" data-app-guide="available"><strong id="upcoming-title">The BFit App</strong>'+(browserOnly?'<span class="app-beta-label">Public beta</span>':'')+'<span>Follow your workouts, save your progress and learn as you train.</span><span class="start-action">Explore the BFit App →</span></a>':'<button class="start-discovery app-discovery" type="button" disabled data-app-guide="coming-soon"><strong id="upcoming-title">The BFit App</strong><span>I’m building an app to make it easier to follow your workouts, save your progress and learn as you train.</span><span class="start-action">Coming Soon</span></button>';
+ const a=html.indexOf(begin),b=html.indexOf(end,a);if(b<a)throw Error("Invalid app entry region");
+ return html.slice(0,a)+begin+block+end+html.slice(b+end.length);
 };
 const read=p=>fs.readFileSync(p,'utf8');
 const fingerprint=()=>{const files=execFileSync('git',['ls-files','-z','--','app/','guides/','milestones/','exercise-library/','shared/','assets/','technical/native-reliability/','technical/app-integration/','technical/offline/','technical/production/','technical/backend/']).toString().split('\0').filter(Boolean).sort();const h=createHash('sha256');for(const p of files){h.update(p+'\0');h.update(createHash('sha256').update(fs.readFileSync(p)).digest('hex')+'\0');}return h.digest('hex');};
