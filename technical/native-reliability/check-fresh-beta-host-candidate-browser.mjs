@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {chromium,firefox,webkit} from "playwright";
-const final=process.env.BFIT_FINAL_CANDIDATE==="1",installable=final||process.env.BFIT_INSTALLABLE_CANDIDATE==="1",root=final?"beta-conflict-stop-overlay":installable?"installable-beta-candidate":"fresh-beta-host-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),origin=meta.origin,base=meta.basePath;
+const live=process.env.BFIT_LIVE_HOST==="1",final=process.env.BFIT_FINAL_CANDIDATE==="1",installable=final||process.env.BFIT_INSTALLABLE_CANDIDATE==="1",root=final?"beta-conflict-stop-overlay":installable?"installable-beta-candidate":"fresh-beta-host-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),origin=meta.origin,base=meta.basePath;
 const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
-assert.equal(hash(raw),meta.candidateSeal);if(final)assert.equal(meta.candidateSeal,"3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee");assert.equal(meta.deploy,false);assert.equal(meta.releaseAdmission,false);
+assert.equal(hash(raw),meta.candidateSeal);if(final)assert.equal(meta.candidateSeal,"3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee");assert(!live||final,"Live test only against final sealed candidate");assert.equal(meta.deploy,false);assert.equal(meta.releaseAdmission,false);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream";
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++;console.log("PASS "+m);};
@@ -14,7 +14,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  try{
  const context=async()=>{
   const c=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York",serviceWorkers:"block"});
-  await c.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith(base))return r.abort();const p=u.pathname.slice(base.length),b=files.get(p);return r.fulfill({status:b?200:404,contentType:b?mime(p):"text/plain",headers:meta.headers,body:b??"Not found"});});
+  if(!live)await c.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith(base))return r.abort();const p=u.pathname.slice(base.length),b=files.get(p);return r.fulfill({status:b?200:404,contentType:b?mime(p):"text/plain",headers:meta.headers,body:b??"Not found"});});
   const p=await c.newPage();await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});return {c,p};
  };
  const read=p=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectAdmissionFixture(indexedDB);});
@@ -83,6 +83,15 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   for(const path of ["probe.html","wrong.html","offline/pilot.html","app/personalized.html","app/video-review.html","app/coaching.html","app/migration.html"]){const r=await p.goto(origin+base+path);ck(r.status()===404,name+" deferred/test route absent "+path);}
   await p.goto(origin+base+"destination-record-review.html");ck(await p.getByLabel("Choose your saved BFit record file",{exact:true}).isEnabled(),name+" read-only recovery route available");
   await p.goto(origin+base+"app/index.html#learn");await p.getByText("This first release requires an internet connection.",{exact:true}).waitFor();ck(await p.getByRole("link",{name:"Manage offline reading",exact:true}).count()===0,name+" offline not advertised");
+  if(live){
+   await p.goto(origin+base+"app/index.html#progress");
+   await p.getByRole("heading",{name:"Progress",exact:true}).waitFor();
+   ck(await p.getByText("1 recorded session · Your training history is saved",{exact:true}).count()>=1,name+" live progress shows saved session");
+   await p.getByRole("button",{name:"More",exact:true}).click();
+   const backup=p.getByRole("button",{name:"Download a copy of your saved records",exact:true});
+   const download=await Promise.all([p.waitForEvent("download"),backup.click()]);
+   ck(!await download[0].failure(),name+" live device record download");
+  }
   if(installable){
    await p.goto(origin+base+"app/index.html");
    ck(await p.locator('link[rel="manifest"]').getAttribute("href")===base+"install/manifest.webmanifest",name+" exact installed app manifest link");
@@ -93,4 +102,4 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   await ui.c.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:installable?"intercepted exact installable host-bound package; service worker separately qualified":"intercepted exact host-bound fresh beta package; not deployed",releaseAdmission:false,deploy:false}));
+console.log(JSON.stringify({checks,scope:live?"actual HTTPS native app journey; isolated fictional browser records; no physical or public release claim":installable?"intercepted exact installable host-bound package; service worker separately qualified":"intercepted exact host-bound fresh beta package; not deployed",releaseAdmission:false,deploy:false}));
