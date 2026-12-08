@@ -38,7 +38,26 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await x.waitForFunction(async()=>{const m=await import("./authority.mjs");return (await m.inspectAuthority(indexedDB)).status==="quarantined";});
   ck(await x.evaluate(()=>localStorage.length===0),name+" reverted source still causes durable quarantine");
   await aba.close();
+  // Close every authority page before the legacy mutation, so no storage
+  // listener can quarantine the saved records until the first inspection.
+  for(const scenario of ["changed","unrelated","quarantine-abort"]){
+   const cold=await browser.newContext();
+   await cold.route("**/*",r=>{const u=r.request().url();if(u===base+"authority.mjs")return r.fulfill({contentType:"text/javascript",body:source});if(u===base+"index.html"||u===legacy)return r.fulfill({contentType:"text/html",body:"<!doctype html><title>Cold read rehearsal</title>"});return r.abort();});
+   const seed=await cold.newPage();await seed.goto(base+"index.html");
+   const original=await seed.evaluate(async()=>{const m=await import("./authority.mjs");await m.initializeAuthority(indexedDB,true);return m.inspectAuthority(indexedDB);});
+   await seed.close();
+   const old=await cold.newPage();await old.goto(legacy);await old.evaluate(s=>localStorage.setItem(s==="unrelated"?"other-key":"bfit-safety-v1:hold:late","{}"),scenario);
+   const fresh=await cold.newPage();await fresh.goto(base+"index.html");
+   if(scenario==="quarantine-abort")await fresh.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){const r=put.apply(this,a);this.transaction.abort();return r;};});
+   const readFresh=()=>fresh.evaluate(async()=>(await import("./authority.mjs")).inspectAuthority(indexedDB));
+   const q=await readFresh();
+   if(scenario==="unrelated"){ck(q.status==="ready"&&JSON.stringify(q.snapshot)===JSON.stringify(original.snapshot),name+" unrelated storage leaves authority unchanged");}
+   else if(scenario==="quarantine-abort"){ck(q.status==="unavailable"&&q.snapshot===null,name+" failed quarantine never reports readiness");await fresh.reload();const later=await readFresh();ck(later.status==="quarantined"&&JSON.stringify(later.snapshot.rows)===JSON.stringify(original.snapshot.rows),name+" durable recovery on next read");}
+   else{ck(q.status==="quarantined"&&JSON.stringify(q.snapshot.rows)===JSON.stringify(original.snapshot.rows),name+" cold read detects legacy change without event");await fresh.reload();ck((await readFresh()).status==="quarantined",name+" durable cold-read quarantine");}
+   await cold.close();
+  }
+
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"actual intercepted HTTPS guarded writer with simulated stale legacy tab",legacyWriterExclusionProven:false,releaseAdmission:false}));
-assert.equal(checks,24);
+assert.equal(checks,39);
