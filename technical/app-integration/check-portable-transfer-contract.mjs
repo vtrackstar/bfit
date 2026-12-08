@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import {reviewTransferPlan,reviewTransferReadback} from "./portable-transfer-contract.mjs";
+const src={origin:"https://legacy.example",basePath:"/bfit/",authority:"bfit-legacy-v1",schema:1};
+const dst={origin:"https://app.example",basePath:"/app/",authority:"bfit-native-v1",schema:1};
+const plan={version:1,source:src,destination:dst,candidate:"a".repeat(40),inventory:"b".repeat(64),adapterDigest:"c".repeat(64)};
+const proof={...plan,backupDigest:"d".repeat(64),readbackDigest:"d".repeat(64),byteLength:100,readbackLength:100,destinationState:"missing",nativeReview:"reviewed",sourceObservation:"unchanged-observation",confirmed:true};
+let checks=0;
+function check(r,status,mode){assert.equal(r.status,status);if(mode)assert.equal(r.mode,mode);for(const k of ["deploy","writeAuthorized","restoreAuthorized","trainingAuthorized"])assert.equal(r[k],false,k);checks++;}
+check(reviewTransferPlan(plan),"review-required","cross-origin-transfer");
+check(reviewTransferPlan({...plan,destination:src}),"review-required","same-endpoint");
+check(reviewTransferPlan({...plan,destination:{...src,basePath:"/app/"}}),"review-required","same-origin-route-change");
+check(reviewTransferPlan({...plan,destination:{...src,schema:2}}),"review-required","same-origin-authority-or-schema-change");
+check(reviewTransferPlan({...plan,destination:{...src,authority:"bfit-other-v1"}}),"review-required","same-origin-authority-or-schema-change");
+for(const origin of ["http://app.example","https://app.example/","https://app.example/path","https://app.example?x=1","https://user@app.example","https://APP.example","null","https://app.example:443"])check(reviewTransferPlan({...plan,destination:{...dst,origin}}),"blocked");
+for(const basePath of ["/app","//app/","/app/../","/app/%2e/","/app/?x","/app/#x","/app\\bad/"])check(reviewTransferPlan({...plan,destination:{...dst,basePath}}),"blocked");
+for(const patch of [{version:2},{candidate:"latest"},{inventory:"x"},{adapterDigest:"x"},{extra:true},{destination:{...dst,schema:0}},{destination:{...dst,authority:"unknown"}},{destination:null}])check(reviewTransferPlan({...plan,...patch}),"blocked");
+const eligible=reviewTransferReadback(plan,proof);check(eligible,"protected-review-eligible","cross-origin-transfer");assert.equal(eligible.requiresAtomicDestinationCheck,true);assert.equal(eligible.requiresSeparateSafetyAndAuthorityQualification,true);assert.equal(eligible.completeHistoryProven,false);assert.equal(eligible.legacyWriterExclusionProven,false);
+for(const patch of [{confirmed:false},{backupDigest:"e".repeat(64)},{readbackDigest:"e".repeat(64)},{readbackLength:101},{byteLength:0},{byteLength:32*1024*1024+1},{byteLength:1.5},{destinationState:"ready"},{destinationState:"quarantined"},{destinationState:"unavailable"},{destinationState:"unknown"},{nativeReview:"invalid"},{nativeReview:"partial"},{sourceObservation:"changed"},{sourceObservation:"unavailable"},{sourceObservation:"unknown"},{source:{...src,basePath:"/other/"}},{destination:{...dst,origin:"https://other.example"}},{candidate:"e".repeat(40)},{inventory:"e".repeat(64)},{adapterDigest:"e".repeat(64)},{extra:true},{version:2}])check(reviewTransferReadback(plan,{...proof,...patch}),"blocked");
+check(reviewTransferReadback({...plan,version:2},proof),"blocked");
+console.log(JSON.stringify({checks,scope:"pure transfer metadata and review policy; fictional only",releaseAdmission:false}));
