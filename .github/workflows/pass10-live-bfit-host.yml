@@ -22,16 +22,18 @@ jobs:
           package-manager-cache: false
       - name: Confirm explicit qualification request
         run: |
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const x=JSON.parse(fs.readFileSync("technical/native-reliability/LIVE-BFIT-VERIFY-REQUEST.json"));assert.equal(x.origin,"https://bfit-app.trainwithbfit.workers.dev");assert.equal(x.seal,"3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee");assert.equal(x.ownerConfirmedPublicAccess,true);assert.equal(x.publishHub,false);'
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const x=JSON.parse(fs.readFileSync("technical/native-reliability/LIVE-BFIT-VERIFY-REQUEST.json"));assert.equal(x.origin,"https://bfit-app.trainwithbfit.workers.dev");assert.equal(x.seal,"2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a");assert.equal(x.ownerConfirmedPublicAccess,true);assert.equal(x.publishHub,false);'
       - name: Reconstruct exact expected handoff and verify live HTTPS bytes
         run: |
           export HOME=/root
           git config --global --add safe.directory "$(pwd -P)"
-          node technical/native-reliability/prepare-cloudflare-final-version.mjs
-          BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-cloudflare-beta-handoff.mjs --live
+          node technical/native-reliability/prepare-cloudflare-beta-ready-version.mjs
+          node --input-type=module -e 'import fs from "node:fs";const s=fs.readFileSync("technical/native-reliability/check-cloudflare-beta-handoff.mjs","utf8");const old="3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee";if(s.split(old).length!==2)throw Error("Seal anchor");fs.writeFileSync("technical/native-reliability/check-beta-ready-live.generated.mjs",s.replace(old,"2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a"));'
+          BFIT_FINAL_CANDIDATE=1 node technical/native-reliability/check-beta-ready-live.generated.mjs --live
       - name: Run actual hosted nine-family journeys in isolated test contexts
         run: |
           export HOME=/root
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          BFIT_FINAL_CANDIDATE=1 BFIT_LIVE_HOST=1 node technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs
+          BFIT_5K_READY_OVERLAY=1 BFIT_FINAL_CANDIDATE=1 BFIT_LIVE_HOST=1 node technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs
+          node technical/native-reliability/check-live-5k-first-click.mjs
