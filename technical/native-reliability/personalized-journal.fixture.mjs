@@ -4,7 +4,8 @@ const id=x=>typeof x==="string"&&/^fixture-[a-z0-9][a-z0-9-]{0,62}$/.test(x);
 const exact=(o,ks)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),copy=x=>JSON.parse(JSON.stringify(x));
 const fail=error=>({ok:false,error});
-const m=createPersonalizedFixture(),limit=2000,bytes=2000000;
+const limit=2000,bytes=2000000;
+const freezeTree=x=>{if(x!==null&&typeof x==="object"){for(const v of Object.values(x))freezeTree(v);Object.freeze(x);}return x;};
 const fields={begin:["expected","session","attempt","confirmed"],finish:["expected","complete","confirmed"],legacy:["expected","row","unit","actual","skipped"],rich:["expected","row","status","context","metrics","variables","recovery","safety"]};
 const context=owner=>({owner,online:true,storage:"verified",conflict:false,safety:{ok:true,blocked:false}});
 export const PERSONALIZED_KEY="bfit-fixture-personalized-v1";
@@ -23,14 +24,16 @@ export function actionShape(method,a){
 export function replayPersonalized(j){
  try{
   if(!exact(j,["schema","owner","events"])||j.schema!==1||!id(j.owner)||!Array.isArray(j.events)||j.events.length>limit||JSON.stringify(j).length>bytes)return fail("Journal invalid or at capacity");
+  const m=createPersonalizedFixture({immutableReplay:true});
   let state=m.empty(),delivery=null;const concerns=new Set(),ctx=context(j.owner),reports=[];
   for(const e of j.events){
    let q;
    if(e?.method==="activate"){
     if(!exact(e,["method","args","delivery"])||!actionShape(e.method,e.args)||!same(historicalDelivery(e.delivery),e.delivery)||e.delivery.owner!==j.owner)return fail("Invalid historical approval");
-    const p=m.review(state,e.args.raw,ctx,()=>e.delivery);
-    q=m.activate(state,e.args.raw,p,ctx,()=>e.delivery,true);
-    if(q.ok)delivery=e.delivery;
+    const historical=freezeTree(copy(e.delivery));
+    const p=m.review(state,e.args.raw,ctx,()=>historical);
+    q=m.activate(state,e.args.raw,p,ctx,()=>historical,true);
+    if(q.ok)delivery=historical;
    }else if(e?.method==="report"){
     if(!exact(e,["method","holdId","answer"])||typeof e.holdId!=="string"||!/^[a-zA-Z0-9_-]{16,100}$/.test(e.holdId)||concerns.has(e.holdId)||!["pain","unsure","urgent","emergency"].includes(e.answer))return fail("Invalid historical concern");
     concerns.add(e.holdId);reports.push({holdId:e.holdId,answer:e.answer,attempt:state.active?.attempt??null});
@@ -44,7 +47,8 @@ export function replayPersonalized(j){
    if(!q?.ok)return fail("Historical action could not be replayed");
    state=q.state;
   }
-  return {ok:true,state,reports};
+  // Return detached, mutable output with the same semantics as historical replay.
+  return {ok:true,state:copy(state),reports};
  }catch{return fail("Invalid historical execution");}
 }
 export function decodePersonalized(raw,owner){
