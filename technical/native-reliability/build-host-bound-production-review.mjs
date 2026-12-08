@@ -43,7 +43,7 @@ assert(read("runtime/routine-transaction-runtime.mjs").includes("return null; //
 const reviewPath=b.basePath+"destination-record-review.html",backup="runtime/local-record-backup.fixture.mjs",native="app/native-recovery-review.mjs";
 const guard='(location.origin!=='+JSON.stringify(b.origin)+'||location.pathname!=='+JSON.stringify(reviewPath)+'||globalThis.isSecureContext!==true)';
 patch(backup,s=>{const a=/const origin=\(\)=>\{if\([^\n]*?\)throw Error\("[^"]+"\);\};/g;assert.equal([...s.matchAll(a)].length,1);return exact(s.replace(a,'const origin=()=>{if'+guard+'throw Error("Private host-bound file review only");};'),"async function parseBackup(file){","export async function parseBackup(file){");});
-patch(native,s=>{const a=/if\(location\.origin!==["'][^"']+["']\)throw Error\("[^"]+"\);/g;assert.equal([...s.matchAll(a)].length,1);return s.replace(a,'if'+guard+'throw Error("Private host-bound file review only");');});
+patch(native,s=>{const a=/if\(!\(globalThis\.isSecureContext===true&&location\.origin===[^\n]*?\)\)throw Error\("Local diagnostic only"\);/g;assert.equal([...s.matchAll(a)].length,1,"exact integrated native review guard");return s.replace(a,'if'+guard+'throw Error("Private host-bound file review only");');});
 const tech="technical/native-reliability/";
 put("destination-record-review.html",readFileSync(tech+"destination-record-review.html"));
 put("destination-record-review.mjs",readFileSync(tech+"destination-record-review.mjs","utf8").replaceAll("https://bfit-restore-fixture.invalid",b.origin).replaceAll("/bfit/app-rehearsal/",b.basePath));
