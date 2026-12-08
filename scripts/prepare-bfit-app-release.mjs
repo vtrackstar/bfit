@@ -1,0 +1,38 @@
+// Produce a gated Hub release configuration from explicit evidence, never
+// automatically publish or change Cloudflare. Default usage is plan only.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {execFileSync} from "node:child_process";
+import {validate} from "./sync-bfit-app-guide.mjs";
+const rev="3e8f52a744b66bbeb0ada663a377b046e30f6fe2",seal="3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee",version="d6783328-ca5b-4578-acff-5fb973eac4a9",url="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html";
+const source="config/bfit-app-guide.json",cfg=JSON.parse(fs.readFileSync(source,"utf8"));
+assert.equal(cfg.release.status,"coming-soon","Use the existing prelaunch state only");
+const required=["ownerApproval","authenticatedReadback","publicReadback","browserVerification","privacyVerification","supportVerification","beginnerVerification","accessibilityVerification"];
+const template={schema:1,revision:rev,seal,providerVersion:version,url,accessMode:"install-verified",ownerApproval:null,authenticatedReadback:null,publicReadback:null,browserVerification:null,installVerification:null,privacyVerification:null,supportVerification:null,beginnerVerification:null,accessibilityVerification:null,features:{today:null,train:null,progress:null,learn:null,records:null}};
+// Evidence must be filled from observed results, not the synthetic fixture,
+// a provider build check, or the earlier intercepted/loopback tests.
+function evidence(s){return typeof s==="string"&&s.trim().length>=20&&!/synthetic only|pending|not verified|placeholder|TODO/i.test(s);}
+const verifyReadback=(x)=>x&&x.passed===true&&x.seal===seal&&x.checked===90&&x.missing===8&&Array.isArray(x.errors)&&x.errors.length===0&&x.origin===new URL(url).origin&&evidence(x.reference);
+function prepare(e){
+ assert.equal(e.schema,1);assert.equal(e.revision,rev);assert.equal(e.seal,seal);assert.equal(e.providerVersion,version);assert.equal(e.url,url);
+ assert(["browser-only","install-verified"].includes(e.accessMode));
+ for(const k of required){if(k.endsWith("Readback"))assert(verifyReadback(e[k]),"Missing exact "+k);else assert(evidence(e[k]),"Missing "+k);}
+ if(e.accessMode==="install-verified")assert(evidence(e.installVerification),"Missing observed physical home-screen verification");else assert.equal(e.installVerification,null);
+ for(const k of Object.keys(template.features))assert(evidence(e.features?.[k]),"Missing observed feature evidence: "+k);
+ const out=structuredClone(cfg);out.reviewedCandidate=rev;
+ out.features=out.features.map(f=>({...f,status:Object.hasOwn(template.features,f.id)?"available":"hidden",evidence:Object.hasOwn(template.features,f.id)?e.features[f.id]:null}));
+ const fingerprint=execFileSync(process.execPath,["scripts/sync-bfit-app-guide.mjs","--fingerprint"],{encoding:"utf8"}).trim();
+ out.release={...out.release,status:"available",url,approvedRevision:rev,ownerApproval:e.ownerApproval,hostVerification:JSON.stringify({providerVersion:version,seal,authenticated:e.authenticatedReadback.reference,public:e.publicReadback.reference,beginner:e.beginnerVerification,accessibility:e.accessibilityVerification}),accessMode:e.accessMode,browserVerification:e.browserVerification,installVerification:e.installVerification,sourceFingerprint:fingerprint,privacyVerification:e.privacyVerification,supportVerification:e.supportVerification};
+ validate(out,fingerprint);return out;
+}
+if(process.argv.includes("--template")){
+ assert.equal(process.argv.length,3);console.log(JSON.stringify(template,null,2));
+}else if(process.argv.includes("--check")){
+ assert.equal(process.argv.length,3);assert.throws(()=>prepare(template));
+ assert.throws(()=>prepare({...template,revision:"a".repeat(40)}));
+ assert.throws(()=>prepare({...template,url:"https://example.invalid/"}));
+ assert.throws(()=>prepare({...template,authenticatedReadback:{passed:true,seal,checked:90,missing:8,errors:[],origin:new URL(url).origin,reference:"synthetic only"}}));
+ console.log("PASS fail-closed deployment evidence contract; no publication");
+}else if(process.argv[2]==="--preview"&&process.argv.length===4){
+ const input=JSON.parse(fs.readFileSync(process.argv[3],"utf8"));console.log(JSON.stringify(prepare(input),null,2));
+}else{throw Error("Use --template, --check or --preview evidence.json. No automatic write or publish.");}
