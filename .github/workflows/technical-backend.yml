@@ -46,7 +46,10 @@ jobs:
       - run: python -m unittest technical.backend.test_training_sync_snapshot -v
       - run: python -m unittest technical.backend.test_training_sync_two_device -v
       - run: python -m unittest technical.backend.test_training_sync_control -v
-      - run: python -m unittest technical.backend.test_account_deletion_review -v
+      - name: Account deletion and pre-erasure backup rejection
+        env:
+          BFIT_PRE_ERASURE_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python -m unittest technical.backend.test_account_deletion_review -v
       - run: python -m unittest technical.backend.test_provider_account_policy -v
       - run: python -m unittest technical.backend.test_provider_identity_candidate -v
       - run: python -m unittest technical.backend.test_provider_signature_candidate -v

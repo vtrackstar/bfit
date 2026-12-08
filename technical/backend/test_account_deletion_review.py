@@ -54,6 +54,15 @@ class AccountDeletionReviewTests(unittest.TestCase):
                 db.execute("INSERT INTO bfit_synthetic.app_training_sync_manifest_row VALUES (%s,%s,2,%s,%s)",(t,who,"bfit-first-pushup-v1","e"*64))
             with self.assertRaises(Exception):
                 with db.transaction():db.execute("DELETE FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(t,o))
+        # Real PostgreSQL backup taken while the target still has training and a session.
+        # Only the dedicated CI service container is supported.
+        container=os.environ.get("BFIT_PRE_ERASURE_PG_CONTAINER")
+        old_dump=None
+        if container:
+            import re,subprocess
+            self.assertRegex(container,r"^[a-f0-9]{12,64}$")
+            old_dump=subprocess.check_output(["docker","exec",container,"pg_dump","-U","bfit_fixture","-d","bfit_synthetic","--no-owner","--no-privileges"])
+            self.assertGreater(len(old_dump),0)
         self.assertEqual(fence()["status"],"fictional-access-fenced")
         self.assertEqual(fence()["status"],"fictional-access-fenced")
         self.assertIsNone(session.resolve(token))
@@ -96,3 +105,24 @@ class AccountDeletionReviewTests(unittest.TestCase):
             with self.assertRaises(psycopg.errors.RaiseException):
                 with db.transaction():db.execute("INSERT INTO bfit_synthetic.app_training_sync_blob VALUES (%s,%s,%s,%s)",(t,o,"a"*64,"{}"))
         self.assertEqual(erase()["status"],"fictional-erasure-replay")
+
+        from .restore_admission import ledger,checksum,verify_restored
+        with connect() as db:
+            latest=ledger(db);latest_digest=checksum(latest)
+            self.assertEqual(verify_restored(db,latest,latest_digest,fictional=True)["erasures"],1)
+            with self.assertRaises(Hold):verify_restored(db,latest,"0"*64,fictional=True)
+        if old_dump is not None:
+            from psycopg.conninfo import conninfo_to_dict
+            from psycopg.rows import dict_row
+            dbname="bfit_synthetic_pre_erasure_restore"
+            subprocess.run(["docker","exec",container,"createdb","-U","bfit_fixture",dbname],check=True)
+            try:
+                subprocess.run(["docker","exec","-i",container,"psql","-U","bfit_fixture","-d",dbname,"-v","ON_ERROR_STOP=1"],input=old_dump,stdout=subprocess.DEVNULL,check=True)
+                cfg=conninfo_to_dict(os.environ["BFIT_SYNTHETIC_DSN"]);cfg["dbname"]=dbname
+                with psycopg.connect(**cfg,hostaddr=cfg["host"],row_factory=dict_row,autocommit=True) as restored:
+                    self.assertTrue(restored.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND owner_id=%s",(t,o)).fetchone())
+                    self.assertTrue(restored.execute("SELECT 1 FROM bfit_synthetic.app_session_authority WHERE tenant=%s AND actor=%s",(t,o)).fetchone())
+                    with self.assertRaises(Hold):verify_restored(restored,latest,latest_digest,fictional=True)
+                    print("Pre-erasure PostgreSQL backup rejected against independently captured current deletion ledger")
+            finally:
+                subprocess.run(["docker","exec",container,"dropdb","-U","bfit_fixture",dbname],check=True)

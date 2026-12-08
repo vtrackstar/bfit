@@ -24,13 +24,9 @@ def verify():
         with psycopg.connect(**cfg,hostaddr=cfg["host"],row_factory=dict_row,autocommit=True) as restored:
             a=fingerprints(source);b=fingerprints(restored)
             assert a==b,"restore content mismatch"
-            from .account_deletion_review import reconcile_restore_fences
-            fences=[dict(r) for r in source.execute("SELECT * FROM bfit_synthetic.app_account_access_fence ORDER BY tenant,owner_id")]
-            reconcile_restore_fences(restored,fences,fictional=True)
-            from .training_erasure import TABLES
-            for receipt in restored.execute("SELECT tenant,owner_id FROM bfit_synthetic.app_training_erasure_receipt"):
-                for table in TABLES:
-                    assert not restored.execute(sql.SQL("SELECT 1 FROM bfit_synthetic.{} WHERE tenant=%s AND owner_id=%s LIMIT 1").format(sql.Identifier(table)),(receipt["tenant"],receipt["owner_id"])).fetchone(),"erased training restored"
+            from .restore_admission import ledger,checksum,verify_restored
+            expected=ledger(source)
+            verify_restored(restored,expected,checksum(expected),fictional=True)
             assert summarize(source)==summarize(restored),"restore aggregate mismatch"
             return {"status":"synthetic_restore_verified","tables":len(a)-1,"revision":summarize(restored)["revision"],"production_recovery_verified":False}
 if __name__=="__main__":print(json.dumps(verify(),indent=2))
