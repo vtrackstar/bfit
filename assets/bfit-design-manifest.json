@@ -148,5 +148,10 @@
     "gamer-fit",
     "light",
     "#C5B5EF"
+  ],
+  "app-guide/index.html": [
+    "hub",
+    "dark",
+    "#B8DDF2"
   ]
 }

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-bfit-resource="hub" data-bfit-surface="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The BFit App | BFit Training Hub</title>
+<meta name="description" content="Learn what you can use the BFit App for and how to open it on your phone or computer.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://vtrackstar.github.io/bfit/app-guide/">
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--bfit-text);line-height:1.6;font-family:var(--bfit-font);overflow-wrap:anywhere}
+main{max-width:920px;margin:auto;padding:20px 20px 64px}nav.site{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--bfit-line)}
+header{padding:36px 0 20px}h1{font-size:clamp(2.25rem,7vw,3.7rem);letter-spacing:-.045em;line-height:1.1;margin:8px 0 16px}h2{font-size:clamp(1.45rem,4vw,1.9rem);line-height:1.2;margin:0 0 14px}h3{font-size:1.13rem;margin:0 0 8px;color:var(--bfit-heading)}p{max-width:70ch;margin:0 0 14px;color:var(--bfit-muted)}
+.eyebrow,.tagline{color:var(--bfit-action);font-weight:700}.eyebrow{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}.release-status{color:var(--bfit-text);font-weight:700;margin:16px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+section{margin:32px 0;scroll-margin-top:16px}.card,.panel{padding:20px;border:1px solid var(--bfit-line);border-radius:var(--bfit-radius);background:var(--bfit-card);min-width:0}.card p:last-child,.panel p:last-child{margin-bottom:0}.panel+.panel{margin-top:12px}.panel ol{padding-inline-start:1.5rem;margin:10px 0 16px;color:var(--bfit-text)}li+li{margin-top:8px}.help-details details,.device-details{border:1px solid var(--bfit-line);border-radius:var(--bfit-radius);background:var(--bfit-card);padding:0 16px;margin:12px 0}.help-details summary,.device-details summary{min-height:44px;padding:12px 0;cursor:pointer;font-weight:700;color:var(--bfit-heading)}.device-details .panel{border:0;background:transparent;padding:4px 0 14px}.help-details details p{padding-bottom:8px}.install-screenshots figure{margin:0;min-width:0}.install-screenshots img{max-width:100%;height:auto}
+a{color:var(--bfit-action);text-underline-offset:3px}.primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;font-weight:750;text-decoration:none;max-width:100%;text-align:center}.return-links{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:24px}.skip-to-content{position:absolute;left:12px;top:-100px;background:var(--bfit-card);padding:12px;z-index:5}.skip-to-content:focus{top:12px}
+footer{border-top:1px solid var(--bfit-line);padding-top:24px} @media(max-width:380px){main{padding-inline:14px}.card,.panel{padding:16px}}@media print{body{color:#000!important;background:#fff!important}p,h1,h2,h3{color:#000!important}.card,.panel{background:#fff!important;border-color:#777!important;break-inside:avoid}.skip-to-content,.return-links,nav.site{display:none!important}a{color:#000!important}}
+</style>
+<!-- BFIT DESIGN SNAPSHOT START -->
+<style id="bfit-design-system">
+/* BFit design tokens v1 — generated embedded snapshots preserve offline use. */
+html[data-bfit-resource]{--bfit-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--bfit-radius:12px;--bfit-control-radius:10px;--bfit-target:44px;--bfit-gap:12px;--bfit-space:20px}
+html[data-bfit-surface="dark"]{--bfit-bg:#101820;--bfit-card:#1b2832;--bfit-heading:#b8ddf2;--bfit-text:#f7f7f4;--bfit-muted:#c0cbd0;--bfit-line:#75938b;--bfit-action:#a7e3aa;--bfit-action-ink:#14251a;--bfit-focus:#b8ddf2;--bfit-hub-bg:#1b2832;--bfit-hub-ink:#b8ddf2}
+html[data-bfit-surface="light"]{--bfit-bg:#f5f7f6;--bfit-card:#ffffff;--bfit-heading:#234c64;--bfit-text:#20352a;--bfit-muted:#506357;--bfit-line:#879b90;--bfit-action:#184a35;--bfit-action-ink:#ffffff;--bfit-focus:#285b86;--bfit-hub-bg:#ffffff;--bfit-hub-ink:#184a35}
+html[data-bfit-resource="hub"],[data-bfit-card="hub"]{--bfit-resource-accent:#b8ddf2}
+html[data-bfit-resource="coaching"],[data-bfit-card="coaching"]{--bfit-resource-accent:#a7e3aa}
+html[data-bfit-resource="foundation"],[data-bfit-card="foundation"]{--bfit-resource-accent:#b8ddf2}
+html[data-bfit-resource="athleticism"],[data-bfit-card="athleticism"]{--bfit-resource-accent:#f0bd85}
+html[data-bfit-resource="gamer-fit"],[data-bfit-card="gamer-fit"]{--bfit-resource-accent:#c5b5ef}
+html[data-bfit-resource="run-strong"],[data-bfit-card="run-strong"]{--bfit-resource-accent:#91d9d4}
+html[data-bfit-resource="conditioning"],[data-bfit-card="conditioning"]{--bfit-resource-accent:#f0cf88}
+html[data-bfit-resource="mobility"],[data-bfit-card="mobility"]{--bfit-resource-accent:#a9d4b3}
+html[data-bfit-resource="keep-moving"],[data-bfit-card="keep-moving"]{--bfit-resource-accent:#b5c8ea}
+html[data-bfit-resource="weekend-warrior"],[data-bfit-card="weekend-warrior"]{--bfit-resource-accent:#c6d9ed}
+html[data-bfit-resource="glutes"],[data-bfit-card="glutes"]{--bfit-resource-accent:#e8b3c9}
+html[data-bfit-resource="your-first"],[data-bfit-card="your-first"]{--bfit-resource-accent:#dcee92}
+html[data-bfit-resource="macros"],[data-bfit-card="macros"]{--bfit-resource-accent:#e7c6a0}
+html[data-bfit-resource="library"],[data-bfit-card="library"]{--bfit-resource-accent:#a4d2d2}
+/* Preserve specialized layout, diagram palettes and safety/state colors. */
+html[data-bfit-resource] body{font-family:var(--bfit-font);background-color:var(--bfit-bg)}
+html[data-bfit-resource] :is(h1,h2,h3,button,input,select,textarea,summary){font-family:var(--bfit-font)}
+html[data-bfit-surface="dark"] :is(h1,h2){color:var(--bfit-heading)}
+html[data-bfit-resource] a.bfit-common-hub{display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;min-height:var(--bfit-target)!important;max-width:100%;box-sizing:border-box;padding:8px 12px!important;border:1px solid var(--bfit-line)!important;border-left:4px solid var(--bfit-resource-accent)!important;border-radius:var(--bfit-control-radius)!important;background:var(--bfit-hub-bg)!important;color:var(--bfit-hub-ink)!important;font:700 14px/1.3 var(--bfit-font)!important;letter-spacing:normal!important;text-decoration:none!important;white-space:nowrap}
+html[data-bfit-resource] a.bfit-common-hub:hover{text-decoration:underline!important}
+html[data-bfit-resource] a.bfit-common-hub:focus-visible{outline:3px solid var(--bfit-focus)!important;outline-offset:3px}
+html[data-bfit-resource] :is(a,button).primary:not([disabled]):not([aria-disabled="true"]),html[data-bfit-resource] a.cta:not([aria-disabled="true"]){min-height:var(--bfit-target);border-radius:var(--bfit-control-radius);background-color:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+html[data-bfit-resource] :is(a,button).primary:focus-visible,html[data-bfit-resource] a.cta:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+html[data-bfit-resource] .bfit-common-menu{min-width:0;max-width:100%;border:1px solid var(--bfit-line);border-radius:var(--bfit-control-radius);background:var(--bfit-hub-bg);color:var(--bfit-hub-ink);margin:12px 0;padding:0 12px}
+html[data-bfit-resource] .bfit-common-menu summary{min-height:44px;cursor:pointer;padding:10px 0;font-weight:700;color:inherit}
+html[data-bfit-resource] .bfit-common-menu a{display:inline-flex;align-items:center;min-height:44px;color:inherit;margin-right:14px;text-underline-offset:3px}
+html[data-bfit-resource] .bfit-common-menu :focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+html[data-bfit-resource] .bfit-common-top{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--bfit-control-radius);color:var(--bfit-hub-ink);background:var(--bfit-hub-bg);border:1px solid var(--bfit-line);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+html[data-bfit-resource="hub"] .card[data-bfit-card]{box-shadow:inset 0 4px 0 var(--bfit-resource-accent)}
+html[data-bfit-resource="hub"] .card[data-bfit-card] .eyebrow{color:var(--bfit-resource-accent)}
+html[data-bfit-resource="hub"] .bfit-view-all{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:10px;background:#1b2832;color:#b8ddf2;border:1px solid #75938b;font:650 14px/1.3 var(--bfit-font)}
+html[data-bfit-resource="hub"] .row-tools .bfit-view-all{margin-left:auto}
+html[data-bfit-resource="hub"] section.bfit-expanded .cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible!important}
+html[data-bfit-resource="hub"] section.bfit-expanded .cards .card{width:auto!important;min-width:0!important;max-width:none!important}
+html[data-bfit-resource="hub"] section.bfit-expanded .row-tools{display:flex!important}
+html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit-resource="hub"] section.bfit-expanded .scroll-hint{display:none!important}
+@media(max-width:680px){html[data-bfit-resource="hub"] section.bfit-expanded .cards{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html[data-bfit-resource]{scroll-behavior:auto!important}}
+@media print{html[data-bfit-resource] body{background:white!important;color:black!important}html[data-bfit-resource] :is(h1,h2,h3){color:black!important}html[data-bfit-resource] .bfit-common-hub,html[data-bfit-resource] .bfit-common-menu,html[data-bfit-resource] .bfit-common-top,html[data-bfit-resource] .bfit-view-all{display:none!important}}
+</style>
+<!-- BFIT DESIGN SNAPSHOT END -->
+<style id="bfit-interaction-pass2">
+/* BFit pass 2: interaction presentation only; no behavior or state changes. */
+@media screen{
+html[data-bfit-resource] :is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px;box-shadow:0 0 0 2px var(--bfit-bg)}
+html[data-bfit-resource] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select,textarea){max-width:100%;min-width:0;box-sizing:border-box;border-radius:var(--bfit-control-radius);font-size:max(16px,1em)}
+html[data-bfit-resource] :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color])){min-height:var(--bfit-target)}
+html[data-bfit-resource] :is(form button,.actions button,.actions a.primary,.actions a.secondary){min-height:var(--bfit-target);max-width:100%;white-space:normal;border-radius:var(--bfit-control-radius)}
+html[data-bfit-resource] :is(button:disabled,input:disabled,select:disabled,textarea:disabled){cursor:not-allowed}
+html[data-bfit-resource] :is(.card,.panel){border-radius:var(--bfit-radius)}
+html[data-bfit-resource] fieldset{min-inline-size:0}
+html[data-bfit-resource] :is([role=timer],#timer.timer,#clock.clock){font-variant-numeric:tabular-nums;line-height:1.2}
+html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
+}
+@media screen and (prefers-reduced-motion:reduce){html[data-bfit-resource] :is(a,button,input,select,textarea,summary){transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style id="bfit-visual-navigation">
+/* BFit visual navigation: explicit navigation only; inline definitions and citations stay links. */
+@media screen {
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card,.bfit-common-menu a,.bfit-common-top){display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;box-sizing:border-box;padding:9px 13px;border:1px solid var(--bfit-line);border-radius:999px;background:var(--bfit-card);color:var(--bfit-hub-ink);font-weight:700;line-height:1.35;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+html[data-bfit-resource] .bfit-nav-card{display:flex;border-radius:var(--bfit-radius);justify-content:space-between;padding:12px 14px}
+html[data-bfit-resource] .bfit-nav-card::after{content:"›";font-size:1.2em;flex:none}
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card,.bfit-common-menu a,.bfit-common-top):hover{border-color:var(--bfit-action);text-decoration:none;box-shadow:inset 0 0 0 1px var(--bfit-action)}
+html[data-bfit-resource] :is(.bfit-nav-chip,.bfit-nav-card)[aria-current]:not([aria-current="false"]){background:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+html[data-bfit-resource] .bfit-nav-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html[data-bfit-resource] .bfit-nav-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+html[data-bfit-resource] .bfit-nav-grid[hidden],html[data-bfit-resource] .bfit-nav-row[hidden]{display:none}
+html[data-bfit-resource] .bfit-nav-card span:first-child{flex:none}
+html[data-bfit-resource] [data-guide-pager] a.primary{background:var(--bfit-action);color:var(--bfit-action-ink)}
+html[data-bfit-resource] .bfit-common-menu a{margin:4px 4px 8px 0}
+/* Center standalone navigation groups, including wrapped final rows. */
+html[data-bfit-resource] :is(.bfit-nav-row,.chapter-links,[data-guide-pager],nav.jump,header nav,.bfit-quick-nav){justify-content:center;text-align:center}
+html[data-bfit-resource] :is(p,div):has(>a.bfit-nav-chip:only-child):not(:has(> :not(a))){text-align:center}
+html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center}
+}
+</style>
+</head><body><a class="skip-to-content" href="#main-content">Skip to main content</a>
+<main id="main-content" tabindex="-1"><nav class="site" aria-label="Site"><strong>BFit Training Hub</strong><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">BFit Hub</a></nav>
+<header><p class="eyebrow">Train · Track · Learn</p><h1>The BFit App</h1><p class="tagline">Your training. Your progress. One place.</p><p>I built the BFit App to make it easier to get to your training. Here’s what you can use right now and how to open it on your device.</p><p>This is an early public beta. I’m starting with a small group of people who can tell me what works well and where they get stuck. If you try the app, I’d appreciate your feedback.</p><a class="primary open-app" href="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html">Open the BFit App</a></header>
+<nav class="bfit-nav-row" aria-label="On this page"><a class="bfit-nav-chip" href="#first-visit">Getting started</a><a class="bfit-nav-chip" href="#use">What the app does</a><a class="bfit-nav-chip" href="#install">Open on your device</a><a class="bfit-nav-chip" href="#records">Saving your workouts</a><a class="bfit-nav-chip" href="#help">Getting help</a></nav>
+<section id="first-visit" aria-labelledby="first-title"><h2 id="first-title">Getting started</h2><div class="panel"><ol><li>Open the BFit App in Safari, Chrome or another supported browser. Stay connected to the internet.</li><li>If you already have BFit training records, keep using the browser where you saved them. Review your old records before making any changes. Active restoration is not part of this first release.</li><li>If you have no known previous BFit training records, confirm the fresh-start choice and start saving workouts on this device.</li><li>Choose Train and pick one goal that fits your time and equipment. Read the instructions first, and stop affected exercises if you feel pain.</li><li>Open Progress to check what you saved. Return to the same browser and device next time.</li></ol></div></section>
+<section id="use" aria-labelledby="use-title"><h2 id="use-title">What you can use it for</h2><div class="grid"><article class="card" data-feature="today"><h3>Today</h3><p>See what you can work on today and pick up where you left off.</p><p>Start here when you return to training.</p></article>
+<article class="card" data-feature="train"><h3>Train</h3><p>Follow an available workout or work toward your first push-up, pull-up, pistol squat or 5K.</p><p>Pick one goal and read the instructions first.</p></article>
+<article class="card" data-feature="progress"><h3>Progress</h3><p>Look back at the workouts you’ve saved and see how your training is going.</p><p>Open Progress to review what you’ve saved.</p></article>
+<article class="card" data-feature="learn"><h3>Learn</h3><p>Look up an exercise or read a guide without starting a workout.</p><p>Open Learn when you want to look something up.</p></article>
+<article class="card" data-feature="records"><h3>Your saved workouts</h3><p>Your saved workouts stay in the browser or app you use. Open More to download a copy.</p><p>Open More to download a copy.</p></article></div><h3 style="margin-top:24px">When should I use the Hub or the app?</h3><div class="grid"><article class="card"><h3>The Training Hub</h3><p>Come here when you want to learn about fitness, explore a goal or find a workout that fits your needs.</p></article><article class="card"><h3>The BFit App</h3><p>Use it to follow workouts, keep track of your training and look up exercises along the way.</p></article></div><div class="panel" style="margin-top:12px"><h3>Free training and personalized services</h3><p>The free features shown here are available without buying a training service. If you want me to build a plan around your goals, schedule and equipment, <a href="../services/">explore my personalized training services</a>. You can see what’s included in each service before you choose one.</p></div></section>
+<div class="return-links"><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">BFit Hub</a></div>
+<section id="install" aria-labelledby="install-title"><h2 id="install-title">Open on your device</h2><p>Open the app using the link at the top of this page. You can use your phone, tablet or computer in a supported browser while connected to the internet. Bookmark the page if you want to return quickly. This is a browser-first public beta. Use your regular browser for now. Home-screen setup has not been verified on physical devices, and offline training is not included. If you opened the link inside Instagram or TikTok, copy it into your regular browser before saving workouts.</p></section>
+<section id="records" aria-labelledby="records-title"><h2 id="records-title">Saving your workouts</h2><p>Use the same browser and device where you saved your workouts. Open More to download a copy and keep it private. Clearing browser data or losing your device may remove your saved history. If you already have BFit records, keep the original browser and any saved files. You can check a saved copy, but this release cannot restore it.</p><p>Your free workout records are saved on the device you use. I don’t automatically receive that history just because you use the app. If you choose a personalized service, I’ll explain what information I need and how it’s used. Keep downloaded records private; they may contain details about your training.</p></section>
+<section id="help" aria-labelledby="help-title"><h2 id="help-title">Getting help</h2><div class="help-details"><details><summary>Can I install the app or train offline?</summary><p>For this beta, use your regular browser while connected to the internet. Home-screen setup is not yet verified on physical devices.</p></details><details><summary>I can’t find my saved workouts</summary><p>Go back to the browser or home-screen icon where you saved them. Don’t clear data, delete the app or start over to fix missing workouts. Keep any files you downloaded. Follow the app’s record-review instructions before starting fresh.</p></details><details><summary>I’m not sure what workout to choose</summary><p>Start with one goal that fits your time and equipment. <a href="../start/">Find a starting point in the Hub</a>.</p></details></div><p>Have a question or something you’d like me to improve? <a href="../#connect">Find me online through the Hub</a>. Tell me what you were trying to do, what happened and which device and browser you use. Keep personal workout records and health details out of public posts.</p></section>
+<footer><div class="return-links"><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">BFit Hub</a><a class="bfit-common-top" href="#main-content">Back to top</a></div></footer></main></body></html>

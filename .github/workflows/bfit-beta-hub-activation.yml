@@ -1,0 +1,42 @@
+name: BFit public beta Hub activation candidate
+on:
+  push:
+    branches: [feature/hub-app-guide-2026-12-08]
+    paths:
+      - '.github/workflows/bfit-beta-hub-activation.yml'
+      - 'scripts/check-bfit-beta-public-entry.mjs'
+      - 'config/bfit-beta-release-evidence.json'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned site QA tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Check actual beta entry
+        run: node scripts/check-bfit-beta-public-entry.mjs
+      - name: Generate candidate from explicit evidence and check guide
+        run: |
+          node scripts/prepare-bfit-app-release.mjs --preview config/bfit-beta-release-evidence.json > /tmp/bfit-app-guide.json
+          cp /tmp/bfit-app-guide.json config/bfit-app-guide.json
+          node scripts/sync-bfit-app-guide.mjs
+          node scripts/sync-bfit-app-guide.mjs --check
+          node scripts/prepare-bfit-app-release.mjs --check
+          node scripts/app-guide-browser.mjs
+          node scripts/hub-release.mjs
+          node scripts/audit-site.mjs
+      - name: Return exact reviewed candidate blobs for guarded owner-authorized merge
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";for(const path of ["config/bfit-app-guide.json","index.html","app-guide/index.html"])console.log("BFIT_BETA_BLOB "+JSON.stringify({path,content:fs.readFileSync(path).toString("base64")}));'
