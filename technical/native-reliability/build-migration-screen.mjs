@@ -1,8 +1,0 @@
-// Separate private rehearsal package. Never included in production candidate.
-import assert from "node:assert/strict";
-import {readFileSync,writeFileSync,cpSync,existsSync} from "node:fs";
-const root="production-migration-rehearsal";
-assert(!existsSync(root));cpSync("production-controller-rehearsal",root,{recursive:true,errorOnExist:true});
-writeFileSync(root+"/app/migration.mjs",readFileSync(new URL("./migration-screen.mjs",import.meta.url)));
-writeFileSync(root+"/app/migration.html",'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BFit | Review existing training</title><style>body{font:1rem/1.5 system-ui,sans-serif;margin:0;color:CanvasText;background:Canvas}main{max-width:38rem;margin:auto;padding:1rem}button{font:inherit;min-height:44px;padding:.5rem;margin:.5rem 0}label{display:block;margin:1rem 0}button:focus-visible,input:focus-visible{outline:3px solid #d4558a;outline-offset:3px}</style></head><body><main><p>BFit Training · private rehearsal</p><h1>Review existing training</h1><p>Check your saved training and safety records before staging a protected copy. Keep using your original browser. Do not clear website records.</p><button id="review">Check existing records</button><p role="status" id="status">No records checked yet.</p><ul id="summary" aria-label="Reviewed records"></ul><label><input type="checkbox" id="consent" disabled> I understand this stages a copy for review and does not activate training.</label><button id="stage" disabled>Stage protected copy</button></main><script type="module" src="./migration.mjs"></script></body></html>');
-console.log(JSON.stringify({scope:"private migration user journey",releaseAdmission:false,deploy:false}));

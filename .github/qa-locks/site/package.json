@@ -1,9 +1,0 @@
-{
-  "name": "bfit-qa-site",
-  "version": "1.0.0",
-  "devDependencies": {
-    "@axe-core/playwright": "4.14.1",
-    "playwright": "1.65.2"
-  },
-  "private": true
-}

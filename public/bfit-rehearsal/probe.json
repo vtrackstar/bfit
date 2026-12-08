@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "scope": "inert-host-rehearsal",
+  "candidate": "a42e2e092541920dbe3a2ac65f27c77dc4f125b3",
+  "sourceSeal": "44cde9302d25e58a20f7d2d8838a1be280fc3d363dd5469b94613a89a93e49fd",
+  "origin": "https://bfit-host-rehearsal.trainwithbfit.workers.dev",
+  "basePath": "/bfit-rehearsal/",
+  "trainingAuthorized": false,
+  "restoreAuthorized": false,
+  "releaseAdmission": false
+}
