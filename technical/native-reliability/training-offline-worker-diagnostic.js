@@ -35,6 +35,9 @@ function unavailable(navigation){
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(url.origin!==prefix.origin||!url.pathname.startsWith(prefix.pathname)||request.method!=="GET")return;
+ // Fragments are client-side navigation state, not a different resource.
+ // Preserve search parameters: unreviewed query variants stay unadmitted.
+ url.hash="";
  const e=entries.get(url.href);
  if(!e){
   // Unlisted or query-variant requests are never admitted to this cache.

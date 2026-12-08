@@ -90,7 +90,7 @@ try{
    ck(await bp.evaluate(async n=>!(await caches.has(n))&&!navigator.serviceWorker.controller,cacheName),engine+" failed initial install removes partial cache and leaves no controller");
    await bad.close();corrupt=false;
    const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"}),p=await ctx.newPage();
-   const errors=[];p.on("pageerror",e=>errors.push(e.message));await p.clock.install({time:new Date("2026-12-07T12:00:00Z")});
+   const errors=[],responseFailures=[];p.on("pageerror",e=>errors.push(e.message));p.on("response",res=>{if(res.status()>=400)responseFailures.push({url:res.url(),status:res.status()});});await p.clock.install({time:new Date("2026-12-07T12:00:00Z")});
    await p.goto(base+"app/index.html");await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).waitFor();
    const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
    const before=await read();
@@ -108,6 +108,10 @@ try{
    await p.reload();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
    await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
    ck((await read()).status==="ready",engine+" real offline initial local record setup");
+   const fragmentNav=await p.goto(base+"app/index.html#train");
+   ck(fragmentNav?.status()===200||fragmentNav===null,engine+" offline fragment navigation retains document");
+   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+   ck(await p.evaluate(()=>location.hash==="#train"),engine+" offline client-side route fragment preserved");
    await p.goto(base+"guides/build-your-glutes/index.html");
    const ready=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
    await ready();await p.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await ready();
@@ -194,8 +198,11 @@ try{
     // Saving sends the guide to its progress screen. Check the native
     // reassessment control there, then reenter through the real app route.
     ck(await p.getByRole("button",{name:"Recheck my starting point",exact:true}).isDisabled(),engine+" offline "+guide+" same-day reassessment blocked");
-    await p.goto(base+"app/index.html#train");
-    await p.getByRole("link",{name:push?"Open Your First Push-Up":"Open Your First Pull-Up",exact:true}).click();
+    const directory=await p.goto(base+"app/index.html#train");
+    assert.equal(directory?.status(),200,engine+" offline directory document status "+JSON.stringify(responseFailures));
+    const route=p.getByRole("link",{name:push?"Open Your First Push-Up":"Open Your First Pull-Up",exact:true});
+    try{await route.waitFor({timeout:10000});}catch(e){throw Error(engine+" directory failed: "+JSON.stringify({url:p.url(),body:(await p.locator("body").innerText()).slice(0,2000),errors,responseFailures}),{cause:e});}
+    await route.click();
     await p.waitForLoadState("networkidle");
     // The next screen may be the native rest view, not the previous progress
     // control. Verify the persisted history after the controller has loaded.
@@ -410,7 +417,7 @@ try{
    requests=[];await ctx.close();
   }finally{serve=true;corrupt=false;interruptPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
- assert.equal(checks,246);
+ assert.equal(checks,252);
  writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback, injected quota failure and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
  console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update/rollback/cache loss",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}
