@@ -71,6 +71,8 @@ jobs:
           node technical/native-reliability/build-transactional-remaining-routines.mjs
           node technical/native-reliability/build-consolidated-app-audit.mjs
           node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Inventory sealed offline training dependencies (Pass 3 preparation)
+        run: node technical/native-reliability/audit-offline-training-dependencies.mjs
       - name: Install diagnostic browsers
         id: browsers
         run: |
@@ -114,3 +116,6 @@ jobs:
       - name: Audit first-visit beginner app journeys
         if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-app-beginner-journeys-browser.mjs
+      - name: Rehearse separate app origin (no deployment)
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/check-independent-app-origin-browser.mjs
