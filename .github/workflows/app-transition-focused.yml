@@ -72,7 +72,9 @@ jobs:
           node technical/native-reliability/build-consolidated-app-audit.mjs
           node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
       - name: Inventory sealed offline training dependencies (Pass 3 preparation)
-        run: node technical/native-reliability/audit-offline-training-dependencies.mjs
+        run: |
+          node technical/native-reliability/audit-offline-training-dependencies.mjs
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit
       - name: Install diagnostic browsers
         id: browsers
         run: |
@@ -113,6 +115,9 @@ jobs:
       - name: Audit standalone consolidated app navigation
         if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-consolidated-app-browser.mjs
+      - name: Reconcile runtime requests with static offline candidates
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/review-offline-runtime-closure.mjs
       - name: Audit first-visit beginner app journeys
         if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-app-beginner-journeys-browser.mjs

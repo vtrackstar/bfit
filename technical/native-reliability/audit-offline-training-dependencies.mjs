@@ -45,7 +45,12 @@ for(const [p,s] of source){
    const ref=tag.match(script?/\bsrc\s*=\s*["']([^"']+)["']/i:/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
    if(ref)add(p,ref,"html-runtime");
   }
-  if(/<script\b[^>]*>\s*[^<]/i.test(s))dynamic.push({path:p,kind:"inline-script-review"});
+  for(const m of s.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+   if(/\bsrc\s*=/.test(m[1])||!m[2].trim())continue;
+   const body=m[2];dynamic.push({path:p,kind:"inline-script-review"});
+   for(const q of body.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']([^"']+)["']/g))add(p,q[1],"module");
+   for(const q of body.matchAll(/\bfetch\s*\(\s*["']([^"']+)["']/g))dynamic.push({path:p,kind:"fetch-document-base-review",ref:q[1]});
+  }
  }
  if(/\.m?js$/.test(p)){
   for(const m of s.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']([^"']+)["']/g))add(p,m[1],"module");
@@ -55,6 +60,10 @@ for(const [p,s] of source){
   if(/\b(?:fetch|import|new Worker|importScripts)\s*\(/.test(s))dynamic.push({path:p,kind:"runtime-request-trace-required"});
  }
  if(p.endsWith(".css"))for(const m of s.matchAll(/url\(\s*["']?([^)"'\s]+)["']?\s*\)/g))add(p,m[1],"css-url");
+}
+// Explicit source-pinned entry seeds and reviewed document-relative fetches.
+for(const [path,refs] of Object.entries({"app/shell.mjs":["app/empty-records.json","app/reading-manifest.json"]})){
+ assert(edges.has(path),path);for(const target of refs){assert(files.has(target),target);edges.get(path).add(target);}
 }
 const groups=[];
 for(const [id,roots] of Object.entries(routes)){
