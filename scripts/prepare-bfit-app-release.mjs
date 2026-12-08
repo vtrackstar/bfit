@@ -32,6 +32,20 @@ if(process.argv.includes("--template")){
  assert.throws(()=>prepare({...template,revision:"a".repeat(40)}));
  assert.throws(()=>prepare({...template,url:"https://example.invalid/"}));
  assert.throws(()=>prepare({...template,authenticatedReadback:{passed:true,seal,checked:90,missing:8,errors:[],origin:new URL(url).origin,reference:"synthetic only"}}));
+ // Explicit, non-persisted synthetic evidence for tests only. Reject incomplete
+ // records independently; never output this fixture as launch evidence.
+ const readback={passed:true,seal,checked:90,missing:8,errors:[],origin:new URL(url).origin,reference:"Test fixture: exact host readback"};
+ const sample={...template,authenticatedReadback:readback,publicReadback:readback,features:Object.fromEntries(Object.keys(template.features).map(k=>[k,"Test fixture: feature verification "+k])),installVerification:"Test fixture: device verification"};
+ for(const k of required.filter(k=>!k.endsWith("Readback")))sample[k]="Test fixture: evidence contract "+k;
+ const good=prepare(sample);assert.equal(good.release.url,url);assert.equal(good.release.approvedRevision,rev);
+ assert.equal(good.features.find(f=>f.id==="offline").status,"hidden");
+ for(const k of required)assert.throws(()=>prepare({...sample,[k]:null}),undefined,"Missing "+k);
+ for(const k of Object.keys(sample.features))assert.throws(()=>prepare({...sample,features:{...sample.features,[k]:null}}));
+ assert.throws(()=>prepare({...sample,installVerification:null}));
+ for(const k of ["authenticatedReadback","publicReadback"])for(const bad of [{seal:"0".repeat(64)},{checked:89},{missing:7},{passed:false},{errors:[{path:"bad"}]},{origin:"https://example.invalid"}])assert.throws(()=>prepare({...sample,[k]:{...readback,...bad}}));
+ const browser=prepare({...sample,accessMode:"browser-only",installVerification:null});assert.equal(browser.release.installVerification,null);assert.equal(browser.release.accessMode,"browser-only");
+ assert.throws(()=>prepare({...sample,accessMode:"browser-only"}));
+
  console.log("PASS fail-closed deployment evidence contract; no publication");
 }else if(process.argv[2]==="--preview"&&process.argv.length===4){
  const input=JSON.parse(fs.readFileSync(process.argv[3],"utf8"));console.log(JSON.stringify(prepare(input),null,2));
