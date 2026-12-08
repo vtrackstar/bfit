@@ -14,7 +14,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   for(const p of [app,s])await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});
   await app.goto(base+"app/index.html");await app.getByRole("button",{name:"Initialize fictional app records",exact:true}).click();await app.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await s.goto(base+"app/safety-center.html");await s.getByRole("status").filter({hasText:"No active concern"}).waitFor();
-  ck(await s.locator("#source option").count()===15,engine+" every native ledger source");
+  ck(await s.locator("#source option").count()===18,engine+" every native ledger source");
   await s.locator("#source").selectOption("build-mobility");await s.getByRole("status").filter({hasText:"No active concern"}).waitFor();
   await s.locator("#scope").selectOption("broad");await s.getByRole("button",{name:"Record a concern"}).click();await s.getByRole("status").filter({hasText:"Training paused"}).waitFor();
   const read=()=>app.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});

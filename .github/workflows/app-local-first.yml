@@ -25,6 +25,9 @@ on:
       - 'technical/native-reliability/build-migration-screen.mjs'
       - 'technical/native-reliability/build-exact-route-transition.mjs'
       - 'technical/native-reliability/build-common-safety-center.mjs'
+      - 'technical/native-reliability/build-transactional-guide-education.mjs'
+      - 'technical/native-reliability/transactional-free-guide-education.mjs'
+      - 'technical/native-reliability/check-transactional-guide-education-browser.mjs'
       - 'technical/native-reliability/common-safety-actions.mjs'
       - 'technical/native-reliability/safety-center.mjs'
       - 'technical/native-reliability/check-common-safety-center-browser.mjs'
@@ -194,6 +197,8 @@ jobs:
         run: |
           node technical/native-reliability/build-common-safety-center.mjs
           node technical/native-reliability/check-common-safety-center-browser.mjs
+          node technical/native-reliability/build-transactional-guide-education.mjs
+          node technical/native-reliability/check-transactional-guide-education-browser.mjs
       - name: Verify sealed production path candidate and disabled writers
         run: node technical/native-reliability/check-production-release-candidate-browser.mjs
       - name: Test combined app routes and shared records
