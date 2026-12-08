@@ -91,9 +91,14 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   if(live){
    await p.goto(origin+base+"app/index.html#progress");
    await p.getByRole("heading",{name:"Progress",exact:true}).waitFor();
-   ck(await p.getByText("1 recorded session · Native training record available",{exact:true}).count()>=1,name+" live progress shows saved session");
+   const savedSessions=p.getByText("1 recorded session · Your training history is saved",{exact:true});
+   // Wait for asynchronous IndexedDB inspection, then require both distinct
+   // completed native strength sessions to be represented, not just heading.
+   try{await savedSessions.nth(1).waitFor({timeout:15000});}
+   catch(e){console.log("LIVE PROGRESS CONTENT",await p.locator("main").innerText());throw e;}
+   ck(await savedSessions.count()>=2,name+" live progress shows saved Push-Up and Pull-Up sessions");
    await p.getByRole("button",{name:"More",exact:true}).click();
-   const backup=p.getByRole("button",{name:/^(Create checked evidence file|Download a copy of your saved records|Download a copy of your records)$/i});
+   const backup=p.getByRole("button",{name:"Download a copy of your saved records",exact:true});
    const download=await Promise.all([p.waitForEvent("download"),backup.click()]);
    ck(!await download[0].failure(),name+" live device record download");
   }
