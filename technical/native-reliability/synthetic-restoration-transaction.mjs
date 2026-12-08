@@ -81,3 +81,27 @@ export async function restoreSynthetic(idb,file,{confirmed=false,review,injectAb
   return {status:"synthetic-restored",revision:restored.revision,families:e.review.families.length,trainingAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
  }catch{return deny("Restore not confirmed; inspect before retry");}
 }
+
+// Re-open persisted synthetic rows with the actual sealed native reviewers and
+// the actual shared safety ledger. No app controller reads this fixture store.
+export async function reviewPersistedSynthetic(idb){
+ try{
+  guard();
+  const saved=await inspectSynthetic(idb);
+  if(!saved?.archive||!saved.restored)throw Error("No synthetic restored record");
+  const original=new Blob([saved.archive.raw]),parsed=await parseBackup(original);
+  if(await sha(saved.archive.raw)!==saved.archive.fileDigest||saved.restored.sourceFileDigest!==saved.archive.fileDigest||!exact(saved.restored.rows,parsed.snapshot.rows)||saved.restored.revision!==saved.archive.protectedSnapshot.revision+1||saved.restored.scope!=="fictional-restore-only"||saved.restored.trainingAuthorized!==false)throw Error("Restored bytes changed");
+  const payload={kind:"bfit-local-fixture-evidence",version:1,trainingAuthorized:false,restoreAuthorized:false,snapshot:{schema:1,revision:saved.restored.revision,quarantined:true,rows:saved.restored.rows}};
+  const raw=JSON.stringify({payload,sha256:await sha(JSON.stringify(payload))});
+  const native=await reviewNativeBackup(idb,new Blob([raw]));
+  if(native.disposition==="invalid-native-evidence"||native.native.guides.some(g=>g.status==="native-invalid"||g.safety==="invalid")||native.routines.records.some(r=>r.semanticStatus==="manual-review-required"))throw Error("Native reread invalid");
+  await import("../shared/safety-ledger.js");
+  const rows=new Map(saved.restored.rows),keys=[...rows.keys()];
+  const ledger=globalThis.BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>rows.get(k)??null});
+  const sources=["first-push-up","first-pull-up","first-pistol-squat","first-5k","build-glutes","build-mobility","build-conditioning","keep-moving","weekend-warrior"];
+  const safety=sources.map(source=>{const q=ledger.inspect(source);if(!q.ok)throw Error("Invalid safety lineage");return {source,blocked:q.blocked,active:q.active.length};});
+  const again=await inspectSynthetic(idb);
+  if(!exact(saved,again))throw Error("Restored evidence changed during reread");
+  return {status:"synthetic-native-reread-passed",milestones:native.native.guides,routines:native.routines.records,safety,trainingAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+ }catch{return deny("Synthetic native reread unavailable");}
+}
