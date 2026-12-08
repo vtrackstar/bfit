@@ -1,0 +1,23 @@
+name: BFit Pass 7 independent backup parser qualification
+on:
+  push:
+    branches: [test/app-pass7-reliability-2026-12-08]
+    paths:
+      - 'technical/native-reliability/check-pass7-backup-parser-node.mjs'
+      - 'technical/native-reliability/local-record-backup.fixture.mjs'
+      - 'technical/native-reliability/common-transaction.fixture.mjs'
+      - '.github/workflows/app-pass7-backup-parser.yml'
+permissions:
+  contents: read
+jobs:
+  parser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/native-reliability/check-pass7-backup-parser-node.mjs
