@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {chromium,firefox,webkit} from "playwright";
-const root="fresh-beta-host-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),origin=meta.origin,base=meta.basePath;
+const installable=process.env.BFIT_INSTALLABLE_CANDIDATE==="1",root=installable?"installable-beta-candidate":"fresh-beta-host-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),origin=meta.origin,base=meta.basePath;
 const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
 assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.deploy,false);assert.equal(meta.releaseAdmission,false);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
@@ -83,7 +83,14 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   for(const path of ["probe.html","wrong.html","offline/pilot.html","app/personalized.html","app/video-review.html","app/coaching.html","app/migration.html"]){const r=await p.goto(origin+base+path);ck(r.status()===404,name+" deferred/test route absent "+path);}
   await p.goto(origin+base+"destination-record-review.html");ck(await p.getByLabel("Choose your saved BFit record file",{exact:true}).isEnabled(),name+" read-only recovery route available");
   await p.goto(origin+base+"app/index.html#learn");await p.getByText("This first release requires an internet connection.",{exact:true}).waitFor();ck(await p.getByRole("link",{name:"Manage offline reading",exact:true}).count()===0,name+" offline not advertised");
+  if(installable){
+   await p.goto(origin+base+"app/index.html");
+   ck(await p.locator('link[rel="manifest"]').getAttribute("href")===base+"install/manifest.webmanifest",name+" exact installed app manifest link");
+   ck(await p.locator('link[rel="apple-touch-icon"]').getAttribute("href")===base+"install/icon-180.png",name+" exact Apple home-screen icon link");
+   const m=await p.evaluate(async url=>(await fetch(url)).json(),base+"install/manifest.webmanifest");
+   ck(m.scope===base&&m.start_url===base+"app/index.html"&&m.display==="standalone",name+" correct standalone scope");
+  }
   await ui.c.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"intercepted exact host-bound fresh beta package; not deployed",releaseAdmission:false,deploy:false}));
+console.log(JSON.stringify({checks,scope:installable?"intercepted exact installable host-bound package; service worker separately qualified":"intercepted exact host-bound fresh beta package; not deployed",releaseAdmission:false,deploy:false}));
