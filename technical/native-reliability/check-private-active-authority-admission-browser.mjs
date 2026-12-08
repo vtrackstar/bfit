@@ -33,7 +33,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    });
    const p=await c.newPage();await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});await p.goto(url);return {c,p};
   };
-  const read=p=>p.evaluate(async()=>{const a=await import("./runtime/common-transaction.fixture.mjs");return a.inspectAdmissionFixture(indexedDB);});
+  const read=p=>p.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return a.inspectAdmissionFixture(indexedDB);});
   const admit=p=>p.evaluate(async()=>{const a=await import("./runtime/common-transaction.fixture.mjs");return a.admitFreshFixture(indexedDB,{confirmed:true,existingRecordsDeclaration:"no-known-previous-bfit-training"}).catch(()=>null);});
   const {c,p}=await context();
   const refused=await p.evaluate(async()=>{
