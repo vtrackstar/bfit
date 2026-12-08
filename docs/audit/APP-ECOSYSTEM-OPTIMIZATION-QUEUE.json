@@ -698,5 +698,107 @@
     "blocked": [
       "H01: stable app handoff not yet confirmed"
     ]
+  },
+  "executionBatchPlan": {
+    "decision": "OPT-STRATEGY-001 execution refinement 2026-12-08; owner requests fewer passes without reduced thoroughness",
+    "purpose": "Three major execution batches supersede rigid sequential presentation of R1–R5 only. R1–R5 remain acceptance coverage labels, not separate work cycles; original task IDs, dependencies, gates and approvals unchanged. P00 already complete; F02 separate applicable adoption/production authority within closeout, never implicit permission.",
+    "batches": [
+      {
+        "id": "E1",
+        "title": "Reconcile and diagnose",
+        "coverage": [
+          "R1"
+        ],
+        "tasks": [
+          "H01",
+          "H02",
+          "L01",
+          "L02",
+          "L03",
+          "L04",
+          "L05",
+          "B01"
+        ],
+        "parallelLanes": [
+          [
+            "L01",
+            "L02",
+            "L03",
+            "L04",
+            "L05"
+          ]
+        ],
+        "exitGate": "B01: exact stable combined baseline with five read-only lanes reconciled, baseline checks complete and required blockers resolved or scope explicitly isolated. Preserve source and rollback references. H01 remains mandatory.",
+        "efficiency": "One source/artifact pin and shared inventory feeds all five lanes; one consolidated findings and impact map, no separate broad audits."
+      },
+      {
+        "id": "E2",
+        "title": "Optimize and integrate",
+        "coverage": [
+          "R2",
+          "R3"
+        ],
+        "tasks": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "I01"
+        ],
+        "parallelLanes": [
+          [
+            "C02",
+            "C03",
+            "C04",
+            "C05"
+          ]
+        ],
+        "exitGate": "I01: one exact integrated candidate and reproducible package, actual matched performance evidence and full impact map. All original C-task gates apply.",
+        "efficiency": "One risk-ranked change queue; combine structural and measured improvements when they affect the same contract, regenerate once per coherent batch and reuse relevant fixture/evidence keys. Only nonconflicting lanes can run in parallel; shared writers/state/worker/terms changes serialize. No speculative rewrite or unmeasured pruning."
+      },
+      {
+        "id": "E3",
+        "title": "Qualify and finalize",
+        "coverage": [
+          "R4",
+          "R5"
+        ],
+        "tasks": [
+          "Q01",
+          "Q02",
+          "Q03",
+          "F01",
+          "F02"
+        ],
+        "parallelLanes": [
+          [
+            "Q01",
+            "Q02",
+            "Q03"
+          ]
+        ],
+        "exitGate": "F01: all applicable final regression, performance, identity, beginner, recovery, future-change rehearsals and owner handbook verified against exact artifact. F02: separate explicit applicable approval and actual production verification; hold if unavailable.",
+        "efficiency": "Run qualification lanes against the same frozen artifact, prepare owner handbook and release record concurrently using already verified information, then finalize after checks. Fix failures by affected dependency and required exact-head regression, not another whole planning pass. Preserve independent manual/device/AT/provider gates."
+      }
+    ],
+    "operatingRules": [
+      "Use prior Pass8 stress baseline as input only where exact workload, scope and dependency evidence match; no duplicate baseline run merely to restate evidence. Missing comparable evidence must be collected.",
+      "One shared finding record and evidence index; derive impacted routes, runtime modules, generated outputs and suites from actual dependencies. Consolidate equivalent checks only after proving same coverage and preserving independent browser/negative cases.",
+      "Fast checks first; expensive checks run when stable and required. While CI runs, prepare independent fixtures, documentation or analysis on pinned inputs; never mutate a running candidate's inputs or skip required final combined checks.",
+      "Checkpoint at each original acceptance gate within its batch; do not postpone safety, record-loss, privacy, commercial or compatibility failures until final qualification. Split/revert only coupled or failing work if necessary, and scope downstream evidence invalidation.",
+      "One integration owner and one release record. No new scheduler, framework, provider, deployment, retirement or automatic release authority.",
+      "Measure real cycle time, job minutes, rework and quality before claiming time savings. Three versus five major batches is a process grouping, not a forecast."
+    ],
+    "validation": {
+      "originalTasksUnchanged": true,
+      "originalWavesUnchanged": true,
+      "allRemainingTasksExactlyOnce": true,
+      "noDependencyReversal": true,
+      "batchCount": 3,
+      "retainedTaskCount": 20,
+      "retainedDependencyCount": 28,
+      "parallelLanesPreserveOriginalDependencyWaves": true
+    }
   }
 }
