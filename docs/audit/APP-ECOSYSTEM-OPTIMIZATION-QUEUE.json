@@ -502,7 +502,7 @@
         "Verified scoped changes or retain decision, generated parity and identity deltas"
       ],
       "gate": "No altered programming, route intent or approved language without decision",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "C03",
@@ -695,7 +695,6 @@
     "allDependenciesExist": true,
     "topologicalWaves": 11,
     "readyForExecutionNow": [
-      "C02",
       "C05"
     ],
     "blocked": []
@@ -5053,7 +5052,23 @@
         "rollback": "Retain baseline b31836c7; use isolated branch revert only; no public artifact changes.",
         "commit": "b21ad58edf1729265d259ee7a785e85f54014c0f",
         "run": 48096829026,
-        "status": "testing"
+        "status": "qualified_diagnostic",
+        "evidence": {
+          "job": 147585124683,
+          "conclusion": "success",
+          "checks": 16,
+          "stages": 14,
+          "sourcePins": 4,
+          "inventorySHA256": "83f4e69b785b1f6ff8b9f676829d074595861485b426d097b72d8245f702cd1a",
+          "files": 109,
+          "rawBytes": 2932162,
+          "referenceChanges": 0,
+          "routeChecks": 69,
+          "navigationChecks": 291,
+          "beginnerChecks": 126,
+          "artifactId": 16184700970,
+          "scope": "Logs independently verified; exact sealed output identical, no runtime size or speed savings claimed."
+        }
       },
       {
         "id": "E2-B",
@@ -5076,7 +5091,26 @@
         "scope": "Compare canonical content and derived copies, prioritize repeated route/reading metadata and shared presentation; preserve intentional differences, approved voice and IDs; reuse existing registries rather than create editable duplicate authority.",
         "risk": "stale route/fragment/return, read-vs-train drift or changed programming",
         "gate": "generated parity or explicit scoped change decision; reference/route/beginner coverage and safety where affected",
-        "status": "planned"
+        "status": "in_progress",
+        "visualAssurance": {
+          "ownerDirection": "Visual standards explicitly apply across ecosystem and app; use existing BFit design authority, no separate competing palette or forced uniform layout.",
+          "authority": [
+            "assets/bfit-design.css",
+            "assets/bfit-design-manifest.json",
+            "assets/bfit-interaction.css",
+            "assets/bfit-visual-navigation.css",
+            "assets/bfit-contents.css",
+            "shared/free-guide-book.css",
+            "scripts/sync-bfit-design.mjs"
+          ],
+          "observed": "Existing manifest has 30 pages; historical prose 21 count is stale. App shell currently uses separate hardcoded six role colors, plus focus/status and radius variations. Keep specialized intent and safety cues. Derived app and offline snapshots must retain canonical source bytes and identity where applicable.",
+          "candidate": "053c03687e07c19c74a5e04ae4d2d4af254cce29",
+          "branch": "test/ecosystem-optimization-visual-2026-12-08",
+          "run": 48097381120,
+          "status": "in_progress",
+          "scope": "Read-only canonical snapshot/identity/accent comparison, shell color roles and static contrast, existing three-engine accessibility and text-stress regression. No palette change or storefront upload. Separate candidate derived from exact qualified E2-A, not production.",
+          "manualGates": "Computed contrast and actual controls, independent novice/device, real hosted storefront and private delivery are not proven by a static CSS check."
+        }
       },
       {
         "id": "E2-D",
@@ -5095,6 +5129,6 @@
       "First implementation is source/build orchestration only; no proven speed/size reduction yet.",
       "Existing app stress remains diagnostic. Manual device and novice, active restore and legacy writer exclusion, private provider/terms/fulfillment, host and owner release remain gated."
     ],
-    "next": "Verify A exact CI result. If seal diverges, diagnose before further edits. Then B and C scoped changes, D matched measurements, and integrated candidate."
+    "next": "Review visual candidate output and classify mismatches before a shared token migration; separately lock exact browser tooling and measure resource/runtime bottlenecks; integrate independent scoped changes only when their gates pass."
   }
 }
