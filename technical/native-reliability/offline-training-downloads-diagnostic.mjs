@@ -18,23 +18,20 @@ async function refresh({verify=false}={}){
  if(!reg?.active){status.textContent="Training is not downloaded on this device.";return;}
  const info=await ask(reg.active,verify);
  if(info.complete!==true){status.textContent="Saved download needs attention. Reconnect and check your download; your training records are separate.";return;}
- status.textContent=verify?"Saved download verified.":"Training is downloaded.";
+ status.textContent=verify?"Saved download verified.":"Saved download found. Use Check saved download to verify its files.";
  details.textContent=info.files+" saved files · "+mb(info.bytes)+" of application content. Not total browser storage.";
  open.hidden=false;
 }
 async function run(fn){if(busy||!available)return;busy=true;controls();try{await fn();}catch{status.textContent="Download could not be confirmed. Keep your saved records and try again when connected.";try{reg=await navigator.serviceWorker.getRegistration(scope);}catch{}}finally{busy=false;controls();}}
-function observe(registration){return new Promise((resolve,reject)=>{
+function observe(registration,{initial=false}={}){return new Promise((resolve,reject)=>{
  let w=null,timer=setTimeout(()=>finish(Error("Download status timeout")),45000);
  function finish(error,value){clearTimeout(timer);registration.removeEventListener("updatefound",track);w?.removeEventListener("statechange",state);error?reject(error):resolve(value);}
- function state(){if(!w)return;if(w.state==="redundant")finish(Error("Download not verified"));else if(w.state==="installed"||w.state==="activated")finish(null,w.state);}
- function track(){const next=registration.installing||registration.waiting;if(!next)return;if(w!==next){w?.removeEventListener("statechange",state);w=next;w.addEventListener("statechange",state);}state();}
- registration.addEventListener("updatefound",track);track();if(!w&&registration.active)finish(null,"activated");
+ function state(){if(!w)return;if(w.state==="redundant")finish(Error("Download not verified"));else if(w.state==="activated"||(!initial&&w.state==="installed"))finish(null,w.state);}
+ function track(){const next=registration.installing||registration.waiting||(initial?registration.active:null);if(!next)return;if(w!==next){w?.removeEventListener("statechange",state);w=next;w.addEventListener("statechange",state);}state();}
+ registration.addEventListener("updatefound",track);track();if(!w&&registration.active?.state==="activated")finish(null,"activated");
 });}
 download.onclick=()=>run(async()=>{
- status.textContent="Downloading and checking required files…";reg=await navigator.serviceWorker.register(script,{scope});await observe(reg);
- if(!reg.active&&!reg.waiting){const w=reg.installing;if(w)await new Promise((resolve,reject)=>{const stop=setTimeout(()=>reject(Error("Activation not confirmed")),15000);const f=()=>{if(w.state==="activated"||w.state==="redundant"){clearTimeout(stop);w.removeEventListener("statechange",f);w.state==="activated"?resolve():reject(Error("Activation failed"));}};w.addEventListener("statechange",f);f();});}
- // Outside scope, ready may never resolve. Activation is confirmed via
- // registration state instead; the active worker itself reports completeness.
+ status.textContent="Downloading and checking required files…";reg=await navigator.serviceWorker.register(script,{scope});await observe(reg,{initial:true});
  await refresh({verify:true});
 });
 check.onclick=()=>run(()=>refresh({verify:true}));
