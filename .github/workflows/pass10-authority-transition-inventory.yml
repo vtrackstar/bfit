@@ -7,6 +7,8 @@ on:
       - 'technical/app-integration/check-local-production-isolation.mjs'
       - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'
       - 'technical/native-reliability/audit-supported-route-bridge.mjs'
+      - 'technical/native-reliability/build-supported-route-bridge-preview.mjs'
+      - 'technical/native-reliability/legacy-source-review-ui.*'
       - 'technical/app-integration/portable-transfer-contract.mjs'
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
       - 'technical/native-reliability/legacy-export-review.mjs'
@@ -58,3 +60,6 @@ jobs:
 
       - name: Inventory exact supported routes and unresolved writer dependencies
         run: node technical/native-reliability/audit-supported-route-bridge.mjs
+
+      - name: Assemble isolated training route bridge and preserve original source hashes
+        run: node technical/native-reliability/build-supported-route-bridge-preview.mjs
