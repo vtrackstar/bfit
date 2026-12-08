@@ -6,9 +6,10 @@ import {chromium,firefox,webkit} from "playwright";
 import {assets,attachInstallation,scope,entry} from "../app-integration/pwa-installation-contract.mjs";
 const files=assets(),mime=p=>p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":/\.m?js$/.test(p)?"text/javascript":"text/html";
 const shell=attachInstallation('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFit installation rehearsal</title></head><body><h1>BFit Training</h1><p>Installation rehearsal only</p></body></html>');
-let requests=0;
+let requests=0,disconnectEntry=false;
 const server=createServer((req,res)=>{
  const u=new URL(req.url,"http://127.0.0.1");requests++;
+ if(disconnectEntry&&u.pathname===entry){req.socket.destroy();return;}
  const body=u.pathname===entry?shell:u.pathname.startsWith(scope)?files.get(u.pathname.slice(scope.length)):null;
  res.writeHead(body?200:404,{"Content-Type":mime(u.pathname),"Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"});
  res.end(body||"Not found");
@@ -35,10 +36,12 @@ try{
    ck(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL)===sw.script,name+" worker controls next navigation");
    ck(await p.evaluate(async()=>(await caches.keys()).length===0&&localStorage.length===0&&sessionStorage.length===0),name+" no cached workouts or browser records");
    const before=requests;await p.reload();ck(requests>before,name+" online navigation still network-backed");
-   await ctx.setOffline(true);const offline=await p.reload();await p.getByRole("heading",{name:"Connect to continue",exact:true}).waitFor();
+   // Inject an actual network failure at the loopback server. Normal navigation
+   // avoids reload semantics and browser-specific offline-emulation differences.
+   disconnectEntry=true;const offline=await p.goto(origin+entry+"?connection-check=1");await p.getByRole("heading",{name:"Connect to continue",exact:true}).waitFor();
    ck(offline.status()===503&&await p.getByRole("link",{name:"Try BFit again"}).isVisible(),name+" real offline navigation has safe reconnect fallback");
    ck(await p.evaluate(async()=>(await caches.keys()).length===0&&localStorage.length===0),name+" fallback no writes or cache");
-   await ctx.setOffline(false);await p.getByRole("link",{name:"Try BFit again"}).click();await p.getByRole("heading",{name:"BFit Training"}).waitFor();
+   disconnectEntry=false;await p.getByRole("link",{name:"Try BFit again"}).click();await p.getByRole("heading",{name:"BFit Training"}).waitFor();
    ck(errors.length===0,name+" reconnect without uncaught errors");await ctx.close();
   }finally{await browser.close();}
  }
