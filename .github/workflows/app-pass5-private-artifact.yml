@@ -1,0 +1,34 @@
+name: BFit Pass 5 private artifact authorization (isolated)
+on:
+  push:
+    branches: [test/app-pass5-plan-integrity-2026-12-08]
+    paths:
+      - '.github/workflows/app-pass5-private-artifact.yml'
+permissions:
+  contents: read
+jobs:
+  exact-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2a0911c0819ea6ae125cfdc288596fda7c8206d9
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact isolated source
+        run: |
+          test "$(git rev-parse HEAD)" = 2a0911c0819ea6ae125cfdc288596fda7c8206d9
+          test "$(git hash-object technical/backend/test_private_plan_artifact.py)" = d70785e8629afb8cc7df440a6e1345acc3d62d07
+          test "$(git hash-object technical/backend/private_http.py)" = e600c8c7e21b0e22e6fe5e7a9cafd0e3f4c6633f
+          test "$(git hash-object technical/backend/private_plan_artifact.py)" = 47b0e82977a9399f5fdcc34b40861b4095863c65
+          test "$(git hash-object technical/backend/requirements.txt)" = 51175e07deba39a97703f72e14b09c0d5432b774
+      - name: Install existing pinned backend test dependencies
+        run: pip install -r technical/backend/requirements.txt
+      - name: Verify private artifact authorization and changed quote race
+        run: python -m unittest technical.backend.test_private_plan_artifact -v
