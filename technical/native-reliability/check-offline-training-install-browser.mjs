@@ -15,7 +15,7 @@ const original=new Map(inventory.entries.map(e=>[e.path,e])),bytes=new Map(),cha
 const required=["app/index.html","app/empty-records.json","app/shell.mjs","runtime/common-transaction.fixture.mjs","runtime/routine-transaction-runtime.mjs","guides/build-your-glutes/index.html","guides/weekend-warrior/index.html"];
 for(const e of review.candidateFiles){assert.equal(e.sha256,original.get(e.path)?.sha256);assert(!e.path.startsWith("offline/")&&!/(^|\/)(private|paid|technical|secrets|credentials)(\/|$)/i.test(e.path));}
 for(const p of required)assert(review.candidateFiles.some(e=>e.path===p),p+" missing from closure");
-let cohort,worker,corrupt=false,serve=true,requests=[];
+let cohort,worker,corrupt=false,interruptPath=null,serve=true,requests=[];
 const server=createServer((req,res)=>{
  const u=new URL(req.url,"http://127.0.0.1");
  requests.push({method:req.method,path:u.pathname,query:u.search});
@@ -25,6 +25,7 @@ const server=createServer((req,res)=>{
  if(req.method!=="GET"||u.search||!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=u.pathname.slice(prefix.length);
  if(path==="training-worker-diagnostic.js"){res.setHeader("Content-Type","text/javascript");res.end(worker);return;}
+ if(path===interruptPath){res.writeHead(503);res.end("Interrupted diagnostic download");return;}
  const b=bytes.get(path);
  if(!b){res.writeHead(404);res.end("Not part of this diagnostic cohort");return;}
  res.setHeader("Content-Type",path.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(path)?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":"application/octet-stream");
@@ -274,7 +275,7 @@ try{
    const nextEntries=entries.map(e=>e.path==="app/index.html"?{path:e.path,bytes:nextShell.length,sha256:hash(nextShell)}:e);
    const nextCohort={id:hash(JSON.stringify(nextEntries)),entries:nextEntries},nextName="bfit-training-diagnostic-"+nextCohort.id;
    worker="const COHORT="+JSON.stringify(nextCohort)+";\n"+readFileSync(new URL("./training-offline-worker-diagnostic.js",import.meta.url),"utf8");
-   const update=()=>p.evaluate(async()=>{
+   const update=(page=p)=>page.evaluate(async()=>{
     const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)throw Error("Active worker missing");
     const pending=new Promise((resolve,reject)=>{
      let timer;
@@ -294,6 +295,13 @@ try{
    corrupt=false;
    ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" failed update retains old verified cache only");
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" failed update preserves workout and safety authority");
+   // Fail after earlier files have already been cached; exercise network
+   // interruption independently of the content-integrity failure above.
+   interruptPath=nextEntries.at(-1).path;
+   ck(await update()==="redundant",engine+" interrupted final resource refuses activation");
+   interruptPath=null;
+   ck(await p.evaluate(async ([old,next])=>(await caches.has(old))&&!(await caches.has(next)),[cacheName,nextName]),engine+" interrupted download discards only its partial cohort");
+   ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" interrupted download leaves records unchanged");
    const state=await update();
    ck(state==="installed",engine+" verified second cohort waits for active client");
    await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
@@ -316,11 +324,52 @@ try{
    ck(await updated.evaluate(async url=>(await (await fetch(url)).text()).includes("diagnostic second cohort"),base+"app/index.html"),engine+" updated cohort works disconnected");
    ck(await updated.evaluate(async ([old,next])=>(await caches.has(old))&&(await caches.has(next)),[cacheName,nextName]),engine+" old cohort retained for reviewed rollback, not automatically reactivated");
    await ctx.setOffline(false);serve=true;
+   // Explicit diagnostic rollback of compatible asset bytes only. The
+   // previous worker must validate its retained cache before activation.
+   // No DB downgrade, reset, force activation or legacy writer is allowed.
+   const readPage=page=>page.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+   const settle=async()=>observer.waitForFunction(async scope=>{const reg=await navigator.serviceWorker.getRegistration(scope);return !!reg?.active&&reg.active.state==="activated"&&!reg.waiting&&!reg.installing;},base,{timeout:30000});
+   const openProgress=async()=>{const page=await ctx.newPage();await page.goto(base+"app/index.html#progress");await page.getByRole("heading",{name:"Your saved training"}).waitFor();return page;};
+   const marker=page=>page.evaluate(async url=>(await(await fetch(url)).text()).includes("diagnostic second cohort"),base+"app/index.html");
+   const secondWorker=worker;
+   worker=firstWorker;bytes.set("app/index.html",firstShell);
+   ck(await update(updated)==="installed",engine+" explicit compatible rollback validates retained first cache and waits");
+   ck(await marker(updated),engine+" old version not forced over active updated client");
+   await updated.close();await settle();
+   const rolled=await openProgress();
+   ck(!await marker(rolled),engine+" new client sees original compatible cohort");
+   ck(JSON.stringify(await readPage(rolled))===JSON.stringify(saved),engine+" rollback retains all native history and safety holds");
+   await ctx.setOffline(true);serve=false;
+   await rolled.reload();await rolled.getByRole("heading",{name:"Your saved training"}).waitFor();
+   ck(!await marker(rolled),engine+" compatible rollback works disconnected");
+   // Simulate cache-only eviction and altered bytes separately; these are
+   // intentional diagnostic faults, not physical device quota evidence.
+   const target=base+"guides/build-your-glutes/index.html",asset=base+"app/empty-records.json";
+   ck(await rolled.evaluate(async ([n,url])=>(await caches.open(n)).delete(url),[cacheName,target]),engine+" injected missing cached navigation");
+   const missingPage=await ctx.newPage(),missingResponse=await missingPage.goto(target);
+   await missingPage.getByRole("heading",{name:"This resource is not available offline",exact:true}).waitFor();
+   ck(missingResponse.status()===503,engine+" evicted navigation has honest offline fallback");
+   await missingPage.close();
+   await rolled.evaluate(async ([n,url])=>{await(await caches.open(n)).put(url,new Response("{}",{headers:{"Content-Type":"application/json"}}));},[cacheName,asset]);
+   ck(await rolled.evaluate(async url=>(await fetch(url)).status,asset)===503,engine+" altered cached data is rejected, not interpreted as empty seed");
+   ck(JSON.stringify(await readPage(rolled))===JSON.stringify(saved),engine+" cache loss or corruption does not clear canonical IDB");
+   // Reconnect and select the independently verified second cohort. It is
+   // intact; no automatic rewriting or deletion of the damaged active one.
+   serve=true;await ctx.setOffline(false);worker=secondWorker;bytes.set("app/index.html",nextShell);
+   ck(await update(rolled)==="installed",engine+" intact second cohort admitted for explicit recovery");
+   await rolled.close();await settle();
+   const recoveredPage=await openProgress();
+   ck(await marker(recoveredPage)&&JSON.stringify(await readPage(recoveredPage))===JSON.stringify(saved),engine+" cache recovery retains same authority and current hold");
+   await ctx.setOffline(true);serve=false;
+   await recoveredPage.goto(base+"guides/build-your-glutes/index.html");
+   await recoveredPage.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
+   ck(await recoveredPage.locator("#gluteSharedStatus").isVisible(),engine+" recovered offline route still respects shared hold");
+   await ctx.setOffline(false);serve=true;
    results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length,updatePeakLogicalCacheBytes:beforeActivation.old.bytes+beforeActivation.next.bytes,storageEstimate:beforeActivation.storage??null});
    requests=[];await ctx.close();
-  }finally{serve=true;corrupt=false;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
+  }finally{serve=true;corrupt=false;interruptPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
- assert.equal(checks,174);
- writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys and compatible update rehearsal",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
- console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
+ assert.equal(checks,219);
+ writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
+ console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update/rollback/cache loss",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}
