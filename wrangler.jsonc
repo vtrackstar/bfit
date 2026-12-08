@@ -1,0 +1,11 @@
+{
+  "name": "bfit-app",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./cloudflare-beta-handoff/assets",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}
