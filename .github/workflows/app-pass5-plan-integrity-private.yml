@@ -37,6 +37,12 @@ jobs:
           test "$(git -C main-source hash-object technical/bfit/training_data.py)" = 7c41e73b9cff377d597cae370e024787322f3530
       - name: Verify native premade prescription and record preservation
         run: node technical/app-integration/check-pass5-native-plan-integrity.mjs native-source
+      - name: Apply isolated native schedule candidate
+        run: node technical/app-integration/apply-pass5-premade-schedule-candidate.mjs native-source
+      - name: Requalify native record preservation and schedule checks with patch
+        env:
+          BFIT_PASS5_SCHEDULE_CANDIDATE: '1'
+        run: node technical/app-integration/check-pass5-native-plan-integrity.mjs native-source
       - name: Verify reference and revision lifecycle
         if: always() && !cancelled()
         run: node technical/app-integration/plan-reference-lifecycle.fixture.mjs
