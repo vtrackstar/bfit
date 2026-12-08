@@ -48,3 +48,14 @@ self.addEventListener("fetch",event=>{
   }catch{return unavailable(request.mode==="navigate");}
  })());
 });
+
+// Explicit manager query only, no periodic scans or access to user records.
+self.addEventListener("message",event=>{
+ const port=event.ports?.[0],data=event.data;
+ if(!port||event.source?.url!==new URL("/diagnostic-downloads.html",prefix).href||data?.kind!=="bfit-diagnostic-download-status"||typeof data.verify!=="boolean")return;
+ event.waitUntil((async()=>{
+  let complete=false;
+  try{if(await caches.has(name)){const cache=await caches.open(name),keys=await cache.keys();complete=keys.length===entries.size&&keys.every(k=>entries.has(k.url));if(complete&&data.verify)await checkComplete(cache);}}catch{complete=false;}
+  port.postMessage({complete,files:entries.size,bytes:COHORT.entries.reduce((n,e)=>n+e.bytes,0)});port.close();
+ })());
+});

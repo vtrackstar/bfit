@@ -21,6 +21,9 @@ const server=createServer((req,res)=>{
  requests.push({method:req.method,path:u.pathname,query:u.search});
  res.setHeader("Cache-Control","no-store");
  if(!serve){res.writeHead(503);res.end("network unavailable");return;}
+ if(req.method==="GET"&&!u.search&&u.pathname==="/diagnostic-downloads.html"){res.setHeader("Content-Type","text/html; charset=utf-8");res.end(readFileSync(new URL("./offline-training-downloads-diagnostic.html",import.meta.url)));return;}
+ if(req.method==="GET"&&!u.search&&u.pathname==="/diagnostic-downloads.mjs"){res.setHeader("Content-Type","text/javascript");res.end(readFileSync(new URL("./offline-training-downloads-diagnostic.mjs",import.meta.url)));return;}
+ if(req.method==="GET"&&!u.search&&u.pathname==="/diagnostic-download-info.json"){res.setHeader("Content-Type","application/json");res.end(JSON.stringify({files:cohort.entries.length,bytes:cohort.entries.reduce((n,e)=>n+e.bytes,0),releaseAdmission:false}));return;}
  if(req.method==="GET"&&u.pathname==="/diagnostic-observer.html"&&!u.search){res.setHeader("Content-Type","text/html; charset=utf-8");res.end("<!doctype html><title>Worker activation observer</title>");return;}
  if(req.method!=="GET"||u.search||!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=u.pathname.slice(prefix.length);
@@ -52,6 +55,26 @@ try{
  for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const browser=await type.launch();
   try{
+   // Actual management UI: no auto-install, explicit download, failed
+   // integrity and retry, explicit verification, and no record initialization.
+   const managerContext=await browser.newContext({viewport:{width:320,height:740}}),manager=await managerContext.newPage();
+   await manager.goto(origin+"/diagnostic-downloads.html");
+   const dl=manager.getByRole("button",{name:"Download training",exact:true});
+   await manager.getByRole("status").filter({hasText:"Training is not downloaded on this device."}).waitFor();
+   ck(await dl.isEnabled()&&await manager.evaluate(async()=>!(await navigator.serviceWorker.getRegistration("/bfit/app-rehearsal/"))),engine+" manager never installs automatically");
+   ck((await manager.locator("#size").textContent()).includes(entries.length+" files")&&await manager.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),engine+" exact size and narrow layout");
+   corrupt=true;await dl.click();
+   await manager.getByRole("status").filter({hasText:"Download could not be confirmed."}).waitFor();
+   ck(await manager.evaluate(async n=>!(await caches.has(n)),cacheName),engine+" actual UI failure leaves no partial download");
+   corrupt=false;await dl.click();
+   await manager.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
+   ck(await manager.getByRole("link",{name:"Open BFit training",exact:true}).isVisible(),engine+" actual download UI verifies completion");
+   await manager.getByRole("button",{name:"Check saved download",exact:true}).click();
+   await manager.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
+   ck(await manager.locator("#details").textContent().then(x=>x.includes(entries.length+" saved files")),engine+" explicit cache verification");
+   await manager.getByRole("link",{name:"Open BFit training",exact:true}).click();await manager.getByRole("button",{name:"Start saving workouts on this device",exact:true}).waitFor();
+   ck(await manager.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return (await a.inspectFixture(indexedDB)).status==="missing";}),engine+" manager never starts training authority");
+   await managerContext.close();
    // First, deliberately corrupt a required download. Use a fresh empty
    // browser context and a minimal bootstrap page served from real HTTP.
    const bad=await browser.newContext(),bp=await bad.newPage();
@@ -377,7 +400,7 @@ try{
    requests=[];await ctx.close();
   }finally{serve=true;corrupt=false;interruptPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
- assert.equal(checks,228);
+ assert.equal(checks,246);
  writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback, injected quota failure and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
  console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update/rollback/cache loss",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}

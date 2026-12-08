@@ -1,0 +1,56 @@
+// Network-only management rehearsal outside training worker scope.
+// No personal storage access, auto-registration, deletion or force activation.
+const scope="/bfit/app-rehearsal/",script=scope+"training-worker-diagnostic.js";
+const el=id=>document.getElementById(id),status=el("status"),details=el("details"),download=el("download"),check=el("check"),update=el("update"),working=el("working"),open=el("open");
+const mb=n=>(n/1000000).toFixed(2)+" MB";
+let busy=false,available=false,reg=null;
+function controls(){download.disabled=busy||!available||!!reg?.active||!!reg?.installing||!!reg?.waiting;check.disabled=busy||!available||!reg?.active;update.disabled=busy||!available||!reg?.active||!!reg?.waiting||!!reg?.installing;working.hidden=!busy;}
+function ask(w,verify=false){return new Promise((resolve,reject)=>{
+ const channel=new MessageChannel();let timer=setTimeout(()=>{channel.port1.close();reject(Error("Download status unavailable"));},30000);
+ channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};
+ w.postMessage({kind:"bfit-diagnostic-download-status",verify},[channel.port2]);
+});}
+async function refresh({verify=false}={}){
+ reg=await navigator.serviceWorker.getRegistration(scope);
+ open.hidden=true;
+ if(reg?.installing){status.textContent="Download in progress. Keep the connection available.";return;}
+ if(reg?.waiting){status.textContent="Update downloaded. Finish and save any workout, then close all training tabs before reopening.";return;}
+ if(!reg?.active){status.textContent="Training is not downloaded on this device.";return;}
+ const info=await ask(reg.active,verify);
+ if(info.complete!==true){status.textContent="Saved download needs attention. Reconnect and check your download; your training records are separate.";return;}
+ status.textContent=verify?"Saved download verified.":"Training is downloaded.";
+ details.textContent=info.files+" saved files · "+mb(info.bytes)+" of application content. Not total browser storage.";
+ open.hidden=false;
+}
+async function run(fn){if(busy||!available)return;busy=true;controls();try{await fn();}catch{status.textContent="Download could not be confirmed. Keep your saved records and try again when connected.";try{reg=await navigator.serviceWorker.getRegistration(scope);}catch{}}finally{busy=false;controls();}}
+function observe(registration){return new Promise((resolve,reject)=>{
+ let w=null,timer=setTimeout(()=>finish(Error("Download status timeout")),45000);
+ function finish(error,value){clearTimeout(timer);registration.removeEventListener("updatefound",track);w?.removeEventListener("statechange",state);error?reject(error):resolve(value);}
+ function state(){if(!w)return;if(w.state==="redundant")finish(Error("Download not verified"));else if(w.state==="installed"||w.state==="activated")finish(null,w.state);}
+ function track(){const next=registration.installing||registration.waiting;if(!next)return;if(w!==next){w?.removeEventListener("statechange",state);w=next;w.addEventListener("statechange",state);}state();}
+ registration.addEventListener("updatefound",track);track();if(!w&&registration.active)finish(null,"activated");
+});}
+download.onclick=()=>run(async()=>{
+ status.textContent="Downloading and checking required files…";reg=await navigator.serviceWorker.register(script,{scope});await observe(reg);
+ if(!reg.active&&!reg.waiting){const w=reg.installing;if(w)await new Promise((resolve,reject)=>{const stop=setTimeout(()=>reject(Error("Activation not confirmed")),15000);const f=()=>{if(w.state==="activated"||w.state==="redundant"){clearTimeout(stop);w.removeEventListener("statechange",f);w.state==="activated"?resolve():reject(Error("Activation failed"));}};w.addEventListener("statechange",f);f();});}
+ // Outside scope, ready may never resolve. Activation is confirmed via
+ // registration state instead; the active worker itself reports completeness.
+ await refresh({verify:true});
+});
+check.onclick=()=>run(()=>refresh({verify:true}));
+update.onclick=()=>run(async()=>{
+ status.textContent="Checking for an update…";
+ await reg.update();if(reg.installing||reg.waiting)await observe(reg);
+ await refresh({verify:true});
+});
+async function init(){
+ try{
+  if(location.hostname!=="127.0.0.1"||!isSecureContext||!navigator.serviceWorker||!globalThis.caches)throw Error("Unsupported diagnostic environment");
+  const response=await fetch("/diagnostic-download-info.json",{cache:"no-store"});if(!response.ok)throw Error("Size unavailable");
+  const info=await response.json();if(info.releaseAdmission!==false||!Number.isSafeInteger(info.bytes)||info.bytes<=0||!Number.isSafeInteger(info.files))throw Error("Invalid download info");
+  el("size").textContent=mb(info.bytes)+" application files ("+info.files+" files). Actual storage and network use may differ.";
+  if(navigator.storage?.estimate){try{const s=await navigator.storage.estimate();if(Number.isFinite(s.usage)&&Number.isFinite(s.quota))el("storage").textContent="Browser estimates "+mb(s.usage)+" used of "+mb(s.quota)+" available quota for this origin. This is not guaranteed free disk space.";}catch{}}
+  available=true;await refresh();
+ }catch{status.textContent="Download management is unavailable. Reconnect in a supported browser. Existing records have not been changed.";}finally{controls();}
+}
+void init();
