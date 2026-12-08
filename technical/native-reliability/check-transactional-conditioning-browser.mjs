@@ -62,6 +62,14 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await command("start");await tick();await tick();
   const checkpoint=await native();
   ck(checkpoint.active.timer.state==="running"&&checkpoint.active.timer.elapsedMs>=resumed.active.timer.elapsedMs,name+" confirmed running checkpoint");
+  // Abort the next actual canonical checkpoint transaction. The controller
+  // must stop and must not display success for uncommitted elapsed time.
+  await p.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){IDBObjectStore.prototype.put=put;const request=put.apply(this,args);this.transaction.abort();return request;};});
+  await p.clock.runFor(1000);
+  await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records could not be confirmed. Stop training and reload to review."}).waitFor();
+  ck(await p.locator("main").evaluate(el=>el.inert),name+" failed durable checkpoint blocks training");
+  ck(JSON.stringify(await native())===JSON.stringify(checkpoint),name+" aborted transaction credits no elapsed time or history");
+  ck(await p.locator("#bfit-routine-transaction-status").textContent()!=="Records checked and saved on this device.",name+" failed transaction never advertises a successful save");
   await p.reload();await ready();
   const recovered=await native();
   ck(recovered.active.ticket.id===id&&recovered.active.timer.state==="interrupted"&&recovered.active.timer.lastMs===null,name+" reload persists interruption");
@@ -89,4 +97,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"native Conditioning setup, pause, queued background interruption, reload and partial save; shared hold after save",timerQualification:false,releaseAdmission:false}));assert.equal(checks,60);
+console.log(JSON.stringify({checks,scope:"native Conditioning setup, pause, queued background interruption, actual checkpoint abort, reload and partial save; shared hold after save",timerQualification:false,releaseAdmission:false}));assert.equal(checks,69);
