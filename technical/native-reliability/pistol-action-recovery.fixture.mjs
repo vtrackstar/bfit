@@ -1,7 +1,9 @@
 // Fictional recovery journal. Separate from authoritative training; never replay or auto-restore.
+import {validateFixtureSnapshot} from "./common-transaction.fixture.mjs";
 const DB="bfit-fictional-action-recovery-v1",STORE="drafts";
+const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 function valid(d,key){
- if(!d||d.schema!==1||!(/^[a-f0-9-]{36}$/.test(d.id))||!Number.isSafeInteger(d.revision)||d.revision<0||!(key==="coaching"?d.action?.method==="coaching-transition"&&["client","coach"].includes(d.action.role)&&d.action.args&&typeof d.action.args==="object":key==="video-review"?d.action?.method==="video-transition"&&["client","coach"].includes(d.action.role)&&d.action.args&&typeof d.action.args==="object":key==="personalized"?["activate","begin","record","finish"].includes(d.action?.method)&&d.action.args&&typeof d.action.args==="object":key==="pistol"?["create","begin","logSet","finish","applyReassessment","startMicro","resumeAfterReferral","returnBeforeEnrollment","startAttempt","recordAttempt","chooseEasierAfterAttempt","applyAdjustment","acknowledgeReview","resumeVoluntary","applySchedule","startComparison","recordComparison","applyTransition","abandonCheck","applySupportDose"].includes(d.action?.method):key==="first-5k"?["intake","plan","start","pause","finish","log","recover","reviewAttempt","reentry","acknowledgeSafety","returnAfterConcern"].includes(d.action?.method)&&d.action.args&&typeof d.action.args==="object":["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment","snapshot-safety-return","snapshot-milestone","snapshot-singles"].includes(d.action?.method)&&d.action?.guide===key)||JSON.stringify(d.action).length>32000)throw Error("Invalid fictional recovery draft");
+ if(!exact(d,["schema","id","action","revision"])||d.schema!==1||!(/^[a-f0-9-]{36}$/.test(d.id))||!Number.isSafeInteger(d.revision)||d.revision<0||!(key==="coaching"?d.action?.method==="coaching-transition"&&["client","coach"].includes(d.action.role)&&d.action.args&&typeof d.action.args==="object":key==="video-review"?d.action?.method==="video-transition"&&["client","coach"].includes(d.action.role)&&d.action.args&&typeof d.action.args==="object":key==="personalized"?["activate","begin","record","finish"].includes(d.action?.method)&&d.action.args&&typeof d.action.args==="object":key==="pistol"?["create","begin","logSet","finish","applyReassessment","startMicro","resumeAfterReferral","returnBeforeEnrollment","startAttempt","recordAttempt","chooseEasierAfterAttempt","applyAdjustment","acknowledgeReview","resumeVoluntary","applySchedule","startComparison","recordComparison","applyTransition","abandonCheck","applySupportDose"].includes(d.action?.method):key==="first-5k"?["intake","plan","start","pause","finish","log","recover","reviewAttempt","reentry","acknowledgeSafety","returnAfterConcern"].includes(d.action?.method)&&d.action.args&&typeof d.action.args==="object":["snapshot-workout","snapshot-draft","snapshot-assessment","snapshot-reassessment","snapshot-safety-return","snapshot-milestone","snapshot-singles"].includes(d.action?.method)&&d.action?.guide===key)||JSON.stringify(d.action).length>32000)throw Error("Invalid fictional recovery draft");
  return d;
 }
 async function run(idb,key,fn){
@@ -27,10 +29,15 @@ export function createRecoveryFixture(idb,key="pistol"){
  // Absence is not proof of abort or complete history.
  function classify(draft,evidence){
   valid(draft,key);
-  if(evidence?.kind!=="fictional-recovery-evidence"||!Array.isArray(evidence.snapshot?.rows))return {status:"unavailable",trainingAuthorized:false};
-  const row=evidence.snapshot.rows.find(([k])=>k==="bfit-fixture-receipt:"+draft.id);
+  const unavailable={status:"unavailable",trainingAuthorized:false};
+  let snapshot;try{if(!exact(evidence,["kind","snapshot","trainingAuthorized"])||evidence.kind!=="fictional-recovery-evidence"||evidence.trainingAuthorized!==false)return unavailable;snapshot=validateFixtureSnapshot(evidence.snapshot);if(snapshot.quarantined)return unavailable;}catch{return unavailable;}
+  const row=snapshot.rows.find(([k])=>k==="bfit-fixture-receipt:"+draft.id);
   if(!row)return {status:"no-matching-receipt",trainingAuthorized:false};
-  try{const r=JSON.parse(row[1]);if(r.id===draft.id&&r.action===JSON.stringify(draft.action)&&Number.isSafeInteger(r.revision)&&r.revision>draft.revision&&r.revision<=evidence.snapshot.revision)return {status:"committed-receipt",revision:r.revision,trainingAuthorized:false};}catch{}
+  try{const r=JSON.parse(row[1]);if(exact(r,["id","action","revision"])&&r.id===draft.id&&r.action===JSON.stringify(draft.action)&&Number.isSafeInteger(r.revision)&&r.revision>draft.revision&&r.revision<=snapshot.revision){
+   // Only one receipt can be emitted by a canonical authority revision.
+   for(const [k,v] of snapshot.rows)if(k.startsWith("bfit-fixture-receipt:")&&k!==row[0]&&JSON.parse(v).revision===r.revision)return {status:"conflicting-receipt",trainingAuthorized:false};
+   return {status:"committed-receipt",revision:r.revision,trainingAuthorized:false};
+  }}catch{}
   return {status:"conflicting-receipt",trainingAuthorized:false};
  }
  const acknowledge=(draft,evidence,confirmed)=>run(idb,key,(current,store)=>{
