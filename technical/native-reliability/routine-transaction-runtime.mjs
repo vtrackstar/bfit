@@ -6,6 +6,7 @@ export async function startRoutine({key,initialize,renderHost}){
  const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
  const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
  const storage={get length(){const s=requireActive();return Array.from({length:s.length},(_,i)=>s.key(i)).filter(allowed).length;},key(i){const s=requireActive();return Array.from({length:s.length},(_,j)=>s.key(j)).filter(allowed)[i]??null;},getItem(k){if(!allowed(k))throw Error("Foreign routine read");return requireActive().getItem(k);},setItem(k,v){if(!allowed(k))throw Error("Foreign routine write");requireActive().setItem(k,v);}};
+ renderHost.inert=true;
  const status=document.createElement("p");status.setAttribute("role","status");status.id="bfit-routine-transaction-status";renderHost.before(status);
  const wrapped=new WeakSet();
  function bind(){
@@ -15,7 +16,7 @@ export async function startRoutine({key,initialize,renderHost}){
    if(["copy","download"].includes(node.id))continue;
    for(const property of ["onclick","oninput","onchange","ontoggle"]){
     const fn=node[property];if(typeof fn!=="function"||wrapped.has(fn))continue;
-    const callback=function(event){if(blocked||busy){event?.preventDefault();return;}void execute(()=>fn.call(node,event));};
+    const callback=function(event){if(blocked||busy){event?.preventDefault();return;}if(event?.type==="submit")event.preventDefault();void execute(()=>fn.call(node,event));};
     wrapped.add(callback);node[property]=callback;
    }
   }
@@ -34,13 +35,13 @@ export async function startRoutine({key,initialize,renderHost}){
   }catch{stop("Records could not be confirmed. Stop training and reload to review.");}
   finally{busy=false;}
  }
- const initial=await inspectFixture(indexedDB);
+ let initial;try{initial=await inspectFixture(indexedDB);}catch{stop("Training records unavailable. Do not start training.");return;}
  if(initial.status!=="ready"){stop("Training records unavailable. Do not start training.");return;}
  revision=initial.snapshot.revision;
  await execute(()=>{render=initialize(storage);if(typeof render!=="function")throw Error("Missing native render");});
  // A fresh authority revision must be reviewed before interacting with the
  // stale in-memory controller. No automatic replay of another tab's changes.
- async function review(){if(busy||blocked)return;const current=await inspectFixture(indexedDB);if(current.status!=="ready"||current.snapshot.revision!==revision)stop("Training or safety records changed. Reload before continuing.");}
+ async function review(){if(busy||blocked)return;const observed=revision;renderHost.inert=true;try{const current=await inspectFixture(indexedDB);if(busy||blocked||revision!==observed)return;if(current.status!=="ready"||current.snapshot.revision!==revision){stop("Training or safety records changed. Reload before continuing.");return;}renderHost.inert=false;}catch{stop("Safety records could not be confirmed. Reload before continuing.");}}
  addEventListener("focus",()=>{void review();});addEventListener("pageshow",()=>{void review();});
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void review();});
 }
