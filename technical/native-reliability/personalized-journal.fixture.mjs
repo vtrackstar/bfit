@@ -54,6 +54,29 @@ export function decodePersonalized(raw,owner){
  if(JSON.stringify(journal)!==raw)return fail("Journal canonical format");
  return {...replayPersonalized(journal),journal};}catch{return fail("Journal unreadable");}
 }
+// Live admission only; replay remains compatible with historical records.
+// Reserve conservative space for all remaining valid record events and two
+// terminal actions (finish and safety report). This is not physical disk quota.
+const recordReserve=8192,terminalReserve=1024;
+export function reviewPersonalizedCapacity(j,state,event){
+ try{
+  if(!Array.isArray(j?.events)||!state||!event)return fail("Record capacity requires review");
+  const size=JSON.stringify(j).length,eventSize=JSON.stringify(event).length+1;
+  let remaining=0;
+  if(event.method==="begin"){
+   const plan=state.snapshots.find(x=>x.reference.revision===state.references.active);
+   const session=plan?.sessions.find(x=>x.id===event.args.session);
+   if(!session||!Array.isArray(session.rows))return fail("Workout capacity requires review");
+   remaining=session.rows.length;
+  }else if(event.method==="record"){
+   if(!state.active||eventSize>recordReserve)return fail("Workout capacity requires review");
+   remaining=Math.max(0,state.active.rows.length-state.active.actual.length-1);
+  }else return {ok:true};
+  if(j.events.length+1+remaining+2>limit||size+eventSize+remaining*recordReserve+2*terminalReserve>bytes)
+   return fail("Your training record is nearing its storage limit. Keep your saved history and request review before starting or recording more work. You can save an incomplete workout.");
+  return {ok:true};
+ }catch{return fail("Workout capacity requires review");}
+}
 export function appendPersonalized(j,event){
  const journal={...copy(j),events:[...copy(j.events),copy(event)]},q=replayPersonalized(journal);
  return q.ok?{...q,journal,raw:JSON.stringify(journal)}:q;
