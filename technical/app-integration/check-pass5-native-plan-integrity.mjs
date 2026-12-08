@@ -28,7 +28,7 @@ for(const [path,sha] of Object.entries(blobs)){
 const load=path=>import(pathToFileURL(resolve(root,path)).href);
 const {bindPrivatePlan,freezePrescription,evaluatePrescription}=await load(tracker+"private-plan-adapter.mjs");
 const {createPaidSessionGuard}=await load(tracker+"paid-session-guard.mjs");
-const {backupJSON,emptyLog,storageKey,loadLog}=await load(tracker+"workout-tracker.mjs");
+const {backupJSON,emptyLog,storageKey,loadLog,classifyWorkingSets,progress}=await load(tracker+"workout-tracker.mjs");
 const {createStore}=createRequire(import.meta.url)(resolve(root,"shared/safety-ledger.js"));
 let n=0;
 const makeStorage=()=>{const m=new Map();let writes=0;return {get writes(){return writes},get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>{writes++;m.set(k,v)},removeItem:k=>{writes++;m.delete(k)}};};
@@ -76,6 +76,21 @@ for(const family of ["hypertrophy","body-recomposition"])for(const days of [3,4]
  check(label+" safety hold blocks restoration and completion",()=>{g.begin(second);g.report("pain");assert.throws(()=>g.finish(second,{work:[{id:"example-a",planned:4,done:4}]}));assert.throws(()=>g2.restore(backupJSON(p2,emptyLog(p2))));assert.equal(loadLog(p,s).entries[0].status,"completed");});
 }
 assert.equal(tests.length,60);
+// Audit tracking policy, not physiological stimulus or exercise recommendations.
+const doseChecks=[];
+const dose=(name,fn)=>{fn();doseChecks.push(name);};
+for(const family of ["hypertrophy","body-recomposition"])for(const days of [3,4]){
+ const label=family+"-"+days+"d",p=makePlan(family,days,"synthetic-dose"),session=p.sessions[0],standard=freezePrescription(session);
+ for(const [done,credit] of [[0,0],[1,0],[2,0],[3,.5],[4,1],[5,1]])dose(label+" bookkeeping "+done,()=>assert.equal(evaluatePrescription(standard,[{id:"example-a",planned:4,done}]).credit,credit));
+ dose(label+" entry dose remains explicit",()=>{const x=evaluatePrescription(freezePrescription(session,{"example-a":"entry"}),[{id:"example-a",planned:2,done:2}]);assert.equal(x.credit,1);assert.equal(x.adapted,true);assert.equal(x.planned,2);});
+ dose(label+" recovery dose remains explicit",()=>{const x=evaluatePrescription(freezePrescription(session,{"example-a":"recovery"}),[{id:"example-a",planned:1,done:1}]);assert.equal(x.credit,1);assert.equal(x.adapted,true);assert.equal(x.planned,1);});
+ dose(label+" excess sets cannot compensate missing exercise",()=>assert.deepEqual(classifyWorkingSets([{id:"a",planned:4,done:8},{id:"b",planned:4,done:2}]),{planned:8,done:6,credit:.5}));
+ dose(label+" missed work is not credit",()=>assert.equal(progress(p,emptyLog(p)).completed,0));
+ dose(label+" unknown exercise selection refused",()=>assert.throws(()=>freezePrescription(session,{"unknown":"entry"})));
+ dose(label+" unknown dose selection refused",()=>assert.throws(()=>freezePrescription(session,{"example-a":"auto-progress"})));
+}
+assert.equal(doseChecks.length,48);
+console.log(JSON.stringify({doseAssertionGroups:doseChecks.length,doseChecks,scope:"existing tracking policy only; no physiological equivalence or dose recommendation",releaseAdmission:false,candidate},null,2));
 const scheduleFindings=[],scheduleTests=[];
 const scheduleCheck=(label,fn)=>{fn();scheduleTests.push(label);};
 for(const family of ["hypertrophy","body-recomposition"])for(const days of [3,4]){
