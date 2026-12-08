@@ -183,7 +183,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ["guides/build-your-glutes/index.html",async p=>p.locator("#gluteSharedStatus").isVisible()],
  ["guides/build-your-mobility/index.html",async p=>p.getByRole("button",{name:"Save how this felt",exact:true}).count().then(n=>n===0)],
  ["guides/build-your-conditioning/index.html",async p=>(await p.locator("#next-title").textContent())==="Training paused for safety"],
- ["guides/50-plus/plan/index.html",async p=>/review|paused|safety/i.test(await p.locator("#planSummary").innerText())],
+ ["guides/50-plus/plan/index.html",async p=>/training paused for safety|discuss a safe starting plan/i.test(await p.locator("#planSummary h3").innerText())&&!/Your starting week/i.test(await p.locator("#planSummary").innerText())],
  ["guides/weekend-warrior/index.html",async p=>p.locator("#start").isDisabled()]
  ];
  for(const [path,check] of heldChecks){await heldPage.goto(controllerOrigin+prefix+path);await ready(heldPage);ck(await check(heldPage),name+" restored held "+path);}
