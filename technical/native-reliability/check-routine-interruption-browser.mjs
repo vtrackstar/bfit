@@ -26,7 +26,31 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(recovered.logs["1-1"].interruptedSeconds>=checkpoint.timerAttempt.seconds&&recovered.logs["1-1"].interruptedSeconds<=checkpoint.timerAttempt.seconds+1,name+" confirmed time only");
   await p.reload();await ready();ck(JSON.stringify(await read())===JSON.stringify(recovered),name+" no duplicate interrupted entry");
   ck(await p.evaluate(()=>localStorage.length===0),name+" no second writer");
+  // Start a new circuit in another week, with explicit time checkpoints.
+  await p.locator("#w").selectOption("2");await ready();
+  if(await p.locator("#card1 h2 button").getAttribute("aria-expanded")!=="true"){await p.locator("#card1 h2 button").click();await ready();}
+  await p.locator("#card1 .body select").selectOption("HIIT");await ready();
+  await p.clock.pauseAt(new Date("2026-12-07T23:02:00Z"));
+  await p.locator("#timerButton").click();await ready();
+  const tick=async()=>{const before=(await read()).timerAttempt.seconds;await p.clock.runFor(1000);for(let i=0;i<100;i++){const q=await read();if(q.timerAttempt?.seconds>before){await ready();return q;}await new Promise(r=>setTimeout(r,25));}throw Error(name+" no committed circuit tick");};
+  await tick();await tick();
+  await p.locator("#timerButton").click();await ready();
+  const paused=await read();
+  ck(paused.timerAttempt.week==="2"&&paused.timerAttempt.seconds>=2&&await p.locator("#timerButton").textContent()==="Resume",name+" explicit pause preserves checkpoint");
+  await p.clock.runFor(5000);await ready();
+  ck(JSON.stringify(await read())===JSON.stringify(paused),name+" pause never credits idle time");
+  await p.locator("#timerButton").click();await ready();await tick();
+  const beforeGap=await read();
+  ck(beforeGap.timerAttempt.seconds>paused.timerAttempt.seconds,name+" resume continues measured circuit");
+  await p.clock.fastForward(60000);await ready();
+  for(let i=0;i<100&&(await read()).timerAttempt;i++)await new Promise(r=>setTimeout(r,25));
+  const gap=await read();
+  ck(!gap.timerAttempt&&gap.logs["2-1"].interrupted===true&&!gap.logs["2-1"].done,name+" unobserved timer gap stops workout");
+  ck(gap.logs["2-1"].interruptedSeconds===beforeGap.timerAttempt.seconds,name+" gap credits no unobserved time");
+  ck(JSON.stringify(gap.logs["1-1"])===JSON.stringify(recovered.logs["1-1"]),name+" other week interruption unchanged");
+  await p.reload();await ready();
+  ck(JSON.stringify(await read())===JSON.stringify(gap),name+" gap recovery is durable and idempotent");
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"Weekend Warrior actual interrupted timer checkpoint and recovery",releaseAdmission:false}));assert.equal(checks,18);
+console.log(JSON.stringify({checks,scope:"Weekend Warrior checkpoint, pause/resume, monotonic gap interruption and recovery",releaseAdmission:false}));assert.equal(checks,39);

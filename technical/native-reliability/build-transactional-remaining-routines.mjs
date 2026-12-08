@@ -37,6 +37,15 @@ code=replace(code,"function resetClock(){","function resetClock(){if(data.timerA
 code=replace(code,"if(finished){ stopClock(); elapsedMs=lapMs; }","if(finished){stopClock();elapsedMs=lapMs;if(data.timerAttempt){delete data.timerAttempt;save();}}else if(startedAt!==null||data.timerAttempt){if(!data.timerAttempt||data.timerAttempt.seconds!==seconds){data.timerAttempt={week:data.w,seconds};save();}}");
 code=replace(code,"startedAt=Date.now();\n   keepScreenAwake();","startedAt=Date.now();data.timerAttempt={week:data.w,seconds:lastShownSeconds};if(!save()){stopClock();return;}\n   keepScreenAwake();");
 code=replace(code,"save();}resetClock();}","delete data.timerAttempt;save();}resetClock();}");
+
+// Use monotonic elapsed time and stop on an unobserved interval. The native
+// 40/20 prescription and explicit manual completion control are unchanged.
+code=replace(code,"let elapsedMs=0, startedAt=null, ticker=null,lastShownSeconds=0;","let elapsedMs=0, startedAt=null, ticker=null,lastShownSeconds=0,lastTick=null;");
+code=replace(code," startedAt=null;\n}"," startedAt=null;lastTick=null;\n}");
+code=replace(code," const elapsed=elapsedMs+(startedAt===null?0:Date.now()-startedAt);"," const now=performance.now();\n if(startedAt!==null&&(lastTick===null||now<lastTick||now-lastTick>3000)){resetClock();render();return;}\n if(startedAt!==null)lastTick=now;\n const elapsed=elapsedMs+(startedAt===null?0:now-startedAt);");
+code=replace(code,"   elapsedMs+=Date.now()-startedAt;\n   stopClock();","   const now=performance.now();if(lastTick===null||now<lastTick||now-lastTick>3000){resetClock();render();return;}\n   elapsedMs+=now-startedAt;\n   stopClock();");
+code=replace(code,"startedAt=Date.now();data.timerAttempt=","startedAt=performance.now();lastTick=startedAt;data.timerAttempt=");
+code=replace(code,"Interrupted for safety. Record actual work below. This visit cannot be marked complete.","Interrupted workout. Record actual work below. This visit cannot be marked complete.");
 assert(code.trimEnd().endsWith("render();"));
 code=code.trimEnd().slice(0,-"render();".length)+"if(data.timerAttempt){const t=data.timerAttempt;if(!t||!['1','2','3','4'].includes(String(t.week))||!Number.isInteger(t.seconds)||t.seconds<0||t.seconds>=540||!data.logs[t.week+'-1'])throw Error('Unreviewed circuit checkpoint');resetClock();}\\nrender();".replace("\\n","\n");
 assert(code.trimEnd().endsWith("render();"));code=code.trimEnd()+"\nonStop(stopClock);\nreturn render;\n";
