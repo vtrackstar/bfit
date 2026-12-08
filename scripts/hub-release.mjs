@@ -61,11 +61,13 @@ try {
         assert.equal(await page.locator('main').count(), 1);
         assert.equal(await page.locator('h1').count(), 1);
         assert.equal(await page.locator('#guides > .cards > a.card').count(), expected.length);
-        assert.equal(await page.locator('.card--coming[disabled]').count(), 1);
+        const appGuide=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8'));
         const teaser=page.locator('.upcoming .card--coming');
+        const live=appGuide.release.status==='available';
         assert.equal((await teaser.locator('.coming-title').innerText()).trim(),'The BFit App');
-        assert.equal((await teaser.locator('.card-action').innerText()).trim(),'Coming Soon');
-        assert.equal(await teaser.locator('a,input').count(),0,'Teaser must not imply a live app or signup');
+        assert.equal((await teaser.locator('.card-action').innerText()).trim(),live?'Explore the BFit App':'Coming Soon');
+        if(live){assert.equal(await teaser.getAttribute('href'),'app-guide/');assert.equal(await teaser.isEnabled(),true);}
+        else{assert.equal(await teaser.getAttribute('disabled'),'');assert.equal(await teaser.locator('a,input').count(),0);assert.equal(await teaser.getAttribute('href'),null);}
         assert.deepEqual(await teaser.locator('.app-teaser-areas > span').allTextContents(),['Train','Track','Learn']);
         assert.ok(await teaser.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'App teaser must not overflow');
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Free Your First resources must precede paid programs');

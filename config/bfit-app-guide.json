@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "release": {
+    "status": "coming-soon",
+    "url": null,
+    "approvedRevision": null,
+    "ownerApproval": null,
+    "hostVerification": null,
+    "installVerification": null,
+    "sourceFingerprint": null
+  },
+  "reviewedCandidate": "a42e2e092541920dbe3a2ac65f27c77dc4f125b3",
+  "features": [
+    {
+      "id": "today",
+      "title": "Today",
+      "planned": "See where you left off and what you can work on today.",
+      "available": "See where you left off and choose your next workout.",
+      "status": "planned"
+    },
+    {
+      "id": "train",
+      "title": "Train",
+      "planned": "Choose a workout or work toward your first push-up, pull-up, pistol squat or 5K.",
+      "available": "Choose an available routine or work toward your first push-up, pull-up, pistol squat or 5K.",
+      "status": "planned"
+    },
+    {
+      "id": "progress",
+      "title": "Progress",
+      "planned": "Keep track of the workouts you save and see how your training is going.",
+      "available": "Review the workouts you’ve saved and see how your training is going.",
+      "status": "planned"
+    },
+    {
+      "id": "learn",
+      "title": "Learn",
+      "planned": "Look up exercises and read the guides when you want to understand something about your training.",
+      "available": "Look up exercises and read the available guides without starting a workout.",
+      "status": "planned"
+    },
+    {
+      "id": "offline",
+      "title": "Training without a connection",
+      "planned": "I’m working on ways to keep selected guides and workouts available when you don’t have internet.",
+      "available": "Use the download options inside the app to save available resources before you lose your connection.",
+      "status": "planned"
+    },
+    {
+      "id": "records",
+      "title": "Your saved workouts",
+      "planned": "Keep a record of your training on the device you use and have a way to download a copy.",
+      "available": "Your workouts are saved in the browser or app on this device. Download a copy of your records from More.",
+      "status": "planned"
+    }
+  ]
+}

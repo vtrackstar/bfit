@@ -4920,6 +4920,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "app-guide",
+      "path": "app-guide/index.html",
+      "audience": "People learning about the BFit App and how to open it",
+      "status": "coming-soon; no app admission",
+      "journeys": [
+        {
+          "id": "app-introduction",
+          "purpose": "reference",
+          "entry": "Hub app card when available or direct app-guide URL",
+          "outcome": "Understand current availability, device steps, saving and return options",
+          "states": [
+            "new",
+            "direct",
+            "mobile",
+            "keyboard",
+            "back"
+          ],
+          "forbidden": [
+            "unapproved app link",
+            "unavailable feature advertised as live",
+            "mandatory setup",
+            "training data writes"
+          ],
+          "verification": "static and browser candidate checks; physical install pending",
+          "selectorStatus": "app-guide main and section anchors",
+          "contract": {
+            "inputPolicy": "No input required",
+            "writes": "None",
+            "exit": "Return to Hub or approved app when live"
+          },
+          "acceptance": {
+            "inputs": "None",
+            "stateBoundary": "Read-only public page",
+            "expected": "Status, device steps and current features; Hub return",
+            "negative": "No unapproved app admission or writes",
+            "existingEvidence": []
+          },
+          "visualContract": {
+            "intendedEntry": "App intro and status",
+            "expectedExit": "Approved app or Hub",
+            "review": "Responsive and keyboard checks"
+          }
+        }
+      ]
     }
   ],
   "planned": [],

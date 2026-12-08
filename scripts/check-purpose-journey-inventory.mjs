@@ -22,7 +22,7 @@ for(const r of config.resources){
   }
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}
-const publicPaths=['index.html','404.html',...['guides','milestones','exercise-library','coaching','resources','start'].flatMap(walk).filter(x=>x.endsWith('.html'))];
+const publicPaths=['index.html','404.html',...['guides','milestones','exercise-library','coaching','resources','start','app-guide'].flatMap(walk).filter(x=>x.endsWith('.html'))];
 for(const p of publicPaths)assert.ok(paths.has(p),'Uninventoried HTML '+p);
 for(const p of config.planned)assert.ok(fs.existsSync(p.path),'Missing planning manifest '+p.path);
 console.log('Inventory shape and HTML coverage: '+ids.size+' resources, '+journeyIds.size+' draft journeys. Runtime and human verification still pending.');
