@@ -7,7 +7,11 @@
     "ownerApproval": null,
     "hostVerification": null,
     "installVerification": null,
-    "sourceFingerprint": null
+    "sourceFingerprint": null,
+    "privacyVerification": null,
+    "supportVerification": null,
+    "notes": [],
+    "installScreenshots": []
   },
   "reviewedCandidate": "a42e2e092541920dbe3a2ac65f27c77dc4f125b3",
   "features": [
@@ -16,42 +20,66 @@
       "title": "Today",
       "planned": "See what you can work on today and pick up where you left off.",
       "available": "See what you can work on today and pick up where you left off.",
-      "status": "planned"
+      "status": "planned",
+      "access": "free",
+      "help": "Start here when you return to training.",
+      "verify": "Today screen and saved progress",
+      "evidence": null
     },
     {
       "id": "train",
       "title": "Train",
       "planned": "Follow a workout or work toward your first push-up, pull-up, pistol squat or 5K.",
       "available": "Follow an available workout or work toward your first push-up, pull-up, pistol squat or 5K.",
-      "status": "planned"
+      "status": "planned",
+      "access": "free",
+      "help": "Pick one goal and read the instructions first.",
+      "verify": "Routine and milestone selection, safety and workout save",
+      "evidence": null
     },
     {
       "id": "progress",
       "title": "Progress",
       "planned": "See which workouts you’ve saved and look back at your progress.",
       "available": "Look back at the workouts you’ve saved and see how your training is going.",
-      "status": "planned"
+      "status": "planned",
+      "access": "free",
+      "help": "Open Progress to review what you’ve saved.",
+      "verify": "Confirmed records, partial versus completed, reload",
+      "evidence": null
     },
     {
       "id": "learn",
       "title": "Learn",
       "planned": "Look up an exercise or read a guide when you want to know why something is in your workout.",
       "available": "Look up an exercise or read a guide without starting a workout.",
-      "status": "planned"
+      "status": "planned",
+      "access": "free",
+      "help": "Open Learn when you want to look something up.",
+      "verify": "Reading and exercise references without starting workouts",
+      "evidence": null
     },
     {
       "id": "offline",
       "title": "Training without a connection",
       "planned": "Download selected guides and workouts ahead of time so you can use them when you lose your connection.",
       "available": "Download selected guides and workouts while you have internet, then check that they open offline.",
-      "status": "planned"
+      "status": "planned",
+      "access": "free",
+      "help": "Download what you need before you lose your connection.",
+      "verify": "Download, offline opening and update on supported devices",
+      "evidence": null
     },
     {
       "id": "records",
       "title": "Your saved workouts",
       "planned": "Keep your training history in the browser or app you use and download a copy to keep.",
       "available": "Your saved workouts stay in the browser or app you use. Open More to download a copy.",
-      "status": "planned"
+      "status": "planned",
+      "access": "free",
+      "help": "Open More to download a copy.",
+      "verify": "Local saving, download, privacy and recovery boundaries",
+      "evidence": null
     }
   ]
 }
