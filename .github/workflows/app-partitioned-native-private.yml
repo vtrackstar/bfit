@@ -4,6 +4,7 @@ on:
     branches: [test/app-pass3-native-row-storage-2026-12-07]
     paths:
       - 'technical/native-reliability/*partitioned-native*'
+      - 'technical/native-reliability/build-handoff-guarded-writer.mjs'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
       - 'technical/native-reliability/check-scoped-routine-storage.mjs'
       - '.github/workflows/app-partitioned-native-private.yml'
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   transition:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       BFIT_LOCAL_FIRST: '1'
     steps:
@@ -73,6 +74,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
           npx playwright install --with-deps chromium firefox webkit
+      - name: Measure matched snapshot control with guarded-key optimization
+        run: node technical/native-reliability/check-native-resource-stress-browser.mjs
       - name: Build separately sealed native row experiment
         run: |
           node technical/native-reliability/build-partitioned-native-audit.mjs

@@ -66,7 +66,9 @@ export async function mutateAuthority(idb,options){
  const result=await mutateUnwrapped(idb,{...options,decide:storage=>{
   if(!matches(storage))return {ok:false,quarantine:true,error:"Legacy conflict"};
   const before=new Map(Array.from({length:storage.length},(_,i)=>{const k=storage.key(i);return [k,storage.getItem(k)];})),pending=new Map(before);
-  const staged={get length(){return pending.size},key:i=>[...pending.keys()][i]??null,getItem:k=>pending.get(k)??null,setItem:(k,v)=>pending.set(String(k),String(v)),removeItem:k=>pending.delete(k)};
+  // Reuse key order only inside this guarded decision; invalidate on membership changes.
+  let stagedKeys=null;
+  const staged={get length(){return pending.size},key:i=>(stagedKeys??=[...pending.keys()])[i]??null,getItem:k=>pending.get(k)??null,setItem:(k,v)=>{k=String(k);if(!pending.has(k))stagedKeys=null;pending.set(k,String(v));},removeItem:k=>{if(pending.delete(k))stagedKeys=null;}};
   const outcome=options.decide(staged);
   if(!outcome||typeof outcome.ok!=="boolean"||typeof outcome.then==="function")fail("Invalid native outcome");
   if(pending.get(BASELINE)!==before.get(BASELINE)||!matches(storage))return {ok:false,quarantine:true,error:"Legacy conflict during decision"};
