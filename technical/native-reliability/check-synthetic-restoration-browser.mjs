@@ -139,6 +139,13 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  for(const t of syntheticResults.checks)ck(t.value,name+" "+t.label);
  await p.reload();
  ck(JSON.stringify(await p.evaluate(async prefix=>(await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB),prefix))===JSON.stringify(syntheticResults.after),name+" synthetic restore readback after reload");
+ const reread=await p.evaluate(async prefix=>(await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).reviewPersistedSynthetic(indexedDB),prefix);
+ ck(reread.status==="synthetic-native-reread-passed",name+" native reread "+JSON.stringify(reread));
+ ck(reread.milestones.length===4&&reread.milestones.every(g=>g.status==="native-valid"),name+" four milestone validators after restored readback");
+ ck(reread.routines.length===5&&reread.routines.every(r=>r.semanticStatus==="semantic-checks-passed"),name+" five routine semantic reviewers after restored readback");
+ ck(reread.safety.length===9&&reread.safety.every(s=>s.blocked&&s.active>0),name+" actual shared broad hold applies to all nine restored families");
+ ck(reread.milestones.find(g=>g.guide==="first-pistol-squat").interrupted&&reread.milestones.find(g=>g.guide==="first-5k").interrupted,name+" actual milestone interruption reread");
+ ck(!reread.trainingAuthorized&&!reread.restoreAuthorized&&!reread.releaseAdmission,name+" reread never authorizes training");
  const wrong=await ctx.newPage();await wrong.goto(dst+prefix+"wrong.html");
  ck(await wrong.evaluate(async prefix=>(await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB)===null,prefix),name+" wrong path denied");
  ck(await w.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))===before,name+" legacy source still unchanged after synthetic restore");
