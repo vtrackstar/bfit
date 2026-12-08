@@ -59,6 +59,8 @@ jobs:
           ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
           path: offline-source
           persist-credentials: false
+      - name: Check optimized scoped storage behavior
+        run: node technical/native-reliability/check-scoped-routine-storage.mjs
       - name: Assemble exact source and private transaction package
         id: assemble
         run: |

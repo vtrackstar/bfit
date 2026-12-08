@@ -112,8 +112,17 @@ try{
    // Disable real network and also make the server unavailable to detect
    // accidental reliance on HTTP cache or a Playwright route fallback.
    serve=false;await ctx.setOffline(true);
-   await p.reload();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
-   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+   await p.reload();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).waitFor();
+   const seedDiagnostic=await p.evaluate(async ({name,url})=>{
+    const controller=navigator.serviceWorker.controller?.scriptURL??null,secure=isSecureContext,online=navigator.onLine;
+    const cache=await caches.open(name),stored=await cache.match(url);const storedStatus=stored?.status??null;
+    async function probe(mode){try{const q=await fetch(url,{cache:mode});return {status:q.status,bytes:(await q.arrayBuffer()).byteLength};}catch(e){return {error:String(e)};}}
+    return {controller,secure,online,storedStatus,defaultFetch:await probe("default"),noStoreFetch:await probe("no-store")};
+   },{name:cacheName,url:base+"app/empty-records.json"});
+   console.log("OFFLINE-SEED-DIAGNOSTIC "+JSON.stringify({engine,...seedDiagnostic}));
+   assert(seedDiagnostic.controller&&seedDiagnostic.storedStatus===200&&seedDiagnostic.noStoreFetch.status===200,engine+" disconnected seed transport failed "+JSON.stringify(seedDiagnostic));
+   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+   try{await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor({timeout:10000});}catch(e){throw Error(engine+" offline initialization failed: "+JSON.stringify({seedDiagnostic,screen:(await p.locator("body").innerText()).slice(0,2000),authority:await read().catch(e=>({error:String(e)})),errors,responseFailures,serverRequests:requests.slice(-12)}),{cause:e});}
    ck((await read()).status==="ready",engine+" real offline initial local record setup");
    const fragmentNav=await p.goto(base+"app/index.html#train");
    ck(fragmentNav?.status()===200||fragmentNav===null,engine+" offline fragment navigation retains document");
@@ -429,6 +438,7 @@ try{
    ck(await recoveredPage.locator("#gluteSharedStatus").isVisible(),engine+" recovered offline route still respects shared hold");
    await ctx.setOffline(false);serve=true;
    results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length,updatePeakLogicalCacheBytes:beforeActivation.old.bytes+beforeActivation.next.bytes,storageEstimate:beforeActivation.storage??null,activity:{scope:"test instrumentation; IDB put calls/logical serialization estimates, not committed writes, CPU or battery measurements",totalPutCalls:activity.length,totalLogicalPutBytes:activity.reduce((n,x)=>n+(x.logicalBytes??0),0),glutesPutCalls:glutesSamples.length,conditioningCheckpointPutCalls:checkpointSamples.length,conditioningCheckpointLogicalBytes:checkpointSamples.reduce((n,x)=>n+(x.logicalBytes??0),0),sampleLimitReached:activity.length>=10000}});
+   console.log("OFFLINE-ENGINE-RESULT "+JSON.stringify(results.at(-1)));
    requests=[];await ctx.close();
   }finally{serve=true;corrupt=false;interruptPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
