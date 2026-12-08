@@ -47,6 +47,22 @@ backup=replace(backup,'const native=reviewNativeSnapshot(snapshot),current=await
 backup=replace(backup,'||native.attempt==="invalid";','||native.attempt==="invalid"||routines.records.some(r=>r.semanticStatus==="manual-review-required");');
 backup=replace(backup,'return {digest,native,disposition:','return {digest,native,routines,disposition:');
 backup=replace(backup,'if(digest!==reviewDigest)throw Error("Evidence changed; review again");','if(digest!==reviewDigest)throw Error("Evidence changed; review again");\n if(snapshot.rows.some(([k])=>routineKeys.includes(k)))throw Error("Routine evidence requires separate native restore qualification; no staging");');
+// A protected cross-device copy is distinct from both migration and activation.
+// Retain the original source baseline in the quarantined snapshot; never
+// rebind that evidence to the destination or permit writes against it.
+backup+=`
+export async function stageProtectedBackup(idb,file,{confirmed=false,reviewDigest}={}){
+ origin();
+ if(confirmed!==true||!/^[a-f0-9]{64}$/.test(reviewDigest||""))throw Error("Explicit matching review required");
+ const {snapshot,digest}=await parseBackup(file);
+ if(digest!==reviewDigest)throw Error("Evidence changed; review again");
+ const review=await reviewNativeBackup(idb,file);
+ if(review.digest!==digest||review.disposition==="invalid-native-evidence")throw Error("Native evidence requires review");
+ if(review.disposition!=="archive-review-only")throw Error("Existing destination; no replacement");
+ const {stageProtectedArchive}=await import("./common-transaction.fixture.mjs");
+ return stageProtectedArchive(idb,snapshot,{confirmed:true});
+}
+`;
 put(backupPath,backup);
 execFileSync(process.execPath,["--check",join(root,backupPath)],{stdio:"inherit"});
 shell=replace(shell,'+" training records pass native checks.")+" No records changed. Restore and training authorization are unavailable."','+" milestone records pass native checks; "+native.routines.records.filter(r=>r.semanticStatus==="semantic-checks-passed").length+" routine records pass preliminary meaning checks (not restore validation).")+" No records changed. Restore and training authorization are unavailable."');
@@ -77,6 +93,21 @@ export async function inspectAuthority(idb){
  if(await observeRead(idb,result,marker))return result;
  const next=await inspectUnwrapped(idb);
  return next.status==="quarantined"?next:{status:"unavailable",snapshot:null};
+}
+// Isolated archive operation. There is deliberately no corresponding
+// activation method or path to clear quarantine.
+export async function stageProtectedArchive(idb,snapshot,{confirmed=false}={}){
+ if(confirmed!==true)fail("Explicit protected copy confirmation required");
+ const source=valid(structuredClone(snapshot));
+ if(source.revision===Number.MAX_SAFE_INTEGER)fail("Diagnostic revision exhausted");
+ const c=await capture();
+ if(c.bytes!=="[]"||!sameSource(c))fail("Existing website records; keep both files for review");
+ const staged=valid({...source,revision:source.revision+1,quarantined:true});
+ return run(idb,(current,os)=>{
+  if(current!==undefined||!sameSource(c))fail("Destination conflict; no replacement");
+  os.add(staged,KEY);
+  return {status:"staged-protected-copy",revision:staged.revision,restoreAuthorized:false,trainingAuthorized:false};
+ });
 }
 export async function inspectShellFixture(idb){
  const {legacyMarker,...result}=await inspectObservedShell(idb);

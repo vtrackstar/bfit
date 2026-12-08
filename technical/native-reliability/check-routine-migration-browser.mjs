@@ -95,7 +95,40 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const roundtrip=await dest.evaluate(async raw=>{const m=await import("../runtime/local-record-backup.fixture.mjs"),a=await import("../runtime/common-transaction.fixture.mjs"),f=new Blob([raw],{type:"application/json"});const before=await a.inspectFixture(indexedDB),review=await m.reviewNativeBackup(indexedDB,f),after=await a.inspectFixture(indexedDB);return {before,review,after};},raw);
   ck(roundtrip.before.status==="missing"&&roundtrip.after.status==="missing",name+" independent file review does not initialize destination");
   ck(roundtrip.review.routines.records.every(r=>r.semanticStatus==="semantic-checks-passed")&&!roundtrip.review.restoreAuthorized,name+" independent native review of original file without restoration");
+  const archive=await dest.evaluate(async raw=>{
+   const m=await import("../runtime/local-record-backup.fixture.mjs"),a=await import("../runtime/common-transaction.fixture.mjs"),f=new Blob([raw],{type:"application/json"}),r=await m.reviewNativeBackup(indexedDB,f);
+   const rejects=async fn=>{try{await fn();return false;}catch{return true;}};
+   const noConsent=await rejects(()=>m.stageProtectedBackup(indexedDB,f,{reviewDigest:r.digest}));
+   const wrongDigest=await rejects(()=>m.stageProtectedBackup(indexedDB,f,{confirmed:true,reviewDigest:"0".repeat(64)}));
+   const before=await a.inspectFixture(indexedDB);
+   const result=await m.stageProtectedBackup(indexedDB,f,{confirmed:true,reviewDigest:r.digest});
+   const state=await a.inspectFixture(indexedDB);
+   const repeat=await rejects(()=>m.stageProtectedBackup(indexedDB,f,{confirmed:true,reviewDigest:r.digest}));
+   const write=await rejects(()=>a.mutateFixture(indexedDB,{expectedRevision:state.snapshot.revision,decide:()=>({ok:true})}));
+   const reset=await rejects(()=>a.initializeFixture(indexedDB,true,[]));
+   const exported=await a.exportFixture(indexedDB,true);
+   return {noConsent,wrongDigest,before,result,state,repeat,write,reset,exported,unchanged:JSON.stringify(state)===JSON.stringify(await a.inspectFixture(indexedDB))};
+  },raw);
+  ck(archive.noConsent&&archive.wrongDigest&&archive.before.status==="missing",name+" protected copy needs matching review and consent");
+  ck(archive.result.status==="staged-protected-copy"&&!archive.result.restoreAuthorized&&!archive.result.trainingAuthorized,name+" protected copy no activation");
+  ck(archive.state.status==="quarantined"&&archive.state.snapshot.revision===file.payload.snapshot.revision+1,name+" protected cross-device quarantine");
+  ck(JSON.stringify(archive.state.snapshot.rows)===JSON.stringify(file.payload.snapshot.rows),name+" original source baseline, all routine and safety rows exact");
+  ck(archive.repeat&&archive.write&&archive.reset&&archive.unchanged,name+" no repeat, active mutation or reset over archive");
+  ck(JSON.stringify(archive.exported.snapshot.rows)===JSON.stringify(file.payload.snapshot.rows),name+" archive remains exportable");
+  await dest.goto(base+"app/index.html#train");
+  await dest.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  ck(await dest.getByRole("link",{name:"Open Your First Push-Up",exact:true}).count()===0,name+" no active training from archived copy");
+  await dest.reload();await dest.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  ck(await dest.evaluate(async()=>{const a=await import("../runtime/common-transaction.fixture.mjs");return (await a.inspectFixture(indexedDB)).status==="quarantined";}),name+" archive quarantine durable");
   await independent.close();
+  const legacyDest=await browser.newContext({timezoneId:"America/New_York"});await legacyDest.route("**/*",route);
+  const oldDest=await legacyDest.newPage();await oldDest.goto(legacy+"guides/build-your-glutes/index.html");
+  await oldDest.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("15");
+  const oldBytes=await oldDest.evaluate(()=>localStorage.getItem("bfit-glutes-v1"));
+  await oldDest.goto(base+"app/index.html#more");
+  const conflict=await oldDest.evaluate(async raw=>{const m=await import("../runtime/local-record-backup.fixture.mjs"),a=await import("../runtime/common-transaction.fixture.mjs"),f=new Blob([raw]),r=await m.reviewNativeBackup(indexedDB,f);let refused=false;try{await m.stageProtectedBackup(indexedDB,f,{confirmed:true,reviewDigest:r.digest});}catch(e){refused=String(e).includes("Existing website records");}return {refused,state:await a.inspectFixture(indexedDB),bytes:localStorage.getItem("bfit-glutes-v1")};},raw);
+  ck(conflict.refused&&conflict.state.status==="missing"&&oldBytes===conflict.bytes,name+" existing legacy destination refuses protected copy with original bytes intact");
+  await legacyDest.close();
   await p.locator('input[type=file]').setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(raw)});
   await p.getByRole("status").filter({hasText:"No records changed. Restore and training authorization are unavailable."}).waitFor();
   ck(JSON.stringify(await p.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);}))===JSON.stringify(staged),name+" actual UI review never changes quarantined history");
@@ -127,4 +160,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await late.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"routine preservation, independent semantic evidence review and adversarial rehashed files, late legacy write detection; native restore and exclusion still gated",releaseAdmission:false}));assert.equal(checks,165);
+console.log(JSON.stringify({checks,scope:"routine preservation, semantic review, protected cross-device copy, adversarial files and late legacy detection; active restore and exclusion still gated",releaseAdmission:false}));assert.equal(checks,192);
