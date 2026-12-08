@@ -4882,10 +4882,10 @@
       "No current host parity, real device/AT/novice, actual provider or active restore proof.",
       "No runtime edits, provider writes, branch merge/deployment or new paid service."
     ],
-    "next": "Check run 48094070366 and inspect targeted failures/evidence; do not claim B01 until applicable gates pass. Complete lane-specific review and consolidate findings; no new broad planning pass. Preserve existing local-only/private release boundaries.",
+    "next": "Verify corrected baseline CI run on b31836c7; source parity independently confirmed via API, but no runner baseline credit until successful package seal/targeted checks. Review actual inventory, route/reference and closure findings and advance H02/L01–L05/B01 gates; do not rerun unrelated successful stress suites.",
     "combinedCandidate": {
       "branch": "test/ecosystem-optimization-batch1-2026-12-08",
-      "commit": "35ba3e8181fae2ba30f26eaa9de478ad67739cbc",
+      "commit": "b31836c7e44822fb477da9c8e4068136dd48b53b",
       "tree": "d9395ac9b1c5e04b34edaad5bc2174c825b7eab1",
       "trackedFiles": 904,
       "mainNonTechnicalPreserved": 393,
@@ -4898,8 +4898,8 @@
       "retainedMainAcquisitionReadme": true,
       "diagnosticWorkflowsNotImported": 60,
       "newScopedWorkflow": ".github/workflows/ecosystem-batch1-baseline.yml",
-      "workflowBlob": "6c9446f1fdfd5e72d93e9d36e16d69671cbacdfa",
-      "run": 48094070366,
+      "workflowBlob": "cac2e6b420ded5689aa2b4b1037b3a4959bc599f",
+      "run": 48094401644,
       "status": "in_progress",
       "scope": "Isolated nonrelease baseline; keep all 60 original app workflow paths on immutable qualified app ref, no source deletions. One targeted CI run uses previous identical four build input pins and commands, verifies source-tree parity, existing maintenance tests/inventory, exact generated seal, reference/resource checks and route/beginner/closure. Full prior stress evidence retained, no redundant private stress while sources are byte-identical. New workflow pinned action versions from main, same diagnostic browser/container versions as Pass8; not yet a verified reproducible toolchain upgrade.",
       "sourcePinsVerified": {
@@ -4911,7 +4911,18 @@
         "scope": "Fresh read of prior pin occurrence list against exact current source blobs and current generator literals; not exhaustive new dependency discovery or actual route traversal."
       },
       "mainWorkflowSafety": "All 15 main workflows inspected; none targets this branch on push. No Pages deployment or real provider steps in the new workflow; repo Pages settings read not available. No merge/publication.",
-      "knownEvidenceLimit": "Container has no network access, so GitHub runner is execution environment. Previous artifact metadata verified but archive contents not independently recovered; expected seal required from fresh reconstruction."
+      "knownEvidenceLimit": "Container has no network access, so GitHub runner is execution environment. Previous artifact metadata verified but archive contents not independently recovered; expected seal required from fresh reconstruction.",
+      "attempts": [
+        {
+          "commit": "35ba3e8181fae2ba30f26eaa9de478ad67739cbc",
+          "run": 48094070366,
+          "job": 147575292811,
+          "conclusion": "failure",
+          "failure": "Runner Git dubious ownership at source comparison after HOME=/root; no application tests executed."
+        }
+      ],
+      "previousCommit": "35ba3e8181fae2ba30f26eaa9de478ad67739cbc",
+      "runnerCorrection": "Explicit trust of six checkout directories only under runner /root Git config; no wildcard, source assertion change or app code change. Compared correction commits: only diagnostic workflow, +4/-1."
     }
   }
 }
