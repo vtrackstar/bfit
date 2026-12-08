@@ -6,6 +6,7 @@ const root="consolidated-app-audit",origin="https://bfit-active-authority-fixtur
 const hash=b=>createHash("sha256").update(b).digest("hex"),manifest=readFileSync(root+"/app/package-inventory.json"),meta=JSON.parse(readFileSync("private-active-authority-admission/review.json","utf8"));
 assert.equal(hash(manifest),meta.sourceSeal);
 const core=readFileSync("private-active-authority-admission/common-transaction.fixture.mjs");assert.equal(hash(core),meta.outputSha256);
+const shell=readFileSync("private-active-authority-admission/shell.mjs");assert.equal(hash(shell),meta.shellSha256);
 const files=new Map(JSON.parse(manifest).entries.map(e=>{const b=readFileSync(root+"/"+e.path);assert.equal(hash(b),e.sha256);return [e.path,b];}));
 const policy=readFileSync("technical/app-integration/active-authority-admission-policy.mjs","utf8").replace("../native-reliability/review-imported-5k-disposition.mjs","./review-imported-5k-disposition.mjs"),disposition=readFileSync("technical/native-reliability/review-imported-5k-disposition.mjs");
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream";
@@ -20,6 +21,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     const p=u.pathname.slice(base.length);let b;
     if(["probe.html","wrong.html"].includes(p))b=Buffer.from("<!doctype html><title>Private admission test</title>");
     else if(p==="runtime/common-transaction.fixture.mjs")b=core;
+    else if(p==="app/shell.mjs")b=shell;
     else if(p==="runtime/active-authority-admission-policy.mjs")b=policy;
     else if(p==="runtime/review-imported-5k-disposition.mjs")b=disposition;
     else{b=files.get(p);if(b&&/\.m?js$/.test(p)&&!p.startsWith("offline/")){
@@ -89,6 +91,16 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   ck((await read(clean.p))?.snapshot===null&&(await read(clean.p))?.admission===null,name+" aborted fresh admission no partial sidecar");
   ck((await admit(clean.p))?.status==="fixture-fresh-admitted",name+" explicit retry after confirmed empty readback");
   await clean.c.close();
+  const ui=await context();await ui.p.goto(origin+base+"app/index.html");
+  const start=ui.p.getByRole("button",{name:"Start saving workouts on this device",exact:true}),choice=ui.p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true});
+  await start.waitFor();ck(await start.isDisabled(),name+" real app cannot initialize without declaration");
+  await choice.check();ck(await start.isEnabled(),name+" explicit fresh choice enables setup");
+  await start.click();await ui.p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+  const fresh=await read(ui.p);
+  ck(fresh.snapshot.revision===0&&fresh.snapshot.rows.length===3&&fresh.admission.kind==="fresh-explicit"&&fresh.snapshot.rows.filter(([k])=>["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(k)).every(([k,v])=>JSON.parse(v).profile===null&&JSON.parse(v).history.length===0),name+" real shell creates exact empty native seed and provenance");
+  await ui.p.reload();await ui.p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();ck(JSON.stringify(await read(ui.p))===JSON.stringify(fresh),name+" real shell reload preserves admission");
+  await ui.c.close();
+
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"private actual native fresh authority with atomic provenance and later-known evidence stop; no imported activation or live origin",releaseAdmission:false,deploy:false}));
