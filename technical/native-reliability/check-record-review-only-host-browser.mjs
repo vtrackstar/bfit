@@ -28,14 +28,46 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
    return r.fulfill({status:b?200:404,contentType:b?mime(p):"text/plain",headers:h,body:b??"Not found"});
   });
   const source=await ctx.newPage();await source.clock.install({time:new Date("2026-12-07T23:00:00Z")});
-  await source.goto(legacy+"/bfit/milestones/first-5k/index.html");
-  const data=await source.evaluate(async()=>{
-   const el=id=>document.getElementById(id);el("ready").checked=true;el("walk").value="30";el("days").value="2";el("goal").value="runwalk";el("intake").dispatchEvent(new Event("submit",{cancelable:true}));el("recovery").value="normal";el("symptoms").value="none";el("pre").dispatchEvent(new Event("submit",{cancelable:true}));
-   if(!JSON.parse(localStorage.getItem("bfit-first-5k-dev-v1")||"null")?.active)throw Error("Missing native active attempt");
-   const m=await import("/bfit/legacy-export-probe.mjs"),api=m.createLegacyExportReview(localStorage),get=async()=>api.exportReviewed({confirmed:true,review:await api.review()});
-   const clean=await get();const ledger=BFitSafetyLedger.createStore(localStorage);if(!ledger.report("first-5k","broad").ok)throw Error("Missing native hold");
-   return {clean,held:await get(),source:JSON.stringify(Object.entries(localStorage).sort())};
-  });
+  // Reuse the exact previously qualified nine-family fictional legacy generation.
+  const w=source,legacyBase="https://vtrackstar.github.io/bfit/";
+  await w.goto(legacyBase+"milestones/first-push-up/index.html#setup");
+  await w.locator("#pain").selectOption("no");await w.locator("#height").selectOption("Wall");
+  await w.getByRole("button",{name:"Continue to movement check",exact:true}).click();
+  await w.locator("#checkReps").fill("2");await w.locator("#checkResult").selectOption("manageable");await w.getByRole("button",{name:"Record check",exact:true}).click();await w.getByRole("button",{name:"Use this surface",exact:true}).click();
+  await w.locator("#rep1").fill("2");await w.locator("#recovery").selectOption("ready");await w.locator('#logForm input[name="effortChoice"][value="manageable"]').check();await w.locator('#logForm input[name="logPainChoice"][value="no"]').check();await w.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
+
+ // Native Pull-Up validator with the existing test's completed history shape.
+ await w.goto(legacyBase+"milestones/first-pull-up/index.html");
+ await w.evaluate(()=>{const s=fresh();s.profile={method:"machine",setting:"70 lb assistance",name:"Fictional gym",mode:"solo",days:"2"};s.history=[{profile:{...s.profile},date:new Date().toISOString(),reps:[3,3],targets:[3,3],effort:"steady",recovery:"ready",pain:"no",lowerings:2,note:"Fictional controlled set",singles:false}];if(!valid(s))throw Error("Native Pull-Up test record invalid");localStorage.setItem("bfit-first-pullup-v1",JSON.stringify(s));});
+ // Exact journal actions from pinned native test-journal.cjs, interrupted set and referral.
+ await w.goto(legacyBase+"milestones/first-pistol-squat/index.html");
+ await w.evaluate(()=>{
+  const J=BFitPistolJournal,today="2026-12-07",leg={pain:false,unsure:false,safeSupported:true,safeBilateral:true,safeExit:true,fullSupported:true,easySupportedVerified:true,easyBilateralVerified:true},profile={id:"journal",frequency:2,mode:"complementary",load:"none",availableDays:[0,3],existingDays:[],existingSets:[],equipment:{support:true,seat:true,wedge:true,weight:true,wall:true},legs:{left:leg,right:leg}},normal={pain:false,unsure:false,recovery:"normal",safeExit:true,safeSupported:true},both={left:normal,right:normal};
+  let q=J.create(profile,today);if(!q.ok)throw Error(q.error);
+  const action=(m,args)=>{q=J.dispatch(q.journal,m,args,today);if(!q.ok)throw Error(q.error);};
+  action("begin",[today,q.state.plan.sessions[0].id,both,{}]);const r=q.state.activeSession.sets[0];
+  action("logSet",[{setId:r.id,attempted:r.target,controlled:r.target,quality:"controlled",pain:false,unsure:false,setup:{exercise:r.exercise,side:r.side,support:"light-touch",depth:"marker A",seatCm:null,wedgeCm:null,weightKg:null,freeLeg:"near-straight",tempoSeconds:r.tempoSeconds},readiness:{full:true,minimal:true,flat:true,clear:true,up:true,freeKneeStraight:true,safeExit:true}}]);
+  action("reportSafety",[today,["left"],{pain:true}]);
+  if(!q.state.activeSession.interrupted)throw Error("Pistol interruption absent");
+  const raw=J.encode(q.journal,today).text;if(!J.decode(raw,today).ok)throw Error("Pistol replay failed");localStorage.setItem(J.KEY,raw);
+ });
+ // 5K: legacy form handlers create native record with an active attempt.
+ await w.goto(legacyBase+"milestones/first-5k/index.html");
+ await w.evaluate(()=>{const el=id=>document.getElementById(id);el("ready").checked=true;el("walk").value="30";el("days").value="2";el("goal").value="runwalk";el("intake").dispatchEvent(new Event("submit",{cancelable:true}));el("recovery").value="normal";el("symptoms").value="none";el("pre").dispatchEvent(new Event("submit",{cancelable:true}));if(!JSON.parse(localStorage.getItem("bfit-first-5k-dev-v1")||"null")?.active)throw Error("5K active attempt missing: "+el("status").textContent);});
+  await w.goto(legacyBase+"guides/build-your-glutes/index.html");
+  await w.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await w.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).fill("8");
+  await w.goto(legacyBase+"guides/build-your-mobility/index.html");await w.getByRole("button",{name:"See my workout",exact:true}).click();
+  await w.getByLabel("How did this movement feel?",{exact:true}).first().selectOption("comfortable");await w.getByRole("button",{name:"Save how this felt",exact:true}).first().click();
+  await w.goto(legacyBase+"guides/build-your-conditioning/index.html");await w.locator("#setup-next").click();await w.locator('[data-step="1"]').waitFor();
+  await w.locator('[name="setup"]').fill("Fictional walk");await w.locator('[name="comfortableMinutes"]').fill("10");await w.locator("#setup-next").click();await w.locator('[data-step="2"]').waitFor();
+  await w.locator('[name="restricted"]').selectOption("false");await w.locator('[name="vigorousSuitable"]').selectOption("true");await w.locator("#setup-next").click();await w.locator('[data-step="3"]').waitFor();await w.locator("#setup-next").click();await w.locator('[data-step="4"]').waitFor();await w.locator("#setup-save").click();
+  await w.goto(legacyBase+"guides/weekend-warrior/index.html");await w.locator("#card0 h2 button").click();await w.locator("#card0 textarea").fill("Fictional training: 8 reps.");
+  await w.goto(legacyBase+"guides/50-plus/activities/index.html");
+
+  const get=()=>source.evaluate(async()=>{const m=await import("/bfit/legacy-export-probe.mjs"),api=m.createLegacyExportReview(localStorage);return api.exportReviewed({confirmed:true,review:await api.review()});});
+  const clean=await get();
+  await w.locator("#confidence").selectOption("review");
+  const data={clean,held:await get(),source:await source.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))};
   await ctx.addInitScript(()=>{if(location.origin!=="https://bfit-app.trainwithbfit.workers.dev")return;globalThis.probe={db:0,write:0,lock:0};IDBFactory.prototype.open=function(){probe.db++;throw Error("Unexpected database");};for(const k of ["setItem","removeItem","clear"])Storage.prototype[k]=function(){probe.write++;throw Error("Unexpected storage mutation");};if(navigator.locks)Object.getPrototypeOf(navigator.locks).request=function(){probe.lock++;throw Error("Unexpected lock");};});
   const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});
   await p.goto(origin+base+"destination-record-review.html");
@@ -44,7 +76,12 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const review=async raw=>{await input.setInputFiles({name:"fictional.json",mimeType:"application/json",buffer:Buffer.from(raw)});await button.click();};
   await review(data.clean);await status.filter({hasText:"File checked. No records were changed."}).waitFor();
   ck(await p.getByText("Your First 5K: unfinished work or a safety pause needs separate review. Keep this copy; do not restart a saved timer.",{exact:true}).isVisible(),name+" native ownerless attempt archive only");
+  ck(await p.getByText("4 milestone training record types passed initial checks.",{exact:true}).isVisible()&&await p.getByText("5 other training record types passed initial checks.",{exact:true}).isVisible(),name+" nine native record types recognized");
   await review(data.held);await status.filter({hasText:"File checked. No records were changed."}).waitFor();
+  // Check complete file-derived review, without any destination-state observation.
+  const pure=await p.evaluate(async raw=>{const m=await import("./runtime/local-record-backup.fixture.mjs");return m.reviewNativeBackup(new Blob([raw]));},data.held);
+  ck(pure.native.guides.filter(g=>g.status==="native-valid").length===4&&pure.routines.records.filter(r=>r.semanticStatus==="semantic-checks-passed").length===5&&pure.native.guides.every(g=>g.safety==="held")&&!pure.trainingAuthorized&&!pure.restoreAuthorized,name+" all nine native review and hold evidence");
+
   ck(await p.getByText("A recorded safety concern affects 4 milestone guides.",{exact:true}).isVisible(),name+" actual broad hold recognized");
   await review(data.held+" ");await status.filter({hasText:"This copy could not be verified."}).waitFor();
   ck(!await p.locator("#result").isVisible(),name+" damaged file refused and stale result cleared");
