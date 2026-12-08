@@ -13,6 +13,7 @@ const main=new Set(execFileSync("git",["ls-files","-z"],{cwd:"main-source",encod
 const adapter=readFileSync("technical/native-reliability/protected-transfer-rehearsal.mjs"),contract=readFileSync("technical/app-integration/portable-transfer-contract.mjs"),exporter=readFileSync("technical/native-reliability/legacy-export-review.mjs");
 const synthetic=readFileSync("technical/native-reliability/synthetic-restoration-transaction.mjs");
 const disposition5k=readFileSync("technical/native-reliability/review-imported-5k-disposition.mjs");
+const destinationHtml=readFileSync("technical/native-reliability/destination-record-review.html"),destinationJs=readFileSync("technical/native-reliability/destination-record-review.mjs");
 const controllerOrigin="https://bfit-native-restore-fixture.invalid",seedCode=readFileSync("technical/native-reliability/native-restored-controller-seed.txt","utf8");
 const keys=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
 const nine=[...keys,"bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"];
@@ -33,6 +34,8 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
    if(p==="probe.html")b=Buffer.from("<!doctype html><title>Protected transfer probe</title>");
    else if(p==="runtime/synthetic-restoration-transaction.mjs")b=synthetic;
    else if(p==="runtime/review-imported-5k-disposition.mjs")b=disposition5k;
+   else if(p==="destination-record-review.html")b=destinationHtml;
+   else if(p==="destination-record-review.mjs")b=destinationJs;
    else if(p==="wrong.html")b=Buffer.from("<!doctype html><title>Wrong path</title>");
    else if(p==="runtime/protected-transfer-rehearsal.mjs")b=adapter;
    else if(p==="runtime/portable-transfer-contract.mjs")b=contract;
@@ -244,6 +247,34 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  },{prefix,raw:eligibleRaw});
  ck(disposition.unheld&&disposition.active&&!disposition.owner&&disposition.unchanged,name+" actual pre-hold legacy 5K ownerless active evidence");
  ck(disposition.out.status==="archive-only"&&disposition.out.reason==="imported-attempt-or-pending-recovery"&&!disposition.out.trainingAuthorized&&!disposition.out.restoreAuthorized,name+" imported ownerless 5K remains archive-only in disposition review");
+
+ // Beginner-facing file review is read-only, including invalid files and reset.
+ const ui=await eligible.newPage();await ui.clock.install({time:new Date("2026-12-07T23:00:00Z")});
+ const uiErrors=[];ui.on("pageerror",e=>uiErrors.push(e.message));
+ const unchanged=await q.evaluate(async prefix=>({store:await (await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB),protected:await (await import(prefix+"runtime/common-transaction.fixture.mjs")).inspectFixture(indexedDB),local:localStorage.length}),prefix);
+ await ui.goto(dst+prefix+"destination-record-review.html");
+ const checkBtn=ui.getByRole("button",{name:"Check this copy",exact:true}),input=ui.getByLabel("Choose your saved BFit record file",{exact:true}),status=ui.getByRole("status"),clear=ui.getByRole("button",{name:"Clear file selection",exact:true});
+ await input.waitFor();ck(await checkBtn.isDisabled(),name+" destination review requires explicit file");
+ const select=async raw=>{await input.setInputFiles({name:"fictional.json",mimeType:"application/json",buffer:Buffer.from(raw)});await checkBtn.click();};
+ await select(eligibleRaw);
+ await status.filter({hasText:"File checked. No records were changed."}).waitFor();
+ ck(await ui.getByText("Your First 5K: unfinished work or a safety pause needs separate review. Keep this copy; do not restart a saved timer.",{exact:true}).isVisible(),name+" ownerless legacy attempt explains no restart");
+ ck(await ui.getByText("4 milestone training record types passed initial checks.",{exact:true}).isVisible()&&await ui.getByText("5 other training record types passed initial checks.",{exact:true}).isVisible(),name+" beginner review distinguishes record types from workouts");
+ ck(await ui.locator("button").count()===2&&await ui.locator("form").count()===0,name+" review has no activation or upload action");
+ await ui.setViewportSize({width:320,height:700});ck(await ui.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+" review 320px mobile width");
+ await select(first.raw);
+ await status.filter({hasText:"File checked. No records were changed."}).waitFor();
+ ck(await ui.getByText("A recorded safety concern affects 4 milestone guides.",{exact:true}).isVisible(),name+" held file displays safety caution");
+ await select(first.raw+" ");
+ await status.filter({hasText:"This copy could not be verified."}).waitFor();
+ ck(!await ui.locator("#result").isVisible(),name+" invalid replacement clears previous results");
+ await clear.click();ck(await checkBtn.isDisabled()&&!await ui.locator("#result").isVisible(),name+" clear only file selection");
+ await select(eligibleRaw);await status.filter({hasText:"File checked. No records were changed."}).waitFor();
+ await ui.reload();ck(await checkBtn.isDisabled()&&!await ui.locator("#result").isVisible(),name+" reload requires fresh file selection");
+ ck(uiErrors.length===0,name+" review no page errors");
+ const after=await q.evaluate(async prefix=>({store:await (await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB),protected:await (await import(prefix+"runtime/common-transaction.fixture.mjs")).inspectFixture(indexedDB),local:localStorage.length}),prefix);
+ ck(JSON.stringify(after)===JSON.stringify(unchanged),name+" destination review leaves protected archive and browser records exact");
+ await ui.close();
  const page=await seedNative(eligible,eligibleRaw,restored);
  const row=async key=>JSON.parse((await readNative(page)).snapshot.rows.find(([k])=>k===key)[1]);
  const initial=Object.fromEntries(restored.rows.map(([k,v])=>[k,JSON.parse(v)]));
