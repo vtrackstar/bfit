@@ -1,7 +1,7 @@
 name: BFit focused coordinated transition
 on:
   push:
-    branches: [design/app-coaching-integration-2026-12-07, test/app-pass3-route-resource-2026-12-07]
+    branches: [design/app-coaching-integration-2026-12-07, test/app-pass3-route-resource-2026-12-07, test/app-pass3-consolidated-2026-12-08]
     paths:
       - 'technical/native-reliability/*transactional-*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   transition:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       BFIT_LOCAL_FIRST: '1'
     steps:
@@ -134,3 +134,12 @@ jobs:
       - name: Rehearse real offline training cohort installation
         if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-offline-training-install-browser.mjs
+      - name: Qualify full cohort cancellation
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/check-offline-cancellation-browser.mjs
+      - name: Qualify nested reading and training coexistence
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/check-offline-worker-coexistence-browser.mjs
+      - name: Check read-only retention policy
+        if: always() && !cancelled() && steps.assemble.outcome == 'success'
+        run: node technical/native-reliability/check-offline-training-retention-policy.mjs

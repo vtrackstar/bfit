@@ -406,14 +406,14 @@ try{
    // Give the fault its own script URL and cohort. Normal worker stays on
    // the original bytes while testing; no automatic update can use the
    // intended valid successor or a previous fault's script.
-   const validNextWorker=intendedNextWorker,putAnchor="await cache.put(url,await verified(response,e));";
+   const validNextWorker=intendedNextWorker,putAnchor="const checked=await verified(response,e);notCancelled();await cache.put(url,checked);";
    const quotaShell=Buffer.concat([firstShell,Buffer.from("\n<!-- diagnostic quota-only cohort -->\n")]);
    const quotaEntries=entries.map(e=>e.path==="app/index.html"?{path:e.path,bytes:quotaShell.length,sha256:hash(quotaShell)}:e);
    const quotaCohort={id:hash(JSON.stringify(quotaEntries)),entries:quotaEntries},quotaName="bfit-training-diagnostic-"+quotaCohort.id;
    worker=firstWorker;bytes.set("app/index.html",quotaShell);
    const quotaSource="const COHORT="+JSON.stringify(quotaCohort)+";\n"+readFileSync(new URL("./training-offline-worker-diagnostic.js",import.meta.url),"utf8");
    assert.equal(quotaSource.split(putAnchor).length,2,"Exact quota injection anchor");
-   quotaWorker=quotaSource.replace(putAnchor,"const checked=await verified(response,e); if(e.path==="+JSON.stringify(quotaEntries.at(-1).path)+"){await fetch(new URL('quota-fault-executed',prefix),{cache:'no-store'});throw new DOMException('Diagnostic storage limit','QuotaExceededError');} await cache.put(url,checked);");
+   quotaWorker=quotaSource.replace(putAnchor,"const checked=await verified(response,e); if(e.path==="+JSON.stringify(quotaEntries.at(-1).path)+"){await fetch(new URL('quota-fault-executed',prefix),{cache:'no-store'});throw new DOMException('Diagnostic storage limit','QuotaExceededError');} notCancelled();await cache.put(url,checked);");
    const quotaWorkerHash=hash(quotaWorker),requestStart=requests.length,quotaURL=base+"quota-worker-diagnostic.js";
    const quotaResult=await p.evaluate(async ({script,scope})=>{
     const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)throw Error("Active worker missing");
@@ -437,8 +437,31 @@ try{
    assert(await p.evaluate(async n=>!await caches.has(n),nextName),engine+" normal successor never installed during quota fault");
    quotaWorker=null;worker=validNextWorker;bytes.set("app/index.html",nextShell);
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" injected quota error preserves canonical training history");
-   // Explicit register restores the normal script URL after isolated fault registrations.
-   const state=await p.evaluate(async ({script,scope})=>{const reg=await navigator.serviceWorker.getRegistration();let timer;const pending=new Promise((resolve,reject)=>{const track=()=>{const w=[reg.installing,reg.waiting].find(x=>x?.scriptURL===script);if(!w)return;const check=()=>{if(["redundant","installed","activated"].includes(w.state))resolve(w.state);};w.addEventListener("statechange",check);check();};reg.addEventListener("updatefound",track,{once:true});timer=setTimeout(()=>reject(Error("Successor timeout")),30000);navigator.serviceWorker.register(script,{scope,updateViaCache:"none"}).then(track,track);});try{return await pending;}finally{clearTimeout(timer);}},{script:base+"training-worker-diagnostic.js",scope:base});
+   // Re-registering an unchanged script URL can be a no-op in WebKit.
+   // Observe the actual registration returned by the browser, and explicitly
+   // check for updated bytes when registration alone did not start a worker.
+   const successorStart=requests.length;
+   const state=await p.evaluate(async ({script,scope})=>{
+    let reg=await navigator.serviceWorker.getRegistration(scope),tracked=null,listener=null,timer,finished=false;
+    const observed=[];
+    let resolveTerminal,rejectTerminal;
+    const pending=new Promise((resolve,reject)=>{resolveTerminal=resolve;rejectTerminal=reject;});
+    const track=()=>{
+     const w=[reg?.installing,reg?.waiting].find(x=>x?.scriptURL===script);
+     if(!w||w===tracked)return;
+     tracked?.removeEventListener("statechange",listener);tracked=w;
+     listener=()=>{observed.push(w.state);if(["redundant","installed","activated"].includes(w.state)){finished=true;resolveTerminal(w.state);}};
+     w.addEventListener("statechange",listener);listener();
+    };
+    const initial=reg;initial?.addEventListener("updatefound",track);
+    timer=setTimeout(()=>rejectTerminal(Error("Successor timeout "+JSON.stringify({observed,active:reg?.active?.scriptURL,installing:reg?.installing?.scriptURL,waiting:reg?.waiting?.scriptURL}))),30000);
+    try{
+     reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:"none"});reg.addEventListener("updatefound",track);track();
+     if(!finished&&!tracked){await reg.update();track();}
+     return await pending;
+    }finally{clearTimeout(timer);initial?.removeEventListener("updatefound",track);reg?.removeEventListener("updatefound",track);tracked?.removeEventListener("statechange",listener);}
+   },{script:base+"training-worker-diagnostic.js",scope:base}).catch(e=>{throw Error(engine+" successor check "+JSON.stringify(requests.slice(successorStart).slice(-15)),{cause:e});});
+   assert(requests.slice(successorStart).some(q=>q.workerSha256===hash(validNextWorker)),engine+" valid successor script bytes not served");
    ck(state==="installed",engine+" verified second cohort waits for active client");
    await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
    const beforeActivation=await p.evaluate(async ([old,next])=>{
