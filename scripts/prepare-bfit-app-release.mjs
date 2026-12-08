@@ -7,8 +7,8 @@ import {validate} from "./sync-bfit-app-guide.mjs";
 const rev="3e8f52a744b66bbeb0ada663a377b046e30f6fe2",seal="3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee",version="d6783328-ca5b-4578-acff-5fb973eac4a9",url="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html";
 const source="config/bfit-app-guide.json",cfg=JSON.parse(fs.readFileSync(source,"utf8"));
 assert.equal(cfg.release.status,"coming-soon","Use the existing prelaunch state only");
-const required=["ownerApproval","authenticatedReadback","publicReadback","browserVerification","privacyVerification","supportVerification","beginnerVerification","accessibilityVerification"];
-const template={schema:1,revision:rev,seal,providerVersion:version,url,accessMode:"install-verified",ownerApproval:null,authenticatedReadback:null,publicReadback:null,browserVerification:null,installVerification:null,privacyVerification:null,supportVerification:null,beginnerVerification:null,accessibilityVerification:null,features:{today:null,train:null,progress:null,learn:null,records:null}};
+const required=["ownerApproval","protectedOpening","publicReadback","browserVerification","privacyVerification","supportVerification","beginnerVerification","accessibilityVerification"];
+const template={schema:1,revision:rev,seal,providerVersion:version,url,accessMode:"install-verified",ownerApproval:null,protectedOpening:null,authenticatedReadback:null,publicReadback:null,browserVerification:null,installVerification:null,privacyVerification:null,supportVerification:null,beginnerVerification:null,accessibilityVerification:null,features:{today:null,train:null,progress:null,learn:null,records:null}};
 // Evidence must be filled from observed results, not the synthetic fixture,
 // a provider build check, or the earlier intercepted/loopback tests.
 function evidence(s){return typeof s==="string"&&s.trim().length>=20&&!/synthetic only|pending|not verified|placeholder|TODO/i.test(s)&&(process.argv.includes("--check")||!/test fixture|synthetic|simulated|mock/i.test(s));}
@@ -17,12 +17,13 @@ function prepare(e){
  assert.equal(e.schema,1);assert.equal(e.revision,rev);assert.equal(e.seal,seal);assert.equal(e.providerVersion,version);assert.equal(e.url,url);
  assert(["browser-only","install-verified"].includes(e.accessMode));
  for(const k of required){if(k.endsWith("Readback"))assert(verifyReadback(e[k]),"Missing exact "+k);else assert(evidence(e[k]),"Missing "+k);}
+ if(e.authenticatedReadback!==null)assert(verifyReadback(e.authenticatedReadback),"Invalid protected readback");
  if(e.accessMode==="install-verified")assert(evidence(e.installVerification),"Missing observed physical home-screen verification");else assert.equal(e.installVerification,null);
  for(const k of Object.keys(template.features))assert(evidence(e.features?.[k]),"Missing observed feature evidence: "+k);
  const out=structuredClone(cfg);out.reviewedCandidate=rev;
  out.features=out.features.map(f=>({...f,status:Object.hasOwn(template.features,f.id)?"available":"hidden",evidence:Object.hasOwn(template.features,f.id)?e.features[f.id]:null}));
  const fingerprint=execFileSync(process.execPath,["scripts/sync-bfit-app-guide.mjs","--fingerprint"],{encoding:"utf8"}).trim();
- out.release={...out.release,status:"available",url,approvedRevision:rev,ownerApproval:e.ownerApproval,hostVerification:JSON.stringify({providerVersion:version,seal,authenticated:e.authenticatedReadback.reference,public:e.publicReadback.reference,beginner:e.beginnerVerification,accessibility:e.accessibilityVerification}),accessMode:e.accessMode,browserVerification:e.browserVerification,installVerification:e.installVerification,sourceFingerprint:fingerprint,privacyVerification:e.privacyVerification,supportVerification:e.supportVerification};
+ out.release={...out.release,status:"available",url,approvedRevision:rev,ownerApproval:e.ownerApproval,hostVerification:JSON.stringify({providerVersion:version,seal,protectedOpening:e.protectedOpening,authenticated:e.authenticatedReadback?.reference??null,public:e.publicReadback.reference,beginner:e.beginnerVerification,accessibility:e.accessibilityVerification}),accessMode:e.accessMode,browserVerification:e.browserVerification,installVerification:e.installVerification,sourceFingerprint:fingerprint,privacyVerification:e.privacyVerification,supportVerification:e.supportVerification};
  validate(out,fingerprint);return out;
 }
 if(process.argv.includes("--template")){
@@ -43,7 +44,7 @@ if(process.argv.includes("--template")){
  for(const k of Object.keys(sample.features))assert.throws(()=>prepare({...sample,features:{...sample.features,[k]:null}}));
  assert.throws(()=>prepare({...sample,installVerification:null}));
  for(const k of ["authenticatedReadback","publicReadback"])for(const bad of [{seal:"0".repeat(64)},{checked:89},{missing:7},{passed:false},{errors:[{path:"bad"}]},{origin:"https://example.invalid"}])assert.throws(()=>prepare({...sample,[k]:{...readback,...bad}}));
- const browser=prepare({...sample,accessMode:"browser-only",installVerification:null});assert.equal(browser.release.installVerification,null);assert.equal(browser.release.accessMode,"browser-only");
+ const browser=prepare({...sample,accessMode:"browser-only",installVerification:null,authenticatedReadback:null});assert.equal(browser.release.installVerification,null);assert.equal(browser.release.accessMode,"browser-only");
  assert.throws(()=>prepare({...sample,accessMode:"browser-only"}));
 
  console.log("PASS fail-closed deployment evidence contract; no publication");
