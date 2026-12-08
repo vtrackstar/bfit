@@ -1,0 +1,14 @@
+# Pass 6 qualification checkpoint — 2026-12-08
+Inherited Pass 5 closeout 500805cf29ef6d3166bc5b61677d634a4b096c72. No production admission.
+## Scoped evidence
+- Initial obligation integrity: run 48075507923 job 147509296172 passed, 67 workflow assertions, 51 included-review checks; symmetric feedback/receipt/footage/question/answer identity checks. Existing journals with conflicting proof need review, not silent repair.
+- Client and coach UI: runs 48076127259 job 147511502117 and 48076498897 job 147512778041 passed, 180 checks across Chromium, Firefox and WebKit. Synthetic requests, preview/cancel, consent, shared safety, interrupted saves, consultation response versus appointment, offline and reconnect. No actual client data.
+- Revision and workload: run 48076550786 job 147512958438 passed, 80 service lifecycle checks, 51 included-review checks, 67 workflow assertions. Read-only reference preview only, no coached execution.
+- Source reconciliation: run 48078354872 job 147519299746 passed, 68 new source joins/freshness/coverage checks. Partial coverage preserves known work and unknown capacity. One agreement per client fixture limitation; multiple periods fail closed, not a complete production roster.
+- Research trio: PASS-6-RESEARCH-TRIO-DECISIONS.md and PASS-6-INTEGRATION-CONTRACT.md. No new approved service terms, clinical claims, roster limits, pricing or response-time promises.
+## Final qualification staged at 302caef7ceecc63b3a59f017d71fbf3e030ac70d
+- Actual local-only coaching pages: three engines, four widths (320/390/768/1366), client / check-in preview / coach. Axe WCAG 2.0 and 2.1 A/AA checks, control geometry, synthetic 200% text and text spacing, focus and cancel without writes. Manual review flags remain independent.
+- Synthetic read-only roster benchmark: 30/100/500/1000 clients, five obligations each, median five warmed measurements, logical raw/compressed size and RSS snapshots. Assert exact counts, deterministic order, negative capacity, partial sources, duplicate proof, source unchanged and bounds. Not a claim about device battery, production hosting, network speed, safe workload or physical storage quota.
+- Run existing coaching and personalized browser regressions, pure service/bridge/reconciliation tests and existing direct personalized/native checks. Await exact final workflow evidence; do not claim completed qualification while pending.
+## Outstanding gates
+Real provider/workbook/terms verification, historical service-period mapping, authenticated private access, actual consultation completion, coached execution adapter, actual restore, independent beginner and manual accessibility feedback, physical devices and owner release authorization. No actual service, send, payment, appointments, private data, database change or new runtime dependency. Accessibility test libraries are CI-only. Preserve Pass 5 lean package and do not publish private fixture routes.
