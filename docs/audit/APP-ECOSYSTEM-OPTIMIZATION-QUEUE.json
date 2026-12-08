@@ -544,7 +544,7 @@
         "Matched measurements and retain/change decisions, scoped optimization batches"
       ],
       "gate": "Coordinate with C02-C04 when consumers overlap; no size-only pruning, no unapproved schema migration",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "I01",
@@ -5079,7 +5079,12 @@
         "scope": "Lock exact diagnostic browser dependencies, identify action/container/Node pin opportunities and coverage map by trigger+environment+assertions; reuse existing main CI approach, not historical workflow deletion.",
         "risk": "changing toolchain and therefore baseline comparability",
         "gate": "same browser versions, exact package seal; separate evidence for any upgraded toolchain; no unreviewed dependency or runtime additions",
-        "status": "planned"
+        "status": "in_progress",
+        "lockCandidate": {
+          "commit": "c2bcde2b71d89fa0a87830567ff56177492f95d3",
+          "run": 48098101151,
+          "scope": "Independent CI job generates lock candidate for same Playwright 1.64.0 and axe-core 4.10.3 only, no production install; inspect and commit exact lock after result."
+        }
       },
       {
         "id": "E2-C",
@@ -5104,12 +5109,22 @@
             "scripts/sync-bfit-design.mjs"
           ],
           "observed": "Existing manifest has 30 pages; historical prose 21 count is stale. App shell currently uses separate hardcoded six role colors, plus focus/status and radius variations. Keep specialized intent and safety cues. Derived app and offline snapshots must retain canonical source bytes and identity where applicable.",
-          "candidate": "053c03687e07c19c74a5e04ae4d2d4af254cce29",
+          "candidate": "407cdc2e5a72b1ecc03e9b4e583ac1016bc8df46",
           "branch": "test/ecosystem-optimization-visual-2026-12-08",
-          "run": 48097381120,
+          "run": 48097928256,
           "status": "in_progress",
           "scope": "Read-only canonical snapshot/identity/accent comparison, shell color roles and static contrast, existing three-engine accessibility and text-stress regression. No palette change or storefront upload. Separate candidate derived from exact qualified E2-A, not production.",
-          "manualGates": "Computed contrast and actual controls, independent novice/device, real hosted storefront and private delivery are not proven by a static CSS check."
+          "manualGates": "Computed contrast and actual controls, independent novice/device, real hosted storefront and private delivery are not proven by a static CSS check.",
+          "attempts": [
+            {
+              "commit": "053c03687e07c19c74a5e04ae4d2d4af254cce29",
+              "run": 48097381120,
+              "job": 147587095834,
+              "conclusion": "failure",
+              "reason": "Audit matched offline exercise-library/index.html as Hub index.html by suffix; main 30-page design snapshot sync passed; browser check skipped."
+            }
+          ],
+          "correction": "Exact offline resource path match, include audit script changes in workflow trigger; no app or visual change."
         }
       },
       {
@@ -5121,7 +5136,14 @@
         "scope": "Measure cold/warm and offline/cache/large record bottlenecks using existing probes and workload; evaluate 78,903 potential identical raw bytes only against context and measured benefit. No destructive compaction or claims of physical energy.",
         "risk": "extra latency, losing historical records or duplicate authority",
         "gate": "matched conditions, preserved actuals/targets/holds/receipts, no unapproved changes to storage or migration",
-        "status": "planned"
+        "status": "in_progress",
+        "maintenanceOptimization": {
+          "commit": "c2bcde2b71d89fa0a87830567ff56177492f95d3",
+          "branch": "test/ecosystem-optimization-maintenance-2026-12-08",
+          "run": 48098101151,
+          "status": "in_progress",
+          "scope": "Replace per-file immutable git reads with bounded Git batch requests (64 objects, 4 MiB), validate framing and fall back to legacy per-object handling on errors. Preserve skip ordering and exact semantic report. Two new tests for binary/empty/repeated and fallback, full fixture suite, five alternated matched old/new comparisons on exact same pinned tree. No benchmark savings claimed before results. Not app runtime."
+        }
       }
     ],
     "conflictRules": "E2-A and E2-B share CI and run sequentially. E2-C may be inspected in parallel but mutations of shared build sources wait for A result. E2-D may collect read-only measures independently; serialize shared runtime/worker/ledger edits. No concurrent edits on same candidate; run final integrated gate I01 after applicable tasks. Unknown historical technical consumers retained.",
@@ -5129,6 +5151,6 @@
       "First implementation is source/build orchestration only; no proven speed/size reduction yet.",
       "Existing app stress remains diagnostic. Manual device and novice, active restore and legacy writer exclusion, private provider/terms/fulfillment, host and owner release remain gated."
     ],
-    "next": "Review visual candidate output and classify mismatches before a shared token migration; separately lock exact browser tooling and measure resource/runtime bottlenecks; integrate independent scoped changes only when their gates pass."
+    "next": "Review visual retest and matched maintenance benchmarks, validate lock candidate and integrate qualified independent changes. Continue content/route reuse and runtime measurement after exact gates; no broad theme change."
   }
 }
