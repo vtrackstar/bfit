@@ -6,6 +6,7 @@ on:
       - 'technical/app-integration/local-production-isolation.mjs'
       - 'technical/app-integration/check-local-production-isolation.mjs'
       - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'
+      - 'technical/native-reliability/audit-supported-route-bridge.mjs'
       - 'technical/app-integration/portable-transfer-contract.mjs'
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
       - 'technical/native-reliability/legacy-export-review.mjs'
@@ -54,3 +55,6 @@ jobs:
 
       - name: Verify inert hosting bundle materialization and mocked readback
         run: node technical/app-integration/materialize-inert-hosting-rehearsal.mjs self-test
+
+      - name: Inventory exact supported routes and unresolved writer dependencies
+        run: node technical/native-reliability/audit-supported-route-bridge.mjs
