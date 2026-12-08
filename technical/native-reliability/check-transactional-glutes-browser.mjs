@@ -35,7 +35,9 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(complete.records["1B"].done===true&&!complete.records["1B"].shortened&&!complete.records["1B"].interrupted,name+" full native workout saved");
   ck(complete.records["1A"].moves.thrust.reps[0]==="8"&&!complete.records["1A"].done,name+" separate unfinished practice retained");
   await p.reload();await ready();
-  ck((await glutes()).records["1B"].done===true&&await p.locator("#finish").textContent()==="Reopen workout",name+" completion and intentional reopen control survive reload");
+  ck((await glutes()).records["1B"].done===true&&await p.locator("#day").inputValue()==="A",name+" completion survives reload and native pending Day A takes priority");
+  await p.locator("#day").selectOption("B");await ready();
+  ck(await p.locator("#finish").textContent()==="Reopen workout",name+" completed visit can be reopened explicitly");
   await p.locator("#finish").click();await ready();
   ck((await glutes()).records["1B"].done===false,name+" explicit reopen changes same visit");
   await p.locator("#finish").click();await ready();
@@ -54,4 +56,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"actual Glutes controller in private common transaction",releaseAdmission:false}));assert.equal(checks,36);
+console.log(JSON.stringify({checks,scope:"actual Glutes controller in private common transaction",releaseAdmission:false}));assert.equal(checks,39);
