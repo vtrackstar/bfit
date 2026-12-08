@@ -12,6 +12,7 @@ const files=new Map();for(const e of JSON.parse(readFileSync(root+"/app/package-
 const main=new Set(execFileSync("git",["ls-files","-z"],{cwd:"main-source",encoding:"utf8"}).split("\0"));
 const adapter=readFileSync("technical/native-reliability/protected-transfer-rehearsal.mjs"),contract=readFileSync("technical/app-integration/portable-transfer-contract.mjs"),exporter=readFileSync("technical/native-reliability/legacy-export-review.mjs");
 const synthetic=readFileSync("technical/native-reliability/synthetic-restoration-transaction.mjs");
+const disposition5k=readFileSync("technical/native-reliability/review-imported-5k-disposition.mjs");
 const controllerOrigin="https://bfit-native-restore-fixture.invalid",seedCode=readFileSync("technical/native-reliability/native-restored-controller-seed.txt","utf8");
 const keys=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
 const nine=[...keys,"bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"];
@@ -31,6 +32,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
    p=u.pathname.slice(prefix.length);
    if(p==="probe.html")b=Buffer.from("<!doctype html><title>Protected transfer probe</title>");
    else if(p==="runtime/synthetic-restoration-transaction.mjs")b=synthetic;
+   else if(p==="runtime/review-imported-5k-disposition.mjs")b=disposition5k;
    else if(p==="wrong.html")b=Buffer.from("<!doctype html><title>Wrong path</title>");
    else if(p==="runtime/protected-transfer-rehearsal.mjs")b=adapter;
    else if(p==="runtime/portable-transfer-contract.mjs")b=contract;
@@ -226,6 +228,15 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   if((await m.stageSyntheticArchive(indexedDB,f,{confirmed:true,review})).status!=="synthetic-archive-staged"||(await m.restoreSynthetic(indexedDB,f,{confirmed:true,review})).status!=="synthetic-restored")throw Error("Pre-hold synthetic restoration failed");
   return (await m.inspectSynthetic(indexedDB)).restored;
  },{raw:eligibleRaw,prefix,plan});
+
+ const disposition=await q.evaluate(async({prefix,raw})=>{
+  const {reviewImported5K}=await import(prefix+"runtime/review-imported-5k-disposition.mjs"),backup=await import(prefix+"runtime/local-record-backup.fixture.mjs");
+  const f=new Blob([raw]),parsed=await backup.parseBackup(f),native=await backup.reviewNativeBackup(indexedDB,f);
+  const before=JSON.stringify(parsed.snapshot),out=reviewImported5K(parsed.snapshot,native.native),rows=new Map(parsed.snapshot.rows);
+  return {out,unheld:native.native.guides.find(g=>g.guide==="first-5k").safety==="no-recorded-hold",active:!!JSON.parse(rows.get("bfit-first-5k-dev-v1")).active,owner:rows.has("bfit-fixture-5k-attempt"),unchanged:before===JSON.stringify(parsed.snapshot)};
+ },{prefix,raw:eligibleRaw});
+ ck(disposition.unheld&&disposition.active&&!disposition.owner&&disposition.unchanged,name+" actual pre-hold legacy 5K ownerless active evidence");
+ ck(disposition.out.status==="archive-only"&&disposition.out.reason==="imported-attempt-or-pending-recovery"&&!disposition.out.trainingAuthorized&&!disposition.out.restoreAuthorized,name+" imported ownerless 5K remains archive-only in disposition review");
  const page=await seedNative(eligible,eligibleRaw,restored);
  const row=async key=>JSON.parse((await readNative(page)).snapshot.rows.find(([k])=>k===key)[1]);
  const initial=Object.fromEntries(restored.rows.map(([k,v])=>[k,JSON.parse(v)]));
