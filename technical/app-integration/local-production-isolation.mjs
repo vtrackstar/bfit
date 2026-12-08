@@ -10,7 +10,10 @@ const nativeKeys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-fi
 // All BFit-prefixed storage is observed, including new or unknown writers. Known
 // non-integrated records are never copied into the four-guide authority.
 const otherKnown=new Set(["bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-glutes-v1","bfit-weekend-warrior-v1","bfit-50plus-v1"]);
-const relevant=k=>/^bfit(?:[-.:_]|$)/i.test(k);
+// Explicit legacy-only evidence. These are not admitted nine-routine rows.
+// Preserve source and route to review; do not normalize/import or delete.
+const legacyOnly=new Set(["foundation-prototype-v1","gamerGuideSkillTreeV2","bfit-ui","bfit-completed","bfit-session-notes","bfit-performance-v2"]);
+const relevant=k=>/^bfit(?:[-.:_]|$)/i.test(k)||legacyOnly.has(k);
 export function matchesProductionPage(loc,secure){
  if(secure!==true||loc?.origin!==productionBoundary.origin||typeof loc.pathname!=="string")return false;
  // Require an exact app path, not a sibling or encoded traversal path.
@@ -42,7 +45,7 @@ export function captureLegacyMigrationRows(storage){
 }
 function counts(rows){
  const nativeRecords=rows.filter(([k])=>nativeKeys.has(k)).length,safetyRecords=rows.filter(([k])=>k.startsWith("bfit-safety-v1:")).length;
- const knownOther=rows.filter(([k])=>otherKnown.has(k)||k.startsWith("bfit-workout-v1:")||k.startsWith("bfit-paid-attempt-v1:")).length;
+ const knownOther=rows.filter(([k])=>otherKnown.has(k)||legacyOnly.has(k)||k.startsWith("bfit-workout-v1:")||k.startsWith("bfit-paid-attempt-v1:")).length;
  return {status:rows.length?"legacy-evidence-present":"no-observed-legacy-evidence",nativeRecords,safetyRecords,otherTrainingRecords:rows.length-nativeRecords-safetyRecords,knownOther,unclassified:rows.length-nativeRecords-safetyRecords-knownOther,legacyWriterExclusionProven:false};
 }
 export function inspectLegacyWriters(storage){
