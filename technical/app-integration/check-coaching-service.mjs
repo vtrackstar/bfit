@@ -59,4 +59,21 @@ const callDelivered=run(callApproved.state,coach,"delivery",{feedback:"fixture-c
 t(callDelivered.ok,"response receipt recorded");
 const callQueue=f.dashboard(callDelivered.state,e,asOf,coach,cap);
 t(callQueue.counts.open===1&&callQueue.rows[0].disposition==="review"&&callQueue.rows[0].deadline==="unknown","response is not verified appointment completion");
+// Existing reference lifecycle is the only pointer authority.
+const refState={epoch:1,active:plan.revision,records:[plan]};
+const context={owner:b.owner,online:true,storage:"verified",conflict:false,activeAttempt:false,safety:{ok:true,blocked:false}};
+const artifact={...b,terms:a.terms,task:"fixture-task",feedback:approve.feedback,receipt:delivery.receipt,reference:approve.revision,verified:true,fresh:true,restricted:true,contentRight:"verified",adapterAdmitted:true};
+const review=(state=d.state,ev=e,actor=client,ref=refState,ctx=context,art=artifact)=>f.reviewRevisionHandoff(state,ev,asOf,actor,"fixture-task",ref,ctx,art);
+const before=JSON.stringify([d.state,refState,artifact]);
+const handoff=review();
+t(handoff.status==="reference-preview-only"&&handoff.expectedActive===plan.revision&&handoff.reference.revision===next.revision&&!handoff.planActivated&&!handoff.sent,"exact delivered revision preview");
+t(JSON.stringify([d.state,refState,artifact])===before,"handoff does not alter either record");
+for(const state of [s,r,approved.state,u])t(review(state).status==="hold","approval or uncertain receipt not delivery");
+for(const patch of [{fresh:false},{verified:false},{restricted:false},{contentRight:"unknown"},{adapterAdmitted:false},{owner:"fixture-other"},{tenant:"fixture-other"},{agreement:"fixture-other"},{period:"fixture-other"},{terms:"fixture-other"},{task:"fixture-other"},{feedback:"fixture-other"},{receipt:"fixture-other"},{reference:JSON.stringify(plan)}])t(review(d.state,e,client,refState,context,{...artifact,...patch}).status==="hold","independent evidence mismatch "+JSON.stringify(patch));
+for(const patch of [{owner:"fixture-other"},{online:false},{storage:"unknown"},{conflict:true},{activeAttempt:true},{safety:{ok:true,blocked:true}}])t(review(d.state,e,client,refState,{...context,...patch}).status==="hold","current record gate");
+for(const ev of [{...e,service:"ended"},{...e,safety:"hold"},{...e,payment:{...e.payment,refund:"pending"}},{...e,approvedRevision:null},{...e,currentPlan:JSON.stringify(next)}])t(review(d.state,ev).status==="hold","authority changed");
+t(review(d.state,e,coach).status==="hold","coach cannot activate on client behalf");
+t(review(d.state,e,{...client,actor:"fixture-other"}).status==="hold","wrong client");
+t(review(d.state,e,client,{epoch:2,active:next.revision,records:[plan,next]}).status==="hold","already advanced reference cannot roll back");
+t(review(d.state,e,client,{...refState,epoch:0}).status==="hold","invalid reference history");
 console.log(JSON.stringify({checks,scope:"fictional coaching agreement lifecycle",releaseAdmission:false}));
