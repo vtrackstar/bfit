@@ -95,6 +95,13 @@ on:
       - 'technical/app-integration/check-local-production-isolation.mjs'
       - 'technical/app-integration/CLIENT-ACCOUNT-AND-MEMBERSHIP-PRINCIPLES.md'
       - 'technical/app-integration/ACCOUNT-MEMBERSHIP-AND-DATA-ARCHITECTURE-STANDARD.md'
+      - 'technical/native-reliability/*consolidated-app*'
+      - '.github/workflows/app-transition-focused.yml'
+      - 'technical/native-reliability/*offline-training*'
+      - 'technical/native-reliability/training-offline-*'
+      - 'technical/native-reliability/review-offline-runtime-closure.mjs'
+      - 'technical/native-reliability/audit-resource-efficiency.mjs'
+      - 'technical/native-reliability/check-independent-app-origin-browser.mjs'
       - '.github/workflows/app-local-first.yml'
 permissions:
   contents: read

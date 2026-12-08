@@ -15,6 +15,11 @@ on:
       - 'technical/native-reliability/*exact-route-transition*'
       - 'technical/native-reliability/*common-safety*'
       - 'technical/native-reliability/safety-center.mjs'
+      - 'technical/native-reliability/*offline-training*'
+      - 'technical/native-reliability/training-offline-*'
+      - 'technical/native-reliability/review-offline-runtime-closure.mjs'
+      - 'technical/native-reliability/audit-resource-efficiency.mjs'
+      - 'technical/native-reliability/check-independent-app-origin-browser.mjs'
       - '.github/workflows/app-transition-focused.yml'
 permissions:
   contents: read
