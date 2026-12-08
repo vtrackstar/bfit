@@ -603,7 +603,7 @@
         "Isolated add/change/disable/retire rehearsals, matched resource and maintenance results"
       ],
       "gate": "Stable IDs/links and unrelated behavior preserved; no fictional timing",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "F01",
@@ -694,9 +694,7 @@
     "acyclic": true,
     "allDependenciesExist": true,
     "topologicalWaves": 11,
-    "readyForExecutionNow": [
-      "Q03"
-    ],
+    "readyForExecutionNow": [],
     "blocked": [
       "F01: Q01/Q02/Q03 must finish",
       "F02: separate owner adoption and actual production verification"
@@ -5550,11 +5548,133 @@
     "finalRegression": {
       "run": 48100513677,
       "status": "in_progress",
-      "coverage": "Full Pass8 local and synthetic-private suites, 66 original command occurrences retained or delegated to validated runner, additional design/maintenance/lock checks, no production action."
+      "coverage": "Full Pass8 local and synthetic-private suites, 66 original command occurrences retained or delegated to validated runner, additional design/maintenance/lock checks, no production action.",
+      "privateFixtures": {
+        "job": 147598268111,
+        "status": "success",
+        "scope": "Synthetic private coaching, personalized delivery/execution, review, admission, source/period, sync, and workload qualification; not actual provider/customer access.",
+        "structuredResults": [
+          {
+            "scope": "generated reading payload only; not deployable",
+            "checks": 10,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "direct-native-no-browser",
+            "checks": 39,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "synthetic multimodal contract",
+            "checks": 46,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "synthetic sequencing and external workload",
+            "checks": 46,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "direct personalized journal",
+            "checks": 25,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional coaching agreement lifecycle",
+            "checks": 80,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional coaching-included review bridge",
+            "checks": 51,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "synthetic read-only coaching source reconciliation",
+            "checks": 68,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "synthetic read-only Node projection; no real roster, quota, device energy or production capacity inference",
+            "checks": 42,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional multi-period coaching projection, no writes or authority",
+            "checks": 29,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional commercial admission and credit projection",
+            "checks": 76,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional video lifecycle",
+            "checks": 42,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional personalized revision and recovery; no production admission",
+            "checks": 30,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional free record transport; no private plan storage or automatic merge",
+            "checks": 13,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "isolated transport with mock HTTP responses; no actual service",
+            "checks": 13,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "lost privacy response read-only reconciliation",
+            "checks": 10,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "Node synthetic single-process replay; memory snapshots not peak memory, compressed estimates not transfer, no battery/device inference",
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional coaching actual UI",
+            "checks": 180,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "automated synthetic coaching accessibility and reflow, not independent manual/device review",
+            "checks": 192,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional shared transaction",
+            "checks": 210,
+            "releaseAdmission": false
+          },
+          {
+            "scope": "fictional personalized actual UI",
+            "checks": 249,
+            "releaseAdmission": false
+          }
+        ],
+        "npmAuditZero": true
+      },
+      "local": {
+        "job": 147598267395,
+        "status": "in_progress",
+        "scope": "Exact sealed local package and full preserved local regression."
+      }
     },
     "futureChangeRehearsals": {
-      "status": "ready",
-      "scope": "Isolated add/change/disable/retire rehearsals; prove stable source/route/ID/compatibility and owner effort; targeted Firefox firstLearn variability check if applicable."
+      "status": "testing",
+      "candidate": "a42e2e092541920dbe3a2ac65f27c77dc4f125b3",
+      "branch": "test/ecosystem-optimization-evolvability-2026-12-08",
+      "run": 48101765477,
+      "finding": "Offline pack IDs formerly assigned by list index; reordering or inserting a reading resource risks wrong pack identity/profile. Replace with explicit existing stable IDs and profiles, strict metadata validation; preserve original nine IDs, purpose, source bytes, generated package/overlay bytes.",
+      "gate": "Exact app + both overlay trees parity against final regression candidate; actual reading/offline generators in disposable fixture exercise add, rename/reorder, disable fictional new resource and preserve prior copy. Retirement remains blocked without independent lifecycle/consumer evidence; no production change or owner-time claim.",
+      "scope": "Rehearsals do not claim actual release/cache transition, full new native training controller, or human novice evidence."
     },
     "independentGates": [
       "Real iPhone/Android and independent novice/manual assistive technology testing",
@@ -5562,6 +5682,6 @@
       "Live private/provider admission, accepted terms, intake/fulfillment and storefront parity where applicable",
       "Explicit owner adoption; no automatic release"
     ],
-    "next": "Review final run, complete change rehearsals and focused performance follow-up, owner handbook and exact release record; scope any independent open gates."
+    "next": "Complete local final run and evolvability parity, classify any failures and ensure final evidence attaches to exact accepted candidate; targeted Firefox follow-up and manual/production gate disposition."
   }
 }
