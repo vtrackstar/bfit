@@ -5,6 +5,8 @@ on:
     paths:
       - 'technical/native-reliability/assembled-app-personalized*'
       - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'
+      - 'technical/native-reliability/personalized-journal.fixture.mjs'
+      - 'technical/app-integration/check-pass5-personalized-continuity.mjs'
       - 'technical/app-integration/personalized-*.fixture.mjs'
       - '.github/workflows/app-pass5-personalized-beginner.yml'
 concurrency:
