@@ -7,6 +7,7 @@ import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {dirname} from "node:path";
 import {createHash} from "node:crypto";
 import {readingEntries} from "./assembled-reading-builder.mjs";
+import {validateReadingEntries} from "./reading-resource-contract.mjs";
 const sha=b=>createHash("sha256").update(b).digest("hex");
 export function buildOfflineReading(main,out,pilot="offline-source"){
  const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
@@ -30,15 +31,15 @@ export function buildOfflineReading(main,out,pilot="offline-source"){
  assert.equal(git(main,"hash-object",macros[1]),"8c540e32d592e1d0b60ed64c6e7cd0fafb55c60c");
  put(macros[1],readFileSync(main+"/"+macros[1]));
  for(const p of [...book,...library,...macros])add(p,readFileSync(out+"/"+p));
- const ids=["mobility","run-strong","macros","library","foundation","athleticism","conditioning","gamer-fit","keep-moving"];
- for(const [i,[name,path]] of readingEntries.entries()){
+ validateReadingEntries(readingEntries);
+ for(const [name,path,,,resourceId,profile] of readingEntries){
   const depth=path.split("/").length-1,back="../".repeat(depth+2)+"pilot.html",html=readFileSync(out+"/"+path,"utf8");
   const anchor='href="'+(depth===1?"../":"../../")+'app/index.html#learn">Back to BFit app';
   assert.equal(html.split(anchor).length,2);
   add(path,html.replace(anchor,'data-offline-back href="'+back+'">Back to downloads'));
-  const deps=ids[i]==="library"?library:ids[i]==="macros"?macros:book;
-  packs[ids[i]]=[...new Set([path,...common,...deps])];
-  resources.push({id:ids[i],name,entry:path});
+  const deps=profile==="library"?library:profile==="macros"?macros:book;
+  packs[resourceId]=[...new Set([path,...common,...deps])];
+  resources.push({id:resourceId,name,entry:path});
  }
  const manifest={id,seq:1,files,packs,queryPages:{"exercise-library/index.html":["term","bfit_from","bfit_section"]}};
  assert(Object.values(files).reduce((s,f)=>s+f.bytes,0)<=15000000);

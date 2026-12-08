@@ -12,7 +12,7 @@ assert.throws(()=>legacyAliases("guides/../index.html"));
 assert.throws(()=>milestoneRoutesFromShell("const routes=compute();"));
 assert.throws(()=>educationalSafetyRoutes([readingEntries[0].slice(0,3)]));
 assert.throws(()=>educationalSafetyRoutes([readingEntries[0],readingEntries[0]]));
-assert.throws(()=>educationalSafetyRoutes([["Library","exercise-library/index.html","a".repeat(40),"education-safety"]]));
+assert.throws(()=>educationalSafetyRoutes([["Library","exercise-library/index.html","a".repeat(40),"education-safety","library","library"]]));
 const sha=b=>createHash("sha256").update(b).digest("hex");
 const walk=(dir,prefix="")=>readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?walk(join(dir,e.name),prefix+e.name+"/"):[[prefix+e.name,sha(readFileSync(join(dir,e.name)))]]);
 const folders=["consolidated-app-audit","consolidated-route-handoff-rehearsal","website-route-transition-rehearsal"];

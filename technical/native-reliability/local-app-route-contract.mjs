@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {readingEntries} from "./assembled-reading-builder.mjs";
+import {validateReadingEntries} from "./reading-resource-contract.mjs";
 export function milestoneRoutesFromShell(source){
  const matches=[...source.matchAll(/^const routes=(\[[\s\S]*?\n\]);$/gm)];
  assert.equal(matches.length,1,"Exactly one literal milestone route declaration");
@@ -17,16 +18,7 @@ export function milestoneRoutesFromShell(source){
  return rows.map(([slug,title])=>[slug,title]);
 }
 export function educationalSafetyRoutes(rows){
- assert(Array.isArray(rows));const seen=new Set(),out=[];
- for(const row of rows){
-  assert(Array.isArray(row)&&row.length===4&&row.every(x=>typeof x==="string"));
-  const [title,path,blob,kind]=row;assert(title.trim());assert.match(path,/^(?:guides|exercise-library)\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\.html$/);
-  assert.match(blob,/^[a-f0-9]{40}$/);
-  assert(!seen.has(path),"Duplicate reading path");seen.add(path);
-  assert(["reference-only","education-safety"].includes(kind),"Explicit route classification required");
-  if(kind==="education-safety"){assert(path.startsWith("guides/"),"Only explicitly classified guide routes");out.push(path);}
- }
- return out.sort();
+ return validateReadingEntries(rows).filter(row=>row[3]==="education-safety").map(row=>row[1]).sort();
 }
 export const milestoneRoutes=()=>milestoneRoutesFromShell(readFileSync(new URL("./assembled-app-shell.mjs",import.meta.url),"utf8"));
 export const educationRoutes=()=>educationalSafetyRoutes(readingEntries);
