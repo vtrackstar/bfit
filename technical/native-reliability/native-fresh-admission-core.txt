@@ -9,14 +9,14 @@
   if(conflict!==undefined&&(!s.quarantined||conflict.version!==1||conflict.kind!=="later-known-source-evidence"||typeof conflict.raw!=="string"||!/^[a-f0-9]{64}$/.test(conflict.digest)))fail("Conflict evidence inconsistent");
  }
  export async function admitFreshFixture(idb,{confirmed=false,existingRecordsDeclaration,initialRows=[]}={}){
-  if(location.origin!=="https://bfit-active-authority-fixture.invalid"||location.pathname!=="/bfit/app-rehearsal/probe.html"||globalThis.isSecureContext!==true)fail("Private admission fixture only");
+  if(location.origin!=="https://bfit-active-authority-fixture.invalid"||!["/bfit/app-rehearsal/probe.html","/bfit/app-rehearsal/app/index.html"].includes(location.pathname)||globalThis.isSecureContext!==true)fail("Private admission fixture only");
   watchLegacy(idb);
   const c=await capture(),policy=await import("./active-authority-admission-policy.mjs");
   const review=policy.reviewFreshAdmission({confirmed,existingRecordsDeclaration,destinationObservation:c.sha256});
   if(review.status!=="fresh-candidate-only"||c.bytes!=="[]"||!sameSource(c))fail("Fresh admission requires explicit review and empty destination");
-  if(!Array.isArray(initialRows)||initialRows.length!==0)fail("Fixture admits empty starting authority only");
+  if(!Array.isArray(initialRows)||(location.pathname.endsWith("/app/index.html")?JSON.stringify(initialRows)!==JSON.stringify(EXACT_FRESH_ROWS):initialRows.length!==0))fail("Reviewed empty starting records required");
   const admission={version:1,kind:"fresh-explicit",destinationObservation:c.sha256,releaseAdmission:false};
-  const seed=valid({schema:1,revision:0,quarantined:false,rows:[[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
+  const seed=valid({schema:1,revision:0,quarantined:false,rows:[...structuredClone(initialRows),[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
   await run(idb,(current,os,oldAdmission,conflict)=>{
    if(current!==undefined||oldAdmission!==undefined||conflict!==undefined||!sameSource(c))fail("Admission conflict");
    os.add(admission,ADMISSION);os.add(seed,KEY);
