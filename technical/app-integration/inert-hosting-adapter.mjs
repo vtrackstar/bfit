@@ -9,7 +9,7 @@ export function validateHostingRehearsal(c){
  if(!exact(c,["version","scope","name","origin","basePath","candidate","sourceSeal"])||c.version!==1||c.scope!=="inert-host-rehearsal"||!name(c.name)||typeof c.origin!=="string"||typeof c.basePath!=="string"||!/^\/(?:[a-z0-9][a-z0-9-]*\/)+$/.test(c.basePath)||!/^[a-f0-9]{40}$/.test(c.candidate||"")||!hex(c.sourceSeal))throw Error("Invalid rehearsal contract");
  const u=new URL(c.origin);
  if(u.protocol!=="https:"||u.origin!==c.origin||u.port||u.username||u.password||u.hostname==="vtrackstar.github.io"||u.hostname==="bfittraining.tiiny.site"||u.hostname==="localhost"||!u.hostname.includes("."))throw Error("Use an isolated canonical HTTPS hostname");
- if(u.hostname.endsWith(".workers.dev")&&!new RegExp("^"+c.name+"\\\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\\\.workers\\\\.dev$").test(u.hostname))throw Error("Worker name must match its assigned hostname");
+ if(u.hostname.endsWith(".workers.dev")){const labels=u.hostname.split(".");if(labels.length!==4||labels[0]!==c.name||!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(labels[1]))throw Error("Worker name must match its assigned hostname");}
  return c;
 }
 const headers=Object.freeze({
