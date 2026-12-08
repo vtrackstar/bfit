@@ -5,6 +5,8 @@ on:
     paths:
       - 'technical/native-reliability/native-restored-controller-seed.txt'
       - 'technical/native-reliability/check-native-restored-controllers-browser.mjs'
+      - 'technical/native-reliability/review-imported-5k-disposition.mjs'
+      - 'technical/native-reliability/check-imported-5k-disposition.mjs'
       - '.github/workflows/pass10-native-restored-controllers.yml'
   workflow_dispatch:
 permissions:
@@ -45,6 +47,8 @@ jobs:
           ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
           path: offline-source
           persist-credentials: false
+      - name: Qualify imported 5K disposition review without browser dependencies
+        run: node technical/native-reliability/check-imported-5k-disposition.mjs
       - name: Restore locked browser dependencies and rebuild sealed source
         run: |
           export HOME=/root
