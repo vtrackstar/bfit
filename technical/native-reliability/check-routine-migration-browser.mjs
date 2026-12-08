@@ -24,7 +24,9 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await w.locator('[name="setup"]').fill("Fictional walk");await w.locator('[name="comfortableMinutes"]').fill("10");await w.locator("#setup-next").click();await w.locator('[data-step="2"]').waitFor();
   await w.locator('[name="restricted"]').selectOption("false");await w.locator('[name="vigorousSuitable"]').selectOption("true");await w.locator("#setup-next").click();await w.locator('[data-step="3"]').waitFor();await w.locator("#setup-next").click();await w.locator('[data-step="4"]').waitFor();await w.locator("#setup-save").click();
   await w.goto(legacy+"guides/weekend-warrior/index.html");await w.locator("#card0 h2 button").click();await w.locator("#card0 textarea").fill("Fictional training: 8 reps.");
-  await w.goto(legacy+"guides/50-plus/activities/index.html");await w.locator("#confidence").selectOption("review");
+  await w.goto(legacy+"guides/50-plus/activities/index.html");
+  const beforeConcern=await w.evaluate(keys=>keys.map(k=>[k,localStorage.getItem(k)]),keys);
+  await w.locator("#confidence").selectOption("review");
   const originals=await w.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),keys);
   for(const k of keys)ck(typeof originals[k]==="string"&&originals[k].length>2,name+" real website record "+k);
   await w.evaluate(()=>localStorage.setItem("bfit-unclassified-test-v1","keep this original"));
@@ -129,6 +131,48 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const conflict=await oldDest.evaluate(async raw=>{const m=await import("../runtime/local-record-backup.fixture.mjs"),a=await import("../runtime/common-transaction.fixture.mjs"),f=new Blob([raw]),r=await m.reviewNativeBackup(indexedDB,f);let refused=false;try{await m.stageProtectedBackup(indexedDB,f,{confirmed:true,reviewDigest:r.digest});}catch(e){refused=String(e).includes("Existing website records");}return {refused,state:await a.inspectFixture(indexedDB),bytes:localStorage.getItem("bfit-glutes-v1")};},raw);
   ck(conflict.refused&&conflict.state.status==="missing"&&oldBytes===conflict.bytes,name+" existing legacy destination refuses protected copy with original bytes intact");
   await legacyDest.close();
+  // Behavioral roundtrip only: disposable fictional authority initialized via
+  // the existing private test UI, then seeded through the trusted test
+  // transaction. Not a backup import or archive activation path.
+  for(const held of [false,true]){
+   const model=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"});
+   await model.route("**/*",route);
+   const q=await model.newPage();await q.clock.install({time:new Date("2026-12-07T23:00:00Z")});
+   await q.goto(base+"app/index.html");
+   await q.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+   await q.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+   const seed=held?file.payload.snapshot.rows.filter(([k])=>keys.includes(k)||k.startsWith("bfit-safety-v1:")):beforeConcern;
+   const before=await q.evaluate(async rows=>{
+    const a=await import("../runtime/common-transaction.fixture.mjs"),s=await a.inspectFixture(indexedDB);
+    const m=await a.mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide:storage=>{for(const [k,v] of rows){if(typeof v!=="string")throw Error("Missing fictional native row");storage.setItem(k,v);}return {ok:true};}});
+    if(!m.ok)throw Error("Fictional model seed refused");return a.inspectFixture(indexedDB);
+   },seed);
+   ck(before.status==="ready"&&seed.every(([k,v])=>before.snapshot.rows.some(([a,b])=>a===k&&b===v)),name+" isolated fictional behavioral seed, held="+held);
+   const ready=()=>q.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
+   const rows=()=>q.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return Object.fromEntries((await a.inspectFixture(indexedDB)).snapshot.rows.map(([k,v])=>[k,JSON.parse(v)]));});
+   await q.goto(base+"guides/build-your-glutes/index.html");await ready();
+   const g=(await rows())["bfit-glutes-v1"];
+   ck(g.records["1A"].moves.thrust.reps[0]==="8"&&g.records["1A"].moves.thrust.weight==="20",name+" actual Glutes controller retains prior sets, held="+held);
+   ck(held?await q.locator("#gluteSharedStatus").isVisible():await q.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).inputValue()==="8",name+" Glutes native safety or saved input, held="+held);
+   await q.goto(base+"guides/build-your-mobility/index.html");await ready();
+   const m=(await rows())["bfit-mobility-draft-v1"],original=JSON.parse(seed.find(([k])=>k==="bfit-mobility-draft-v1")[1]);
+   const history=x=>x.archive.flatMap(i=>i.history.map(h=>[i.key,i.side,h.date,h.result,h.level,h.reps,h.recovered]));
+   ck(JSON.stringify(history(m))===JSON.stringify(history(original)),name+" Mobility native load retains actual dated practice, held="+held);
+   ck(held?!!m.safetyHold:await q.getByText("Practice recorded today. Return another day to record again.",{exact:true}).count()>0,name+" Mobility hold or same-day history rule, held="+held);
+   await q.goto(base+"guides/build-your-conditioning/index.html");await ready();
+   const c=(await rows())["bfit.conditioning.public.v1"],prior=JSON.parse(seed.find(([k])=>k==="bfit.conditioning.public.v1")[1]);
+   ck(JSON.stringify(c)===JSON.stringify(prior),name+" Conditioning plan unchanged on native load, held="+held);
+   ck(held?(await q.locator("#next-title").textContent())==="Training paused for safety":(await q.locator("#next-title").textContent())!=="Training paused for safety",name+" Conditioning native hold behavior, held="+held);
+   await q.goto(base+"guides/50-plus/activities/index.html");await ready();
+   ck(await q.locator("#confidence").inputValue()===(held?"review":"steady")&&(await rows())["bfit-50plus-v1"].reviewRequired===held,name+" Keep Moving native steadiness and review state, held="+held);
+   await q.goto(base+"guides/weekend-warrior/index.html");await ready();
+   await q.locator("#card0 h2 button").click();await ready();
+   ck(await q.locator("#card0 textarea").inputValue()==="Fictional training: 8 reps.",name+" Weekend Warrior native log retained, held="+held);
+   ck(await q.locator("#card0 .panel").getByRole("checkbox",{name:"I finished this session"}).isDisabled()===held,name+" Weekend Warrior native completion safety, held="+held);
+   const final=await rows();
+   ck(await q.evaluate(()=>localStorage.length===0)&&(!held||Object.entries(final).some(([k])=>k.startsWith("bfit-safety-v1:hold:"))),name+" native roundtrip has no independent writer and retains safety, held="+held);
+   await model.close();
+  }
   await p.locator('input[type=file]').setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(raw)});
   await p.getByRole("status").filter({hasText:"No records changed. Restore and training authorization are unavailable."}).waitFor();
   ck(JSON.stringify(await p.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);}))===JSON.stringify(staged),name+" actual UI review never changes quarantined history");
@@ -160,4 +204,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await late.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"routine preservation, semantic review, protected cross-device copy, adversarial files and late legacy detection; active restore and exclusion still gated",releaseAdmission:false}));assert.equal(checks,192);
+console.log(JSON.stringify({checks,scope:"routine preservation, protected copy, adversarial files, synthetic behavioral roundtrip of five native controllers with/without hold, late legacy detection; active restore and exclusion still gated",releaseAdmission:false}));assert.equal(checks,258);
