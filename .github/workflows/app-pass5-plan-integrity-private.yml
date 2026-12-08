@@ -26,6 +26,15 @@ jobs:
           ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
           path: native-source
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - name: Verify exact programming taxonomy source
+        run: |
+          test "$(git -C main-source rev-parse HEAD)" = d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          test "$(git -C main-source hash-object technical/bfit/training_data.py)" = 7c41e73b9cff377d597cae370e024787322f3530
       - name: Verify native premade prescription and record preservation
         run: node technical/app-integration/check-pass5-native-plan-integrity.mjs native-source
       - name: Verify reference and revision lifecycle
