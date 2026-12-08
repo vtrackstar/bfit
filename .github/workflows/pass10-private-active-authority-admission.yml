@@ -61,4 +61,6 @@ jobs:
           node technical/native-reliability/run-local-app-build.mjs
           node technical/native-reliability/build-private-active-authority-admission.mjs
       - name: Qualify isolated active native authority and conflict latch
-        run: node technical/native-reliability/check-private-active-authority-admission-browser.mjs
+        run: |
+          export HOME=/root
+          node technical/native-reliability/check-private-active-authority-admission-browser.mjs
