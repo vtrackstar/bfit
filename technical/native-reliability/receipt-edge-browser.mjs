@@ -37,6 +37,21 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   check(created.ok,engine+" native create with receipt");
   const saved=(await f(b,"exportEvidence",true)).value;
   check((await r(b,"classify",d,saved)).value.status==="committed-receipt",engine+" exact receipt");
+  const key="bfit-fixture-receipt:"+d.id,row=saved.snapshot.rows.find(([k])=>k===key),receipt=JSON.parse(row[1]),other="33333333-3333-4333-8333-333333333333";
+  const invalids=[
+   ["quarantined",{...saved,snapshot:{...saved.snapshot,quarantined:true}}],
+   ["duplicate key",{...saved,snapshot:{...saved.snapshot,rows:[...saved.snapshot.rows,row]}}],
+   ["same-revision receipt",{...saved,snapshot:{...saved.snapshot,rows:[...saved.snapshot.rows,["bfit-fixture-receipt:"+other,JSON.stringify({...receipt,id:other})]]}}],
+   ["extra receipt field",{...saved,snapshot:{...saved.snapshot,rows:saved.snapshot.rows.map(([k,v])=>[k,k===key?JSON.stringify({...receipt,private:"fixture"}):v])}}],
+   ["unsupported schema",{...saved,snapshot:{...saved.snapshot,schema:2}}],
+   ["extra envelope field",{...saved,extra:true}],
+   ["incorrect authority flag",{...saved,trainingAuthorized:true}]
+  ];
+  for(const [label,evidence] of invalids){
+   check((await r(b,"classify",d,evidence)).value.status!=="committed-receipt",engine+" "+label+" not accepted");
+   check(!(await r(b,"acknowledge",d,evidence,true)).success&&JSON.stringify((await r(a,"read")).value)===JSON.stringify(d),engine+" "+label+" retains draft");
+  }
+  check(JSON.stringify(saved)===JSON.stringify((await f(a,"exportEvidence",true)).value),engine+" malformed receipt review never changes authority");
   const altered={...d,action:{...d.action,profile:{...profile,frequency:3}}};
   check((await r(b,"classify",altered,saved)).value.status==="conflicting-receipt",engine+" conflicting action refused");
   check(!(await r(b,"acknowledge",altered,saved,true)).success,engine+" altered draft not cleared");
@@ -64,4 +79,4 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();console.log("RECEIPT-EDGE "+engine+" PASS");
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,expected:63,releaseAdmission:false}));assert.equal(checks,63);
+console.log(JSON.stringify({checks,expected:108,releaseAdmission:false}));assert.equal(checks,108);
