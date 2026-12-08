@@ -5083,7 +5083,17 @@
         "lockCandidate": {
           "commit": "c2bcde2b71d89fa0a87830567ff56177492f95d3",
           "run": 48098101151,
-          "scope": "Independent CI job generates lock candidate for same Playwright 1.64.0 and axe-core 4.10.3 only, no production install; inspect and commit exact lock after result."
+          "scope": "Independent CI job generates lock candidate for same Playwright 1.64.0 and axe-core 4.10.3 only, no production install; inspect and commit exact lock after result.",
+          "status": "resolved",
+          "evidence": {
+            "job": 147589645814,
+            "versions": {
+              "playwright": "1.64.0",
+              "playwright-core": "1.64.0",
+              "axe-core": "4.10.3"
+            },
+            "scope": "Exact generated registry lock captured from successful runner, now committed to isolated integrated candidate; npm ci and high-severity audit must pass. Container tag and Node major still not immutable pins."
+          }
         }
       },
       {
@@ -5112,7 +5122,7 @@
           "candidate": "407cdc2e5a72b1ecc03e9b4e583ac1016bc8df46",
           "branch": "test/ecosystem-optimization-visual-2026-12-08",
           "run": 48097928256,
-          "status": "in_progress",
+          "status": "qualified_baseline",
           "scope": "Read-only canonical snapshot/identity/accent comparison, shell color roles and static contrast, existing three-engine accessibility and text-stress regression. No palette change or storefront upload. Separate candidate derived from exact qualified E2-A, not production.",
           "manualGates": "Computed contrast and actual controls, independent novice/device, real hosted storefront and private delivery are not proven by a static CSS check.",
           "attempts": [
@@ -5124,7 +5134,33 @@
               "reason": "Audit matched offline exercise-library/index.html as Hub index.html by suffix; main 30-page design snapshot sync passed; browser check skipped."
             }
           ],
-          "correction": "Exact offline resource path match, include audit script changes in workflow trigger; no app or visual change."
+          "correction": "Exact offline resource path match, include audit script changes in workflow trigger; no app or visual change.",
+          "evidence": {
+            "job": 147589026727,
+            "run": 48097928256,
+            "sourcePages": 30,
+            "appPages": 21,
+            "offlinePages": 9,
+            "styleSnapshots": {
+              "source": 83,
+              "app": 58,
+              "offline": 28
+            },
+            "shellRolesDifferent": 6,
+            "staticContrastPairsPassed": 5,
+            "screenChecks": 80,
+            "automatedViolationScreens": 0,
+            "overflowScreens": 0,
+            "stressChecks": 48,
+            "stressOverflow": 0,
+            "manualContrastReview": "Glutes #note at Chromium 320/390/1366 and WebKit 320; no claim of manual conformance"
+          }
+        },
+        "shellAlignment": {
+          "commit": "d8d62010c51e8402f4b83950c1276eaf25ca92ba",
+          "run": 48098921347,
+          "status": "testing",
+          "scope": "Derived six shell role colors plus heading/action ink from canonical CSS at final local-first packaging. Preserve navigation, layout, status/focus colors, private diagnostic templates and all other package entries. Exact old/new independent rebuild and delta gate permits only app/index.html and generated inventory; reference, offline, accessibility, routing and beginner qualification required."
         }
       },
       {
@@ -5141,8 +5177,33 @@
           "commit": "c2bcde2b71d89fa0a87830567ff56177492f95d3",
           "branch": "test/ecosystem-optimization-maintenance-2026-12-08",
           "run": 48098101151,
-          "status": "in_progress",
-          "scope": "Replace per-file immutable git reads with bounded Git batch requests (64 objects, 4 MiB), validate framing and fall back to legacy per-object handling on errors. Preserve skip ordering and exact semantic report. Two new tests for binary/empty/repeated and fallback, full fixture suite, five alternated matched old/new comparisons on exact same pinned tree. No benchmark savings claimed before results. Not app runtime."
+          "status": "qualified_diagnostic",
+          "scope": "Replace per-file immutable git reads with bounded Git batch requests (64 objects, 4 MiB), validate framing and fall back to legacy per-object handling on errors. Preserve skip ordering and exact semantic report. Two new tests for binary/empty/repeated and fallback, full fixture suite, five alternated matched old/new comparisons on exact same pinned tree. No benchmark savings claimed before results. Not app runtime.",
+          "evidence": {
+            "job": 147589645062,
+            "tests": 45,
+            "exactReportParity": true,
+            "files": 910,
+            "repetitions": 5,
+            "oldSeconds": [
+              1.848251383,
+              1.815527926,
+              1.80348672,
+              1.802198974,
+              1.788362701
+            ],
+            "newSeconds": [
+              0.456232013,
+              0.456293348,
+              0.466939769,
+              0.455653316,
+              0.452813926
+            ],
+            "oldMedian": 1.80348672,
+            "newMedian": 0.456232013,
+            "percentTimeReduction": 74.7028,
+            "scope": "Maintenance scan only; same pinned tree and report, not user-facing runtime or physical device."
+          }
         }
       }
     ],
@@ -5151,6 +5212,13 @@
       "First implementation is source/build orchestration only; no proven speed/size reduction yet.",
       "Existing app stress remains diagnostic. Manual device and novice, active restore and legacy writer exclusion, private provider/terms/fulfillment, host and owner release remain gated."
     ],
-    "next": "Review visual retest and matched maintenance benchmarks, validate lock candidate and integrate qualified independent changes. Continue content/route reuse and runtime measurement after exact gates; no broad theme change."
+    "next": "Check integrated working candidate run 48098921347; preserve qualified baseline; complete content/route contract reuse, remaining runtime measurements and evidence-backed keep/change decisions; only then qualify I01. No deployment.",
+    "integratedWorkingCandidate": {
+      "commit": "d8d62010c51e8402f4b83950c1276eaf25ca92ba",
+      "branch": "test/ecosystem-optimization-integrated-2026-12-08",
+      "run": 48098921347,
+      "status": "testing",
+      "scope": "Combines qualified build framework, visual audit, measured maintenance batching and new scoped shell color derivation/exact QA lock. Not final I01 qualification; C02–05 remaining implementation and full private/production release gates stay open."
+    }
   }
 }
