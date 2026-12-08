@@ -15,7 +15,7 @@ const original=new Map(inventory.entries.map(e=>[e.path,e])),bytes=new Map(),cha
 const required=["app/index.html","app/empty-records.json","app/shell.mjs","runtime/common-transaction.fixture.mjs","runtime/routine-transaction-runtime.mjs","guides/build-your-glutes/index.html","guides/weekend-warrior/index.html"];
 for(const e of review.candidateFiles){assert.equal(e.sha256,original.get(e.path)?.sha256);assert(!e.path.startsWith("offline/")&&!/(^|\/)(private|paid|technical|secrets|credentials)(\/|$)/i.test(e.path));}
 for(const p of required)assert(review.candidateFiles.some(e=>e.path===p),p+" missing from closure");
-let cohort,worker,corrupt=false,interruptPath=null,serve=true,requests=[];
+let cohort,worker,corrupt=false,interruptPath=null,slowPath=null,serve=true,requests=[];
 const server=createServer((req,res)=>{
  const u=new URL(req.url,"http://127.0.0.1");
  requests.push({method:req.method,path:u.pathname,query:u.search});
@@ -32,7 +32,9 @@ const server=createServer((req,res)=>{
  const b=bytes.get(path);
  if(!b){res.writeHead(404);res.end("Not part of this diagnostic cohort");return;}
  res.setHeader("Content-Type",path.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(path)?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":"application/octet-stream");
- res.end(corrupt&&path==="app/shell.mjs"?Buffer.concat([b,Buffer.from("/* corrupted */")]):b);
+ const body=corrupt&&path==="app/shell.mjs"?Buffer.concat([b,Buffer.from("/* corrupted */")]):b;
+ if(path===slowPath){const timeout=setTimeout(()=>{if(!res.destroyed)res.end(body);},10000);res.on("close",()=>clearTimeout(timeout));return;}
+ res.end(body);
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port,base=origin+prefix;
@@ -63,6 +65,12 @@ try{
    await manager.getByRole("status").filter({hasText:"Training is not downloaded on this device."}).waitFor();
    ck(await dl.isEnabled()&&await manager.evaluate(async()=>!(await navigator.serviceWorker.getRegistration("/bfit/app-rehearsal/"))),engine+" manager never installs automatically");
    ck((await manager.locator("#size").textContent()).includes(entries.length+" files")&&await manager.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),engine+" exact size and narrow layout");
+   slowPath=entries.at(-1).path;await dl.click();
+   const cancel=manager.getByRole("button",{name:"Cancel download",exact:true});await cancel.waitFor();
+   await cancel.click();await manager.getByRole("status").filter({hasText:"Download cancelled. No verified training download was installed."}).waitFor({timeout:45000});
+   ck(await manager.evaluate(async n=>!(await caches.has(n)),cacheName),engine+" cancelled initial install removes partial cohort");
+   ck(await dl.isEnabled(),engine+" cancelled download permits explicit retry");
+   slowPath=null;
    corrupt=true;await dl.click();
    await manager.getByRole("status").filter({hasText:"Download could not be confirmed."}).waitFor();
    ck(await manager.evaluate(async n=>!(await caches.has(n)),cacheName),engine+" actual UI failure leaves no partial download");
@@ -408,9 +416,9 @@ try{
    await ctx.setOffline(false);serve=true;
    results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length,updatePeakLogicalCacheBytes:beforeActivation.old.bytes+beforeActivation.next.bytes,storageEstimate:beforeActivation.storage??null});
    requests=[];await ctx.close();
-  }finally{serve=true;corrupt=false;interruptPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
+  }finally{serve=true;corrupt=false;interruptPath=null;slowPath=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
- assert.equal(checks,246);
+ assert.equal(checks,252);
  writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback, injected quota failure and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
  console.log(JSON.stringify({scope:"real service worker install/corruption/nine native offline journeys/shared hold/reconnect/compatible update/rollback/cache loss",checks,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),results,releaseAdmission:false}));
 }finally{await new Promise(r=>server.close(r));}
