@@ -4,6 +4,9 @@ import {execFileSync} from "node:child_process";
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
+import {transform,ADAPTER} from "./apply-pass5-premade-schedule-candidate.mjs";
+const candidate=process.env.BFIT_PASS5_SCHEDULE_CANDIDATE==="1";
 const root=resolve(process.argv[2]||".");
 const pinned="d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63";
 const tracker="technical/scaling/tracker/";
@@ -15,7 +18,13 @@ const blobs={
 };
 const git=(...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
 assert.equal(git("rev-parse","HEAD"),pinned);
-for(const [path,sha] of Object.entries(blobs)){assert.equal(git("rev-parse","HEAD:"+path),sha);assert.equal(git("hash-object",path),sha);}
+for(const [path,sha] of Object.entries(blobs)){
+ assert.equal(git("rev-parse","HEAD:"+path),sha);
+ if(candidate&&path===ADAPTER){
+  const original=execFileSync("git",["show","HEAD:"+path],{cwd:root,encoding:"utf8"});
+  assert.equal(readFileSync(resolve(root,path),"utf8"),transform(original));
+ }else assert.equal(git("hash-object",path),sha);
+}
 const load=path=>import(pathToFileURL(resolve(root,path)).href);
 const {bindPrivatePlan,freezePrescription,evaluatePrescription}=await load(tracker+"private-plan-adapter.mjs");
 const {createPaidSessionGuard}=await load(tracker+"paid-session-guard.mjs");
@@ -73,10 +82,10 @@ for(const family of ["hypertrophy","body-recomposition"])for(const days of [3,4]
  const name=family+"-"+days+"d", fresh=()=>makeManifest(family,days,"synthetic-schedule");
  scheduleCheck(name+" approved cadence preserved exactly",()=>assert.deepEqual(reviewDistinctDays(fresh()),bind(fresh())));
  const duplicateDay=fresh();duplicateDay.plans[0].sessions[1].planned_day=duplicateDay.plans[0].sessions[0].planned_day;
- scheduleCheck(name+" duplicate day diagnostic",()=>{assert.doesNotThrow(()=>bind(duplicateDay));scheduleFindings.push(name+": baseline admits repeated required day");assert.throws(()=>reviewDistinctDays(duplicateDay));});
+ scheduleCheck(name+" duplicate day diagnostic",()=>{if(candidate)assert.throws(()=>bind(duplicateDay),/repeated required training days/);else{assert.doesNotThrow(()=>bind(duplicateDay));scheduleFindings.push(name+": baseline admits repeated required day");}assert.throws(()=>reviewDistinctDays(duplicateDay));});
  const wrongFrequency=fresh(),other=days===3?4:3,alternate=makeManifest(family,other,"synthetic-schedule").plans[0];
  Object.assign(wrongFrequency.plans[0],{days_per_week:other,required_sessions:alternate.required_sessions,sessions:alternate.sessions});
- scheduleCheck(name+" product frequency mismatch diagnostic",()=>{assert.doesNotThrow(()=>bind(wrongFrequency));scheduleFindings.push(name+": baseline admits mismatched named frequency");assert.throws(()=>reviewDistinctDays(wrongFrequency));});
+ scheduleCheck(name+" product frequency mismatch diagnostic",()=>{if(candidate)assert.throws(()=>bind(wrongFrequency),/does not match your program/);else{assert.doesNotThrow(()=>bind(wrongFrequency));scheduleFindings.push(name+": baseline admits mismatched named frequency");}assert.throws(()=>reviewDistinctDays(wrongFrequency));});
  const missing=fresh();missing.plans[0].sessions.pop();
  scheduleCheck(name+" missing required session rejected",()=>assert.throws(()=>reviewDistinctDays(missing)));
  const repeated=fresh();repeated.plans[0].sessions[1].session_id=repeated.plans[0].sessions[0].session_id;
@@ -86,7 +95,7 @@ for(const family of ["hypertrophy","body-recomposition"])for(const days of [3,4]
  const badWeek=fresh();badWeek.plans[0].sessions[0].planned_week=13;
  scheduleCheck(name+" invalid week rejected",()=>assert.throws(()=>reviewDistinctDays(badWeek)));
 }
-assert.equal(scheduleTests.length,28);assert.equal(scheduleFindings.length,8);
-console.log(JSON.stringify({pinned,scheduleAssertionGroups:scheduleTests.length,scheduleTests,scheduleFindings,releaseAdmission:false,scope:"synthetic schedule admission candidate; no source or production mutation"},null,2));
-console.log(JSON.stringify({pinned,assertionGroups:tests.length,tests,releaseAdmission:false,scope:"exact current native guard; fictional sequential storage, no cross-tab atomicity or production admission"},null,2));
+assert.equal(scheduleTests.length,28);assert.equal(scheduleFindings.length,candidate?0:8);
+console.log(JSON.stringify({pinned,scheduleAssertionGroups:scheduleTests.length,scheduleTests,scheduleFindings,releaseAdmission:false,candidate,scope:"isolated schedule admission diagnostic; no production mutation"},null,2));
+console.log(JSON.stringify({pinned,assertionGroups:tests.length,tests,releaseAdmission:false,candidate,scope:"native guard on exact baseline or transformed adapter; fictional sequential storage, no cross-tab atomicity or production admission"},null,2));
 assert.equal(tests.length,60);
