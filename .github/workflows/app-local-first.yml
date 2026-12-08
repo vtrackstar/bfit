@@ -22,6 +22,9 @@ on:
       - 'technical/native-reliability/build-handoff-guarded-writer.mjs'
       - 'technical/native-reliability/check-handoff-guarded-writer-browser.mjs'
       - 'technical/native-reliability/build-controller-integration.mjs'
+      - 'technical/native-reliability/build-migration-screen.mjs'
+      - 'technical/native-reliability/migration-screen.mjs'
+      - 'technical/native-reliability/check-migration-screen-browser.mjs'
       - 'technical/native-reliability/build-production-release-candidate.mjs'
       - 'technical/native-reliability/check-production-release-candidate-browser.mjs'
       - 'technical/native-reliability/check-controller-integration.mjs'
@@ -173,6 +176,10 @@ jobs:
         run: |
           node controller-rehearsal-tests/assembled-app-browser.mjs
           node controller-rehearsal-tests/assembled-app-pistol-browser.mjs
+      - name: Exercise user-facing migration with actual native website history
+        run: |
+          node technical/native-reliability/build-migration-screen.mjs
+          node technical/native-reliability/check-migration-screen-browser.mjs
       - name: Verify sealed production path candidate and disabled writers
         run: node technical/native-reliability/check-production-release-candidate-browser.mjs
       - name: Test combined app routes and shared records
