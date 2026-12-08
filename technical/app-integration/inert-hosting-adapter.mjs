@@ -9,6 +9,7 @@ export function validateHostingRehearsal(c){
  if(!exact(c,["version","scope","name","origin","basePath","candidate","sourceSeal"])||c.version!==1||c.scope!=="inert-host-rehearsal"||!name(c.name)||typeof c.origin!=="string"||typeof c.basePath!=="string"||!/^\/(?:[a-z0-9][a-z0-9-]*\/)+$/.test(c.basePath)||!/^[a-f0-9]{40}$/.test(c.candidate||"")||!hex(c.sourceSeal))throw Error("Invalid rehearsal contract");
  const u=new URL(c.origin);
  if(u.protocol!=="https:"||u.origin!==c.origin||u.port||u.username||u.password||u.hostname==="vtrackstar.github.io"||u.hostname==="bfittraining.tiiny.site"||u.hostname==="localhost"||!u.hostname.includes("."))throw Error("Use an isolated canonical HTTPS hostname");
+ if(u.hostname.endsWith(".workers.dev")&&!new RegExp("^"+c.name+"\\\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\\\.workers\\\\.dev$").test(u.hostname))throw Error("Worker name must match its assigned hostname");
  return c;
 }
 const headers=Object.freeze({
@@ -29,7 +30,7 @@ export function buildHostingRehearsal(config){
  const headerFile="/*\n"+Object.entries(headers).map(([k,v])=>"  "+k+": "+v).join("\n")+"\n";
  // Only fixed, inert files and header directives; no catch-all redirect, worker
  // or service worker, source maps, fixture records or application assets.
- const cloudflare=JSON.stringify({name:c.name,compatibility_date:"2026-12-08",workers_dev:false,preview_urls:false,assets:{directory:"./public",html_handling:"none",not_found_handling:"none"}},null,2)+"\n";
+ const cloudflare=JSON.stringify({name:c.name,compatibility_date:"2026-12-08",workers_dev:new URL(c.origin).hostname.endsWith(".workers.dev"),preview_urls:false,assets:{directory:"./public",html_handling:"none",not_found_handling:"none"}},null,2)+"\n";
  const netlify='[build]\n  publish = "public"\n';
  const digest=hash(JSON.stringify({contract:c,inventory,headerFile,cloudflare,netlify}));
  return {scope:c.scope,config:structuredClone(c),publicFiles,inventory,headerFile,providerConfigs:{"wrangler.jsonc":cloudflare,"netlify.toml":netlify},adapterDigest:digest,releaseAdmission:false,deploy:false,trainingAuthorized:false,restoreAuthorized:false};
