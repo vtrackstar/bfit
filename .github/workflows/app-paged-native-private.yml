@@ -1,7 +1,7 @@
-name: BFit native bounded-page resource stress (private)
+name: BFit bounded-page reverse-order repeat (private)
 on:
   push:
-    branches: [test/app-pass3-bounded-page-storage-2026-12-07]
+    branches: [test/app-pass3-bounded-page-repeat-2026-12-08]
     paths:
       - 'technical/native-reliability/*paged-native*'
       - 'technical/native-reliability/build-handoff-guarded-writer.mjs'
@@ -74,11 +74,11 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
           npx playwright install --with-deps chromium firefox webkit
-      - name: Measure matched snapshot control with guarded-key optimization
-        run: node technical/native-reliability/check-native-resource-stress-browser.mjs
       - name: Build separately sealed native bounded-page experiment
         run: |
           node technical/native-reliability/build-paged-native-audit.mjs
           node technical/native-reliability/check-local-package-seal.mjs paged-native-audit
       - name: Measure actual native edits against bounded-page authority
         run: node technical/native-reliability/check-paged-native-resource-browser.mjs
+      - name: Measure matched snapshot control with guarded-key optimization
+        run: node technical/native-reliability/check-native-resource-stress-browser.mjs
