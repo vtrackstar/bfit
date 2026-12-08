@@ -1,0 +1,51 @@
+name: BFit Batch 2 maintenance performance and dependency lock (diagnostic)
+on:
+  push:
+    branches: [test/ecosystem-optimization-maintenance-2026-12-08]
+    paths: ['.github/workflows/ecosystem-maintenance-performance.yml','scripts/maintenance/**']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify maintenance fixture suite
+        run: python3 -m unittest discover -s scripts/maintenance -p 'test_*.py' -v
+      - name: Compare identical pinned input with old and new scanner
+        run: |
+          python3 - <<'PY'
+          import sys, subprocess, importlib.util, types, time, statistics, json
+          from pathlib import Path
+          sys.path.insert(0,'scripts/maintenance')
+          import repository_inventory as new
+          old=types.ModuleType('legacy_inventory')
+          exec(compile(subprocess.check_output(['git','show','b21ad58edf1729265d259ee7a785e85f54014c0f:scripts/maintenance/repository_inventory.py']),'<legacy>','exec'),old.__dict__)
+          # Checkout history might be shallow; the immutable parent is fetched explicitly below if needed.
+          ref='b21ad58edf1729265d259ee7a785e85f54014c0f'
+          t={'old':[],'new':[]}
+          for i in range(5):
+              reports={}
+              for label,mod in ([('old',old),('new',new)] if i%2==0 else [('new',new),('old',old)]):
+                  start=time.perf_counter(); reports[label]=mod.snapshot(Path('.'),ref); t[label].append(time.perf_counter()-start)
+              assert reports['old']==reports['new'], 'Inventory semantic drift'
+          print('INVENTORY PERFORMANCE '+json.dumps({'input':ref,'repetitions':5,'exactReportParity':True,'files':reports['new']['tracked_files'],'samplesSeconds':t,'medianSeconds':{k:statistics.median(v) for k,v in t.items()}}))
+          PY
+  lock-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Resolve exact existing diagnostic browser versions (no runtime installation)
+        run: |
+          mkdir -p /tmp/bfit-qa-lock && cd /tmp/bfit-qa-lock
+          printf '%s\n' '{"name":"bfit-qa-app","version":"1.0.0","private":true,"devDependencies":{"playwright":"1.64.0","axe-core":"4.10.3"}}' > package.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          cat package-lock.json

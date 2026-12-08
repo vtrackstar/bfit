@@ -1,6 +1,6 @@
 import json, subprocess, tempfile, unittest
 from pathlib import Path
-from repository_inventory import snapshot, compare, resolve
+from repository_inventory import snapshot, compare, resolve, batch_blobs
 from maintenance_review import deployment_review, selection, WORKFLOWS, ADDITIONAL
 
 class InventoryTests(unittest.TestCase):
@@ -37,6 +37,28 @@ class InventoryTests(unittest.TestCase):
         self.put('missing.html','<style>body{background:url(missing.png)}</style><script type="module">import "./missing.mjs";</script>')
         self.g('add','.'); self.g('commit','-qm','missing fixture'); s=snapshot(self.p,'HEAD')
         self.assertEqual({e['target'] for e in s['static_edges'] if e['source']=='missing.html' and e['status']=='missing-static-target'},{'missing.png','missing.mjs'})
+
+    def test_batch_blob_boundaries_and_binary_skip(self):
+        self.put('empty.js',''); self.put('multiline.js','export const a = 1;\n\n')
+        (self.p/'invalid.js').write_bytes(b'\xff\n')
+        self.g('add','.'); self.g('commit','-qm','batch bytes')
+        report=snapshot(self.p,'HEAD')
+        self.assertIn('invalid.js',report['skipped_paths'])
+        self.assertNotIn('empty.js',report['skipped_paths'])
+        rows=[(f['path'],f) for f in report['files']]
+        for count in (1,2,64):
+            values=list(batch_blobs(self.p,rows,max_count=count,max_bytes=16))
+            self.assertEqual([p for p,_,_ in values],[p for p,_ in rows])
+            for p,f,b in values:
+                self.assertEqual(b,self.g('cat-file','blob',f['sha']))
+    def test_batch_fallback_preserves_read(self):
+        from unittest.mock import patch
+        f=self.old['files'][0]; actual=subprocess.check_output
+        def invalid_batch(args,*a,**kw):
+            if args[-2:]==['cat-file','--batch']: return b'malformed'
+            return actual(args,*a,**kw)
+        with patch('repository_inventory.subprocess.check_output',side_effect=invalid_batch):
+            self.assertEqual(list(batch_blobs(self.p,[(f['path'],f)]))[0][2],self.g('cat-file','blob',f['sha']))
 
 def snap(files,edges=(),commit='x'):
     return {'commit':commit,'tracked_bytes':len(files),'files':[{'path':p,'sha':sha,'mode':'100644','bytes':1} for p,sha in files.items()], 'static_edges':[{'source':s,'target':t} for s,t in edges]}

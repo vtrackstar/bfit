@@ -83,6 +83,40 @@ def resolve(source,value,paths):
 JS=re.compile(r'''(?:\bimport\s*(?:[^;\n]*?\bfrom\s*)?|\bexport\s+[^;\n]*?\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(\s*)["'](\.{1,2}/[^"'\n]+)["']''')
 CSS=re.compile(r'''url\(\s*["']?([^\s"')]+)["']?\s*\)|@import\s+["']([^"']+)["']''',re.I)
 
+# Bound each Git request by both count and declared bytes. Only immutable tree
+# blobs are read; the caller still applies the same file/encoding exclusions.
+def batch_blobs(repo, entries, max_count=64, max_bytes=4*1024*1024):
+    chunk=[]; size=0
+    def load(items):
+        if not items: return
+        request=b''.join(f['sha'].encode('ascii')+b'\n' for _,f in items)
+        try:
+            raw=subprocess.check_output(['git','-C',str(repo),'cat-file','--batch'],input=request,stderr=subprocess.PIPE)
+            pos=0; decoded=[]
+            for p,f in items:
+                end=raw.index(b'\n',pos)
+                header=raw[pos:end].split()
+                if len(header)!=3 or header[0]!=f['sha'].encode('ascii') or header[1]!=b'blob' or int(header[2])!=f['bytes']:
+                    raise ValueError('unexpected Git batch header')
+                start=end+1; stop=start+f['bytes']
+                if raw[stop:stop+1]!=b'\n': raise ValueError('invalid Git batch framing')
+                decoded.append((p,f,raw[start:stop])); pos=stop+1
+            if pos!=len(raw): raise ValueError('unexpected Git batch tail')
+        except (ValueError,subprocess.CalledProcessError):
+            # Preserve legacy error/skip behavior on any failed batch; do not
+            # silently accept an incomplete read or suppress actual dependencies.
+            decoded=[]
+            for p,f in items:
+                try: data=git(repo,'cat-file','blob',f['sha'])
+                except subprocess.CalledProcessError: data=None
+                decoded.append((p,f,data))
+        yield from decoded
+    for p,f in entries:
+        if chunk and (len(chunk)>=max_count or size+f['bytes']>max_bytes):
+            yield from load(chunk); chunk=[]; size=0
+        chunk.append((p,f)); size+=f['bytes']
+    yield from load(chunk)
+
 def snapshot(repo,ref):
     sha=git(repo,'rev-parse','--verify','--end-of-options',ref+'^{commit}').decode().strip()
     data=git(repo,'ls-tree','-r','-l','-z',sha)
@@ -94,12 +128,17 @@ def snapshot(repo,ref):
         if kind!='blob': nonblobs.append({'path':path,'kind':kind,'sha':blob}); continue
         files[path]={'path':path,'sha':blob,'bytes':int(size),'mode':mode,'role_hint':role(path),'lifecycle':'unverified'}
     edges=[]; notes=[]; anchors={}; storage_review=[]; duplicate_ids=[]; text_scanned=0; skipped=[]; paths=set(files)
+    eligible=[]
     for p,f in sorted(files.items()):
         ext=PurePosixPath(p).suffix.lower()
         if f['mode']=='120000' or ext not in TEXT or f['bytes']>LIMIT:
             skipped.append(p); continue
-        try: s=git(repo,'cat-file','blob',f['sha']).decode('utf8')
-        except (UnicodeDecodeError,subprocess.CalledProcessError): skipped.append(p); continue
+        eligible.append((p,f))
+    for p,f,raw in batch_blobs(repo,eligible):
+        ext=PurePosixPath(p).suffix.lower()
+        if raw is None: skipped.append(p); continue
+        try: s=raw.decode('utf8')
+        except UnicodeDecodeError: skipped.append(p); continue
         text_scanned+=1; refs=[]
         if ext=='.html':
             parser=Markup(); parser.feed(s); parser.close(); anchors[p]=parser.ids
@@ -120,6 +159,7 @@ def snapshot(repo,ref):
             if ext=='.html' and parser.dynamic_base and status!='unresolved-syntax' and not urlsplit(value).scheme: status='base-context-unverified'
             if target==p and not fragment: continue
             edges.append({'source':p,'target':target,'kind':kind,'status':status,'fragment':fragment})
+    skipped.sort()  # legacy sorted traversal, including decode/read failures
     for e in edges:
         if e['fragment'] and e['target'] in anchors and e['fragment'] not in anchors[e['target']]: e['anchor_status']='not-static-verified'
     edges.sort(key=lambda e:(e['source'],e['target'] or '',e['kind'],e['fragment'] or '',e['status']))
