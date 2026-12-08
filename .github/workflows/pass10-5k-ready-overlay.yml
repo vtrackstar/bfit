@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/pass10-5k-ready-overlay.yml'
       - 'technical/native-reliability/build-5k-startup-ready-overlay.mjs'
+      - 'technical/native-reliability/prepare-cloudflare-beta-ready-version.mjs'
 permissions:
   contents: read
 jobs:
@@ -25,8 +26,7 @@ jobs:
         run: |
           export HOME=/root
           git config --global --add safe.directory "$(pwd -P)"
-          node technical/native-reliability/prepare-cloudflare-final-version.mjs
-          node technical/native-reliability/build-5k-startup-ready-overlay.mjs
+          node technical/native-reliability/prepare-cloudflare-beta-ready-version.mjs
       - name: Qualify slow startup across three browser engines
         run: |
           export HOME=/root
