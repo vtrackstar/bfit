@@ -1,5 +1,7 @@
 # BFit — Owner's start-here guide
 
+**Launch-preparation companion (December 8, planning branch):** [Owner operations handbook](technical/app-integration/PASS-10-OWNER-OPERATIONS-HANDBOOK.md) · [Technical learning guide](technical/app-integration/PASS-10-OWNER-TECHNICAL-LEARNING-GUIDE.md) · [Current launch preparation](technical/app-integration/PASS-10-LAUNCH-READINESS-PLAN.md). These supplement the historical December 6 snapshot below; use current provider evidence and accepted terms before action. Pass 8 diagnostic stress passed, Pass 9 is separate, and production remains gated. No update to live main or storefront.
+
 **Read this first.** This is the plain-English map of BFit: what each part does, how the parts work together, what is ready, and what still needs to happen. You do not need to read the code to understand how the business operates.
 
 Last reviewed: December 6, 2026, through merged Work PR #91, SEO PR #88, the Google ownership verification file on main (03b60c6) and homepage release candidate PR #92 (corrected browser test; release checks pending). The major build is substantially complete; operational integration and launch verification remain separate from the code being ready. This is an orientation guide, not a legal approval or a new source of product terms. Check current records before taking action.
