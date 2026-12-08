@@ -317,7 +317,10 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(JSON.stringify(await row(key))===JSON.stringify(awarded),name+" restored "+guide+" achievement persists");
   ck(await page.getByRole("button",{name:"Record my first repetition",exact:true}).count()===0,name+" restored "+guide+" cannot double award");
   ck(await page.getByRole("button",{name:"Save session",exact:true}).count()===0,name+" restored "+guide+" no same-day workout after achievement");
-  await page.clock.setSystemTime(new Date(push?"2026-12-12T23:00:00Z":"2026-12-15T23:00:00Z"));await page.reload();
+  await page.clock.setSystemTime(new Date(push?"2026-12-12T23:00:00Z":"2026-12-15T23:00:00Z"));
+  // Achievement changes the native screen; reenter through the canonical app link.
+  await page.goto(controllerOrigin+prefix+"app/index.html");
+  await page.getByRole("link",{name:push?"Open Your First Push-Up":"Open Your First Pull-Up",exact:true}).click();
   const radio=(form,n,v)=>page.locator(form+' input[name="'+n+'"][value="'+v+'"]').check();
   if(!push){await page.getByLabel("I choose to begin controlled unassisted single-repetition practice.",{exact:true}).check();await page.getByRole("button",{name:"Start single-repetition practice",exact:true}).click();await page.getByText("Practice choice saved. No workout counted.",{exact:true}).waitFor();}
   const start=await row(key);
