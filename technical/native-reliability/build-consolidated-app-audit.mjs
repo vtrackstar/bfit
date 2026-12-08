@@ -76,13 +76,13 @@ shell=replace(shell,'+" training records pass native checks.")+" No records chan
 // This is detection and fail-closed quarantine, NOT stale writer exclusion.
 const authorityPath="runtime/common-transaction.fixture.mjs";
 let authority=get(authorityPath);
-authority=replace(authority,'export async function inspectAuthority(idb){const result=await inspectUnwrapped(idb);if(result.status==="ready")watchLegacy(idb);return result;}','async function inspectObservedAuthority(idb){const result=await inspectUnwrapped(idb);if(result.status==="ready")watchLegacy(idb);return result;}');
 authority=replace(authority,'export async function inspectShellFixture(idb){','async function inspectObservedShell(idb){');
 authority=replace(authority,'return {status:projection.quarantined?"quarantined":"ready",projection};','return {status:projection.quarantined?"quarantined":"ready",projection,legacyMarker:current.rows.find(([k])=>k===BASELINE)?.[1]};');
 authority+=`
-async function observeRead(idb,result,marker){
+async function observeRead(idb,result,marker,epoch){
  if(result.status!=="ready")return true;
- watchLegacy(idb);
+ authorityObserved=true;
+ if(epoch!==legacyEpoch)observedLegacyEvent=true;
  try{
   const expected=JSON.parse(marker),c=await capture();
   if(expected.version===1&&expected.sha256===c.sha256&&sameSource(c))return true;
@@ -91,13 +91,6 @@ async function observeRead(idb,result,marker){
  // or overwriting old storage. If latching fails, do not expose ready status.
  try{await mutateUnwrapped(idb,{allowStaleSafety:true,decide:()=>({ok:false,quarantine:true,error:"Legacy records changed before read"})});}catch{}
  return false;
-}
-export async function inspectAuthority(idb){
- const result=await inspectObservedAuthority(idb);
- const marker=result.snapshot?.rows.find(([k])=>k===BASELINE)?.[1];
- if(await observeRead(idb,result,marker))return result;
- const next=await inspectUnwrapped(idb);
- return next.status==="quarantined"?next:{status:"unavailable",snapshot:null};
 }
 // Isolated archive operation. There is deliberately no corresponding
 // activation method or path to clear quarantine.
@@ -115,8 +108,9 @@ export async function stageProtectedArchive(idb,snapshot,{confirmed=false}={}){
  });
 }
 export async function inspectShellFixture(idb){
- const {legacyMarker,...result}=await inspectObservedShell(idb);
- if(await observeRead(idb,result,legacyMarker))return result;
+ watchLegacy(idb);
+ const epoch=legacyEpoch,{legacyMarker,...result}=await inspectObservedShell(idb);
+ if(await observeRead(idb,result,legacyMarker,epoch))return result;
  const {legacyMarker:ignored,...next}=await inspectObservedShell(idb);
  return next.status==="quarantined"?next:{status:"unavailable",projection:null};
 }
