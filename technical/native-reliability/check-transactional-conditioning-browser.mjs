@@ -12,7 +12,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  try{
   const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"});
   await ctx.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const p=new URL(u).pathname.slice(new URL(base).pathname.length),dir=paths.has(p)?root:main.has(p)?"main-source":null;if(!dir)return r.abort();return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(dir,p))});});
-  const p=await ctx.newPage();await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});await p.goto(base+"app/index.html");
+  const p=await ctx.newPage(),pageErrors=[];p.on("pageerror",e=>pageErrors.push(e.message));await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});await p.goto(base+"app/index.html");
   await p.getByRole("button",{name:"Initialize fictional app records",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await p.goto(base+"guides/build-your-conditioning/index.html");
   const ready=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
@@ -27,12 +27,53 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const saved=await read(),row=saved.snapshot.rows.find(([k])=>k==="bfit.conditioning.public.v1");
   ck(!!row&&JSON.parse(row[1]).kind==="bfit-conditioning-public",name+" real setup persisted");
   ck(await p.evaluate(()=>localStorage.length===0),name+" no secondary writer");
+  // Exercise the actual native timer and durable workout state, not a replacement engine.
+  const native=async()=>JSON.parse((await read()).snapshot.rows.find(([k])=>k==="bfit.conditioning.public.v1")[1]).app;
+  const command=async cmd=>{await p.locator('[data-timer="'+cmd+'"]').click();await ready();};
+  await p.locator('#start-workout [name="recovery"]').selectOption("normal");
+  await p.locator('#start-workout [name="method"]').selectOption("timer");
+  await p.locator('#start-workout button[type="submit"]').click();await ready();
+  const planned=await native(),id=planned.active?.ticket.id;
+  ck(!!id&&planned.active.method==="timer"&&planned.active.timer.state==="ready"&&planned.history.logs.length===0,name+" actual timer ticket ready without completion");
+  await command("start");
+  const started=await native();
+  ck(started.active.ticket.id===id&&started.active.timer.state==="running"&&Number.isSafeInteger(started.active.timer.lastMs),name+" running timer checkpoint committed");
+  await p.clock.runFor(4000);await ready();await command("pause");
+  const paused=await native();
+  ck(paused.active.timer.state==="paused"&&paused.active.timer.elapsedMs>0&&paused.active.timer.elapsedMs<paused.active.timer.targetMs,name+" pause preserves measured partial time");
+  await p.clock.runFor(4000);await ready();
+  ck(JSON.stringify(await native())===JSON.stringify(paused),name+" pause does not credit waiting time");
+  await command("start");
+  const resumed=await native();
+  ck(resumed.active.ticket.id===id&&resumed.active.timer.state==="running"&&resumed.active.timer.elapsedMs>=paused.active.timer.elapsedMs,name+" resume same native ticket");
+  await p.clock.runFor(3000);await ready();
+  const checkpoint=await native();
+  ck(checkpoint.active.timer.state==="running"&&checkpoint.active.timer.elapsedMs>=resumed.active.timer.elapsedMs,name+" confirmed running checkpoint");
+  await p.reload();await ready();
+  const recovered=await native();
+  ck(recovered.active.ticket.id===id&&recovered.active.timer.state==="interrupted"&&recovered.active.timer.lastMs===null,name+" reload persists interruption");
+  ck(recovered.active.timer.elapsedMs>=checkpoint.active.timer.elapsedMs&&recovered.active.timer.elapsedMs<=checkpoint.active.timer.elapsedMs+3000,name+" no inferred suspended interval");
+  ck(recovered.history.logs.length===0,name+" reload never counts a completed workout");
+  await p.locator("#end-reason").selectOption("time");await command("end");
+  const finished=await native();
+  ck(finished.active.timer.state==="finished"&&finished.active.timer.actual.reduce((n,x)=>n+x.seconds,0)===Math.floor(recovered.active.timer.elapsedMs/1000),name+" early finish records actual confirmed seconds only");
+  const feedback=p.locator("#feedback");
+  await feedback.locator('[name="effort"]').fill("3");
+  await feedback.locator('[name="quality"]').selectOption("true");
+  await feedback.locator('[name="confirmed"]').check();
+  await feedback.locator('button[type="submit"]').click();await ready();
+  const recorded=await native();
+  ck(recorded.active===null&&recorded.history.logs.length===1&&recorded.history.logs[0].id===id&&recorded.history.logs[0].status==="shortened"&&recorded.history.logs[0].timingInterrupted===true,name+" one native interrupted partial workout, not full completion");
+  await p.reload();await ready();
+  ck(JSON.stringify(await native())===JSON.stringify(recorded),name+" reopening does not duplicate history");
+  const rowAfterWorkout=(await read()).snapshot.rows.find(([k])=>k==="bfit.conditioning.public.v1");
   // A real shared safety action from another guide must block the native plan on reload.
   await p.goto(base+"app/safety-center.html");await p.getByRole("status").filter({hasText:"No active concern"}).waitFor();await p.locator("#source").selectOption("build-glutes");await p.getByRole("status").filter({hasText:"No active concern"}).waitFor();await p.locator("#scope").selectOption("broad");await p.getByRole("button",{name:"Record a concern"}).click();await p.getByRole("status").filter({hasText:"Training paused"}).waitFor();
   await p.goto(base+"guides/build-your-conditioning/index.html");await ready();
   ck(await p.locator("#next-title").textContent()==="Training paused for safety",name+" Conditioning sees common safety");
-  ck((await read()).snapshot.rows.find(([k])=>k==="bfit.conditioning.public.v1")[1]===row[1],name+" no loss of plan");
+  ck((await read()).snapshot.rows.find(([k])=>k==="bfit.conditioning.public.v1")[1]===rowAfterWorkout[1],name+" no loss of plan or completed partial record");
+  ck(pageErrors.length===0,name+" no uncaught browser errors: "+JSON.stringify(pageErrors));
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"native Conditioning plan setup and common safety hold",timerQualification:false,releaseAdmission:false}));assert.equal(checks,15);
+console.log(JSON.stringify({checks,scope:"native Conditioning setup, pause, interrupted timer and partial save; shared hold after save",timerQualification:false,releaseAdmission:false}));assert.equal(checks,54);
