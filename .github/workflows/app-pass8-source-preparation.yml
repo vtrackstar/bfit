@@ -1,0 +1,26 @@
+name: BFit Pass 8 public source inventory preparation
+on:
+  push:
+    branches: [test/app-pass7-reliability-2026-12-08]
+    paths:
+      - 'technical/app-integration/audit-pass8-public-source.mjs'
+      - '.github/workflows/app-pass8-source-preparation.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - run: node technical/app-integration/audit-pass8-public-source.mjs
