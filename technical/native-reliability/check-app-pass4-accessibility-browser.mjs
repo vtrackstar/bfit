@@ -132,6 +132,13 @@ if(finalGate){
  assert.equal(counts.violationScreens,0,"Previously corrected automated accessibility rules regressed");
  // Text stress may surface new findings, including legitimately horizontally
  // scrollable content. Record separately; human adjudication is required.
+ // Strict candidate gate: synthetic text stress must not be silently report-only.
+ const strictReflow=process.env.BFIT_PASS4_STRICT_REFLOW==="1";
  const concise=({spacingOffenders,fontOffenders,...row})=>row;
  console.log("PASS4-FINAL-INTRO "+JSON.stringify({screens:counts.screens,stressCases:stress.length,spacingOverflow:stress.filter(x=>x.spacing.overflow).map(concise),font200Overflow:stress.filter(x=>x.syntheticFont200.overflow).map(concise),manualReview:results.flatMap(x=>x.audit.manualReview.map(v=>({engine:x.engine,width:x.width,label:x.label,id:v.id,targets:v.nodes.map(n=>n.target)}))),releaseAdmission:false}));
+ if(strictReflow){
+  assert.equal(stress.filter(x=>x.spacing.overflow).length,0,"Text spacing overflow remains; inspect PASS4-REFLOW-ROOTS");
+  assert.equal(stress.filter(x=>x.syntheticFont200.overflow).length,0,"Synthetic 200% text overflow remains; inspect PASS4-REFLOW-ROOTS");
+ }
+
 }
