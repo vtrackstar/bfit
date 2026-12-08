@@ -27,7 +27,7 @@ const server=createServer((req,res)=>{
  if(req.method==="GET"&&u.pathname==="/diagnostic-observer.html"&&!u.search){res.setHeader("Content-Type","text/html; charset=utf-8");res.end("<!doctype html><title>Worker activation observer</title>");return;}
  if(req.method!=="GET"||u.search||!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=u.pathname.slice(prefix.length);
- if(path==="training-worker-diagnostic.js"){res.setHeader("Content-Type","text/javascript");res.end(worker);return;}
+ if(path==="training-worker-diagnostic.js"){requests.at(-1).workerSha256=hash(worker);res.setHeader("Content-Type","text/javascript");res.end(worker);return;}
  if(path===interruptPath){res.writeHead(503);res.end("Interrupted diagnostic download");return;}
  const b=bytes.get(path);
  if(!b){res.writeHead(404);res.end("Not part of this diagnostic cohort");return;}
@@ -382,11 +382,19 @@ try{
    ck(await failedCleanup("network interruption"),engine+" interrupted download discards only its partial cohort");
    interruptPath=null;
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" interrupted download leaves records unchanged");
-   // Inject a storage-specific rejection at the last Cache.put. This is a
-   // synthetic QuotaExceededError in a real worker, not actual disk pressure.
-   const validNextWorker=worker;
-   worker="const originalDiagnosticPut=Cache.prototype.put;Cache.prototype.put=function(request,response){if(new URL(typeof request==='string'?request:request.url).pathname.endsWith("+JSON.stringify("/"+nextEntries.at(-1).path)+"))return Promise.reject(new DOMException('Diagnostic storage limit','QuotaExceededError'));return originalDiagnosticPut.call(this,request,response);};\n"+validNextWorker;
-   ck(await update()==="redundant",engine+" injected cache quota failure rejects installation");
+   // Transform the generated test worker at its exact Cache.put boundary.
+   // Prototype overriding is not reliable across worker implementations.
+   // The real worker still downloads/verifies preceding files and performs
+   // actual CacheStorage cleanup. This is synthetic quota, not disk pressure.
+   const validNextWorker=worker,putAnchor="await cache.put(url,await verified(response,e));";
+   assert.equal(validNextWorker.split(putAnchor).length,2,"Exact quota injection anchor");
+   worker=validNextWorker.replace(putAnchor,"const checked=await verified(response,e); await (e.path==="+JSON.stringify(nextEntries.at(-1).path)+"?Promise.reject(new DOMException('Diagnostic storage limit','QuotaExceededError')):cache.put(url,checked));");
+   const quotaWorkerHash=hash(worker),requestStart=requests.length;
+   const quotaState=await update();
+   const quotaRequests=requests.slice(requestStart);
+   assert(quotaRequests.some(q=>q.workerSha256===quotaWorkerHash),engine+" quota worker bytes not served "+JSON.stringify(quotaRequests.slice(0,5)));
+   assert(quotaRequests.some(q=>q.path===prefix+nextEntries.at(-1).path),engine+" quota fault boundary not reached");
+   ck(quotaState==="redundant",engine+" injected cache quota failure rejects installation; observed "+quotaState);
    ck(await failedCleanup("quota rejection"),engine+" quota rejection preserves only previous verified cohort");
    worker=validNextWorker;
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" injected quota error preserves canonical training history");
