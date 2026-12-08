@@ -1,0 +1,72 @@
+name: BFit Pass 5 personalized beginner qualification (private)
+on:
+  push:
+    branches: [test/app-pass5-plan-integrity-2026-12-08]
+    paths:
+      - 'technical/native-reliability/assembled-app-personalized*'
+      - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'
+      - 'technical/app-integration/personalized-*.fixture.mjs'
+      - '.github/workflows/app-pass5-personalized-beginner.yml'
+concurrency:
+  group: bfit-pass5-beginner-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  assembled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Assemble local-only application
+        run: node technical/native-reliability/assemble-local-app.mjs
+      - name: Verify and isolate actual public reading payload bytes
+        run: node technical/native-reliability/check-public-reading-package.mjs
+      - name: Direct native Pistol action validation
+        run: node technical/native-reliability/assembled-app-pistol-advanced-direct.mjs
+      - name: Synthetic personalized delivery and execution
+        run: |
+          node technical/app-integration/check-personalized-multimodal.mjs
+          node technical/app-integration/check-personalized-structure.mjs
+          node technical/native-reliability/check-personalized-journal.mjs
+      - name: Install diagnostic browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Test combined app routes and shared records
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-assembled-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
+          node technical/native-reliability/assembled-app-personalized-transaction-browser.mjs
+          node technical/native-reliability/assembled-app-personalized-ui-browser.mjs
