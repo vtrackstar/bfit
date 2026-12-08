@@ -160,6 +160,13 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  const seedNative=async(context,raw,restored)=>{
   const page=await context.newPage();await page.clock.install({time:new Date("2026-12-07T23:00:00Z")});
   await page.goto(controllerOrigin+prefix+"probe.html");
+  const blocked=await page.evaluate(async({prefix,raw,restored})=>{
+   const a=await import(prefix+"runtime/common-transaction.fixture.mjs");
+   const before=await a.inspectFixture(indexedDB),result=await a.seedMigrationGuardedFixture(indexedDB,raw,restored,{confirmed:true}),after=await a.inspectFixture(indexedDB);
+   return {result,unchanged:JSON.stringify(before)===JSON.stringify(after),before:before.status};
+  },{prefix,raw,restored});
+  ck(blocked.result.status==="blocked"&&blocked.unchanged&&blocked.before==="missing",name+" guarded mixed-file migration rejects archived 5K before destination write");
+  // This bypass is confined to existing controller behavior tests, not an admitted migration.
   const s=await page.evaluate(async({prefix,raw,restored})=>(await import(prefix+"runtime/common-transaction.fixture.mjs")).seedNativeRestoredFixture(indexedDB,raw,restored,{confirmed:true}),{prefix,raw,restored});
   ck(s.status==="fictional-controller-seeded"&&!s.trainingAuthorized,name+" new fictional authority");
   const q=await readNative(page);
@@ -360,6 +367,69 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck((await row("bfit-weekend-warrior-v1")).logs["1-0"].done===true,name+" post-restore native action survives reload");
  ck(JSON.stringify(await q.evaluate(async prefix=>(await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB),prefix).then(x=>x.restored))===JSON.stringify(restored),name+" eligible original restore remains unchanged");
  await eligible.close();
+ // Independent clean Pistol history from pinned journal actions. Never remove a
+ // hold or change the source file used for the preceding mixed-record tests.
+ const clean=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York",serviceWorkers:"block"});await clean.route("**/*",route);
+ const sourcePage=await clean.newPage();await sourcePage.clock.install({time:new Date("2026-12-07T23:00:00Z")});await sourcePage.goto(legacy+"milestones/first-pistol-squat/index.html");
+ const cleanEvidence=await sourcePage.evaluate(async()=>{
+  const J=BFitPistolJournal,today="2026-12-07",leg={pain:false,unsure:false,safeSupported:true,safeBilateral:true,safeExit:true,fullSupported:true,easySupportedVerified:true,easyBilateralVerified:true},profile={id:"journal",frequency:2,mode:"complementary",load:"none",availableDays:[0,3],existingDays:[],existingSets:[],equipment:{support:true,seat:true,wedge:true,weight:true,wall:true},legs:{left:leg,right:leg}},normal={pain:false,unsure:false,recovery:"normal",safeExit:true,safeSupported:true},both={left:normal,right:normal};
+  let q=J.create(profile,today);if(!q.ok)throw Error(q.error);
+  const action=(m,args)=>{q=J.dispatch(q.journal,m,args,today);if(!q.ok)throw Error(q.error);};
+  action("begin",[today,q.state.plan.sessions[0].id,both,{}]);
+  for(const r of q.state.activeSession.sets)action("logSet",[{setId:r.id,attempted:r.target,controlled:r.target,quality:"controlled",pain:false,unsure:false,setup:{exercise:r.exercise,side:r.side,support:"light-touch",depth:"marker A",seatCm:null,wedgeCm:null,weightKg:null,freeLeg:"near-straight",tempoSeconds:r.tempoSeconds},readiness:{full:true,minimal:true,flat:true,clear:true,up:true,freeKneeStraight:true,safeExit:true}}]);
+  action("finish",[both,{}]);
+  const text=J.encode(q.journal,today).text;
+  if(!J.decode(text,today).ok||q.state.activeSession||q.state.history.length!==1||!q.state.history[0].qualified)throw Error("Clean native history missing");
+  localStorage.setItem(J.KEY,text);
+  const m=await import("/bfit/legacy-export-probe.mjs"),api=m.createLegacyExportReview(localStorage),review=await api.review();
+  return {raw:await api.exportReviewed({confirmed:true,review}),history:q.state.history,source:JSON.stringify(Object.entries(localStorage).sort())};
+ });
+ const cleanReview=await clean.newPage();await cleanReview.clock.install({time:new Date("2026-12-07T23:00:00Z")});await cleanReview.goto(dst+prefix+"probe.html");
+ const cleanRestored=await cleanReview.evaluate(async({prefix,raw,plan})=>{
+  const t=await import(prefix+"runtime/protected-transfer-rehearsal.mjs"),m=await import(prefix+"runtime/synthetic-restoration-transaction.mjs"),f=new Blob([raw]);
+  const review=await t.reviewProtectedTransfer(indexedDB,plan,f,f);
+  if((await t.stageReviewedTransfer(indexedDB,plan,f,f,{confirmed:true,review})).status!=="protected-copy-confirmed")throw Error("Clean staging failed");
+  const r=await m.reviewSyntheticRestore(indexedDB,f);
+  if((await m.stageSyntheticArchive(indexedDB,f,{confirmed:true,review:r})).status!=="synthetic-archive-staged"||(await m.restoreSynthetic(indexedDB,f,{confirmed:true,review:r})).status!=="synthetic-restored")throw Error("Clean restore failed");
+  return await m.inspectSynthetic(indexedDB);
+ },{prefix,raw:cleanEvidence.raw,plan});
+ const cleanPage=await clean.newPage();await cleanPage.clock.install({time:new Date("2026-12-10T23:00:00Z")});await cleanPage.goto(controllerOrigin+prefix+"probe.html");
+ const guardRace=await cleanPage.evaluate(async({prefix,raw,restored})=>{
+  const a=await import(prefix+"runtime/common-transaction.fixture.mjs");
+  return Promise.all([a.seedMigrationGuardedFixture(indexedDB,raw,restored,{confirmed:true}),a.seedMigrationGuardedFixture(indexedDB,raw,restored,{confirmed:true})]);
+ },{prefix,raw:cleanEvidence.raw,restored:cleanRestored.restored});
+ ck(guardRace.filter(x=>x.status==="fictional-controller-seeded").length===1&&guardRace.filter(x=>x.status==="blocked").length===1&&guardRace.every(x=>!x.trainingAuthorized&&!x.releaseAdmission),name+" clean isolated migration admits exactly one synthetic authority");
+ await cleanPage.goto(controllerOrigin+prefix+"milestones/first-pistol-squat/index.html");
+ await cleanPage.getByRole("button",{name:"Start today's workout",exact:true}).waitFor();
+ const prior=await pistolInspect(cleanPage);
+ ck(prior.ok&&!prior.safety.blocked&&!prior.state.activeSession&&JSON.stringify(prior.state.history)===JSON.stringify(cleanEvidence.history),name+" restored clean Pistol history exact before next workout");
+ const status=async()=>{
+  for(const l of await cleanPage.getByLabel("How does this side feel?",{exact:true}).all())await l.selectOption("normal");
+  for(const l of await cleanPage.getByLabel("Recovery",{exact:true}).all())await l.selectOption("normal");
+  for(const l of await cleanPage.getByLabel("Can you enter and leave the movement safely?",{exact:true}).all())await l.selectOption("yes");
+  for(const l of await cleanPage.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).all())await l.check();
+ };
+ await status();await cleanPage.getByLabel("If a reduced return check is required, I choose the reduced supported workout.",{exact:true}).check();
+ await cleanPage.getByRole("button",{name:"Start today's workout",exact:true}).click();await cleanPage.getByRole("button",{name:"Record set",exact:true}).first().waitFor();
+ const begun=await pistolInspect(cleanPage);
+ ck(begun.state.activeSession.date==="2026-12-10"&&JSON.stringify(begun.state.history)===JSON.stringify(prior.state.history),name+" restored Pistol scheduled next workout starts without changing prior history");
+ let count=0;
+ for(;;){
+  const a=(await pistolInspect(cleanPage)).state.activeSession,r=a.sets.find(r=>!a.records.some(x=>x.setId===r.id));if(!r)break;
+  if(++count>80)throw Error("Native row bound");
+  const card=cleanPage.getByRole("button",{name:"Record set",exact:true}).first().locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' card ')][1]");
+  await card.getByLabel("Actual "+r.unit+" attempted",{exact:true}).fill(String(r.target));await card.getByLabel("Actual controlled "+r.unit,{exact:true}).fill(String(r.target));
+  await card.getByLabel("How did the movement feel?",{exact:true}).selectOption("controlled");await card.getByLabel("Hand help",{exact:true}).selectOption("two-hands");await card.getByLabel("Repeatable depth marker or comfortable range",{exact:true}).fill("fictional range");await card.getByLabel("Free leg",{exact:true}).selectOption("near-straight");
+  for(const [label,value] of [["Stable seat height (cm)","40"],["Wedge height (cm)","2"],["Weight (kg)","2"]])if(await card.getByLabel(label,{exact:true}).count())await card.getByLabel(label,{exact:true}).fill(value);
+  await card.getByLabel("No pain or uncertainty during this set.",{exact:true}).check();await card.getByRole("button",{name:"Record set",exact:true}).click();await cleanPage.getByText(new RegExp(count+" of .* prescribed rows recorded")).waitFor();
+ }
+ await status();await cleanPage.getByRole("button",{name:"Save Workout",exact:true}).click();await cleanPage.locator("#screen-title").filter({hasText:"5. Track Your Progress"}).waitFor();
+ const completed=await pistolInspect(cleanPage);
+ ck(count>0&&!completed.state.activeSession&&completed.state.history.length===2&&JSON.stringify(completed.state.history[0])===JSON.stringify(prior.state.history[0])&&completed.state.history[1].complete&&completed.state.history[1].records.length===count,name+" clean restored Pistol actual next workout appended exactly once");
+ await cleanPage.reload();ck(JSON.stringify((await pistolInspect(cleanPage)).state.history)===JSON.stringify(completed.state.history),name+" restored Pistol subsequent workout durable");
+ ck(await sourcePage.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))===cleanEvidence.source,name+" clean source retained");
+ ck(JSON.stringify(await cleanReview.evaluate(async prefix=>(await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB),prefix))===JSON.stringify(cleanRestored),name+" clean protected archive untouched");
+ await clean.close();
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"intercepted synthetic native controller reentry; held and genuine pre-hold exports; no production activation",releaseAdmission:false}));
