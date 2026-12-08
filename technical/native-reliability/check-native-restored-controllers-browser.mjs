@@ -248,6 +248,38 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  await page.reload();await ready(page);
  const ticketReadback=await row("bfit.conditioning.public.v1");
  ck(ticketReadback.app.active.ticket.id===ticket.app.active.ticket.id&&ticketReadback.app.active.timer.state==="ready"&&ticketReadback.app.history.logs.length===0,name+" restored Conditioning ticket persists without timer auto-start");
+ // Actual restored Conditioning workout: confirm elapsed time, recover an
+ // interrupted checkpoint, and save one shortened workout, not full credit.
+ const native=async()=>(await row("bfit.conditioning.public.v1")).app;
+ const command=async cmd=>{await page.locator('[data-timer="'+cmd+'"]').click();await ready(page);};
+ await page.clock.pauseAt(new Date("2026-12-07T23:01:00Z"));
+ await command("start");
+ ck((await native()).active.timer.state==="running",name+" restored Conditioning actual timer starts explicitly");
+ const tick=async()=>{const before=await native();await page.clock.runFor(1000);for(let i=0;i<100;i++){const after=await native();if(after.active.timer.elapsedMs>before.active.timer.elapsedMs){await ready(page);return after;}await new Promise(r=>setTimeout(r,25));}throw Error(name+" no confirmed restored timer tick");};
+ await tick();await tick();await command("pause");
+ const paused=await native();
+ ck(paused.active.timer.state==="paused"&&paused.active.timer.elapsedMs>0&&paused.history.logs.length===0,name+" restored timer pause keeps measured partial time");
+ await page.clock.runFor(4000);await ready(page);
+ ck(JSON.stringify(await native())===JSON.stringify(paused),name+" restored timer does not credit paused time");
+ await command("start");await tick();await tick();
+ const checkpoint=await native();
+ await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){IDBObjectStore.prototype.put=put;const request=put.apply(this,args);this.transaction.abort();return request;};});
+ await page.clock.runFor(1000);
+ await page.locator("#bfit-routine-transaction-status").filter({hasText:"Records could not be confirmed. Stop training and reload to review."}).waitFor();
+ ck(JSON.stringify(await native())===JSON.stringify(checkpoint)&&await page.locator("main").evaluate(el=>el.inert),name+" restored timer write failure retains exact confirmed checkpoint");
+ await page.reload();await ready(page);
+ const recovered=await native();
+ ck(recovered.active.ticket.id===ticket.app.active.ticket.id&&recovered.active.timer.state==="interrupted"&&recovered.active.timer.lastMs===null&&recovered.active.timer.elapsedMs===checkpoint.active.timer.elapsedMs&&recovered.history.logs.length===0,name+" restored timer interruption reload credits no waiting time");
+ await page.locator("#end-reason").selectOption("time");await command("end");
+ const finished=await native();
+ ck(finished.active.timer.state==="finished"&&finished.active.timer.actual.reduce((n,x)=>n+x.seconds,0)===Math.floor(recovered.active.timer.elapsedMs/1000),name+" restored timer early finish actual seconds only");
+ const feedback=page.locator("#feedback");await feedback.locator('[name="effort"]').fill("3");await feedback.locator('[name="quality"]').selectOption("true");await feedback.locator('[name="confirmed"]').check();await feedback.locator('button[type="submit"]').click();await ready(page);
+ const recordedConditioning=await native();
+ ck(recordedConditioning.active===null&&recordedConditioning.history.logs.length===1&&recordedConditioning.history.logs[0].id===ticket.app.active.ticket.id&&recordedConditioning.history.logs[0].status==="shortened"&&recordedConditioning.history.logs[0].timingInterrupted===true,name+" restored Conditioning saves exactly one interrupted partial workout");
+ await page.reload();await ready(page);
+ ck(JSON.stringify(await native())===JSON.stringify(recordedConditioning),name+" restored Conditioning history reload no duplication");
+ await page.clock.resume();
+
  await page.goto(controllerOrigin+prefix+"guides/build-your-mobility/index.html");await ready(page);
  const old=initial["bfit-mobility-draft-v1"].plan.find(x=>x.history.length>0),identity=x=>x.key===old.key&&x.side===old.side;
  const firstDay=await row("bfit-mobility-draft-v1");ck(JSON.stringify(firstDay.plan.find(identity).history)===JSON.stringify(old.history),name+" restored Mobility history");
@@ -262,7 +294,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  const older=await row("bfit-50plus-v1");ck(older.reviews["1"].sessions.includes("strength")&&older.reviews["1"].checks.includes("schedule"),name+" native Keep Moving review persisted");
  ck(JSON.stringify(older.activities)===JSON.stringify(initial["bfit-50plus-v1"].activities),name+" prior activity selection preserved");
  await page.goto(controllerOrigin+prefix+"guides/build-your-conditioning/index.html");await ready(page);
- const conditioning=await row("bfit.conditioning.public.v1");ck(JSON.stringify(conditioning.settings)===JSON.stringify(initial["bfit.conditioning.public.v1"].settings)&&conditioning.app.history.logs.length===0&&conditioning.app.active?.ticket.id===ticket.app.active.ticket.id,name+" Conditioning restored plan and ticket retained after other routines");
+ const conditioning=await row("bfit.conditioning.public.v1");ck(JSON.stringify(conditioning.settings)===JSON.stringify(initial["bfit.conditioning.public.v1"].settings)&&JSON.stringify(conditioning.app.history.logs)===JSON.stringify(recordedConditioning.history.logs)&&conditioning.app.active===null,name+" Conditioning restored plan and partial history retained after other routines");
  await page.goto(controllerOrigin+prefix+"app/index.html");await page.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
  for(const [key] of restored.rows.filter(([k])=>k.startsWith("bfit-first"))){ck(JSON.stringify(await row(key))===JSON.stringify(initial[key]),name+" untouched milestone history "+key);}
  // Genuine pre-hold restore: use native next-action screens, never edit the held backup.
@@ -283,6 +315,29 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck((push?awarded.plan.milestone:awarded.milestone)&&JSON.stringify(awarded.history)===JSON.stringify(beforeAction.history),name+" actual restored "+guide+" achievement preserves history without workout credit");
   await page.reload();
   ck(JSON.stringify(await row(key))===JSON.stringify(awarded),name+" restored "+guide+" achievement persists");
+  ck(await page.getByRole("button",{name:"Record my first repetition",exact:true}).count()===0,name+" restored "+guide+" cannot double award");
+  ck(await page.getByRole("button",{name:"Save session",exact:true}).count()===0,name+" restored "+guide+" no same-day workout after achievement");
+  await page.clock.setSystemTime(new Date(push?"2026-12-12T23:00:00Z":"2026-12-15T23:00:00Z"));await page.reload();
+  const radio=(form,n,v)=>page.locator(form+' input[name="'+n+'"][value="'+v+'"]').check();
+  if(!push){await page.getByLabel("I choose to begin controlled unassisted single-repetition practice.",{exact:true}).check();await page.getByRole("button",{name:"Start single-repetition practice",exact:true}).click();await page.getByText("Practice choice saved. No workout counted.",{exact:true}).waitFor();}
+  const start=await row(key);
+  ck(JSON.stringify(start.history)===JSON.stringify(beforeAction.history)&&(push?JSON.stringify(start.plan.floorTargets)===JSON.stringify([1,1,1]):start.singles&&JSON.stringify(start.targets)===JSON.stringify([1,1])),name+" restored "+guide+" native next prescription");
+  if(push){
+   for(let i=0;i<3;i++)await page.locator("#floor"+i).fill("1");
+   await radio("#logForm","floorEffortChoice","manageable");
+   for(let i=0;i<2;i++)await page.locator("#rep"+i).fill("5");
+   await page.locator("#recovery").selectOption("ready");await radio("#logForm","effortChoice","manageable");await radio("#logForm","logPainChoice","no");
+  }else{
+   await page.locator("#r1").fill("1");await page.locator("#r2").fill("1");await radio("#workout","effort","steady");await radio("#workout","recovery","ready");await radio("#workout","pain","no");await radio("#workout","changed","no");
+  }
+  await page.getByRole("button",{name:"Save session",exact:true}).click();await page.getByText("Session saved. Saved on this device.",{exact:true}).waitFor();
+  const done=await row(key),last=done.history.at(-1);
+  ck(done.history.length===beforeAction.history.length+1&&JSON.stringify(done.history.slice(0,-1))===JSON.stringify(beforeAction.history)&&done.milestoneDate===awarded.milestoneDate,name+" restored "+guide+" actual subsequent workout appends once");
+  ck(push?JSON.stringify(last.floorReps)===JSON.stringify([1,1,1])&&last.negative==="replaced":last.singles&&JSON.stringify(last.reps)===JSON.stringify([1,1])&&last.lowerings===0&&JSON.stringify(done.targets)===JSON.stringify([2,1]),name+" restored "+guide+" native progression and volume rules");
+  await page.reload();
+  ck(JSON.stringify(await row(key))===JSON.stringify(done),name+" restored "+guide+" next workout durable");
+  if(push)await page.clock.setSystemTime(new Date("2026-12-13T23:00:00Z"));
+
  }
 
  ck(await page.evaluate(()=>localStorage.length===0),name+" eligible controllers no competing legacy storage");
