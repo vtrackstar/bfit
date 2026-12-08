@@ -14,7 +14,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.route("**/*",r=>{const url=r.request().url();if(!url.startsWith(base)){external.push(url);return r.abort();}let p=new URL(url).pathname.slice(new URL(base).pathname.length);if(!paths.has(p)){if(["script","stylesheet","document"].includes(r.request().resourceType()))missing.push(p);return r.abort();}return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(root,p))});});
   const p=await ctx.newPage();await p.goto(base+"app/index.html");
   await p.getByRole("link",{name:"Review existing training records",exact:true}).waitFor();ck(await p.getByRole("link",{name:"Review existing training records",exact:true}).count()===1,name+" migration available before initialization");
-  await p.getByRole("button",{name:"Initialize fictional app records",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+  await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await p.getByRole("button",{name:"Train",exact:true}).click();
   for(const title of names){
    const link=p.getByRole("link",{name:"Open "+title,exact:true});await link.click();
