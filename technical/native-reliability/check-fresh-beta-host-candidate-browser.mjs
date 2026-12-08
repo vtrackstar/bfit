@@ -15,7 +15,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  const context=async()=>{
   const c=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York",serviceWorkers:"block"});
   if(!live)await c.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith(base))return r.abort();const p=u.pathname.slice(base.length),b=files.get(p);return r.fulfill({status:b?200:404,contentType:b?mime(p):"text/plain",headers:meta.headers,body:b??"Not found"});});
-  const p=await c.newPage();await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});return {c,p};
+  const p=await c.newPage();if(live){
+   p.on("pageerror",e=>console.log("LIVE PAGE ERROR",p.url(),String(e)));
+   p.on("console",m=>{if(m.type()==="error")console.log("LIVE CONSOLE ERROR",p.url(),m.text());});
+   p.on("requestfailed",r=>console.log("LIVE REQUEST FAILED",r.url(),r.failure()?.errorText));
+   await p.addInitScript(()=>{const orig=EventTarget.prototype.addEventListener;const registered=new WeakSet();Object.defineProperty(window,"__bfitObservedSubmitReady",{value:id=>registered.has(document.getElementById(id))});EventTarget.prototype.addEventListener=function(type,...args){const ret=orig.call(this,type,...args);if(type==="submit"&&this instanceof HTMLFormElement)registered.add(this);return ret;};});
+  }await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});return {c,p};
  };
  const read=p=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectAdmissionFixture(indexedDB);});
   const ui=await context();await ui.p.goto(origin+base+"app/index.html");
@@ -70,7 +75,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    const cond=await row("bfit.conditioning.public.v1");ck(cond.app.active?.timer.state==="ready"&&cond.app.history.logs.length===0,name+" fresh Conditioning timer ticket without completion");
    await p.goto(origin+base+"guides/weekend-warrior/index.html");await ready();await p.locator("#card0 h2 button").click();await ready();await p.locator("#card0 textarea").fill("Fictional practice: eight reps.");await ready();await p.locator("#card0 .panel").getByRole("checkbox",{name:"I finished this session"}).check();await ready();ck((await row("bfit-weekend-warrior-v1")).logs["1-0"].done===true,name+" fresh Weekend Warrior workout");
    await p.goto(origin+base+"guides/50-plus/progress/index.html");await ready();await p.locator('#sessionChecks input[value="strength"]').check();await ready();await p.locator('#reviewChecks input[value="schedule"]').check();await ready();await p.locator("#confidenceRating").selectOption("4");await p.locator("#movementRating").selectOption("same");await p.locator("#saveReview").click();await ready();ck((await row("bfit-50plus-v1")).reviews["1"].sessions.includes("strength"),name+" fresh Keep Moving review");
-   await open("Your First 5K");await p.locator("#walk").selectOption("5");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await p.locator("#intake button").click();await p.locator("#pre").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
+   await open("Your First 5K");if(live){console.log("5K before readiness",await p.locator("#status").textContent());await p.waitForFunction(()=>window.__bfitObservedSubmitReady("intake"),null,{timeout:15000});console.log("5K submit listener observed",await p.locator("#status").textContent());}await p.locator("#walk").selectOption("5");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await p.locator("#intake button").click({noWaitAfter:true});await p.locator("#pre").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
    await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");await p.getByRole("button",{name:"Show my workout",exact:true}).click();await p.locator("#workout").waitFor();await p.getByText("Saved on this device.",{exact:true}).waitFor();
    const run=await row("bfit-first-5k-dev-v1");ck(!!run.active&&run.state.history.length===0,name+" fresh 5K planned attempt, no premature workout credit");
    const all=await read(p),trainingKeys=["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1","bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-weekend-warrior-v1","bfit-50plus-v1"];
@@ -86,9 +91,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   if(live){
    await p.goto(origin+base+"app/index.html#progress");
    await p.getByRole("heading",{name:"Progress",exact:true}).waitFor();
-   ck(await p.getByText("1 recorded session · Your training history is saved",{exact:true}).count()>=1,name+" live progress shows saved session");
+   ck(await p.getByText("1 recorded session · Native training record available",{exact:true}).count()>=1,name+" live progress shows saved session");
    await p.getByRole("button",{name:"More",exact:true}).click();
-   const backup=p.getByRole("button",{name:"Download a copy of your saved records",exact:true});
+   const backup=p.getByRole("button",{name:/^(Create checked evidence file|Download a copy of your saved records|Download a copy of your records)$/i});
    const download=await Promise.all([p.waitForEvent("download"),backup.click()]);
    ck(!await download[0].failure(),name+" live device record download");
   }
