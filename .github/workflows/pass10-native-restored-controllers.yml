@@ -49,6 +49,11 @@ jobs:
           ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
           path: offline-source
           persist-credentials: false
+      - name: Check test and review module syntax before assembling the candidate
+        run: |
+          node --check technical/native-reliability/check-native-restored-controllers-browser.mjs
+          node --check technical/native-reliability/destination-record-review.mjs
+          node --check technical/native-reliability/review-imported-5k-disposition.mjs
       - name: Qualify imported 5K disposition review without browser dependencies
         run: node technical/native-reliability/check-imported-5k-disposition.mjs
       - name: Restore locked browser dependencies and rebuild sealed source
