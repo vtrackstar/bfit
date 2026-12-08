@@ -9,6 +9,8 @@ on:
       - 'technical/app-integration/included-review.fixture.mjs'
       - 'technical/app-integration/coach-workflow.fixture.mjs'
       - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
+      - 'technical/app-integration/coach-source-reconciliation.fixture.mjs'
+      - 'technical/app-integration/check-pass6-workload-profile.mjs'
       - '.github/workflows/app-pass6-coaching-browser.yml'
 concurrency:
   group: bfit-pass6-coaching-browser-${{ github.ref }}
@@ -18,7 +20,7 @@ permissions:
 jobs:
   assembled:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,9 +59,15 @@ jobs:
           node technical/app-integration/check-personalized-multimodal.mjs
           node technical/app-integration/check-personalized-structure.mjs
           node technical/native-reliability/check-personalized-journal.mjs
+      - name: Qualify coaching logic and read-only roster stress
+        run: |
+          node technical/app-integration/check-coaching-service.mjs
+          node technical/app-integration/check-included-review.mjs
+          node technical/app-integration/check-coach-source-reconciliation.mjs
+          node technical/app-integration/check-pass6-workload-profile.mjs
       - name: Install diagnostic browsers
         run: |
-          npm install --no-save --no-package-lock playwright@1.64.0
+          npm install --no-save --no-package-lock playwright@1.64.0 axe-core@4.10.3
           npx playwright install --with-deps chromium firefox webkit
       - name: Test combined app routes and shared records
         run: |
@@ -72,3 +80,6 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/app-assembled/app/index.html >/dev/null
           node technical/native-reliability/assembled-app-coaching-browser.mjs
+          node technical/native-reliability/assembled-app-coaching-accessibility.mjs
+          node technical/native-reliability/assembled-app-personalized-transaction-browser.mjs
+          node technical/native-reliability/assembled-app-personalized-ui-browser.mjs
