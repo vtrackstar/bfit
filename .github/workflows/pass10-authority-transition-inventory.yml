@@ -67,3 +67,6 @@ jobs:
 
       - name: Assemble seven isolated education transitions and verify static identifiers
         run: node technical/native-reliability/build-education-transition-preview.mjs
+
+      - name: Report exact additional dependency inventory for review
+        run: node -e 'const x=require("./supported-route-bridge-inventory.json"); for(const r of x.additional) console.log(JSON.stringify(r))'
