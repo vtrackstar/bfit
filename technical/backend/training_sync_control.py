@@ -5,7 +5,10 @@ from .private_http import ident
 from .app_progress import verified_owner
 def require_owner(tenant,owner,identity,fictional):
     if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner):raise Hold("owner required")
+def require_not_fenced(db,tenant,owner):
+    if db.execute("SELECT 1 FROM bfit_synthetic.app_account_access_fence WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone():raise Hold("account access fenced")
 def require_sync(db,tenant,owner):
+    require_not_fenced(db,tenant,owner)
     if db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s AND state<>'not-paused'",(tenant,owner)).fetchone():raise Hold("synchronization paused")
 def control(tenant,owner,identity,operation,*,expected=None,fictional=False,session_guard=None):
     require_owner(tenant,owner,identity,fictional)
@@ -13,6 +16,7 @@ def control(tenant,owner,identity,operation,*,expected=None,fictional=False,sess
     with connect() as db,db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
         if session_guard is not None:session_guard(db)
+        require_not_fenced(db,tenant,owner)
         row=db.execute("SELECT state,revision FROM bfit_synthetic.app_training_sync_control WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()
         if operation=="resume":
             if not row or row["state"]!="paused" or type(expected) is not int or expected!=row["revision"]:raise Hold("fresh paused revision required")
@@ -42,6 +46,7 @@ def export_training_history(tenant,owner,identity,*,fictional=False):
     from .training_sync_snapshot import find_snapshot
     with connect() as db,db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
+        require_not_fenced(db,tenant,owner)
         revisions=db.execute("""SELECT revision,intent FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND owner_id=%s
             UNION ALL SELECT revision,intent FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s ORDER BY revision LIMIT 1001""",(tenant,owner,tenant,owner)).fetchall()
         if len(revisions)>1000:raise Hold("manual export required")

@@ -41,17 +41,6 @@ class AccountDeletionReviewTests(unittest.TestCase):
             return fence_account(t,o,reviewer,expected=expected,evidence=evidence,confirmed=confirmed,fictional=True)
         with self.assertRaises(Hold):fence(confirmed=False)
         with self.assertRaises(Hold):fence(expected=1)
-        self.assertEqual(fence()["status"],"fictional-access-fenced")
-        self.assertEqual(fence()["status"],"fictional-access-fenced")
-        self.assertIsNone(session.resolve(token))
-        p["proofId"]="fixture-fence-proof-b"
-        with self.assertRaises(ValueError):session.issue("a"*64)
-        with self.assertRaises(Hold):review(2)
-        with connect() as db:
-            evidence=[dict(r) for r in db.execute("SELECT * FROM bfit_synthetic.app_account_access_fence ORDER BY tenant,owner_id")]
-            self.assertEqual(reconcile_restore_fences(db,evidence,fictional=True)["count"],1)
-            with self.assertRaises(Hold):reconcile_restore_fences(db,[],fictional=True)
-
         # Populate two isolated owners with exact synthetic training evidence.
         from .training_erasure import erase_training,TABLES
         from psycopg.types.json import Jsonb
@@ -65,6 +54,17 @@ class AccountDeletionReviewTests(unittest.TestCase):
                 db.execute("INSERT INTO bfit_synthetic.app_training_sync_manifest_row VALUES (%s,%s,2,%s,%s)",(t,who,"bfit-first-pushup-v1","e"*64))
             with self.assertRaises(Exception):
                 with db.transaction():db.execute("DELETE FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(t,o))
+        self.assertEqual(fence()["status"],"fictional-access-fenced")
+        self.assertEqual(fence()["status"],"fictional-access-fenced")
+        self.assertIsNone(session.resolve(token))
+        p["proofId"]="fixture-fence-proof-b"
+        with self.assertRaises(ValueError):session.issue("a"*64)
+        with self.assertRaises(Hold):review(2)
+        with connect() as db:
+            evidence=[dict(r) for r in db.execute("SELECT * FROM bfit_synthetic.app_account_access_fence ORDER BY tenant,owner_id")]
+            self.assertEqual(reconcile_restore_fences(db,evidence,fictional=True)["count"],1)
+            with self.assertRaises(Hold):reconcile_restore_fences(db,[],fictional=True)
+
         def erase(evidence=q["evidenceDigest"],confirmed=True):
             return erase_training(t,o,reviewer,evidence=evidence,confirmed=confirmed,fictional=True)
         with self.assertRaises(Hold):erase(confirmed=False)
@@ -78,3 +78,21 @@ class AccountDeletionReviewTests(unittest.TestCase):
             for table in TABLES:
                 for who,expected in ((o,0),("fixture-other-owner",1)):
                     self.assertEqual(db.execute(sql.SQL("SELECT count(*) n FROM bfit_synthetic.{} WHERE tenant=%s AND owner_id=%s").format(sql.Identifier(table)),(t,who)).fetchone()["n"],expected)
+
+        # Stale internal identity objects cannot bypass the permanent fence.
+        from .training_sync_receipt import operate
+        from .training_sync_snapshot import read_snapshot
+        from .training_sync_control import export_training_history
+        import psycopg
+        binding=dict(subject=o,intent="fixture-after-erasure",baseDigest="a"*64,localDigest="b"*64,remoteDigest="c"*64)
+        for op in ("reserve","readback","abandon"):
+            with self.assertRaises(Hold):operate(t,o,owner,binding,op,fictional=True)
+        with self.assertRaises(Hold):read_snapshot(t,o,owner,fictional=True)
+        with self.assertRaises(Hold):export_training_history(t,o,owner,fictional=True)
+        with self.assertRaises(Hold):control(t,o,owner,"read",fictional=True)
+        with connect() as db:
+            with self.assertRaises(psycopg.errors.RaiseException):
+                with db.transaction():db.execute("INSERT INTO bfit_synthetic.app_training_sync_receipt VALUES (%s,%s,%s,%s,%s,%s,'abandoned')",(t,o,"fixture-after-erasure","a"*64,"b"*64,"c"*64))
+            with self.assertRaises(psycopg.errors.RaiseException):
+                with db.transaction():db.execute("INSERT INTO bfit_synthetic.app_training_sync_blob VALUES (%s,%s,%s,%s)",(t,o,"a"*64,"{}"))
+        self.assertEqual(erase()["status"],"fictional-erasure-replay")

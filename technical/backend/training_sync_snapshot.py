@@ -105,7 +105,10 @@ def commit_reviewed(tenant,owner,identity,*,intent,expected,rows,review,fictiona
 
 def read_snapshot(tenant,owner,identity,*,fictional=False):
     if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner):raise Hold("sync authority required")
-    with connect() as db:
+    from .training_sync_control import require_not_fenced
+    with connect() as db,db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
+        require_not_fenced(db,tenant,owner)
         row=find_snapshot(db,tenant,owner)
         if not row:return dict(status="no_snapshot",trainingAuthorized=False)
         if digest(validate(row["payload"]))!=row["digest"]:raise Hold("snapshot digest conflict")
