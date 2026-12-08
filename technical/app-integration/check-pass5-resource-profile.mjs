@@ -1,6 +1,8 @@
 // Diagnostic only: synthetic history, bounded resource sampling, no device/production claims.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
 import {gzipSync,brotliCompressSync} from "node:zlib";
 import {historicalDelivery,replayPersonalized,appendPersonalized,reviewPersonalizedCapacity} from "../native-reliability/personalized-journal.fixture.mjs";
 const owner="fixture-scale-owner",ref={schema:1,kind:"personalized",planId:"fixture-scale-plan",instanceId:"fixture-scale-instance",revision:"fixture-scale-rev",parentRevision:null,adapter:"fixture-personalized-adapter"};
@@ -17,13 +19,18 @@ function build(count,steps=8){
  }
  return {schema:1,owner,events};
 }
+const baseline=process.argv[2]?await import(pathToFileURL(resolve(process.argv[2],"technical/native-reliability/personalized-journal.fixture.mjs")).href):null;
 const samples=[];
 for(const count of [12,36,60,120]){
  const j=build(count),raw=JSON.stringify(j),before=process.memoryUsage(),start=performance.now();
  const result=replayPersonalized(j),elapsed=performance.now()-start,after=process.memoryUsage();
+ let baselineMs=null;
+ if(baseline){const t=performance.now(),old=baseline.replayPersonalized(j);baselineMs=Math.round(performance.now()-t);assert.deepEqual(result,old,"optimized replay must match exact original");}
  assert.equal(result.ok,true,result.error);assert.equal(result.state.history.length,count);assert.equal(result.state.active,null);assert.equal(result.state.history[0].actual[0].actual,7);
- samples.push({sessions:count,events:j.events.length,rawBytes:Buffer.byteLength(raw),gzipBytes:gzipSync(raw).length,brotliBytes:brotliCompressSync(raw).length,replayMs:Math.round(elapsed),heapBeforeBytes:before.heapUsed,heapAfterBytes:after.heapUsed,rssAfterBytes:after.rss});
+ samples.push({sessions:count,events:j.events.length,rawBytes:Buffer.byteLength(raw),gzipBytes:gzipSync(raw).length,brotliBytes:brotliCompressSync(raw).length,replayMs:Math.round(elapsed),baselineReplayMs:baselineMs,heapBeforeBytes:before.heapUsed,heapAfterBytes:after.heapUsed,rssAfterBytes:after.rss});
 }
+const parity=build(2);const first=replayPersonalized(parity),saved=JSON.stringify(first);first.state.snapshots[0].sessions[0].rows[0].target=999;first.state.history[0].rows[0].target=998;assert.equal(JSON.stringify(replayPersonalized(parity)),saved,"outputs detached across replay");assert.equal(parity.events[0].delivery.snapshot.sessions[0].rows[0].target,8);
+if(baseline){for(const mutate of [j=>j.events[1].args.expected=999,j=>j.events[2].args.actual=-1,j=>j.events[0].delivery.exerciseIds=[],j=>j.events[2].args.unexpected=true,j=>j.events[0].delivery.owner="fixture-other",j=>j.events.splice(2,1)]){const bad=structuredClone(parity);mutate(bad);const old=baseline.replayPersonalized(bad);assert.equal(old.ok,false);assert.deepEqual(replayPersonalized(bad),old);}}
 const over=build(200);assert.equal(over.events.length,2001);assert.equal(replayPersonalized(over).ok,false);
 const edge={...over,events:over.events.slice(0,2000)};
 const start=performance.now(),atCap=replayPersonalized(edge);
@@ -57,4 +64,4 @@ padded.events[0]={...padded.events[0],delivery:{...padded.events[0].delivery,pad
 // This deliberately invalid synthetic shape exercises only the serialized capacity guard.
 assert.equal(reviewPersonalizedCapacity(padded,state198,over.events[1981]).ok,false);
 
-console.log(JSON.stringify({samples,capacity:{eventLimit:2000,edgeReplayMs:Math.round(performance.now()-start),edgeBytes:Buffer.byteLength(JSON.stringify(edge)),historyAtEdge:199,activeAtEdge:true,finalFinishRejected:true,liveAdmissionReservationChecks:"passed",legacyFullRequiresReview:true},finding:"Live guard reserves closure capacity; historical full journal remains blocked. Never truncate records. Long-lived storage architecture still requires qualification.",scope:"Node synthetic single-process replay; memory snapshots not peak memory, compressed estimates not transfer, no battery/device inference",releaseAdmission:false}));
+console.log(JSON.stringify({samples,comparison:baseline?"exact preoptimization checkout, identical synthetic input and output parity":"no baseline checkout",capacity:{eventLimit:2000,edgeReplayMs:Math.round(performance.now()-start),edgeBytes:Buffer.byteLength(JSON.stringify(edge)),historyAtEdge:199,activeAtEdge:true,finalFinishRejected:true,liveAdmissionReservationChecks:"passed",legacyFullRequiresReview:true},finding:"Live guard reserves closure capacity; historical full journal remains blocked. Never truncate records. Long-lived storage architecture still requires qualification.",scope:"Node synthetic single-process replay; memory snapshots not peak memory, compressed estimates not transfer, no battery/device inference",releaseAdmission:false}));
