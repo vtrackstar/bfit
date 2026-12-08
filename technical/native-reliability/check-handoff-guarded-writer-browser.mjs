@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {chromium,firefox,webkit} from "playwright";
+const origin="https://vtrackstar.github.io",base=origin+"/bfit/app-rehearsal/",legacy=origin+"/bfit/milestones/first-push-up/index.html";
+const source=readFileSync("production-writer-preview/authority-handoff-rehearsal.mjs","utf8");
+let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
+for(const [name,type] of Object.entries({chromium,firefox,webkit})){
+ const browser=await type.launch();
+ try{
+  const ctx=await browser.newContext();
+  await ctx.route("**/*",r=>{const u=r.request().url();if(u===base+"authority.mjs")return r.fulfill({contentType:"text/javascript",body:source});if(u===base+"index.html"||u===legacy)return r.fulfill({contentType:"text/html",body:"<!doctype html><title>Synthetic handoff</title>"});return r.abort();});
+  const a=await ctx.newPage(),b=await ctx.newPage();await a.goto(base+"index.html");await b.goto(legacy);
+  await b.evaluate(()=>localStorage.setItem("bfit-first-pushup-v1","{}"));
+  ck(await a.evaluate(async()=>{const m=await import("./authority.mjs");try{await m.initializeAuthority(indexedDB,true);return false;}catch{return (await m.inspectAuthority(indexedDB)).status==="missing";}}),name+" existing history blocks fresh initialization");
+  await b.evaluate(()=>localStorage.clear());
+  await a.evaluate(async()=>{const m=await import("./authority.mjs");await m.initializeAuthority(indexedDB,true);});
+  const read=()=>a.evaluate(async()=>(await import("./authority.mjs")).inspectAuthority(indexedDB));
+  const initial=await read();ck(initial.status==="ready"&&initial.snapshot.rows.length===1,name+" atomic baseline");
+  const action=()=>a.evaluate(async()=>{const m=await import("./authority.mjs");let called=false;const r=await m.mutateAuthority(indexedDB,{expectedRevision:0,decide:s=>{called=true;return {ok:true};}});return {r,called};});
+  ck((await action()).called,name+" unchanged legacy source allows rehearsal decision");
+  await b.evaluate(()=>localStorage.setItem("bfit-safety-v1:hold:fixture","{}"));
+  const blocked=await action();ck(!blocked.called&&!blocked.r.ok&&blocked.r.quarantined,name+" stale legacy hold blocks decision");
+  const held=await read();ck(held.status==="quarantined"&&JSON.stringify(held.snapshot.rows)===JSON.stringify(initial.snapshot.rows),name+" exact original authority preserved");
+  ck(await b.evaluate(()=>localStorage.getItem("bfit-safety-v1:hold:fixture")==="{}"),name+" original source preserved");
+  await b.evaluate(()=>localStorage.clear());await a.reload();
+  ck((await read()).status==="quarantined",name+" reload and source reversal cannot clear quarantine");
+  await ctx.close();
+ }finally{await browser.close();}
+}
+console.log(JSON.stringify({checks,scope:"actual intercepted HTTPS guarded writer with simulated stale legacy tab",legacyWriterExclusionProven:false,releaseAdmission:false}));
+assert.equal(checks,21);

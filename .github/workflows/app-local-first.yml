@@ -19,6 +19,8 @@ on:
       - 'technical/native-reliability/legacy-baseline.fixture.mjs'
       - 'technical/native-reliability/build-production-authority.mjs'
       - 'technical/native-reliability/build-production-writer.mjs'
+      - 'technical/native-reliability/build-handoff-guarded-writer.mjs'
+      - 'technical/native-reliability/check-handoff-guarded-writer-browser.mjs'
       - 'technical/native-reliability/build-controller-integration.mjs'
       - 'technical/native-reliability/build-production-release-candidate.mjs'
       - 'technical/native-reliability/check-production-release-candidate-browser.mjs'
@@ -136,7 +138,9 @@ jobs:
       - name: Build private production maintenance boundary
         run: node technical/native-reliability/build-production-authority.mjs
       - name: Build guarded production write candidate
-        run: node technical/native-reliability/build-production-writer.mjs
+        run: |
+          node technical/native-reliability/build-production-writer.mjs
+          node technical/native-reliability/build-handoff-guarded-writer.mjs
       - name: Generate private HTTPS controller integration package
         run: |
           node technical/native-reliability/build-controller-integration.mjs
@@ -162,7 +166,9 @@ jobs:
       - name: Check read-only production boundary on intercepted HTTPS
         run: node technical/native-reliability/check-production-authority-browser.mjs
       - name: Check guarded production transaction candidate
-        run: node technical/native-reliability/check-production-writer-browser.mjs
+        run: |
+          node technical/native-reliability/check-production-writer-browser.mjs
+          node technical/native-reliability/check-handoff-guarded-writer-browser.mjs
       - name: Exercise all four native controllers with scoped write runtime
         run: |
           node controller-rehearsal-tests/assembled-app-browser.mjs
