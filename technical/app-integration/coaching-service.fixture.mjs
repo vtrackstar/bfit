@@ -109,9 +109,11 @@ export function createCoachingServiceFixture(){
    }
    const tasks=s.tasks.map(t=>{
     const followupPending=t.status==="delivered"&&t.review?.tasks[0]?.followups.some(f=>f.answer===null)===true;
-    return {id:t.id,client:a.owner,kind:t.kind,state:t.status==="delivered"?(followupPending?"open":"closed"):t.status==="requested"?"draft":t.status,
+    // A delivered response is not proof the consultation took place.
+    const consultationUnverified=t.kind==="consultation"&&t.status==="delivered";
+    return {id:t.id,client:a.owner,kind:t.kind,state:t.status==="delivered"?(followupPending||consultationUnverified?"open":"closed"):t.status==="requested"?"draft":t.status,
      // Original delivery deadline is not a verified follow-up deadline.
-     due:followupPending?null:t.due,estimate:capacity.estimates[t.id]??null,actual:capacity.actuals[t.id]??null,revision:"fixture-task-revision",evidence:t.status==="uncertain"?"unknown":"verified",safety:e.safety,origin:t.status==="approved"?"human":"none"};
+     due:followupPending||consultationUnverified?null:t.due,estimate:capacity.estimates[t.id]??null,actual:capacity.actuals[t.id]??null,revision:"fixture-task-revision",evidence:t.status==="uncertain"||consultationUnverified?"unknown":"verified",safety:e.safety,origin:t.status==="approved"?"human":"none"};
    });
    const q=coachModel.project({asOf,coverage:capacity.coverage,available:capacity.available,buffer:capacity.buffer,otherCommitments:capacity.otherCommitments,clients:[{id:a.owner,tier:a.tier,period:eligible?"active":"unknown",start:a.start,end:a.end,verification:eligible?"verified":"unknown",accepted:true,terms:a.terms,access:e.safety}],tasks});
    return {ok:true,...q};
