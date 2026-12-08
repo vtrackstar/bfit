@@ -1,0 +1,24 @@
+name: BFit isolated cancellation qualification
+on:
+  push:
+    branches: [test/app-pass3-cancellation-qualification-2026-12-08]
+    paths:
+      - 'technical/native-reliability/*cancellation-browser*'
+      - '.github/workflows/app-cancellation-private.yml'
+permissions:
+  contents: read
+jobs:
+  cancellation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - run: node technical/native-reliability/check-offline-cancellation-browser.mjs
