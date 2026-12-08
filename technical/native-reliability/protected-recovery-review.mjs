@@ -20,7 +20,7 @@ export async function observeDraftState(idb){
  try{
   const db=await new Promise((resolve,reject)=>{
    const request=idb.open(DRAFT_DB);let absent=false,blocked=false;
-   request.onupgradeneeded=()=>{absent=request.oldVersion===0;try{request.transaction.abort();}catch{}};
+   request.onupgradeneeded=event=>{absent=event.oldVersion===0;try{request.transaction.abort();}catch{}};
    request.onblocked=()=>{blocked=true;reject(Error("Draft storage blocked"));};
    request.onerror=()=>absent&&!blocked?resolve(null):reject(request.error);
    request.onsuccess=()=>{if(blocked||absent){request.result.close();reject(Error("Unexpected draft open"));}else resolve(request.result);};
