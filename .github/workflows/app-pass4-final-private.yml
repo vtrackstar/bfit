@@ -1,7 +1,7 @@
 name: BFit Pass 4 combined qualification (private)
 on:
   push:
-    branches: [test/app-pass4-final-qualification-2026-12-08]
+    branches: [test/app-pass4-reflow-corrections-2026-12-08]
     paths:
       - 'technical/native-reliability/*transactional-*'
       - 'technical/native-reliability/routine-transaction-runtime.mjs'
@@ -152,6 +152,7 @@ jobs:
         if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         env:
           BFIT_PASS4_FINAL: '1'
+          BFIT_PASS4_STRICT_REFLOW: '1'
         run: node technical/native-reliability/check-app-pass4-accessibility-browser.mjs
       - name: Verify completed workout-state observations
         if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
