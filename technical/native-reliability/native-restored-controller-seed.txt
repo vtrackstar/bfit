@@ -10,6 +10,6 @@ export async function seedNativeRestoredFixture(idb,raw,restored,{confirmed=fals
  const rows=[...structuredClone(restored.rows),[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]];
  const seed=valid({schema:1,revision:restored.revision+1,quarantined:false,rows});
  await run(idb,(current,os)=>{if(current!==undefined||!sameSource(c))fail("Existing controller fixture");os.add(seed,KEY);});
- const saved=await inspectFixture(idb);if(saved.status!=="ready"||JSON.stringify(saved.snapshot)!==JSON.stringify(seed))fail("Controller seed readback unavailable");
+ const saved=await inspectAuthority(idb);if(saved.status!=="ready"||JSON.stringify(saved.snapshot)!==JSON.stringify(seed))fail("Controller seed readback unavailable");
  return {status:"fictional-controller-seeded",trainingAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
 }
