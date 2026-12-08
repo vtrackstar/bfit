@@ -33,6 +33,7 @@ on:
       - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'
       - 'technical/native-reliability/check-routine-migration-browser.mjs'
       - 'technical/native-reliability/routine-record-review.mjs'
+      - 'technical/native-reliability/*consolidated-app*'
       - 'technical/native-reliability/check-routine-interruption-browser.mjs'
       - 'technical/native-reliability/build-transactional-guide-education.mjs'
       - 'technical/native-reliability/transactional-free-guide-education.mjs'
@@ -219,6 +220,9 @@ jobs:
           node technical/native-reliability/check-routine-timer-ownership-browser.mjs
           node technical/native-reliability/check-routine-migration-browser.mjs
           node technical/native-reliability/check-routine-interruption-browser.mjs
+          node technical/native-reliability/build-consolidated-app-audit.mjs
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+          node technical/native-reliability/check-consolidated-app-browser.mjs
       - name: Verify sealed production path candidate and disabled writers
         run: node technical/native-reliability/check-production-release-candidate-browser.mjs
       - name: Test combined app routes and shared records

@@ -1,0 +1,60 @@
+// Private consolidated package, not production authority. Preserve original intermediate builds.
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync,cpSync,existsSync,mkdirSync,readdirSync,lstatSync} from "node:fs";
+import {join,dirname,relative,posix} from "node:path";
+import {createHash} from "node:crypto";
+import {gzipSync} from "node:zlib";
+const root="consolidated-app-audit",source="transactional-all-routines-rehearsal";
+assert(!existsSync(root));cpSync(source,root,{recursive:true,errorOnExist:true});
+const put=(path,raw)=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),raw);};
+const get=path=>readFileSync(join(root,path),"utf8");
+const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b);};
+// These exact dependencies previously came from the test server's main-source fallback.
+for(const path of ["shared/manual-safety.js","guides/conditioning/style.css"]){assert(existsSync(join("main-source",path)));put(path,readFileSync(join("main-source",path)));}
+const routines=[
+ ["build-glutes","Build Your Glutes","guides/build-your-glutes/index.html"],
+ ["build-mobility","Build Your Mobility","guides/build-your-mobility/index.html"],
+ ["build-conditioning","Build Your Conditioning","guides/build-your-conditioning/index.html"],
+ ["keep-moving","Keep Moving 50+","guides/50-plus/activities/index.html"],
+ ["weekend-warrior","Weekend Warrior","guides/weekend-warrior/index.html"]
+];
+let shell=get("app/shell.mjs");
+shell=replace(shell,'const tabs=["Today","Train","Progress","Learn","More"];','const tabs=["Today","Train","Progress","Learn","More"];\nconst routineRoutes='+JSON.stringify(routines)+';');
+shell=replace(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){\n  const records=card("Safety and existing training","Review safety restrictions or prepare a protected copy of older website records. These private tools do not activate imported training.");external(records,"Review safety records","./safety-center.html");external(records,"Review existing training records","./migration.html");');
+shell=replace(shell,'if(selected==="Train"&&lean){const s=card("Personalized programs"', 'if(selected==="Train"&&lean){for(const [id,title,path] of routineRoutes){const q=safety(id),s=card(title,!q.ok?"Safety record needs review.":q.blocked?"Training paused — review the originating safety concern.":"Open your routine to build or review your training.");if(!q.ok||q.blocked)s.classList.add("warning");external(s,"Open "+title,"../"+path);}const s=card("Personalized programs"');
+shell=replace(shell,'if(lean){action(s,"Browse educational resources"','if(lean){external(s,"Review existing training records","./migration.html");action(s,"Browse educational resources"');
+put("app/shell.mjs",shell);
+const integrated=[...routines.map(x=>x[2]),"guides/50-plus/index.html","guides/50-plus/plan/index.html","guides/50-plus/progress/index.html"];
+const educational=["guides/50-plus/example-week.html","guides/athleticism/example-week.html","guides/conditioning/example-week.html","guides/foundation/example-week.html","guides/gamer-fit/walkthrough.html","guides/mobility/example-week.html","guides/run-strong/example-week.html"];
+for(const path of [...new Set([...integrated,...educational])]){
+ let html=get(path);assert(/<main\b[^>]*>/.test(html));
+ const relativeApp=posix.relative(posix.dirname(path),"app/index.html");
+ html=html.replace(/<main\b[^>]*>/,tag=>tag+'<p class="bfit-app-return"><a href="'+relativeApp+'#train">Back to BFit app</a> · <a href="'+posix.relative(posix.dirname(path),"app/safety-center.html")+'">Review safety records</a></p>');
+ put(path,html);
+}
+let migration=get("app/migration.html");migration=replace(migration,"</main>",'<p><a href="./index.html#more">Back to BFit app</a></p></main>');put("app/migration.html",migration);
+// Independently enumerate every file rather than inheriting a partial inventory.
+function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const p=join(dir,n),st=lstatSync(p);assert(!st.isSymbolicLink(),p);if(st.isDirectory())result.push(...walk(p));else{assert(st.isFile(),p);result.push(relative(root,p));}}return result;}
+const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);
+const missing=[],externalRuntime=[],navigation=[];
+const base="https://vtrackstar.github.io/bfit/app-rehearsal/";
+for(const path of paths.filter(x=>x.endsWith(".html"))){
+ const html=get(path);
+ for(const m of html.matchAll(/<(script|link)\b[^>]*>/gi)){
+  const tag=m[0],script=m[1].toLowerCase()==="script";if(!script&&!/\brel\s*=\s*["']stylesheet["']/i.test(tag))continue;
+  const value=tag.match(script?/\bsrc\s*=\s*["']([^"']+)["']/i:/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];if(!value||value.startsWith("data:"))continue;
+  const u=new URL(value,base+path);if(!u.href.startsWith(base)){externalRuntime.push({path,value});continue;}
+  const target=u.pathname.slice(new URL(base).pathname.length);if(!set.has(target))missing.push({path,target});
+ }
+ if(!path.startsWith("offline/"))for(const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)){
+  const raw=m[1];if(raw.startsWith("#")||/^(mailto:|tel:|data:)/i.test(raw))continue;
+  const u=new URL(raw,base+path);if(u.href.startsWith(base)){const target=u.pathname.slice(new URL(base).pathname.length).replace(/\/$/,"/index.html");if(!set.has(target))navigation.push({path,target});}
+ }
+}
+assert.deepEqual(missing,[],"Missing direct runtime dependency");assert.deepEqual(externalRuntime,[],"External runtime dependency");
+const entries=paths.map(path=>{assert(!/(^|\/)(technical|private|secrets|credentials|node_modules|\.git)(\/|$)/i.test(path),path);assert(!/\.(pem|key|env|sqlite|zip)$/i.test(path),path);const b=readFileSync(join(root,path));return {path,bytes:b.length,gzipBytes:gzipSync(b).length,sha256:createHash("sha256").update(b).digest("hex")};});
+const stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),gzipBytesEstimate:entries.reduce((n,e)=>n+e.gzipBytes,0),unresolvedNavigation:navigation.length};
+put(manifest,JSON.stringify({scope:"private consolidated audit package; not production admission",releaseAdmission:false,stats,entries},null,2));
+writeFileSync("consolidated-app-navigation-audit.json",JSON.stringify({missing,externalRuntime,navigation,stats,releaseAdmission:false},null,2));
+console.log(JSON.stringify({scope:"consolidated exact-file inventory and direct runtime audit",...stats,releaseAdmission:false}));
+console.log("UNRESOLVED NAVIGATION "+JSON.stringify(navigation.slice(0,50)));

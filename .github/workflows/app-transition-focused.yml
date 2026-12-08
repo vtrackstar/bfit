@@ -8,6 +8,7 @@ on:
       - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'
       - 'technical/native-reliability/check-routine-migration-browser.mjs'
       - 'technical/native-reliability/routine-record-review.mjs'
+      - 'technical/native-reliability/*consolidated-app*'
       - 'technical/native-reliability/check-routine-interruption-browser.mjs'
       - 'technical/native-reliability/*migration-screen*'
       - 'technical/native-reliability/*exact-route-transition*'
@@ -67,6 +68,8 @@ jobs:
           node technical/native-reliability/build-transactional-mobility.mjs
           node technical/native-reliability/build-transactional-conditioning.mjs
           node technical/native-reliability/build-transactional-remaining-routines.mjs
+          node technical/native-reliability/build-consolidated-app-audit.mjs
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
       - name: Install diagnostic browsers
         id: browsers
         run: |
@@ -104,3 +107,6 @@ jobs:
       - name: Check interrupted Weekend Warrior timer recovery
         if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
         run: node technical/native-reliability/check-routine-interruption-browser.mjs
+      - name: Audit standalone consolidated app navigation
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/check-consolidated-app-browser.mjs
