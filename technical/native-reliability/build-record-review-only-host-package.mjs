@@ -46,7 +46,12 @@ const seen=new Set();
 function visit(p){if(seen.has(p))return;seen.add(p);if(!output.has(p))put(p,read(p));for(const d of dependencies(p,output.get(p)))visit(d);}
 visit(ui);
 assert(seen.has(authority)&&seen.has(backup)&&seen.has("app/native-recovery-review.mjs")&&seen.has("app/routine-record-review.mjs"));
-assert(![...output.keys()].some(p=>/worker|timer|shell|pistol-action-recovery|routine-transaction|migration\.html|empty-records|seedNativeRestored/i.test(p)));
+// Conditioning app-state imports its pure timer math for validation. This is
+// not a UI controller, clock, lock or persistence adapter. Preserve native math.
+const excluded=[...output.keys()].filter(p=>/worker|timer|shell|pistol-action-recovery|routine-transaction|migration\.html|empty-records|seedNativeRestored/i.test(p)&&p!=="guides/conditioning/timer.mjs");
+assert.deepEqual(excluded,[],"Unexpected executable controller dependencies");
+const timer=output.get("guides/conditioning/timer.mjs");
+assert(timer&&timer.includes("Pure phase timer")&&!/\b(?:indexedDB|localStorage|sessionStorage|navigator|document|setInterval|setTimeout|fetch)\b/.test(timer),"Pure timer dependency only");
 const legacyRefs=[];
 for(const e of parent.entries){
  if(!/\.(?:html|m?js|json|webmanifest)$/.test(e.path))continue;
