@@ -8,6 +8,7 @@ on:
       - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'
       - 'technical/native-reliability/audit-supported-route-bridge.mjs'
       - 'technical/native-reliability/build-supported-route-bridge-preview.mjs'
+      - 'technical/native-reliability/build-education-transition-preview.mjs'
       - 'technical/native-reliability/legacy-source-review-ui.*'
       - 'technical/app-integration/portable-transfer-contract.mjs'
       - 'technical/app-integration/check-portable-transfer-contract.mjs'
@@ -63,3 +64,6 @@ jobs:
 
       - name: Assemble isolated training route bridge and preserve original source hashes
         run: node technical/native-reliability/build-supported-route-bridge-preview.mjs
+
+      - name: Assemble seven isolated education transitions and verify static identifiers
+        run: node technical/native-reliability/build-education-transition-preview.mjs
