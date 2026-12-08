@@ -53,7 +53,7 @@ export function createPersonalizedFixture(){
  function record(s,a,c,resolve){
   const p=current(s,c,resolve),w=s.active,r=w?.rows.find(x=>x.id===a.row);
   if(a.expected!==s.version||!w||!p||p.reference.revision!==w.revision||!r||w.actual.some(x=>x.row===a.row)||w.blocks&&nextScheduledRow(w)!==a.row)return deny(s,"entry refused");
-  const actual=Array.isArray(r.metrics)?normalizeRichActual(r,a):a.unit===r.unit&&typeof a.skipped==="boolean"&&(a.skipped?a.actual===null:int(a.actual,0,100000))?{row:a.row,unit:a.unit,actual:a.actual,skipped:a.skipped}:null;
+  const actual=Array.isArray(r.metrics)?normalizeRichActual(r,a):exact(a,["expected","row","unit","actual","skipped"])&&a.unit===r.unit&&typeof a.skipped==="boolean"&&(a.skipped?a.actual===null:int(a.actual,0,100000))?{row:a.row,unit:a.unit,actual:a.actual,skipped:a.skipped}:null;
   if(!actual)return deny(s,"entry refused");
   const n=copy(s);n.version++;n.active.actual.push(actual);return {ok:true,state:n};
  }
