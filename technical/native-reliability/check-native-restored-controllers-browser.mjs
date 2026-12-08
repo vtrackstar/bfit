@@ -169,6 +169,16 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  await heldPage.goto(controllerOrigin+prefix+"app/index.html");
  await heldPage.getByText("Training paused — review the originating safety concern.",{exact:true}).first().waitFor();
  ck(await heldPage.getByText("Training paused — review the originating safety concern.",{exact:true}).count()===4,name+" four milestone summaries see restored hold");
+ // Open the actual held milestone controllers, not just the app summary.
+ for(const guide of ["first-push-up","first-pull-up"]){
+  await heldPage.goto(controllerOrigin+prefix+"milestones/"+guide+"/index.html");
+  await heldPage.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
+  ck(await heldPage.getByRole("button",{name:"Save session",exact:true}).count()===0,name+" restored hold blocks "+guide+" save");
+ }
+ await heldPage.goto(controllerOrigin+prefix+"milestones/first-5k/index.html");
+ await heldPage.locator("#backupReview").waitFor();
+ ck(!await heldPage.locator("#dashboard").isVisible(),name+" restored hold blocks 5K dashboard");
+ ck(!await heldPage.locator("#start").isVisible(),name+" restored hold blocks 5K timer");
  const heldChecks=[
  ["guides/build-your-glutes/index.html",async p=>p.locator("#gluteSharedStatus").isVisible()],
  ["guides/build-your-mobility/index.html",async p=>p.getByRole("button",{name:"Save how this felt",exact:true}).count().then(n=>n===0)],
@@ -221,6 +231,26 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  const conditioning=await row("bfit.conditioning.public.v1");ck(JSON.stringify(conditioning.settings)===JSON.stringify(initial["bfit.conditioning.public.v1"].settings)&&conditioning.app.history.logs.length===0,name+" Conditioning prior plan retained; no invented workout");
  await page.goto(controllerOrigin+prefix+"app/index.html");await page.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
  for(const [key] of restored.rows.filter(([k])=>k.startsWith("bfit-first"))){ck(JSON.stringify(await row(key))===JSON.stringify(initial[key]),name+" untouched milestone history "+key);}
+ // Genuine pre-hold restore: use native next-action screens, never edit the held backup.
+ await page.clock.setSystemTime(new Date("2026-12-10T23:00:00Z"));
+ for(const guide of ["first-push-up","first-pull-up"]){
+  const push=guide==="first-push-up",key=push?"bfit-first-pushup-v1":"bfit-first-pullup-v1";
+  await page.goto(controllerOrigin+prefix+"milestones/"+guide+"/index.html");
+  await page.getByRole("button",{name:"Record my first repetition",exact:true}).waitFor();
+  const beforeAction=await row(key);
+  await page.getByRole("button",{name:"Record my first repetition",exact:true}).click();
+  await page.getByText("Confirm the achievement or practice choice and review unfinished entries first.",{exact:true}).waitFor();
+  ck(JSON.stringify(await row(key))===JSON.stringify(beforeAction),name+" restored "+guide+" refuses unconfirmed achievement");
+  // Native control requires explicit fictional achievement confirmation.
+  await page.getByLabel(push?"I already completed a floor push-up: knees off the floor, chest lowered to the floor, then straight arms with chest and hips moving together.":"I already completed an unassisted pull-up on a regular bar, with no foot, band or machine assistance.",{exact:true}).check();
+  await page.getByRole("button",{name:"Record my first repetition",exact:true}).click();
+  await page.getByText("Achievement recorded. No workout completion counted.",{exact:true}).waitFor();
+  const awarded=await row(key);
+  ck((push?awarded.plan.milestone:awarded.milestone)&&JSON.stringify(awarded.history)===JSON.stringify(beforeAction.history),name+" actual restored "+guide+" achievement preserves history without workout credit");
+  await page.reload();
+  ck(JSON.stringify(await row(key))===JSON.stringify(awarded),name+" restored "+guide+" achievement persists");
+ }
+
  ck(await page.evaluate(()=>localStorage.length===0),name+" eligible controllers no competing legacy storage");
  await page.reload();await page.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
  ck((await row("bfit-weekend-warrior-v1")).logs["1-0"].done===true,name+" post-restore native action survives reload");
