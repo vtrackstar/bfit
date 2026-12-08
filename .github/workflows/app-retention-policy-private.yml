@@ -1,0 +1,21 @@
+name: BFit offline retention policy (private)
+on:
+  push:
+    branches: [test/app-pass3-retention-policy-2026-12-07]
+    paths:
+      - 'technical/native-reliability/*offline-training-retention*'
+      - '.github/workflows/app-retention-policy-private.yml'
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/native-reliability/check-offline-training-retention-policy.mjs
