@@ -1,0 +1,101 @@
+name: BFit Pass 7 final scoped recovery qualification (private)
+on:
+  push:
+    branches: [test/app-pass7-reliability-2026-12-08]
+    paths:
+      - 'technical/native-reliability/check-pass7-local-privacy-browser.mjs'
+      - 'technical/native-reliability/assembled-app-shell.mjs'
+      - 'technical/native-reliability/local-record-backup.fixture.mjs'
+      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
+      - 'technical/native-reliability/check-pass7-backup-bytes-browser.mjs'
+      - '.github/workflows/app-pass7-final-private.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-pass7-final-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  transition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Check optimized scoped storage behavior
+        run: node technical/native-reliability/check-scoped-routine-storage.mjs
+      - name: Assemble exact source and private transaction package
+        id: assemble
+        run: |
+          node technical/native-reliability/assemble-local-app.mjs
+          node technical/native-reliability/build-production-writer.mjs
+          node technical/native-reliability/build-handoff-guarded-writer.mjs
+          node technical/native-reliability/build-controller-integration.mjs
+          node technical/native-reliability/build-migration-screen.mjs
+          node technical/native-reliability/build-exact-route-transition.mjs
+          node technical/native-reliability/build-common-safety-center.mjs
+          node technical/native-reliability/build-transactional-guide-education.mjs
+          node technical/native-reliability/build-transactional-glutes.mjs
+          node technical/native-reliability/build-transactional-mobility.mjs
+          node technical/native-reliability/build-transactional-conditioning.mjs
+          node technical/native-reliability/build-transactional-remaining-routines.mjs
+          node technical/native-reliability/build-consolidated-app-audit.mjs
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Inventory sealed offline training dependencies (Pass 3 preparation)
+        run: |
+          node technical/native-reliability/audit-offline-training-dependencies.mjs
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit
+      - name: Install diagnostic browsers
+        id: browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Check actual local record privacy and explicit file download
+        run: node technical/native-reliability/check-pass7-local-privacy-browser.mjs
+      - name: Recheck nine-routine preservation and protected copy
+        run: node technical/native-reliability/check-routine-migration-browser.mjs
+      - name: Verify strict backup bytes and receipt families
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/bfit-backup-final-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node technical/native-reliability/check-pass7-backup-bytes-browser.mjs
+      - name: Check guarded writer and actual migration
+        run: |
+          node technical/native-reliability/check-handoff-guarded-writer-browser.mjs
+          node technical/native-reliability/check-migration-screen-browser.mjs
+      - name: Check exact consolidated navigation and dependency closure
+        run: |
+          node technical/native-reliability/check-consolidated-app-browser.mjs
+          node technical/native-reliability/review-offline-runtime-closure.mjs
+      - name: Recheck offline install and native training
+        run: node technical/native-reliability/check-offline-training-install-browser.mjs
