@@ -1,0 +1,98 @@
+name: BFit nested offline worker coexistence (private)
+on:
+  push:
+    branches: [test/app-pass3-offline-coexistence-2026-12-08]
+    paths:
+      - 'technical/native-reliability/*transactional-*'
+      - 'technical/native-reliability/routine-transaction-runtime.mjs'
+      - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'
+      - 'technical/native-reliability/check-routine-migration-browser.mjs'
+      - 'technical/native-reliability/routine-record-review.mjs'
+      - 'technical/native-reliability/*consolidated-app*'
+      - 'technical/native-reliability/check-app-beginner-journeys-browser.mjs'
+      - 'technical/native-reliability/check-routine-interruption-browser.mjs'
+      - 'technical/native-reliability/*migration-screen*'
+      - 'technical/native-reliability/*exact-route-transition*'
+      - 'technical/native-reliability/*common-safety*'
+      - 'technical/native-reliability/safety-center.mjs'
+      - 'technical/native-reliability/*offline-training*'
+      - 'technical/native-reliability/training-offline-*'
+      - 'technical/native-reliability/review-offline-runtime-closure.mjs'
+      - 'technical/native-reliability/audit-resource-efficiency.mjs'
+      - 'technical/native-reliability/check-independent-app-origin-browser.mjs'
+      - 'technical/native-reliability/check-offline-worker-coexistence-browser.mjs'
+      - '.github/workflows/app-offline-coexistence-private.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-offline-coexistence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  transition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Check optimized scoped storage behavior
+        run: node technical/native-reliability/check-scoped-routine-storage.mjs
+      - name: Assemble exact source and private transaction package
+        id: assemble
+        run: |
+          node technical/native-reliability/assemble-local-app.mjs
+          node technical/native-reliability/build-production-writer.mjs
+          node technical/native-reliability/build-handoff-guarded-writer.mjs
+          node technical/native-reliability/build-controller-integration.mjs
+          node technical/native-reliability/build-migration-screen.mjs
+          node technical/native-reliability/build-exact-route-transition.mjs
+          node technical/native-reliability/build-common-safety-center.mjs
+          node technical/native-reliability/build-transactional-guide-education.mjs
+          node technical/native-reliability/build-transactional-glutes.mjs
+          node technical/native-reliability/build-transactional-mobility.mjs
+          node technical/native-reliability/build-transactional-conditioning.mjs
+          node technical/native-reliability/build-transactional-remaining-routines.mjs
+          node technical/native-reliability/build-consolidated-app-audit.mjs
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Inventory sealed offline training dependencies (Pass 3 preparation)
+        run: |
+          node technical/native-reliability/audit-offline-training-dependencies.mjs
+          node technical/native-reliability/audit-resource-efficiency.mjs consolidated-app-audit
+      - name: Install diagnostic browsers
+        id: browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Audit standalone consolidated app navigation
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/check-consolidated-app-browser.mjs
+      - name: Reconcile runtime requests with static offline candidates
+        if: always() && !cancelled() && steps.assemble.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: node technical/native-reliability/review-offline-runtime-closure.mjs
+      - name: Qualify both nested worker installation orders and disconnected coexistence
+        run: node technical/native-reliability/check-offline-worker-coexistence-browser.mjs
