@@ -1,15 +1,28 @@
 
 // Appended only in intercepted native-restoration browser tests. Never ship.
 // This is a new independent fictional authority, not activation of the protected database.
-export async function seedNativeRestoredFixture(idb,raw,restored,{confirmed=false}={}){
+async function seedRestoredFixtureInternal(idb,raw,restored,{confirmed=false}={},migrationGuard){
  if(location.origin!=="https://bfit-native-restore-fixture.invalid"||location.pathname!=="/bfit/app-rehearsal/probe.html"||globalThis.isSecureContext!==true||confirmed!==true)fail("Synthetic controller seed unavailable");
  const backup=await import("./local-record-backup.fixture.mjs"),file=new Blob([raw]),p=await backup.parseBackup(file),native=await backup.reviewNativeBackup(idb,file);
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,"0")).join("");
  if(native.disposition!=="archive-review-only"||native.digest!==p.digest||restored?.scope!=="fictional-restore-only"||restored.trainingAuthorized!==false||restored.sourceFileDigest!==digest||restored.revision!==p.snapshot.revision+2||JSON.stringify(restored.rows)!==JSON.stringify(p.snapshot.rows)||p.snapshot.rows.some(([k])=>k===BASELINE))fail("Synthetic source evidence mismatch");
+ // Reject the entire mixed-file activation rather than silently omit a family.
+ // The original archive stays available and no new timer owner is created.
+ const {reviewImported5K}=await import("./review-imported-5k-disposition.mjs");
+ const checkMigration=()=>{if(migrationGuard&&!["absent","review-only"].includes(reviewImported5K(p.snapshot,native.native).status))fail("Imported 5K requires separate archival disposition");};
+ checkMigration();
  const c=await capture();if(c.bytes!=="[]"||!sameSource(c))fail("Destination legacy data present");
  const rows=[...structuredClone(restored.rows),[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]];
  const seed=valid({schema:1,revision:restored.revision+1,quarantined:false,rows});
- await run(idb,(current,os)=>{if(current!==undefined||!sameSource(c))fail("Existing controller fixture");os.add(seed,KEY);});
+ await run(idb,(current,os)=>{if(current!==undefined||!sameSource(c))fail("Existing controller fixture");checkMigration();os.add(seed,KEY);});
  const saved=await inspectAuthority(idb);if(saved.status!=="ready"||JSON.stringify(saved.snapshot)!==JSON.stringify(seed))fail("Controller seed readback unavailable");
  return {status:"fictional-controller-seeded",trainingAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+}
+
+// Existing behavioral harness intentionally seeds exact fictional mixed records.
+// Never expose this bypass outside the intercepted qualification harness.
+export const seedNativeRestoredFixture=(idb,raw,restored,options)=>seedRestoredFixtureInternal(idb,raw,restored,options,false);
+export async function seedMigrationGuardedFixture(idb,raw,restored,options){
+ try{return await seedRestoredFixtureInternal(idb,raw,restored,options,true);}
+ catch{return {status:"blocked",trainingAuthorized:false,restoreAuthorized:false,releaseAdmission:false};}
 }
