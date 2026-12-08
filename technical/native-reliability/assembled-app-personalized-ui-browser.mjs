@@ -11,6 +11,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  try{for(const scenario of ["normal","abort","postcommit","foreign"]){
   const ctx=await browser.newContext({viewport:{width:scenario==="normal"?320:390,height:844},timezoneId:"UTC"});await ctx.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());
   const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));await p.clock.install({time:new Date("2026-12-07T12:00:00Z")});
+  await p.addInitScript(()=>{const start=window.setInterval.bind(window),stop=window.clearInterval.bind(window),ids=new Set();window.__bfitTimerIntervals=()=>ids.size;window.setInterval=(fn,ms,...args)=>{const id=start(fn,ms,...args);if(ms===250&&fn?.name==="paintRest")ids.add(id);return id;};window.clearInterval=id=>{ids.delete(id);return stop(id);};});
   const btn=n=>p.getByRole("button",{name:n,exact:true}),saved=()=>p.getByText("Saved on this device.",{exact:true}).waitFor();
   const actual=async(unit,value)=>{await p.getByLabel("Actual "+unit,{exact:true}).fill(String(value));await p.getByLabel("Recovery",{exact:true}).selectOption("normal");await p.getByLabel("No pain or uncertainty about symptoms during this row.",{exact:true}).check();};
   await p.goto(url);await btn("Initialize fictional app records").click();await btn("Train").click();await p.getByRole("link",{name:"Open personalized training preview",exact:true}).click();await btn("Preview fictional plan").waitFor();
@@ -47,17 +48,17 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     t(journal(await read(p)).events.at(-1).method==="report"&&await btn("Save actual row").count()===0,"actual safety stop");
   }else{
     await btn("Save actual row").click();await saved();
-    const after=await read(p);t(journal(after).events.at(-1).args.variables.load.value===17.5,"actual load saved");t(await p.evaluate(()=>document.activeElement?.textContent==="Example strength movement B"),"save focus at next exercise");
+    const after=await read(p);t(journal(after).events.at(-1).args.variables.load.value===17.5,"actual load saved");t(await p.evaluate(()=>window.__bfitTimerIntervals()===0),"idle workout has no countdown polling");t(await p.evaluate(()=>document.activeElement?.textContent==="Example strength movement B"),"save focus at next exercise");
     await p.getByRole("heading",{name:"Example strength movement B",exact:true}).waitFor();
     t(await btn("Complete workout").count()===0,"not completed after one set");
-    await btn("Start 45-second rest").click();await p.getByRole("timer",{name:"Rest countdown"}).filter({hasText:/0:4[0-5]/}).waitFor();await p.clock.fastForward(46000);
+    await btn("Start 45-second rest").click();await p.getByRole("timer",{name:"Rest countdown"}).filter({hasText:/0:4[0-5]/}).waitFor();t(await p.evaluate(()=>window.__bfitTimerIntervals()===1),"one active countdown");await btn("Start 45-second rest").click();t(await p.evaluate(()=>window.__bfitTimerIntervals()===1),"restarting does not accumulate timers");await p.clock.fastForward(46000);t(await p.evaluate(()=>window.__bfitTimerIntervals()===0),"finished timer releases polling");
     await p.getByRole("timer",{name:"Rest countdown"}).getByText("Timer finished",{exact:true}).count();t((await p.locator("#rest-clock").textContent())==="Timer finished"&&same(after,await read(p)),"timer no workout credit");
     await ctx.setOffline(true);await p.getByRole("heading",{name:"Delivery verification unavailable",exact:true}).waitFor();t(await btn("Save actual row").count()===0,"offline blocks new entry");t(await p.getByText(/Already confirmed work stays on this device. Unsaved entries are not recorded/).count()===1,"offline distinguishes saved and unsaved entries");t(same(after,await read(p)),"offline transition retains exact confirmed bytes");await ctx.setOffline(false);await p.getByRole("heading",{name:"Example strength movement B",exact:true}).waitFor();t(same(after,await read(p)),"reconnection does not replay work");
     await p.reload();await p.getByRole("heading",{name:"Example strength movement B",exact:true}).waitFor();
-    t((await p.locator("#rest-clock").textContent())==="Timer not running"&&same(after,await read(p)),"reload resets timer preserves row");
+    t((await p.locator("#rest-clock").textContent())==="Timer not running"&&same(after,await read(p)),"reload resets timer preserves row");t(await p.evaluate(()=>window.__bfitTimerIntervals()===0),"reload does not restart polling");
     await actual("sets",1);await btn("Save actual row").click();await saved();
     await p.getByRole("heading",{name:"Example work interval",exact:true}).waitFor();const preTimer=await read(p);
-    await btn("Start 30-second interval").click();await p.locator("#duration-clock").filter({hasText:/0:2[5-9]|0:30/}).waitFor();await p.clock.fastForward(31000);
+    await btn("Start 30-second interval").click();await p.locator("#duration-clock").filter({hasText:/0:2[5-9]|0:30/}).waitFor();await btn("Stop interval timer").click();t(await p.evaluate(()=>window.__bfitTimerIntervals()===0),"manual stop releases interval");await btn("Start 30-second interval").click();await p.clock.fastForward(31000);t(await p.evaluate(()=>window.__bfitTimerIntervals()===0),"interval completion releases polling");
     t((await p.locator("#duration-clock").textContent())==="Timer finished"&&same(preTimer,await read(p)),"work timer no automatic log");
     await actual("seconds",30);await btn("Save actual row").click();await saved();
     await p.getByRole("heading",{name:"Example recovery interval",exact:true}).waitFor();await actual("seconds",60);await btn("Save actual row").click();await saved();
