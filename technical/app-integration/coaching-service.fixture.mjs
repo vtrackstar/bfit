@@ -119,5 +119,26 @@ export function createCoachingServiceFixture(){
    return {ok:true,...q};
   }catch{return {ok:false};}
  }
- return Object.freeze({initial,project,act,dashboard});
+ // Read-only handoff from an existing verified obligation to the existing
+ // reference lifecycle. This does not authorize an execution adapter, create
+ // an entitlement, activate a plan, send content or persist a second pointer.
+ function reviewRevisionHandoff(s,e,asOf,actor,taskId,referenceState,context,artifact){
+  const hold=reason=>({status:"hold",reason,planActivated:false,sent:false,releaseAdmission:false});
+  try{
+   const a=s.agreement;
+   if(!identity(actor,a,"client")||!active(e,asOf)||!same(a,e.agreement)||e.safety!=="clear"||context?.owner!==a.owner||!id(taskId))return hold("Current agreement or safety requires review");
+   const t=s.tasks.find(x=>x.id===taskId);
+   if(!t||t.kind!=="check-in"||t.status!=="delivered"||!id(t.feedback)||!id(t.receipt)||typeof t.revision!=="string"||t.revision!==e.approvedRevision)return hold("Verified revision delivery unavailable");
+   const prior=refs.parse(e.currentPlan),next=refs.parse(t.revision);
+   if(prior.kind!=="coached"||next.kind!=="coached"||prior.planId!==next.planId||prior.instanceId!==next.instanceId||next.parentRevision!==prior.revision||referenceState.active!==prior.revision||!same(referenceState.records.at(-1),prior))return hold("Current plan changed");
+   // These are independent fictional provider readback fields, not client
+   // submitted claims or actual content. Real content must still pass the
+   // existing private broker and native adapter before activation.
+   if(!exact(artifact,["tenant","owner","agreement","period","terms","task","feedback","receipt","reference","verified","fresh","restricted","contentRight","adapterAdmitted"])||!bound(artifact,a)||artifact.terms!==a.terms||artifact.task!==t.id||artifact.feedback!==t.feedback||artifact.receipt!==t.receipt||artifact.reference!==t.revision||artifact.verified!==true||artifact.fresh!==true||artifact.restricted!==true||artifact.contentRight!=="verified"||artifact.adapterAdmitted!==true)return hold("Private delivery evidence changed");
+   const p=refs.review(referenceState,t.revision,context,()=>({approvedFixture:true,adapterAdmitted:true,eligibility:"active",reference:next}));
+   if(p.status!=="preview")return hold("Training records need review");
+   return {status:"reference-preview-only",reference:p.reference,expectedEpoch:p.expectedEpoch,expectedActive:p.expectedActive,planActivated:false,sent:false,releaseAdmission:false};
+  }catch{return hold("Revision evidence unavailable");}
+ }
+ return Object.freeze({initial,project,act,dashboard,reviewRevisionHandoff});
 }
