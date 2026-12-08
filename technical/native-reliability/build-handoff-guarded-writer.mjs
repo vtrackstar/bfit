@@ -69,7 +69,7 @@ export async function initializeAuthority(idb,confirmed,rows=[]){
  const seed=valid({schema:1,revision:0,quarantined:false,rows:[...structuredClone(rows),[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
  const result=await run(idb,(current,os)=>{if(current!==undefined||!sameSource(c))fail("Initialization conflict");os.add(seed,KEY);return true;});
  authorityObserved=true;
- if(!sameSource(c)){await inspectAuthority(idb);fail("Initialization needs review");}
+ if(!sameSource(c)){observedLegacyEvent=true;await inspectAuthority(idb);fail("Initialization needs review");}
  return result;
 }
 export async function mutateAuthority(idb,options){
