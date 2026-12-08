@@ -14,7 +14,7 @@ for(const [engine,type,width] of cases){
  try{
   const ctx=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce"});
   await ctx.route("**/*",r=>{const url=r.request().url();if(!url.startsWith(base))return r.abort();const path=new URL(url).pathname.slice(new URL(base).pathname.length);if(!paths.has(path))return r.abort();return r.fulfill({contentType:path.endsWith(".html")?"text/html":/\.m?js$/.test(path)?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(root,path))});});
-  const p=await ctx.newPage();
+  const p=await ctx.newPage(),pageErrors=[];p.on("pageerror",e=>pageErrors.push(e.message));
   const heading=title=>p.getByRole("heading",{name:title,exact:true});
   const tab=title=>p.getByRole("button",{name:title,exact:true});
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
@@ -24,13 +24,16 @@ for(const [engine,type,width] of cases){
   ck(await p.getByRole("link",{name:"Review existing training records",exact:true}).isVisible(),"existing history has explicit route");
   ck((await read()).status==="missing","opening app does not create training records");
   await tab("Learn").focus();await p.keyboard.press("Enter");await heading("Learn").waitFor();
-  ck(await p.getByRole("link",{name:"Read "+mobility.title,exact:true}).isVisible(),"learning is discoverable before setup");
+  // Learn intentionally renders its heading before the lazy manifest fetch completes.
+  const mobilityLink=p.getByRole("link",{name:"Read "+mobility.title,exact:true});await mobilityLink.waitFor();
+  ck(await mobilityLink.isVisible(),"learning is discoverable before setup");
+  ck(await p.locator("#screen").getAttribute("aria-busy")===null,"reading manifest completed");
   ck((await read()).status==="missing","reading list does not require initialization");
   await p.getByRole("link",{name:"Read "+mobility.title,exact:true}).click();
   await p.getByRole("link",{name:"Back to BFit app",exact:true}).waitFor();
   ck(await p.getByRole("link",{name:"Back to BFit app",exact:true}).getAttribute("href").then(x=>x.endsWith("#learn")),"reading returns to learning intent");
   ck((await read()).status==="missing","reading guide does not start training");
-  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await heading("Learn").waitFor();
+  await p.getByRole("link",{name:"Back to BFit app",exact:true}).click();await heading("Learn").waitFor();await mobilityLink.waitFor();
   ck(await fit(),"reading directory fits viewport");
   await tab("Today").click();await tab("Start saving workouts on this device").click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await tab("Train").click();await heading("What would you like to work on?").waitFor();
@@ -48,7 +51,8 @@ for(const [engine,type,width] of cases){
   ck(await p.getByRole("link",{name:"Review existing training records",exact:true}).isVisible(),"migration has a distinct destination");
   ck(await fit(),"record controls fit viewport");
   ck(await p.evaluate(()=>localStorage.length===0),"no secondary local storage writes in this walkthrough");
+  ck(pageErrors.length===0,"no uncaught page errors: "+JSON.stringify(pageErrors));
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,cases:cases.length,scope:"automated beginner task walkthrough; independent novice and physical-device testing outstanding",releaseAdmission:false}));assert.equal(checks,19*cases.length);
+console.log(JSON.stringify({checks,cases:cases.length,scope:"automated beginner task walkthrough; independent novice and physical-device testing outstanding",releaseAdmission:false}));assert.equal(checks,21*cases.length);
