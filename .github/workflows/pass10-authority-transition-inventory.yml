@@ -6,6 +6,8 @@ on:
       - 'technical/app-integration/local-production-isolation.mjs'
       - 'technical/app-integration/check-local-production-isolation.mjs'
       - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'
+      - 'technical/app-integration/portable-transfer-contract.mjs'
+      - 'technical/app-integration/check-portable-transfer-contract.mjs'
       - '.github/workflows/pass10-authority-transition-inventory.yml'
   workflow_dispatch:
 permissions:
@@ -30,3 +32,6 @@ jobs:
         run: node technical/app-integration/check-local-production-isolation.mjs
       - name: Inventory pinned public source and classify nine training identities
         run: node technical/native-reliability/audit-legacy-writer-inventory.mjs
+
+      - name: Qualify portable transfer review contract
+        run: node technical/app-integration/check-portable-transfer-contract.mjs
