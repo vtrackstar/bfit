@@ -18,7 +18,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const ctx=await browser.newContext({viewport:{width:320,height:740},timezoneId:"America/New_York",reducedMotion:"reduce"});
   const missing=[],external=[];
   await ctx.route("**/*",r=>{const url=r.request().url(),u=new URL(url),entry=aliases.get(u.pathname);if(u.origin===new URL(base).origin&&entry)return r.fulfill({contentType:"text/html",body:readFileSync(join("consolidated-route-handoff-rehearsal",entry.path))});if(!url.startsWith(base)){external.push(url);return r.abort();}let p=new URL(url).pathname.slice(new URL(base).pathname.length);if(!paths.has(p)){if(["script","stylesheet","document"].includes(r.request().resourceType()))missing.push(p);return r.abort();}return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(root,p))});});
-  const p=await ctx.newPage(),pageErrors=[];p.on("pageerror",e=>pageErrors.push(e.message));await p.goto(base+"app/index.html");
+  const p=await ctx.newPage(),pageErrors=[];p.on("pageerror",e=>pageErrors.push({url:p.url(),error:e.message}));await p.goto(base+"app/index.html");
   await p.getByRole("link",{name:"Review existing training records",exact:true}).waitFor();ck(await p.getByRole("link",{name:"Review existing training records",exact:true}).count()===1,name+" migration available before initialization");
   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await p.getByRole("button",{name:"Train",exact:true}).click();
@@ -44,7 +44,10 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   for(const entry of transition.entries){
    await p.goto(new URL(base).origin+entry.aliases[0]);
    await p.getByRole("link",{name:"Open shared resource",exact:true}).click();
-   await p.waitForURL(new URL(base).origin+entry.canonical);
+   await p.waitForURL(new URL(base).origin+entry.canonical,{waitUntil:"load"});
+   // Do not tear down a newly opened native controller mid-import.
+   if(entry.path.startsWith("guides/")&&entry.kind==="training")await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
+   await p.waitForLoadState("networkidle");
    ck(new URL(p.url()).pathname===entry.canonical,name+" former route reaches sealed resource "+entry.path);
   }
   ck(missing.length===0,name+" no test-server fallback for document/script/style: "+JSON.stringify(missing));

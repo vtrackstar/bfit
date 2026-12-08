@@ -46,17 +46,12 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).fill("8");await ready();
   const saved=await inspect();
   ck(JSON.parse(saved.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")[1]).records["1A"].moves.thrust.reps[0]==="8",name+" real native workout save on independent origin");
-  const access=await old.evaluate(async url=>{
-   const w=window.open(url,"bfit-isolation-probe");
-   let blocked=false;try{void w.localStorage.length;}catch(e){blocked=e.name==="SecurityError";}
-   // Access may initially point at about:blank; check once the cross-origin
-   // navigation has finished using the browser test below instead.
-   return {blocked,opened:!!w};
-  },app+prefix+"app/index.html");
-  ck(access.opened,name+" legacy page can navigate to app without sharing authority");
-  const popup=ctx.pages().find(q=>q!==p&&q!==old);assert(popup);await popup.waitForURL(app+prefix+"app/index.html");
-  ck(await old.evaluate(()=>{const w=window.open("","bfit-isolation-probe");try{void w.localStorage.length;return false;}catch(e){return e.name==="SecurityError";}}),name+" actual cross-origin direct storage access blocked");
-  await popup.close();
+  await old.evaluate(url=>{const frame=document.createElement("iframe");frame.id="isolation";frame.src=url;document.body.append(frame);},app+prefix+"app/index.html");
+  const frame=old.frameLocator("#isolation");
+  await frame.getByRole("button",{name:"Train",exact:true}).waitFor();
+  ck(await frame.getByRole("button",{name:"Train",exact:true}).count()===1,name+" legacy page can load app without sharing authority");
+  ck(await old.evaluate(()=>{try{void document.querySelector("#isolation").contentWindow.localStorage.length;return false;}catch(e){return e.name==="SecurityError";}}),name+" actual cross-origin direct storage access blocked");
+  await old.locator("#isolation").evaluate(e=>e.remove());
   await old.evaluate(()=>localStorage.setItem("bfit-glutes-v1",JSON.stringify({legacy:true,late:true})));
   ck(JSON.stringify(await inspect())===JSON.stringify(saved),name+" late old-origin mutation cannot overwrite canonical rows");
   ck(await old.evaluate(()=>JSON.parse(localStorage.getItem("bfit-glutes-v1")).late===true),name+" old website can still write independently; exclusion NOT proven");
