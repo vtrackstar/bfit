@@ -61,6 +61,7 @@ jobs:
           node technical/native-reliability/build-transactional-glutes.mjs
           node technical/native-reliability/build-transactional-mobility.mjs
           node technical/native-reliability/build-transactional-conditioning.mjs
+          node technical/native-reliability/build-transactional-remaining-routines.mjs
       - name: Install diagnostic browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.64.0
@@ -85,3 +86,6 @@ jobs:
       - name: Check native Conditioning setup and shared hold
         if: always() && !cancelled()
         run: node technical/native-reliability/check-transactional-conditioning-browser.mjs
+      - name: Check native Keep Moving and Weekend Warrior
+        if: always() && !cancelled()
+        run: node technical/native-reliability/check-transactional-remaining-routines-browser.mjs

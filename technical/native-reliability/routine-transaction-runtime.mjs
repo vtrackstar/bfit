@@ -1,8 +1,8 @@
 // Explicit private routine-controller adapter; no global Storage monkeypatch.
 import {inspectFixture,mutateFixture} from "./common-transaction.fixture.mjs";
 export async function startRoutine({key,initialize,renderHost}){
- if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1"].includes(key))throw Error("Private routine rehearsal only");
- let active=null,revision=null,busy=false,blocked=false,render=null;
+ if(location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/")||!["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"].includes(key))throw Error("Private routine rehearsal only");
+ let active=null,revision=null,busy=false,blocked=false,render=null,stopHandler=null;
  const allowed=k=>k===key||k.startsWith("bfit-safety-v1:");
  const requireActive=()=>{if(!active)throw Error("Routine storage outside transaction");return active;};
  const storage={get length(){const s=requireActive();return Array.from({length:s.length},(_,i)=>s.key(i)).filter(allowed).length;},key(i){const s=requireActive();return Array.from({length:s.length},(_,j)=>s.key(j)).filter(allowed)[i]??null;},getItem(k){if(!allowed(k))throw Error("Foreign routine read");return requireActive().getItem(k);},setItem(k,v){if(!allowed(k))throw Error("Foreign routine write");requireActive().setItem(k,v);}};
@@ -21,7 +21,7 @@ export async function startRoutine({key,initialize,renderHost}){
    }
   }
  }
- function stop(message){blocked=true;renderHost.inert=true;status.textContent=message;}
+ function stop(message){blocked=true;try{stopHandler?.();}catch{}renderHost.inert=true;status.textContent=message;}
  async function execute(action){
   if(busy||blocked)return;busy=true;renderHost.inert=true;status.textContent="Saving and checking records…";
   try{
@@ -38,7 +38,7 @@ export async function startRoutine({key,initialize,renderHost}){
  let initial;try{initial=await inspectFixture(indexedDB);}catch{stop("Training records unavailable. Do not start training.");return;}
  if(initial.status!=="ready"){stop("Training records unavailable. Do not start training.");return;}
  revision=initial.snapshot.revision;
- await execute(()=>{render=initialize(storage,{run:execute});if(typeof render!=="function")throw Error("Missing native render");});
+ await execute(()=>{render=initialize(storage,{run:execute,onStop:fn=>{if(typeof fn!=="function")throw Error("Invalid stop handler");stopHandler=fn;}});if(typeof render!=="function")throw Error("Missing native render");});
  // A fresh authority revision must be reviewed before interacting with the
  // stale in-memory controller. No automatic replay of another tab's changes.
  async function review(){if(busy||blocked)return;const observed=revision;renderHost.inert=true;try{const current=await inspectFixture(indexedDB);if(busy||blocked||revision!==observed)return;if(current.status!=="ready"||current.snapshot.revision!==revision){stop("Training or safety records changed. Reload before continuing.");return;}renderHost.inert=false;}catch{stop("Safety records could not be confirmed. Reload before continuing.");}}
