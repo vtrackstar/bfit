@@ -41,6 +41,7 @@ nav a:focus-visible,.card:focus-visible,.about a:focus-visible,.library-link a:f
 .card--coming .coming-title{font-size:1.55rem;line-height:1.2;letter-spacing:-.025em;font-weight:700;margin:8px 0}
 .card--coming .coming-description{color:#c0cbd0;flex:1}
 .card--coming .card-action{color:#c8d6d9}.card--coming .card-action::after{content:none}
+.card--coming[data-app-guide="available"]{cursor:pointer;background:var(--bfit-card);border:1px solid var(--bfit-line);text-decoration:none}.card--coming[data-app-guide="available"] .card-action{color:var(--bfit-action)}.card--coming[data-app-guide="available"] .card-action::after{content:" →"}.card--coming[data-app-guide="available"]:hover{border-color:var(--bfit-action)}.card--coming[data-app-guide="available"]:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
  .skip-to-content{position:absolute;top:-100px;left:16px;z-index:999;background:#a7e3aa;color:#101820;padding:10px 14px;border-radius:8px;font-weight:700;text-decoration:none}.skip-to-content:focus{top:12px;outline:3px solid #fff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
 /* Foundation stays first; span both columns only when the main guide count is odd. */

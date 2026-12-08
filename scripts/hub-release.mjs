@@ -65,6 +65,7 @@ try {
         const teaser=page.locator('.upcoming .card--coming');
         const live=appGuide.release.status==='available';
         assert.equal((await teaser.locator('.coming-title').innerText()).trim(),'The BFit App');
+        assert.equal(await page.locator('#upcoming-title').innerText(),live?'The BFit App':'Coming next');
         assert.equal((await teaser.locator('.card-action').innerText()).trim(),live?'Explore the BFit App':'Coming Soon');
         if(live){assert.equal(await teaser.getAttribute('href'),'app-guide/');assert.equal(await teaser.isEnabled(),true);}
         else{assert.equal(await teaser.getAttribute('disabled'),'');assert.equal(await teaser.locator('a,input').count(),0);assert.equal(await teaser.getAttribute('href'),null);}
