@@ -2,7 +2,8 @@
 import {snapshotDigest} from "./training-sync-contract.mjs";
 const ident=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
 const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
-const keys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"]);
+import {connectedMilestoneKeys,additionalNativeKeys} from "./connected-family-coverage.mjs";
+const keys=new Set(connectedMilestoneKeys),notYetMapped=new Set(additionalNativeKeys);
 export function createAccountLinkReview({inspectLocal,resolveAccount,reviewNativeSnapshot}){
  if(![inspectLocal,resolveAccount,reviewNativeSnapshot].every(x=>typeof x==="function"))throw Error("Trusted diagnostic adapters required");
  let preview=null;
@@ -14,6 +15,8 @@ export function createAccountLinkReview({inspectLocal,resolveAccount,reviewNativ
   const snapshot=structuredClone(s.snapshot);
   // Active attempt, transaction receipts and device-specific metadata remain local.
   if(snapshot.rows.some(([k])=>k==="bfit-fixture-5k-attempt"))throw Error("Interrupted workout");
+  // The four-family fixture must never silently imply complete continuity for an all-nine app.
+  if(snapshot.rows.some(([k])=>notYetMapped.has(k)))throw Error("Additional native records require migration review");
   const rows=snapshot.rows.filter(([k])=>keys.has(k)||k.startsWith("bfit-safety-v1:"));
   if(!rows.length)throw Error("No observed records");
   const native=reviewNativeSnapshot({...snapshot,rows});

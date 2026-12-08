@@ -21,4 +21,8 @@ account.fresh=false;deny(await link.review());account.fresh=true;
 local.snapshot.quarantined=true;deny(await link.review());local.snapshot.quarantined=false;
 local.snapshot.rows.push(["bfit-fixture-5k-attempt","{}"]);deny(await link.review());local.snapshot.rows.pop();
 const held=createAccountLinkReview({inspectLocal:()=>local,resolveAccount:()=>account,reviewNativeSnapshot:()=>({...good(),guides:[{status:"native-valid",safety:"held"},...good().guides.slice(1)]})});deny(await held.review());
-console.log(JSON.stringify({cases:14,scope:"isolated guest account review, injected native and account adapters; no upload",releaseAdmission:false}));
+for(const key of ["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"]){
+ const old=local.snapshot.rows;local.snapshot.rows=[...old,[key,"{}"]];deny(await link.review());local.snapshot.rows=old;
+ const pending=await preview();local.snapshot.rows=[...old,[key,"{}"]];deny(await link.confirm(pending));local.snapshot.rows=old;
+}
+console.log(JSON.stringify({cases:24,scope:"isolated guest account review, injected native and account adapters; no upload",releaseAdmission:false}));
