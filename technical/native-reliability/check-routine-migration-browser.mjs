@@ -12,7 +12,8 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch();
  try{
   const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"});
-  await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();let p,dir;if(u.pathname.startsWith("/bfit/app-rehearsal/")){p=u.pathname.slice("/bfit/app-rehearsal/".length);dir=paths.has(p)?root:null;}else if(u.pathname.startsWith("/bfit/")){p=u.pathname.slice("/bfit/".length);dir=main.has(p)?"main-source":null;}if(!dir)return r.abort();return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(dir,p))});});
+  const route=r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();let p,dir;if(u.pathname.startsWith("/bfit/app-rehearsal/")){p=u.pathname.slice("/bfit/app-rehearsal/".length);dir=paths.has(p)?root:null;}else if(u.pathname.startsWith("/bfit/")){p=u.pathname.slice("/bfit/".length);dir=main.has(p)?"main-source":null;}if(!dir)return r.abort();return r.fulfill({contentType:p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(dir,p))});};
+  await ctx.route("**/*",route);
   const w=await ctx.newPage(),p=await ctx.newPage();
   for(const page of [w,p])await page.clock.install({time:new Date("2026-12-07T23:00:00Z")});
   await w.goto(legacy+"guides/build-your-glutes/index.html");
@@ -64,6 +65,31 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("status").filter({hasText:"No records changed. Restore and training authorization are unavailable."}).waitFor();
   ck(JSON.stringify(await p.evaluate(async()=>{const m=await import("../runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);}))===JSON.stringify(staged),name+" actual UI review never changes quarantined history");
   await ctx.close();
+  // A real old website routine writes after every app page is closed. No
+  // live storage listener can witness that event. Reopen the actual shell.
+  const late=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"});
+  await late.route("**/*",route);
+  const a=await late.newPage();await a.goto(base+"app/index.html");
+  await a.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+  await a.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+  const inspect=page=>page.evaluate(async()=>{const m=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
+  const beforeLate=await inspect(a);ck(beforeLate.status==="ready",name+" initialized independent rehearsal");
+  await a.close();
+  const old=await late.newPage();await old.goto(legacy+"guides/build-your-glutes/index.html");
+  await old.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");
+  await old.getByLabel("Hip-thrust machine: Set 1 reps",{exact:true}).fill("8");
+  const lateRaw=await old.evaluate(()=>localStorage.getItem("bfit-glutes-v1"));
+  ck(!!lateRaw&&JSON.parse(lateRaw).records["1A"].moves.thrust.reps[0]==="8",name+" genuine late legacy write succeeds; exclusion not proven");
+  await old.close();
+  const reopened=await late.newPage();await reopened.goto(base+"app/index.html#progress");
+  await reopened.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  const afterLate=await inspect(reopened);
+  ck(afterLate.status==="quarantined"&&JSON.stringify(afterLate.snapshot.rows)===JSON.stringify(beforeLate.snapshot.rows),name+" reopened shell detects late conflict and preserves canonical rows");
+  ck(await reopened.evaluate(()=>localStorage.getItem("bfit-glutes-v1"))===lateRaw,name+" late legacy record preserved");
+  ck(await reopened.getByRole("link",{name:"Open Your First Push-Up",exact:true}).count()===0,name+" no ready training route advertised after late conflict");
+  await reopened.reload();await reopened.getByRole("button",{name:"Check records again",exact:true}).waitFor();
+  ck((await inspect(reopened)).status==="quarantined",name+" conflict quarantine persists across reload");
+  await late.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"byte-exact routine preservation and consolidated evidence download/review; native restore still gated",releaseAdmission:false}));assert.equal(checks,75);
+console.log(JSON.stringify({checks,scope:"routine preservation, consolidated evidence download/review, late legacy write detection; exclusion and native restore still gated",releaseAdmission:false}));assert.equal(checks,93);

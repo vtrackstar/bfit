@@ -219,10 +219,10 @@ jobs:
           node technical/native-reliability/build-transactional-remaining-routines.mjs
           node technical/native-reliability/check-transactional-remaining-routines-browser.mjs
           node technical/native-reliability/check-routine-timer-ownership-browser.mjs
-          node technical/native-reliability/check-routine-migration-browser.mjs
           node technical/native-reliability/check-routine-interruption-browser.mjs
           node technical/native-reliability/build-consolidated-app-audit.mjs
           node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+          node technical/native-reliability/check-routine-migration-browser.mjs
           node technical/native-reliability/check-consolidated-app-browser.mjs
           node technical/native-reliability/check-app-beginner-journeys-browser.mjs
       - name: Verify sealed production path candidate and disabled writers

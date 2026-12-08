@@ -50,6 +50,43 @@ backup=replace(backup,'if(digest!==reviewDigest)throw Error("Evidence changed; r
 put(backupPath,backup);
 execFileSync(process.execPath,["--check",join(root,backupPath)],{stdio:"inherit"});
 shell=replace(shell,'+" training records pass native checks.")+" No records changed. Restore and training authorization are unavailable."','+" milestone records pass native checks; "+native.routines.records.filter(r=>r.status==="structural-review-passed").length+" routine records pass structure checks (not restore validation).")+" No records changed. Restore and training authorization are unavailable."');
+// The shell and inspection paths must not advertise ready records if the
+// legacy source changed while no app page was listening for storage events.
+// This is detection and fail-closed quarantine, NOT stale writer exclusion.
+const authorityPath="runtime/common-transaction.fixture.mjs";
+let authority=get(authorityPath);
+authority=replace(authority,'export async function inspectAuthority(idb){const result=await inspectUnwrapped(idb);if(result.status==="ready")watchLegacy(idb);return result;}','async function inspectObservedAuthority(idb){const result=await inspectUnwrapped(idb);if(result.status==="ready")watchLegacy(idb);return result;}');
+authority=replace(authority,'export async function inspectShellFixture(idb){','async function inspectObservedShell(idb){');
+authority=replace(authority,'return {status:projection.quarantined?"quarantined":"ready",projection};','return {status:projection.quarantined?"quarantined":"ready",projection,legacyMarker:current.rows.find(([k])=>k===BASELINE)?.[1]};');
+authority+=`
+async function observeRead(idb,result,marker){
+ if(result.status!=="ready")return true;
+ watchLegacy(idb);
+ try{
+  const expected=JSON.parse(marker),c=await capture();
+  if(expected.version===1&&expected.sha256===c.sha256&&sameSource(c))return true;
+ }catch{}
+ // A mismatch is latched on the canonical record, never repaired by deleting
+ // or overwriting old storage. If latching fails, do not expose ready status.
+ try{await mutateUnwrapped(idb,{allowStaleSafety:true,decide:()=>({ok:false,quarantine:true,error:"Legacy records changed before read"})});}catch{}
+ return false;
+}
+export async function inspectAuthority(idb){
+ const result=await inspectObservedAuthority(idb);
+ const marker=result.snapshot?.rows.find(([k])=>k===BASELINE)?.[1];
+ if(await observeRead(idb,result,marker))return result;
+ const next=await inspectUnwrapped(idb);
+ return next.status==="quarantined"?next:{status:"unavailable",snapshot:null};
+}
+export async function inspectShellFixture(idb){
+ const {legacyMarker,...result}=await inspectObservedShell(idb);
+ if(await observeRead(idb,result,legacyMarker))return result;
+ const {legacyMarker:ignored,...next}=await inspectObservedShell(idb);
+ return next.status==="quarantined"?next:{status:"unavailable",projection:null};
+}
+`;
+put(authorityPath,authority);
+execFileSync(process.execPath,["--check",join(root,authorityPath)],{stdio:"inherit"});
 put("app/shell.mjs",shell);
 // Validate emitted code, not just this generator, before starting browser tests.
 execFileSync(process.execPath,["--check",join(root,"app/shell.mjs")],{stdio:"inherit"});
