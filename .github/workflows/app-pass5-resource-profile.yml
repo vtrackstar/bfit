@@ -19,5 +19,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 3e2b5b21fd79acc9ddfe9fb01f573e0bc7d5ec68
+          path: replay-baseline
+          persist-credentials: false
       - name: Profile bounded synthetic training history and capacity boundary
-        run: node technical/app-integration/check-pass5-resource-profile.mjs
+        run: |
+          test "$(git -C replay-baseline rev-parse HEAD)" = 3e2b5b21fd79acc9ddfe9fb01f573e0bc7d5ec68
+          node technical/app-integration/check-pass5-resource-profile.mjs replay-baseline
