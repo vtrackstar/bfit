@@ -11,6 +11,9 @@ const walk=(d)=>readdirSync(d).flatMap(n=>{const p=join(d,n),s=lstatSync(p);asse
 assert.deepEqual(walk(assets).sort(),report.entries.map(e=>e.path).sort());
 const files=new Map(report.entries.map(e=>{const b=readFileSync(join(assets,e.path));assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
 assert.equal(report.releaseAdmission,false);assert.equal(report.deploy,false);
+const parentRoot="host-bound-production-review/candidate",parentManifest=readFileSync(parentRoot+"/app/package-inventory.json"),parent=JSON.parse(parentManifest),parentConfig=JSON.parse(readFileSync("host-bound-production-review/host-config-review.json","utf8"));
+assert.equal(hash(parentManifest),report.parentSeal);
+const parentFiles=new Map(parent.entries.map(e=>{const b=readFileSync(join(parentRoot,e.path));assert.equal(hash(b),e.sha256);return [e.path,b];}));
 const main=new Set(execFileSync("git",["ls-files","-z"],{cwd:"main-source",encoding:"utf8"}).split("\0"));
 const exporter=readFileSync("technical/native-reliability/legacy-export-review.mjs");
 const legacy="https://vtrackstar.github.io",origin=config.origin,base=config.basePath;
@@ -83,6 +86,39 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(pure.native.guides.filter(g=>g.status==="native-valid").length===4&&pure.routines.records.filter(r=>r.semanticStatus==="semantic-checks-passed").length===5&&pure.native.guides.every(g=>g.safety==="held")&&!pure.trainingAuthorized&&!pure.restoreAuthorized,name+" all nine native review and hold evidence");
 
   ck(await p.getByText("A recorded safety concern affects 4 milestone guides.",{exact:true}).isVisible(),name+" actual broad hold recognized");
+  // Compare exact file-derived outputs in separate contexts at the same
+  // intercepted origin; never use a real host or trust a destination observation.
+  const parentCtx=await browser.newContext({timezoneId:"America/New_York",serviceWorkers:"block"});
+  await parentCtx.route("**/*",r=>{
+   const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith(base))return r.abort();
+   const path=u.pathname.slice(base.length),b=parentFiles.get(path);
+   return r.fulfill({status:b?200:404,contentType:b?mime(path):"text/plain",headers:parentConfig.headers,body:b??"Not found"});
+  });
+  const parentPage=await parentCtx.newPage();await parentPage.clock.install({time:new Date("2026-12-07T23:00:00Z")});await parentPage.goto(origin+base+"destination-record-review.html");
+  const compare=async(raw,label)=>{
+   const run=(page,full)=>page.evaluate(async({raw,full})=>{
+    try{
+     const m=await import("./runtime/local-record-backup.fixture.mjs"),f=new Blob([raw]),parsed=await m.parseBackup(f),review=full?await m.reviewNativeBackup(indexedDB,f):await m.reviewNativeBackup(f);
+     const {disposition,...file}=review;return {parsed,file,invalid:disposition==="invalid-native-evidence"};
+    }catch{return {rejected:true};}
+   },{raw,full});
+   const [small,big]=await Promise.all([run(p,false),run(parentPage,true)]);
+   ck(JSON.stringify(small)===JSON.stringify(big),name+" exact parent review parity: "+label);
+   return small;
+  };
+  const beforeHold=await compare(data.clean,"all nine pre-broad-hold records");
+  const held=await compare(data.held,"all nine held records");
+  ck(!beforeHold.invalid&&!held.invalid&&!held.rejected,name+" valid source evidence still recognized");
+  const bad=await compare(data.held+" ","noncanonical bytes");ck(bad.rejected===true,name+" both reject noncanonical file");
+  const envelope=JSON.parse(data.held),keys=envelope.payload.snapshot.rows.filter(([k])=>["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1","bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"].includes(k)).map(([k])=>k);
+  ck(keys.length===9,name+" all nine malformed-record variants covered");
+  for(const key of keys){
+   const variant=JSON.parse(data.held);variant.payload.snapshot.rows.find(([k])=>k===key)[1]="{}";variant.sha256=hash(JSON.stringify(variant.payload));
+   const invalid=await compare(JSON.stringify(variant),"malformed "+key);
+   ck(invalid.rejected||invalid.invalid,name+" invalid native record not accepted: "+key);
+  }
+  await parentCtx.close();
+
   await review(data.held+" ");await status.filter({hasText:"This copy could not be verified."}).waitFor();
   ck(!await p.locator("#result").isVisible(),name+" damaged file refused and stale result cleared");
   ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+" 320px width");
@@ -97,4 +133,4 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"intercepted minimal file-only recovery surface, actual native legacy 5K evidence; no live hosting or activation",deploy:false,releaseAdmission:false}));
+console.log(JSON.stringify({checks,scope:"intercepted minimal file-only recovery surface; all-nine actual legacy evidence, exact file-derived parent parity and malformed variants; no live hosting or activation",deploy:false,releaseAdmission:false}));
