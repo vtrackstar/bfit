@@ -7,6 +7,8 @@ on:
       - 'technical/native-reliability/check-native-restored-controllers-browser.mjs'
       - 'technical/native-reliability/review-imported-5k-disposition.mjs'
       - 'technical/native-reliability/check-imported-5k-disposition.mjs'
+      - 'technical/native-reliability/destination-record-review.html'
+      - 'technical/native-reliability/destination-record-review.mjs'
       - '.github/workflows/pass10-native-restored-controllers.yml'
   workflow_dispatch:
 permissions:
