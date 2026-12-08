@@ -51,7 +51,37 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   ck(JSON.stringify(gap.logs["1-1"])===JSON.stringify(recovered.logs["1-1"]),name+" other week interruption unchanged");
   await p.reload();await ready();
   ck(JSON.stringify(await read())===JSON.stringify(gap),name+" gap recovery is durable and idempotent");
+  // A third week exercises the actual entire nine-minute circuit. Each
+  // synthetic 2s advance is within the native 3s interruption guard.
+  await p.locator("#w").selectOption("3");await ready();
+  if(await p.locator("#card1 h2 button").getAttribute("aria-expanded")!=="true"){await p.locator("#card1 h2 button").click();await ready();}
+  await p.locator("#card1 .body select").selectOption("HIIT");await ready();
+  await p.locator("#timerButton").click();await ready();
+  ck((await read()).timerAttempt?.week==="3",name+" separate full circuit ticket");
+  let last=0;
+  for(let i=0;i<270;i++){
+   await p.clock.fastForward(2000);
+   let confirmed=false;
+   for(let j=0;j<100;j++){
+    const state=await read();
+    if(i===269?!state.timerAttempt:state.timerAttempt?.seconds===last+2){await ready();confirmed=true;break;}
+    if(!state.timerAttempt||state.timerAttempt.seconds>last+2)throw Error(name+" unexpected circuit checkpoint "+JSON.stringify(state.timerAttempt));
+    await new Promise(r=>setTimeout(r,10));
+   }
+   if(!confirmed)throw Error(name+" missing circuit checkpoint "+(last+2));
+   last+=2;
+  }
+  const lap=await read();
+  ck(last===540&&!lap.timerAttempt&&!lap.logs["3-1"].interrupted,name+" normal full circuit reaches 540 seconds");
+  ck(await p.locator("#phase").textContent()==="Lap complete. Walk slowly for two minutes.",name+" actual native cooldown shown");
+  ck(lap.logs["3-1"].done===false,name+" timer finish alone never invents manual session completion");
+  await p.locator("#card1 .panel").getByRole("checkbox",{name:"I finished this session"}).check();await ready();
+  const done=await read();
+  ck(done.logs["3-1"].done===true&&!done.logs["3-1"].interrupted,name+" explicit completed-session record");
+  ck(JSON.stringify(done.logs["1-1"])===JSON.stringify(recovered.logs["1-1"])&&JSON.stringify(done.logs["2-1"])===JSON.stringify(gap.logs["2-1"]),name+" full workout preserves other weeks");
+  await p.reload();await ready();
+  ck(JSON.stringify(await read())===JSON.stringify(done),name+" full session record survives reload without duplicate");
   await ctx.close();
  }finally{await browser.close();}
 }
-console.log(JSON.stringify({checks,scope:"Weekend Warrior checkpoint, pause/resume, monotonic gap interruption and recovery",releaseAdmission:false}));assert.equal(checks,39);
+console.log(JSON.stringify({checks,scope:"Weekend Warrior checkpoint, pause/resume, gap interruption, entire native circuit and explicit completion",releaseAdmission:false}));assert.equal(checks,60);
