@@ -1,0 +1,47 @@
+name: BFit Batch 1 static reference and workflow review (advisory)
+on:
+  push:
+    branches: [test/ecosystem-optimization-batch1-2026-12-08]
+    paths: ['.github/workflows/ecosystem-batch1-reference-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b31836c7e44822fb477da9c8e4068136dd48b53b
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f5705735de390687b93829cd11ffc97baf6f50a5
+          path: app-reference
+          persist-credentials: false
+      - name: Review actual missing targets and historical workflow coverage without running them
+        run: |
+          python3 scripts/maintenance/repository_inventory.py --repo . --ref HEAD > /tmp/bfit-inventory.json
+          python3 - <<'PY'
+          import json, pathlib, collections, re
+          inv=json.load(open('/tmp/bfit-inventory.json'))
+          assert inv['commit']=='b31836c7e44822fb477da9c8e4068136dd48b53b'
+          issues=[e for e in inv['static_edges'] if e['status']!='present']
+          print('STATIC REVIEW',json.dumps(issues,indent=2))
+          print('STATIC FRAGMENT REVIEW',json.dumps([e for e in inv['static_edges'] if e.get('anchor_status')],indent=2))
+          print('SKIPPED',json.dumps(inv['skipped_paths']))
+          print('STORAGE-SENSITIVE PATH COUNT',len(inv['storage_review_paths']))
+          rows=[]
+          for path in sorted(pathlib.Path('app-reference/.github/workflows').glob('*.yml')):
+              s=path.read_text()
+              commands=sorted(set(re.findall(r'(?m)\b(?:node|python3?|bash)\s+([\w./-]+\.(?:mjs|cjs|js|py|sh))\b',s)))
+              actions=sorted(set(re.findall(r'(?m)^\s*(?:-\s*)?uses:\s*([^\s#]+)',s)))
+              rows.append(dict(file=path.name,commands=commands,actions=actions,
+                npm_unlocked=bool(re.search(r'npm install\b',s)),trigger=s.split('jobs:',1)[0][:1600]))
+          counts=collections.Counter(c for row in rows for c in row['commands'])
+          print('WORKFLOW COMMAND REUSE',json.dumps({k:v for k,v in counts.most_common() if v>1},indent=2))
+          print('WORKFLOW INVENTORY',json.dumps(rows,indent=2))
+          print('WORKFLOW TOTALS',json.dumps(dict(workflows=len(rows),distinct_literal_commands=len(counts),repeated_literal_commands=sum(v>1 for v in counts.values()),unlocked_install_workflows=sum(row['npm_unlocked'] for row in rows))))
+          # Advisory only. Generated paths and dynamic imports require contextual review.
+          # Never count commands as equivalent solely because script names match.
+          PY
