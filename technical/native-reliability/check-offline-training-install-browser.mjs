@@ -15,7 +15,7 @@ const original=new Map(inventory.entries.map(e=>[e.path,e])),bytes=new Map(),cha
 const required=["app/index.html","app/empty-records.json","app/shell.mjs","runtime/common-transaction.fixture.mjs","runtime/routine-transaction-runtime.mjs","guides/build-your-glutes/index.html","guides/weekend-warrior/index.html"];
 for(const e of review.candidateFiles){assert.equal(e.sha256,original.get(e.path)?.sha256);assert(!e.path.startsWith("offline/")&&!/(^|\/)(private|paid|technical|secrets|credentials)(\/|$)/i.test(e.path));}
 for(const p of required)assert(review.candidateFiles.some(e=>e.path===p),p+" missing from closure");
-let cohort,worker,quotaWorker=null,corrupt=false,interruptPath=null,serve=true,requests=[];
+let cohort,worker,quotaWorker=null,faultWorker=null,corrupt=false,interruptPath=null,serve=true,requests=[];
 const server=createServer((req,res)=>{
  const u=new URL(req.url,"http://127.0.0.1");
  requests.push({method:req.method,path:u.pathname,query:u.search});
@@ -27,7 +27,7 @@ const server=createServer((req,res)=>{
  if(req.method==="GET"&&u.pathname==="/diagnostic-observer.html"&&!u.search){res.setHeader("Content-Type","text/html; charset=utf-8");res.end("<!doctype html><title>Worker activation observer</title>");return;}
  if(req.method!=="GET"||u.search||!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=u.pathname.slice(prefix.length);
- if(path==="training-worker-diagnostic.js"||(path==="quota-worker-diagnostic.js"&&quotaWorker)){const code=path==="quota-worker-diagnostic.js"?quotaWorker:worker;requests.at(-1).workerSha256=hash(code);res.setHeader("Content-Type","text/javascript");res.end(code);return;}
+ if(path==="training-worker-diagnostic.js"||(path==="quota-worker-diagnostic.js"&&quotaWorker)||(path==="fault-worker-diagnostic.js"&&faultWorker)){const code=path==="quota-worker-diagnostic.js"?quotaWorker:path==="fault-worker-diagnostic.js"?faultWorker:worker;requests.at(-1).workerSha256=hash(code);res.setHeader("Content-Type","text/javascript");res.end(code);return;}
  if(path==="quota-fault-executed"&&quotaWorker){res.writeHead(204);res.end();return;}
  if(path===interruptPath){res.writeHead(503);res.end("Interrupted diagnostic download");return;}
  const b=bytes.get(path);
@@ -371,22 +371,42 @@ try{
      throw Error(engine+" "+label+" cleanup not confirmed "+JSON.stringify({observed,old:cacheName,next:candidate,requests:requests.slice(-20)}),{cause:e});
     }
    };
-   corrupt=true;
-   ck(await update()==="redundant",engine+" damaged update rejected");
-   ck(await failedCleanup("integrity failure"),engine+" failed update retains old verified cache only");
-   corrupt=false;
+   // Keep normal update script and assets unchanged until deliberately
+   // admitting the valid successor. Each failed candidate has unique bytes,
+   // distinct cohort, and an identifiable worker URL.
+   const intendedNextWorker=worker;
+   worker=firstWorker;bytes.set("app/index.html",firstShell);
+   const faultInstall=async(kind)=>{
+    const path="app/index.html",shell=Buffer.concat([firstShell,Buffer.from("\n<!-- diagnostic "+kind+" cohort -->\n")]);
+    const faultEntries=entries.map(e=>e.path===path?{path,bytes:shell.length,sha256:hash(shell)}:e);
+    const f={id:hash(JSON.stringify(faultEntries)),entries:faultEntries},candidate="bfit-training-diagnostic-"+f.id;
+    faultWorker="const COHORT="+JSON.stringify(f)+";\n"+readFileSync(new URL("./training-offline-worker-diagnostic.js",import.meta.url),"utf8");
+    bytes.set(path,shell);corrupt=kind==="integrity";interruptPath=kind==="network"?faultEntries.at(-1).path:null;
+    const script=base+"fault-worker-diagnostic.js",start=requests.length,expectedHash=hash(faultWorker);
+    const state=await p.evaluate(async ({script,scope})=>{
+     const reg=await navigator.serviceWorker.getRegistration();let w,timer;
+     const pending=new Promise((resolve,reject)=>{
+      const track=()=>{const next=[reg.installing,reg.waiting].find(x=>x?.scriptURL===script);if(!next||w===next)return;w=next;const check=()=>{if(["redundant","installed","activated"].includes(w.state))resolve(w.state);};w.addEventListener("statechange",check);check();};
+      reg.addEventListener("updatefound",track);timer=setTimeout(()=>reject(Error("Fault worker timeout")),30000);navigator.serviceWorker.register(script,{scope,updateViaCache:"none"}).then(track,track);
+     });try{return await pending;}finally{clearTimeout(timer);}
+    },{script,scope:base});
+    assert(requests.slice(start).some(q=>q.workerSha256===expectedHash),kind+" exact fault script not served");
+    return {state,candidate};
+   };
+   const badUpdate=await faultInstall("integrity");
+   ck(badUpdate.state==="redundant",engine+" damaged update rejected");
+   ck(await failedCleanup("integrity failure",badUpdate.candidate),engine+" failed update retains old verified cache only");
+   corrupt=false;faultWorker=null;bytes.set("app/index.html",firstShell);
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" failed update preserves workout and safety authority");
-   // Fail after earlier files have already been cached; exercise network
-   // interruption independently of the content-integrity failure above.
-   interruptPath=nextEntries.at(-1).path;
-   ck(await update()==="redundant",engine+" interrupted final resource refuses activation");
-   ck(await failedCleanup("network interruption"),engine+" interrupted download discards only its partial cohort");
-   interruptPath=null;
+   const interrupted=await faultInstall("network");
+   ck(interrupted.state==="redundant",engine+" interrupted final resource refuses activation");
+   ck(await failedCleanup("network interruption",interrupted.candidate),engine+" interrupted download discards only its partial cohort");
+   interruptPath=null;faultWorker=null;bytes.set("app/index.html",firstShell);
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" interrupted download leaves records unchanged");
    // Give the fault its own script URL and cohort. Normal worker stays on
    // the original bytes while testing; no automatic update can use the
    // intended valid successor or a previous fault's script.
-   const validNextWorker=worker,putAnchor="await cache.put(url,await verified(response,e));";
+   const validNextWorker=intendedNextWorker,putAnchor="await cache.put(url,await verified(response,e));";
    const quotaShell=Buffer.concat([firstShell,Buffer.from("\n<!-- diagnostic quota-only cohort -->\n")]);
    const quotaEntries=entries.map(e=>e.path==="app/index.html"?{path:e.path,bytes:quotaShell.length,sha256:hash(quotaShell)}:e);
    const quotaCohort={id:hash(JSON.stringify(quotaEntries)),entries:quotaEntries},quotaName="bfit-training-diagnostic-"+quotaCohort.id;
@@ -417,7 +437,8 @@ try{
    assert(await p.evaluate(async n=>!await caches.has(n),nextName),engine+" normal successor never installed during quota fault");
    quotaWorker=null;worker=validNextWorker;bytes.set("app/index.html",nextShell);
    ck(JSON.stringify(await read())===JSON.stringify(saved),engine+" injected quota error preserves canonical training history");
-   const state=await update();
+   // Explicit register restores the normal script URL after isolated fault registrations.
+   const state=await p.evaluate(async ({script,scope})=>{const reg=await navigator.serviceWorker.getRegistration();let timer;const pending=new Promise((resolve,reject)=>{const track=()=>{const w=[reg.installing,reg.waiting].find(x=>x?.scriptURL===script);if(!w)return;const check=()=>{if(["redundant","installed","activated"].includes(w.state))resolve(w.state);};w.addEventListener("statechange",check);check();};reg.addEventListener("updatefound",track,{once:true});timer=setTimeout(()=>reject(Error("Successor timeout")),30000);navigator.serviceWorker.register(script,{scope,updateViaCache:"none"}).then(track,track);});try{return await pending;}finally{clearTimeout(timer);}},{script:base+"training-worker-diagnostic.js",scope:base});
    ck(state==="installed",engine+" verified second cohort waits for active client");
    await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
    const beforeActivation=await p.evaluate(async ([old,next])=>{
@@ -483,7 +504,7 @@ try{
    results.push({engine,cacheFiles:entries.length,logicalCacheBytes:entries.reduce((n,e)=>n+e.bytes,0),logicalSnapshotBytes:Buffer.byteLength(JSON.stringify(saved.snapshot)),networkRequestsObserved:requests.length,updatePeakLogicalCacheBytes:beforeActivation.old.bytes+beforeActivation.next.bytes,storageEstimate:beforeActivation.storage??null,activity:{scope:"test instrumentation; IDB put calls/logical serialization estimates, not committed writes, CPU or battery measurements",totalPutCalls:activity.length,totalLogicalPutBytes:activity.reduce((n,x)=>n+(x.logicalBytes??0),0),glutesPutCalls:glutesSamples.length,conditioningCheckpointPutCalls:checkpointSamples.length,conditioningCheckpointLogicalBytes:checkpointSamples.reduce((n,x)=>n+(x.logicalBytes??0),0),sampleLimitReached:activity.length>=10000}});
    console.log("OFFLINE-ENGINE-RESULT "+JSON.stringify(results.at(-1)));
    requests=[];await ctx.close();
-  }finally{serve=true;corrupt=false;interruptPath=null;quotaWorker=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
+  }finally{serve=true;corrupt=false;interruptPath=null;quotaWorker=null;faultWorker=null;worker=firstWorker;bytes.set("app/index.html",firstShell);await browser.close();}
  }
  assert.equal(checks,252);
  writeFileSync("offline-training-install-rehearsal.json",JSON.stringify({scope:"real loopback worker; transformed diagnostic cohort, all nine native training journeys, compatible update/rollback, injected quota failure and simulated cache-loss recovery",sourceInventory:review.inventorySha256,cohort,changedModules:changes,results,checks,workoutTraceComplete:false,offlineTrainingQualified:false,releaseAdmission:false},null,2));
