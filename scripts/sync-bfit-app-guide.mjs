@@ -76,10 +76,18 @@ export const validate=(cfg,fingerprint)=>{
  if(rel.sourceFingerprint!==fingerprint)fail("App source changed; review feature availability, installation and saving instructions, and refresh evidence before publishing.");
 };
 export const teaser=(html,cfg)=>{
- const m=html.match(/<(?:button|a)\b[^>]*class="card card--coming"[^>]*>[\s\S]*?<\/(?:button|a)>/);if(!m)throw Error("Missing Hub teaser");
- let block=m[0];const live=cfg.release.status==="available";
- block=block.replace(/^<(?:button|a)\b[^>]*>/,live?'<a class="card card--coming" href="app-guide/" data-app-guide="available">':'<button class="card card--coming" type="button" disabled data-app-guide="coming-soon">').replace(/<\/(?:button|a)>$/g,live?"</a>":"</button>").replace(/<span class="card-action">[^<]*<\/span>/,`<span class="card-action">${live?"Explore the BFit App":"Coming Soon"}</span>`).replace(/<span class="coming-description">[^<]*<\/span>/,`<span class="coming-description">${live?"See what you can use the BFit App for and how to open it on your device.":"I'm building an app to make it easier to follow your workouts, track your progress and stay consistent with your training."}</span>`);
- return html.replace(m[0],block).replace(/(<h2 id="upcoming-title">)[^<]*(<\/h2>)/,(_,open,close)=>open+(live?"The BFit App":"Coming next")+close);
+ const begin="<!-- BFit:app-entry:start -->",end="<!-- BFit:app-entry:end -->",live=cfg.release.status==="available",browserOnly=live&&cfg.release.accessMode==="browser-only";
+ if(html.split(begin).length!==2||html.split(end).length!==2)throw Error("Missing or duplicate Hub app entry marker");
+ const block=live?'<a class="start-discovery app-discovery" href="app-guide/" data-app-guide="available"><strong id="upcoming-title">The BFit App</strong>'+(browserOnly?'<span class="app-beta-label">Public beta</span>':'')+'<span>Follow your workouts, save your progress and learn as you train.</span><span class="start-action">Explore the BFit App →</span></a>':'<button class="start-discovery app-discovery" type="button" disabled data-app-guide="coming-soon"><strong id="upcoming-title">The BFit App</strong><span>I’m building an app to make it easier to follow your workouts, save your progress and learn as you train.</span><span class="start-action">Coming Soon</span></button>';
+ const a=html.indexOf(begin),b=html.indexOf(end,a);if(b<a)throw Error("Invalid app entry region");
+ return html.slice(0,a)+begin+block+end+html.slice(b+end.length);
+};
+export const startAppPath=(html,cfg)=>{
+ const begin="<!-- BFit:start-app:start -->",end="<!-- BFit:start-app:end -->";
+ if(html.split(begin).length!==2||html.split(end).length!==2)throw Error("Missing or duplicate start app marker");
+ const i=html.indexOf(begin),j=html.indexOf(end,i);if(j<i)throw Error("Invalid start app region");
+ const block=cfg.release.status==="available"?"<article data-bfit-app-path><h3>I want to follow workouts and save my progress</h3><p>The free BFit App lets you follow available workouts, work toward a goal and review saved sessions in your browser. The setup guide explains how to get started and how records are saved.</p><div class=\"resource-link\"><a href=\"../app-guide/\">Explore the BFit App →</a></div></article>":"";
+ return html.slice(0,i)+begin+block+end+html.slice(j+end.length);
 };
 const read=p=>fs.readFileSync(p,'utf8');
 const fingerprint=()=>{const files=execFileSync('git',['ls-files','-z','--','app/','guides/','milestones/','exercise-library/','shared/','assets/','technical/native-reliability/','technical/app-integration/','technical/offline/','technical/production/','technical/backend/']).toString().split('\0').filter(Boolean).sort();const h=createHash('sha256');for(const p of files){h.update(p+'\0');h.update(createHash('sha256').update(fs.readFileSync(p)).digest('hex')+'\0');}return h.digest('hex');};
@@ -88,7 +96,7 @@ const cfg=JSON.parse(read(configPath));
 if(process.argv.includes('--fingerprint')){console.log(fingerprint());process.exit(0);}
 validate(cfg,cfg.release.status==='available'?fingerprint():null);
 const page=render(cfg,read('assets/bfit-design.css'),read('assets/bfit-interaction.css'),read('assets/bfit-visual-navigation.css'));
-const outputs=[['app-guide/index.html',page],['index.html',teaser(read('index.html'),cfg)]];
+const outputs=[['app-guide/index.html',page],['index.html',teaser(read('index.html'),cfg)],['start/index.html',startAppPath(read('start/index.html'),cfg)]];
 for(const [p,content] of outputs){if(process.argv.includes('--check'))assert.equal(read(p),content,'Stale generated app guide or teaser: '+p);else{fs.mkdirSync(p.split('/').slice(0,-1).join('/')||'.',{recursive:true});fs.writeFileSync(p,content);}}
 if(process.argv.includes('--check')){
  const sample=prelaunchFixture(cfg),future=launchFixture(cfg);validate(sample,null);validate(future,'b'.repeat(64));
@@ -103,7 +111,7 @@ if(process.argv.includes('--check')){
  assert.throws(()=>validate({...browser,release:{...browser.release,browserVerification:null}},'b'.repeat(64)));
  assert.throws(()=>validate({...browser,release:{...browser.release,installVerification:"unverified install"}},'b'.repeat(64)));
  assert.throws(()=>validate({...browser,features:browser.features.map(f=>f.id==="offline"?{...f,status:"available",evidence:"not applicable"}:f)},'b'.repeat(64)));
- assert.match(teaser(read('index.html'),future),/href="app-guide\/" data-app-guide="available"/);assert.match(render(future,...args),/Choose Train and pick one workout/);assert.doesNotMatch(render(future,...args),/data-feature="offline"/);assert.match(render(sample,...args),/noindex,follow/);console.log('PASS app guide, shared teaser, release and stale source guards');
+ assert.match(startAppPath(read('start/index.html'),future),/data-bfit-app-path/);assert.doesNotMatch(startAppPath(read('start/index.html'),sample),/data-bfit-app-path/);assert.match(teaser(read('index.html'),future),/href="app-guide\/" data-app-guide="available"/);assert.match(render(future,...args),/Choose Train and pick one workout/);assert.doesNotMatch(render(future,...args),/data-feature="offline"/);assert.match(render(sample,...args),/noindex,follow/);console.log('PASS app guide, shared teaser, release and stale source guards');
 }}
 export function prelaunchFixture(cfg){const s=structuredClone(cfg);s.release={status:'coming-soon',url:null,approvedRevision:null,ownerApproval:null,hostVerification:null,installVerification:null,sourceFingerprint:null,privacyVerification:null,supportVerification:null,notes:[],installScreenshots:[]};s.features=s.features.map(f=>({...f,status:'planned',evidence:null}));return s;}
 export function launchFixture(cfg){const s=prelaunchFixture(cfg);s.reviewedCandidate='a'.repeat(40);s.release={...s.release,status:'available',url:'https://app.example.invalid/bfit/',approvedRevision:s.reviewedCandidate,ownerApproval:'synthetic only',hostVerification:'synthetic only',installVerification:'synthetic only',privacyVerification:'synthetic only',supportVerification:'synthetic only',sourceFingerprint:'b'.repeat(64)};s.features=s.features.map(f=>({...f,status:['train','progress','learn','records','today'].includes(f.id)?'available':'hidden',evidence:['train','progress','learn','records','today'].includes(f.id)?'synthetic only':null}));return s;}

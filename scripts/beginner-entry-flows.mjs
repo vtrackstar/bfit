@@ -2,6 +2,7 @@
 // Uses fresh temporary local-browser contexts; no coaching submissions or user records.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { spawn } from 'node:child_process';
 const host='http://127.0.0.1:8791';
 const server=spawn('python3',['-m','http.server','8791','--bind','127.0.0.1'],{stdio:'ignore'});
@@ -38,6 +39,10 @@ try{
    assert.equal(new URL(p.url()).hash,'#'+id);
    assert.ok(await p.locator('#'+id+' article a').count()>0);
   }
+  const appLive=JSON.parse(readFileSync('config/bfit-app-guide.json','utf8')).release.status==='available';
+  const appPath=p.locator('#train [data-bfit-app-path] a[href="../app-guide/"]');
+  assert.equal(await appPath.count(),appLive?1:0);
+  if(appLive){assert.match(await appPath.innerText(),/Explore the BFit App/);await appPath.focus();assert.equal(await appPath.evaluate(el=>el===document.activeElement),true);await p.keyboard.press('Enter');await p.waitForURL('**/app-guide/');assert.equal(await p.locator('h1').innerText(),'The BFit App');await p.goBack();assert.match(p.url(),/\/start\//);}
   assert.equal(await p.locator('form,input,select,textarea').count(),0);
   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
