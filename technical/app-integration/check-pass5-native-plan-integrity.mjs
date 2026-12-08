@@ -23,7 +23,22 @@ const {backupJSON,emptyLog,storageKey,loadLog}=await load(tracker+"workout-track
 const {createStore}=createRequire(import.meta.url)(resolve(root,"shared/safety-ledger.js"));
 let n=0;
 const makeStorage=()=>{const m=new Map();let writes=0;return {get writes(){return writes},get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>{writes++;m.set(k,v)},removeItem:k=>{writes++;m.delete(k)}};};
-const makePlan=(family,days,revision)=>{const id="bfit-premade-"+family+"-"+days+"d";const manifest={plans:[{plan_id:id,plan_version:revision,duration_weeks:12,days_per_week:days,required_sessions:12*days,sessions:Array.from({length:12*days},(_,i)=>({session_id:"synthetic-"+i,planned_week:Math.floor(i/days)+1,planned_day:i%days+1,required:true,title:"Fictional session",exercises:[{exercise_id:"example-a",sets_default:4,sets_entry_option:2,sets_min_recovery_option:1,sets_cap:4}]}))}]};return bindPrivatePlan(manifest,{planId:id,planVersion:revision,planInstanceId:"synthetic-pass5",coachVerified:true});};
+const makeManifest=(family,days,revision)=>{const id="bfit-premade-"+family+"-"+days+"d";return {plans:[{plan_id:id,plan_version:revision,duration_weeks:12,days_per_week:days,required_sessions:12*days,sessions:Array.from({length:12*days},(_,i)=>({session_id:"synthetic-"+i,planned_week:Math.floor(i/days)+1,planned_day:i%days+1,required:true,title:"Fictional session",exercises:[{exercise_id:"example-a",sets_default:4,sets_entry_option:2,sets_min_recovery_option:1,sets_cap:4}]}))}]};};
+const bind=(manifest)=>bindPrivatePlan(manifest,{planId:manifest.plans[0].plan_id,planVersion:manifest.plans[0].plan_version,planInstanceId:"synthetic-pass5",coachVerified:true});
+const makePlan=(family,days,revision)=>bind(makeManifest(family,days,revision));
+// Candidate admission constraint for a product expressly sold as 3/4 days
+// per week. No automatic rescheduling, training dose, or change to native
+// source. Multiple sessions on a day require separate approved semantics.
+function reviewDistinctDays(manifest){
+ const plan=bind(manifest);
+ const expected=Number(plan.plan_id.match(/-([34])d$/)?.[1]);
+ const required=plan.sessions.filter(x=>x.required);
+ for(let week=1;week<=12;week++){
+  const sessions=required.filter(x=>x.planned_week===week);
+  if(sessions.length!==expected||new Set(sessions.map(x=>x.planned_day)).size!==expected)throw Error("Schedule needs review: product frequency or repeated required day");
+ }
+ return plan;
+}
 const makeGuard=(p,storage)=>createPaidSessionGuard({plan:p,storage,ledger:createStore(storage,{today:()=>"2026-12-07",makeId:()=>"synthetic-event-"+(++n).toString().padStart(8,"0")}),clock:()=>new Date(2026,11,7,12)});
 const tests=[];
 function check(name,fn){fn();tests.push(name);}
@@ -51,5 +66,27 @@ for(const family of ["hypertrophy","body-recomposition"])for(const days of [3,4]
  }
  check(label+" safety hold blocks restoration and completion",()=>{g.begin(second);g.report("pain");assert.throws(()=>g.finish(second,{work:[{id:"example-a",planned:4,done:4}]}));assert.throws(()=>g2.restore(backupJSON(p2,emptyLog(p2))));assert.equal(loadLog(p,s).entries[0].status,"completed");});
 }
+assert.equal(tests.length,60);
+const scheduleFindings=[],scheduleTests=[];
+const scheduleCheck=(label,fn)=>{fn();scheduleTests.push(label);};
+for(const family of ["hypertrophy","body-recomposition"])for(const days of [3,4]){
+ const name=family+"-"+days+"d", fresh=()=>makeManifest(family,days,"synthetic-schedule");
+ scheduleCheck(name+" approved cadence preserved exactly",()=>assert.deepEqual(reviewDistinctDays(fresh()),bind(fresh())));
+ const duplicateDay=fresh();duplicateDay.plans[0].sessions[1].planned_day=duplicateDay.plans[0].sessions[0].planned_day;
+ scheduleCheck(name+" duplicate day diagnostic",()=>{assert.doesNotThrow(()=>bind(duplicateDay));scheduleFindings.push(name+": baseline admits repeated required day");assert.throws(()=>reviewDistinctDays(duplicateDay));});
+ const wrongFrequency=fresh(),other=days===3?4:3,alternate=makeManifest(family,other,"synthetic-schedule").plans[0];
+ Object.assign(wrongFrequency.plans[0],{days_per_week:other,required_sessions:alternate.required_sessions,sessions:alternate.sessions});
+ scheduleCheck(name+" product frequency mismatch diagnostic",()=>{assert.doesNotThrow(()=>bind(wrongFrequency));scheduleFindings.push(name+": baseline admits mismatched named frequency");assert.throws(()=>reviewDistinctDays(wrongFrequency));});
+ const missing=fresh();missing.plans[0].sessions.pop();
+ scheduleCheck(name+" missing required session rejected",()=>assert.throws(()=>reviewDistinctDays(missing)));
+ const repeated=fresh();repeated.plans[0].sessions[1].session_id=repeated.plans[0].sessions[0].session_id;
+ scheduleCheck(name+" duplicate session identity rejected",()=>assert.throws(()=>reviewDistinctDays(repeated)));
+ const badDay=fresh();badDay.plans[0].sessions[0].planned_day=8;
+ scheduleCheck(name+" invalid day rejected",()=>assert.throws(()=>reviewDistinctDays(badDay)));
+ const badWeek=fresh();badWeek.plans[0].sessions[0].planned_week=13;
+ scheduleCheck(name+" invalid week rejected",()=>assert.throws(()=>reviewDistinctDays(badWeek)));
+}
+assert.equal(scheduleTests.length,28);assert.equal(scheduleFindings.length,8);
+console.log(JSON.stringify({pinned,scheduleAssertionGroups:scheduleTests.length,scheduleTests,scheduleFindings,releaseAdmission:false,scope:"synthetic schedule admission candidate; no source or production mutation"},null,2));
 console.log(JSON.stringify({pinned,assertionGroups:tests.length,tests,releaseAdmission:false,scope:"exact current native guard; fictional sequential storage, no cross-tab atomicity or production admission"},null,2));
 assert.equal(tests.length,60);
