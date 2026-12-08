@@ -160,6 +160,30 @@ for(const path of [...new Set([...integrated,...educational])]){
  put(path,html);
 }
 let migration=get("app/migration.html");migration=replace(migration,"</main>",'<p><a href="./index.html#more">Back to BFit app</a></p></main>');put("app/migration.html",migration);
+// Pass 4 scoped presentation-only corrections. No native handlers,
+// storage schema, safety decisions, educational source or public files change.
+const appCss=`
+@media screen {
+html[data-bfit-launch="local-first"] input[type=file]::file-selector-button{min-height:44px;max-width:100%;font:inherit;white-space:normal;padding:.4rem .65rem;margin-inline-end:.5rem}
+html[data-bfit-launch="local-first"] input[type=checkbox]{inline-size:24px;block-size:24px;vertical-align:middle;accent-color:var(--accent)}
+html[data-bfit-launch="local-first"] fieldset{min-inline-size:0}
+html[data-bfit-launch="local-first"] :is(input,button,a,summary):focus-visible{scroll-margin-block:1rem 6rem}
+}
+`;
+const keepCss=`
+@media screen{
+body[data-page="activities"] .choice{min-height:48px;align-items:flex-start}
+body[data-page="activities"] .choice input:is([type=checkbox],[type=radio]){inline-size:24px;block-size:24px;margin:3px 0 0;flex:0 0 24px}
+body[data-page="activities"] .choice:focus-within{outline:3px solid var(--bfit-focus,#285b86);outline-offset:2px}
+body[data-page="activities"] .choice span{min-width:0;overflow-wrap:anywhere}
+body[data-page="activities"] .bfit-app-return a{display:inline-flex;align-items:center;min-height:44px;max-width:100%}
+@media(max-width:760px){body[data-page="activities"] .top{position:static;backdrop-filter:none}body[data-page="activities"] .bfit-guide-switch{position:static;margin:8px 17px 0;white-space:normal;max-width:calc(100% - 34px)}}
+}
+`;
+for(const [path,css] of [["app/index.html",appCss],["guides/50-plus/activities/index.html",keepCss]]){
+ let html=get(path);assert.equal(html.split("</head>").length,2,path);
+ put(path,html.replace("</head>",'<style id="bfit-pass4-local-accessibility">'+css+'</style></head>'));
+}
 // Independently enumerate every file rather than inheriting a partial inventory.
 function walk(dir){const result=[];for(const n of readdirSync(dir).sort()){const p=join(dir,n),st=lstatSync(p);assert(!st.isSymbolicLink(),p);if(st.isDirectory())result.push(...walk(p));else{assert(st.isFile(),p);result.push(relative(root,p));}}return result;}
 const manifest="app/package-inventory.json",paths=walk(root).filter(p=>p!==manifest),set=new Set(paths);

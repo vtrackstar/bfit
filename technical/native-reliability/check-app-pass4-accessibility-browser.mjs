@@ -35,7 +35,8 @@ for(const [engine,type,width] of cases){
    const controls=[...document.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[tabindex]")].filter(e=>visible(e)&&!e.disabled&&e.tabIndex>=0);
    const label=e=>({tag:e.tagName,id:e.id||null,text:(e.getAttribute("aria-label")||e.innerText||e.labels?.[0]?.innerText||"").trim().slice(0,100)});
    const small=controls.flatMap(e=>{const b=e.getBoundingClientRect();return b.width<24||b.height<24?[{...label(e),width:Math.round(b.width),height:Math.round(b.height),inline:e.tagName==="A"&&getComputedStyle(e).display==="inline"}]:[]});
-   return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>innerWidth+1,headings:[...document.querySelectorAll("h1,h2,h3")].filter(visible).map(x=>({level:x.tagName,text:x.innerText.trim().slice(0,140)})),visibleControls:controls.length,smallTargets:small,positiveTabIndex:controls.filter(e=>e.tabIndex>0).map(label),bodyWords:document.body.innerText.trim().split(/\s+/).length};
+   const labelTargets=controls.filter(e=>e.matches('input[type=checkbox],input[type=radio]')).map(e=>{const labels=[...(e.labels||[])].filter(visible),bounds=labels.map(l=>{const b=l.getBoundingClientRect();return {width:Math.round(b.width),height:Math.round(b.height)};});return {...label(e),inputWidth:Math.round(e.getBoundingClientRect().width),inputHeight:Math.round(e.getBoundingClientRect().height),labels:bounds};});
+   return {labelTargets,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>innerWidth+1,headings:[...document.querySelectorAll("h1,h2,h3")].filter(visible).map(x=>({level:x.tagName,text:x.innerText.trim().slice(0,140)})),visibleControls:controls.length,smallTargets:small,positiveTabIndex:controls.filter(e=>e.tabIndex>0).map(label),bodyWords:document.body.innerText.trim().split(/\s+/).length};
   });
   // Focus samples are observations, not a full keyboard trap/focus-obscuration test.
   await p.evaluate(()=>document.activeElement?.blur());const focus=[];
@@ -43,7 +44,7 @@ for(const [engine,type,width] of cases){
   const key=engine+"-"+width+"-"+label.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
   await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:join(out,key+".png"),animations:"disabled"});
   const entry={engine,width,label,url:p.url(),layout,audit,focus};results.push(entry);
-  console.log("PASS4-SCAN "+JSON.stringify({engine,width,label,overflow:layout.overflow,controls:layout.visibleControls,smallTargets:layout.smallTargets.length,violations:audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length})),manualReview:audit.manualReview.length}));
+  console.log("PASS4-SCAN "+JSON.stringify({engine,width,label,overflow:layout.overflow,controls:layout.visibleControls,smallTargets:layout.smallTargets.length,violations:audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>n.target)})),manualReview:audit.manualReview.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),smallTargetDetails:layout.smallTargets,labelTargets:layout.labelTargets}));
  };
  await p.goto(base+"app/index.html");await tab("Start saving workouts on this device").waitFor();await scan("First visit");
  await tab("Learn").click();await p.getByRole("heading",{name:"Learn",exact:true}).waitFor();await p.getByRole("link",{name:"Manage offline reading",exact:true}).waitFor();await scan("Learn");
