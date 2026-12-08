@@ -14,7 +14,7 @@ const paths=new Map(inventory.entries.map(e=>[e.path,e]));
 const bytes=new Map();for(const [path,e] of paths){const b=readFileSync(join(root,path));assert.equal(sha(b),e.sha256,path);bytes.set(path,b);}
 const names=["Build Your Glutes","Build Your Mobility","Build Your Conditioning","Keep Moving 50+","Weekend Warrior","Your First Push-Up","Your First Pull-Up","Your First Pistol Squat","Your First 5K"];
 const cases=[["chromium",chromium,320],["chromium",chromium,390],["chromium",chromium,1366],["firefox",firefox,320],["webkit",webkit,320]];
-const results=[],errors=[],out="pass4-accessibility-evidence";mkdirSync(out,{recursive:true});
+const finalGate=process.env.BFIT_PASS4_FINAL==="1",stress=[],results=[],errors=[],out="pass4-accessibility-evidence";mkdirSync(out,{recursive:true});
 const tags=["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"];
 for(const [engine,type,width] of cases){
  const browser=await type.launch();try{
@@ -44,6 +44,31 @@ for(const [engine,type,width] of cases){
   const key=engine+"-"+width+"-"+label.replace(/[^a-z0-9]+/gi,"-").toLowerCase();
   await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:join(out,key+".png"),animations:"disabled"});
   const entry={engine,width,label,url:p.url(),layout,audit,focus};results.push(entry);
+  // Independent reversible stress observations. CSS enlargement is a
+  // deliberately synthetic test, not a browser zoom/AT conformance claim.
+  if(finalGate&&width===320){
+   const stressLayout=()=>p.evaluate(()=>{
+    const root=document.documentElement;
+    const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"&&!e.closest("[hidden],[inert]");};
+    return {width:innerWidth,scrollWidth:root.scrollWidth,overflow:root.scrollWidth>innerWidth+1,controls:[...document.querySelectorAll("button,a[href],input:not([type=hidden]),select,textarea,summary")].filter(visible).length};
+   });
+   const before=await stressLayout();
+   const spacing=await p.addStyleTag({content:"*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-block-end:2em!important}"});
+   const spaced=await stressLayout();await spacing.evaluate(e=>e.remove());
+   // Explicitly snapshot computed font sizes before scaling. Avoid nested
+   // relative font multiplication; retain all original non-font style rules.
+   const enlarged=await p.evaluate(()=>{
+    const els=[document.documentElement,...document.querySelectorAll("body,body *")].filter(e=>e instanceof HTMLElement);
+    const saved=els.map(e=>[e,e.style.getPropertyValue("font-size"),e.style.getPropertyPriority("font-size"),parseFloat(getComputedStyle(e).fontSize)]);
+    for(const [e,, ,size] of saved)if(Number.isFinite(size))e.style.setProperty("font-size",size*2+"px","important");
+    try{return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>innerWidth+1};}
+    finally{for(const [e,value,priority] of saved){if(value)e.style.setProperty("font-size",value,priority);else e.style.removeProperty("font-size");}}
+   });
+   const restored=await stressLayout();
+   assert.deepEqual(restored,before,engine+" "+label+" stress must restore layout");
+   const row={engine,label,spacing:spaced,syntheticFont200:enlarged,baseline:before};
+   stress.push(row);console.log("PASS4-TEXT-STRESS "+JSON.stringify(row));
+  }
   console.log("PASS4-SCAN "+JSON.stringify({engine,width,label,overflow:layout.overflow,controls:layout.visibleControls,smallTargets:layout.smallTargets.length,violations:audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>({target:n.target,summary:n.summary}))})),manualReview:audit.manualReview.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),smallTargetDetails:layout.smallTargets,labelTargets:layout.labelTargets}));
  };
  await p.goto(base+"app/index.html");await tab("Start saving workouts on this device").waitFor();await scan("First visit");
@@ -66,8 +91,17 @@ for(const [engine,type,width] of cases){
  await p.getByRole("link",{name:"Review safety records",exact:true}).click();await p.getByRole("status").filter({hasText:"No active concern recorded for this guide"}).waitFor();await scan("Safety records");
  await p.goto(base+"app/index.html");await tab("More").click();await p.getByRole("link",{name:"Review existing training records",exact:true}).click();await p.getByRole("heading",{name:"Review existing training"}).waitFor();await scan("Existing records");
  await ctx.close();
- }finally{await browser.close();writeFileSync(join(out,"report.json"),JSON.stringify({inventorySha256:sha(raw),scope:"report-only automated baseline; no human/device conformance or release",results,errors,releaseAdmission:false},null,2));}
+ }finally{await browser.close();writeFileSync(join(out,"report.json"),JSON.stringify({inventorySha256:sha(raw),scope:"report-only automated baseline; no human/device conformance or release",results,errors,stress,releaseAdmission:false},null,2));}
 }
 assert.equal(results.length,cases.length*16);assert.equal(errors.length,0,JSON.stringify(errors));
 const counts={screens:results.length,overflowScreens:results.filter(x=>x.layout.overflow).length,violationScreens:results.filter(x=>x.audit.violations.length).length,criticalNodes:results.flatMap(x=>x.audit.violations).filter(x=>x.impact==="critical").reduce((n,x)=>n+x.nodes.length,0)};
 console.log("PASS4-BASELINE "+JSON.stringify({...counts,reportOnly:true,releaseAdmission:false}));
+
+if(finalGate){
+ assert.equal(stress.length,48,"Three narrow browser engines ×16 screens");
+ assert.equal(counts.overflowScreens,0,"Baseline reflow regression");
+ assert.equal(counts.violationScreens,0,"Previously corrected automated accessibility rules regressed");
+ // Text stress may surface new findings, including legitimately horizontally
+ // scrollable content. Record separately; human adjudication is required.
+ console.log("PASS4-FINAL-INTRO "+JSON.stringify({screens:counts.screens,stressCases:stress.length,spacingOverflow:stress.filter(x=>x.spacing.overflow),font200Overflow:stress.filter(x=>x.syntheticFont200.overflow),manualReview:results.flatMap(x=>x.audit.manualReview.map(v=>({engine:x.engine,width:x.width,label:x.label,id:v.id,targets:v.nodes.map(n=>n.target)}))),releaseAdmission:false}));
+}
