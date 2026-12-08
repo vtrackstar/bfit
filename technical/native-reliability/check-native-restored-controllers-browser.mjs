@@ -16,7 +16,7 @@ const controllerOrigin="https://bfit-native-restore-fixture.invalid",seedCode=re
 const keys=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
 const nine=[...keys,"bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"];
 const plan={version:1,source:{origin:site,basePath:"/bfit/",authority:"bfit-legacy-v1",schema:1},destination:{origin:dst,basePath:prefix,authority:"bfit-destination-review-v1",schema:1},candidate:"a42e2e092541920dbe3a2ac65f27c77dc4f125b3",inventory:seal,adapterDigest:hash(Buffer.concat([adapter,contract,exporter]))};
-let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
+let checks=0;const ck=(v,m)=>{assert(v,m);checks++;console.log("PASS "+m);};
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":"application/octet-stream";
 for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch();
@@ -263,6 +263,7 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  }
 
  ck(await page.evaluate(()=>localStorage.length===0),name+" eligible controllers no competing legacy storage");
+ await page.goto(controllerOrigin+prefix+"app/index.html");await page.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
  await page.reload();await page.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
  ck((await row("bfit-weekend-warrior-v1")).logs["1-0"].done===true,name+" post-restore native action survives reload");
  ck(JSON.stringify(await q.evaluate(async prefix=>(await import(prefix+"runtime/synthetic-restoration-transaction.mjs")).inspectSynthetic(indexedDB),prefix).then(x=>x.restored))===JSON.stringify(restored),name+" eligible original restore remains unchanged");
