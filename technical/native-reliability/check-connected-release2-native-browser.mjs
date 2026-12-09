@@ -380,10 +380,11 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
  ].map(([url,path])=>[url,readFileSync(path)]));
  assert.equal(original.split(marker).length,2,"exact admission verifier anchor");
  for(const symbol of ["async function inspectAuthority(idb)","function watchLegacy(","async function capture(","function sameSource(","export async function inspectAdmissionFixture("])assert(original.includes(symbol),"sealed runtime anchor "+symbol);
- const core=original.replace(marker,"function verifyFreshAdmissionUnchanged(s,a,conflict){").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin)+"\n"+append;
+ const relocate=text=>text.replaceAll(new URL(base).origin,origin).replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin);
+ const core=relocate(original.replace(marker,"function verifyFreshAdmissionUnchanged(s,a,conflict){"))+"\n"+append;
  async function context(){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
-  await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(privateBase))return r.abort();const path=new URL(u).pathname.slice(prefix.length),raw=overlays.get(path)||files.get(path);if(!raw)return r.abort();const body=path===corePath?core:/\.(html|m?js|json|css|webmanifest)$/.test(path)?raw.toString("utf8").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin):raw;return r.fulfill({contentType:mime(path),body});});
+  await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(privateBase))return r.abort();const path=new URL(u).pathname.slice(prefix.length),raw=overlays.get(path)||files.get(path);if(!raw)return r.abort();const body=path===corePath?core:/\.(html|m?js|json|css|webmanifest)$/.test(path)?relocate(raw.toString("utf8")):raw;return r.fulfill({contentType:mime(path),body});});
   const p=await c.newPage();p.setDefaultTimeout(10000);await p.clock.setFixedTime(new Date(await sourcePage.evaluate(()=>Date.now())));await p.goto(privateBase+"app/index.html#today");
   return {c,p};
  }
@@ -762,7 +763,17 @@ async function aggregate(name,kind){
     assert.deepEqual(explicit.binding,confirmed.binding);assert.deepEqual(await local.cacheFingerprint(p),cacheBefore);
     if(httpDurable){
      const {qualifyDurableInitialHttp}=await import("../combined-qualification/durable-initial-http-fixture.mjs");
-     await qualifyDurableInitialHttp({local,browser,c,p,confirmed:explicit,snapshot,rows:localReview.candidate.rows,cacheBefore,getSnapshot});
+     const exported=await qualifyDurableInitialHttp({local,browser,c,p,confirmed:explicit,snapshot,rows:localReview.candidate.rows,cacheBefore,getSnapshot});
+     assert.equal(exported.status,"fictional-initial-export");
+     assert.deepEqual(new Map(exported.record.payload),new Map(native),"exact HTTP readback feeds second-device review");
+     // Do not create a second initial record or use an independently seeded
+     // snapshot. Reuse the real first-link HTTP readback as the sole source.
+     // The existing private restore and increment adapters remain explicitly
+     // fictional, not production network endpoints or active provider policy.
+     const destination=await reviewDestination(browser,p,exported,owner);
+     assert.deepEqual(await getSnapshot(p),snapshot,"source device unchanged after second-device revision chain");
+     assert.deepEqual(await local.cacheFingerprint(p),cacheBefore);
+     console.log(JSON.stringify({audit:"combined-http-to-restored-increment-chain",initialRevision:1,finalRevision:11,records:9,additionalBlobs:10,sourceAuthorityAndCacheExact:true,...destination,scope:"HTTP first link; private intercepted restore and CI-only PostgreSQL increments; no live provider"}));
     }
     console.log(JSON.stringify({audit:"installed-offline-nine-native-consent",browser:name,programs:count,records:native.length,offlineReload:true,reconnectUnchanged:true,expiredSessionDenied:true,changedEpochDenied:true,explicitConsent:true,cacheUnchanged:true,uploadAuthorized:false,releaseAdmission:false}));
    }

@@ -82,4 +82,6 @@ export async function qualifyDurableInitialHttp({local,browser,c,p,confirmed,sna
  await verify();f.expire(first.id);assert.equal((await request(p,first)).code,403);await set(c,null);
  await verify();
  console.log(JSON.stringify({audit:"installed-native-durable-http-initial",records:rows.length,revision:1,commits:1,replays:1,postCommitLostAcknowledgement:true,readOnlyReconciled:true,secondContextStaleIntentDenied:true,expiredTicketDenied:true,originalAuthorityAndCacheExact:true,scope:"CI loopback and disposable PostgreSQL; not provider or production"}));
+ // Only the trusted CI orchestration consumes this exact read-only export.
+ return structuredClone(after.data.export);
 }
