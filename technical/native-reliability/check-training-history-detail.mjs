@@ -16,4 +16,5 @@ const older=read("keep-moving",{reviews:{"1":{rating:"3"}}});ck(older.entries[0]
 const pistol=read("first-pistol-squat",{}, {decodePistol:()=>({ok:true,state:{history:[{date:"2026-12-08",complete:false,records:[]}],activeSession:{}}})});ck(pistol.entries[0].label==="Incomplete workout","native decoder evidence");
 const long=read("first-push-up",{history:Array.from({length:5000},()=>({date:"2026-12-08",pain:"no",reps:[1]}))});ck(long.entries.length===12&&long.totalEntries===5000,"bounded display");
 ck(describeHistory({id:"first-push-up",status:"safety-paused"},JSON.stringify({history:[{}]})).entries.length===0,"held history link only");
+const weekend=read("weekend-warrior",{logs:{"1-1":{done:true},"invalid":{done:true}}});ck(weekend.entries.some(x=>x.visit==="Week 1 · Cardio session")&&weekend.entries.some(x=>x.visit===null),"actual visit labels, invalid not fabricated");
 console.log(JSON.stringify({checks,scope:"typed display history and explicit native next-step cues"}));
