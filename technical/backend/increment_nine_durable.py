@@ -1,5 +1,5 @@
 """Local-only incremental transaction, reusing existing manifest/blob storage.
-Bounded repeated increments: one Conditioning outside activity per reviewed revision.
+Bounded repeated increments: one explicitly scoped native history addition per revision.
 No live endpoint, provider authority or local device writes.
 """
 import copy,json
@@ -12,11 +12,29 @@ from .nine_family_server_preflight import exact,integer,hex_digest,snapshot_dige
 FIELDS=("subject","scope","baseRevision","remoteRevision","sourceRevision","sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest","recordCount")
 KEY="bfit.conditioning.public.v1"
 MAX_REVISIONS=64
+SCOPES={
+    KEY:"restored-conditioning-outside-append-v1",
+    "bfit-50plus-v1":"restored-50plus-review-append-v1",
+    "bfit-glutes-v1":"restored-glutes-review-append-v1",
+}
 
-def continuity(old,new):
+def continuity(old,new,*,scope=None):
     a,b=dict(old),dict(new)
-    require(a.keys()==b.keys() and [k for k in a if a[k]!=b[k]]==[KEY],"only Conditioning change qualified")
-    x,y=json.loads(a[KEY]),json.loads(b[KEY])
+    require(a.keys()==b.keys(),"native inventory changed")
+    changed=[k for k in a if a[k]!=b[k]]
+    require(len(changed)==1 and changed[0] in SCOPES,"one qualified family change required")
+    key=changed[0];kind=SCOPES[key]
+    require(scope is None or scope==kind,"native change scope mismatch")
+    x,y=json.loads(a[key]),json.loads(b[key])
+    if key!=KEY:
+        # Same conservative policy as native routine review, narrowed to
+        # exactly one new check-in. No record edits, deletes or new plan state.
+        require(isinstance(x,dict) and isinstance(y,dict) and isinstance(x.get("reviews"),dict) and isinstance(y.get("reviews"),dict),"native reviews required")
+        prior=x["reviews"];after=y["reviews"]
+        require(len(after)==len(prior)+1 and all(k in after and hash_value(after[k])==hash_value(v) for k,v in prior.items()),"exact prior check-ins required")
+        y["reviews"]=prior
+        require(hash_value(x)==hash_value(y),"other training state changed")
+        return kind
     try:
         prior=x["app"]["history"]["external"];after=y["app"]["history"]["external"]
         require(isinstance(prior,list) and isinstance(after,list) and len(after)==len(prior)+1 and after[:-1]==prior,"outside activity prefix required")
@@ -28,11 +46,12 @@ def continuity(old,new):
     except (KeyError,TypeError,ValueError) as e:
         from .contracts import Hold
         raise Hold("invalid Conditioning history") from e
+    return kind
 
 def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issued_at,expires_at,clock,session_guard,trusted_review,explicit=False,fictional=False):
     require(fictional is True and explicit is True and all(callable(f) for f in (clock,session_guard,trusted_review)),"explicit fictional review required")
     b=copy.deepcopy(binding)
-    require(exact(b,FIELDS) and ident(b["subject"]) and ident(tenant) and ident(intent) and not intent.startswith(PREFIX) and b["scope"]=="restored-conditioning-outside-append-v1","invalid increment binding")
+    require(exact(b,FIELDS) and ident(b["subject"]) and ident(tenant) and ident(intent) and not intent.startswith(PREFIX) and b["scope"] in SCOPES.values(),"invalid increment binding")
     require(all(integer(b[k]) for k in ("baseRevision","remoteRevision","sourceRevision","recordCount")) and 1<=b["baseRevision"]==b["remoteRevision"]<MAX_REVISIONS and b["sourceRevision"]>1 and all(hex_digest(b[k]) for k in ("sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest")),"invalid revision evidence")
     require(all(integer(v) for v in (epoch,control_revision,issued_at,expires_at)) and 0<expires_at-issued_at<=120000,"invalid review lifetime")
     owner=b["subject"];base_revision=b["baseRevision"];next_revision=base_revision+1;p=validate_nine(copy.deepcopy(payload));d=digest(p)
@@ -62,7 +81,7 @@ def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issu
         previous=materialize(db,tenant,owner,parent,validator=validate_nine)["payload"]
         require(snapshot_digest(dict(subject=owner,revision=base_revision,quarantined=False,rows=previous),owner)==b["baseDigest"],"base digest changed")
         if base_revision>1:require(parent_receipt["local_digest"]==b["baseDigest"],"parent receipt mismatch")
-        continuity(previous,p)
+        continuity(previous,p,scope=b["scope"])
         r=db.execute("SELECT * FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND intent=%s",(tenant,rid)).fetchone()
         if r:
             require(r["owner_id"]==owner and r["state"]=="committed" and tuple(r[k] for k in ("base_digest","local_digest","remote_digest"))==values and len(manifests)>=next_revision,"receipt conflict")
