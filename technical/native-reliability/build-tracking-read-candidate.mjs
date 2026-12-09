@@ -12,6 +12,23 @@ const path="runtime/common-transaction.fixture.mjs",s=readFileSync(src+"/"+path,
 assert.equal(s.split(anchor).length,2);
 const patched=s.replace(anchor,"const shellKeys=new Set("+JSON.stringify(registry.map(x=>x.key))+");");
 writeFileSync(out+"/"+path,patched);
-for(const file of ["training-read-model.mjs","training-focus.mjs","training-focus-store.mjs","training-display-copy.mjs"])writeFileSync(out+"/app/"+file,readFileSync(new URL("./"+file,import.meta.url)));
-const changed=inv.entries.filter(e=>sha(readFileSync(out+"/"+e.path))!==e.sha256).map(e=>e.path);assert.deepEqual(changed,[path]);
-console.log(JSON.stringify({parent:sha(raw),changed,added:["app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs"],scope:"private candidate, original inventory deliberately not resealed",deploy:false}));
+for(const file of ["training-read-model.mjs","training-focus.mjs","training-focus-store.mjs","training-display-copy.mjs","training-dashboard.mjs"])writeFileSync(out+"/app/"+file,readFileSync(new URL("./"+file,import.meta.url)));
+// Integrate only the app shell; existing guide engines remain byte-identical.
+let shell=readFileSync(out+"/app/shell.mjs","utf8");
+const once=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b);};
+shell=once(shell,'let selected=initialTab(),','let dashboard=null;\nlet selected=initialTab(),');
+shell=once(shell,'evidence=next;unavailable=failed;rows=new Map(evidence?.snapshot.rows||[]);safetyKeys=[...rows.keys()].filter(k=>k.startsWith(BFitSafetyLedger.PREFIX));finish();',`evidence=next;unavailable=failed;rows=new Map(evidence?.snapshot.rows||[]);safetyKeys=[...rows.keys()].filter(k=>k.startsWith(BFitSafetyLedger.PREFIX));
+ if(lean&&!unavailable){try{const mod=await import("./training-dashboard.mjs"),data=await mod.readDashboard(indexedDB);if(epoch!==viewEpoch)return;dashboard={mod,data};if(data.view.status!=="ready"){unavailable=true;storageState="unavailable";dashboard=null;}}catch{if(epoch!==viewEpoch)return;unavailable=true;storageState="unavailable";dashboard=null;}}
+ else dashboard=null;finish();`);
+shell=once(shell,'function homeHasSavedTraining(){','function homeHasSavedTraining(){\n if(dashboard)return dashboard.data.view.items.some(x=>x.started===true||x.status==="review-next-step");');
+shell=once(shell,'else if(hasTraining){const q=homeCard("Continue your training","Return to a routine you\'ve started, or review your next step in its guide.",true);action(q,"Open today\'s training",()=>navigate("Today"));}',`else if(dashboard?.data.view.priority==="review-records"||dashboard?.data.view.priority==="review-safety"){const q=homeCard("Check your saved workouts","Check the saved training in your guides before continuing.",true);q.classList.add("warning");action(q,"Review training",()=>navigate("Today"));}
+ else if(hasTraining||dashboard?.data.prefs.value?.main){const q=homeCard("Continue your training","Review the next step in your main program or another guide.",true);const main=dashboard?.data.prefs.value?.main;if(main){const item=dashboard.data.view.items.find(x=>x.id===main);if(item)q.append(el("p","Main program: "+item.title));}action(q,"Open today's training",()=>navigate("Today"));}`);
+shell=once(shell,'if(lean&&selected==="Progress"&&unavailable&&storageState==="missing")',`if(lean&&dashboard&&!unavailable&&["Today","Progress"].includes(selected)){const epoch=viewEpoch;dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});return;}
+ if(lean&&selected==="Progress"&&unavailable&&storageState==="missing")`);
+shell=once(shell,'if(selected==="Train"&&lean){const start=card','if(selected==="Train"&&lean&&dashboard){const epoch=viewEpoch;dashboard.mod.renderDashboard(screen,"Train",dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});}\n  if(selected==="Train"&&lean){const start=card');
+writeFileSync(out+"/app/shell.mjs",shell);
+let html=readFileSync(out+"/app/index.html","utf8");
+html=once(html,"</head>",'<style id="training-dashboard-layout">.training-management{border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0}.training-management summary{min-height:44px}.training-management form{display:grid;gap:12px}.training-management label,#screen>label{display:grid;gap:6px}#screen select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:8px;min-height:48px;width:100%;max-width:100%;padding:8px}.training-progress-results{display:grid;gap:8px}.training-progress-results section{margin:4px 0}</style></head>');
+writeFileSync(out+"/app/index.html",html);
+const changed=inv.entries.filter(e=>sha(readFileSync(out+"/"+e.path))!==e.sha256).map(e=>e.path);assert.deepEqual(new Set(changed),new Set([path,"app/shell.mjs","app/index.html"]));
+console.log(JSON.stringify({parent:sha(raw),changed,added:["app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs","app/training-dashboard.mjs"],scope:"private candidate, original inventory deliberately not resealed",deploy:false}));
