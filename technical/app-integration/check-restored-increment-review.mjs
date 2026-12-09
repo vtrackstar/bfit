@@ -67,4 +67,20 @@ for(const mutate of [p=>p.subject="fixture-other",p=>p.revision=1,p=>p.snapshotD
  q.remote.revision=3;
  ck((await review({...q,reviewNative:native,resolveCheckpoint:()=>checkpoint})).status==="review-required","newer remote denied");
 }
+// Weekend Warrior: existing logs remain byte-equivalent in meaning.
+const weekend=async()=>{
+ const q=await fixture(),key="bfit-weekend-warrior-v1",prior={logs:{"1-0":{done:true,note:"prior"}},w:"1"},next=structuredClone(prior);
+ next.logs["1-1"]={done:true,note:"new"};
+ q.base.rows=[[key,JSON.stringify(prior)]];q.remote=structuredClone(q.base);
+ q.admission.sourceDigest=await nineSnapshotDigest(q.base);
+ q.observation.snapshot.rows[0]=[key,JSON.stringify(next)];return q;
+};
+{
+ const q=await weekend(),v=await review({...q,reviewNative:native});
+ ck(v.status==="restored-increment-reviewed"&&v.binding.scope==="restored-weekend-completed-append-v1","new completed session reviewed");
+ ck(!v.uploadAuthorized&&!v.applyAuthorized,"review only");
+}
+for(const edit of [n=>n.logs["1-1"].done=false,n=>n.logs["1-1"].done="true",n=>delete n.logs["1-0"],n=>n.logs["1-0"].note="edited",n=>n.logs["1-2"]={done:true},n=>n.w="2",n=>delete n.logs["1-1"]]){
+ const q=await weekend();change(q,edit);ck((await review({...q,reviewNative:native})).status==="review-required","unsafe weekend change denied");
+}
 console.log(JSON.stringify({checks,scope:"fictional restored Conditioning, 50+ and Glutes append review; no upload"}));
