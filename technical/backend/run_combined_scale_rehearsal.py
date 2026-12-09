@@ -172,6 +172,9 @@ def run():
         from .history_population_rehearsal import run_population
         run_population(expected[0],expected[1],expected[2])
         require(shadow.read(t,o,1024,auth)==prev and shadow.read(rival_t,rival_o,1,rival_auth)==payload,"population workload preserved long and rival history")
+        from .history_logical_restore_rehearsal import run as logical_restore
+        logical_restore(t,o,auth,anchors,deltas,prev)
+        require(shadow.read(rival_t,rival_o,1,rival_auth)==payload,"restore preserved rival")
     finally:shadow.drop()
     before=counts(t,o)
     def mixed(i):
