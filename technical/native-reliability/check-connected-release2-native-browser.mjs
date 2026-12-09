@@ -181,6 +181,59 @@ async function replay_first_pistol_squat(p,snapshot,origin,name){
     return {...reviewed,derived};
    };
 }
+async function completeRunningPractice(p,priorCount){
+  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");await btn(p,"Show my workout").click();await waitRow(p,"bfit-first-5k-dev-v1","active");
+  await p.locator("details.timer-options > summary").click();if(await p.locator("#sound").isChecked())await p.locator("#sound").uncheck();if(await p.locator("#awake").isChecked())await p.locator("#awake").uncheck();await p.locator("#start").click();
+  await poll(async()=>{const v=await row(p,"bfit-first-5k-dev-v1");return v?.active?.actual?.some(n=>n>0);},"real timed practice");
+  await p.locator("#finish").click();await p.locator("#logForm").waitFor();await p.locator("#effort").selectOption("incomplete");await p.locator("#postSymptoms").selectOption("none");await p.locator("#logForm").getByRole("button",{name:"Save workout",exact:true}).click();await waitRow(p,"bfit-first-5k-dev-v1","pending");
+  const pending=await row(p,"bfit-first-5k-dev-v1");assert(pending.pending.record.completed===false&&pending.state.history.length===priorCount,"pending incomplete not a completed history entry");
+  await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await btn(p,"Confirm recovery").click();await waitIdle(p);assert((await row(p,"bfit-first-5k-dev-v1")).pending,"same-day recovery cannot commit");
+  // Advance only the browser's civil date; no storage seed or timer bypass.
+  await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+86400000));await p.reload();await p.locator("#recoverForm").waitFor();await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
+  const preRecovery=await row(p,"bfit-first-5k-dev-v1");
+  // Independently replay the native recovery handler from the saved pending
+  // workout and observed answers, before confirming in the real interface.
+  const expected=await p.evaluate(saved=>{
+   const s=structuredClone(saved),r=s.pending;
+   if(typeof globalThis.BFit5K?.log!=="function"||!r||s.active||s.state.paused||s.state.returnEpoch!==undefined||r.details?.paceMeasurement||r.details?.partialAssessment)return null;
+   const d=new Date(),today=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+   if(today<=r.record.day)return null;
+   r.record.check.recovery=document.querySelector("#nextRecovery").value;
+   r.record.check.symptoms=document.querySelector("#nextSymptoms").value;
+   if(r.record.check.recovery!=="normal"||r.record.check.symptoms!=="none")return null;
+   s.state=globalThis.BFit5K.log(s.state,r.record,r.decision,r.details);s.pending=null;return s;
+  },preRecovery);
+  assert(expected,"native next-day recovery replay available");
+  await btn(p,"Confirm recovery").click();await waitRow(p,"bfit-first-5k-dev-v1","state.history."+priorCount);
+  const finalized=await row(p,"bfit-first-5k-dev-v1");
+  assert.deepEqual(finalized,expected,"exact native recovery transition");
+  assert.deepEqual(finalized.state.history.slice(0,-1),preRecovery.state.history,"running history preserved");
+  assert.equal(finalized.state.history.at(-1).completed,false,"incomplete session cannot gain completion");
+  const altered=structuredClone(finalized);altered.state.history.at(-1).completed=true;
+  assert.notDeepEqual(altered,expected,"altered completion fails exact replay");
+  assert.deepEqual(await row(p,"bfit-first-5k-dev-v1"),finalized,"read-only replay preserves source");
+  console.log(JSON.stringify({audit:"actual-5k-native-recovery-replay",historyPreserved:true,incompletePreserved:true,sourceUnchanged:true}));
+
+ return {expected,preRecovery,finalized};
+}
+async function replay_first_5k(p,snapshot,origin){
+ const key="bfit-first-5k-dev-v1",prior=snapshot.rows.find(([k])=>k===key)[1],old=JSON.parse(prior);
+ await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
+ await p.goto(origin+"milestones/first-5k/index.html");
+ const {expected,preRecovery,finalized}=await completeRunningPractice(p,old.state.history.length);
+ assert.deepEqual(preRecovery.state.history,old.state.history,"restored running history preserved through pending practice");
+ const next=(await getSnapshot(p)).rows.find(([k])=>k===key)[1];
+ assert.deepEqual(JSON.parse(next),finalized);
+ const replayNative=async ({prior:raw,entry})=>{
+  if(raw!==prior||JSON.stringify(entry)!==JSON.stringify(expected.state.history.at(-1)))return null;
+  return JSON.stringify(expected);
+ };
+ const review=await reviewMilestoneTransition({key,prior,next,replayNative,fictional:true});
+ assert.equal(review.status,"milestone-transition-reviewed",review.reason);
+ const altered=JSON.parse(next);altered.state.history.at(-1).completed=true;
+ assert.equal((await reviewMilestoneTransition({key,prior,next:JSON.stringify(altered),replayNative,fictional:true})).status,"review-required");
+ return async q=>{const proof=await reviewMilestoneTransition({...q,replayNative,fictional:true});return proof.status==="milestone-transition-reviewed"?{...proof,derived:JSON.stringify(expected)}:proof;};
+}
 const cases=[
  {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
   await go(p,"milestones/first-push-up/index.html#setup");await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await btn(p,"Continue to movement check").click();await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await btn(p,"Record check").click();await btn(p,"Use this surface").click();await waitRow(p,"bfit-first-pushup-v1","profile");
@@ -205,37 +258,7 @@ const cases=[
  },verify:v=>!!v,metric:["saved-training-entries",1]},
  {id:"first-5k",key:"bfit-first-5k-dev-v1",status:["saved-training","review-next-step","open-guide"],run:async p=>{
   await go(p,"milestones/first-5k/index.html");await p.locator("#walk").selectOption("30");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await btn(p,"Build my running plan").click();await waitRow(p,"bfit-first-5k-dev-v1","state");
-  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");await btn(p,"Show my workout").click();await waitRow(p,"bfit-first-5k-dev-v1","active");
-  await p.locator("details.timer-options > summary").click();if(await p.locator("#sound").isChecked())await p.locator("#sound").uncheck();if(await p.locator("#awake").isChecked())await p.locator("#awake").uncheck();await p.locator("#start").click();
-  await poll(async()=>{const v=await row(p,"bfit-first-5k-dev-v1");return v?.active?.actual?.some(n=>n>0);},"real timed practice");
-  await p.locator("#finish").click();await p.locator("#logForm").waitFor();await p.locator("#effort").selectOption("incomplete");await p.locator("#postSymptoms").selectOption("none");await p.locator("#logForm").getByRole("button",{name:"Save workout",exact:true}).click();await waitRow(p,"bfit-first-5k-dev-v1","pending");
-  const pending=await row(p,"bfit-first-5k-dev-v1");assert(pending.pending.record.completed===false&&pending.state.history.length===0,"pending incomplete not a completed history entry");
-  await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await btn(p,"Confirm recovery").click();await waitIdle(p);assert((await row(p,"bfit-first-5k-dev-v1")).pending,"same-day recovery cannot commit");
-  // Advance only the browser's civil date; no storage seed or timer bypass.
-  await p.clock.setFixedTime(new Date(Date.now()+86400000));await p.reload();await p.locator("#recoverForm").waitFor();await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
-  const preRecovery=await row(p,"bfit-first-5k-dev-v1");
-  // Independently replay the native recovery handler from the saved pending
-  // workout and observed answers, before confirming in the real interface.
-  const expected=await p.evaluate(saved=>{
-   const s=structuredClone(saved),r=s.pending;
-   if(typeof globalThis.BFit5K?.log!=="function"||!r||s.active||s.state.paused||s.state.returnEpoch!==undefined||r.details?.paceMeasurement||r.details?.partialAssessment)return null;
-   const d=new Date(),today=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
-   if(today<=r.record.day)return null;
-   r.record.check.recovery=document.querySelector("#nextRecovery").value;
-   r.record.check.symptoms=document.querySelector("#nextSymptoms").value;
-   if(r.record.check.recovery!=="normal"||r.record.check.symptoms!=="none")return null;
-   s.state=globalThis.BFit5K.log(s.state,r.record,r.decision,r.details);s.pending=null;return s;
-  },preRecovery);
-  assert(expected,"native next-day recovery replay available");
-  await btn(p,"Confirm recovery").click();await waitRow(p,"bfit-first-5k-dev-v1","state.history.0");
-  const finalized=await row(p,"bfit-first-5k-dev-v1");
-  assert.deepEqual(finalized,expected,"exact native recovery transition");
-  assert.deepEqual(finalized.state.history.slice(0,-1),preRecovery.state.history,"running history preserved");
-  assert.equal(finalized.state.history.at(-1).completed,false,"incomplete session cannot gain completion");
-  const altered=structuredClone(finalized);altered.state.history.at(-1).completed=true;
-  assert.notDeepEqual(altered,expected,"altered completion fails exact replay");
-  assert.deepEqual(await row(p,"bfit-first-5k-dev-v1"),finalized,"read-only replay preserves source");
-  console.log(JSON.stringify({audit:"actual-5k-native-recovery-replay",historyPreserved:true,incompletePreserved:true,sourceUnchanged:true}));
+  await completeRunningPractice(p,0);
  },verify:v=>!v.pending&&!v.active&&v.state.history.length===1&&v.state.history[0].completed===false,metric:["saved-training-entries",1]},
  {id:"build-glutes",key:"bfit-glutes-v1",status:["saved-training"],run:async p=>{
   await go(p,"guides/build-your-glutes/index.html");await waitRoutine(p);await p.locator("#week").selectOption("4");await waitRoutine(p);await p.locator("#day").selectOption("B");await waitRoutine(p);await p.locator("#reviewNote").waitFor();await p.locator("#note").fill("Fictional practice note");await waitRoutine(p);
@@ -464,10 +487,11 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    ["bfit-first-pullup-v1","restored-pullup-session-v1",replay_first_pull_up],
    ["bfit-first-pistol-squat-v1","restored-pistol-journal-v1",replay_first_pistol_squat]
   ])await commitNextFamily(key,scope,snapshot=>replay(one.p,snapshot,privateBase,"restored-chromium"));
-  assert.equal(head.latest.latestRevision,10);
-  const allProof=await reviewNative(one.p)({revision:10,quarantined:false,rows:head.latest.record.payload});
+  await commitNextFamily("bfit-first-5k-dev-v1","restored-5k-finalized-session-v1",snapshot=>replay_first_5k(one.p,snapshot,privateBase));
+  assert.equal(head.latest.latestRevision,11);
+  const allProof=await reviewNative(one.p)({revision:11,quarantined:false,rows:head.latest.record.payload});
   assert(allProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&allProof.native.attempt==="absent"&&allProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
-  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:9,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
+  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:10,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-native-repeated-increment",latestRevision:3,additionalBlobs:2,originalAndParentPreserved:true,nativeReadbackVerified:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
