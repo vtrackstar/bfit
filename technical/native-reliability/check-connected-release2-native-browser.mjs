@@ -41,26 +41,7 @@ async function completePistolWorkout(p,expectedWorkouts){
   await poll(async()=>p.evaluate(async expectedWorkouts=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),raw=r.snapshot?.rows.find(([k])=>k==="bfit-first-pistol-squat-v1")?.[1],d=new Date(),date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");if(!raw)return false;const q=globalThis.BFitPistolJournal.decode(raw,date);return q.ok&&q.state.history.length===expectedWorkouts&&!q.state.activeSession&&q.state.history.at(-1).complete===true;},expectedWorkouts),"native completed pistol workout");
 }
 async function replay_first_push_up(p,snapshot,origin,name){
- const key="bfit-first-pushup-v1";assert(read.item.history.entries.some(x=>x.label==="Starting check")&&read.item.history.entries.some(x=>x.label==="Saved practice"),"starting check and completed record separate");checks++;}
-  if(family.id==="weekend-warrior"){assert(read.item.history.entries.some(x=>x.label==="Completed session"),"native completed session displayed");checks++;}
-  assert(read.item.started===true||read.item.status==="review-next-step","saved training recognized");checks++;
-  assert.equal(await p.locator(".training-progress-results section").count(),1);checks++;
-  assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
-  // Native authority only, never project away unknown or safety records.
-  const snapshot=await getSnapshot(p),s=candidate(snapshot),verify=reviewNative(p),proof=await verify(s);
-  const actual=await reviewNineFamilySync(input(s),verify);
-  const needsReview=s.rows.some(([k])=>!nativeKeys.includes(k))||proof.native.attempt!=="absent"||proof.native.guides.some(g=>g.safety!=="no-recorded-hold"||g.interrupted||!["native-valid","absent"].includes(g.status))||proof.routines.records.some(g=>g.recoveryRequired||g.interrupted||!["semantic-checks-passed","absent"].includes(g.semanticStatus));
-  assert.equal(actual.status,needsReview?"review-required":"nine-family-candidate-reviewed","actual native proof parity");accountChecks++;
-  assert(!actual.uploadAuthorized&&!actual.restoreAuthorized&&!actual.applyAuthorized&&!actual.trainingAuthorized,"no authority granted");accountChecks++;
-  if(!needsReview){assert.deepEqual(new Map(actual.rows),new Map(s.rows),"unchanged native rows");assert.equal(actual.validatorCalls,1,"identical snapshot validated once");}
-  const foreign=input(s);foreign.remote.subject="fixture-different";let invoked=0;
-  const denied=await reviewNineFamilySync(foreign,async x=>{invoked++;return verify(x);});assert.equal(denied.status,"review-required");assert.equal(invoked,0,"wrong subject denied before validation");
-  // Real preference save in the guest app must not alter native snapshot or review candidate.
-  await p.goto(origin+"app/index.html#today");await p.locator(".training-management summary").click();await p.getByRole("combobox",{name:"Training guide",exact:true}).selectOption(family.id);await p.getByRole("combobox",{name:"Show this guide as",exact:true}).selectOption("hidden");await btn(p,"Save training choice").click();await p.getByRole("heading",{name:"Hidden from Today",exact:true}).waitFor();
-  assert.deepEqual(await getSnapshot(p),snapshot,"display preferences are not native training rows");accountChecks++;
-  const prefs=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-focus-store.mjs");return d.readFocus(indexedDB);});assert(prefs.value.hidden.includes(family.id),"real preference saved separately");accountChecks++;
-  const second=await reviewNineFamilySync(input(candidate(await getSnapshot(p))),verify);assert.deepEqual(second,actual,"preference cannot change sync review");accountChecks++;
-  if(family.id==="first-push-up"){
+ const key="bfit-first-pushup-v1";
    // Capture the exact prior saved workout, then perform a second actual
    // native session on another civil day. Replay in the original page context.
    const prior=snapshot.rows.find(([k])=>k===key)[1];
