@@ -61,7 +61,7 @@ def continuity(old,new,*,scope=None):
                 try:
                     date=datetime.fromisoformat(e["date"].replace("Z","+00:00"))
                     require(date.tzinfo is not None and all(isinstance(v.get("date"),str) and v["date"][:10]!=e["date"][:10] for v in h),"duplicate or invalid practice date")
-                except (ValueError,TypeError,AttributeError):raise Hold("invalid practice date")
+                except (ValueError,TypeError,AttributeError):require(False,"invalid practice date")
                 expected=dict(old,history=j,recheck=False,streak=0,budgetDeferred=False)
                 unchanged=dict(old,history=j)
                 require(hash_value(new) in (hash_value(expected),hash_value(unchanged)),"mobility progression requires separate review")
