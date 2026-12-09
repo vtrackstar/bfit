@@ -13,6 +13,7 @@ export async function startInstalledConsentServer(){
  let disconnected=false,requests=0;
  const offlineAttempts=[];let offlineWindow=false,servedDuringWindow=0;
  const privateFixture=process.env.BFIT_COMBINED_DURABLE_HTTP==="1"? (await import("./durable-initial-http-fixture.mjs")).createDurableInitialHttpFixture():null;
+ const incrementFixture=privateFixture?(await import("./durable-increment-http-fixture.mjs")).createDurableIncrementHttpFixture():null;
  const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":"application/octet-stream";
  const server=createServer((req,res)=>{
   requests++;
@@ -29,13 +30,13 @@ export async function startInstalledConsentServer(){
    req.socket.destroy();return;
   }
   if(offlineWindow)servedDuringWindow++;
-  if(privateFixture?.handle(req,res,u))return;
+  if(privateFixture?.handle(req,res,u)||incrementFixture?.handle(req,res,u))return;
   const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
   res.writeHead(b?200:404,{...meta.headers,"Content-Type":mime(p)});res.end(b||"Not found");
  });
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  const origin="http://127.0.0.1:"+server.address().port,base=origin+prefix;
- privateFixture?.bind(origin,prefix);
+ privateFixture?.bind(origin,prefix);incrementFixture?.bind(origin,prefix);
  const changed=[];
  for(const [p,b] of files)if(/\.m?js$/.test(p)&&!p.startsWith("offline/")&&p!=="install-worker.js"&&p!=="install/download.mjs"){
   const t=b.toString(),n=t.replaceAll(meta.origin,origin);if(n!==t){files.set(p,Buffer.from(n));changed.push(p);}
@@ -73,5 +74,5 @@ export async function startInstalledConsentServer(){
   const result={attempts:structuredClone(offlineAttempts),served:servedDuringWindow};
   offlineWindow=false;return result;
  }
- return {base,files,install,cacheFingerprint,privateFixture,requestCount:()=>requests,beginOfflineWindow,finishOfflineWindow,disconnect:v=>{assert(!offlineWindow,"End offline window before changing connectivity");disconnected=v;},close:async()=>{privateFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};
+ return {base,files,install,cacheFingerprint,privateFixture,incrementFixture,requestCount:()=>requests,beginOfflineWindow,finishOfflineWindow,disconnect:v=>{assert(!offlineWindow,"End offline window before changing connectivity");disconnected=v;},close:async()=>{privateFixture?.clear();incrementFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }

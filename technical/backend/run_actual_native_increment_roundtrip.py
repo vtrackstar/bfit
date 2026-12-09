@@ -42,8 +42,10 @@ def run():
     require(baseline==1,"baseline missing")
     def guard(db):return dict(subject=owner,tenant=tenant,epoch=epoch,verified=True,fresh=True,sessionActive=True)
     def history(revision=None):return export_nine_history(tenant,owner,session_guard=guard,revision=revision,fictional=True)
+    mode=os.environ.get("BFIT_INCREMENT_HTTP_FIXTURE_OPERATION","")
+    require(not mode or (os.environ.get("BFIT_COMBINED_DURABLE_HTTP")=="1" and mode in ("commit","readback","competing") and base_revision==1),"bounded HTTP increment fixture")
     original=history(1);old=history(base_revision);prior=old["record"]["payload"]
-    require(original["inventory"][0]["snapshotDigest"]==a["sourceDigest"] and old["latestRevision"]==base_revision and old["inventory"][base_revision-1]["snapshotDigest"]==b["baseDigest"],"account revision changed")
+    require(original["inventory"][0]["snapshotDigest"]==a["sourceDigest"] and old["latestRevision"] in ([base_revision,base_revision+1] if mode else [base_revision]) and old["inventory"][base_revision-1]["snapshotDigest"]==b["baseDigest"],"account revision changed")
     def blobs():
         with connect() as db:return db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()["n"]
     count=blobs()
@@ -64,6 +66,28 @@ def run():
         args["trusted_milestone_replay"]=milestone_proof
     else:
         require("milestoneReplay" not in q,"unexpected milestone evidence")
+    if mode:
+        # The real HTTP test stages the trusted reviewed packet server-side.
+        # GET does not commit, POST uses the existing guarded transaction.
+        envelope=dict(scope="bfit-nine-increment-v1",binding=b,tenant=tenant,epoch=epoch,intent=args["intent"],controlRevision=0,issuedAt=1000,expiresAt=6000)
+        if mode=="commit":
+            result=commit_increment(b,p,**args)
+            print(json.dumps(result,separators=(",",":")));return
+        if mode=="competing":
+            before=history();size=blobs()
+            try:commit_increment(b,p,**dict(args,intent="fixture-other-device"))
+            except Hold:pass
+            else:raise Hold("stale competing intent accepted")
+            require(history()==before and blobs()==size,"competing intent changed durable records")
+            print(json.dumps(dict(status="review-required",revision=before["latestRevision"],blobs=size),separators=(",",":")));return
+        latest=history()
+        if latest["latestRevision"]==base_revision:
+            print(json.dumps(dict(status="not-committed",revision=base_revision,blobs=blobs(),latest=latest),separators=(",",":")));return
+        require(latest["latestRevision"]==base_revision+1 and latest["record"]["payload"]==p,"increment readback mismatch")
+        checkpoint=resolve_increment_checkpoint(envelope,tenant=tenant,owner=owner,session_guard=guard,fictional=True)
+        older=history(1);parent=history(base_revision)
+        require(checkpoint["revision"]==base_revision+1 and checkpoint["snapshotDigest"]==b["localDigest"] and older["record"]["payload"]==prior and latest["inventory"]==older["inventory"],"exact checkpoint mismatch")
+        print(json.dumps(dict(status="fictional-native-increment-roundtrip",latest=latest,older=older,parent=parent,additionalBlobs=1,blobs=blobs(),checkpoint=checkpoint,localReceiptsRetained=receipts),ensure_ascii=False,separators=(",",":")));return
     # Model a disconnect after independent review starts but before any write,
     # and an acknowledgement lost after commit. No live HTTP is exercised.
     def interrupted_review(*unused):raise ConnectionError("fictional transport interruption")

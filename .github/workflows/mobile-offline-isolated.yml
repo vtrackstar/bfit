@@ -67,6 +67,8 @@ jobs:
           node --check technical/mobile-offline/check-mobile-update-lifecycle.mjs
           node technical/mobile-offline/check-mobile-update-lifecycle.mjs
   sealed-candidate:
+    outputs:
+      sync_qualified: ${{ steps.sync_checkpoint.outputs.qualified }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
@@ -147,14 +149,6 @@ jobs:
           git config --global --add safe.directory "$(cd visual-source && pwd -P)"
           node --check technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
           node technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
-      - name: Stage approved visual-only transfer in a separate draft
-        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
-        env:
-          HOME: /root
-        run: |
-          git config --global --add safe.directory "$(cd visual-source && pwd -P)"
-          node --check technical/combined-qualification/stage-approved-visual-transfer.mjs
-          node technical/combined-qualification/stage-approved-visual-transfer.mjs
       - name: Requalify current combined reading, training and private network boundaries
         if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         env:
@@ -171,8 +165,20 @@ jobs:
           node --check technical/combined-qualification/installed-consent-server.mjs
           node --check technical/native-reliability/check-connected-release2-native-browser.mjs
           node technical/native-reliability/check-connected-release2-native-browser.mjs
+      - name: Record isolated synchronization checkpoint
+        id: sync_checkpoint
+        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        run: echo "qualified=true" >> "$GITHUB_OUTPUT"
+      - name: Stage approved visual-only transfer in a separate draft
+        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        env:
+          HOME: /root
+        run: |
+          git config --global --add safe.directory "$(cd visual-source && pwd -P)"
+          node --check technical/combined-qualification/stage-approved-visual-transfer.mjs
+          node technical/combined-qualification/stage-approved-visual-transfer.mjs
   installed-durable-http:
-    if: ${{ github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+    if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
