@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {reviewSandboxDeployment as review} from "./sandbox-deployment-review.mjs";
+import {reviewSandboxSetup} from "./sandbox-setup-review.mjs";
+import {inventoryProviderSandbox} from "./sandbox-migration-inventory.mjs";
+const c={provider:"supabase",environment:"sandbox",projectRef:"abcdefghijklmnopqrst",origin:"http://127.0.0.1:8765",callback:"http://127.0.0.1:8765/account/callback",plan:"free",syntheticOnly:true};
+const e={projectRef:c.projectRef,configurationDigest:reviewSandboxSetup(c).fingerprint,inventoryDigest:inventoryProviderSandbox().digest,commit:"a".repeat(40),environment:"provider-sandbox",dryRun:"passed",remoteInventoryVerified:true,backupVerified:true,ownerReviewed:true};
+const ok=review(c,e);assert.equal(ok.status,"ready-for-manual-sandbox-review");assert.equal(ok.deploy,false);assert.equal(ok.providerOwnershipVerified,false);
+for(const patch of [{projectRef:"bcdefghijklmnopqrstu"},{configurationDigest:"a".repeat(64)},{inventoryDigest:"b".repeat(64)},{commit:"main"},{environment:"production"},{dryRun:"pending"},{remoteInventoryVerified:false},{backupVerified:false},{ownerReviewed:false},{token:"fixture-secret"}])assert.equal(review(c,{...e,...patch}).status,"blocked");
+assert.equal(review({...c,plan:"pro"},e).status,"blocked");
+console.log(JSON.stringify({checks:14,scope:"offline sandbox deployment evidence binding only; no actual deployment",releaseAdmission:false}));
