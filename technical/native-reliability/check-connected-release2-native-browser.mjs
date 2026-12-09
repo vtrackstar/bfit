@@ -6,6 +6,7 @@ import {chromium,firefox,webkit} from "playwright";
 import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
 import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
 import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
+import {createInitialNineLink} from "../app-integration/initial-nine-link.fixture.mjs";
 import {createHash} from "node:crypto";
 const root="account-release2-source",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
 const rawManifest=readFileSync(root+"/app/package-inventory.json"),digest=b=>createHash("sha256").update(b).digest("hex");assert.equal(digest(rawManifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
@@ -129,6 +130,16 @@ async function aggregate(name,kind){
    assert.equal(localReview.candidate.rows.length,9);assert.deepEqual(new Map(localReview.candidate.rows),new Map(native));
    assert.equal(localReview.retainedLocal.baseline,categories.baseline);assert.equal(localReview.retainedLocal.receipts,categories.receipts);
    const admitted=await reviewNineFamilySync(input(localReview.candidate),reviewNative(p));assert.equal(admitted.status,"nine-family-candidate-reviewed");assert.equal(admitted.recordCount,9);
+   let account={subject:owner,tenant:"fixture-aggregate-tenant",epoch:1,verified:true,fresh:true,sessionActive:true,intent:"fixture-first-link",destination:{subject:owner,revision:0,quarantined:false,rows:[]}};
+   const link=createInitialNineLink({inspectLocal:async()=>({status:"ready",snapshot:await getSnapshot(p)}),resolveAccount:async()=>account,reviewNative:async s=>reviewNative(p)(candidate(s))});
+   const preview=await link.review();assert.equal(preview.status,"initial-consent-preview");assert.equal(preview.preview.recordCount,9);assert.equal(preview.preview.sourceDigest,localReview.sourceDigest);
+   const confirmed=await link.confirm({...preview.preview,explicit:true});assert.equal(confirmed.status,"initial-link-evidence-reviewed");assert(!confirmed.uploadAuthorized&&!confirmed.restoreAuthorized);
+   const retry=await link.confirm({...preview.preview,explicit:true});assert.equal(retry.status,"review-required");
+   const next=await link.review();assert.equal(next.status,"initial-consent-preview");account.destination={subject:owner,revision:1,quarantined:false,rows:localReview.candidate.rows};
+   assert.equal((await link.confirm({...next.preview,explicit:true})).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),snapshot);
+   console.log(JSON.stringify({audit:"aggregate-initial-link",browser:name,records:confirmed.binding.recordCount,retainedLocal:confirmed.binding.retainedLocal,status:confirmed.status,nonemptyDestinationDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
+
   }
   console.log(JSON.stringify({audit:"aggregate-local-source-classification",browser:name,status:localReview.status,reason:localReview.reason,retainedLocal:localReview.retainedLocal,scope:"local review only"}));
   const before=await getSnapshot(p);
