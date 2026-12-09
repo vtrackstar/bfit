@@ -10,6 +10,7 @@ const login=()=>{const intent=x.begin("sign-in");assert(x.finish(intent,proof).s
 const preview=async()=>{const p=await x.review();assert.equal(p.status,"consent-preview");return {...p.preview,explicit:true};};
 deny(await x.review());assert(x.view().guestAvailable);
 login();const c=await preview();assert.equal((await x.confirm(c)).status,"link-evidence-reviewed");assert.equal(x.view().cloudSyncEnabled,false);
+const canceled=await preview();x.cancelReview();deny(await x.confirm(canceled));assert(x.view().syncReviewAvailable);
 const c2=await preview();x.signOut();deny(await x.confirm(c2));deny(await x.review());
 login();const c3=await preview();x.observe({...proof,epoch:2});deny(await x.confirm(c3));assert(x.view().guestAvailable);
 login();account={...account,subject:"fixture-foreign"};deny(await x.review());account={...account,subject:proof.subject};x.signOut();
