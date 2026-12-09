@@ -17,8 +17,9 @@ def unique(pairs):
 def parse(v):
     return json.loads(decode(v),object_pairs_hook=unique,parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid constant")))
 def integer(v):return int.from_bytes(decode(v),"big")
-def verifier(jwks,*,trusted_issuer,fictional=False):
-    if fictional is not True or not isinstance(jwks,dict) or set(jwks)!={"keys"} or not isinstance(jwks["keys"],list) or not 1<=len(jwks["keys"])<=16:raise ValueError("Reviewed synthetic key set required")
+def _public_key_verifier(jwks,*,trusted_issuer):
+    # Pure cryptographic parser; does not perform network, session or account authorization.
+    if not isinstance(jwks,dict) or set(jwks)!={"keys"} or not isinstance(jwks["keys"],list) or not 1<=len(jwks["keys"])<=16:raise ValueError("Reviewed public key set required")
     keys={}
     for j in jwks["keys"]:
         if not isinstance(j,dict) or not isinstance(j.get("kid"),str) or not 1<=len(j["kid"])<=128 or j["kid"] in keys or j.get("use")!="sig" or any(k in j for k in ("d","p","q","dp","dq","qi","oth","k","jku","x5u")):raise ValueError("Invalid signing key")
@@ -48,3 +49,8 @@ def verifier(jwks,*,trusted_issuer,fictional=False):
             return {k:claims[k] for k in ("iss","aud","sub","iat","exp","session_id")}|dict(verified=True,alg=alg)
         except Exception:return None
     return verify
+
+
+def verifier(jwks,*,trusted_issuer,fictional=False):
+    if fictional is not True:raise ValueError("Isolated signature rehearsal only")
+    return _public_key_verifier(jwks,trusted_issuer=trusted_issuer)
