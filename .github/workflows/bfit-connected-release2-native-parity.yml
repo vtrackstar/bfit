@@ -1,0 +1,53 @@
+name: Connected Release 2 native parity
+on:
+  push:
+    branches: [feature/bfit-optional-accounts-beta-2026-12-08]
+permissions:
+  contents: read
+jobs:
+  native-parity:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Read exact current public guest release
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request,concurrent.futures
+          base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
+          root=pathlib.Path("account-release2-source")
+          def get(p):
+              assert not p.startswith("/") and ".." not in p.split("/")
+              url=base+p
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"BFit-account-native-review/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+                  assert r.status==200 and r.geturl()==url
+                  b=r.read(8_000_001);assert len(b)<=8_000_000
+              return b
+          def write(p,b):
+              f=root/p;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          manifest="app/package-inventory.json"
+          raw=get(manifest);assert sha(raw)=="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564"
+          entries=json.loads(raw)["entries"];assert len(entries)==95
+          write(manifest,raw)
+          def check(e):
+              p=e["path"];b=get(p);assert sha(b)==e["sha256"] and len(b)==e["bytes"],p;write(p,b)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(check,entries))
+          print("Exact Release 2 public assets verified",len(entries))
+          PY
+      - name: Install locked browser dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Qualify native review and local preference separation
+        env:
+          HOME: /root
+        run: node technical/native-reliability/check-connected-release2-native-browser.mjs
