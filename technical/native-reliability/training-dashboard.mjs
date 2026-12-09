@@ -44,10 +44,10 @@ function alerts(host,organized){
 function manage(host,data,{refresh,isCurrent,status}){
  const d=el("details");d.className="training-management";d.append(el("summary",copy.change),el("p",copy.selectionHelp),el("p",copy.hideHelp));host.append(d);
  if(!data.prefs.value){d.append(el("p",copy.unavailable));return;}
- const f=el("form"),lab=el("label","Training guide"),select=el("select");select.name="guide";
- for(const x of registry){const o=el("option",x.title);o.value=x.id;select.append(o);}lab.append(select);f.append(lab);
- const roleLabel=el("label","Show this guide as"),role=el("select");role.name="role";
- for(const [value,label] of [["main",copy.main],["other",copy.other],["hidden",copy.hidden],["automatic","Show based on my saved training"]]){const o=el("option",label);o.value=value;role.append(o);}roleLabel.append(role);f.append(roleLabel);
+ const f=el("form"),lab=el("label","Training guide"),select=el("select");select.name="guide";select.id="training-guide-choice";lab.htmlFor=select.id;
+ for(const x of registry){const o=el("option",x.title);o.value=x.id;select.append(o);}f.append(lab,select);
+ const roleLabel=el("label","Show this guide as"),role=el("select");role.name="role";role.id="training-guide-role";roleLabel.htmlFor=role.id;
+ for(const [value,label] of [["main",copy.main],["other",copy.other],["hidden",copy.hidden],["automatic","Show based on my saved training"]]){const o=el("option",label);o.value=value;role.append(o);}f.append(roleLabel,role);
  const readRole=()=>{const p=data.prefs.value,id=select.value;role.value=p.main===id?"main":p.other.includes(id)?"other":p.hidden.includes(id)?"hidden":"automatic";};
  select.value=data.prefs.value.main||homeTraining(data).main?.id||registry[0].id;select.onchange=readRole;readRole();
  const save=el("button","Save training choice");save.type="submit";save.className="action";f.append(save);d.append(f);
@@ -58,6 +58,7 @@ function manage(host,data,{refresh,isCurrent,status}){
 }
 export function renderDashboard(host,tab,data,controls){
  const {view,prefs}=data,p=prefs.value||emptyFocus(),o=organizeTraining(view,p);
+ if(tab==="Today"||tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());
  if(tab==="Today"){
   alerts(host,o);
   if(o.main){const s=section(host,copy.main,o.main.title);if(warning.has(o.main.status))s.classList.add("warning");s.append(el("p",statusText(o.main.status)));if(o.main.history?.next&&!warning.has(o.main.status))s.append(el("p",o.main.history.next));link(s,"Open "+o.main.title,"../"+o.main.path);if(o.mainSource==="single-saved-program")s.append(el("p",copy.single));}
@@ -70,7 +71,7 @@ export function renderDashboard(host,tab,data,controls){
   section(host,"Your saved training",copy.progressIntro);
   alerts(host,o);
   const field=el("label",copy.filter),select=el("select");select.id="progress-program-filter";
-  for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.append(select);host.append(field);
+  for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.htmlFor=select.id;host.append(field,select);
   const count=el("p");count.className="training-filter-status";count.setAttribute("role","status");count.setAttribute("aria-live","polite");host.append(count);const result=el("div");result.className="training-progress-results";host.append(result);
   function draw(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value);for(const x of filtered.progress)renderItem(result,x,{metrics:true});count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=draw;draw();return;
  }
