@@ -45,6 +45,13 @@ s=s.slice(0,a)+`  const p=ui.p,prior=await read(p);await p.close();
   const q=await ui.c.newPage();await q.goto(origin+base+"app/index.html#train");
   await q.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   ck(JSON.stringify(await read(q))===JSON.stringify(prior),name+" cold offline reopen preserves nine-family state");
+  const beforeFault=await read(q);
+  const cacheName="bfit-mobile-training-v1-"+cohort.id;
+  // Fault injection: remove one static resource, then restore exact bytes in the test only.
+  const asset=origin+base+"app/empty-records.json";
+  const result=await q.evaluate(async ({cacheName,asset})=>{const c=await caches.open(cacheName),saved=await c.match(asset);if(!saved)throw Error("Missing pre-fault seed");await c.delete(asset);try{const r=await fetch(asset);return r.status;}finally{await c.put(asset,saved);}}, {cacheName,asset});
+  ck(result===503,name+" missing static seed fails closed");
+  ck(JSON.stringify(await read(q))===JSON.stringify(beforeFault),name+" injected static fault leaves native authority unchanged");
   await ui.c.setOffline(false);disconnected=false;await q.goto(origin+managerPath);
   await q.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
   await q.getByRole("link",{name:"Open BFit training"}).click();
@@ -54,6 +61,7 @@ s=replace(s,'for(const [name,engine] of Object.entries({chromium,firefox,webkit}
 const tail=s.lastIndexOf("console.log(JSON.stringify({checks,");
 if(tail<0)throw Error("Journey summary drift");
 s=s.slice(0,tail)+'} finally {server.closeAllConnections();await new Promise(r=>server.close(r));}\nconsole.log(JSON.stringify({checks,scope:"actual nine-family offline journey; loopback-rebound package, not production or physical devices",releaseAdmission:false}));\n';
+if(pin!=="9b30775f867f1cf774a2e60dee324761ac0e89f4db4e8f36d96008485e8835c5")throw Error("Native journey source changed; re-review");
 console.log("Journey source SHA256 "+pin);
 const output=new URL("./generated-native-offline-journey.mjs",import.meta.url);
 writeFileSync(output,s,{flag:"wx"});
