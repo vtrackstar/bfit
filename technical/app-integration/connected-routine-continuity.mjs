@@ -23,10 +23,19 @@ function preserveMovements(a,b){
  const old=movementIndex(a),next=movementIndex(b);
  return [...old].every(([k,v])=>next.has(k)&&prefix(v.history,next.get(k).history)&&equal(omit(v,["history"]),omit(next.get(k),["history"])));
 }
+export function weekendCompletion(a,b){
+ if(!obj(a)||!obj(b)||!obj(a.logs)||!obj(b.logs)||!equal(omit(a,["logs"]),omit(b,["logs"])))return false;
+ const keys=Object.keys(b.logs),changed=keys.filter(k=>!Object.hasOwn(a.logs,k)||!equal(a.logs[k],b.logs[k]));
+ if(changed.length!==1||!Object.keys(a.logs).every(k=>Object.hasOwn(b.logs,k)))return false;
+ const k=changed[0],old=a.logs[k],next=b.logs[k];
+ if(!/^[1-4]-[0-2]$/.test(k)||!obj(next)||next.done!==true||next.interrupted)return false;
+ if(!Object.hasOwn(a.logs,k))return true;
+ return obj(old)&&old.done===false&&!old.interrupted&&old.note===""&&equal(omit(old,["done"]),omit(next,["done"]));
+}
 function routinePreserved(key,a,b){
  if(key==="bfit-glutes-v1")return obj(a)&&obj(b)&&retained(a.records,b.records)&&retained(a.reviews,b.reviews)&&equal(omit(a,["records","reviews"]),omit(b,["records","reviews"]));
  if(key==="bfit-50plus-v1")return obj(a)&&obj(b)&&retained(a.reviews,b.reviews)&&equal(omit(a,["reviews"]),omit(b,["reviews"]));
- if(key==="bfit-weekend-warrior-v1")return obj(a)&&obj(b)&&retained(a.logs,b.logs)&&equal(omit(a,["logs"]),omit(b,["logs"]));
+ if(key==="bfit-weekend-warrior-v1")return weekendCompletion(a,b)||obj(a)&&obj(b)&&retained(a.logs,b.logs)&&equal(omit(a,["logs"]),omit(b,["logs"]));
  if(key==="bfit.conditioning.public.v1"){
   if(!obj(a)||!obj(b)||!obj(a.app)||!obj(b.app)||!obj(a.app.history)||!obj(b.app.history))return false;
   const old=a.app.history,next=b.app.history;
