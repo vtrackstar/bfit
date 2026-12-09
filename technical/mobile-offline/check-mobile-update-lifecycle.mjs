@@ -58,7 +58,7 @@ try{
    ck(!await cancel.isVisible(),engine+" verified retry cannot be cancelled");
    const training=await ctx.newPage();await training.goto(origin+entry);await training.getByRole("heading",{name:"BFit test one"}).waitFor();
    await training.evaluate(()=>localStorage.setItem("fixture-workout","retain"));
-   const update=p.getByRole("button",{name:"Check for update",exact:true});
+   const update=p.getByRole("button",{name:"Check for an update",exact:true});
    current=b;corrupt=true;await update.click();
    await status.filter({hasText:"Download could not be confirmed."}).waitFor({timeout:50000});
    ck(await training.evaluate(async n=>await caches.has(n),name(a)),engine+" corrupt update preserves active cohort");
