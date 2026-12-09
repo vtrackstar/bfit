@@ -35,4 +35,36 @@ for(const [family,scope] of [["bfit-50plus-v1","restored-50plus-review-append-v1
   const q=await make();change(q,edit);ck((await review({...q,reviewNative:native})).status==="review-required","unsafe check-in change denied");
  }
 }
+// Second cloud revision: previously committed source checkpoint must be
+// independently resolved and remain identical before and after native review.
+const repeated=async()=>{
+ const q=await fixture();
+ const prior=await review({...q,reviewNative:native});
+ assert.equal(prior.status,"restored-increment-reviewed");
+ q.base={subject,revision:2,quarantined:false,rows:prior.rows};q.remote=structuredClone(q.base);
+ q.observation.snapshot.revision=4;
+ change(q,n=>{n.app.history.external.push({id:"outside-three"});n.app.revision++;});
+ const checkpoint={subject,revision:2,snapshotDigest:await nineSnapshotDigest(q.base),activationDigest:q.admission.activationDigest,sourceRevision:prior.binding.sourceRevision,sourceDigest:prior.binding.sourceDigest,state:"committed"};
+ return {q,checkpoint};
+};
+{
+ const {q,checkpoint}=await repeated(),before=JSON.stringify(q);
+ let calls=0;
+ const v=await review({...q,reviewNative:native,resolveCheckpoint:()=>{calls++;return checkpoint;}});
+ ck(v.status==="restored-increment-reviewed","repeat append reviewed");
+ ck(v.binding.baseRevision===2&&v.binding.remoteRevision===2&&v.binding.sourceRevision===4,"independent revisions retained");
+ ck(v.binding.baseDigest===checkpoint.snapshotDigest&&calls===2,"checkpoint revalidated");
+ ck(!v.uploadAuthorized&&!v.applyAuthorized&&JSON.stringify(q)===before,"no mutations or authority");
+ ck((await review({...q,reviewNative:native})).status==="review-required","missing trusted checkpoint denied");
+}
+for(const mutate of [p=>p.subject="fixture-other",p=>p.revision=1,p=>p.snapshotDigest="0".repeat(64),p=>p.activationDigest="0".repeat(64),p=>p.sourceRevision=4,p=>p.sourceDigest="bad",p=>p.state="open"]){
+ const {q,checkpoint}=await repeated();mutate(checkpoint);
+ ck((await review({...q,reviewNative:native,resolveCheckpoint:()=>checkpoint})).status==="review-required","invalid checkpoint denied");
+}
+{
+ const {q,checkpoint}=await repeated();let calls=0;
+ ck((await review({...q,reviewNative:native,resolveCheckpoint:()=>++calls===1?checkpoint:{...checkpoint,sourceDigest:"c".repeat(64)}})).status==="review-required","checkpoint race denied");
+ q.remote.revision=3;
+ ck((await review({...q,reviewNative:native,resolveCheckpoint:()=>checkpoint})).status==="review-required","newer remote denied");
+}
 console.log(JSON.stringify({checks,scope:"fictional restored Conditioning, 50+ and Glutes append review; no upload"}));
