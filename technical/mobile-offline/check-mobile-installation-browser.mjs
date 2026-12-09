@@ -38,7 +38,7 @@ try{
    ck(await p.evaluate(async()=>!(await navigator.serviceWorker.getRegistration())&&(await caches.keys()).length===0),engine+" no automatic download");
    const m=await p.evaluate(async()=>await (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
    ck(m.start_url===entry&&m.scope===scope&&m.display==="standalone",engine+" same manifest");
-   await p.evaluate(async()=>{localStorage.setItem("mobile-fixture-marker","unchanged");const c=await caches.open("unrelated-reading-fixture");await c.put("/unrelated",new Response("keep"));});
+   await p.evaluate(async()=>{localStorage.setItem("mobile-fixture-marker","unchanged");const c=await caches.open("unrelated-reading-fixture");await c.put(location.origin+"/unrelated",new Response("keep"));});
    await p.getByRole("link",{name:"Prepare for offline training"}).click();
    const status=p.getByRole("status"),button=p.getByRole("button",{name:"Download training",exact:true});
    await status.filter({hasText:"Training is not downloaded"}).waitFor();
@@ -51,6 +51,8 @@ try{
    ck(await p.evaluate(async()=>navigator.serviceWorker.controller?.scriptURL===location.origin+"/bfit/app/install-worker.js"&&(await navigator.serviceWorker.getRegistrations()).length===1),engine+" one root worker");
    const before=await p.evaluate(async()=>{const n=(await caches.keys()).find(k=>k.startsWith("bfit-mobile-training-v1-"));return (await(await caches.open(n)).keys()).map(r=>r.url).sort();});
    ck(JSON.stringify(before)===JSON.stringify(cohort.entries.map(e=>origin+scope+e.path).sort()),engine+" exact static cache");
+   const unrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   assert.equal(unrelated.body,"keep",engine+" unrelated fixture before close "+JSON.stringify(unrelated));
    await p.close();offline=true;await ctx.setOffline(true);
    const q=await ctx.newPage();await q.goto(origin+entry+"#train");await q.locator('body[data-ready="yes"]').waitFor();
    ck(await q.evaluate(()=>location.hash==="#train"&&localStorage.getItem("mobile-fixture-marker")==="unchanged"),engine+" disconnected new page, fragment and marker");
@@ -58,7 +60,9 @@ try{
    console.log("MOBILE-SEED "+JSON.stringify({engine,...seed}));
    ck(seed.controller===origin+workerPath&&seed.standard.status===200&&seed.standard.body==="{}",engine+" required seed offline using existing runtime fetch contract");
    ck(await q.evaluate(async()=>{const r=await fetch("./empty-records.json?unreviewed=1");return r.status===503;}),engine+" query not admitted");
-   ck(await q.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");return await(await c.match("/unrelated")).text()==="keep";}),engine+" unrelated cache preserved");
+   const retained=await q.evaluate(async()=>{const names=await caches.keys();if(!names.includes("unrelated-reading-fixture"))return {names,body:null};const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {names,keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   console.log("MOBILE-RETENTION "+JSON.stringify({engine,before:unrelated,after:retained}));
+   ck(retained.body==="keep",engine+" unrelated cache preserved");
    await ctx.setOffline(false);offline=false;await q.goto(origin+managerPath);await q.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
    ck(await q.getByRole("link",{name:"Open BFit training"}).isVisible(),engine+" reconnect verified");
    ck(errors.length===0,engine+" no initial-page errors");await ctx.close();
