@@ -22,11 +22,12 @@ def run(db,token,config,proof,active,base,next_rows):
     denied(lambda:call(dict(request,account=Y)),"export account requires review")
     denied(lambda:call(dict(request,explicit=False)),"explicit export required")
     denied(lambda:call(session=dict(active,active=False)),"current verified session required")
-    first=call();cursor=first["nextCursor"]
+    # Keep the cursor expiry strictly inside the still-valid provider proof window.
+    first=call(now=950);cursor=first["nextCursor"]
     require(first["record"]==dict(revision=1,digest=digest(base),payload=base) and cursor and not first["traversalComplete"],"first page mismatch")
     changed=copy.deepcopy(cursor);changed["body"]["afterDigest"]="b"*64
     denied(lambda:call(cursor=changed),"invalid or expired export cursor")
-    denied(lambda:call(cursor=cursor,now=1121),"invalid or expired export cursor")
+    denied(lambda:call(cursor=cursor,now=1071),"invalid or expired export cursor")
     last=call(cursor=cursor)
     require(last["record"]==dict(revision=2,digest=digest(next_rows),payload=next_rows) and last["nextCursor"] is None and last["traversalComplete"] and not last["completeAccountExport"],"final page mismatch")
     require_unbound(db);db.execute("RESET ROLE")

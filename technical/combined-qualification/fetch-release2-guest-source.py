@@ -39,4 +39,9 @@ def run():
         p=e["path"];b=get(p);assert len(b)==e["bytes"] and sha(b)==e["sha256"],p;write(p,b)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(check,entries))
     print("Exact public guest source verified",SEAL,len(entries))
-if __name__=="__main__":run()
+if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output",choices=("combined-guest-release2-source","account-release2-source"),default="combined-guest-release2-source")
+    root=pathlib.Path(parser.parse_args().output)
+    run()
