@@ -12,7 +12,7 @@ const path="runtime/common-transaction.fixture.mjs",s=readFileSync(src+"/"+path,
 assert.equal(s.split(anchor).length,2);
 const patched=s.replace(anchor,"const shellKeys=new Set("+JSON.stringify(registry.map(x=>x.key))+");");
 writeFileSync(out+"/"+path,patched);
-for(const file of ["training-read-model.mjs","training-focus.mjs","training-focus-store.mjs","training-display-copy.mjs","training-dashboard.mjs"])writeFileSync(out+"/app/"+file,readFileSync(new URL("./"+file,import.meta.url)));
+for(const file of ["training-read-model.mjs","training-focus.mjs","training-focus-store.mjs","training-display-copy.mjs","training-dashboard.mjs","training-history-detail.mjs"])writeFileSync(out+"/app/"+file,readFileSync(new URL("./"+file,import.meta.url)));
 // Integrate only the app shell; existing guide engines remain byte-identical.
 let shell=readFileSync(out+"/app/shell.mjs","utf8");
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b);};
@@ -31,4 +31,4 @@ let html=readFileSync(out+"/app/index.html","utf8");
 html=once(html,"</head>",'<style id="training-dashboard-layout">.training-management{border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0}.training-management summary{min-height:44px}.training-management form{display:grid;gap:12px}.training-management label,#screen>label{display:grid;gap:6px}#screen select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:8px;min-height:48px;width:100%;max-width:100%;padding:8px}.training-progress-results{display:grid;gap:8px}.training-progress-results section{margin:4px 0}</style></head>');
 writeFileSync(out+"/app/index.html",html);
 const changed=inv.entries.filter(e=>sha(readFileSync(out+"/"+e.path))!==e.sha256).map(e=>e.path);assert.deepEqual(new Set(changed),new Set([path,"app/shell.mjs","app/index.html"]));
-console.log(JSON.stringify({parent:sha(raw),changed,added:["app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs","app/training-dashboard.mjs"],scope:"private candidate, original inventory deliberately not resealed",deploy:false}));
+console.log(JSON.stringify({parent:sha(raw),changed,added:["app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs","app/training-dashboard.mjs","app/training-history-detail.mjs"],scope:"private candidate, original inventory deliberately not resealed",deploy:false}));
