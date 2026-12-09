@@ -167,6 +167,8 @@ def run():
             storage=db.execute("SELECT sum(pg_total_relation_size(x)) AS bytes FROM (VALUES ('bfit_history_shadow.head'::regclass),('bfit_history_shadow.anchor'::regclass),('bfit_history_shadow.event'::regclass)) q(x)").fetchone()["bytes"]
         require(shadow.read(t,o,1024,auth)==prev,"final exact durable recovery")
         print(json.dumps(dict(audit="combined-durable-shadow-checkpoints",revisions=1024,checkpoints=n[1],events=n[2],replayNoops=6,rollback=True,ownerIsolation=True,pausedWriteDenied=True,controlIdentityDenials=3,staleResumeDenied=True,exactRecovery=True,storageBytes=int(storage),appendP95Ms=sorted(shadow_times)[int((len(shadow_times)-1)*.95)],activeAuthority=False,nativeSemanticReplay=False,releaseAdmission=False)))
+        from .history_chain_integrity_rehearsal import run as verify_full_chain
+        verify_full_chain(t,o,auth,anchors,deltas,prev)
         from .history_population_rehearsal import run_population
         run_population(expected[0],expected[1],expected[2])
         require(shadow.read(t,o,1024,auth)==prev and shadow.read(rival_t,rival_o,1,rival_auth)==payload,"population workload preserved long and rival history")
