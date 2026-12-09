@@ -25,6 +25,11 @@ def run(base,next_rows):
         db.execute("CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{}'::jsonb $$")
         for path in (MIGRATION,ENROLLMENT,root/"history_storage_candidate.sql",root/"history_writer_role_candidate.sql"):db.execute(path.read_text())
         db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
+        db.execute((root/"history_control_role_candidate.sql").read_text())
+        from .run_provider_consent_initialization_rehearsal import run as consent_rehearsal
+        consent_rehearsal(db,token,config,proof,active)
+        # Keep the existing exact chain fixture stable after the independent
+        # enrollment/opt-in scenario rolls back; it has separate revision history.
         for owner in (X,Y):
             db.execute("INSERT INTO bfit_training_candidate.consent VALUES (%s,true,1,2)",(owner,))
         # The rival is a preexisting fixture; the first owner must link explicitly.

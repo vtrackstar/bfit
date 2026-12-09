@@ -15,6 +15,12 @@ CREATE POLICY controller_consent_read ON bfit_training_candidate.consent FOR SEL
 CREATE POLICY controller_consent_update ON bfit_training_candidate.consent FOR UPDATE TO bfit_training_controller
  USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)))
  WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
--- No raw record access, INSERT/DELETE/TRUNCATE, generation update or account
--- provisioning. Deletion-review fences sync, but does not erase records.
+-- Account consent may be provisioned only in the disabled initial state.
+GRANT INSERT(account_id,enabled,revision,epoch) ON bfit_training_candidate.consent TO bfit_training_controller;
+CREATE POLICY controller_consent_initialize ON bfit_training_candidate.consent FOR INSERT TO bfit_training_controller
+ WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid)
+ AND enabled IS FALSE AND revision=0 AND epoch=1
+ AND EXISTS (SELECT 1 FROM bfit_account.identity i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid) AND i.lifecycle='active' AND i.revision=1));
+-- No raw record access, DELETE/TRUNCATE, generation update or identity provisioning.
+-- Deletion-review fences sync, but does not erase records.
 -- GUC bindings require independently trusted server authentication.

@@ -7,7 +7,7 @@ from .provider_history_control_candidate import control
 from .provider_history_transaction_candidate import bind,require_unbound
 
 def run(db,root,token,config,proof,active,write,request):
-    db.execute((root/"history_control_role_candidate.sql").read_text())
+    # Controller schema is installed before the onboarding rehearsal.
     for role in ("anon","authenticated","service_role","bfit_account_enroller","bfit_training_writer"):
         require(not db.execute("SELECT pg_has_role(%s,'bfit_training_controller','MEMBER') member",(role,)).fetchone()["member"],"controller role reachable")
     def role(name):
