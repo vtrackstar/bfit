@@ -1,0 +1,71 @@
+// Bounded actual keyboard and responsive accessibility review. Report
+// heuristic candidates separately from verified behavioral failures.
+import assert from "node:assert/strict";
+import {chromium,firefox,webkit} from "playwright";
+import {startInstalledConsentServer} from "./installed-consent-server.mjs";
+const server=await startInstalledConsentServer(),base=server.base;
+const tabs=["Home","Today","Train","Progress","Learn","More"];
+const routes=[
+ ["Push-Up","milestones/first-push-up/index.html#setup"],["Pull-Up","milestones/first-pull-up/index.html#setup"],
+ ["Pistol Squat","milestones/first-pistol-squat/index.html#assessment"],["5K","milestones/first-5k/index.html"],
+ ["Glutes","guides/build-your-glutes/index.html"],["Mobility","guides/build-your-mobility/index.html"],
+ ["Conditioning","guides/build-your-conditioning/index.html"],["Keep Moving","guides/50-plus/progress/index.html"],
+ ["Weekend Warrior","guides/weekend-warrior/index.html"],["Safety","app/safety-center.html"]
+];
+const observations=[];let keyboardChecks=0;
+const snap=p=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
+async function measure(p,engine,route,width){
+ const findings=await p.evaluate(()=>{
+  const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("[hidden],[inert],[aria-hidden=true]");
+  const label=e=>{const ref=(e.getAttribute("aria-labelledby")||"").split(/\s+/).filter(Boolean).map(id=>document.getElementById(id)?.textContent||"").join(" ");return (ref||e.getAttribute("aria-label")||[...(e.labels||[])].map(l=>l.textContent).join(" ")||((e.tagName==="BUTTON"||e.tagName==="A"||e.tagName==="SUMMARY")?e.innerText:"")||e.getAttribute("title")||(e.type==="button"||e.type==="submit"?e.value:"")||"").trim();};
+  const controls=[...document.querySelectorAll("button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[tabindex]")].filter(e=>visible(e)&&!e.disabled&&e.tabIndex>=0);
+  const candidates=[];
+  const desc=e=>({tag:e.tagName.toLowerCase(),id:e.id.slice(0,100),type:e.getAttribute("type")||"",role:e.getAttribute("role")||""});
+  for(const e of controls){
+   const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+   if(!label(e))candidates.push({...desc(e),kind:"accessible-name-review"});
+   if(r.width<24||r.height<24){
+    const group=e.closest("label");const g=group?.getBoundingClientRect();
+    if(!g||g.width<24||g.height<24)candidates.push({...desc(e),kind:"target-size-review",width:Math.round(r.width),height:Math.round(r.height)});
+   }
+   if(s.display==="none")candidates.push({...desc(e),kind:"hidden-control-review"});
+  }
+  return {controls:controls.length,viewport:innerWidth,scroll:document.documentElement.scrollWidth,headings:[...document.querySelectorAll("h1,h2,h3")].filter(visible).length,candidates:candidates.slice(0,80),candidateCount:candidates.length};
+ });
+ observations.push({engine,route,width,...findings});
+}
+try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
+ const browser=await type.launch(),ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"}),p=await ctx.newPage();
+ try{
+  await server.install(p);const before=await snap(p),cache=await server.cacheFingerprint(p);
+  await ctx.setOffline(true);server.disconnect(true);
+  for(const width of [320,390,768,1200]){
+   await p.setViewportSize({width,height:844});
+   for(const tab of tabs){
+    await p.goto(base+"app/index.html#home");
+    const button=p.locator('button[data-tab="'+tab+'"]');await button.waitFor();
+    await button.focus();assert(await button.evaluate(e=>document.activeElement===e),engine+" "+tab+" focus");
+    const focus=await button.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {width:r.width,height:r.height,outline:s.outlineStyle,shadow:s.boxShadow};});
+    assert(focus.width>0&&focus.height>0,engine+" "+tab+" focused target visible");
+    await p.keyboard.press("Enter");await p.waitForURL(u=>u.hash==="#"+tab.toLowerCase(),{timeout:10000});
+    assert.equal(new URL(p.url()).hash,"#"+tab.toLowerCase());keyboardChecks++;
+    await measure(p,engine,tab,width);
+   }
+   // A bounded forward Tab/Shift+Tab traversal of actual Home controls.
+   await p.goto(base+"app/index.html#home");const home=p.locator('button[data-tab="Home"]');await home.focus();
+   for(let i=0;i<6;i++){await p.keyboard.press("Tab");const f=await p.evaluate(()=>({tag:document.activeElement?.tagName,visible:!!document.activeElement?.getClientRects().length}));assert(f.tag&&f.visible,engine+" forward focus visible");keyboardChecks++;}
+   await p.keyboard.press("Shift+Tab");assert(await p.evaluate(()=>!!document.activeElement?.getClientRects().length));keyboardChecks++;
+  }
+  assert.deepEqual(await snap(p),before,"shell keyboard navigation must preserve native records");
+  for(const width of [320,390,1200]){
+   await p.setViewportSize({width,height:844});
+   for(const [title,path] of routes){
+    await p.goto(base+path);await p.waitForFunction(()=>document.body.innerText.trim().length>100);
+    await measure(p,engine,title,width);
+   }
+  }
+  assert.deepEqual(await server.cacheFingerprint(p),cache);
+ }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
+}}finally{await server.close();}
+const findings=observations.filter(x=>x.candidateCount||x.scroll>x.viewport+2||!x.headings);
+console.log(JSON.stringify({audit:"installed-keyboard-and-responsive-review",keyboardChecks,screens:observations.length,engines:3,findings:findings.length,observations:findings,scope:"bounded keyboard behavior and heuristic name/target/overflow review; not WCAG certification; manual review required",releaseAdmission:false}));

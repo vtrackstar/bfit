@@ -77,7 +77,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     }finally{p.off("pageerror",listener);}
    }
   }
-  if(reading)assert.deepEqual(await snap(),initial,"reading figures cannot mutate native authority");
+  if(reading){await p.goto(base+"app/index.html#today");await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();assert.deepEqual(await snap(),initial,"reading figures cannot mutate native authority");}
   assert.deepEqual(await server.cacheFingerprint(p),fingerprint);
  }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
 }}finally{await server.close();}
