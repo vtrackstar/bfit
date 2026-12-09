@@ -233,34 +233,6 @@ const fixtures=[
     ]
   ],
   [
-    "overhead squat",
-    "guides/mobility/example-week.html",
-    "L159 49.203L143 96.574L170 132.574L155 175",
-    [
-      [
-        159,
-        49.203
-      ],
-      [
-        143,
-        96.574
-      ],
-      [
-        170,
-        132.574
-      ],
-      [
-        155,
-        175
-      ]
-    ],
-    [
-      50,
-      45,
-      45
-    ]
-  ],
-  [
     "hip hinge",
     "guides/foundation/example-week.html",
     "L120 68.287L77 93.805L103 130.548L96 175",
@@ -463,6 +435,108 @@ const fixtures=[
       22,
       22
     ]
+  ],
+  [
+    "overhead shallow body",
+    "guides/mobility/example-week.html",
+    "L104 49.203L88 96.574L115 132.574L100 175",
+    [
+      [
+        104,
+        49.203
+      ],
+      [
+        88,
+        96.574
+      ],
+      [
+        115,
+        132.574
+      ],
+      [
+        100,
+        175
+      ]
+    ],
+    [
+      50,
+      45,
+      45
+    ]
+  ],
+  [
+    "overhead shallow arm",
+    "guides/mobility/example-week.html",
+    "M104 49.203L102 27.294L100 5.385",
+    [
+      [
+        104,
+        49.203
+      ],
+      [
+        102,
+        27.294
+      ],
+      [
+        100,
+        5.385
+      ]
+    ],
+    [
+      22,
+      22
+    ]
+  ],
+  [
+    "overhead deep body",
+    "guides/mobility/example-week.html",
+    "L105.101 108.663L88 155.647L131 142.381L100 175",
+    [
+      [
+        105.101,
+        108.663
+      ],
+      [
+        88,
+        155.647
+      ],
+      [
+        131,
+        142.381
+      ],
+      [
+        100,
+        175
+      ]
+    ],
+    [
+      50,
+      45,
+      45
+    ]
+  ],
+  [
+    "overhead deep arm",
+    "guides/mobility/example-week.html",
+    "M105.101 108.663L102.551 86.811L100 64.96",
+    [
+      [
+        105.101,
+        108.663
+      ],
+      [
+        102.551,
+        86.811
+      ],
+      [
+        100,
+        64.96
+      ]
+    ],
+    [
+      22,
+      22
+    ]
   ]
 ];
 function validate(src,fixtures){const results=[];for(const [name,path,signature,pts,expected] of fixtures){if(!src[path].includes(signature))throw Error("Source geometry changed: "+name);const lengths=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]));if(lengths.some((x,i)=>Math.abs(x-expected[i])>.015))throw Error("Geometry mismatch: "+name+" "+lengths);results.push({name,lengths:lengths.map(x=>+x.toFixed(3))})}const extract=s=>[...s.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].map(m=>m[0]).find(x=>x.includes('aria-labelledby="bone-title bone-desc"'));const a=extract(src["guides/50-plus/index.html"]),b=extract(src["guides/50-plus/example-week.html"]);if(!a||a!==b||!a.includes("three-dimensional network of plates and rods"))throw Error("Bone scope or duplicate mismatch");return results}
@@ -471,6 +545,8 @@ console.log(JSON.stringify(validate(src,fixtures),null,2));
 const pistolFixtures=fixtures.filter(f=>f[0].startsWith("pistol "));
 for(const type of ["supported","full"]){const body=pistolFixtures.find(f=>f[0]==="pistol "+type+" body")[3],free=pistolFixtures.find(f=>f[0]==="pistol "+type+" free")[3],arm=pistolFixtures.find(f=>f[0]==="pistol "+type+" arm")[3];const [shoulder,hip,knee,ankle]=body;const inclination=Math.atan2(shoulder[0]-hip[0],hip[1]-shoulder[1])*180/Math.PI;if((hip[1]>knee[1])!==(type==="full")||Math.abs(inclination-(type==="full"?23:25))>.01||free.at(-1)[1]>=185||ankle[1]!==175)throw Error("Pistol depth, inclination or contact changed: "+type);if(type==="supported"&&(arm.at(-1)[0]!==143||arm.at(-1)[1]!==87))throw Error("Support contact changed");}
 
+
+for(const type of ["shallow","deep"]){const body=fixtures.find(f=>f[0]==="overhead "+type+" body")[3],arm=fixtures.find(f=>f[0]==="overhead "+type+" arm")[3];const [shoulder,hip,knee,ankle]=body;const [start,elbow,hand]=arm;const cross=(elbow[0]-start[0])*(hand[1]-start[1])-(elbow[1]-start[1])*(hand[0]-start[0]);if((hip[1]>knee[1])!==(type==="deep")||Math.abs(cross)>.05||hand[0]!==ankle[0]||ankle[1]!==175||hand[1]>=shoulder[1])throw Error("Overhead squat depth, reach or contact geometry changed: "+type);}
 
 if(process.argv.includes('--render')){
  const {chromium}=await import('playwright');
