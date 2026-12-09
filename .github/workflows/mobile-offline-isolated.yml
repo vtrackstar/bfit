@@ -178,6 +178,8 @@ jobs:
           node --check technical/combined-qualification/check-installed-accessibility.mjs
           node technical/combined-qualification/check-installed-accessibility.mjs
           node technical/combined-qualification/profile-sealed-resources.mjs combined-mobile-candidate
+          node --check technical/combined-qualification/check-installed-resource-measurement.mjs
+          node technical/combined-qualification/check-installed-resource-measurement.mjs
       - name: Audit actual installed beginner language and symptom-stop behavior
         if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         env:
