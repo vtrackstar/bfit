@@ -142,17 +142,29 @@ def run():
         bad=copy.deepcopy(deltas[2]);bad["insert"]+="x"
         denied(lambda:shadow.append(t,o,bad,"fixture-shadow-2",auth))
         # Pause/resume checked against the existing control authority.
-        paused=control(rival_t,rival_o,identity(rival_t,rival_o),"pause",fictional=True)
+        # Account controls consume a distinct verified-owner projection.
+        # Keep both existing authorization contracts intact; never accept
+        # a session-shaped dictionary as an account-control identity.
+        owner_identity=dict(tenant=rival_t,actor=rival_o,role="client",verified=True,fresh=True,online=True)
+        denied(lambda:control(rival_t,rival_o,identity(rival_t,rival_o),"pause",fictional=True))
+        denied(lambda:control(rival_t,rival_o,dict(owner_identity,actor=o),"pause",fictional=True))
+        denied(lambda:control(rival_t,rival_o,dict(owner_identity,online=False),"pause",fictional=True))
+        def control_guard(db):
+            require(rival_auth(db)==identity(rival_t,rival_o),"fixture session changed")
+        paused=control(rival_t,rival_o,owner_identity,"pause",fictional=True,session_guard=control_guard)
+        require(paused["state"]=="paused","actual control pause")
         require(shadow.read(rival_t,rival_o,1,rival_auth)==payload,"paused read")
         denied(lambda:shadow.append(rival_t,rival_o,deltas[2],"fixture-shadow-paused",rival_auth))
-        control(rival_t,rival_o,identity(rival_t,rival_o),"resume",expected=paused["revision"],fictional=True)
+        denied(lambda:control(rival_t,rival_o,owner_identity,"resume",expected=paused["revision"]-1,fictional=True,session_guard=control_guard))
+        resumed=control(rival_t,rival_o,owner_identity,"resume",expected=paused["revision"],fictional=True,session_guard=control_guard)
+        require(resumed["state"]=="not-paused" and resumed["revision"]==paused["revision"]+1,"actual control resume")
         require(shadow.read(rival_t,rival_o,1,rival_auth)==payload,"separate owner unchanged")
         with connect() as db:
             n=[db.execute("SELECT count(*) n FROM bfit_history_shadow."+table+" WHERE tenant=%s AND owner_id=%s",(t,o)).fetchone()["n"] for table in ("head","anchor","event")]
             require(n==[1,64,1023],"shadow exact inventory")
             storage=db.execute("SELECT sum(pg_total_relation_size(x)) AS bytes FROM (VALUES ('bfit_history_shadow.head'::regclass),('bfit_history_shadow.anchor'::regclass),('bfit_history_shadow.event'::regclass)) q(x)").fetchone()["bytes"]
         require(shadow.read(t,o,1024,auth)==prev,"final exact durable recovery")
-        print(json.dumps(dict(audit="combined-durable-shadow-checkpoints",revisions=1024,checkpoints=n[1],events=n[2],replayNoops=6,rollback=True,ownerIsolation=True,pausedWriteDenied=True,exactRecovery=True,storageBytes=int(storage),appendP95Ms=sorted(shadow_times)[int((len(shadow_times)-1)*.95)],activeAuthority=False,nativeSemanticReplay=False,releaseAdmission=False)))
+        print(json.dumps(dict(audit="combined-durable-shadow-checkpoints",revisions=1024,checkpoints=n[1],events=n[2],replayNoops=6,rollback=True,ownerIsolation=True,pausedWriteDenied=True,controlIdentityDenials=3,staleResumeDenied=True,exactRecovery=True,storageBytes=int(storage),appendP95Ms=sorted(shadow_times)[int((len(shadow_times)-1)*.95)],activeAuthority=False,nativeSemanticReplay=False,releaseAdmission=False)))
         from .history_population_rehearsal import run_population
         run_population(expected[0],expected[1],expected[2])
         require(shadow.read(t,o,1024,auth)==prev and shadow.read(rival_t,rival_o,1,rival_auth)==payload,"population workload preserved long and rival history")
