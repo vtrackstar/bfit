@@ -15,11 +15,11 @@ from .initial_nine_link_durable import validate_nine
 class IncrementTests(unittest.TestCase):
     def setUp(self):
         self.tenant="fixture-inc-"+uuid4().hex;self.owner="fixture-owner";self.epoch=2
-        self.prior=[[KEY,'{"app":{"history":{"logs":[{"id":1}],"external":[{"id":"a"}]}}}'],["bfit-first-pushup-v1","{}"]]
+        self.prior=[[KEY,'{"app":{"revision":5,"history":{"logs":[{"id":1}],"external":[{"id":"a"}]}}}'],["bfit-first-pushup-v1","{}"]]
         self.prior.sort();self.next=copy.deepcopy(self.prior)
         for row in self.next:
             if row[0]==KEY:
-                x=json.loads(row[1]);x["app"]["history"]["external"].append({"id":"b"});row[1]=json.dumps(x,separators=(",",":"))
+                x=json.loads(row[1]);x["app"]["history"]["external"].append({"id":"b"});x["app"]["revision"]+=1;row[1]=json.dumps(x,separators=(",",":"))
         self.now=1000
         with connect() as db:migrate(db)
         def sd(p,rev):return snapshot_digest(dict(subject=self.owner,revision=rev,quarantined=False,rows=p),self.owner)
@@ -68,6 +68,16 @@ class IncrementTests(unittest.TestCase):
         identity=dict(tenant=self.tenant,actor=self.owner,role="client",verified=True,fresh=True,online=True)
         control(self.tenant,self.owner,identity,"pause",fictional=True)
         self.assertEqual(read(),latest);self.assertEqual(self.history(),[self.prior,self.next])
+    def test_native_revision_guard(self):
+        from .increment_nine_durable import continuity
+        for rev in (5,7,4,True,"6",None):
+            p=copy.deepcopy(self.next)
+            for row in p:
+                if row[0]==KEY:
+                    v=json.loads(row[1]);v["app"]["revision"]=rev;row[1]=json.dumps(v,separators=(",",":"))
+            with self.assertRaises(Hold):continuity(self.prior,p)
+        continuity(self.prior,self.next)
+        self.assertEqual(self.history(),[self.prior])
     def test_guard_rollback(self):
         calls=0
         def guard(db):
