@@ -27,11 +27,23 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
   if(q.status!=="nine-family-candidate-reviewed"||q.recordCount!==base.rows.length)return deny("Native continuity requires review: "+(q.reason||"inventory mismatch"));
   if(JSON.stringify(q.rows)===JSON.stringify(base.rows))return deny("No changed native record");
   const changed=q.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v).map(([k])=>k);
-  // Narrow first increment: only one Conditioning row, outside append only.
-  if(changed.length!==1||changed[0]!=="bfit.conditioning.public.v1")return deny("Separate change qualification required");
-  const old=JSON.parse(new Map(base.rows).get(changed[0])),next=JSON.parse(new Map(q.rows).get(changed[0]));
-  const a=old.app.history.external,b=next.app.history.external;
-  if(!Array.isArray(a)||!Array.isArray(b)||b.length!==a.length+1||JSON.stringify(b.slice(0,a.length))!==JSON.stringify(a)||JSON.stringify(old.app.history.logs)!==JSON.stringify(next.app.history.logs))return deny("Outside activity continuity required");
-  return {status:"restored-increment-reviewed",binding:{subject,scope:"restored-conditioning-outside-append-v1",baseRevision:1,remoteRevision:1,sourceRevision:local.sourceRevision,sourceDigest:local.sourceDigest,baseDigest:admission.sourceDigest,localDigest:await nineSnapshotDigest(normalized),candidateDigest:await digest({subject,rows:q.rows}),activationDigest:admission.activationDigest,recordCount:q.recordCount},rows:q.rows,...boundary};
+  // Match the durable server's narrow one-family append scopes.
+  const scopes={"bfit.conditioning.public.v1":"restored-conditioning-outside-append-v1","bfit-50plus-v1":"restored-50plus-review-append-v1","bfit-glutes-v1":"restored-glutes-review-append-v1"};
+  if(changed.length!==1||!Object.hasOwn(scopes,changed[0]))return deny("Separate change qualification required");
+  const key=changed[0],scope=scopes[key];
+  const old=JSON.parse(new Map(base.rows).get(key)),next=JSON.parse(new Map(q.rows).get(key));
+  const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+  const canonical=v=>Array.isArray(v)?v.map(canonical):obj(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+  const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  if(key==="bfit.conditioning.public.v1"){
+   const a=old.app.history.external,b=next.app.history.external;
+   if(!Array.isArray(a)||!Array.isArray(b)||b.length!==a.length+1||!equal(b.slice(0,a.length),a)||!Number.isSafeInteger(old.app.revision)||old.app.revision<0||next.app.revision!==old.app.revision+1)return deny("Outside activity continuity required");
+   next.app.history.external=a;next.app.revision=old.app.revision;
+  }else{
+   if(!obj(old.reviews)||!obj(next.reviews)||Object.keys(next.reviews).length!==Object.keys(old.reviews).length+1||!Object.entries(old.reviews).every(([k,v])=>Object.hasOwn(next.reviews,k)&&equal(next.reviews[k],v)))return deny("Exact prior check-ins required");
+   next.reviews=old.reviews;
+  }
+  if(!equal(old,next))return deny("Other training state changed");
+  return {status:"restored-increment-reviewed",binding:{subject,scope,baseRevision:1,remoteRevision:1,sourceRevision:local.sourceRevision,sourceDigest:local.sourceDigest,baseDigest:admission.sourceDigest,localDigest:await nineSnapshotDigest(normalized),candidateDigest:await digest({subject,rows:q.rows}),activationDigest:admission.activationDigest,recordCount:q.recordCount},rows:q.rows,...boundary};
  }catch{return deny("Invalid or unavailable evidence");}
 }
