@@ -181,6 +181,10 @@ jobs:
           node technical/combined-qualification/stage-approved-visual-transfer.mjs
           node --check technical/combined-qualification/build-sealed-visual-preview.mjs
           node technical/combined-qualification/build-sealed-visual-preview.mjs
+          node --check technical/combined-qualification/build-reading-upgrade-preview.mjs
+          node technical/combined-qualification/build-reading-upgrade-preview.mjs
+          node --check technical/combined-qualification/check-reading-upgrade-preview.mjs
+          node technical/combined-qualification/check-reading-upgrade-preview.mjs
   installed-durable-http:
     if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate
