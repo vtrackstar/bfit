@@ -1,7 +1,8 @@
 """Fictional provider restore review. Never writes a device or grants training.
 Trusted observation/native proof callbacks remain synthetic.
 """
-import copy,json
+import copy,json,secrets
+from psycopg.types.json import Jsonb
 from .contracts import require
 from .provider_identity_candidate import canonical_uuid
 from .nine_family_server_preflight import exact,integer,hex_digest,ident
@@ -40,15 +41,44 @@ def observe(db,request,token,config,verify,current,clock,destination,review,*,fi
         return envelope,rows
 
 def preview(db,request,*args,clock,fictional=False,**kwargs):
+    # One pending review per account. Replacing it invalidates old handles.
+    # Keep the observation, metadata write and account lock in one transaction.
     issued=clock()
-    envelope,_=observe(db,request,*args,clock=clock,fictional=fictional,**kwargs)
-    require(integer(issued) and 0<=clock()-issued<=120,"restore review expired")
-    return dict(envelope=envelope,issuedAt=issued,reviewDigest=hash_value(dict(envelope=envelope,issuedAt=issued)))
+    with db.transaction():
+        envelope,_=observe(db,request,*args,clock=clock,fictional=fictional,**kwargs)
+        require(integer(issued) and 0<=clock()-issued<=120,"restore review expired")
+        body=dict(envelope=envelope,issuedAt=issued,nonce=secrets.token_hex(32))
+        handle=hash_value(body)
+        a=envelope["binding"]["account"]
+        require_unbound(db);bind(db,envelope["subject"],a)
+        db.execute("""INSERT INTO bfit_training_candidate.restore_review(account_id,review_digest,body,consumed)
+            VALUES (%s,%s,%s,false) ON CONFLICT(account_id) DO UPDATE
+            SET review_digest=EXCLUDED.review_digest,body=EXCLUDED.body,consumed=false""",(a,handle,Jsonb(body)))
+        bind(db,"","")
+        return dict(envelope=envelope,issuedAt=issued,reviewDigest=handle)
 
-def confirm(db,request,prior,consent,*args,clock,fictional=False,**kwargs):
-    # prior must be the server-held, single-use review, never client-supplied evidence.
-    require(exact(prior,("envelope","issuedAt","reviewDigest")) and integer(prior["issuedAt"]) and 0<=clock()-prior["issuedAt"]<=120 and prior["reviewDigest"]==hash_value(dict(envelope=prior["envelope"],issuedAt=prior["issuedAt"])),"restore review expired or changed")
-    require(consent==dict(reviewDigest=prior["reviewDigest"],explicit=True) and consent["explicit"] is True,"explicit restore consent required")
-    envelope,rows=observe(db,request,*args,clock=clock,fictional=fictional,**kwargs)
-    require(envelope==prior["envelope"] and 0<=clock()-prior["issuedAt"]<=120,"restore review changed")
-    return dict(status="fictional-restore-reviewed",record=dict(revision=request["revision"],digest=request["digest"],payload=rows),localRecordsChanged=False,restoreAuthorized=False,applyAuthorized=False,trainingAuthorized=False,productionEnabled=False)
+def confirm(db,request,handle,consent,token,config,verify,current,*,clock,fictional=False,**kwargs):
+    ci_only()
+    require(fictional is True and db.info.dbname=="bfit_synthetic" and db.info.host in ("127.0.0.1","::1"),"local fixture only")
+    require(db.execute("SELECT current_user AS role").fetchone()["role"]=="bfit_training_reader","restricted reader required")
+    require(exact(request,FIELDS) and canonical_uuid(request["account"]) and hex_digest(handle),"restore review expired or changed")
+    require(consent==dict(reviewDigest=handle,explicit=True) and consent["explicit"] is True,"explicit restore consent required")
+    a=request["account"]
+    with db.transaction():
+        proof=resolve(token,config,verify,current,clock)
+        lock_account(db,a);require_unbound(db);bind(db,proof["sub"],a)
+        before=identity(db,proof,request)
+        row=db.execute("SELECT review_digest,body,consumed FROM bfit_training_candidate.restore_review WHERE account_id=%s FOR UPDATE",(a,)).fetchone()
+        require(row and row["review_digest"]==handle and row["consumed"] is False,"restore review unavailable or consumed")
+        prior=row["body"]
+        require(exact(prior,("envelope","issuedAt","nonce")) and integer(prior["issuedAt"]) and 0<=clock()-prior["issuedAt"]<=120 and hash_value(prior)==handle,"restore review expired or changed")
+        require(prior["envelope"]["binding"]==request and prior["envelope"]["subject"]==proof["sub"] and prior["envelope"]["sessionId"]==proof["session_id"],"restore review changed")
+        bind(db,"","")
+        envelope,rows=observe(db,request,token,config,verify,current,clock,fictional=fictional,**kwargs)
+        require(envelope==prior["envelope"] and 0<=clock()-prior["issuedAt"]<=120,"restore review changed")
+        bind(db,proof["sub"],a)
+        require(resolve(token,config,verify,current,clock)==proof and identity(db,proof,request)==before,"restore session changed")
+        changed=db.execute("UPDATE bfit_training_candidate.restore_review SET consumed=true WHERE account_id=%s AND review_digest=%s AND consumed=false",(a,handle))
+        require(changed.rowcount==1,"restore review unavailable or consumed")
+        bind(db,"","")
+        return dict(status="fictional-restore-reviewed",record=dict(revision=request["revision"],digest=request["digest"],payload=rows),localRecordsChanged=False,restoreAuthorized=False,applyAuthorized=False,trainingAuthorized=False,productionEnabled=False)
