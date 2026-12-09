@@ -451,19 +451,25 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
    await p.locator('#logForm input[name="logPainChoice"][value="no"]').check();
    if(await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').count())await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').check();
    await waitIdle(p);
+   const beforeSubmit=await getSnapshot(p),draft=JSON.parse(beforeSubmit.rows.find(([k])=>k===family.key)[1]);
+   const withoutDraft=x=>{const q=structuredClone(x);delete q.resumeFields;delete q.entriesUpdatedAt;return q;};
+   assert.deepEqual(withoutDraft(draft),withoutDraft(previous),"only native form autosave may change before submission");
+   assert(typeof draft.entriesUpdatedAt==="string"&&Number.isFinite(Date.parse(draft.entriesUpdatedAt)),"independently observed draft timestamp");
    await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
    await waitRow(p,family.key,"history.1");await waitIdle(p);
    const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
    // Use the real global native decision function; no extracted duplicate.
-   const replayNative=async ({prior,entry})=>p.evaluate(({prior,entry})=>{
+   const replayNative=async ({prior,entry})=>p.evaluate(({prior,entry,draftTimestamp})=>{
     const a=JSON.parse(prior);
     if(typeof decide!=="function"||typeof validState!=="function"||!validState(a))return null;
     const day=new Date(entry.date),d=[day.getFullYear(),String(day.getMonth()+1).padStart(2,"0"),String(day.getDate()).padStart(2,"0")].join("-");
     const nextPlan=decide(structuredClone(a.plan),structuredClone(entry));
     if(nextPlan.paused||nextPlan.recheck||entry.changed||entry.pain!=="no")return null;
+    if(Date.parse(draftTimestamp)>Date.parse(entry.date))return null;
+    a.entriesUpdatedAt=draftTimestamp;
     delete a.resumeFields;a.history.push(entry);a.profile=entry.setup;a.plan=nextPlan;a.plan.practiceFinishedDay=d;a.draft=null;
     return validState(a)?JSON.stringify(a):null;
-   },{prior,entry});
+   },{prior,entry,draftTimestamp:draft.entriesUpdatedAt});
    const actualReplay=await replayNative({prior,entry:JSON.parse(next).history.at(-1)});
    const expectedRecord=JSON.parse(next),replayedRecord=actualReplay?JSON.parse(actualReplay):null;
    if(!replayedRecord||JSON.stringify(replayedRecord)!==JSON.stringify(expectedRecord)){
@@ -474,8 +480,10 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
    assert.equal(review.status,"milestone-transition-reviewed",review.reason);
    const tampered=JSON.parse(next);tampered.plan.targets[0]++;
    assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
+   const alteredTimestamp=JSON.parse(next);alteredTimestamp.entriesUpdatedAt="2000-01-01T00:00:00.000Z";
+   assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(alteredTimestamp),replayNative,fictional:true})).status,"review-required");
    assert.deepEqual(await getSnapshot(p),after);
-   accountChecks+=3;
+   accountChecks+=6;
    console.log(JSON.stringify({audit:"actual-pushup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
   }
   passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
