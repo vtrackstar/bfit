@@ -81,3 +81,30 @@ assert.equal(checker.split(original).length,2);
 execFileSync(process.execPath,["--input-type=module","-e",checker.replace(original,expected)],{env:{...process.env,BFIT_FINAL_CANDIDATE:"1"},stdio:"inherit"});
 console.log(JSON.stringify({prepared:true,scope:"owner-authorized copy-only release; previous app behavior unchanged",seal:expected,contract:digest(readFileSync(contractPath)),changed:[...allowed],deploy:false}));
 }
+
+{
+// Release 1: build only the exact browser-qualified homepage overlay on the
+// reconstructed live language release. Fail closed on any other asset delta.
+const out="cloudflare-beta-handoff",prefix="bfit/app/",src=out+"/assets/"+prefix,review="qualified-homepage",manifest="app/package-inventory.json",contractPath=out+"/host-readback-contract.json";
+const parent="b4602d7d9cf19e91477cb615bb3b4fe20d1ae53e5a9698634d572fadc9b8cf01",expected="d0ebf13cae7892b9c36b1aa4d89aede58d11222da7850fcbc2b411ad68b6ec6e",digest=b=>createHash("sha256").update(b).digest("hex");
+const before=JSON.parse(readFileSync(contractPath));
+assert.equal(before.candidateSeal,parent);assert.equal(digest(readFileSync(src+manifest)),parent);
+execFileSync(process.execPath,["technical/native-reliability/build-homepage-overlay.mjs",src,review],{stdio:"inherit"});
+const raw=readFileSync(review+"/"+manifest),inv=JSON.parse(raw);assert.equal(digest(raw),expected,"Exact 126-check homepage seal");
+const revised=[...inv.entries,{path:manifest,bytes:raw.length,sha256:expected}].map(e=>({...e,path:prefix+e.path}));
+assert.equal(revised.length,90);assert.deepEqual(revised.map(e=>e.path),before.entries.map(e=>e.path));
+const allowed=new Set(["app/index.html","app/shell.mjs",manifest]);
+for(const e of revised){
+ const prior=before.entries.find(x=>x.path===e.path),rel=e.path.slice(prefix.length),dst=out+"/assets/"+e.path;
+ assert.equal(digest(readFileSync(dst)),prior.sha256);
+ if(allowed.has(rel))copyFileSync(review+"/"+rel,dst);else assert.deepEqual(e,prior);
+ assert.equal(digest(readFileSync(dst)),e.sha256);assert.equal(readFileSync(dst).length,e.bytes);
+}
+assert.equal(digest(readFileSync(out+"/assets/_headers")),before.headersFileSha256);
+assert.equal(digest(readFileSync(out+"/wrangler.jsonc")),before.configSha256);
+before.candidateSeal=expected;before.entries=revised;writeFileSync(contractPath,JSON.stringify(before,null,2)+"\n");
+const checker=readFileSync("technical/native-reliability/check-cloudflare-beta-handoff.mjs","utf8"),original="3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee";
+assert.equal(checker.split(original).length,2);
+execFileSync(process.execPath,["--input-type=module","-e",checker.replace(original,expected)],{env:{...process.env,BFIT_FINAL_CANDIDATE:"1"},stdio:"inherit"});
+console.log(JSON.stringify({prepared:true,scope:"owner-authorized homepage release 1",seal:expected,contract:digest(readFileSync(contractPath)),changed:[...allowed],deploy:false}));
+}
