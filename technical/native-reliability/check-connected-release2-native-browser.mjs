@@ -435,7 +435,12 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
     return proof;
    }:undefined;
    const reviewed=await reviewRestoredIncrement({observation:observed,admission:admitted.admission,base,remote:base,subject:base.subject,reviewNative:reviewNative(one.p),resolveCheckpoint:()=>head.checkpoint,reviewTransition,fictional:true});
-   assert.equal(reviewed.status,"restored-increment-reviewed",reviewed.reason);
+   if(reviewed.status!=="restored-increment-reviewed"){
+    const old=JSON.parse(new Map(base.rows).get(key)),next=JSON.parse(newRows.get(key));
+    const diff=(a,b,path="")=>JSON.stringify(a)===JSON.stringify(b)?[]:a&&b&&typeof a==="object"&&typeof b==="object"?[...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>diff(a[k],b[k],path+"."+k)):[path];
+    console.log(JSON.stringify({audit:"durable-family-diagnostic",key,baseRevision:base.revision,reason:reviewed.reason,changedPaths:diff(old,next).slice(0,40)}));
+   }
+   assert.equal(reviewed.status,"restored-increment-reviewed",key+": "+reviewed.reason);
    assert.equal(reviewed.binding.scope,scope);
    const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:reviewed.binding,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true,...(milestoneReplay?{milestoneReplay}:{})}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
    assert.equal(saved.latest.latestRevision,base.revision+1);assert.equal(saved.additionalBlobs,1);
