@@ -183,6 +183,20 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const combined=await reviewNineFamilySync(input(olderAdult,glutes),nativeReview);
   ck(combined.status==="nine-family-candidate-reviewed"&&!combined.restoreAuthorized,name+" real independent glutes and 50+ check-ins "+JSON.stringify(combined));
   for(const key of [keys[0],keys[3]])ck(combined.rows.find(([k])=>k===key)?.[1]===(key===keys[0]?glutes:olderAdult).rows.find(([k])=>k===key)?.[1],name+" selected actual exact bytes "+key);
+  // Confirm the actual native check-in changes match the narrower server
+  // scope: exactly one new review, no other semantic change.
+  for(const [key,source] of [[keys[3],olderAdult],[keys[0],glutes]]){
+   const old=JSON.parse(first.rows.find(([k])=>k===key)[1]),updated=JSON.parse(source.rows.find(([k])=>k===key)[1]);
+   ck(old.reviews&&updated.reviews&&Object.keys(updated.reviews).length===Object.keys(old.reviews).length+1,name+" single native check-in addition");
+   ck(Object.entries(old.reviews).every(([k,v])=>JSON.stringify(updated.reviews[k])===JSON.stringify(v)),name+" old native check-ins exact");
+   ck(JSON.stringify({...updated,reviews:old.reviews})===JSON.stringify(old),name+" other native check-in state unchanged");
+  }
+  // A fresh review on the new base can retain the already accepted family
+  // and add the independent held family; never last-writer-wins.
+  const acceptedHead={...first,revision:2,rows:accepted.rows};
+  const rebased={...first,revision:3,rows:combined.rows};
+  const rebase=await reviewNineFamilySync({base:acceptedHead,local:rebased,remote:acceptedHead,expectedSubject:first.subject,consent:{subject:first.subject,explicit:true,scope:"self-training-records"}},nativeReview);
+  ck(rebase.status==="nine-family-candidate-reviewed"&&!rebase.uploadAuthorized,name+" independent native check-in rebase reviewed");
   await b.goto(legacy+"guides/weekend-warrior/index.html");await b.locator("#card0 h2 button").click();await b.locator("#card0 textarea").fill("Fictional edited starting log");
   const weekend=await next(b),held=await reviewNineFamilySync(input(olderAdult,weekend),nativeReview);
   ck(held.status==="review-required"&&!held.uploadAuthorized,name+" native existing weekend log edit held");
