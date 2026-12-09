@@ -26,9 +26,12 @@ def run(base,next_rows):
         for path in (MIGRATION,ENROLLMENT,root/"history_storage_candidate.sql",root/"history_writer_role_candidate.sql"):db.execute(path.read_text())
         db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
         for owner in (X,Y):
-            db.execute("INSERT INTO bfit_training_candidate.head(account_id,revision,digest) VALUES (%s,1,%s)",(owner,a["digest"]))
-            db.execute("INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body) VALUES (%s,1,%s,%s)",(owner,a["digest"],Jsonb(a)))
             db.execute("INSERT INTO bfit_training_candidate.consent VALUES (%s,true,1,2)",(owner,))
+        # The rival is a preexisting fixture; the first owner must link explicitly.
+        db.execute("INSERT INTO bfit_training_candidate.head(account_id,revision,digest) VALUES (%s,1,%s)",(Y,a["digest"]))
+        db.execute("INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body) VALUES (%s,1,%s,%s)",(Y,a["digest"],Jsonb(a)))
+        from .run_provider_history_initial_rehearsal import run as initial_rehearsal
+        initial_rehearsal(db,root,base,token,config,proof,active)
         for role in ("anon","authenticated","service_role","bfit_account_enroller"):
             require(not db.execute("SELECT pg_has_role(%s,'bfit_training_writer','MEMBER') AS member",(role,)).fetchone()["member"],"public writer membership")
         db.execute("SET LOCAL ROLE bfit_training_writer")
