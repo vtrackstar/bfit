@@ -7,15 +7,18 @@ import {createServer} from "node:http";
 import {chromium,firefox,webkit} from "playwright";
 import {mobileManager,managerPath} from "./mobile-installation-adapter.mjs";
 import {readingEntries} from "../native-reliability/assembled-reading-builder.mjs";
+import {createPrivateBoundaryProbe,qualifyPrivateBoundary} from "../combined-qualification/private-cache-boundary-probe.mjs";
 assert.equal(readingEntries.length,9);
 const root="mobile-offline-candidate",dir=root+"/candidate",prefix="/bfit/app/",sha=b=>createHash("sha256").update(b).digest("hex");
 const raw=readFileSync(join(dir,"app/package-inventory.json")),inventory=JSON.parse(raw),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(review.candidateSeal,sha(raw));assert.equal(review.releaseAdmission,false);
 const files=new Map(inventory.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
 let offline=false,corruptTraining=false;
+const privateProbe=createPrivateBoundaryProbe(prefix);
 const server=createServer((q,r)=>{
  const u=new URL(q.url,"http://127.0.0.1");r.setHeader("Cache-Control","no-store");
  if(offline){q.socket.destroy();return;}
+ if(privateProbe.handle(q,r,u))return;
  if(q.method!=="GET"||!u.pathname.startsWith(prefix)){r.writeHead(404);r.end();return;}
  const path=u.pathname.slice(prefix.length);let b=(!u.search||path.startsWith("offline/"))?files.get(path):null;
  if(corruptTraining&&path==="app/empty-records.json"&&b)b=Buffer.concat([b,Buffer.from("corrupt")]);
@@ -96,7 +99,9 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   ck(after?.admission?.kind==="fresh-explicit"&&!after.conflict&&after.snapshot.revision>before.snapshot.revision&&after.snapshot.rows.some(([k])=>k==="bfit-glutes-v1"),label+" actual disconnected native save");
   ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" training save leaves reading available");
   ck(JSON.stringify(await cacheKeys())===JSON.stringify(trainingKeys),label+" training save does not add cached responses");
-  await ctx.setOffline(false);offline=false;await ctx.close();
+  await ctx.setOffline(false);offline=false;
+  await qualifyPrivateBoundary({ctx,p,origin,privateProbe,read,expected:after,ck,label,setOffline:v=>{offline=v;}});
+  await ctx.close();
  }}finally{offline=false;await browser.close();}
 }}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
-assert.equal(checks,156);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
+assert.equal(checks,156+6*16);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
