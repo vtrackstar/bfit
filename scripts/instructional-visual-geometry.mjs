@@ -394,3 +394,29 @@ const fixtures=[
 function validate(src,fixtures){const results=[];for(const [name,path,signature,pts,expected] of fixtures){if(!src[path].includes(signature))throw Error("Source geometry changed: "+name);const lengths=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]));if(lengths.some((x,i)=>Math.abs(x-expected[i])>.015))throw Error("Geometry mismatch: "+name+" "+lengths);results.push({name,lengths:lengths.map(x=>+x.toFixed(3))})}const extract=s=>[...s.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].map(m=>m[0]).find(x=>x.includes('aria-labelledby="bone-title bone-desc"'));const a=extract(src["guides/50-plus/index.html"]),b=extract(src["guides/50-plus/example-week.html"]);if(!a||a!==b||!a.includes("three-dimensional network of plates and rods"))throw Error("Bone scope or duplicate mismatch");return results}
 const src=Object.fromEntries([...new Set(fixtures.map(x=>x[1]).concat('guides/50-plus/index.html'))].map(p=>[p,fs.readFileSync(p,'utf8')]));
 console.log(JSON.stringify(validate(src,fixtures),null,2));
+
+if(process.argv.includes('--render')){
+ const {chromium}=await import('playwright');
+ const svgTags=s=>[...s.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].map(m=>m[0]);
+ const named=(p,id)=>svgTags(src[p].match(new RegExp('<figure data-bfit-visual="'+id+'"[\\s\\S]*?<\\/figure>'))[0])[0];
+ const pistol=src["milestones/first-pistol-squat/guide-preview.js"].match(/function supportedSquatFigure\(\)[^\n]+/)[0].match(/figure\.innerHTML=("(?:\\.|[^"\\])*");/);
+ const figs=[
+ ...svgTags(src["milestones/first-push-up/index.html"].match(/function positionDiagram\(\)[^\n]+/)[0]).map((z,i)=>["push-up-"+i,z]),
+ ["pull-up",svgTags(src["milestones/first-pull-up/index.html"]).find(z=>z.includes("Front view of the pull-up"))],
+ ["chair",named("guides/50-plus/example-week.html","chair-rise-positions")],
+ ["bone",svgTags(src["guides/50-plus/index.html"]).find(z=>z.includes('aria-labelledby="bone-title bone-desc"'))],
+ ["90-90",named("guides/mobility/example-week.html","ninety-hip-rotation")],
+ ["overhead-squat",named("guides/mobility/example-week.html","unloaded-overhead-squat")],
+ ["squat-hinge",named("guides/foundation/example-week.html","squat-vs-hip-hinge")],
+ ["pistol",JSON.parse(pistol[1])]
+ ];
+ const browser=await chromium.launch();let count=0;
+ try{for(const [name,svg] of figs)for(const width of [260,320,560]){
+  if(!svg||!svg.includes('role="img"')||!(/aria-label(?:ledby)?=/.test(svg))||/<(?:image|foreignObject|script)\b/i.test(svg))throw Error(name+' invalid illustration semantics');
+  const p=await browser.newPage({viewport:{width:width+32,height:950}});
+  try{await p.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:16px;font:16px system-ui}svg{display:block;width:100%;height:auto}</style>'+svg);
+   const g=await p.locator('svg').evaluate(e=>{const b=e.viewBox.baseVal,labels=[...e.querySelectorAll('text')].map(t=>{const q=t.getBBox();return {text:t.textContent,x:q.x,y:q.y,w:q.width,h:q.height}});return {outside:labels.filter(t=>t.x<-.5||t.y<-.5||t.x+t.w>b.width+.5||t.y+t.h>b.height+.5),overlap:labels.flatMap((a,i)=>labels.slice(i+1).filter(b=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>3&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>3).map(b=>[a.text,b.text])),scroll:document.documentElement.scrollWidth,viewport:innerWidth};});
+   if(g.outside.length||g.overlap.length||g.scroll>g.viewport+1)throw Error(name+' '+width+' '+JSON.stringify(g));count++;
+  }finally{await p.close()}
+ }console.log('PASS '+count+' isolated SVG rendering checks');}finally{await browser.close()}
+}
