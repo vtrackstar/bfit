@@ -38,8 +38,10 @@ export async function admitRestoredQuarantineFixture(idb,{review,record,stageDig
   checkpoint="native-proof";const proof=n.reviewNativeSnapshot(candidate),routines=r.reviewRoutineSemantics(candidate);
   if(proof.attempt!=="absent"||proof.guides.length!==4||routines.records.length!==5||proof.guides.some(g=>!["native-valid","absent"].includes(g.status)||g.safety!=="no-recorded-hold"||g.interrupted===true)||routines.records.some(g=>!["semantic-checks-passed","absent"].includes(g.semanticStatus)||g.recoveryRequired===true||g.interrupted===true))return hold();
   if(proof.guides.filter(g=>g.status==="native-valid").length+routines.records.filter(g=>g.semanticStatus==="semantic-checks-passed").length!==rows.length)return hold();
-  checkpoint="local-observation";watchLegacy(idb);
-  const observed=await inspectFixture(idb),legacy=Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]);
+  checkpoint="local-watch";watchLegacy(idb);
+  // The sealed runtime exports inspectFixture under an alias. Use its actual
+  // internal authority inspector, which includes admission/legacy checks.
+  checkpoint="local-observation";const observed=await inspectAuthority(idb),legacy=Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]);
   if(observed.status!=="missing"||legacy.length||await restoreSha({s:observed,legacy})!==b.destinationDigest)return hold();
   checkpoint="legacy-baseline";const c=await capture();
   if(c.bytes!=="[]"||!sameSource(c))return hold();
@@ -53,8 +55,8 @@ export async function admitRestoredQuarantineFixture(idb,{review,record,stageDig
   },{bootstrap:true});
   checkpoint="post-bootstrap";authorityObserved=true;
   if(!sameSource(c)){observedLegacyEvent=true;return hold();}
-  checkpoint="readback";const saved=await inspectAdmissionFixture(idb),status=await inspectFixture(idb);
+  checkpoint="readback";const saved=await inspectAdmissionFixture(idb),status=await inspectAuthority(idb);
   if(!saved||JSON.stringify(saved.snapshot)!==JSON.stringify(seed)||JSON.stringify(saved.admission)!==JSON.stringify(admission)||status.status!=="quarantined")return hold();
   return {status:"fixture-native-quarantine-admitted",recordCount:rows.length,stageDigest,...restoreBoundary};
- }catch(e){return {...hold(),errorKind:e instanceof ReferenceError?"reference-error":e instanceof TypeError?"type-error":e?.name==="AbortError"?"abort-error":e?.name==="ConstraintError"?"constraint-error":e?.message==="Existing admission"?"existing-admission":e?.message==="Invalid diagnostic row"?"invalid-diagnostic-row":e?.message==="Invalid diagnostic authority"?"invalid-diagnostic-authority":e?.message==="Quarantined restore admission required"?"quarantine-verifier":e?.message==="Restore evidence mismatch"?"restore-verifier":e?.message==="Destination changed"?"destination-changed":"other-error"};}
+ }catch(e){return {...hold(),errorKind:e instanceof ReferenceError?(["watchLegacy","inspectFixture","inspectAuthority","capture","sameSource","BASELINE","ADMISSION","KEY","run","authorityObserved","observedLegacyEvent","inspectAdmissionFixture","shellKeys"].find(k=>e.message===k+" is not defined")||"reference-error"):e instanceof TypeError?"type-error":e?.name==="AbortError"?"abort-error":e?.name==="ConstraintError"?"constraint-error":e?.message==="Existing admission"?"existing-admission":e?.message==="Invalid diagnostic row"?"invalid-diagnostic-row":e?.message==="Invalid diagnostic authority"?"invalid-diagnostic-authority":e?.message==="Quarantined restore admission required"?"quarantine-verifier":e?.message==="Restore evidence mismatch"?"restore-verifier":e?.message==="Destination changed"?"destination-changed":"other-error"};}
 }
