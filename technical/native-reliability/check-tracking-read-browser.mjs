@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import {readFileSync,existsSync} from "node:fs";
+import {chromium,firefox,webkit} from "playwright";
+const root="tracking-read-candidate",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json")),files=new Map([...inv.entries.map(e=>e.path),"app/training-read-model.mjs"].map(p=>[p,readFileSync(root+"/"+p)]));
+const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
+let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
+for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
+ const b=await kind.launch();try{
+ const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const p=new URL(u).pathname.slice("/bfit/app/".length),f=files.get(p);return f?r.fulfill({contentType:mime(p),body:f}):r.abort();});
+ const p=await c.newPage();p.setDefaultTimeout(12000);
+ const go=async path=>{await p.goto(base+path);};
+ const state=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),projection=await a.inspectShellFixture(indexedDB);return {r,projection};});
+ const waitSaved=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+ await go("app/index.html#today");await p.getByRole("checkbox",{name:/starting fresh/}).check();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("heading",{name:"Your First Push-Up",exact:true}).waitFor();
+ const empty=await state();ck(empty.projection.status==="ready",name+" ready");ck(empty.projection.projection.rows.filter(([k])=>k.startsWith("bfit-first-")).length===2,name+" exact empty milestone seeds");
+ await go("guides/50-plus/progress/index.html");await waitSaved();await p.locator("#weekReview").selectOption("1");await waitSaved();await p.locator("#confidenceRating").selectOption("3");await waitSaved();await p.locator("#saveReview").click();await waitSaved();
+ const saved=await state(),full=saved.r.snapshot.rows.find(([k])=>k==="bfit-50plus-v1"),projected=saved.projection.projection.rows.find(([k])=>k==="bfit-50plus-v1");
+ ck(!!full&&JSON.stringify(full)===JSON.stringify(projected),name+" actual 50+ row reaches projection");
+ ck(!!JSON.parse(full[1]).reviews["1"],name+" actual weekly review persisted");
+ const view=await p.evaluate(async()=>{
+  const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),n=await import("/bfit/app/app/native-recovery-review.mjs"),r=await import("/bfit/app/app/routine-record-review.mjs"),m=await import("/bfit/app/app/training-read-model.mjs");
+  const before=await a.inspectFixture(indexedDB),q=await a.inspectShellFixture(indexedDB),native=n.reviewNativeSnapshot(before.snapshot),routines=r.reviewRoutineSemantics(before.snapshot),map=new Map(q.projection.rows),keys=[...map.keys()].filter(k=>k.startsWith("bfit-safety-v1:"));
+  const {BFitSafetyLedger}=globalThis;const ledger=BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null});
+  const view=m.deriveTrainingView({...q,native,routines,safety:id=>ledger.inspect(id)});
+  const after=await a.inspectFixture(indexedDB);return {view,unchanged:JSON.stringify(before.snapshot)===JSON.stringify(after.snapshot)};
+ });
+ ck(view.unchanged,name+" native bytes unchanged after actual projection");
+ ck(view.view.items.length===9,name+" all nine registered");
+ const older=view.view.items.find(x=>x.id==="keep-moving");ck(older.status==="saved-training"&&older.metrics[0]?.unit==="weekly-reviews"&&older.metrics[0]?.value===1,name+" native review classified not workout");
+ ck(view.view.aggregate===null,name+" no total");
+ console.log(JSON.stringify({browser:name,scope:"actual 50+ native save and read-model integration, no production writes",checks}));await c.close();
+ }finally{await b.close();}
+}
+console.log(JSON.stringify({checks,scope:"private three-browser live-parent projection qualification"}));
