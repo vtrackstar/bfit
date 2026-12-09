@@ -122,3 +122,9 @@ jobs:
           node technical/native-reliability/build-installable-beta-candidate.mjs
           node technical/mobile-offline/build-mobile-offline-candidate.mjs
           node technical/mobile-offline/check-native-offline-journey.mjs
+      - name: Qualify actual educational and training coexistence
+        if: ${{ !cancelled() && success() }}
+        run: |
+          export HOME=/root
+          node --check technical/mobile-offline/check-mobile-reading-coexistence.mjs
+          node technical/mobile-offline/check-mobile-reading-coexistence.mjs
