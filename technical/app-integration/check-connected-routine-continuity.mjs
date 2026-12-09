@@ -40,5 +40,5 @@ assert(weekendCompletion(ww,completed));checks++;
 for(const edit of [q=>q.logs["1-0"].note="edited",q=>q.logs["1-0"].done=false,q=>q.logs["1-1"].note="edited",q=>q.logs["1-1"].mode="HIIT",q=>q.logs["1-1"].interrupted=true,q=>q.logs["1-2"].done=true,q=>delete q.logs["1-0"],q=>q.w="2"]){
  const q=structuredClone(completed);edit(q);assert(!weekendCompletion(ww,q));checks++;
 }
-const held=structuredClone(ww);held.logs["1-1"].interrupted=true;assert(!weekendCompletion(held,completed));checks++;
+const interruptedWeekend=structuredClone(ww);interruptedWeekend.logs["1-1"].interrupted=true;assert(!weekendCompletion(interruptedWeekend,completed));checks++;
 console.log(JSON.stringify({checks,scope:"conservative observed field comparison; fictional values; no native validation or release admission",releaseAdmission:false}));
