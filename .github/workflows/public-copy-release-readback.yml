@@ -1,4 +1,4 @@
-name: Public copy release readback
+name: Public homepage release readback
 on:
   push:
     branches: [release/bfit-app-host-2026-12-08]
@@ -16,7 +16,7 @@ jobs:
           import hashlib,json,urllib.request,urllib.error,time,concurrent.futures
           origin="https://bfit-app.trainwithbfit.workers.dev"
           base=origin+"/bfit/app/"
-          expected="b4602d7d9cf19e91477cb615bb3b4fe20d1ae53e5a9698634d572fadc9b8cf01"
+          expected="d0ebf13cae7892b9c36b1aa4d89aede58d11222da7850fcbc2b411ad68b6ec6e"
           def get(url):
               with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"BFit-release-readback/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
                   assert r.status==200 and r.geturl()==url
@@ -37,7 +37,7 @@ jobs:
                   if sha(raw)==expected:break
               except (OSError,AssertionError) as e:print("Waiting for live version",type(e).__name__,flush=True)
               time.sleep(15)
-          else:raise RuntimeError("Qualified copy release not yet observed; inspect Cloudflare build")
+          else:raise RuntimeError("Qualified homepage release not yet observed; inspect Cloudflare build")
           entries=json.loads(raw)["entries"];assert len(entries)==89
           def check(e):
               b=get(base+e["path"]);assert sha(b)==e["sha256"] and len(b)==e["bytes"],e["path"]
@@ -45,5 +45,5 @@ jobs:
           for p in ["/","/bfit/app/","/bfit/app/probe.html","/bfit/app/offline/pilot.html","/bfit/app/app/migration.html","/bfit/app/app/coaching.html","/_headers","/wrangler-config-review.json"]:
               try:get(origin+p);raise AssertionError("Unexpected route "+p)
               except urllib.error.HTTPError as e:assert e.code==404,p
-          print("LIVE COPY RELEASE VERIFIED",expected,"89 assets plus inventory and 8 missing routes")
+          print("LIVE HOMEPAGE RELEASE VERIFIED",expected,"89 assets plus inventory and 8 missing routes")
           PY
