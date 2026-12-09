@@ -16,7 +16,7 @@ def run():
     require(exact(q,("kind","binding","snapshot","admission","rows","explicit")) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
     b,s,a,p=q["binding"],q["snapshot"],q["admission"],q["rows"]
     base_revision=b["baseRevision"]
-    require(type(base_revision) is int and base_revision in (1,2,3,4),"bounded browser rehearsal")
+    require(type(base_revision) is int and base_revision in (1,2,3,4,5,6),"bounded browser rehearsal")
     owner="fixture-release-two";tenant="fixture-aggregate-tenant";epoch=2
     require(b["subject"]==owner and b["scope"] in SCOPES.values(),"fixed fictional owner")
     require(exact(s,("schema","revision","quarantined","rows")) and type(s["schema"]) is int and s["schema"]==1 and s["quarantined"] is False and integer(s["revision"]) and s["revision"]==b["sourceRevision"],"local source mismatch")
