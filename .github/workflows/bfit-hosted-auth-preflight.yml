@@ -6,6 +6,8 @@ on:
       - 'technical/backend/provider_hosted_auth_preflight.py'
       - 'technical/backend/test_provider_hosted_auth_preflight.py'
       - 'technical/backend/provider_signature_candidate.py'
+      - 'technical/backend/provider_hosted_owner_auth_smoke.py'
+      - 'technical/backend/test_provider_hosted_owner_auth_smoke.py'
       - '.github/workflows/bfit-hosted-auth-preflight.yml'
 permissions:
   contents: read
@@ -22,6 +24,6 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r technical/backend/requirements.txt
       - name: Verify existing signature and new preflight boundaries
-        run: python -m unittest technical.backend.test_provider_signature_candidate technical.backend.test_provider_gateway_candidate technical.backend.test_provider_hosted_auth_preflight
+        run: python -m unittest technical.backend.test_provider_signature_candidate technical.backend.test_provider_gateway_candidate technical.backend.test_provider_hosted_auth_preflight technical.backend.test_provider_hosted_owner_auth_smoke
       - name: Fetch actual sandbox public signing keys over TLS
         run: python -m technical.backend.provider_hosted_auth_preflight
