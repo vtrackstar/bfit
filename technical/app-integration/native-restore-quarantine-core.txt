@@ -18,42 +18,43 @@ function verifyAdmission(s,a,conflict){
  if(baseline.length!==1||native.length!==a.recordCount||s.rows.length!==native.length+1||JSON.parse(baseline[0][1]).sha256!==a.destinationObservation)fail("Restore evidence mismatch");
 }
 export async function admitRestoredQuarantineFixture(idb,{review,record,stageDigest,fictional=false}={}){
+ let checkpoint="origin";const hold=()=>({...restoreDeny(),checkpoint});
  try{
-  if(location.origin!==restoreFixtureOrigin||location.pathname!=="/bfit/app/app/index.html"||!isSecureContext||fictional!==true)return restoreDeny();
-  review=structuredClone(review);record=structuredClone(record);
-  if(!restoreExact(review,["status","binding",...Object.keys(restoreBoundary)])||review.status!=="restore-evidence-reviewed"||Object.keys(restoreBoundary).some(k=>review[k]!==false)||!restoreHex(stageDigest))return restoreDeny();
-  const b=review.binding;
-  if(!restoreExact(b,["subject","tenant","epoch","device","scope","sourceRevision","sourceDigest","exportDigest","destinationDigest","recordCount"])||![b.subject,b.tenant,b.device].every(restoreId)||!restoreInt(b.epoch)||b.scope!=="restore-initial-self-training-records"||b.sourceRevision!==1||![b.sourceDigest,b.exportDigest,b.destinationDigest].every(restoreHex)||!restoreInt(b.recordCount)||b.recordCount<1||b.recordCount>9)return restoreDeny();
-  if(!restoreExact(record,["revision","digest","payload"])||record.revision!==1||record.digest!==b.exportDigest||!Array.isArray(record.payload)||record.payload.length!==b.recordCount)return restoreDeny();
-  const rows=record.payload,keys=new Set();let bytes=0,previous="";
+  if(location.origin!==restoreFixtureOrigin||location.pathname!=="/bfit/app/app/index.html"||!isSecureContext||fictional!==true)return hold();
+  checkpoint="evidence-shape";review=structuredClone(review);record=structuredClone(record);
+  if(!restoreExact(review,["status","binding",...Object.keys(restoreBoundary)])||review.status!=="restore-evidence-reviewed"||Object.keys(restoreBoundary).some(k=>review[k]!==false)||!restoreHex(stageDigest))return hold();
+  checkpoint="binding-shape";const b=review.binding;
+  if(!restoreExact(b,["subject","tenant","epoch","device","scope","sourceRevision","sourceDigest","exportDigest","destinationDigest","recordCount"])||![b.subject,b.tenant,b.device].every(restoreId)||!restoreInt(b.epoch)||b.scope!=="restore-initial-self-training-records"||b.sourceRevision!==1||![b.sourceDigest,b.exportDigest,b.destinationDigest].every(restoreHex)||!restoreInt(b.recordCount)||b.recordCount<1||b.recordCount>9)return hold();
+  checkpoint="record-shape";if(!restoreExact(record,["revision","digest","payload"])||record.revision!==1||record.digest!==b.exportDigest||!Array.isArray(record.payload)||record.payload.length!==b.recordCount)return hold();
+  checkpoint="native-inventory";const rows=record.payload,keys=new Set();let bytes=0,previous="";
   for(const p of rows){
-   if(!Array.isArray(p)||p.length!==2||!shellKeys.has(p[0])||keys.has(p[0])||p[0]<=previous||typeof p[1]!=="string"||p[1].length>8_000_000)return restoreDeny();
-   previous=p[0];keys.add(p[0]);bytes+=new TextEncoder().encode(p[0]).length+new TextEncoder().encode(p[1]).length;if(bytes>8_000_000)return restoreDeny();
+   if(!Array.isArray(p)||p.length!==2||!shellKeys.has(p[0])||keys.has(p[0])||p[0]<=previous||typeof p[1]!=="string"||p[1].length>8_000_000)return hold();
+   previous=p[0];keys.add(p[0]);bytes+=new TextEncoder().encode(p[0]).length+new TextEncoder().encode(p[1]).length;if(bytes>8_000_000)return hold();
   }
-  if(await restoreSha(rows)!==record.digest||await restoreSha({subject:b.subject,revision:1,quarantined:false,rows})!==b.sourceDigest||await restoreSha({version:1,quarantined:true,binding:b,record})!==stageDigest)return restoreDeny();
+  checkpoint="digests";if(await restoreSha(rows)!==record.digest||await restoreSha({subject:b.subject,revision:1,quarantined:false,rows})!==b.sourceDigest||await restoreSha({version:1,quarantined:true,binding:b,record})!==stageDigest)return hold();
   // Independent native validators on the exact rows, not a client approval flag.
-  const candidate=valid({schema:1,revision:1,quarantined:false,rows});
-  const n=await import("../app/native-recovery-review.mjs"),r=await import("../app/routine-record-review.mjs");
-  const proof=n.reviewNativeSnapshot(candidate),routines=r.reviewRoutineSemantics(candidate);
-  if(proof.attempt!=="absent"||proof.guides.length!==4||routines.records.length!==5||proof.guides.some(g=>!["native-valid","absent"].includes(g.status)||g.safety!=="no-recorded-hold"||g.interrupted===true)||routines.records.some(g=>!["semantic-checks-passed","absent"].includes(g.semanticStatus)||g.recoveryRequired===true||g.interrupted===true))return restoreDeny();
-  if(proof.guides.filter(g=>g.status==="native-valid").length+routines.records.filter(g=>g.semanticStatus==="semantic-checks-passed").length!==rows.length)return restoreDeny();
-  watchLegacy(idb);
+  checkpoint="native-snapshot";const candidate=valid({schema:1,revision:1,quarantined:false,rows});
+  checkpoint="native-import";const n=await import("../app/native-recovery-review.mjs"),r=await import("../app/routine-record-review.mjs");
+  checkpoint="native-proof";const proof=n.reviewNativeSnapshot(candidate),routines=r.reviewRoutineSemantics(candidate);
+  if(proof.attempt!=="absent"||proof.guides.length!==4||routines.records.length!==5||proof.guides.some(g=>!["native-valid","absent"].includes(g.status)||g.safety!=="no-recorded-hold"||g.interrupted===true)||routines.records.some(g=>!["semantic-checks-passed","absent"].includes(g.semanticStatus)||g.recoveryRequired===true||g.interrupted===true))return hold();
+  if(proof.guides.filter(g=>g.status==="native-valid").length+routines.records.filter(g=>g.semanticStatus==="semantic-checks-passed").length!==rows.length)return hold();
+  checkpoint="local-observation";watchLegacy(idb);
   const observed=await inspectFixture(idb),legacy=Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]);
-  if(observed.status!=="missing"||legacy.length||await restoreSha({s:observed,legacy})!==b.destinationDigest)return restoreDeny();
-  const c=await capture();
-  if(c.bytes!=="[]"||!sameSource(c))return restoreDeny();
+  if(observed.status!=="missing"||legacy.length||await restoreSha({s:observed,legacy})!==b.destinationDigest)return hold();
+  checkpoint="legacy-baseline";const c=await capture();
+  if(c.bytes!=="[]"||!sameSource(c))return hold();
   const admission={version:1,kind:"restore-quarantined-fixture",releaseAdmission:false,destinationObservation:c.sha256,stageDigest,sourceDigest:b.sourceDigest,recordCount:rows.length,sourceRevision:1};
-  const seed=valid({schema:1,revision:0,quarantined:true,rows:[...rows,[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
+  checkpoint="quarantine-seed";const seed=valid({schema:1,revision:0,quarantined:true,rows:[...rows,[BASELINE,JSON.stringify({version:1,sha256:c.sha256})]]});
   // Same existing native authority transaction and object store. Bootstrap
   // fails if another tab admitted any records, or sidecars already exist.
-  await run(idb,(current,os,oldAdmission,conflict)=>{
+  checkpoint="atomic-bootstrap";await run(idb,(current,os,oldAdmission,conflict)=>{
    if(current!==undefined||oldAdmission!==undefined||conflict!==undefined||!sameSource(c)||Object.keys(localStorage).length!==0)fail("Destination changed");
    os.add(admission,ADMISSION);os.add(seed,KEY);
   },{bootstrap:true});
-  authorityObserved=true;
-  if(!sameSource(c)){observedLegacyEvent=true;return restoreDeny();}
-  const saved=await inspectAdmissionFixture(idb),status=await inspectFixture(idb);
-  if(!saved||JSON.stringify(saved.snapshot)!==JSON.stringify(seed)||JSON.stringify(saved.admission)!==JSON.stringify(admission)||status.status!=="quarantined")return restoreDeny();
+  checkpoint="post-bootstrap";authorityObserved=true;
+  if(!sameSource(c)){observedLegacyEvent=true;return hold();}
+  checkpoint="readback";const saved=await inspectAdmissionFixture(idb),status=await inspectFixture(idb);
+  if(!saved||JSON.stringify(saved.snapshot)!==JSON.stringify(seed)||JSON.stringify(saved.admission)!==JSON.stringify(admission)||status.status!=="quarantined")return hold();
   return {status:"fixture-native-quarantine-admitted",recordCount:rows.length,stageDigest,...restoreBoundary};
- }catch{return restoreDeny();}
+ }catch(e){return {...hold(),errorKind:e instanceof ReferenceError?"reference-error":e instanceof TypeError?"type-error":e?.name==="AbortError"?"abort-error":e?.name==="ConstraintError"?"constraint-error":e?.message==="Existing admission"?"existing-admission":e?.message==="Invalid diagnostic row"?"invalid-diagnostic-row":e?.message==="Invalid diagnostic authority"?"invalid-diagnostic-authority":e?.message==="Quarantined restore admission required"?"quarantine-verifier":e?.message==="Restore evidence mismatch"?"restore-verifier":e?.message==="Destination changed"?"destination-changed":"other-error"};}
 }
