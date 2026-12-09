@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright";
-const root="tracking-read-candidate",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json")),files=new Map([...inv.entries.map(e=>e.path),"app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs","app/training-dashboard.mjs"].map(p=>[p,readFileSync(root+"/"+p)]));
+const root="tracking-read-candidate",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json")),files=new Map([...inv.entries.map(e=>e.path),"app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs","app/training-dashboard.mjs","app/training-history-detail.mjs"].map(p=>[p,readFileSync(root+"/"+p)]));
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
 for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
@@ -53,6 +53,8 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.locator("#progress-program-filter").selectOption("keep-moving");
  ck(await p.locator(".training-progress-results section").count()===1,name+" progress filter");
  ck((await p.locator(".training-progress-results").innerText()).includes("1 weekly review"),name+" hidden routine history still accessible");
+ await p.locator(".training-progress-results details summary").click();
+ ck((await p.locator(".training-progress-results details").innerText()).includes("Weekly review")&&(await p.locator(".training-progress-results details").innerText()).includes("Week 1"),name+" real weekly detail no fabricated date");
  ck(!/(fixture|quarantine|diagnostic|projection|native record)/i.test(await p.locator("main").innerText()),name+" public-facing language");
  for(const width of [320,390,768,1366]){await p.setViewportSize({width,height:844});ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" dashboard responsive "+width);}
  const afterUI=await state();ck(JSON.stringify(beforeUI.r.snapshot)===JSON.stringify(afterUI.r.snapshot),name+" actual UI changes preserve native snapshot");
