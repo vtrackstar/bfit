@@ -9,6 +9,7 @@ from .training_sync_control import require_sync
 from .training_sync_snapshot import digest,write_manifest,materialize
 from .initial_nine_link_durable import PREFIX,require,validate_nine,hash_value
 from .nine_family_server_preflight import exact,integer,hex_digest,snapshot_digest,candidate_digest
+from .milestone_increment_structure import review_milestone_structure
 FIELDS=("subject","scope","baseRevision","remoteRevision","sourceRevision","sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest","recordCount")
 KEY="bfit.conditioning.public.v1"
 MAX_REVISIONS=64
@@ -20,13 +21,24 @@ SCOPES={
     "bfit-mobility-draft-v1":"restored-mobility-stable-practice-v1",
 }
 
+MILESTONE_SCOPES={
+    "bfit-first-pushup-v1":"restored-pushup-session-v1",
+    "bfit-first-pullup-v1":"restored-pullup-session-v1",
+    "bfit-first-pistol-squat-v1":"restored-pistol-journal-v1",
+    "bfit-first-5k-dev-v1":"restored-5k-finalized-session-v1",
+}
+ALL_SCOPES={**SCOPES,**MILESTONE_SCOPES}
+
 def continuity(old,new,*,scope=None):
     a,b=dict(old),dict(new)
     require(a.keys()==b.keys(),"native inventory changed")
     changed=[k for k in a if a[k]!=b[k]]
-    require(len(changed)==1 and changed[0] in SCOPES,"one qualified family change required")
-    key=changed[0];kind=SCOPES[key]
+    require(len(changed)==1 and changed[0] in ALL_SCOPES,"one qualified family change required")
+    key=changed[0];kind=ALL_SCOPES[key]
     require(scope is None or scope==kind,"native change scope mismatch")
+    if key in MILESTONE_SCOPES:
+        review_milestone_structure(old,new)
+        return kind
     x,y=json.loads(a[key]),json.loads(b[key])
     if key=="bfit-mobility-draft-v1":
         require(isinstance(x,dict) and isinstance(y,dict) and x.get("version")==y.get("version")==2 and x.get("safetyHold") is None and y.get("safetyHold") is None,"stable mobility routine required")
@@ -84,10 +96,10 @@ def continuity(old,new,*,scope=None):
         raise Hold("invalid Conditioning history") from e
     return kind
 
-def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issued_at,expires_at,clock,session_guard,trusted_review,explicit=False,fictional=False):
+def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issued_at,expires_at,clock,session_guard,trusted_review,explicit=False,fictional=False,trusted_milestone_replay=None):
     require(fictional is True and explicit is True and all(callable(f) for f in (clock,session_guard,trusted_review)),"explicit fictional review required")
     b=copy.deepcopy(binding)
-    require(exact(b,FIELDS) and ident(b["subject"]) and ident(tenant) and ident(intent) and not intent.startswith(PREFIX) and b["scope"] in SCOPES.values(),"invalid increment binding")
+    require(exact(b,FIELDS) and ident(b["subject"]) and ident(tenant) and ident(intent) and not intent.startswith(PREFIX) and b["scope"] in ALL_SCOPES.values(),"invalid increment binding")
     require(all(integer(b[k]) for k in ("baseRevision","remoteRevision","sourceRevision","recordCount")) and 1<=b["baseRevision"]==b["remoteRevision"]<MAX_REVISIONS and b["sourceRevision"]>1 and all(hex_digest(b[k]) for k in ("sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest")),"invalid revision evidence")
     require(all(integer(v) for v in (epoch,control_revision,issued_at,expires_at)) and 0<expires_at-issued_at<=120000,"invalid review lifetime")
     owner=b["subject"];base_revision=b["baseRevision"];next_revision=base_revision+1;p=validate_nine(copy.deepcopy(payload));d=digest(p)
@@ -133,6 +145,11 @@ def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issu
         if replay:return result("fictional-increment-replay-noop")
     proof=trusted_review(copy.deepcopy(envelope),copy.deepcopy(prior),copy.deepcopy(p))
     require(exact(proof,("envelope","nativeValid","observedHistoryPreserved","sourceReviewed","safetyClear","attemptAbsent")) and proof["envelope"]==envelope and all(proof[k] is True for k in ("nativeValid","observedHistoryPreserved","sourceReviewed","safetyClear","attemptAbsent")),"independent native proof required")
+    if b["scope"] in MILESTONE_SCOPES.values():
+        require(callable(trusted_milestone_replay),"independent milestone replay adapter required")
+        key=next(k for k,v in MILESTONE_SCOPES.items() if v==b["scope"])
+        evidence=trusted_milestone_replay(copy.deepcopy(envelope),dict(prior)[key],dict(p)[key])
+        require(exact(evidence,("envelope","key","priorDigest","nextDigest","nativeReplayVerified","safetyClear","attemptAbsent")) and evidence["envelope"]==envelope and evidence["key"]==key and evidence["priorDigest"]==hash_value(dict(prior)[key]) and evidence["nextDigest"]==hash_value(dict(p)[key]) and all(evidence[k] is True for k in ("nativeReplayVerified","safetyClear","attemptAbsent")),"independent milestone replay evidence mismatch")
     with connect() as db,db.transaction():
         lock(db);replay,current=inspect(db)
         if replay:return result("fictional-increment-replay-noop")
@@ -154,7 +171,7 @@ def resolve_increment_checkpoint(envelope,*,tenant,owner,session_guard,fictional
     e=copy.deepcopy(envelope)
     require(exact(e,("scope","binding","tenant","epoch","intent","controlRevision","issuedAt","expiresAt")) and e["scope"]=="bfit-nine-increment-v1" and e["tenant"]==tenant and ident(e["intent"]) and not e["intent"].startswith(PREFIX),"invalid checkpoint envelope")
     b=e["binding"]
-    require(exact(b,FIELDS) and b["subject"]==owner and b["scope"] in SCOPES.values(),"invalid checkpoint binding")
+    require(exact(b,FIELDS) and b["subject"]==owner and b["scope"] in ALL_SCOPES.values(),"invalid checkpoint binding")
     require(all(integer(b[k]) for k in ("baseRevision","remoteRevision","sourceRevision","recordCount")) and 1<=b["baseRevision"]==b["remoteRevision"]<MAX_REVISIONS and b["sourceRevision"]>1 and all(hex_digest(b[k]) for k in ("sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest")),"invalid checkpoint evidence")
     require(all(integer(e[k]) for k in ("epoch","controlRevision","issuedAt","expiresAt")) and 0<e["expiresAt"]-e["issuedAt"]<=120000,"invalid checkpoint envelope")
     revision=b["baseRevision"]+1
