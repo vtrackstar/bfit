@@ -143,6 +143,8 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await a.goto(legacy+"guides/build-your-glutes/index.html");
   await a.locator("#week").selectOption("4");await a.locator("#day").selectOption("B");
   await a.locator("#reviewNote").waitFor({timeout:5000});
+  // A saved in-progress visit is required for the native controller to resume week 4B on reload.
+  await a.locator("#note").fill("Fictional starting visit note");
   await a.goto(legacy+"guides/build-your-mobility/index.html");
   await a.getByRole("button",{name:"See my workout",exact:true}).click();
   await a.goto(legacy+"guides/build-your-conditioning/index.html");
@@ -174,7 +176,9 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const olderAdult=await next(a);
   const accepted=await reviewNineFamilySync(input(olderAdult),nativeReview);
   ck(accepted.status==="nine-family-candidate-reviewed"&&!accepted.uploadAuthorized,name+" real 50+ append accepted "+JSON.stringify(accepted));
-  await b.goto(legacy+"guides/build-your-glutes/index.html");await b.locator("#reviewNote").waitFor({timeout:5000});await b.locator("#reviewNote").fill("Fictional week four check-in");
+  await b.goto(legacy+"guides/build-your-glutes/index.html");
+  ck(await b.locator("#week").inputValue()==="4"&&await b.locator("#day").inputValue()==="B",name+" resumes saved in-progress visit");
+  await b.locator("#reviewNote").waitFor({timeout:5000});await b.locator("#reviewNote").fill("Fictional week four check-in");
   const glutes=await next(b);
   const combined=await reviewNineFamilySync(input(olderAdult,glutes),nativeReview);
   ck(combined.status==="nine-family-candidate-reviewed"&&!combined.restoreAuthorized,name+" real independent glutes and 50+ check-ins "+JSON.stringify(combined));
@@ -187,8 +191,26 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   const mobility=await next(a);ck(mobility.rows.find(([k])=>k===keys[1])[1]!==first.rows.find(([k])=>k===keys[1])[1],name+" native mobility practice recorded");
   const mobilityResult=await reviewNineFamilySync(input(mobility),nativeReview);
   ck(["nine-family-candidate-reviewed","review-required"].includes(mobilityResult.status)&&!mobilityResult.uploadAuthorized,name+" native mobility change diagnostic only");
-  console.log(JSON.stringify({browser:name,scope:"real native-controller fictional routine updates; no cloud writes",olderAdult:accepted.status,disjoint:combined.status,weekend:held.status,mobility:mobilityResult.status}));
   ck(JSON.stringify(await records(a))===JSON.stringify(mobility.rows),name+" review never changes original device");
+  // Native outside-activity record: no claim of completed scheduled training.
+  await a.goto(legacy+"guides/build-your-conditioning/index.html#progress");
+  await a.getByText("Record an outside activity already completed",{exact:true}).click();
+  await a.locator('#outside [name="activity"]').fill("Fictional completed easy walk");
+  await a.locator('#outside [name="minutes"]').fill("10");
+  await a.locator('#outside [name="intensity"]').selectOption("easy");
+  await a.locator("#outside").getByRole("button",{name:"Save outside activity",exact:true}).click();
+  const conditioning=await next(a);
+  const originalCondition=JSON.parse(first.rows.find(([k])=>k===keys[2])[1]),newCondition=JSON.parse(conditioning.rows.find(([k])=>k===keys[2])[1]);
+  ck(newCondition.app.history.logs.length===originalCondition.app.history.logs.length+1,name+" native outside activity appended");
+  ck(originalCondition.app.history.logs.every((v,i)=>JSON.stringify(v)===JSON.stringify(newCondition.app.history.logs[i])),name+" conditioning prior history preserved");
+  const conditionProof=await nativeReview(conditioning);
+  ck(conditionProof.routines.records.find(r=>r.key===keys[2]).semanticStatus==="semantic-checks-passed",name+" conditioning updated native semantics");
+  // Native revision metadata changes, so the current conservative candidate must hold.
+  const isolatedCondition={...first,revision:2,rows:first.rows.map(([k,v])=>[k,k===keys[2]?conditioning.rows.find(([x])=>x===k)[1]:v])};
+  const conditionResult=await reviewNineFamilySync(input(isolatedCondition),nativeReview);
+  ck(conditionResult.status==="review-required"&&!conditionResult.uploadAuthorized,name+" conditioning metadata change held");
+  ck(JSON.stringify(await records(a))===JSON.stringify(conditioning.rows),name+" native source retained after conditioning review");
+  console.log(JSON.stringify({browser:name,scope:"real native-controller fictional routine updates; no cloud writes",olderAdult:accepted.status,disjoint:combined.status,weekend:held.status,mobility:mobilityResult.status,conditioning:conditionResult.status}));
  }finally{await left.close();await right.close();}
  }finally{await browser.close();}
 }
