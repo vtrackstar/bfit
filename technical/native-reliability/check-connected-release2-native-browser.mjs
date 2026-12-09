@@ -95,6 +95,45 @@ const cases=[
 // Aggregate actual guest records in a single browser context. Full native authority
 // is preserved; no account upload and no authority metadata silently removed.
 // Destination review never stages or activates the imported snapshot.
+// Test a quarantined admission using the exact sealed native core, relocated
+// to a private intercepted origin. Only an admission verifier branch and
+// private test entry point are appended; active mutation engines unchanged.
+async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stageDigest){
+ const origin="https://bfit-restore-admission-fixture.invalid",privateBase=origin+prefix,corePath="runtime/common-transaction.fixture.mjs";
+ const original=files.get(corePath).toString("utf8"),append=readFileSync("technical/app-integration/native-restore-quarantine-core.txt","utf8");
+ const marker="function verifyAdmission(s,a,conflict){";
+ assert.equal(original.split(marker).length,2,"exact admission verifier anchor");
+ const core=original.replace(marker,"function verifyFreshAdmissionUnchanged(s,a,conflict){").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin)+"\n"+append;
+ async function context(){
+  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+  await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(privateBase))return r.abort();const path=new URL(u).pathname.slice(prefix.length),raw=files.get(path);if(!raw)return r.abort();const body=path===corePath?core:/\.(html|m?js|json|css|webmanifest)$/.test(path)?raw.toString("utf8").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin):raw;return r.fulfill({contentType:mime(path),body});});
+  const p=await c.newPage();p.setDefaultTimeout(10000);await p.clock.setFixedTime(new Date(await sourcePage.evaluate(()=>Date.now())));await p.goto(privateBase+"app/index.html#today");
+  return {c,p};
+ }
+ const inspect=p=>p.evaluate(async()=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).inspectFixture(indexedDB));
+ const admit=(p,hash=stageDigest)=>p.evaluate(async q=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).admitRestoredQuarantineFixture(indexedDB,q),{review:accepted,record,stageDigest:hash,fictional:true});
+ const one=await context();
+ try{
+  assert.equal((await inspect(one.p)).status,"missing");
+  assert.equal((await admit(one.p,"0".repeat(64))).status,"review-required");assert.equal((await inspect(one.p)).status,"missing");
+  const pair=await Promise.all([admit(one.p),admit(one.p)]);
+  assert.deepEqual(pair.map(x=>x.status).sort(),["fixture-native-quarantine-admitted","review-required"]);
+  assert(pair.every(x=>!x.restoreAuthorized&&!x.trainingAuthorized&&!x.applyAuthorized));
+  await one.p.reload();
+  const saved=await inspect(one.p);assert.equal(saved.status,"quarantined");assert(saved.snapshot.quarantined);
+  assert.deepEqual(new Map(saved.snapshot.rows.filter(([k])=>nativeKeys.includes(k))),new Map(record.payload));
+  const blocked=await one.p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");let called=false;try{await m.mutateFixture(indexedDB,{expectedRevision:0,decide:()=>{called=true;return {ok:true};}});}catch{}return !called;});
+  assert(blocked,"quarantined native mutation callback must not execute");assert.deepEqual(await inspect(one.p),saved);
+ }finally{await one.c.close();}
+ const occupied=await context();
+ try{
+  await occupied.p.getByRole("checkbox",{name:/starting fresh/}).check();await btn(occupied.p,"Start saving workouts on this device").click();
+  await occupied.p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+  const existing=await inspect(occupied.p);assert.equal(existing.status,"ready");
+  assert.equal((await admit(occupied.p)).status,"review-required");assert.deepEqual(await inspect(occupied.p),existing);
+ }finally{await occupied.c.close();}
+ console.log(JSON.stringify({audit:"native-authority-quarantine-admission",records:record.payload.length,exactReadback:true,concurrentAdmissions:1,existingDestinationDenied:true,nativeMutationBlocked:true,restoreAuthorized:false,trainingAuthorized:false,scope:"private relocated exact Release 2 native transaction; no activation"}));
+}
 async function reviewDestination(browser,sourcePage,exported,subject){
  const scratchOrigin="https://bfit-account-restore-stage.invalid",scratchModule=readFileSync("technical/app-integration/private-restore-staging.fixture.mjs","utf8");
  const second=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
@@ -137,6 +176,7 @@ async function reviewDestination(browser,sourcePage,exported,subject){
   assert.equal((await stageCandidate(other,record)).status,"review-required","scratch slot cannot be replaced");
   assert.deepEqual(await inspect(),before,"quarantine staging cannot alter active app authority");
   await scratch.close();
+  await rehearseNativeQuarantine(browser,sourcePage,accepted,record,staged.stageDigest);
   console.log(JSON.stringify({audit:"private-quarantine-stage",records:staged.recordCount,concurrentWrites:1,replays:1,reloadVerified:true,replacementDenied:true,activeAuthorityUnchanged:true,restoreAuthorized:false,trainingAuthorized:false}));
   const again=await restore.review();assert.equal(again.status,"restore-consent-preview");
   // Existing destination must invalidate a previously reviewed restore.
