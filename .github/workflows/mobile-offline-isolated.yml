@@ -333,4 +333,5 @@ jobs:
       - name: Qualify bounded history growth and separate-owner contention
         run: |
           python -m py_compile technical/backend/run_combined_scale_rehearsal.py technical/backend/history_page_rehearsal.py technical/backend/history_delta_rehearsal.py technical/backend/history_shadow_rehearsal.py technical/backend/history_population_rehearsal.py
+          python -m unittest technical.backend.test_capacity_policy
           python -m technical.backend.run_combined_scale_rehearsal
