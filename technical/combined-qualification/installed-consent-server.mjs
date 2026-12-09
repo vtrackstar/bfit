@@ -10,15 +10,18 @@ export async function startInstalledConsentServer(){
  assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.releaseAdmission,false);assert.equal(meta.deploy,false);assert.equal(prefix,"/bfit/app/");
  const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
  let disconnected=false,requests=0;
+ const privateFixture=process.env.BFIT_COMBINED_DURABLE_HTTP==="1"? (await import("./durable-initial-http-fixture.mjs")).createDurableInitialHttpFixture():null;
  const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":"application/octet-stream";
  const server=createServer((req,res)=>{
   requests++;if(disconnected){req.socket.destroy();return;}
   const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);
+  if(privateFixture?.handle(req,res,u))return;
   const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
   res.writeHead(b?200:404,{...meta.headers,"Content-Type":mime(p)});res.end(b||"Not found");
  });
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  const origin="http://127.0.0.1:"+server.address().port,base=origin+prefix;
+ privateFixture?.bind(origin,prefix);
  const changed=[];
  for(const [p,b] of files)if(/\.m?js$/.test(p)&&!p.startsWith("offline/")&&p!=="install-worker.js"&&p!=="install/download.mjs"){
   const t=b.toString(),n=t.replaceAll(meta.origin,origin);if(n!==t){files.set(p,Buffer.from(n));changed.push(p);}
@@ -45,5 +48,5 @@ export async function startInstalledConsentServer(){
   await start.click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await cacheFingerprint(p);
  }
- return {base,files,install,cacheFingerprint,requestCount:()=>requests,disconnect:v=>{disconnected=v;},close:async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));}};
+ return {base,files,install,cacheFingerprint,privateFixture,requestCount:()=>requests,disconnect:v=>{disconnected=v;},close:async()=>{privateFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }

@@ -13,9 +13,11 @@ import {reviewRestoredIncrement} from "../app-integration/restored-increment-rev
 import {createRestoredIncrementConsent} from "../app-integration/restored-increment-consent.fixture.mjs";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
-const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1";
+const httpDurable=process.env.BFIT_COMBINED_DURABLE_HTTP==="1";
+const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1"&&!httpDurable;
 const installed=process.env.BFIT_COMBINED_OFFLINE_CONSENT==="1";
 assert(!(installed&&durable),"Installed consent and independent durable modes are distinct gates");
+assert(!httpDurable||installed&&process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1"&&process.env.CI==="true","CI-only installed durable mode");
 const prefix="/bfit/app/",digest=b=>createHash("sha256").update(b).digest("hex");
 const local=installed?await (await import("../combined-qualification/installed-consent-server.mjs")).startInstalledConsentServer():null;
 const root="account-release2-source",base=local?.base??"https://bfit-app.trainwithbfit.workers.dev/bfit/app/";
@@ -718,6 +720,10 @@ async function aggregate(name,kind){
     const switchPreview=await link.review();assert.equal(switchPreview.status,"initial-consent-preview");account.epoch++;assert.equal((await link.confirm({...switchPreview.preview,explicit:true})).status,"review-required");account.epoch--;
     const explicit=await nativeConsentThroughView(browser,link,{kind:"initial",verifyUnchanged:async()=>assert.deepEqual(await getSnapshot(p),snapshot)});
     assert.deepEqual(explicit.binding,confirmed.binding);assert.deepEqual(await local.cacheFingerprint(p),cacheBefore);
+    if(httpDurable){
+     const {qualifyDurableInitialHttp}=await import("../combined-qualification/durable-initial-http-fixture.mjs");
+     await qualifyDurableInitialHttp({local,browser,c,p,confirmed:explicit,snapshot,rows:localReview.candidate.rows,cacheBefore,getSnapshot});
+    }
     console.log(JSON.stringify({audit:"installed-offline-nine-native-consent",browser:name,programs:count,records:native.length,offlineReload:true,reconnectUnchanged:true,expiredSessionDenied:true,changedEpochDenied:true,explicitConsent:true,cacheUnchanged:true,uploadAuthorized:false,releaseAdmission:false}));
    }
    if(durable){
@@ -792,4 +798,4 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries({chromium,firefo
  }}finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,accountChecks,passed,failures,scope:"exact Release 2 native UI and account review boundary; no provider, upload or restore"}));assert.equal(failures.length,0);
-try{for(const [name,kind] of Object.entries(durable?{chromium}:{chromium,firefox,webkit}))await aggregate(name,kind);}finally{if(local)await local.close();}
+try{for(const [name,kind] of Object.entries(durable||httpDurable?{chromium}:{chromium,firefox,webkit}))await aggregate(name,kind);}finally{if(local)await local.close();}

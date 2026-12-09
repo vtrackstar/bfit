@@ -138,3 +138,76 @@ jobs:
           node --check technical/combined-qualification/installed-consent-server.mjs
           node --check technical/native-reliability/check-connected-release2-native-browser.mjs
           node technical/native-reliability/check-connected-release2-native-browser.mjs
+  installed-durable-http:
+    if: ${{ github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+    needs: sealed-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_synthetic
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      BFIT_LOCAL_FIRST: '1'
+      BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
+      BFIT_NATIVE_DURABLE_REHEARSAL: '1'
+      BFIT_COMBINED_OFFLINE_CONSENT: '1'
+      BFIT_COMBINED_DURABLE_HTTP: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Reconstruct the same pinned sealed package without publishing artifacts
+        run: |
+          for repo in . main-source paid-source 5k-source offline-source; do git config --global --add safe.directory "$(cd "$repo" && pwd -P)"; done
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          python -m pip install -r technical/backend/requirements.txt
+          npx --no-install playwright install --with-deps chromium
+          node technical/native-reliability/run-local-app-build.mjs
+          node technical/native-reliability/build-private-active-authority-admission.mjs
+          node technical/native-reliability/build-fresh-beta-host-candidate.mjs
+          node technical/native-reliability/build-installable-beta-candidate.mjs
+          node technical/mobile-offline/build-mobile-offline-candidate.mjs
+      - name: Qualify actual offline first-link with local durable HTTP
+        run: |
+          node --check technical/combined-qualification/durable-initial-http-fixture.mjs
+          python -m py_compile technical/backend/run_actual_native_initial_roundtrip.py
+          node technical/native-reliability/check-connected-release2-native-browser.mjs
