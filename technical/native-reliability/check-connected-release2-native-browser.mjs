@@ -5,6 +5,7 @@ import {readFileSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright";
 import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
 import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
+import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
 import {createHash} from "node:crypto";
 const root="account-release2-source",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
 const rawManifest=readFileSync(root+"/app/package-inventory.json"),digest=b=>createHash("sha256").update(b).digest("hex");assert.equal(digest(rawManifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
@@ -122,6 +123,14 @@ async function aggregate(name,kind){
   }
   assert(!decision.uploadAuthorized&&!decision.restoreAuthorized&&!decision.trainingAuthorized);
   if(metadata.length)assert.equal(decision.status,"review-required","metadata not silently ignored");
+  const localReview=await reviewFreshLocalSource({observation:{status:"ready",snapshot},subject:owner,reviewNative:async s=>reviewNative(p)(candidate(s))});
+  assert(!localReview.uploadAuthorized&&!localReview.restoreAuthorized&&!localReview.trainingAuthorized);
+  if(localReview.status==="local-candidate-reviewed"){
+   assert.equal(localReview.candidate.rows.length,9);assert.deepEqual(new Map(localReview.candidate.rows),new Map(native));
+   assert.equal(localReview.retainedLocal.baseline,categories.baseline);assert.equal(localReview.retainedLocal.receipts,categories.receipts);
+   const admitted=await reviewNineFamilySync(input(localReview.candidate),reviewNative(p));assert.equal(admitted.status,"nine-family-candidate-reviewed");assert.equal(admitted.recordCount,9);
+  }
+  console.log(JSON.stringify({audit:"aggregate-local-source-classification",browser:name,status:localReview.status,reason:localReview.reason,retainedLocal:localReview.retainedLocal,scope:"local review only"}));
   const before=await getSnapshot(p);
   const dashboard=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-dashboard.mjs");return d.readDashboard(indexedDB);});
   assert.equal(dashboard.view.items.length,9);assert.deepEqual(await getSnapshot(p),before);
