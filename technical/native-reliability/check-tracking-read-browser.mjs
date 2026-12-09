@@ -51,6 +51,8 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  await p.locator(".training-management summary").click();await p.locator('select[name="guide"]').selectOption("keep-moving");await p.locator('select[name="role"]').selectOption("hidden");await p.getByRole("button",{name:"Save training choice",exact:true}).click();
  await p.getByRole("heading",{name:"Hidden from Today",exact:true}).waitFor();
  await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.locator("#progress-program-filter").selectOption("keep-moving");
+ ck(await p.getByLabel("Show progress for",{exact:true}).count()===1,name+" visible filter label");
+ ck((await p.locator(".training-filter-status").innerText()).includes("Keep Moving 50+"),name+" filter result announcement");
  ck(await p.locator(".training-progress-results section").count()===1,name+" progress filter");
  ck((await p.locator(".training-progress-results").innerText()).includes("1 weekly review"),name+" hidden routine history still accessible");
  await p.locator(".training-progress-results details summary").click();
