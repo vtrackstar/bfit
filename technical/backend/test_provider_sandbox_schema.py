@@ -112,3 +112,53 @@ class ProviderSandboxSchemaTests(unittest.TestCase):
             denied("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111')")
             db.execute("RESET ROLE")
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],3)
+
+    def test_enrollment_policy_initplan_preserves_permissions(self):
+        with connect() as db,db.transaction(force_rollback=True):
+            db.execute("CREATE ROLE anon NOLOGIN")
+            db.execute("CREATE ROLE authenticated NOLOGIN")
+            db.execute("CREATE ROLE service_role NOLOGIN BYPASSRLS")
+            db.execute("CREATE SCHEMA auth")
+            db.execute("CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULL::uuid $$")
+            db.execute("CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{}'::jsonb $$")
+            db.execute(MIGRATION.read_text())
+            db.execute(ENROLLMENT.read_text())
+            db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
+            candidate=MIGRATION.parents[2]/"candidates"/"enrollment_policy_initplan.sql"
+            def set_subject(s):
+                db.execute("SELECT set_config('bfit.enrollment_subject',%s,true)",(s,))
+            def ids():
+                return [str(v["account_id"]) for v in db.execute("SELECT account_id FROM bfit_account.identity ORDER BY account_id")]
+            def permissions():
+                db.execute("SET LOCAL ROLE bfit_account_enroller")
+                set_subject("")
+                self.assertEqual(ids(),[])
+                set_subject(A);self.assertEqual(ids(),[X])
+                set_subject(B);self.assertEqual(ids(),[Y])
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    with db.transaction():
+                        db.execute("INSERT INTO bfit_account.identity(auth_subject) VALUES (%s)",(C,))
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    with db.transaction():
+                        db.execute("UPDATE bfit_account.identity SET lifecycle='paused'")
+                set_subject(C)
+                self.assertEqual(ids(),[])
+                with db.transaction(force_rollback=True):
+                    row=db.execute("INSERT INTO bfit_account.identity(auth_subject) VALUES (%s) RETURNING account_id,revision,lifecycle",(C,)).fetchone()
+                    self.assertEqual(row["revision"],1)
+                    self.assertEqual(row["lifecycle"],"active")
+                    self.assertEqual(ids(),[str(row["account_id"])])
+                set_subject("")
+                db.execute("RESET ROLE")
+            permissions()
+            db.execute(candidate.read_text())
+            permissions()
+            db.execute("SET LOCAL ROLE bfit_account_enroller")
+            set_subject(A)
+            db.execute("SET LOCAL enable_seqscan=off")
+            plan=db.execute("EXPLAIN (COSTS OFF) SELECT account_id FROM bfit_account.identity").fetchall()
+            text=" ".join(str(row) for row in plan)
+            self.assertIn("identity_auth_subject_key",text)
+            self.assertIn("InitPlan",text)
+            db.execute("RESET ROLE")
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],2)
