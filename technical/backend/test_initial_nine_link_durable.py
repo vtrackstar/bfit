@@ -86,6 +86,43 @@ class InitialDurableTests(unittest.TestCase):
         self.now=1000
         with self.assertRaises(Hold):self.save(fictional=False)
         self.assertEqual(self.counts(),(0,0,0,0))
+    def test_partial_inventory_and_owner_export(self):
+        from .initial_nine_link_export import export_initial
+        from .training_sync_control import export_training_history
+        # Every nonempty subset is accepted structurally; actual durable paths
+        # below test one, two, five and nine records under independent owners.
+        from itertools import combinations
+        for n in range(1,10):
+            for subset in combinations(self.payload,n):self.assertEqual(len(validate_nine(list(subset))),n)
+        with self.assertRaises(Hold):validate_nine([])
+        for n in (1,2,5,9):
+            with self.subTest(records=n):
+                self.owner="fixture-partial-"+str(n)
+                selected=[["bfit-first-pushup-v1",'{"fictional":true}']] if n==1 else copy.deepcopy(self.payload[:n])
+                self.b.update(subject=self.owner,recordCount=n,destinationDigest=snapshot_digest(dict(subject=self.owner,revision=0,quarantined=False,rows=[]),self.owner),localDigest=snapshot_digest(dict(subject=self.owner,revision=39,quarantined=False,rows=selected),self.owner))
+                self.identity["actor"]=self.owner
+                self.assertEqual(export_initial(self.tenant,self.owner,session_guard=self.guard,fictional=True)["status"],"no_snapshot")
+                def proof(e,p):return dict(envelope=e,nativeValid=p==selected,observedHistoryPreserved=True,sourceReviewed=True,safetyClear=True,attemptAbsent=True)
+                self.assertEqual(self.save(payload=selected,trusted_review=proof)["status"],"fictional-initial-nine-committed")
+                self.assertEqual(self.save(payload=selected,trusted_review=proof)["status"],"fictional-initial-replay-noop")
+                before=self.counts()
+                result=export_initial(self.tenant,self.owner,session_guard=self.guard,fictional=True)
+                self.assertEqual(result["record"]["payload"],selected)
+                self.assertFalse(result["completeAccountExport"]);self.assertFalse(result["restoreAuthorized"])
+                self.assertEqual(export_initial(self.tenant,self.owner,session_guard=self.guard,fictional=True),result)
+                with self.assertRaises(Hold):read_snapshot(self.tenant,self.owner,self.identity,fictional=True)
+                with self.assertRaises(Hold):export_training_history(self.tenant,self.owner,self.identity,fictional=True)
+                with self.assertRaises(Hold):export_initial(self.tenant,self.owner,session_guard=lambda d:dict(self.guard(d),subject="fixture-foreign"),fictional=True)
+                calls=0
+                def revoked(d):
+                    nonlocal calls
+                    calls+=1
+                    return dict(self.guard(d),sessionActive=calls<2)
+                with self.assertRaises(Hold):export_initial(self.tenant,self.owner,session_guard=revoked,fictional=True)
+                self.assertEqual(self.counts(),before)
+                control(self.tenant,self.owner,self.identity,"pause",fictional=True)
+                self.assertEqual(export_initial(self.tenant,self.owner,session_guard=self.guard,fictional=True),result)
+                self.assertEqual(self.counts(),before)
     def test_old_destination_and_pending_receipt(self):
         old=dict(subject=self.owner,intent="fixture-old",baseDigest="a"*64,localDigest="b"*64,remoteDigest="c"*64)
         operate(self.tenant,self.owner,self.identity,old,"reserve",fictional=True)
