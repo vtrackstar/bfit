@@ -8,6 +8,9 @@
 <section id="consent" hidden><h2>Choose what to connect</h2><p id="previewText"></p><p>Only your training records are included. Your coach does not receive them automatically.</p><label><input id="agree" type="checkbox">I choose to connect these records to this sample account.</label><button id="confirm" class="primary" disabled>Confirm review</button><button id="cancel">Back without connecting</button></section>
 <section id="privacy" hidden><h2 id="privacyTitle"></h2><p id="privacyText"></p><button id="privacyBack">Back to settings</button></section></main><script type="module">
 import {createAccountLinkReview} from "./guest-account-link.fixture.mjs";
+import {createAccountJourney} from "./account-journey.fixture.mjs";
+const journey=createAccountJourney(),proof={subject:"fixture-owner",epoch:1,verified:true,fresh:true,lifecycle:"active"};
+let authIntent=null;
 const $=id=>document.getElementById(id);
 const panels=["guest","training","auth","settings","consent","privacy"];
 let account=null,preview=null,reviewed=false;
@@ -17,15 +20,15 @@ let generation=0;
 function show(panel,title,message=""){generation++;for(const p of panels)$(p).hidden=p!==panel;$("heading").textContent=title;$("status").textContent=message;$("heading").focus();}
 function reset(){link.reset();preview=null;$("agree").checked=false;$("confirm").disabled=true;}
 function settings(message=""){reset();$("syncStatus").textContent=reviewed?"Consent reviewed · No records uploaded":"Synchronization off";$("pause").disabled=!reviewed;show("settings","Your account",message);}
-function guest(){account=null;reviewed=false;reset();show("guest","Your training, your choice");}
-function auth(title){reset();$("authTitle").textContent=title;show("auth",title);}
+function guest(){journey.returnToGuest();authIntent=null;account=null;reviewed=false;reset();show("guest","Your training, your choice");}
+function auth(title,kind){authIntent=journey.begin(kind);if(!authIntent)return;reset();$("authTitle").textContent=title;show("auth",title);}
 $("continueGuest").onclick=()=>show("training","Train as a guest");
 $("guestBack").onclick=guest;$("authBack").onclick=guest;
-$("create").onclick=()=>auth("Create a free account");
-$("signIn").onclick=()=>auth("Sign in");
-$("recover").onclick=()=>showPrivacy("Account recovery","A real recovery flow requires a verified identity provider. No reset message was sent.",true);
+$("create").onclick=()=>auth("Create a free account","create");
+$("signIn").onclick=()=>auth("Sign in","sign-in");
+$("recover").onclick=()=>{const i=journey.begin("recover");if(!i)return;journey.finish(i,proof);showPrivacy("Account recovery","A real recovery flow requires a verified identity provider. No reset message was sent. Return to sign in after recovery.",true);};
 function showPrivacy(title,message,backGuest=false){reset();$("privacyTitle").textContent=title;$("privacyText").textContent=message;$("privacyBack").onclick=backGuest?guest:()=>settings();show("privacy",title);}
-$("demoIdentity").onclick=()=>{account={subject:"fixture-owner",tenant:"fixture-tenant",epoch:1,verified:true,fresh:true,destination:"verified-empty"};settings("Sample identity selected. No account created.");};
+$("demoIdentity").onclick=()=>{if(!journey.finish(authIntent,proof).accountVisible)return;authIntent=null;account={subject:"fixture-owner",tenant:"fixture-tenant",epoch:1,verified:true,fresh:true,destination:"verified-empty"};settings("Sample identity selected. No account created.");};
 $("review").onclick=async()=>{const g=generation;const r=await link.review();if(g!==generation)return;if(r.status!=="consent-preview"){settings("Review unavailable. Local records retained.");return;}preview=r.preview;$("agree").checked=false;$("confirm").disabled=true;$("previewText").textContent="Two sample workouts · "+preview.recordCount+" training record · Local revision "+preview.revision;show("consent","Review local progress");};
 $("agree").onchange=()=>{$("confirm").disabled=!$("agree").checked||!preview;};
 $("confirm").onclick=async()=>{if(!preview||!$("agree").checked)return;const g=generation;$("confirm").disabled=true;const r=await link.confirm({...preview,explicit:true});if(g!==generation)return;reviewed=r.status==="link-evidence-reviewed";settings(reviewed?"Consent reviewed. No records were uploaded.":"Records need review. Nothing was transferred.");};
@@ -33,5 +36,5 @@ $("cancel").onclick=()=>settings("Local training remains unchanged.");
 $("pause").onclick=()=>{reviewed=false;settings("Synchronization preview paused.");};
 $("export").onclick=()=>showPrivacy("Export your data","Review your own training data and choose what to export. No file was generated in this preview.");
 $("delete").onclick=()=>showPrivacy("Delete your account","Account deletion and removal of local workouts are separate choices. No account or records were deleted.");
-$("signOut").onclick=()=>{guest();$("status").textContent="Signed out of sample account. Local training retained.";};
+$("signOut").onclick=()=>{journey.signOut();guest();$("status").textContent="Signed out of sample account. Local training retained.";};
 </script></body></html>
