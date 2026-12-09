@@ -70,7 +70,7 @@ def verify(out,payloads):
         else:require(x["anchor"] is None,"unexpected checkpoint")
         prior=rows
 
-def run(identity):
+def run(identity,next_rows):
     shadow.ci_only()
     with connect() as db,db.transaction():
         db.execute("CREATE SCHEMA bfit_history_migration")
@@ -113,6 +113,9 @@ def run(identity):
                 require(checksum(original)==checksum(staged)==expected and original==staged and rows==payloads,"migration source or receipt changed")
                 verify(staged,rows)
             denied(stage,"stage already exists")
+            if n==64:
+                from .history_cutover_gate_rehearsal import run as cutover_gate
+                cutover_gate(t,o,auth,out,payloads,next_rows)
             reports.append(dict(revisions=n,receiptCount=len(out),checkpoints=sum(x["anchor"] is not None for x in out),exactAllRevisions=True,originalReceiptsPreserved=True,sourceUnchanged=True,interruptedStageRolledBack=True,duplicateDenied=True,foreignOwnerDenied=True,staleRevisionDenied=True,stageMs=ms,referenceSeal=expected,nativeSource=n==11))
     finally:
         with connect() as db,db.transaction():
