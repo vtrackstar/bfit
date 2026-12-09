@@ -1,5 +1,5 @@
 // APPENDED ONLY to intercepted, relocated Release 2 transaction source.
-// No production packaging. New restore admission kind can ONLY be quarantined.
+// No production packaging. Separate private-only restored-active kind is rehearsed below.
 // Existing fresh-start verification remains exact and unchanged.
 const restoreFixtureOrigin="https://bfit-restore-admission-fixture.invalid";
 const restoreBoundary={restoreAuthorized:false,trainingAuthorized:false,uploadAuthorized:false,applyAuthorized:false,releaseAdmission:false};
@@ -10,6 +10,12 @@ const restoreId=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const restoreInt=x=>Number.isSafeInteger(x)&&x>=0;
 const restoreSha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(v)))),x=>x.toString(16).padStart(2,"0")).join("");
 function verifyAdmission(s,a,conflict){
+ if(a?.kind==="restore-active-fixture"){
+  if(location.origin!==restoreFixtureOrigin||!isSecureContext||!restoreExact(a,["version","kind","releaseAdmission","destinationObservation","stageDigest","sourceDigest","recordCount","sourceRevision","activationDigest"])||a.version!==1||a.releaseAdmission!==false||a.sourceRevision!==1||![a.destinationObservation,a.stageDigest,a.sourceDigest,a.activationDigest].every(restoreHex)||!restoreInt(a.recordCount)||a.recordCount<1||a.recordCount>9||!s||s.revision<1||s.rows.filter(([k])=>shellKeys.has(k)).length<a.recordCount)fail("Restored fixture admission required");
+  // Reuse original baseline and conflict-stop verification. Later native
+  // safety pauses must still be able to quarantine the restored authority.
+  return verifyFreshAdmissionUnchanged(s,{version:1,kind:"fresh-explicit",releaseAdmission:false,destinationObservation:a.destinationObservation},conflict);
+ }
  if(a?.kind!=="restore-quarantined-fixture")return verifyFreshAdmissionUnchanged(s,a,conflict);
  // This branch can never serve as active training admission, even if a
  // future writer attempts to clear quarantine. Unknown/mixed metadata fail.
@@ -59,4 +65,42 @@ export async function admitRestoredQuarantineFixture(idb,{review,record,stageDig
   if(!saved||JSON.stringify(saved.snapshot)!==JSON.stringify(seed)||JSON.stringify(saved.admission)!==JSON.stringify(admission)||status.status!=="quarantined")return hold();
   return {status:"fixture-native-quarantine-admitted",recordCount:rows.length,stageDigest,...restoreBoundary};
  }catch(e){return {...hold(),errorKind:e instanceof ReferenceError?(["watchLegacy","inspectFixture","inspectAuthority","capture","sameSource","BASELINE","ADMISSION","KEY","run","authorityObserved","observedLegacyEvent","inspectAdmissionFixture","shellKeys"].find(k=>e.message===k+" is not defined")||"reference-error"):e instanceof TypeError?"type-error":e?.name==="AbortError"?"abort-error":e?.name==="ConstraintError"?"constraint-error":e?.message==="Existing admission"?"existing-admission":e?.message==="Invalid diagnostic row"?"invalid-diagnostic-row":e?.message==="Invalid diagnostic authority"?"invalid-diagnostic-authority":e?.message==="Quarantined restore admission required"?"quarantine-verifier":e?.message==="Restore evidence mismatch"?"restore-verifier":e?.message==="Destination changed"?"destination-changed":"other-error"};}
+}
+
+// Explicit private active-restore rehearsal. A synchronous account observation
+// adapter belongs to the trusted CI harness, not a real client or provider.
+export async function activateRestoredFixture(idb,{confirmed,record,observeAccount,explicit=false,fictional=false}={}){
+ let checkpoint="activation-origin";const hold=()=>({...restoreDeny(),checkpoint});
+ try{
+  if(location.origin!==restoreFixtureOrigin||location.pathname!=="/bfit/app/app/index.html"||!isSecureContext||fictional!==true||explicit!==true||typeof observeAccount!=="function")return hold();
+  checkpoint="activation-observation";
+  const prior=await inspectAdmissionFixture(idb),account=structuredClone(observeAccount()),c=await capture();
+  if(!prior||!prior.snapshot||!prior.admission||prior.conflict!==null||c.bytes!=="[]"||!sameSource(c)||Object.keys(localStorage).length!==0)return hold();
+  // In this fresh private context, any other IDB (draft/timer/unknown) is
+  // conservatively held. This is not a general production device scanner.
+  if(typeof idb.databases!=="function"||(await idb.databases()).some(x=>x.name!==DB))return hold();
+  checkpoint="activation-proof";
+  const policy=await import("../fixture-activation/quarantine-activation-preflight.fixture.mjs");
+  const n=await import("../app/native-recovery-review.mjs"),r=await import("../app/routine-record-review.mjs");
+  await import("../shared/safety-ledger.js");
+  const proof=await policy.reviewQuarantineActivation({observation:prior,confirmed,record,account,device:confirmed.binding.device,local:{legacyObservation:c.sha256,draftState:"observed-none",conflictState:"observed-none"},fictional:true,reviewNative:s=>{
+   const map=new Map(s.rows),keys=[...map.keys()],ledger=globalThis.BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null});
+   const safety=["first-push-up","first-pull-up","first-pistol-squat","first-5k","build-glutes","build-mobility","build-conditioning","keep-moving","weekend-warrior"].map(source=>{const q=ledger.inspect(source);return {source,ok:q.ok,blocked:q.blocked};});
+   return {disposition:"review-only",native:n.reviewNativeSnapshot(s),routines:r.reviewRoutineSemantics(s),safety};
+  }});
+  if(proof.status!=="activation-evidence-reviewed"||proof.binding.quarantineDigest!==await restoreSha(prior))return hold();
+  const activationDigest=await restoreSha(proof.binding),nextAdmission={...prior.admission,kind:"restore-active-fixture",activationDigest};
+  const next=valid({...prior.snapshot,revision:prior.snapshot.revision+1,quarantined:false});
+  checkpoint="activation-transaction";
+  // Atomic compare of snapshot + sidecar + conflict in existing native store.
+  // Account/draft evidence remains fictional; no real server atomicity claimed.
+  await run(idb,(current,os,a,conflict)=>{
+   if(JSON.stringify({snapshot:current,admission:a,conflict:conflict??null})!==JSON.stringify(prior)||JSON.stringify(observeAccount())!==JSON.stringify(account)||!sameSource(c)||Object.keys(localStorage).length!==0)fail("Activation evidence changed");
+   verifyAdmission(next,nextAdmission,undefined);os.put(next,KEY);os.put(nextAdmission,ADMISSION);
+  },{create:false});
+  checkpoint="activation-readback";
+  const saved=await inspectAdmissionFixture(idb),current=await inspectAuthority(idb);
+  if(!saved||JSON.stringify(saved.snapshot)!==JSON.stringify(next)||JSON.stringify(saved.admission)!==JSON.stringify(nextAdmission)||current.status!=="ready")return hold();
+  return {status:"fixture-active-restoration-reviewed",recordCount:proof.binding.recordCount,revision:next.revision,...restoreBoundary};
+ }catch{return hold();}
 }
