@@ -13,7 +13,7 @@ const sources=[
  ["guides/50-plus/example-week.html","e5ed672531f45b0f263d78c1dafc92c52fe4ab8c","f4daea47a6b53d89f44a5551dcfca58fd83a4d39"],
  ["guides/50-plus/index.html","7bbc1fd6533a63af267d34be9c5ef007426a7aa3","7ab7d5dce6de9dc4daa39d3f8c7f658eedc841f3"],
  ["guides/foundation/example-week.html","eed8dce2cc64843df729cff643782884edee59c5","131a19290bc74ee846d105bd052fdfd94c7d0340"],
- ["guides/mobility/example-week.html","737968b67db47b0b067d5c2bf69a819b035fd5","dc0d22096114194c2b88d695f1703f4d6697350d"]
+ ["guides/mobility/example-week.html","737968b67db47b0b067d5c2bdce1975881dbcabd","dc0d22096114194c2b88d695f1703f4d6697350d"]
 ];
 const show=(ref,path)=>execFileSync("git",["show",ref+":"+path],{maxBuffer:8_000_000});
 const blob=b=>createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
