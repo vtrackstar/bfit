@@ -27,6 +27,8 @@ def run():
     src_t="fixture-aggregate-tenant";src_o="fixture-release-two"
     source=read(src_t,src_o);require(source["latestRevision"]==11,"previous actual chain required")
     source_counts=counts(src_t,src_o);payload=source["record"]["payload"]
+    from .run_provider_history_transaction_rehearsal import run as provider_history
+    provider_history(read(src_t,src_o,1)["record"]["payload"],read(src_t,src_o,2)["record"]["payload"])
     owners=[("fixture-scale-shared","fixture-scale-a"),("fixture-scale-shared","fixture-scale-b"),("fixture-scale-independent","fixture-scale-c")]
     def digest(o,r,p):return snapshot_digest(dict(subject=o,revision=r,quarantined=False,rows=p),o)
     def base_args(t,o):return dict(control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:1001,session_guard=lambda db:identity(t,o),fictional=True)
