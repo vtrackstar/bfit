@@ -31,6 +31,15 @@ async function poll(fn,label){const end=Date.now()+12000;while(Date.now()<end){i
 async function waitRow(p,key,predicate){await poll(async()=>{const v=await row(p,key);return Boolean(v&&predicate.split(".").reduce((x,k)=>x?.[k],v));},key+" "+predicate);}
 async function waitIdle(p){await poll(async()=>p.evaluate(()=>!Array.from(document.querySelectorAll('[role="status"],[role="alert"],#message,#msg')).some(x=>x.getClientRects().length&&/Saving(?: unfinished entries)?(?:…|\.\.\.|\s*[—–-]\s*not yet confirmed)/i.test(x.textContent))),"visible save confirmation");}
 const setup=async p=>{await go(p,"app/index.html#today");await p.getByRole("checkbox",{name:/starting fresh/}).check();await btn(p,"Start saving workouts on this device").click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();};
+async function completePistolWorkout(p,expectedWorkouts){
+  const status=async host=>{for(const side of ["Left side","Right side"]){const g=host.getByRole("group",{name:side,exact:true});await g.getByLabel("How does this side feel?",{exact:true}).selectOption("normal");await g.getByLabel("Recovery",{exact:true}).selectOption("normal");await g.getByLabel("Can you enter and leave the movement safely?",{exact:true}).selectOption("yes");await g.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).check();await g.getByLabel("If the other leg is paused, I can enter and exit without relying on it.",{exact:true}).check();}};
+  const start=p.locator("#screen .card").filter({has:btn(p,"Start today's workout")});await status(start);await btn(p,"Start today's workout").click();
+  await btn(p,"Record set").first().waitFor();
+  const remaining=await btn(p,"Record set").count();assert(remaining>0&&remaining<=20,"bounded native workout rows");
+  for(let i=0;i<remaining;i++){const card=p.locator("#screen > .card").filter({has:btn(p,"Record set")}).first(),attempt=card.getByRole("spinbutton",{name:/Actual .* attempted/}),controlled=card.getByRole("spinbutton",{name:/Actual controlled/}),target=await attempt.getAttribute("max");await attempt.fill(target);await controlled.fill(target);await card.getByLabel("How did the movement feel?",{exact:true}).selectOption("controlled");await card.getByLabel("Hand help",{exact:true}).selectOption("two-hands");await card.getByLabel("Repeatable depth marker or comfortable range",{exact:true}).fill("Comfortable shallow range");const title=await card.locator(":scope > h3").innerText();await card.getByLabel("Free leg",{exact:true}).selectOption(/both/i.test(title)?"not-applicable":"bent");for(const [label,value] of [["Stable seat height (cm)","50"],["Wedge height (cm)","2"],["Weight (kg)","2"]]){const input=card.getByLabel(label,{exact:true});if(await input.count())await input.fill(value);}await card.getByLabel("No pain or uncertainty during this set.",{exact:true}).check();await card.getByRole("button",{name:"Record set",exact:true}).click();await poll(async()=>await btn(p,"Record set").count()===remaining-i-1,"recorded prescribed row "+(i+1));}
+  const finish=p.locator("#screen .card").filter({has:btn(p,"Save Workout")});await status(finish);await btn(p,"Save Workout").click();await p.waitForURL(/#progress$/);
+  await poll(async()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),raw=r.snapshot?.rows.find(([k])=>k==="bfit-first-pistol-squat-v1")?.[1],d=new Date(),date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");if(!raw)return false;const q=globalThis.BFitPistolJournal.decode(raw,date);return q.ok&&q.state.history.length===expectedWorkouts&&!q.state.activeSession&&q.state.history.at(-1).complete===true;}),"native completed pistol workout");
+}
 const cases=[
  {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
   await go(p,"milestones/first-push-up/index.html#setup");await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await btn(p,"Continue to movement check").click();await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await btn(p,"Record check").click();await btn(p,"Use this surface").click();await waitRow(p,"bfit-first-pushup-v1","profile");
@@ -51,13 +60,7 @@ const cases=[
   await btn(p,"Preview my routine").click();await btn(p,"Use This Routine").click();
   await poll(async()=>!!await row(p,"bfit-first-pistol-squat-v1"),"confirmed pistol journal");
   await go(p,"milestones/first-pistol-squat/index.html#workout");
-  const status=async host=>{for(const side of ["Left side","Right side"]){const g=host.getByRole("group",{name:side,exact:true});await g.getByLabel("How does this side feel?",{exact:true}).selectOption("normal");await g.getByLabel("Recovery",{exact:true}).selectOption("normal");await g.getByLabel("Can you enter and leave the movement safely?",{exact:true}).selectOption("yes");await g.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).check();await g.getByLabel("If the other leg is paused, I can enter and exit without relying on it.",{exact:true}).check();}};
-  const start=p.locator("#screen .card").filter({has:btn(p,"Start today's workout")});await status(start);await btn(p,"Start today's workout").click();
-  await btn(p,"Record set").first().waitFor();
-  const remaining=await btn(p,"Record set").count();assert(remaining>0&&remaining<=20,"bounded native workout rows");
-  for(let i=0;i<remaining;i++){const card=p.locator("#screen > .card").filter({has:btn(p,"Record set")}).first(),attempt=card.getByRole("spinbutton",{name:/Actual .* attempted/}),controlled=card.getByRole("spinbutton",{name:/Actual controlled/}),target=await attempt.getAttribute("max");await attempt.fill(target);await controlled.fill(target);await card.getByLabel("How did the movement feel?",{exact:true}).selectOption("controlled");await card.getByLabel("Hand help",{exact:true}).selectOption("two-hands");await card.getByLabel("Repeatable depth marker or comfortable range",{exact:true}).fill("Comfortable shallow range");const title=await card.locator(":scope > h3").innerText();await card.getByLabel("Free leg",{exact:true}).selectOption(/both/i.test(title)?"not-applicable":"bent");for(const [label,value] of [["Stable seat height (cm)","50"],["Wedge height (cm)","2"],["Weight (kg)","2"]]){const input=card.getByLabel(label,{exact:true});if(await input.count())await input.fill(value);}await card.getByLabel("No pain or uncertainty during this set.",{exact:true}).check();await card.getByRole("button",{name:"Record set",exact:true}).click();await poll(async()=>await btn(p,"Record set").count()===remaining-i-1,"recorded prescribed row "+(i+1));}
-  const finish=p.locator("#screen .card").filter({has:btn(p,"Save Workout")});await status(finish);await btn(p,"Save Workout").click();await p.waitForURL(/#progress$/);
-  await poll(async()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),raw=r.snapshot?.rows.find(([k])=>k==="bfit-first-pistol-squat-v1")?.[1],d=new Date(),date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");if(!raw)return false;const q=globalThis.BFitPistolJournal.decode(raw,date);return q.ok&&q.state.history.length===1&&!q.state.activeSession&&q.state.history[0].complete===true;}),"native completed pistol workout");
+  await completePistolWorkout(p,1);
  },verify:v=>!!v,metric:["saved-training-entries",1]},
  {id:"first-5k",key:"bfit-first-5k-dev-v1",status:["saved-training","review-next-step","open-guide"],run:async p=>{
   await go(p,"milestones/first-5k/index.html");await p.locator("#walk").selectOption("30");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await btn(p,"Build my running plan").click();await waitRow(p,"bfit-first-5k-dev-v1","state");
@@ -522,6 +525,24 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
    assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
    assert.deepEqual(await getSnapshot(p),after);accountChecks+=5;
    console.log(JSON.stringify({audit:"actual-pullup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
+  }
+  if(family.id==="first-pistol-squat"){
+   const prior=snapshot.rows.find(([k])=>k===family.key)[1];
+   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
+   await go(p,"milestones/first-pistol-squat/index.html#workout");
+   await completePistolWorkout(p,2);
+   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
+   const proof=await p.evaluate(({prior,next})=>{
+    const j=globalThis.BFitPistolJournal,d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+    const old=j.decode(prior,day),incoming=j.decode(next,day);
+    if(!old.ok||!incoming.ok)return {ok:false};
+    const preview=j.previewRestore(old.journal,next,day);
+    const rollback=j.previewRestore(incoming.journal,prior,day);
+    return {ok:preview.ok,rollbackDenied:!rollback.ok,historyPreserved:JSON.stringify(old.state.history)===JSON.stringify(incoming.state.history.slice(0,-1)),workouts:incoming.state.history.length,complete:incoming.state.history.at(-1)?.complete===true,active:!!incoming.state.activeSession,actionsAdded:incoming.journal.actions.length-old.journal.actions.length};
+   },{prior,next});
+   assert(proof.ok&&proof.rollbackDenied&&proof.historyPreserved&&proof.workouts===2&&proof.complete&&!proof.active&&proof.actionsAdded>0,"native journal replay and exact prior history");
+   assert.deepEqual(await getSnapshot(p),after);accountChecks+=2;
+   console.log(JSON.stringify({audit:"actual-pistol-native-journal",browser:name,...proof,sourceUnchanged:true}));
   }
   passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
   }catch(e){failures.push({browser:name,family:family.id,error:String(e).slice(0,600)});console.log(JSON.stringify({browser:name,family:family.id,status:"fail",error:String(e).slice(0,600)}));}
