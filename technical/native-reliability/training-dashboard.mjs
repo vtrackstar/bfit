@@ -18,11 +18,15 @@ export async function readDashboard(idb){
  const snapshot=observed.snapshot,projection=authority.projectShellRows(snapshot);
  const n=await import("./native-recovery-review.mjs"),r=await import("./routine-record-review.mjs");
  const native=n.reviewNativeSnapshot(snapshot),routines=r.reviewRoutineSemantics(snapshot);
+ const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+ const pistol=projection.rows.find(([k])=>k==="bfit-first-pistol-squat-v1");
+ let journal=null;if(pistol&&native.guides.some(x=>x.guide==="first-pistol-squat"&&x.status==="native-valid")){journal=globalThis.BFitPistolJournal.decode(pistol[1],today);if(journal.ok){const proof=native.guides.find(x=>x.guide==="first-pistol-squat");proof.started=!!journal.state?.plan;proof.interrupted||=Object.values(journal.state?.legProgress||{}).some(l=>l.referralRequired||l.voluntaryPause||l.needsCheck);}}
  const map=new Map(projection.rows),keys=[...map.keys()].filter(k=>k.startsWith("bfit-safety-v1:"));
  const ledger=globalThis.BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null});
  const view=deriveTrainingView({status:observed.status,projection,native,routines,safety:id=>ledger.inspect(id)});
- return {view:attachHistory(view,projection,{decodePistol:(raw,date)=>globalThis.BFitPistolJournal.decode(raw,date)}),prefs};
+ return {view:attachHistory(view,projection,{today,decodePistol:(raw,date)=>date===today&&raw===pistol?.[1]?journal:null}),prefs};
 }
+export function homeTraining(data){return organizeTraining(data.view,data.prefs.value||emptyFocus());}
 function renderItem(host,item,{metrics=false}={}){
  const s=section(host,item.title,statusText(item.status));
  if(warning.has(item.status))s.classList.add("warning");
@@ -54,9 +58,9 @@ export function renderDashboard(host,tab,data,controls){
  const {view,prefs}=data,p=prefs.value||emptyFocus(),o=organizeTraining(view,p);
  if(tab==="Today"){
   alerts(host,o);
-  if(o.main){const s=section(host,copy.main,o.main.title);s.append(el("p",statusText(o.main.status)));if(o.main.history?.next&&!warning.has(o.main.status))s.append(el("p",o.main.history.next));link(s,"Open "+o.main.title,"../"+o.main.path);if(o.mainSource==="single-saved-program")s.append(el("p",copy.single));}
+  if(o.main){const s=section(host,copy.main,o.main.title);if(warning.has(o.main.status))s.classList.add("warning");s.append(el("p",statusText(o.main.status)));if(o.main.history?.next&&!warning.has(o.main.status))s.append(el("p",o.main.history.next));link(s,"Open "+o.main.title,"../"+o.main.path);if(o.mainSource==="single-saved-program")s.append(el("p",copy.single));}
   else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}
-  if(o.others.length){const s=section(host,copy.other,copy.otherHelp);for(const x of o.others){s.append(el("h3",x.title),el("p",statusText(x.status)));link(s,"Open "+x.title,"../"+x.path);}}
+  if(o.others.length){const s=section(host,copy.other,copy.otherHelp);for(const x of o.others){s.append(el("h3",x.title),el("p",statusText(x.status)));if(x.history?.next&&!warning.has(x.status))s.append(el("p",x.history.next));link(s,"Open "+x.title,"../"+x.path);}}
   if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}
   manage(host,data,controls);return;
  }
