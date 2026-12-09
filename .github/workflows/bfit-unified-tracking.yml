@@ -50,6 +50,7 @@ jobs:
           node technical/native-reliability/check-training-history-detail.mjs
           node technical/native-reliability/build-tracking-read-candidate.mjs
       - name: Install locked browser dependencies
+        id: dependencies
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
@@ -58,6 +59,12 @@ jobs:
           HOME: /root
         run: node technical/native-reliability/check-tracking-read-browser.mjs
       - name: Qualify nine independent native training journeys
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         env:
           HOME: /root
         run: node technical/native-reliability/check-tracking-nine-family-browser.mjs
+      - name: Audit multi-program beginner journey, public wording and performance
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          HOME: /root
+        run: node technical/native-reliability/check-tracking-broad-audit.mjs
