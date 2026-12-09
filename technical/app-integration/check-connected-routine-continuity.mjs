@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {reviewObservedRoutineContinuity as review} from "./connected-routine-continuity.mjs";
+import {weekendCompletion,reviewObservedRoutineContinuity as review} from "./connected-routine-continuity.mjs";
 const keys=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"],move={key:"fixture",side:"both",history:[{date:"2026-12-01",result:"comfortable"}],paused:false};
 const data=[{records:{a:{note:"one"}},reviews:{},week:1},[move],{app:{history:{logs:[{id:1}]}},settings:{}},{reviews:{1:{rating:"3"}},confidence:"steady"},{logs:{a:{note:"one"}},w:"1"}];
 const s=values=>({rows:values.map((v,i)=>[keys[i],JSON.stringify(v)])});
@@ -34,4 +34,11 @@ for(const change of [x=>x.app.history.external.shift(),x=>x.app.history.external
  const q=structuredClone(newExternal);change(q[2]);assert.equal(review(s(oldExternal),s(q)).status,"manual-review-required");checks++;
 }
 assert.equal(review(s(data),s(newExternal)).status,"manual-review-required");checks++;
+const ww={w:"1",logs:{"1-0":{note:"prior",done:true,mode:"Strength"},"1-1":{note:"",done:false,mode:"Cardio"},"1-2":{note:"",done:false,mode:"Strength"}}};
+const completed=structuredClone(ww);completed.logs["1-1"].done=true;
+assert(weekendCompletion(ww,completed));checks++;
+for(const edit of [q=>q.logs["1-0"].note="edited",q=>q.logs["1-0"].done=false,q=>q.logs["1-1"].note="edited",q=>q.logs["1-1"].mode="HIIT",q=>q.logs["1-1"].interrupted=true,q=>q.logs["1-2"].done=true,q=>delete q.logs["1-0"],q=>q.w="2"]){
+ const q=structuredClone(completed);edit(q);assert(!weekendCompletion(ww,q));checks++;
+}
+const held=structuredClone(ww);held.logs["1-1"].interrupted=true;assert(!weekendCompletion(held,completed));checks++;
 console.log(JSON.stringify({checks,scope:"conservative observed field comparison; fictional values; no native validation or release admission",releaseAdmission:false}));
