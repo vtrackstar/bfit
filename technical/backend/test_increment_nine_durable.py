@@ -279,6 +279,22 @@ class IncrementTests(unittest.TestCase):
         # Blobs are content-addressed: eight identical empty rows share one blob.
         self.assertEqual(n,len({raw for _,raw in prior})+1)
         print("BFIT_MILESTONE_CONFLICT_STRESS",dict(concurrentRequests=8,commits=1,retries=3,held=4,exactHistory=True,syntheticProofOnly=True))
+    def test_mobility_native_feedback_normalization(self):
+        from .increment_nine_durable import continuity,SCOPES
+        key="bfit-mobility-draft-v1"
+        movement=dict(key="fixture",side="both",level=1,reps=4,paused=False,streak=1,recheck=True,budgetDeferred=True,history=[])
+        old=dict(version=2,plan=[copy.deepcopy(movement)],archive=[copy.deepcopy(movement)],safetyHold=None)
+        new=copy.deepcopy(old)
+        for field in ("plan","archive"):
+            new[field][0].update(streak=0,recheck=False,budgetDeferred=False,history=[dict(date="2026-12-09T12:00:00Z",result="comfortable",recovered=False,level=1,reps=4)])
+        rows=lambda x:[[key,json.dumps(x)]]
+        self.assertEqual(continuity(rows(old),rows(new)),SCOPES[key])
+        for edit in (lambda x:x.update(level=2),lambda x:x.update(reps=5),lambda x:x.update(streak=2),lambda x:x.update(paused=True),lambda x:x["history"][0].update(recovered=True),lambda x:x["history"][0].update(result="pain"),lambda x:x["history"][0].update(interrupted=True),lambda x:x["history"][0].update(date="invalid")):
+            bad=copy.deepcopy(new)
+            for field in ("plan","archive"):edit(bad[field][0])
+            with self.assertRaises(Hold):continuity(rows(old),rows(bad))
+        bad=copy.deepcopy(new);bad["archive"][0]["history"][0]["date"]="2026-12-10T12:00:00Z"
+        with self.assertRaises(Hold):continuity(rows(old),rows(bad))
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
         for rev in (5,7,4,True,"6",None):
