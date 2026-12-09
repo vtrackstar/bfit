@@ -26,14 +26,14 @@ def validate(rows):
 def blob_digest(raw):
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
-def materialize(db,tenant,owner,row):
+def materialize(db,tenant,owner,row,*,validator=validate):
     if row is None:return None
     if "payload" in row:return row
     items=db.execute("""SELECT r.key,b.raw,b.digest FROM bfit_synthetic.app_training_sync_manifest_row r
         JOIN bfit_synthetic.app_training_sync_blob b ON (b.tenant,b.owner_id,b.digest)=(r.tenant,r.owner_id,r.blob_digest)
         WHERE r.tenant=%s AND r.owner_id=%s AND r.revision=%s ORDER BY r.key""",(tenant,owner,row["revision"])).fetchall()
     if any(blob_digest(x["raw"])!=x["digest"] for x in items):raise Hold("blob digest conflict")
-    payload=validate([[x["key"],x["raw"]] for x in items])
+    payload=validator([[x["key"],x["raw"]] for x in items])
     if digest(payload)!=row["digest"]:raise Hold("manifest digest conflict")
     return dict(row,payload=payload)
 
@@ -63,6 +63,7 @@ def write_manifest(db,tenant,owner,revision,intent,d,payload):
 
 def commit_reviewed(tenant,owner,identity,*,intent,expected,rows,review,fictional=False,session_guard=None):
     if fictional is not True or not ident(tenant) or not ident(owner) or not verified_owner(identity,tenant,owner) or not ident(intent) or type(expected) is not int or not 0<=expected<1000000 or not callable(review):raise Hold("sync authority required")
+    if intent.startswith("fixture-nine-link-"):raise Hold("separate initial link receipt scope")
     payload=validate(copy.deepcopy(rows));d=digest(payload)
     def inspect(db):
         from .training_sync_control import require_sync
