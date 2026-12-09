@@ -2,6 +2,9 @@
 // the device transaction revision are different counters. Bind both exactly;
 // never substitute a local revision for a server revision.
 import {reviewFreshLocalSource} from "./fresh-local-source-review.fixture.mjs";
+import {reviewSingleMilestoneCandidate} from "./single-milestone-candidate.fixture.mjs";
+import {connectedMilestoneKeys} from "./connected-family-coverage.mjs";
+import {describeConnectedNativeEvidence} from "./connected-native-family-report.mjs";
 import {reviewNineFamilySync} from "./nine-family-sync-review.fixture.mjs";
 import {nineSnapshotDigest} from "./nine-family-bound-consent.fixture.mjs";
 const exact=(v,k)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
@@ -9,7 +12,7 @@ const hex=x=>typeof x==="string"&&/^[0-9a-f]{64}$/.test(x);
 const boundary={uploadAuthorized:false,restoreAuthorized:false,applyAuthorized:false,trainingAuthorized:false,releaseAdmission:false};
 const deny=reason=>({...boundary,status:"review-required",reason});
 const digest=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(v)))),x=>x.toString(16).padStart(2,"0")).join("");
-export async function reviewRestoredIncrement({observation,admission,base,remote,subject,reviewNative,resolveCheckpoint,fictional=false}={}){
+export async function reviewRestoredIncrement({observation,admission,base,remote,subject,reviewNative,resolveCheckpoint,reviewTransition,fictional=false}={}){
  try{
   if(fictional!==true||typeof reviewNative!=="function")return deny("Trusted fixture adapters required");
   [observation,admission,base,remote]=structuredClone([observation,admission,base,remote]);
@@ -38,6 +41,21 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
   // Normalized review revision represents one candidate transition from the
   // verified remote revision; original device revision remains bound below.
   const normalized={...local.candidate,revision:revision+1};
+  const milestoneScopes={"bfit-first-pushup-v1":"restored-pushup-session-v1","bfit-first-pullup-v1":"restored-pullup-session-v1","bfit-first-pistol-squat-v1":"restored-pistol-journal-v1","bfit-first-5k-dev-v1":"restored-5k-finalized-session-v1"};
+  const changes=normalized.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v);
+  if(changes.some(([k])=>connectedMilestoneKeys.includes(k))){
+   if(changes.length!==1)return deny("Separate milestone review required");
+   // Validate prior and current native evidence independently of transition proof.
+   for(const s of [base,normalized]){
+    const n=await reviewNative(structuredClone(s));
+    const report=describeConnectedNativeEvidence(s,n?.native,n?.routines);
+    if(report.attempt!=="absent"||report.safetyRows!==0||!report.families.every(f=>f.present&&!f.recoveryRequired&&["native-valid","semantic-checks-passed"].includes(f.status)))return deny("Native or safety review required");
+   }
+   const q=await reviewSingleMilestoneCandidate({base,local:normalized,remote,subject,reviewTransition,fictional:true});
+   if(q.status!=="single-milestone-candidate-reviewed"||!Object.hasOwn(milestoneScopes,q.key))return deny("Independent milestone transition required");
+   if(checkpoint&&JSON.stringify(await readCheckpoint())!==JSON.stringify(checkpoint))return deny("Checkpoint changed during review");
+   return {status:"restored-increment-reviewed",binding:{subject,scope:milestoneScopes[q.key],baseRevision:revision,remoteRevision:revision,sourceRevision:local.sourceRevision,sourceDigest:local.sourceDigest,baseDigest,localDigest:await nineSnapshotDigest(normalized),candidateDigest:await digest({subject,rows:q.rows}),activationDigest:admission.activationDigest,recordCount:q.recordCount},rows:q.rows,...boundary};
+  }
   const q=await reviewNineFamilySync({base,local:normalized,remote,expectedSubject:subject,consent:{subject,explicit:true,scope:"self-training-records"}},reviewNative);
   if(q.status!=="nine-family-candidate-reviewed"||q.recordCount!==base.rows.length)return deny("Native continuity requires review: "+(q.reason||"inventory mismatch"));
   if(JSON.stringify(q.rows)===JSON.stringify(base.rows))return deny("No changed native record");
