@@ -2,13 +2,15 @@ name: Published guest beta copy qualification
 on:
   push:
     branches: [feature/bfit-optional-accounts-beta-2026-12-08]
-    paths: ['technical/native-reliability/app-language-copy.json','technical/native-reliability/build-app-language-overlay.mjs','.github/workflows/bfit-app-language-copy.yml']
+    paths: ['technical/native-reliability/app-language-copy.json','technical/native-reliability/build-app-language-overlay.mjs','technical/native-reliability/check-app-language-browser.mjs','technical/native-reliability/audit-app-language.py','.github/workflows/bfit-app-language-copy.yml']
 permissions:
   contents: read
 jobs:
   copy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -45,3 +47,11 @@ jobs:
           PY
       - name: Build isolated exact-match text overlay
         run: node technical/native-reliability/build-app-language-overlay.mjs language-live-source language-copy-candidate
+      - name: Full package language audit
+        run: python3 technical/native-reliability/audit-app-language.py
+      - name: Install locked browser dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Customer-facing copy and unchanged behavior
+        run: node technical/native-reliability/check-app-language-browser.mjs
