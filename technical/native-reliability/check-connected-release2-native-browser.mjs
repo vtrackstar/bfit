@@ -652,6 +652,39 @@ async function reviewDestination(browser,sourcePage,exported,subject){
   return {candidateReviewed:true,localAuthorityUnchanged:true,existingDestinationRequiresReview:true,restoreAuthorized:false};
  }finally{await second.close();}
 }
+// Installed-only dashboard preference regression: display choices remain on the
+// device and never become part of the reviewed native workout payload.
+async function qualifyInstalledFocus(p,expected){
+ const read=()=>p.evaluate(async()=>(await import("/bfit/app/app/training-focus-store.mjs")).readFocus(indexedDB));
+ const first=await read();assert.equal(first.status,"missing");assert.equal(first.value.revision,0);
+ async function select(id,role,expectedRevision){
+  await go(p,"app/index.html#today");
+  const details=p.locator("details.training-management");await details.waitFor();
+  if(!await details.evaluate(el=>el.open))await details.locator("summary").click();
+  await details.locator("#training-guide-choice").selectOption(id);
+  await details.locator("#training-guide-role").selectOption(role);
+  await details.getByRole("button",{name:"Save training choice",exact:true}).click();
+  await poll(async()=>{const r=await read();return r.status==="ready"&&r.value.revision===expectedRevision;},"offline training choice saved");
+  assert.deepEqual(await getSnapshot(p),expected,"display preference never modifies native authority");
+ }
+ await select("build-glutes","main",1);
+ await p.reload();await p.getByRole("heading",{name:"Main program",exact:true}).waitFor();
+ assert.equal((await read()).value.main,"build-glutes");
+ await select("first-5k","hidden",2);
+ await p.reload();await p.getByRole("heading",{name:"Hidden from Today",exact:true}).waitFor();
+ assert.deepEqual((await read()).value.hidden,["first-5k"]);
+ await go(p,"app/index.html#progress");
+ const filter=p.locator("#progress-program-filter");await filter.waitFor();await filter.selectOption("first-5k");
+ assert.equal(await p.locator(".training-progress-results h2").count(),1);
+ await p.locator(".training-progress-results h2").waitFor();
+ assert.match(await p.locator(".training-progress-results h2").innerText(),/5K/i);
+ await select("build-conditioning","main",3);
+ const prefs=(await read()).value;assert.equal(prefs.main,"build-conditioning");assert(prefs.other.includes("build-glutes"));assert(prefs.hidden.includes("first-5k"));
+ await go(p,"app/index.html#home");await p.getByRole("heading",{name:"Welcome back to BFit",exact:true}).waitFor();
+ assert.deepEqual(await getSnapshot(p),expected);
+ await go(p,"app/index.html#progress");await p.locator("#progress-program-filter").waitFor();
+ return prefs;
+}
 async function aggregate(name,kind){
  const browser=await kind.launch(),c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:installed?"allow":"block",timezoneId:"America/New_York"});
  try{
@@ -677,6 +710,8 @@ async function aggregate(name,kind){
   if(installed){
    await p.reload();await p.locator("#progress-program-filter").waitFor();
    assert.deepEqual(await getSnapshot(p),previous,"offline reload preserves all nine exact records");
+   const focus=await qualifyInstalledFocus(p,previous);
+   console.log(JSON.stringify({audit:"installed-offline-display-preferences",browser:name,explicitMain:true,priorMainRetainedAsOther:true,hiddenProgressAvailable:true,revision:focus.revision,nativeAuthorityUnchanged:true,preferencesDeviceOnly:true}));
    assert.deepEqual(await local.cacheFingerprint(p),cacheBefore,"training does not modify static cache");
    const offlineEvidence=local.finishOfflineWindow();
    const workerOnly=offlineEvidence.attempts.every(x=>x.method==="GET"&&x.path===prefix+"install-worker.js"&&!x.query&&(x.destination==="serviceworker"||x.worker==="script")&&x.blocked);
