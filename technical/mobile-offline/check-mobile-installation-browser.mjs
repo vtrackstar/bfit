@@ -21,6 +21,7 @@ const server=createServer((req,res)=>{
  if(offline){req.socket.destroy();return;}
  const p=u.pathname.slice(scope.length);
  let b=req.method==="GET"&&u.pathname.startsWith(scope)&&!u.search?files.get(p):null;
+ if(p==="reading-test/worker.js")b=Buffer.from("self.addEventListener('install',e=>e.waitUntil(Promise.resolve()));");
  if(corrupt&&p==="app/shell.mjs"&&b)b=Buffer.concat([b,Buffer.from("corrupt")]);
  const mime=p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".json")?"application/json":"text/html; charset=utf-8";
  res.writeHead(b?200:404,{"Content-Type":mime,"Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"});
@@ -38,6 +39,7 @@ try{
    ck(await p.evaluate(async()=>!(await navigator.serviceWorker.getRegistration())&&(await caches.keys()).length===0),engine+" no automatic download");
    const m=await p.evaluate(async()=>await (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
    ck(m.start_url===entry&&m.scope===scope&&m.display==="standalone",engine+" same manifest");
+   // Match real reading architecture: keep a separate active nested worker.\n   await p.evaluate(async scope=>{const r=await navigator.serviceWorker.register(scope+"reading-test/worker.js",{scope:scope+"reading-test/"});if(r.active)return;const w=r.installing||r.waiting;if(!w)throw Error("Missing reading worker");await new Promise((resolve,reject)=>{const check=()=>{if(w.state==="activated")resolve();if(w.state==="redundant")reject(Error("Reading worker rejected"));};w.addEventListener("statechange",check);check();});},scope);
    await p.evaluate(async()=>{localStorage.setItem("mobile-fixture-marker","unchanged");const c=await caches.open("unrelated-reading-fixture");await c.put(location.origin+"/unrelated",new Response("keep",{headers:{"Content-Type":"text/plain"}}));});
    const initialUnrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
    assert.equal(initialUnrelated.body,"keep",engine+" initial unrelated cache fixture "+JSON.stringify(initialUnrelated));
@@ -52,7 +54,7 @@ try{
    await button.click();await status.filter({hasText:"Saved download verified."}).waitFor();
    ck(await p.getByRole("link",{name:"Open BFit training"}).isVisible(),engine+" verified download");
    await p.getByRole("link",{name:"Open BFit training"}).click();await p.locator('body[data-ready="yes"]').waitFor();
-   ck(await p.evaluate(async()=>navigator.serviceWorker.controller?.scriptURL===location.origin+"/bfit/app/install-worker.js"&&(await navigator.serviceWorker.getRegistrations()).length===1),engine+" one root worker");
+   ck(await p.evaluate(async()=>navigator.serviceWorker.controller?.scriptURL===location.origin+"/bfit/app/install-worker.js"&&(await navigator.serviceWorker.getRegistrations()).filter(r=>r.scope===location.origin+"/bfit/app/").length===1),engine+" one root worker alongside reading worker");
    const before=await p.evaluate(async()=>{const n=(await caches.keys()).find(k=>k.startsWith("bfit-mobile-training-v1-"));return (await(await caches.open(n)).keys()).map(r=>r.url).sort();});
    ck(JSON.stringify(before)===JSON.stringify(cohort.entries.map(e=>origin+scope+e.path).sort()),engine+" exact static cache");
    const unrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
