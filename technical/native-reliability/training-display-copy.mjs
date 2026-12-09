@@ -21,6 +21,8 @@ export const labels=Object.freeze({
  "saved-training-entries":["saved training entry","saved training entries"],
  "completed-routine-visits":["completed visit","completed visits"],
  "saved-check-ins":["saved check-in","saved check-ins"],
+ "shortened-visits":["visit finished early","visits finished early"],
+ "prior-reported-entries":["earlier activity you reported","earlier activities you reported"],
  "movement-feedback-entries":["movement feedback entry","movement feedback entries"],
  "scheduled-session-entries":["scheduled session entry","scheduled session entries"],
  "outside-activity-entries":["outside activity entry","outside activity entries"],
