@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chromium} from "playwright";
 const source=readFileSync(new URL("./account-preview.html.txt",import.meta.url),"utf8");
-const modules=["guest-account-link.fixture.mjs","training-sync-contract.mjs"];
+const modules=["guest-account-link.fixture.mjs","training-sync-contract.mjs","connected-family-coverage.mjs","account-journey.fixture.mjs"];
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++;};
 const browser=await chromium.launch();
 try{for(const width of [320,390,768,1366]){
@@ -13,7 +13,7 @@ try{for(const width of [320,390,768,1366]){
  const click=id=>p.locator("#"+id).click(),status=()=>p.locator("#status").innerText(),visible=id=>p.locator("#"+id).isVisible();
  await click("continueGuest");ck(await visible("training"),"guest access");
  await click("guestBack");await click("recover");ck((await p.locator("#privacyText").innerText()).includes("No reset message"),"recovery no send");
- await click("privacyBack");await click("create");await click("demoIdentity");ck(await visible("settings"),"sample identity");
+ await click("privacyBack");await click("create");await click("authBack");ck(await visible("guest")&&!(await visible("settings")),"cancel setup returns to guest");await click("create");await click("demoIdentity");ck(await visible("settings"),"sample identity");
  ck(await p.locator("#pause").isDisabled(),"sync off by default");
  await click("review");await p.locator("#consent").waitFor();ck(await p.locator("#confirm").isDisabled(),"explicit consent required");
  await click("cancel");ck((await status()).includes("unchanged"),"cancel retains training");
@@ -29,4 +29,4 @@ try{for(const width of [320,390,768,1366]){
  await ctx.close();
 }}finally{await browser.close();}
 console.log(JSON.stringify({checks,scope:"isolated Chromium account UI; simulated identity and native review only",releaseAdmission:false}));
-assert.equal(checks,60);
+assert.equal(checks,64);
