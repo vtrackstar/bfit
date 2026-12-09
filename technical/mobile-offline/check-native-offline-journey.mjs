@@ -44,6 +44,9 @@ s=replace(s,'const ui=await context();await ui.p.goto(origin+base+"app/index.htm
   ck(await ui.p.getByText("On iPhone, open BFit in Safari",{exact:false}).isVisible()&&await ui.p.getByText("On Android, open BFit in Chrome",{exact:false}).isVisible(),name+" keyboard accessible installation instructions");
   await ui.p.keyboard.press("Enter");
   ck(await ui.p.getByText("On iPhone, open BFit in Safari",{exact:false}).isHidden(),name+" installation guidance collapses");
+  const education=ui.p.getByRole("link",{name:"Manage educational downloads",exact:true});
+  ck(await education.isVisible()&&await education.getAttribute("href")===base+"offline/pilot.html",name+" educational manager has separate clear entry");
+  ck(await ui.p.getByText("Browser storage is not guaranteed to be permanent.",{exact:false}).isVisible(),name+" storage limitations explained");
   const initialMark=served.length,downloadStart=Date.now();
   await ui.p.getByRole("button",{name:"Download training",exact:true}).click();
   await ui.p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
@@ -59,6 +62,12 @@ s=replace(s,'const ui=await context();await ui.p.goto(origin+base+"app/index.htm
   await ui.p.getByRole("link",{name:"Open BFit training"}).click();
   await ui.p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   ck(await ui.p.evaluate(()=>navigator.serviceWorker.controller.scriptURL===location.origin+"/bfit/app/install-worker.js"),name+" exact root worker controls native app");
+  await ui.p.goto(origin+base+"app/index.html#learn");
+  const learn=ui.p.getByRole("link",{name:"Manage educational downloads",exact:true});
+  await learn.waitFor();
+  ck(await learn.getAttribute("href")==="../offline/pilot.html",name+" Learn has correct offline reading entry");
+  ck(await ui.p.getByText("This first release requires an internet connection.",{exact:true}).count()===0,name+" no contradictory internet-only copy in Learn");
+  await ui.p.goto(origin+base+"app/index.html");
   const offlineMark=served.length,offlineStart=Date.now();
   disconnected=true;await ui.c.setOffline(true);
   await ui.p.reload();`);
