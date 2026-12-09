@@ -148,6 +148,43 @@ class IncrementTests(unittest.TestCase):
         self.assertEqual(result["record"]["payload"],combined)
         with self.assertRaises(Hold):self.save(binding=bb,payload=b,intent="fixture-stale-review")
         print("BFIT_SCOPED_REVIEW_INCREMENTS",dict(revisions=3,parallelCommits=1,held=1,rebaseReviewed=True,elapsed_ms=round((time.perf_counter()-start)*1000,2)))
+    def test_committed_checkpoint_resolution(self):
+        from .increment_nine_durable import resolve_increment_checkpoint
+        from .training_sync_control import control
+        e=dict(scope="bfit-nine-increment-v1",binding=copy.deepcopy(self.b),tenant=self.tenant,epoch=2,intent="fixture-increment",controlRevision=0,issuedAt=1000,expiresAt=6000)
+        def resolve(envelope=e,**kw):
+            args=dict(tenant=self.tenant,owner=self.owner,session_guard=self.guard,fictional=True);args.update(kw)
+            return resolve_increment_checkpoint(envelope,**args)
+        with self.assertRaises(Hold):resolve()
+        self.save()
+        expected=dict(subject=self.owner,revision=2,snapshotDigest=self.b["localDigest"],activationDigest=self.b["activationDigest"],sourceRevision=self.b["sourceRevision"],sourceDigest=self.b["sourceDigest"],state="committed")
+        self.assertEqual(resolve(),expected)
+        self.assertEqual(resolve(),expected)
+        for field,value in (("sourceRevision",99),("sourceDigest","d"*64),("activationDigest","d"*64),("localDigest","d"*64),("baseDigest","d"*64)):
+            bad=copy.deepcopy(e);bad["binding"][field]=value
+            with self.assertRaises(Hold):resolve(bad)
+        for field,value in (("intent","fixture-other"),("epoch",3),("issuedAt",999),("controlRevision",1)):
+            with self.assertRaises(Hold):resolve(dict(e,**{field:value}))
+        with self.assertRaises(Hold):resolve(session_guard=lambda d:dict(self.guard(d),subject="fixture-other"))
+        with self.assertRaises(Hold):resolve(fictional=False)
+        calls=0
+        def revoked(db):
+            nonlocal calls
+            calls+=1
+            return dict(self.guard(db),sessionActive=calls<2)
+        with self.assertRaises(Hold):resolve(session_guard=revoked)
+        p=copy.deepcopy(self.next)
+        for row in p:
+            if row[0]==KEY:
+                v=json.loads(row[1]);v["app"]["history"]["external"].append({"id":"c"});v["app"]["revision"]+=1;row[1]=json.dumps(v,separators=(",",":"))
+        b=dict(self.b,baseRevision=2,remoteRevision=2,sourceRevision=5,baseDigest=self.b["localDigest"],localDigest=snapshot_digest(dict(subject=self.owner,revision=3,quarantined=False,rows=p),self.owner),candidateDigest=candidate_digest(self.owner,p))
+        self.save(binding=b,payload=p,intent="fixture-increment-two")
+        with self.assertRaises(Hold):resolve()
+        self.assertEqual(resolve(dict(e,binding=b,intent="fixture-increment-two"))["revision"],3)
+        identity=dict(tenant=self.tenant,actor=self.owner,role="client",verified=True,fresh=True,online=True)
+        control(self.tenant,self.owner,identity,"pause",fictional=True)
+        with self.assertRaises(Hold):resolve(dict(e,binding=b,intent="fixture-increment-two"))
+        self.assertEqual(self.history(),[self.prior,self.next,p])
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
         for rev in (5,7,4,True,"6",None):
