@@ -43,6 +43,31 @@ class IncrementTests(unittest.TestCase):
         with self.assertRaises(Hold):self.save(intent="fixture-different")
         with self.assertRaises(Hold):export_initial(self.tenant,self.owner,session_guard=self.guard,fictional=True)
         self.assertEqual(self.history(),[self.prior,self.next])
+    def test_scoped_revision_export(self):
+        from .nine_history_export import export_nine_history
+        from .training_sync_control import control
+        def read(**kw):
+            args=dict(tenant=self.tenant,owner=self.owner,session_guard=self.guard,fictional=True);args.update(kw);return export_nine_history(**args)
+        first=read();self.assertEqual(first["latestRevision"],1);self.assertEqual(first["record"]["payload"],self.prior)
+        with self.assertRaises(Hold):read(revision=2)
+        self.save()
+        latest=read();older=read(revision=1)
+        self.assertEqual(latest["latestRevision"],2);self.assertEqual(latest["record"]["payload"],self.next)
+        self.assertEqual(older["record"]["payload"],self.prior);self.assertEqual(latest["inventory"],older["inventory"])
+        self.assertFalse(latest["completeAccountExport"]);self.assertFalse(latest["restoreAuthorized"])
+        self.assertEqual(read(revision=2),latest)
+        with self.assertRaises(Hold):read(revision=True)
+        with self.assertRaises(Hold):read(revision=3)
+        with self.assertRaises(Hold):read(session_guard=lambda d:dict(self.guard(d),subject="fixture-foreign"))
+        calls=0
+        def revoked(db):
+            nonlocal calls
+            calls+=1
+            return dict(self.guard(db),sessionActive=calls<2)
+        with self.assertRaises(Hold):read(session_guard=revoked)
+        identity=dict(tenant=self.tenant,actor=self.owner,role="client",verified=True,fresh=True,online=True)
+        control(self.tenant,self.owner,identity,"pause",fictional=True)
+        self.assertEqual(read(),latest);self.assertEqual(self.history(),[self.prior,self.next])
     def test_guard_rollback(self):
         calls=0
         def guard(db):
