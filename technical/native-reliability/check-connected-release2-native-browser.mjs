@@ -162,7 +162,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.equal(changed.status,"ready");
   for(const k of nativeKeys)if(k!=="bfit.conditioning.public.v1")assert.equal(afterMap.get(k),beforeMap.get(k),"unrelated native history preserved");
   const old=JSON.parse(beforeMap.get("bfit.conditioning.public.v1")),next=JSON.parse(afterMap.get("bfit.conditioning.public.v1"));
-  assert.deepEqual(next.app.history.logs,old.app.history.logs);assert.deepEqual(next.app.history.external.slice(0,1),old.app.history.external);
+  assert.deepEqual(next.app.history.logs,old.app.history.logs);assert.deepEqual(next.app.history.external.slice(0,1),old.app.history.external);assert.equal(next.app.revision,old.app.revision+1,"native outside activity advances program revision once");
   await one.p.reload();assert.deepEqual(await inspect(one.p),changed);
   const admitted=await one.p.evaluate(async()=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).inspectAdmissionFixture(indexedDB));
   const baseRecord={subject:accepted.binding.subject,revision:record.revision,quarantined:false,rows:record.payload};
@@ -188,6 +188,17 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.deepEqual(new Map(increment.rows),new Map(changed.snapshot.rows.filter(([k])=>nativeKeys.includes(k))));
   const stale=await reviewRestoredIncrement({observation:changed,admission:admitted.admission,base:baseRecord,remote:{...baseRecord,revision:2},subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true});assert.equal(stale.status,"review-required");
   assert.deepEqual(await inspect(one.p),changed);
+  // Repeat exact observed native review immediately before the explicit CI-only
+  // commit; the existing source classifier binds every local receipt.
+  const repeated=await reviewRestoredIncrement({observation:await inspect(one.p),admission:admitted.admission,base:baseRecord,remote:baseRecord,subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true});
+  assert.deepEqual(repeated,increment);
+  const committed=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:increment.binding,snapshot:changed.snapshot,admission:admitted.admission,rows:increment.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+  assert.equal(committed.status,"fictional-native-increment-roundtrip");assert.equal(committed.latest.latestRevision,2);assert.equal(committed.additionalBlobs,1);
+  assert.deepEqual(committed.latest.record.payload,increment.rows);assert.deepEqual(committed.older.record.payload,record.payload);
+  const latestProof=await reviewNative(one.p)({revision:2,quarantined:false,rows:committed.latest.record.payload});
+  assert(latestProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&latestProof.native.attempt==="absent"&&latestProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
+  assert.deepEqual(await inspect(one.p),changed);
+  console.log(JSON.stringify({audit:"actual-native-increment-durable",latestRevision:2,records:9,additionalBlobs:1,exactOriginalRevision:true,staleIntentDenied:true,retryNoop:true,nativeReadbackVerified:true,sourceUnchanged:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
  }finally{await one.c.close();}
