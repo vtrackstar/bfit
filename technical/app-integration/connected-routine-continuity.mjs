@@ -27,7 +27,17 @@ function routinePreserved(key,a,b){
  if(key==="bfit-glutes-v1")return obj(a)&&obj(b)&&retained(a.records,b.records)&&retained(a.reviews,b.reviews)&&equal(omit(a,["records","reviews"]),omit(b,["records","reviews"]));
  if(key==="bfit-50plus-v1")return obj(a)&&obj(b)&&retained(a.reviews,b.reviews)&&equal(omit(a,["reviews"]),omit(b,["reviews"]));
  if(key==="bfit-weekend-warrior-v1")return obj(a)&&obj(b)&&retained(a.logs,b.logs)&&equal(omit(a,["logs"]),omit(b,["logs"]));
- if(key==="bfit.conditioning.public.v1")return obj(a)&&obj(b)&&obj(a.app)&&obj(b.app)&&obj(a.app.history)&&obj(b.app.history)&&prefix(a.app.history.logs,b.app.history.logs)&&equal(omit(a,["app"]),omit(b,["app"]))&&equal(omit(a.app,["history"]),omit(b.app,["history"]))&&equal(omit(a.app.history,["logs"]),omit(b.app.history,["logs"]));
+ if(key==="bfit.conditioning.public.v1"){
+  if(!obj(a)||!obj(b)||!obj(a.app)||!obj(b.app)||!obj(a.app.history)||!obj(b.app.history))return false;
+  const old=a.app.history,next=b.app.history;
+  // Outside activity is a separate append-only ledger. Do not permit
+  // adding/removing its field implicitly, changing an earlier entry,
+  // modifying scheduled logs concurrently, or editing any other state.
+  const external=Object.hasOwn(old,"external")||Object.hasOwn(next,"external");
+  if(external&&(!Array.isArray(old.external)||!Array.isArray(next.external)||!prefix(old.external,next.external)))return false;
+  if(external&&old.external.length!==next.external.length&&!equal(old.logs,next.logs))return false;
+  return prefix(old.logs,next.logs)&&equal(omit(a,["app"]),omit(b,["app"]))&&equal(omit(a.app,["history"]),omit(b.app,["history"]))&&equal(omit(old,external?["logs","external"]:["logs"]),omit(next,external?["logs","external"]:["logs"]));
+ }
  if(key==="bfit-mobility-draft-v1"){
   if(Array.isArray(a)&&Array.isArray(b))return preserveMovements(a,b);
   if(Array.isArray(a)&&obj(b)&&b.version===2)return preserveMovements(a,b.archive)&&preserveMovements(a,b.plan); // evidence only; native conversion still gated
