@@ -17,7 +17,7 @@ h=once(h,'<button data-tab="Today">Today</button>','<button data-tab="Home">Home
 h=once(h,'<button data-tab="Progress">Progress</button>','');
 h=once(h,'<h1>Training</h1>','<h1>Welcome to BFit</h1>');
 h=once(h,"</head>",`<style id="bfit-home-layout">
-.home-intro{margin:0 0 1rem}.home-intro p{margin:.5rem 0}.home-cards{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}.home-cards section{margin:0}.home-cards .home-feature{grid-column:1/-1}.home-cards .action{min-height:48px}.home-cards .home-secondary{background:transparent;color:var(--text);font-weight:600}.home-back{min-height:44px;margin-bottom:.5rem}
+.home-intro{margin:0 0 1rem}.home-intro p{margin:.5rem 0}.home-help{border:1px solid var(--border);border-radius:12px;padding:.5rem .75rem;margin:0 0 1rem}.home-help summary{cursor:pointer;min-height:44px;display:list-item;padding:.625rem 0}.home-help ol{padding-inline-start:1.5rem;margin:.5rem 0}.home-help li{margin:.625rem 0}.home-help li p{margin:.25rem 0}.home-help p{overflow-wrap:anywhere}.home-cards{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}.home-cards section{margin:0}.home-cards .home-feature{grid-column:1/-1}.home-cards .action{min-height:48px}.home-cards .home-secondary{background:transparent;color:var(--text);font-weight:600}.home-back{min-height:44px;margin-bottom:.5rem}
 @media(min-width:650px){.home-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>`);
 let s=readFileSync(join(src,shell),"utf8");
@@ -34,6 +34,15 @@ function drawHome(){
  screen.replaceChildren();markTab();
  const hasTraining=homeHasSavedTraining(),intro=el("div");intro.className="home-intro";
  intro.append(el("h1",hasTraining?"Welcome back to BFit":"Welcome to BFit"),el("p","Find your starting point, build your routine and make progress at your own pace."));screen.append(intro);
+ const help=el("details");help.className="home-help";help.append(el("summary","How to use BFit"));
+ const steps=el("ol");
+ for(const [title,description] of [
+  ["Find your starting point","Choose training that fits your goals and experience. You can also read a guide before choosing a routine."],
+  ["Follow your routine","Open your guide and follow its workout instructions at a comfortable starting level."],
+  ["Record what you did","Save your actual workouts and how they felt. Wait for the guide to confirm your save before leaving."],
+  ["Review your progress","Look back at your saved entries and follow your guide's next steps."]
+ ]){const item=el("li");item.append(el("strong",title),el("p",description));steps.append(item);}
+ help.append(steps,el("p","No account is needed. Workouts are saved in this browser, not online. Keep a copy of your saved records from More."));screen.append(help);
  const group=el("div");group.className="home-cards";screen.append(group);
  const homeCard=(title,description,featured=false)=>{const q=el("section");if(featured)q.className="home-feature";q.append(el("h2",title),el("p",description));group.append(q);return q;};
  // Surface existing record checks and safety pauses first. No independent
@@ -50,7 +59,8 @@ function drawHome(){
  const learn=homeCard("Learn","Understand what you're doing and why.");action(learn,"Explore learning guides",()=>navigate("Learn"),true);
 }
 `;
-s=once(s,'function draw(){screen.replaceChildren(el("h1",selected));markTab();',code+'\nfunction draw(){if(lean&&selected==="Home"){drawHome();return;}screen.replaceChildren(el("h1",selected));markTab();\n if(lean&&(selected==="Today"||selected==="Progress")){const back=el("button","Back to Home");back.type="button";back.className="home-back";back.onclick=()=>navigate("Home");screen.append(back);}\n if(lean&&selected==="Progress"&&unavailable&&storageState==="missing"){const q=card("Your progress starts with your first saved workout","Choose a training guide when you are ready. Your saved entries will appear here as you train.");action(q,"Explore training",()=>navigate("Train"));action(q,"Check a previously saved file",()=>navigate("More"),true);return;}');
+s=once(s,'function draw(){screen.replaceChildren(el("h1",selected));markTab();',code+'\nfunction draw(){if(lean&&selected==="Home"){drawHome();return;}screen.replaceChildren(el("h1",selected));markTab();\n if(lean&&(selected==="Today"||selected==="Progress")){const back=el("button","Back to Home");back.type="button";back.className="home-back";back.onclick=()=>navigate("Home");screen.append(back);}\n if(lean&&selected==="Progress"&&(unavailable&&storageState==="missing"||!unavailable&&!homeHasSavedTraining())){const q=card("Your progress starts with your first saved workout","Choose a training guide when you are ready. Your saved entries will appear here as you train.");action(q,"Explore training",()=>navigate("Train"));action(q,"Check a previously saved file",()=>navigate("More"),true);return;}');
+s=once(s,'if(lean)s.append(el("p","There are no saved workouts in this browser. You may be new here, or your previous records may be on another device or have been lost. Only start fresh if you mean to."));','if(lean){s.append(el("p","To follow and record workouts here, first choose to save them in this browser. You can read the guides without doing this."));s.append(el("p","There are no saved workouts in this browser. You may be new here, or your previous records may be on another device or have been lost. Only start fresh if you mean to."));}');
 s=once(s,'if(lean&&selected==="More"){','if(lean&&selected==="More"){\n  const historyCard=card("My progress","Review the training you have saved on this device.");action(historyCard,"View my progress",()=>navigate("Progress"));');
 s=once(s,'for(const r of routes){const rec=record(r);card(r[1],rec.count===null?rec.summary:rec.count+" recorded session"+(rec.count===1?"":"s")+" · "+rec.summary);}',`for(const r of routes){const rec=record(r),q=card(r[1],!rec.count?rec.summary:rec.count+" recorded session"+(rec.count===1?"":"s")+" · "+rec.summary);routeLink(q,r);}
   if(lean)for(const [id,title,path] of routineRoutes){const q=card(title,"Open this routine to review your saved entries.");external(q,"Open "+title,"../"+path);}`);
