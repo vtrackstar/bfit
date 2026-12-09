@@ -16,6 +16,7 @@ SCOPES={
     KEY:"restored-conditioning-outside-append-v1",
     "bfit-50plus-v1":"restored-50plus-review-append-v1",
     "bfit-glutes-v1":"restored-glutes-review-append-v1",
+    "bfit-weekend-warrior-v1":"restored-weekend-completed-append-v1",
 }
 
 def continuity(old,new,*,scope=None):
@@ -26,6 +27,16 @@ def continuity(old,new,*,scope=None):
     key=changed[0];kind=SCOPES[key]
     require(scope is None or scope==kind,"native change scope mismatch")
     x,y=json.loads(a[key]),json.loads(b[key])
+    if key=="bfit-weekend-warrior-v1":
+        require(isinstance(x,dict) and isinstance(y,dict) and isinstance(x.get("logs"),dict) and isinstance(y.get("logs"),dict),"native logs required")
+        prior=x["logs"];after=y["logs"]
+        added=set(after)-set(prior)
+        require(len(added)==1 and len(after)==len(prior)+1 and all(k in after and hash_value(after[k])==hash_value(v) for k,v in prior.items()),"exact prior logs required")
+        entry=after[next(iter(added))]
+        require(isinstance(entry,dict) and entry.get("done") is True,"completed native session required")
+        y["logs"]=prior
+        require(hash_value(x)==hash_value(y),"other training state changed")
+        return kind
     if key!=KEY:
         # Same conservative policy as native routine review, narrowed to
         # exactly one new check-in. No record edits, deletes or new plan state.
