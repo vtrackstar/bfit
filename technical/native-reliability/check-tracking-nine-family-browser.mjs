@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright";
 const root="tracking-read-candidate",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
-const extra=["training-read-model","training-focus","training-focus-store","training-display-copy","training-dashboard"].map(x=>"app/"+x+".mjs");
+const extra=["training-read-model","training-focus","training-focus-store","training-display-copy","training-dashboard","training-history-detail"].map(x=>"app/"+x+".mjs");
 const files=new Map([...inv.entries.map(e=>e.path),...extra].map(p=>[p,readFileSync(root+"/"+p)]));
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
 const go=(p,path)=>p.goto(base+path);
