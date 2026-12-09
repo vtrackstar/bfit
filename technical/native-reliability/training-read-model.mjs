@@ -22,12 +22,12 @@ function describe(f,v,n){
   return {started:!!(v.profile||v.checkProgress||v.pending||count(v.history)),metrics:metrics(metric("saved-training-entries",count(v.history))),review:!!(n.interrupted||v.draft||v.pauseRecord)};
  case "first-pistol-squat":
   // Journal structure is private to its decoder; use native-reviewed count only.
-  return {started:n.historyCount>0?true:null,metrics:metrics(metric("saved-training-entries",n.historyCount)),review:!!n.interrupted};
+  return {started:n.started===true||n.historyCount>0?true:null,metrics:metrics(metric("saved-training-entries",n.historyCount)),review:!!n.interrupted};
  case "first-5k":
   return {started:!!(v.active||v.pending||v.state?.profile||count(v.state?.history)),metrics:metrics(metric("saved-training-entries",count(v.state?.history))),review:!!(n.interrupted||v.active||v.pending)};
  case "build-glutes":{
   const records=values(v.records),reviews=values(v.reviews);
-  return {started:records.some(q=>q.done||q.note?.trim()||q.interrupted||q.skipped||values(q.moves).some(m=>m.weight!==""||m.reps?.some(x=>x!=="")))||reviews.some(q=>typeof q==="string"&&q.trim()),metrics:metrics(metric("completed-routine-visits",records.filter(q=>q.done===true).length),metric("saved-check-ins",reviews.filter(q=>typeof q==="string"&&q.trim()).length)),review:!!n.recoveryRequired};}
+  return {started:records.some(q=>q.done||q.note?.trim()||q.interrupted||q.skipped||values(q.moves).some(m=>m.weight!==""||m.reps?.some(x=>x!=="")))||reviews.some(q=>typeof q==="string"&&q.trim()),metrics:metrics(metric("completed-routine-visits",records.filter(q=>q.done===true&&!q.shortened&&!q.skipped&&!q.interrupted).length),metric("shortened-visits",records.filter(q=>q.done===true&&q.shortened===true&&!q.skipped&&!q.interrupted).length),metric("saved-check-ins",reviews.filter(q=>typeof q==="string"&&q.trim()).length)),review:!!n.recoveryRequired};}
  case "build-mobility":{
   const plan=Array.isArray(v)?v:v.plan,archive=Array.isArray(v)?v:v.archive;
   // Archive includes current movements; do not count both copies.
@@ -35,7 +35,7 @@ function describe(f,v,n){
   return {started:plan.length>0||feedback>0,metrics:metrics(metric("movement-feedback-entries",feedback)),review:!!n.recoveryRequired};}
  case "build-conditioning":{
   const a=v.app;
-  return {started:!!(a.active||count(a.history.logs)||count(a.history.external))?true:null,metrics:metrics(metric("scheduled-session-entries",count(a.history.logs)),metric("outside-activity-entries",count(a.history.external))),review:!!n.recoveryRequired};}
+  return {started:!!(a.cycles?.length||a.active||count(a.history.logs)||count(a.history.external))?true:null,metrics:metrics(metric("scheduled-session-entries",a.history.logs.filter(l=>l.source!=="prior").length),metric("prior-reported-entries",a.history.logs.filter(l=>l.source==="prior").length),metric("outside-activity-entries",count(a.history.external))),review:!!n.recoveryRequired};}
  case "keep-moving":{
   const reviews=values(v.reviews);
   return {started:reviews.length>0?true:null,metrics:metrics(metric("weekly-reviews",reviews.length)),review:!!n.recoveryRequired};}
