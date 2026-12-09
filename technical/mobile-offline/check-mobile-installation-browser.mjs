@@ -22,7 +22,7 @@ const server=createServer((req,res)=>{
  const p=u.pathname.slice(scope.length);
  let b=req.method==="GET"&&u.pathname.startsWith(scope)&&!u.search?files.get(p):null;
  if(p==="reading-test/worker.js")b=Buffer.from("self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open('unrelated-reading-fixture');await c.put(new URL('reading.txt',self.registration.scope).href,new Response('keep',{headers:{'Content-Type':'text/plain'}}));})())); self.addEventListener('fetch',e=>{if(e.request.url===new URL('reading.txt',self.registration.scope).href)e.respondWith((async()=>{const c=await caches.open('unrelated-reading-fixture');return (await c.match(e.request))||new Response('missing',{status:503});})());});");
- if(p==="reading-test/index.html")b=Buffer.from("<!doctype html><html lang='en'><title>Reading test</title><h1>Reading test</h1></html>");
+ if(p==="reading-test/index.html"&&(!u.search||u.search==="?controlled=1"))b=Buffer.from("<!doctype html><html lang='en'><title>Reading test</title><h1>Reading test</h1></html>");
  if(corrupt&&p==="app/shell.mjs"&&b)b=Buffer.concat([b,Buffer.from("corrupt")]);
  const mime=p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".json")?"application/json":"text/html; charset=utf-8";
  res.writeHead(b?200:404,{"Content-Type":mime,"Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"});
@@ -44,7 +44,7 @@ try{
    // Register from the reading document itself, as the real reading manager does.
    const reader=await ctx.newPage();await reader.goto(origin+scope+"reading-test/index.html");
    await reader.evaluate(async()=>{const r=await navigator.serviceWorker.register("./worker.js",{scope:"./"});if(r.active?.state==="activated")return;const w=r.installing||r.waiting||r.active;if(!w)throw Error("Missing reading worker");await new Promise((resolve,reject)=>{const check=()=>{if(w.state==="activated")resolve();if(w.state==="redundant")reject(Error("Reading worker rejected"));};w.addEventListener("statechange",check);check();});});
-   await reader.reload();
+   await reader.goto(origin+scope+"reading-test/index.html?controlled=1");
    try{await reader.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL===location.origin+"/bfit/app/reading-test/worker.js",{},{timeout:10000});}
    catch(e){throw Error(engine+" reading control missing "+JSON.stringify(await reader.evaluate(async()=>({url:location.href,controller:navigator.serviceWorker.controller?.scriptURL,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,script:r.active?.scriptURL}))}))),{cause:e});}
    ck(await reader.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return r?.scope===location.origin+"/bfit/app/reading-test/"&&r.active?.state==="activated";}),engine+" nested reading registration verified");
