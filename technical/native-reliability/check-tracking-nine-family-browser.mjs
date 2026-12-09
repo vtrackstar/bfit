@@ -16,7 +16,8 @@ const setup=async p=>{await go(p,"app/index.html#today");await p.getByRole("chec
 const cases=[
  {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
   await go(p,"milestones/first-push-up/index.html#setup");await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await btn(p,"Continue to movement check").click();await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await btn(p,"Record check").click();await btn(p,"Use this surface").click();await waitRow(p,"bfit-first-pushup-v1","profile");
- },verify:v=>!!v.profile},
+  await p.locator("#rep1").fill("2");await p.locator("#recovery").selectOption("ready");await p.locator('#logForm input[name="effortChoice"][value="manageable"]').check();await p.locator('#logForm input[name="logPainChoice"][value="no"]').check();await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();await waitRow(p,"bfit-first-pushup-v1","history.0");
+ },verify:v=>!!v.profile&&v.history.length===1,metric:["saved-training-entries",1]},
  {id:"first-pull-up",key:"bfit-first-pullup-v1",status:["saved-training","review-next-step"],run:async p=>{
   await go(p,"milestones/first-pull-up/index.html#setup");await p.locator('#setup [name="method"][value="machine"]').check();await p.locator("#setting").fill("70 lb assistance");await p.locator('#setup [name="mode"][value="solo"]').check();await p.locator('#setup [name="days"][value="2"]').check();await p.locator('#setup [name="pain"][value="no"]').check();await btn(p,"Continue to movement check").click();
   await p.locator("#checkReps").fill("3");await p.locator('#check [name="effort"][value="steady"]').check();await p.locator('#check [name="pain"][value="no"]').check();await btn(p,"Save my starting check").click();await waitRow(p,"bfit-first-pullup-v1","profile");
@@ -46,14 +47,16 @@ const cases=[
   await p.locator('[name="setup"]').fill("Fictional walk");await waitRoutine(p);await p.locator('[name="comfortableMinutes"]').fill("10");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="2"]').waitFor();
   await p.locator('[name="restricted"]').selectOption("false");await waitRoutine(p);await p.locator('[name="vigorousSuitable"]').selectOption("true");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="3"]').waitFor();await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="4"]').waitFor();await p.locator("#setup-save").click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app");
   await go(p,"guides/build-your-conditioning/index.html#progress");await waitRoutine(p);const outside=p.locator("#outside");await p.locator("details").filter({has:outside}).locator("summary").click();await outside.locator('[name="activity"]').fill("Fictional easy walk");await waitRoutine(p);await outside.locator('[name="minutes"]').fill("10");await waitRoutine(p);await outside.locator('[name="intensity"]').selectOption("easy");await waitRoutine(p);await outside.getByRole("button",{name:"Save outside activity",exact:true}).click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app.history.external.0");
- },verify:v=>v.app.history.external.length===1&&v.app.history.logs.length===0,metric:["outside-activity-entries",1]},
+  await p.locator("#start-workout [name=recovery]").selectOption("normal");await waitRoutine(p);await p.locator("#start-workout [name=method]").selectOption("manual");await waitRoutine(p);await p.locator("#start-workout").getByRole("button",{name:/Check today.s workout/}).click();await waitRoutine(p);await p.locator("#feedback [name=completion]").selectOption("full");await waitRoutine(p);await p.locator("#feedback [name=effort]").fill("3");await waitRoutine(p);await p.locator("#feedback [name=quality]").selectOption("true");await waitRoutine(p);await p.locator("#feedback [name=confirmed]").check();await waitRoutine(p);await p.locator("#feedback").getByRole("button",{name:"Save workout",exact:true}).click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app.history.logs.0");
+ },verify:v=>v.app.history.external.length===1&&v.app.history.logs.length===1&&v.app.history.logs[0].status==="full",metric:["outside-activity-entries",1]},
  {id:"keep-moving",key:"bfit-50plus-v1",status:["saved-training"],run:async p=>{
   await go(p,"guides/50-plus/progress/index.html");await waitRoutine(p);await p.locator("#weekReview").selectOption("1");await waitRoutine(p);await p.locator("#confidenceRating").selectOption("3");await waitRoutine(p);await p.locator("#saveReview").click();await waitRoutine(p);await waitRow(p,"bfit-50plus-v1","reviews.1");
  },verify:v=>!!v.reviews["1"],metric:["weekly-reviews",1]},
  {id:"weekend-warrior",key:"bfit-weekend-warrior-v1",status:["saved-training"],run:async p=>{
   await go(p,"guides/weekend-warrior/index.html");await waitRoutine(p);await p.locator("#card0 h2 button").click();await waitRoutine(p);await p.locator("#card0 textarea").fill("Fictional practice: 8 reps.");await waitRoutine(p);
   await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-weekend-warrior-v1")?.[1]||"null");return Object.values(v?.logs||{}).some(x=>x.note==="Fictional practice: 8 reps.");});
- },verify:v=>Object.values(v.logs).some(x=>x.note==="Fictional practice: 8 reps."),metric:["completed-routine-visits",0]}
+   await p.locator("#card0").getByLabel("I finished this session",{exact:true}).check();await waitRoutine(p);await waitRow(p,"bfit-weekend-warrior-v1","logs.1-0.done");
+ },verify:v=>Object.values(v.logs).some(x=>x.note==="Fictional practice: 8 reps."&&x.done===true),metric:["completed-routine-visits",1]}
 ];
 let checks=0,failures=[],passed=[];
 for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
@@ -69,6 +72,9 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
   assert(family.status.includes(read.item.status),"native classification: "+read.item.status);checks++;
   if(family.metric){assert.equal(read.item.metrics.find(x=>x.unit===family.metric[0])?.value||0,family.metric[1],"typed metric");checks++;}
   assert(read.unchanged,"dashboard read preserves bytes");checks++;
+  if(family.id==="build-conditioning"){assert.equal(read.item.metrics.find(x=>x.unit==="scheduled-session-entries")?.value,1,"scheduled record independent of outside activity");checks++;assert(read.item.history.entries.some(x=>x.label==="Outside activity")&&read.item.history.entries.some(x=>x.label==="Recorded session"),"two distinct history records");checks++;}
+  if(family.id==="first-push-up"){assert(read.item.history.entries.some(x=>x.label==="Starting check")&&read.item.history.entries.some(x=>x.label==="Saved practice"),"starting check and completed record separate");checks++;}
+  if(family.id==="weekend-warrior"){assert(read.item.history.entries.some(x=>x.label==="Completed session"),"native completed session displayed");checks++;}
   assert(read.item.started===true||read.item.status==="review-next-step","saved training recognized");checks++;
   assert.equal(await p.locator(".training-progress-results section").count(),1);checks++;
   assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
