@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "scope": "provider-sandbox",
+  "provider": "supabase",
+  "sourceCommit": "61a9bde74737e5b2ecb11fc43436aa9d712fbf19",
+  "applied": [
+    {
+      "source": "20261208000100_account_identity.sql",
+      "gitBlob": "c8f6fab6814112e23630770b56ee51e1a5f93b48",
+      "version": "20261209004342",
+      "name": "bfit_account_identity"
+    },
+    {
+      "source": "20261208000200_account_enrollment.sql",
+      "gitBlob": "e5d246018e0d257998e89887c67f12db8524abeb",
+      "version": "20261209004404",
+      "name": "bfit_account_enrollment"
+    }
+  ]
+}
