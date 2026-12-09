@@ -21,7 +21,8 @@ const server=createServer((req,res)=>{
  if(offline){req.socket.destroy();return;}
  const p=u.pathname.slice(scope.length);
  let b=req.method==="GET"&&u.pathname.startsWith(scope)&&!u.search?files.get(p):null;
- if(p==="reading-test/worker.js")b=Buffer.from("self.addEventListener('install',e=>e.waitUntil(Promise.resolve()));");
+ if(p==="reading-test/worker.js")b=Buffer.from("self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open('unrelated-reading-fixture');await c.put(new URL('reading.txt',self.registration.scope).href,new Response('keep',{headers:{'Content-Type':'text/plain'}}));})())); self.addEventListener('fetch',e=>{if(e.request.url===new URL('reading.txt',self.registration.scope).href)e.respondWith((async()=>{const c=await caches.open('unrelated-reading-fixture');return (await c.match(e.request))||new Response('missing',{status:503});})());});");
+ if(p==="reading-test/index.html")b=Buffer.from("<!doctype html><html lang='en'><title>Reading test</title><h1>Reading test</h1></html>");
  if(corrupt&&p==="app/shell.mjs"&&b)b=Buffer.concat([b,Buffer.from("corrupt")]);
  const mime=p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".json")?"application/json":"text/html; charset=utf-8";
  res.writeHead(b?200:404,{"Content-Type":mime,"Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"});
@@ -42,8 +43,11 @@ try{
    // Match real reading architecture: keep a separate active nested worker.
    await p.evaluate(async scope=>{const r=await navigator.serviceWorker.register(scope+"reading-test/worker.js",{scope:scope+"reading-test/"});if(r.active)return;const w=r.installing||r.waiting;if(!w)throw Error("Missing reading worker");await new Promise((resolve,reject)=>{const check=()=>{if(w.state==="activated")resolve();if(w.state==="redundant")reject(Error("Reading worker rejected"));};w.addEventListener("statechange",check);check();});},scope);
    ck(await p.evaluate(async scope=>(await navigator.serviceWorker.getRegistrations()).some(r=>r.scope===location.origin+scope+"reading-test/"&&r.active?.state==="activated"),scope),engine+" nested reading registration verified");
-   await p.evaluate(async()=>{localStorage.setItem("mobile-fixture-marker","unchanged");const c=await caches.open("unrelated-reading-fixture");await c.put(location.origin+"/unrelated",new Response("keep",{headers:{"Content-Type":"text/plain"}}));});
-   const initialUnrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   await p.evaluate(()=>localStorage.setItem("mobile-fixture-marker","unchanged"));
+   const reader=await ctx.newPage();await reader.goto(origin+scope+"reading-test/index.html");await reader.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   const readNested=()=>reader.evaluate(async()=>{const r=await fetch("./reading.txt");return {status:r.status,body:await r.text()};});
+   assert.deepEqual(await readNested(),{status:200,body:"keep"},engine+" actual reading worker serves fixture");
+   const initialUnrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/bfit/app/reading-test/reading.txt");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
    assert.equal(initialUnrelated.body,"keep",engine+" initial unrelated cache fixture "+JSON.stringify(initialUnrelated));
    await p.getByRole("link",{name:"Prepare for offline training"}).click();
    const status=p.getByRole("status"),button=p.getByRole("button",{name:"Download training",exact:true});
@@ -51,15 +55,16 @@ try{
    ck(await button.isEnabled(),engine+" explicit download ready");
    corrupt=true;await button.click();await status.filter({hasText:"Download could not be confirmed"}).waitFor();corrupt=false;
    ck(await p.evaluate(async()=>!(await caches.keys()).some(k=>k.startsWith("bfit-mobile-training-v1-"))),engine+" corrupt candidate cleanup");
-   const afterRejected=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   const afterRejected=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/bfit/app/reading-test/reading.txt");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
    assert.equal(afterRejected.body,"keep",engine+" unrelated cache after rejected download "+JSON.stringify(afterRejected));
+   assert.deepEqual(await readNested(),{status:200,body:"keep"},engine+" reading worker still serves after failed training install");
    await button.click();await status.filter({hasText:"Saved download verified."}).waitFor();
    ck(await p.getByRole("link",{name:"Open BFit training"}).isVisible(),engine+" verified download");
    await p.getByRole("link",{name:"Open BFit training"}).click();await p.locator('body[data-ready="yes"]').waitFor();
    ck(await p.evaluate(async()=>navigator.serviceWorker.controller?.scriptURL===location.origin+"/bfit/app/install-worker.js"&&(await navigator.serviceWorker.getRegistrations()).filter(r=>r.scope===location.origin+"/bfit/app/").length===1),engine+" one root worker alongside reading worker");
    const before=await p.evaluate(async()=>{const n=(await caches.keys()).find(k=>k.startsWith("bfit-mobile-training-v1-"));return (await(await caches.open(n)).keys()).map(r=>r.url).sort();});
    ck(JSON.stringify(before)===JSON.stringify(cohort.entries.map(e=>origin+scope+e.path).sort()),engine+" exact static cache");
-   const unrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   const unrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/bfit/app/reading-test/reading.txt");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
    assert.equal(unrelated.body,"keep",engine+" unrelated fixture before close "+JSON.stringify(unrelated));
    await p.close();offline=true;await ctx.setOffline(true);
    const q=await ctx.newPage();await q.goto(origin+entry+"#train");await q.locator('body[data-ready="yes"]').waitFor();
@@ -68,9 +73,10 @@ try{
    console.log("MOBILE-SEED "+JSON.stringify({engine,...seed}));
    ck(seed.controller===origin+workerPath&&seed.standard.status===200&&seed.standard.body==="{}",engine+" required seed offline using existing runtime fetch contract");
    ck(await q.evaluate(async()=>{const r=await fetch("./empty-records.json?unreviewed=1");return r.status===503;}),engine+" query not admitted");
-   const retained=await q.evaluate(async()=>{const names=await caches.keys();if(!names.includes("unrelated-reading-fixture"))return {names,body:null};const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {names,keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   const retained=await q.evaluate(async()=>{const names=await caches.keys();if(!names.includes("unrelated-reading-fixture"))return {names,body:null};const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/bfit/app/reading-test/reading.txt");return {names,keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
    console.log("MOBILE-RETENTION "+JSON.stringify({engine,before:unrelated,after:retained}));
    ck(retained.body==="keep",engine+" unrelated cache preserved");
+   ck((await readNested()).body==="keep",engine+" nested reading worker serves disconnected content");
    await ctx.setOffline(false);offline=false;await q.goto(origin+managerPath);await q.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
    ck(await q.getByRole("link",{name:"Open BFit training"}).isVisible(),engine+" reconnect verified");
    ck(errors.length===0,engine+" no initial-page errors");await ctx.close();
