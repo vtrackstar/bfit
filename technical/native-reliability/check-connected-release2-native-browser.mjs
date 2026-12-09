@@ -227,6 +227,33 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   const finalProof=await reviewNative(one.p)({revision:3,quarantined:false,rows:third.latest.record.payload});
   assert(finalProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&finalProof.native.attempt==="absent"&&finalProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
   await one.p.reload();assert.deepEqual(await inspect(one.p),secondSource);
+  // Reuse the same durable chain for two additional native families.
+  let head=third;
+  async function commitNextFamily(key,scope,edit){
+   const previous=await inspect(one.p);
+   await edit();
+   const observed=await inspect(one.p);
+   assert.equal(observed.status,"ready");
+   const oldRows=new Map(previous.snapshot.rows),newRows=new Map(observed.snapshot.rows);
+   for(const k of nativeKeys)if(k!==key)assert.equal(newRows.get(k),oldRows.get(k),"unrelated family unchanged");
+   const base={subject:accepted.binding.subject,revision:head.latest.latestRevision,quarantined:false,rows:head.latest.record.payload};
+   const reviewed=await reviewRestoredIncrement({observation:observed,admission:admitted.admission,base,remote:base,subject:base.subject,reviewNative:reviewNative(one.p),resolveCheckpoint:()=>head.checkpoint,fictional:true});
+   assert.equal(reviewed.status,"restored-increment-reviewed",reviewed.reason);
+   assert.equal(reviewed.binding.scope,scope);
+   const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:reviewed.binding,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+   assert.equal(saved.latest.latestRevision,base.revision+1);assert.equal(saved.additionalBlobs,1);
+   assert.deepEqual(saved.parent.record.payload,head.latest.record.payload);assert.deepEqual(saved.older.record.payload,record.payload);
+   assert.deepEqual(saved.latest.record.payload,reviewed.rows);
+   await one.p.reload();assert.deepEqual(await inspect(one.p),observed);
+   head=saved;
+  }
+  await commitNextFamily("bfit-50plus-v1","restored-50plus-review-append-v1",async()=>{
+   await one.p.goto(privateBase+"guides/50-plus/progress/index.html");await waitRoutine(one.p);
+   await one.p.locator("#weekReview").selectOption("2");await waitRoutine(one.p);
+   await one.p.locator("#confidenceRating").selectOption("4");await waitRoutine(one.p);
+   await one.p.locator("#saveReview").click();await waitRoutine(one.p);await waitRow(one.p,"bfit-50plus-v1","reviews.2");
+  });
+  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:3,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-native-repeated-increment",latestRevision:3,additionalBlobs:2,originalAndParentPreserved:true,nativeReadbackVerified:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
