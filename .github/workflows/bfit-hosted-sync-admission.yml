@@ -1,0 +1,18 @@
+name: BFit hosted sync admission rehearsal
+on:
+  push:
+    branches: [feature/bfit-combined-account-offline-2026-12-09]
+    paths:
+      - 'technical/backend/*hosted_sync_admission_candidate.py'
+      - '.github/workflows/bfit-hosted-sync-admission.yml'
+permissions:
+  contents: read
+jobs:
+  decision-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v technical.backend.test_hosted_sync_admission_candidate
