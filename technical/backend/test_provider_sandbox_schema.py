@@ -1,0 +1,78 @@
+"""Local PostgreSQL permission rehearsal for provider-native candidate.
+Mock provider claims are NOT JWT verification or actual Supabase qualification.
+All DDL, mock roles and rows rolled back; no remote connection permitted.
+"""
+import os,unittest
+from pathlib import Path
+import psycopg
+from .store import connect
+
+MIGRATION=Path(__file__).resolve().parents[1]/"provider-sandbox"/"supabase"/"migrations"/"20261208000100_account_identity.sql"
+A="11111111-1111-4111-8111-111111111111"
+B="22222222-2222-4222-8222-222222222222"
+C="33333333-3333-4333-8333-333333333333"
+X="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+Y="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+@unittest.skipUnless(os.environ.get("BFIT_SYNTHETIC_DSN"),"isolated PostgreSQL required")
+class ProviderSandboxSchemaTests(unittest.TestCase):
+    def test_private_projection_and_write_denials(self):
+        with connect() as db,db.transaction(force_rollback=True):
+            # Disposable database only; mimic roles and auth helpers, not provider implementation.
+            db.execute("CREATE ROLE anon NOLOGIN")
+            db.execute("CREATE ROLE authenticated NOLOGIN")
+            db.execute("CREATE ROLE service_role NOLOGIN BYPASSRLS")
+            db.execute("CREATE SCHEMA auth")
+            db.execute("""CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+                SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$""")
+            db.execute("""CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
+                SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$""")
+            db.execute("GRANT USAGE ON SCHEMA auth TO authenticated")
+            db.execute(MIGRATION.read_text())
+            db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
+            def denied(statement):
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    with db.transaction():db.execute(statement)
+            def claims(subject,raw):
+                db.execute("SELECT set_config('request.jwt.claim.sub',%s,true),set_config('request.jwt.claims',%s,true)",(subject,raw))
+            def ids():
+                return [str(v["account_id"]) for v in db.execute("SELECT account_id FROM bfit_account.identity ORDER BY account_id")]
+            def role(name):
+                db.execute("RESET ROLE")
+                db.execute("SET LOCAL ROLE "+name)
+            role("authenticated")
+            claims(A,'{"is_anonymous":false}')
+            self.assertEqual(ids(),[X])
+            self.assertEqual(db.execute("SELECT account_id FROM bfit_account.identity WHERE account_id=%s",(Y,)).fetchall(),[])
+            denied("SELECT auth_subject FROM bfit_account.identity")
+            denied("INSERT INTO bfit_account.identity(auth_subject) VALUES ('33333333-3333-4333-8333-333333333333')")
+            denied("UPDATE bfit_account.identity SET lifecycle='active'")
+            denied("DELETE FROM bfit_account.identity")
+            denied("TRUNCATE bfit_account.identity")
+            claims(B,'{"is_anonymous":false}')
+            self.assertEqual(ids(),[Y])
+            claims(C,'{"is_anonymous":false}')
+            self.assertEqual(ids(),[])
+            claims(A,'{"is_anonymous":true}')
+            self.assertEqual(ids(),[])
+            claims(A,'{}')
+            self.assertEqual(ids(),[])
+            claims("",'{"is_anonymous":false}')
+            self.assertEqual(ids(),[])
+            role("anon")
+            claims(A,'{"is_anonymous":false}')
+            denied("SELECT account_id FROM bfit_account.identity")
+            role("service_role")
+            denied("SELECT account_id FROM bfit_account.identity")
+            denied("DELETE FROM bfit_account.identity")
+            db.execute("RESET ROLE")
+            with self.assertRaises(psycopg.errors.UniqueViolation):
+                with db.transaction():db.execute("INSERT INTO bfit_account.identity(auth_subject) VALUES (%s)",(A,))
+            db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=2 WHERE account_id=%s",(X,))
+            role("authenticated")
+            claims(A,'{"is_anonymous":false}')
+            row=db.execute("SELECT lifecycle,revision FROM bfit_account.identity").fetchone()
+            self.assertEqual(row,{"lifecycle":"deletion-review","revision":2})
+            denied("UPDATE bfit_account.identity SET lifecycle='active',revision=3")
+            db.execute("RESET ROLE")
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],2)
