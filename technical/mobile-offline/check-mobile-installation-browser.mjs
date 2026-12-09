@@ -41,10 +41,14 @@ try{
    const m=await p.evaluate(async()=>await (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
    ck(m.start_url===entry&&m.scope===scope&&m.display==="standalone",engine+" same manifest");
    // Match real reading architecture: keep a separate active nested worker.
-   await p.evaluate(async scope=>{const r=await navigator.serviceWorker.register(scope+"reading-test/worker.js",{scope:scope+"reading-test/"});if(r.active)return;const w=r.installing||r.waiting;if(!w)throw Error("Missing reading worker");await new Promise((resolve,reject)=>{const check=()=>{if(w.state==="activated")resolve();if(w.state==="redundant")reject(Error("Reading worker rejected"));};w.addEventListener("statechange",check);check();});},scope);
-   ck(await p.evaluate(async scope=>(await navigator.serviceWorker.getRegistrations()).some(r=>r.scope===location.origin+scope+"reading-test/"&&r.active?.state==="activated"),scope),engine+" nested reading registration verified");
+   // Register from the reading document itself, as the real reading manager does.
+   const reader=await ctx.newPage();await reader.goto(origin+scope+"reading-test/index.html");
+   await reader.evaluate(async()=>{const r=await navigator.serviceWorker.register("./worker.js",{scope:"./"});if(r.active?.state==="activated")return;const w=r.installing||r.waiting||r.active;if(!w)throw Error("Missing reading worker");await new Promise((resolve,reject)=>{const check=()=>{if(w.state==="activated")resolve();if(w.state==="redundant")reject(Error("Reading worker rejected"));};w.addEventListener("statechange",check);check();});});
+   await reader.reload();
+   try{await reader.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL===location.origin+"/bfit/app/reading-test/worker.js",{},{timeout:10000});}
+   catch(e){throw Error(engine+" reading control missing "+JSON.stringify(await reader.evaluate(async()=>({url:location.href,controller:navigator.serviceWorker.controller?.scriptURL,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,script:r.active?.scriptURL}))}))),{cause:e});}
+   ck(await reader.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return r?.scope===location.origin+"/bfit/app/reading-test/"&&r.active?.state==="activated";}),engine+" nested reading registration verified");
    await p.evaluate(()=>localStorage.setItem("mobile-fixture-marker","unchanged"));
-   const reader=await ctx.newPage();await reader.goto(origin+scope+"reading-test/index.html");await reader.waitForFunction(()=>!!navigator.serviceWorker.controller);
    const readNested=()=>reader.evaluate(async()=>{const r=await fetch("./reading.txt");return {status:r.status,body:await r.text()};});
    assert.deepEqual(await readNested(),{status:200,body:"keep"},engine+" actual reading worker serves fixture");
    const initialUnrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/bfit/app/reading-test/reading.txt");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
