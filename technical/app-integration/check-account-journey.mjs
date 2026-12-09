@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {createAccountJourney} from "./account-journey.fixture.mjs";
+const a=createAccountJourney(),proof={subject:"fixture-alex",epoch:1,verified:true,fresh:true,lifecycle:"active"};
+let checks=0;const ck=(ok)=>{assert(ok);checks++;};
+ck(a.view().state==="guest"&&a.view().guestAvailable);
+const first=a.begin("create");ck(first&&a.begin("sign-in")===null);a.cancel();ck(a.finish(first,proof).state==="guest");
+const second=a.begin("sign-in");ck(a.finish(first,proof).state==="pending");ck(a.finish(second,{...proof,fresh:false}).state==="unavailable");
+const third=a.begin("sign-in");ck(a.finish(third,proof).accountVisible);ck(a.observe({...proof,epoch:2}).state==="unavailable");
+const fourth=a.begin("sign-in");ck(a.finish(fourth,proof).accountVisible);ck(a.observe({...proof,subject:"fixture-other"}).state==="unavailable");
+const recovery=a.begin("recover");ck(a.finish(recovery,proof).state==="recovery-reviewed");ck(!a.view().accountVisible);
+a.returnToGuest();const fifth=a.begin("create");ck(a.finish(fifth,{...proof,lifecycle:"deletion-review"}).state==="unavailable");
+const sixth=a.begin("sign-in");ck(a.finish(sixth,proof).accountVisible);ck(a.signOut().state==="guest");ck(a.finish(sixth,proof).state==="guest");ck(a.view().automaticUpload===false&&a.view().productionEnabled===false&&a.view().guestAvailable);
+console.log(JSON.stringify({checks,scope:"provider-independent fictional UI lifecycle; no login, token verification, credentials or upload",releaseAdmission:false}));
