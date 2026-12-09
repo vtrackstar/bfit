@@ -1,0 +1,47 @@
+name: Published guest beta copy qualification
+on:
+  push:
+    branches: [feature/bfit-optional-accounts-beta-2026-12-08]
+    paths: ['technical/native-reliability/app-language-copy.json','technical/native-reliability/build-app-language-overlay.mjs','.github/workflows/bfit-app-language-copy.yml']
+permissions:
+  contents: read
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Read exact live sealed package (no app interactions)
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request,concurrent.futures
+          base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
+          root=pathlib.Path("language-live-source")
+          spec=json.loads(pathlib.Path("technical/native-reliability/app-language-copy.json").read_text())
+          def fetch(p):
+              assert not p.startswith("/") and ".." not in p.split("/")
+              url=base+p
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"BFit-language-qualification/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+                  assert r.status==200 and r.geturl()==url
+                  raw=r.read(8_000_001);assert len(raw)<=8_000_000
+              return raw
+          def write(p,b):
+              path=root/p;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          manifest="app/package-inventory.json"
+          raw=fetch(manifest);assert sha(raw)==spec["parentSeal"],"live seal changed; reassess candidate"
+          entries=json.loads(raw)["entries"];assert len(entries)<=120
+          write(manifest,raw)
+          def get(e):
+              p=e["path"];b=fetch(p);assert sha(b)==e["sha256"] and len(b)==e["bytes"],p;write(p,b)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(get,entries))
+          print("Verified live source files:",len(entries))
+          PY
+      - name: Build isolated exact-match text overlay
+        run: node technical/native-reliability/build-app-language-overlay.mjs language-live-source language-copy-candidate
