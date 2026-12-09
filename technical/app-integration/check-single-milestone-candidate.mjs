@@ -23,6 +23,6 @@ for(const key of connectedMilestoneKeys){
   q=>{q.reviewTransition=async()=>({...await proof({key}),uploadAuthorized:true});},
   q=>{q.reviewTransition=async()=>({...await proof({key}),key:"other"});},
  ];
- for(const mutate of cases){const q={...clone({base,local,remote:base,subject,fictional:true}),reviewTransition:proof};mutate(q);const denied=await review(q);assert.equal(denied.status,"review-required");assert.equal(denied.releaseAdmission,false);checks+=2;}
+ for(const mutate of cases){const q={base:clone(base),local:clone(local),remote:clone(base),subject,fictional:true,reviewTransition:proof};mutate(q);const denied=await review(q);assert.equal(denied.status,"review-required");assert.equal(denied.releaseAdmission,false);checks+=2;}
 }
 console.log(JSON.stringify({audit:"single-milestone-candidate-boundary",checks,scope:"synthetic bridge only; no native or durable authority"}));
