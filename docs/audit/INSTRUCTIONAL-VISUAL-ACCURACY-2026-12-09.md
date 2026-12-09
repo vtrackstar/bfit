@@ -32,3 +32,26 @@ No inline exercise drawings found in Your First Pistol Squat, 5K, Mobility, Cond
  
 ## Executed checks and limitations
 V01/V02 unrounded generated coordinates: torso 87, thigh 52.2, shin 34.8, upper arm 36, forearm 36, head offset 28 in common drawing units; two distinct body inclinations 33.881 and 17.044 degrees; rounding only at serialization. V03: each pose forearm 39 and upper arm 42, bar y=50, top chin y=45 in common drawing units. These are geometric checks only, not anatomical validation or universal movement criteria. SVG source replacement isolated; no programming or video changes. Human biomechanics review, exact-head CI, browser/mobile visual QA, external demonstration verification, and bone anatomy revision remain outstanding. Do not claim all images certified or deployed.
+
+## Expansion pass — 2026-12-09
+The initial inventory above describes the original main snapshot, not the expanded candidate. V05 has now been revised in both locations as an explicitly conceptual connected-network schematic, with mobile-sized labels. V01/V02 share the same illustration scale with the new wall variation.
+ 
+| ID | New graphic | Placement and reason |
+|---|---|---|
+| V19 | Supported partial pistol squat | Pistol Squat Learn the Movement: distinguish working foot, elevated free leg and fixed hand support |
+| V20 | 90/90 top-view schematic | Mobility example-week 90/90 lesson: distinguish front/rear hip roles; knee geometry is not measured hip rotation |
+| V21 | Shallow unloaded overhead squat | Mobility example-week lesson: explain combined shoulder reach, hip, knee and ankle movement, without implying assessment or compulsory depth |
+| V22 | Hinge versus squat | Foundation example-week exercise selection: same segment lengths, contrasting knee bend and hip displacement |
+| V23 | Chair rise | 50+ example-week supported instructions: fixed chair and foot coordinates; seated forward lean and standing finish |
+| V24 | Wall push-up | First Push-Up starting-position reference: same body scale as incline/floor, fixed wall contact |
+ 
+Placement review: retain existing Athleticism start/flying diagram and Conditioning work/recovery diagrams, Run Strong run-walk clock, Gamer Fit day-rhythm, Macros food/protein comparison, Foundation set budget, Mobility muscle actions and 50+ weekly activity counts. No additional figures forced into adaptive 5K or Conditioning workout screens, Weekend Warrior, Build Your Glutes legacy guide, exercise-library cards or general mobility routine builder: existing timers, written references, links and goal-specific lessons cover the current needs. Do not duplicate or introduce unvalidated technique images simply to populate each page. New illustrations are not prescribed joint-angle targets; side views collapse depth and cannot determine out-of-plane rotations, individual movement quality, balance or safety.
+ 
+References consulted for education/placement, not certification of BFit drawings:
+- International Osteoporosis Foundation: https://www.osteoporosis.foundation/health-professionals/about-osteoporosis/bone-biology
+- Trabecular bone microarchitecture review: https://pubmed.ncbi.nlm.nih.gov/19019718/
+- Cleveland Clinic 90/90: https://health.clevelandclinic.org/90-90-stretch
+- NHS chair rise: https://www.nhs.uk/live-well/exercise/strength-exercises/
+- CrossFit overhead squat reference: https://www.crossfit.com/essentials/the-overhead-squat (loaded/full movement reference, not the beginner prescription)
+ 
+Executed: source-signature and length regression checks on 15 position/segment fixtures against branch files, all passed within 0.015 drawing units; identical V05 SVG in both placements confirmed. Pistol guide JS parsed successfully. Added scripts/instructional-visual-geometry.mjs to the existing visual teaching workflow, including isolated browser label/overflow checks at widths 260/320/560 for 10 SVGs. Isolated browser results and full page/device results are not claimed as executed here. Source signatures tie fixture coordinates to reviewed source rather than independent detached drawings; fixtures are not an anatomical simulation. Human coaching review and exact-head CI remain gates; no programming or exercise library catalog changes, no publication claim.
