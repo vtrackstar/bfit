@@ -1,0 +1,77 @@
+// Actual nested reading and training workers, same origin, exact sealed files.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {createHash} from "node:crypto";
+import {createServer} from "node:http";
+import {chromium,firefox,webkit} from "playwright";
+import {mobileManager,managerPath} from "./mobile-installation-adapter.mjs";
+const root="mobile-offline-candidate",dir=root+"/candidate",prefix="/bfit/app/",sha=b=>createHash("sha256").update(b).digest("hex");
+const raw=readFileSync(join(dir,"app/package-inventory.json")),inventory=JSON.parse(raw),review=JSON.parse(readFileSync(root+"/review.json"));
+assert.equal(review.candidateSeal,sha(raw));assert.equal(review.releaseAdmission,false);
+const files=new Map(inventory.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
+let offline=false;
+const server=createServer((q,r)=>{
+ const u=new URL(q.url,"http://127.0.0.1");r.setHeader("Cache-Control","no-store");
+ if(offline){q.socket.destroy();return;}
+ if(q.method!=="GET"||!u.pathname.startsWith(prefix)){r.writeHead(404);r.end();return;}
+ const path=u.pathname.slice(prefix.length),b=(!u.search||path.startsWith("offline/"))?files.get(path):null;
+ if(!b){r.writeHead(404);r.end();return;}
+ r.setHeader("Content-Type",path.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(path)?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":path.endsWith(".png")?"image/png":"application/octet-stream");r.end(b);
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const origin="http://127.0.0.1:"+server.address().port,base=origin+prefix;
+for(const [p,b] of files)if(!p.startsWith("offline/")&&/\.m?js$/.test(p))files.set(p,Buffer.from(b.toString().replaceAll(review.origin,origin)));
+const entries=review.cohort.entries.map(e=>{assert(!e.path.startsWith("offline/"));const b=files.get(e.path);return {path:e.path,bytes:b.length,sha256:sha(b)};});
+const cohort={id:sha(JSON.stringify(entries)),entries,bytes:entries.reduce((n,e)=>n+e.bytes,0),releaseAdmission:false},cacheName="bfit-mobile-training-v1-"+cohort.id;
+for(const [p,b] of mobileManager({origin,cohort,loopback:true}))files.set(p,b);
+let checks=0;const ck=(v,m)=>{assert(v,m);checks++;console.log("COEXIST-CHECK "+checks+" "+m);};
+try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
+ const browser=await type.launch();try{for(const order of ["training-first","reading-first"]){
+  const ctx=await browser.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage(),q=await ctx.newPage();
+  const label=engine+" "+order;
+  async function installTraining(){
+   await p.goto(origin+managerPath);
+   await p.getByRole("button",{name:"Download training",exact:true}).click();
+   await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
+   await p.getByRole("link",{name:"Open BFit training"}).click();
+   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+  }
+  async function installReading(){
+   await q.goto(base+"offline/pilot.html");try{await q.locator("#choices:not([disabled])").waitFor();}catch(e){throw Error(label+" reading init "+JSON.stringify(await q.evaluate(async()=>({screen:document.body.innerText,controller:navigator.serviceWorker.controller?.scriptURL,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.scriptURL,waiting:r.waiting?.scriptURL,installing:r.installing?.scriptURL}))}))),{cause:e});}
+   await q.locator("#resource-options input[value=library]").check();await q.locator("#resource-options input[value=mobility]").check();
+   await q.getByRole("button",{name:"Download selected",exact:true}).click();
+   await q.getByRole("link",{name:"Open Exercise Library",exact:true}).waitFor();await q.getByRole("link",{name:"Open Mobility",exact:true}).waitFor();
+  }
+  if(order==="training-first"){await installTraining();await installReading();}else{await installReading();await installTraining();}
+  const read=()=>p.evaluate(async()=>{const a=await import("../runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+  const before=await read();ck(before.status==="ready",label+" explicit training authority");
+  const registrations=await p.evaluate(async()=> (await navigator.serviceWorker.getRegistrations()).map(r=>r.scope).sort());
+  ck(JSON.stringify(registrations)===JSON.stringify([base,base+"offline/"].sort()),label+" exact nested registrations");
+  const controls=await Promise.all([p,q].map(x=>x.evaluate(()=>navigator.serviceWorker.controller?.scriptURL)));
+  ck(controls[0]===base+"install-worker.js"&&controls[1]===base+"offline/advanced-worker.js",label+" correct worker per document");
+  const cacheKeys=()=>p.evaluate(async n=>(await(await caches.open(n)).keys()).map(k=>k.url).sort(),cacheName);
+  const trainingKeys=await cacheKeys();
+  ck(JSON.stringify(trainingKeys)===JSON.stringify(entries.map(e=>base+e.path).sort()),label+" exact training cache");
+  const readingCaches=await q.evaluate(async n=>(await caches.keys()).filter(k=>k!==n).sort(),cacheName);
+  ck(readingCaches.length>0,label+" independent reading cache names");
+  offline=true;await ctx.setOffline(true);
+  await q.getByRole("link",{name:"Open Exercise Library",exact:true}).click();await q.locator("#search").fill("squat");
+  ck(await q.locator("article.movement").count()>0,label+" offline reading search");
+  await q.getByRole("link",{name:"Back to downloads",exact:true}).click();
+  await q.getByRole("button",{name:"Remove Mobility",exact:true}).click();await q.getByRole("link",{name:"Open Mobility",exact:true}).waitFor({state:"detached"});
+  ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" reading removal retains other reading");
+  ck(JSON.stringify(await cacheKeys())===JSON.stringify(trainingKeys),label+" reading removal leaves exact training keys");
+  await p.goto(base+"guides/build-your-glutes/index.html");await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
+  await p.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
+  await p.goto(base+"app/index.html#train");await p.getByRole("link",{name:"Open Build Your Glutes",exact:true}).waitFor();
+  const after=await read();
+  ck(after.status==="ready"&&after.snapshot.revision>before.snapshot.revision&&after.snapshot.rows.some(([k])=>k==="bfit-glutes-v1"),label+" actual disconnected native save");
+  ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" training save leaves reading available");
+  ck(JSON.stringify(await cacheKeys())===JSON.stringify(trainingKeys),label+" training save does not add cached responses");
+  await ctx.setOffline(false);offline=false;await ctx.close();
+ }}finally{offline=false;await browser.close();}
+}}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+assert.equal(checks,66);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
