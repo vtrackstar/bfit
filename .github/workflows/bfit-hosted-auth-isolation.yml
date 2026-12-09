@@ -62,4 +62,4 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r technical/backend/requirements.txt
-      - run: python -m unittest -v technical.backend.test_nine_family_transaction_fixture technical.backend.test_training_sync_durable_races
+      - run: python -m unittest -v technical.backend.test_nine_family_transaction_fixture technical.backend.test_training_sync_durable_races technical.backend.test_initial_nine_link_durable
