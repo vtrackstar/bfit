@@ -70,7 +70,7 @@ const cases=[
   await p.clock.setFixedTime(new Date(Date.now()+86400000));await p.reload();await p.locator("#recoverForm").waitFor();await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await btn(p,"Confirm recovery").click();await waitRow(p,"bfit-first-5k-dev-v1","state.history.0");
  },verify:v=>!v.pending&&!v.active&&v.state.history.length===1&&v.state.history[0].completed===false,metric:["saved-training-entries",1]},
  {id:"build-glutes",key:"bfit-glutes-v1",status:["saved-training"],run:async p=>{
-  await go(p,"guides/build-your-glutes/index.html");await waitRoutine(p);await p.locator("#note").fill("Fictional practice note");await waitRoutine(p);
+  await go(p,"guides/build-your-glutes/index.html");await waitRoutine(p);await p.locator("#week").selectOption("4");await waitRoutine(p);await p.locator("#day").selectOption("B");await waitRoutine(p);await p.locator("#reviewNote").waitFor();await p.locator("#note").fill("Fictional practice note");await waitRoutine(p);
   await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")?.[1]||"null");return Object.values(v?.records||{}).some(x=>x.note==="Fictional practice note");});
  },verify:v=>Object.values(v.records).some(x=>x.note==="Fictional practice note"),metric:["completed-routine-visits",0]},
  {id:"build-mobility",key:"bfit-mobility-draft-v1",status:["saved-training"],run:async p=>{
@@ -253,7 +253,17 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    await one.p.locator("#confidenceRating").selectOption("4");await waitRoutine(one.p);
    await one.p.locator("#saveReview").click();await waitRoutine(one.p);await waitRow(one.p,"bfit-50plus-v1","reviews.2");
   });
-  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:3,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
+  await commitNextFamily("bfit-glutes-v1","restored-glutes-review-append-v1",async()=>{
+   await one.p.goto(privateBase+"guides/build-your-glutes/index.html");await waitRoutine(one.p);
+   assert.equal(await one.p.locator("#week").inputValue(),"4");assert.equal(await one.p.locator("#day").inputValue(),"B");
+   const prior=await row(one.p,"bfit-glutes-v1"),count=Object.keys(prior.reviews).length;
+   await one.p.locator("#reviewNote").fill("Fictional restored week four check-in");await waitRoutine(one.p);
+   await poll(async()=>Object.keys((await row(one.p,"bfit-glutes-v1"))?.reviews||{}).length===count+1,"new native Glutes check-in");
+  });
+  assert.equal(head.latest.latestRevision,5);
+  const allProof=await reviewNative(one.p)({revision:5,quarantined:false,rows:head.latest.record.payload});
+  assert(allProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&allProof.native.attempt==="absent"&&allProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
+  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:4,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-native-repeated-increment",latestRevision:3,additionalBlobs:2,originalAndParentPreserved:true,nativeReadbackVerified:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
