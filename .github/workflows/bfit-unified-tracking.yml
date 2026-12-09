@@ -49,6 +49,7 @@ jobs:
           node technical/native-reliability/check-training-focus.mjs
           node technical/native-reliability/check-training-history-detail.mjs
           node technical/native-reliability/build-tracking-read-candidate.mjs
+          node technical/native-reliability/seal-tracking-candidate.mjs
       - name: Install locked browser dependencies
         id: dependencies
         run: |
