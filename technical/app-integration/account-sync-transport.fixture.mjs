@@ -44,6 +44,13 @@ export function createAccountSyncTransport(fetcher){
    return {status:"consent-preview",intent,expected,recordCount:candidate.length,localDigest,subject:ctx.subject};
   }catch{return fail()}finally{busy=false;}
  }
+ // A response or receipt alone is not proof of the exact saved records.
+ async function verifyReadback(a,g){
+  const v=await call("/snapshot");
+  if(g!==generation||v.status!=="fictional_snapshot"||!Number.isSafeInteger(v.revision)||v.revision<1||!Array.isArray(v.payload)||a.expected!==undefined&&v.revision!==a.expected+1)return null;
+  const digest=await snapshotDigest({subject:ctx.subject,revision:v.revision,quarantined:false,rows:v.payload});
+  return g===generation&&digest===a.localDigest?{revision:v.revision,digest}:null;
+ }
  async function confirm(consent){
   if(!ctx||busy||privacyUncertain||active?.phase!=="preview"||consent?.explicit!==true||consent.intent!==active.intent||consent.localDigest!==active.localDigest||consent.subject!==ctx.subject)return fail();
   busy=true;const g=generation,a=active;const {intent,baseDigest,localDigest,remoteDigest}=a;
@@ -53,13 +60,14 @@ export function createAccountSyncTransport(fetcher){
    if(g!==generation||r.status!=="reserved")return fail();
    const saved=await call("/snapshot",{intent,expected:a.expected,rows:a.rows,consent:true});
    if(g!==generation||!["fictional_snapshot_committed","replay_noop"].includes(saved.status)||saved.revision!==a.expected+1)return fail();
-   acknowledged={revision:saved.revision,digest:localDigest};active=null;return {status:"fictional-synchronized",revision:saved.revision,applyAuthorized:false};
+   const verified=await verifyReadback(a,g);if(!verified)return fail();
+   acknowledged=verified;active=null;return {status:"fictional-synchronized",revision:verified.revision,applyAuthorized:false};
   }catch{return fail()}finally{busy=false;}
  }
  async function recover(operation="readback"){
   if(!ctx||busy||active?.phase!=="uncertain"||!["readback","abandon"].includes(operation))return fail();
   busy=true;const g=generation,{intent,baseDigest,localDigest,remoteDigest}=active;
-  try{const r=await call("/receipt",{operation,intent,baseDigest,localDigest,remoteDigest});if(g!==generation)return fail();if(["already-committed","already-abandoned","abandoned"].includes(r.status)){acknowledged=null;active=null;}return {status:r.status,applyAuthorized:false};}catch{return fail()}finally{busy=false;}
+  try{const r=await call("/receipt",{operation,intent,baseDigest,localDigest,remoteDigest});if(g!==generation)return fail();if(r.status==="already-committed"){const verified=await verifyReadback(active,g);if(!verified)return fail();acknowledged=verified;active=null;}else if(["already-abandoned","abandoned"].includes(r.status)){acknowledged=null;active=null;}return {status:r.status,applyAuthorized:false};}catch{return fail()}finally{busy=false;}
  }
  function acceptControl(v){
   if(!["not-paused","paused","deletion-review"].includes(v.state)||!Number.isSafeInteger(v.revision)||v.revision<0||v.deleted!==false||v.localRecordsChanged!==false)return false;
