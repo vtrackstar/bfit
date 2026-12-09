@@ -276,7 +276,8 @@ class IncrementTests(unittest.TestCase):
         self.assertEqual(export_nine_history(self.tenant,self.owner,session_guard=self.guard,fictional=True)["record"]["payload"],p)
         with connect() as db:
             n=db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(self.tenant,self.owner)).fetchone()["n"]
-        self.assertEqual(n,10)
+        # Blobs are content-addressed: eight identical empty rows share one blob.
+        self.assertEqual(n,len({raw for _,raw in prior})+1)
         print("BFIT_MILESTONE_CONFLICT_STRESS",dict(concurrentRequests=8,commits=1,retries=3,held=4,exactHistory=True,syntheticProofOnly=True))
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
