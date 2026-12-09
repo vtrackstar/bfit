@@ -19,7 +19,7 @@ jobs:
       - name: Requalify isolated account, sync, consent, migration and release contracts
         run: |
           set -e
-          for test in check-account-membership-policy check-training-sync-contract check-training-sync-receipt-contract check-account-sync-transport check-guest-account-link check-connected-release-gates check-connected-family-coverage check-connected-review-efficiency check-connected-routine-continuity check-account-journey check-sandbox-setup-review check-sandbox-migration-inventory check-sandbox-deployment-review; do
+          for test in check-account-membership-policy check-training-sync-contract check-training-sync-receipt-contract check-account-sync-transport check-guest-account-link check-connected-release-gates check-connected-family-coverage check-connected-review-efficiency check-connected-routine-continuity check-account-journey check-sandbox-setup-review check-sandbox-migration-inventory check-sandbox-deployment-review check-hosted-migration-history; do
             node technical/app-integration/$test.mjs
           done
           node technical/native-reliability/check-legacy-export-review.mjs
