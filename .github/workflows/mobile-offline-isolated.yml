@@ -170,7 +170,7 @@ jobs:
         if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         run: echo "qualified=true" >> "$GITHUB_OUTPUT"
       - name: Review actual keyboard navigation and responsive accessibility
-        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.sync_qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         env:
           HOME: /root
           BFIT_COMBINED_CANDIDATE_ROOT: combined-mobile-candidate
@@ -180,14 +180,6 @@ jobs:
           node technical/combined-qualification/profile-sealed-resources.mjs combined-mobile-candidate
           node --check technical/combined-qualification/check-installed-resource-measurement.mjs
           node technical/combined-qualification/check-installed-resource-measurement.mjs
-      - name: Audit actual installed beginner language and symptom-stop behavior
-        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
-        env:
-          HOME: /root
-          BFIT_COMBINED_CANDIDATE_ROOT: combined-mobile-candidate
-        run: |
-          node --check technical/combined-qualification/check-installed-beginner-safety.mjs
-          node technical/combined-qualification/check-installed-beginner-safety.mjs
       - name: Stage approved visual-only transfer in a separate draft
         if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         env:
@@ -200,6 +192,8 @@ jobs:
           node technical/combined-qualification/stage-approved-visual-transfer.mjs
           node --check technical/combined-qualification/build-sealed-visual-preview.mjs
           node technical/combined-qualification/build-sealed-visual-preview.mjs
+          node --check technical/combined-qualification/check-installed-beginner-safety.mjs
+          BFIT_COMBINED_CANDIDATE_ROOT=combined-visual-preview node technical/combined-qualification/check-installed-beginner-safety.mjs
           node --check technical/combined-qualification/check-installed-visual-context.mjs
           BFIT_COMBINED_CANDIDATE_ROOT=combined-visual-preview node technical/combined-qualification/check-installed-visual-context.mjs
           node --check technical/combined-qualification/build-reading-upgrade-preview.mjs

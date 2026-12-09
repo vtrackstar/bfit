@@ -43,7 +43,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await p.setViewportSize({width,height:844});
    for(const tab of tabs){
     await p.goto(base+"app/index.html#home");
-    const button=p.locator('button[data-tab="'+tab+'"]');await button.waitFor();
+    const button=tab==="Today"?p.getByRole("button",{name:"View today",exact:true}):tab==="Progress"?p.getByRole("button",{name:"View my progress",exact:true}):p.locator('button[data-tab="'+tab+'"]');await button.waitFor();
     await button.focus();assert(await button.evaluate(e=>document.activeElement===e),engine+" "+tab+" focus");
     const focus=await button.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {width:r.width,height:r.height,outline:s.outlineStyle,shadow:s.boxShadow};});
     assert(focus.width>0&&focus.height>0,engine+" "+tab+" focused target visible");

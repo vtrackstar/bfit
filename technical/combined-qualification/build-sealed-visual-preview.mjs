@@ -20,6 +20,18 @@ for(const e of transfer.files){
  assert(review.cohort.entries.some(x=>x.path===e.path));assert(/^(guides|milestones)\//.test(e.path));files.set(e.path,b);changed.add(e.path);
 }
 assert.equal(changed.size,7);assert.equal(readingEdits.size,3);
+// Restore the owner-required instructional detail on the actual native hold
+// panel, without changing any report, training, or return decision.
+const safetyBefore="Stop the affected exercise. Seek professional advice before resuming. This is your own report, not medical clearance. Other recorded concerns continue to apply.";
+const safetyAfter="Stop the affected exercise now. Pain or uncertainty is different from familiar muscle soreness and fatigue. Unfinished practice does not count as a completed workout. Contact a qualified healthcare professional before returning to the affected exercise. Seek prompt medical care for severe symptoms and emergency care for emergency symptoms. This is your own report, not medical clearance. Other recorded concerns continue to apply.";
+for(const guide of ["first-push-up","first-pull-up"]){
+ const p="milestones/"+guide+"/native-transaction-controller.js",old=files.get(p).toString("utf8");
+ assert.equal(old.split(safetyBefore).length,2,"Native safety copy anchor "+guide);
+ const next=old.replace(safetyBefore,safetyAfter);
+ assert.equal(next.replace(safetyAfter,safetyBefore),old);
+ files.set(p,Buffer.from(next));
+}
+
 // Build a distinct immutable v2 reading payload and manifest as a separate
 // non-served draft. No worker admission until upgrade qualification.
 const v1=JSON.parse(files.get("offline/reading-cohort-manifest.json")).manifest;

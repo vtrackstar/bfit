@@ -60,6 +60,19 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     await p.setViewportSize({width,height:844});const errors=[];const listener=e=>errors.push(e.message);p.on("pageerror",listener);
     try{
      await p.goto(base+path,{waitUntil:"load"});
+     if(name==="pull"&&!reading){
+      // The native route opens setup for a fresh record; the figure belongs
+      // to the actual assisted starting check, not a website-only start page.
+      const existing=p.locator(selector);
+      if(!await existing.count()){
+       await p.locator('#setup [name="method"][value="machine"]').check();
+       await p.locator("#setting").fill("70 lb assistance");
+       await p.locator('#setup [name="mode"][value="solo"]').check();
+       await p.locator('#setup [name="days"][value="2"]').check();
+       await p.locator('#setup [name="pain"][value="no"]').check();
+       await p.getByRole("button",{name:"Continue to movement check",exact:true}).click();
+      }
+     }
      const loc=p.locator(selector);await loc.first().waitFor({state:"attached",timeout:10000});assert.equal(await loc.count(),count,engine+" "+name);
      if(reading)await p.waitForFunction(()=>document.documentElement.dataset.exampleSafety==="paused");
      for(let i=0;i<count;i++){
