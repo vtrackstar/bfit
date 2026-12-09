@@ -201,14 +201,16 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   await a.locator("#outside").getByRole("button",{name:"Save outside activity",exact:true}).click();
   const conditioning=await next(a);
   const originalCondition=JSON.parse(first.rows.find(([k])=>k===keys[2])[1]),newCondition=JSON.parse(conditioning.rows.find(([k])=>k===keys[2])[1]);
-  ck(newCondition.app.history.logs.length===originalCondition.app.history.logs.length+1,name+" native outside activity appended");
-  ck(originalCondition.app.history.logs.every((v,i)=>JSON.stringify(v)===JSON.stringify(newCondition.app.history.logs[i])),name+" conditioning prior history preserved");
+  ck(newCondition.app.history.external.length===originalCondition.app.history.external.length+1,name+" native outside activity appended");
+  ck(JSON.stringify(originalCondition.app.history.logs)===JSON.stringify(newCondition.app.history.logs),name+" scheduled history unchanged");
+  ck(originalCondition.app.history.external.every((v,i)=>JSON.stringify(v)===JSON.stringify(newCondition.app.history.external[i])),name+" conditioning prior outside history preserved");
+  ck(newCondition.app.revision===originalCondition.app.revision+1,name+" native revision advances once");
   const conditionProof=await nativeReview(conditioning);
   ck(conditionProof.routines.records.find(r=>r.key===keys[2]).semanticStatus==="semantic-checks-passed",name+" conditioning updated native semantics");
-  // Native revision metadata changes, so the current conservative candidate must hold.
+  // Exact one-entry outside append with one native revision increase is now qualified.
   const isolatedCondition={...first,revision:2,rows:first.rows.map(([k,v])=>[k,k===keys[2]?conditioning.rows.find(([x])=>x===k)[1]:v])};
   const conditionResult=await reviewNineFamilySync(input(isolatedCondition),nativeReview);
-  ck(conditionResult.status==="review-required"&&!conditionResult.uploadAuthorized,name+" conditioning metadata change held");
+  ck(conditionResult.status==="nine-family-candidate-reviewed"&&!conditionResult.uploadAuthorized,name+" exact outside append reviewed");
   ck(JSON.stringify(await records(a))===JSON.stringify(conditioning.rows),name+" native source retained after conditioning review");
   console.log(JSON.stringify({browser:name,scope:"real native-controller fictional routine updates; no cloud writes",olderAdult:accepted.status,disjoint:combined.status,weekend:held.status,mobility:mobilityResult.status,conditioning:conditionResult.status}));
  }finally{await left.close();await right.close();}
