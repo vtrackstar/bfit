@@ -15,9 +15,9 @@ const root="mobile-offline-candidate",dir=root+"/candidate",meta=JSON.parse(read
 const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
 assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.releaseAdmission,false);assert.equal(meta.deploy,false);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
-let disconnected=false;
+let disconnected=false,damageSeed=false;const served=[];
 const mime=p=>p.endsWith(".html")?"text/html":/\\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":"application/octet-stream";
-const server=createServer((req,res)=>{if(disconnected){req.socket.destroy();return;}const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(base.length),b=req.method==="GET"&&u.pathname.startsWith(base)&&!u.search?files.get(p):null;res.writeHead(b?200:404,{...meta.headers,"Content-Type":mime(p)});res.end(b||"Not found");});
+const server=createServer((req,res)=>{if(disconnected){req.socket.destroy();return;}const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(base.length);let b=req.method==="GET"&&u.pathname.startsWith(base)&&!u.search?files.get(p):null;served.push(p);if(damageSeed&&p==="app/empty-records.json"&&b)b=Buffer.concat([b,Buffer.from("invalid")]);res.writeHead(b?200:404,{...meta.headers,"Content-Type":mime(p)});res.end(b||"Not found");});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
 const changed=[];
@@ -47,13 +47,21 @@ s=s.slice(0,a)+`  const p=ui.p,prior=await read(p);await p.close();
   ck(JSON.stringify(await read(q))===JSON.stringify(prior),name+" cold offline reopen preserves nine-family state");
   const beforeFault=await read(q);
   const cacheName="bfit-mobile-training-v1-"+cohort.id;
-  // Fault injection: remove one static resource, then restore exact bytes in the test only.
+  // Fault injection: delete one static resource; only the actual repair UI may restore it.
   const asset=origin+base+"app/empty-records.json";
-  const result=await q.evaluate(async ({cacheName,asset})=>{const c=await caches.open(cacheName),saved=await c.match(asset);if(!saved)throw Error("Missing pre-fault seed");await c.delete(asset);try{const r=await fetch(asset);return r.status;}finally{await c.put(asset,saved);}}, {cacheName,asset});
+  const result=await q.evaluate(async ({cacheName,asset})=>{const c=await caches.open(cacheName),saved=await c.match(asset);if(!saved)throw Error("Missing pre-fault seed");await c.delete(asset);const r=await fetch(asset);return r.status;}, {cacheName,asset});
   ck(result===503,name+" missing static seed fails closed");
   ck(JSON.stringify(await read(q))===JSON.stringify(beforeFault),name+" injected static fault leaves native authority unchanged");
   await ui.c.setOffline(false);disconnected=false;await q.goto(origin+managerPath);
-  await q.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
+  const status=q.getByRole("status"),repair=q.getByRole("button",{name:"Repair downloaded files",exact:true});
+  await status.filter({hasText:"Saved download needs attention."}).waitFor();
+  ck(await repair.isEnabled()&&await q.getByRole("link",{name:"Open BFit training"}).isHidden(),name+" damaged download cannot be advertised as ready");
+  damageSeed=true;await repair.click();await status.filter({hasText:"Download could not be confirmed."}).waitFor();damageSeed=false;
+  ck(await q.evaluate(async({cacheName,asset})=>!(await(await caches.open(cacheName)).match(asset)),{cacheName,asset}),name+" repair rejects corrupted replacement");
+  const mark=served.length;await repair.click();await status.filter({hasText:"Saved download verified."}).waitFor();
+  ck(served.slice(mark).filter(p=>cohort.entries.some(e=>e.path===p)).join(",")==="app/empty-records.json",name+" repair fetches only missing cohort asset");
+  ck(await q.evaluate(async({cacheName,asset})=>!!(await(await caches.open(cacheName)).match(asset)),{cacheName,asset}),name+" verified repair restores missing file");
+  
   await q.getByRole("link",{name:"Open BFit training"}).click();
   ck(JSON.stringify(await read(q))===JSON.stringify(prior),name+" reconnect preserves authority");
 `+s.slice(b);
