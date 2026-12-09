@@ -61,6 +61,8 @@ def run(base,next_rows):
         require(db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==1,"duplicate or interrupted event")
         from .run_provider_history_restore_rehearsal import run as restore_rehearsal
         restore_rehearsal(db,root,token,config,proof,active,next_rows)
+        from .run_provider_history_export_rehearsal import run as export_rehearsal
+        export_rehearsal(db,token,config,proof,active,base,next_rows)
         from .run_provider_history_control_rehearsal import run as control_rehearsal
         control_rehearsal(db,root,token,config,proof,active,call,r)
     print(json.dumps(dict(audit="provider-history-transaction-candidate",nativeOriginRevisions=2,exactAppend=True,replayNoop=True,denials=8,sessionRechecked=True,ownerIsolation=True,transactionRollback=True,roleMembershipAbsent=True,realProviderSession=False,actualNativeReview=False,hostedWriteEnabled=False,releaseAdmission=False)))
