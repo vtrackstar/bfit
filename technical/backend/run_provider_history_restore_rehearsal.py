@@ -26,15 +26,23 @@ def run(db,root,token,config,proof,active,next_rows):
     denied(lambda:p(dict(r,revision=1)),"restore head changed")
     denied(lambda:p(destination=lambda:dict(d,authority="present")),"destination requires review")
     denied(lambda:p(review=lambda *_:False),"native restore review required")
-    superseded=p();prior=p()
+    # Review expires at 1070 while the provider proof stays valid until 1100.
+    superseded=p(clock=lambda:950);prior=p(clock=lambda:950)
     require(superseded["reviewDigest"]!=prior["reviewDigest"],"review handle reused")
     require("payload" not in prior and "record" not in prior,"preview contains records")
     c=dict(reviewDigest=prior["reviewDigest"],explicit=True)
-    def finish(consent=c,handle=prior["reviewDigest"],**patch):return confirm(db,r,handle,consent,*args,**(kw|patch))
+    def finish(consent=c,handle=prior["reviewDigest"],session_check=lambda _:active,**patch):
+        return confirm(db,r,handle,consent,token,config,lambda *a,**k:proof,session_check,**(kw|patch))
     denied(lambda:finish(dict(reviewDigest=superseded["reviewDigest"],explicit=True),handle=superseded["reviewDigest"]),"restore review unavailable or consumed")
     denied(lambda:finish(dict(reviewDigest="f"*64,explicit=True),handle="f"*64),"restore review unavailable or consumed")
     denied(lambda:finish(dict(c,explicit=False)),"explicit restore consent required")
-    denied(lambda:finish(clock=lambda:1121),"restore review expired or changed")
+    denied(lambda:finish(clock=lambda:1071),"restore review expired or changed")
+    denied(lambda:finish(session_check=lambda _:dict(active,active=False)),"current verified session required")
+    sessions=[]
+    def revoked(_):
+        sessions.append(1)
+        return active if len(sessions)<4 else dict(active,active=False)
+    denied(lambda:finish(session_check=revoked),"current verified session required")
     seen=[]
     def changed():
         seen.append(1);return d if len(seen)==1 else dict(d,legacy="unknown")
@@ -53,4 +61,4 @@ def run(db,root,token,config,proof,active,next_rows):
     require(stored and stored["consumed"] is True and "payload" not in stored["body"],"single-use metadata not consumed")
     require(db.execute("SELECT count(*) n FROM bfit_training_candidate.restore_review").fetchone()["n"]==1,"unbounded review inventory")
     require(db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==1,"read mutated history")
-    print(json.dumps(dict(audit="provider-history-restore-review-candidate",revision=2,recordCount=len(next_rows),exactRead=True,previewRawRecordsAbsent=True,explicitConsent=True,changedDestinationDenied=True,foreignOwnerDenied=True,readerMutationDenied=True,denials=10,deviceWrite=False,serverSingleUseReviewImplemented=True,supersededReviewDenied=True,replayDenied=True,actualProviderSession=False,releaseAdmission=False)))
+    print(json.dumps(dict(audit="provider-history-restore-review-candidate",revision=2,recordCount=len(next_rows),exactRead=True,previewRawRecordsAbsent=True,explicitConsent=True,changedDestinationDenied=True,foreignOwnerDenied=True,readerMutationDenied=True,denials=12,midConfirmationRevocationDenied=True,failedConfirmationPreservesReview=True,deviceWrite=False,serverSingleUseReviewImplemented=True,supersededReviewDenied=True,replayDenied=True,actualProviderSession=False,releaseAdmission=False)))
