@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/backend/*hosted_sync_admission_candidate.py'
       - 'technical/backend/*hosted_sync_transaction_rehearsal.py'
+      - 'technical/backend/*hosted_sync_postgres_fixture*'
       - '.github/workflows/bfit-hosted-sync-admission.yml'
 permissions:
   contents: read
@@ -18,3 +19,31 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest -v technical.backend.test_hosted_sync_admission_candidate
       - run: python3 -m unittest -v technical.backend.test_hosted_sync_transaction_rehearsal
+  postgres-transaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_sync_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bfit_fixture -d bfit_sync_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      BFIT_DISPOSABLE_SYNC_DB: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require existing PostgreSQL client
+        run: command -v psql
+      - name: Create disposable fixture
+        run: psql -X -v ON_ERROR_STOP=1 postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_sync_test -f technical/backend/hosted_sync_postgres_fixture.sql
+      - run: python3 -m unittest -v technical.backend.test_hosted_sync_postgres_fixture
