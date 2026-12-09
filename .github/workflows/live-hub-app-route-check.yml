@@ -1,0 +1,53 @@
+name: BFit public app route verification
+on:
+  push:
+    branches: [test/live-hub-app-route-2026-12-08]
+permissions:
+  contents: read
+jobs:
+  public-route:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Read-only live route and app content check
+        run: |
+          python3 - <<'PY'
+          from urllib.request import Request,urlopen
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          class Page(HTMLParser):
+              def __init__(self):super().__init__();self.links=[];self.title="";self.in_title=False
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=="a":self.links.append(a)
+                  if tag=="title":self.in_title=True
+              def handle_endtag(self,tag):
+                  if tag=="title":self.in_title=False
+              def handle_data(self,data):
+                  if self.in_title:self.title+=data
+          def load(url):
+              with urlopen(Request(url,headers={"User-Agent":"BFit-public-route-check/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+                  assert r.status==200,(url,r.status)
+                  assert r.geturl()==url,(url,r.geturl())
+                  body=r.read(4_000_001)
+                  assert len(body)<=4_000_000,"page size bound"
+                  html=body.decode("utf-8")
+                  p=Page();p.feed(html)
+                  print("HTTP",r.status,url,"title:",p.title)
+                  return p,html
+          hub="https://vtrackstar.github.io/bfit/"
+          guide=hub+"app-guide/"
+          app="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html"
+          p,h=load(hub)
+          links=[a for a in p.links if "app-discovery" in a.get("class","").split() and a.get("data-app-guide")=="available"]
+          assert len(links)==1 and urljoin(hub,links[0]["href"])==guide,"active homepage app card missing"
+          assert "Public beta" in h
+          print("PASS live homepage card -> app guide")
+          p,h=load(guide)
+          assert any(a.get("href")==app and "open-app" in a.get("class","").split() for a in p.links),"app guide CTA missing"
+          assert "early public beta" in h
+          print("PASS live guide -> app")
+          p,h=load(app)
+          assert "bfit" in p.title.lower() and len(h)>1000,"app document not recognized"
+          print("PASS live app HTML reachable; no login, write, or deployment performed")
+          PY
