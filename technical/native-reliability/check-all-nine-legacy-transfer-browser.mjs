@@ -2,6 +2,7 @@
 // fictional rows; no production URL is contacted. No active restore.
 import assert from "node:assert/strict";
 import {describeConnectedNativeEvidence} from "../app-integration/connected-native-family-report.mjs";
+import {reviewObservedRoutineContinuity} from "../app-integration/connected-routine-continuity.mjs";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -87,6 +88,17 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck(first.review.trainingRows===9&&first.review.safetyRows>0&&first.review.legacyOnlyRows===2&&first.review.otherRows>=1,name+" complete observed review categories");
  ck(first.raw===second.raw,name+" matching explicit source exports");
  const snap=JSON.parse(first.raw).payload.snapshot;
+ const preserved=reviewObservedRoutineContinuity(snap,structuredClone(snap));
+ ck(preserved.status==="observed-continuity-only"&&preserved.families.every(x=>x.status==="exact-observed-bytes"),name+" identical actual routine observations");
+ for(const key of keys){
+  const missing={...snap,rows:snap.rows.filter(([k])=>k!==key)};
+  ck(reviewObservedRoutineContinuity(snap,missing).status==="manual-review-required",name+" actual routine missing "+key);
+  const changed=structuredClone(snap);changed.rows.find(([k])=>k===key)[1]="{}";
+  ck(reviewObservedRoutineContinuity(snap,changed).status==="manual-review-required",name+" actual routine replaced "+key);
+ }
+ const withoutSafety={...snap,rows:snap.rows.filter(([k])=>!k.startsWith("bfit-safety-v1:"))};
+ ck(reviewObservedRoutineContinuity(snap,withoutSafety).status==="manual-review-required",name+" actual shared safety row removal");
+ ck(!preserved.uploadAuthorized&&!preserved.restoreAuthorized&&!preserved.trainingAuthorized,name+" evidence never enables writes");
  ck(snap.rows.every(([k,v])=>!nine.includes(k)||v===originals[k]),name+" original native rows exact");
  ck(!snap.rows.some(([k])=>k==="foundation-prototype-v1"||k==="gamerGuideSkillTreeV2"||k==="bfit-unknown-test"),name+" unsupported states stay on source");
  const p=await ctx.newPage();await p.clock.install({time:new Date("2026-12-07T23:00:00Z")});await p.goto(dst+prefix+"probe.html");
