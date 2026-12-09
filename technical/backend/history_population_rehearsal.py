@@ -1,6 +1,6 @@
 """CI-only population and sampled contention rehearsal on the disposable shadow.
 Bulk seeds are fictional test fixtures, not account registration. Population
-size is not simultaneous user capacity. Existing tenant locks remain intact.
+size is not simultaneous user capacity. Existing authoritative tenant gates remain intact.
 """
 import json
 from time import perf_counter
@@ -41,11 +41,11 @@ def seed_batch(start,stop,a,b):
         # No concurrent operation on these identities until the batch commits.
         db.execute("""INSERT INTO bfit_history_shadow.head(tenant,owner_id,revision,digest)
             SELECT %s||(i%%8)::text,%s||i::text,1,CASE WHEN i%%2=0 THEN %s ELSE %s END
-            FROM generate_series(%s,%s) g(i)""",(PREFIX,PREFIX+"owner-",a["digest"],b["digest"],start+1,stop))
+            FROM generate_series(%s::integer,%s::integer) g(i)""",(PREFIX,PREFIX+"owner-",a["digest"],b["digest"],start+1,stop))
         db.execute("""INSERT INTO bfit_history_shadow.anchor(tenant,owner_id,revision,digest,body)
             SELECT %s||(i%%8)::text,%s||i::text,1,CASE WHEN i%%2=0 THEN %s ELSE %s END,
             CASE WHEN i%%2=0 THEN %s::jsonb ELSE %s::jsonb END
-            FROM generate_series(%s,%s) g(i)""",(PREFIX,PREFIX+"owner-",a["digest"],b["digest"],Jsonb(a),Jsonb(b),start+1,stop))
+            FROM generate_series(%s::integer,%s::integer) g(i)""",(PREFIX,PREFIX+"owner-",a["digest"],b["digest"],Jsonb(a),Jsonb(b),start+1,stop))
 
 def run_population(base,second,third):
     shadow.ci_only()

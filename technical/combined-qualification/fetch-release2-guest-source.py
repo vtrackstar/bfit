@@ -1,17 +1,28 @@
 """Read-only retrieval of exact already-qualified public guest package for private CI.
 No deployment, secrets, user records or provider mutation. Reject changed sources.
 """
-import concurrent.futures,hashlib,json,pathlib,urllib.request
+import concurrent.futures,hashlib,json,pathlib,urllib.request,urllib.error,http.client,time,ssl
 BASE="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
 SEAL="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564"
 root=pathlib.Path("combined-guest-release2-source")
 def get(p):
     assert isinstance(p,str) and all(x and x not in (".","..") for x in p.split("/")) and "\\" not in p and "?" not in p and "#" not in p
     url=BASE+p
-    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"BFit-combined-source-reconciliation/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
-        assert r.status==200 and r.geturl()==url
-        b=r.read(8_000_001);assert len(b)<=8_000_000
-    return b
+    # Retry transient transport failures only. HTTP errors, redirects,
+    # integrity mismatches, certificate errors and oversized bodies fail closed.
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"BFit-combined-source-reconciliation/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+                assert r.status==200 and r.geturl()==url
+                b=r.read(8_000_001);assert len(b)<=8_000_000
+            return b
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError,TimeoutError,ConnectionError,http.client.RemoteDisconnected,http.client.IncompleteRead) as exc:
+            reason=getattr(exc,"reason",exc)
+            if isinstance(reason,ssl.SSLCertVerificationError) or not isinstance(reason,(TimeoutError,ConnectionError,http.client.RemoteDisconnected,http.client.IncompleteRead)) or attempt==2:
+                raise
+            time.sleep(2*(attempt+1))
 def sha(b):return hashlib.sha256(b).hexdigest()
 def write(p,b):
     f=root/p;f.parent.mkdir(parents=True,exist_ok=True)
