@@ -67,10 +67,14 @@ def continuity(old,new,*,scope=None):
     if key=="bfit-weekend-warrior-v1":
         require(isinstance(x,dict) and isinstance(y,dict) and isinstance(x.get("logs"),dict) and isinstance(y.get("logs"),dict),"native logs required")
         prior=x["logs"];after=y["logs"]
-        added=set(after)-set(prior)
-        require(len(added)==1 and len(after)==len(prior)+1 and all(k in after and hash_value(after[k])==hash_value(v) for k,v in prior.items()),"exact prior logs required")
-        entry=after[next(iter(added))]
-        require(isinstance(entry,dict) and entry.get("done") is True,"completed native session required")
+        import re
+        changed=[k for k in after if k not in prior or hash_value(after[k])!=hash_value(prior[k])]
+        require(len(changed)==1 and set(prior)<=set(after),"one completion and exact prior logs required")
+        k=changed[0];entry=after[k]
+        require(re.fullmatch(r"[1-4]-[0-2]",k) and isinstance(entry,dict) and entry.get("done") is True and not entry.get("interrupted"),"completed native session required")
+        if k in prior:
+            old=prior[k]
+            require(isinstance(old,dict) and old.get("done") is False and old.get("note")=="" and not old.get("interrupted") and hash_value({a:v for a,v in old.items() if a!="done"})==hash_value({a:v for a,v in entry.items() if a!="done"}),"only existing blank session completion allowed")
         y["logs"]=prior
         require(hash_value(x)==hash_value(y),"other training state changed")
         return kind
