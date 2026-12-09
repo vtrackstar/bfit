@@ -548,6 +548,10 @@ for(const type of ["supported","full"]){const body=pistolFixtures.find(f=>f[0]==
 
 for(const type of ["shallow","deep"]){const body=fixtures.find(f=>f[0]==="overhead "+type+" body")[3],arm=fixtures.find(f=>f[0]==="overhead "+type+" arm")[3];const [shoulder,hip,knee,ankle]=body;const [start,elbow,hand]=arm;const cross=(elbow[0]-start[0])*(hand[1]-start[1])-(elbow[1]-start[1])*(hand[0]-start[0]);if((hip[1]>knee[1])!==(type==="deep")||Math.abs(cross)>.05||hand[0]!==ankle[0]||ankle[1]!==175||hand[1]>=shoulder[1])throw Error("Overhead squat depth, reach or contact geometry changed: "+type);}
 
+// The floor and incline figures face left, so the fingers should extend left from each wrist.
+const push=src["milestones/first-push-up/index.html"];
+for(const [name,pattern,wrist] of [["incline",/M106 63L106 99L106 135H(\d+)/,106],["floor",/M86 109L86 145L86 181H(\d+)/,86]]){const match=push.match(pattern);if(!match||wrist-Number(match[1])!==13)throw Error("Push-up hand orientation/contact changed: "+name);}
+
 if(process.argv.includes('--render')){
  const {chromium}=await import('playwright');
  const svgTags=s=>[...s.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].map(m=>m[0]);
