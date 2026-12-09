@@ -7,7 +7,16 @@ export async function reviewNativeSync(input,receipt,reviewNativeSnapshot){
  try{
   const copy=structuredClone(input),result=await reviewBoundSync(copy,receipt);
   if(result.status!=="candidate-for-native-review")return result;
-  const review=s=>reviewNativeSnapshot({schema:1,revision:s.revision,quarantined:false,rows:s.rows});
+  // Request-scoped only: exact ordered raw bytes AND revision must match.
+  // No persistent cache, digest collision assumption or cross-account reuse.
+  const reviewed=[];
+  const review=s=>{
+   const snapshot={schema:1,revision:s.revision,quarantined:false,rows:s.rows};
+   const same=reviewed.find(({snapshot:p})=>p.revision===snapshot.revision&&p.rows.length===snapshot.rows.length&&p.rows.every(([k,v],i)=>k===snapshot.rows[i][0]&&v===snapshot.rows[i][1]));
+   if(same)return same.report;
+   const report=reviewNativeSnapshot(snapshot);
+   reviewed.push({snapshot,report});return report;
+  };
   const sources=[copy.base,copy.local,copy.remote].map(review);
   const candidate=review({revision:Math.max(copy.local.revision,copy.remote.revision),rows:result.rows});
   const reviews=[...sources,candidate];
