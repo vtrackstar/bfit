@@ -83,4 +83,19 @@ const weekend=async()=>{
 for(const edit of [n=>n.logs["1-1"].done=false,n=>n.logs["1-1"].done="true",n=>delete n.logs["1-0"],n=>n.logs["1-0"].note="edited",n=>n.logs["1-2"]={done:true},n=>n.w="2",n=>delete n.logs["1-1"]]){
  const q=await weekend();change(q,edit);ck((await review({...q,reviewNative:native})).status==="review-required","unsafe weekend change denied");
 }
-console.log(JSON.stringify({checks,scope:"fictional restored Conditioning, 50+ and Glutes append review; no upload"}));
+const mobility=async()=>{
+ const q=await fixture(),key="bfit-mobility-draft-v1",item={key:"ankle",side:"both",level:0,reps:4,streak:0,recheck:false,paused:false,history:[{date:"2026-12-01",result:"comfortable",recovered:false,level:0,reps:4}]};
+ const prior={version:2,plan:[structuredClone(item)],archive:[structuredClone(item)],settings:{minutes:10},safetyHold:null,safetyHistory:[]},next=structuredClone(prior);
+ for(const field of ["plan","archive"])next[field][0].history.push({date:"2026-12-02",result:"comfortable",recovered:false,level:0,reps:4});
+ q.base.rows=[[key,JSON.stringify(prior)]];q.remote=structuredClone(q.base);q.admission.sourceDigest=await nineSnapshotDigest(q.base);
+ q.observation.snapshot.rows[0]=[key,JSON.stringify(next)];return q;
+};
+{
+ const q=await mobility(),v=await review({...q,reviewNative:native});
+ ck(v.status==="restored-increment-reviewed"&&v.binding.scope==="restored-mobility-stable-practice-v1","paired stable mobility practice");
+ ck(!v.uploadAuthorized&&!v.applyAuthorized,"review only");
+}
+for(const edit of [n=>n.archive[0].history.pop(),n=>n.archive[0].history[1].date="2026-12-03",n=>n.plan[0].history[0].result="help",n=>n.plan[0].level++,n=>n.plan[0].history[1].recovered=true,n=>n.plan[0].history[1].interrupted=true,n=>n.plan[0].history[1].result="pain",n=>n.settings.minutes=20,n=>n.safetyHold={},n=>n.plan.push(structuredClone(n.plan[0])),n=>n.archive[0].paused=true]){
+ const q=await mobility();change(q,edit);ck((await review({...q,reviewNative:native})).status==="review-required","unsafe mobility change denied");
+}
+console.log(JSON.stringify({checks,scope:"fictional scoped routine increment review; no upload"}));
