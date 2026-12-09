@@ -15,7 +15,8 @@ class SandboxAuthSmokeTests(unittest.TestCase):
                 return httpx.Response(200,json={"id":"same" if user else "foreign","email_confirmed_at":"verified","is_anonymous":False})
             if req.url.path.endswith("/logout"):return httpx.Response(logout)
             if req.url.query==b"grant_type=password":return httpx.Response(200,json={"access_token":TOKEN,"refresh_token":REFRESH,"token_type":"bearer","user":{"id":"same"}})
-            if req.url.query==b"grant_type=refresh_token":return httpx.Response(refresh)
+            if req.url.query==b"grant_type=refresh_token":
+                return httpx.Response(200,json={"access_token":"fixture.renewed.access.token"}) if refresh==200 else httpx.Response(refresh)
             raise AssertionError("unexpected request")
         with httpx.Client(transport=httpx.MockTransport(handle)) as client:
             out=smoke(client,REF,key,EMAIL,PASS,confirmed=confirmed)
@@ -32,8 +33,11 @@ class SandboxAuthSmokeTests(unittest.TestCase):
         out,calls=self.run_flow(user=False)
         self.assertFalse(out["verifiedUser"]);self.assertTrue(out["localLogout"])
     def test_unexpected_refresh_success(self):
-        out,_=self.run_flow(refresh=200)
+        out,calls=self.run_flow(refresh=200)
         self.assertFalse(out["refreshRejectedAfterLogout"])
+        self.assertTrue(out["unexpectedRefreshCleanup"])
+        self.assertEqual(len(calls),6)
+        self.assertEqual(calls[-1][1],"/auth/v1/logout")
     def test_redirect_and_keys(self):
         out,calls=self.run_flow(redirect=True);self.assertFalse(out["unauthenticatedRejected"]);self.assertEqual(len(calls),1)
         for kwargs in (dict(key="sb_secret_never_send"),dict(confirmed=False)):
