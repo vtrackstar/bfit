@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r technical/backend/requirements.txt
-      - run: python -m unittest -v technical.backend.test_sandbox_auth_smoke technical.backend.test_sandbox_auth_isolation
+      - run: python -m unittest -v technical.backend.test_sandbox_auth_smoke technical.backend.test_sandbox_auth_isolation technical.backend.test_sandbox_auth_browser
   nine-family-consent-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
