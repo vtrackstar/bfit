@@ -2,6 +2,7 @@
 import {deriveTrainingView,registry} from "./training-read-model.mjs";
 import {organizeTraining,changeFocus,emptyFocus} from "./training-focus.mjs";
 import {readFocus,saveFocus} from "./training-focus-store.mjs";
+import {attachHistory} from "./training-history-detail.mjs";
 import {copy,metricText,statusText} from "./training-display-copy.mjs";
 const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
 const section=(host,title,description)=>{const s=el("section");s.append(el("h2",title));if(description)s.append(el("p",description));host.append(s);return s;};
@@ -19,12 +20,14 @@ export async function readDashboard(idb){
  const native=n.reviewNativeSnapshot(snapshot),routines=r.reviewRoutineSemantics(snapshot);
  const map=new Map(projection.rows),keys=[...map.keys()].filter(k=>k.startsWith("bfit-safety-v1:"));
  const ledger=globalThis.BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null});
- return {view:deriveTrainingView({status:observed.status,projection,native,routines,safety:id=>ledger.inspect(id)}),prefs};
+ const view=deriveTrainingView({status:observed.status,projection,native,routines,safety:id=>ledger.inspect(id)});
+ return {view:attachHistory(view,projection,{decodePistol:(raw,date)=>globalThis.BFitPistolJournal.decode(raw,date)}),prefs};
 }
 function renderItem(host,item,{metrics=false}={}){
  const s=section(host,item.title,statusText(item.status));
  if(warning.has(item.status))s.classList.add("warning");
  if(metrics){const a=item.metrics.map(metricText).filter(Boolean);if(a.length){const ul=el("ul");for(const x of a)ul.append(el("li",x));s.append(ul);}else if(!warning.has(item.status))s.append(el("p",copy.noProgress));}
+ if(metrics&&item.history?.entries.length){const d=el("details");d.append(el("summary","Recent saved entries"));for(const h of item.history.entries){const p=el("p");p.append(el("strong",[h.date||h.visit,h.label].filter(Boolean).join(" · ")));if(h.detail)p.append(el("span"," · "+h.detail));d.append(p);}if(item.history.totalEntries>item.history.entries.length)d.append(el("p","Open your guide to review older entries."));s.append(d);}
  link(s,"Open "+item.title,"../"+item.path);return s;
 }
 function alerts(host,organized){
@@ -51,7 +54,7 @@ export function renderDashboard(host,tab,data,controls){
  const {view,prefs}=data,p=prefs.value||emptyFocus(),o=organizeTraining(view,p);
  if(tab==="Today"){
   alerts(host,o);
-  if(o.main){const s=section(host,copy.main,o.main.title);s.append(el("p",statusText(o.main.status)));link(s,"Open "+o.main.title,"../"+o.main.path);if(o.mainSource==="single-saved-program")s.append(el("p",copy.single));}
+  if(o.main){const s=section(host,copy.main,o.main.title);s.append(el("p",statusText(o.main.status)));if(o.main.history?.next&&!warning.has(o.main.status))s.append(el("p",o.main.history.next));link(s,"Open "+o.main.title,"../"+o.main.path);if(o.mainSource==="single-saved-program")s.append(el("p",copy.single));}
   else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}
   if(o.others.length){const s=section(host,copy.other,copy.otherHelp);for(const x of o.others){s.append(el("h3",x.title),el("p",statusText(x.status)));link(s,"Open "+x.title,"../"+x.path);}}
   if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}
