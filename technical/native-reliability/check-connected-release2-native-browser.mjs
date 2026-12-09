@@ -808,6 +808,11 @@ async function aggregate(name,kind){
      const destination=await reviewDestination(browser,p,exported,owner);
      assert.deepEqual(await getSnapshot(p),snapshot,"source device unchanged after second-device revision chain");
      assert.deepEqual(await local.cacheFingerprint(p),cacheBefore);
+     const lifecycle=JSON.parse(execFileSync("python",["-m","technical.backend.run_combined_native_lifecycle"],{input:JSON.stringify({kind:"fictional-combined-native-lifecycle-v1",initial:exported.record}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+     assert.equal(lifecycle.revisions,11);assert.equal(lifecycle.records,9);assert(lifecycle.pausedExportExact&&lifecycle.deletionReviewBlocked&&lifecycle.cloudHistoryPreserved);
+     assert.deepEqual(await getSnapshot(p),snapshot,"account lifecycle does not erase local guest records");
+     assert.deepEqual(await local.cacheFingerprint(p),cacheBefore);
+     console.log(JSON.stringify({audit:"combined-native-account-lifecycle",...lifecycle,originalDeviceAndCacheExact:true}));
      console.log(JSON.stringify({audit:"combined-http-to-restored-increment-chain",initialRevision:1,finalRevision:11,records:9,additionalBlobs:10,sourceAuthorityAndCacheExact:true,...destination,scope:"HTTP first link; private intercepted restore and CI-only PostgreSQL increments; no live provider"}));
     }
     console.log(JSON.stringify({audit:"installed-offline-nine-native-consent",browser:name,programs:count,records:native.length,offlineReload:true,reconnectUnchanged:true,expiredSessionDenied:true,changedEpochDenied:true,explicitConsent:true,cacheUnchanged:true,uploadAuthorized:false,releaseAdmission:false}));
