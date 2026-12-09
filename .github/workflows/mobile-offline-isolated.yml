@@ -189,8 +189,11 @@ jobs:
           node technical/combined-qualification/stage-approved-visual-transfer.mjs
           node --check technical/combined-qualification/build-sealed-visual-preview.mjs
           node technical/combined-qualification/build-sealed-visual-preview.mjs
+          node --check technical/combined-qualification/check-installed-visual-context.mjs
+          BFIT_COMBINED_CANDIDATE_ROOT=combined-visual-preview node technical/combined-qualification/check-installed-visual-context.mjs
           node --check technical/combined-qualification/build-reading-upgrade-preview.mjs
           node technical/combined-qualification/build-reading-upgrade-preview.mjs
+          BFIT_COMBINED_CANDIDATE_ROOT=combined-reading-upgrade-preview node technical/combined-qualification/check-installed-visual-context.mjs
           node --check technical/combined-qualification/check-reading-upgrade-preview.mjs
           node technical/combined-qualification/check-reading-upgrade-preview.mjs
   installed-durable-http:
