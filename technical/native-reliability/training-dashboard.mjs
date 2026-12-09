@@ -29,11 +29,12 @@ export async function readDashboard(idb){
  return {view:attachHistory(view,projection,{today,decodePistol:(raw,date)=>date===today&&raw===pistol?.[1]?journal:null,conditioningSlots:a=>{const c=appCurrent(a);return slotStatus(c.calendar,a.history,c.replacements,Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000));}}),prefs};
 }
 export function homeTraining(data){return organizeTraining(data.view,data.prefs.value||emptyFocus());}
-function renderItem(host,item,{metrics=false}={}){
+function renderItem(host,item,{metrics=false,range="all"}={}){
  const s=section(host,item.title,statusText(item.status));
  if(warning.has(item.status))s.classList.add("warning");
  if(metrics){const a=item.metrics.map(metricText).filter(Boolean);if(a.length){const ul=el("ul");for(const x of a)ul.append(el("li",x));s.append(ul);}else if(!warning.has(item.status))s.append(el("p",copy.noProgress));}
- if(metrics&&item.history?.entries.length){const d=el("details");d.append(el("summary","Recent saved entries"));for(const h of item.history.entries){const p=el("p");p.append(el("strong",[h.date||h.visit,h.label].filter(Boolean).join(" · ")));if(h.detail)p.append(el("span"," · "+h.detail));d.append(p);}if(item.history.totalEntries>item.history.entries.length)d.append(el("p","Open your guide to review older entries."));s.append(d);}
+ const history=item.history?.ranges?.[range]||item.history;
+ if(metrics&&history?.entries.length){const d=el("details");d.append(el("summary","Recent saved entries"));for(const h of history.entries){const p=el("p");p.append(el("strong",[h.date||h.visit,h.label].filter(Boolean).join(" · ")));if(h.detail)p.append(el("span"," · "+h.detail));d.append(p);}if(history.totalEntries>history.entries.length)d.append(el("p","Open your guide to review more entries."));s.append(d);}else if(metrics&&range!=="all"&&!warning.has(item.status))s.append(el("p","No saved entries in this date view. Undated entries are available separately."));
  link(s,"Open "+item.title,"../"+item.path);return s;
 }
 function alerts(host,organized){
@@ -72,8 +73,9 @@ export function renderDashboard(host,tab,data,controls){
   alerts(host,o);
   const field=el("label",copy.filter),select=el("select");select.id="progress-program-filter";
   for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.htmlFor=select.id;host.append(field,select);
+  const rangeLabel=el("label","Show entries from"),range=el("select");range.id="progress-date-filter";rangeLabel.htmlFor=range.id;for(const [value,label] of [["all","Any time"],["week","Last 7 days"],["month","Last 30 days"],["undated","Entries without a date"]]){const option=el("option",label);option.value=value;range.append(option);}host.append(rangeLabel,range,el("p","Totals are for all saved training in each guide. The date choice changes the recent entries shown. Some guides save a week or visit instead of a date."));
   const count=el("p");count.className="training-filter-status";count.setAttribute("role","status");count.setAttribute("aria-live","polite");host.append(count);const result=el("div");result.className="training-progress-results";host.append(result);
-  function draw(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value);for(const x of filtered.progress)renderItem(result,x,{metrics:true});count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=draw;draw();return;
+  function draw(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value);for(const x of filtered.progress)renderItem(result,x,{metrics:true,range:range.value});count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=range.onchange=draw;draw();return;
  }
  if(tab==="Train"){manage(host,data,controls);}
 }
