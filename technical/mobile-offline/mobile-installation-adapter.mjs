@@ -56,12 +56,20 @@ export function mobileManager({origin,cohort,loopback=false}){
  js=exact(js,'function controls(){','function controls(){repair.disabled=busy||!available||!reg?.active||!!reg?.installing||!!reg?.waiting;');
  js=exact(js,'check.onclick=()=>run(()=>refresh({verify:true}));','check.onclick=()=>run(async()=>{status.textContent="Checking saved download…";open.hidden=true;await refresh({verify:true});});\nrepair.onclick=()=>run(async()=>{status.textContent="Checking and repairing downloaded files…";open.hidden=true;const result=await ask(reg.active,false,"bfit-mobile-repair");if(!result.complete)throw Error("Repair not verified");await refresh({verify:true});});');
 
+ // Read-only count: names alone never establish completeness, age or safe removal.
+ js=exact(js,'async function refresh({verify=false}={}){',`async function refresh({verify=false}={}){
+ try{
+  const names=(await caches.keys()).filter(n=>/^bfit-mobile-training-v1-[a-f0-9]{64}$/.test(n));
+  el("versions").textContent=names.length+" training download cache"+(names.length===1?"":"s")+" found in this browser. This count can include incomplete or older versions. It does not indicate how much storage can safely be freed.";
+ }catch{el("versions").textContent="Training download cache count unavailable.";}
+ `);
  js=exact(js,'close all training tabs before reopening.','close all open BFit windows, including this page, before reopening.');
  let html=pin("offline-training-downloads-diagnostic.html","58e2b34144fbb78232bf51e948a28c725e7726e9");
  html=exact(html,'BFit Training · private test','BFit Training');
  html=exact(html,'<h1>Offline training downloads</h1>','<h1>Offline training downloads</h1><p>Prepare BFit before travelling or training somewhere without a connection.</p><details><summary>Add BFit to your home screen</summary><ol><li>On iPhone, open BFit in Safari, use Share, then Add to Home Screen.</li><li>On Android, open BFit in Chrome and look for Install app or Add to Home screen in the browser menu.</li><li>Open BFit from its new icon while connected, then check or download your training files there. Your browser and installed app may keep separate records.</li></ol><p>Menu options vary by device. Adding the icon alone does not download training.</p></details>');
  html=exact(html,'<h2 id="size-title">Space needed</h2>','<h2 id="size-title">Space needed</h2><p>Training and educational guides are separate downloads. You can choose which educational guides to save.</p><p><a href="'+scope+'offline/pilot.html">Manage educational downloads</a></p>');
  html=exact(html,'Updates may temporarily need space for two versions. Keep your own backup. Browser storage can be cleared or evicted.','Updates may temporarily need space for two versions. Save a backup of your training records from BFit before clearing browser data or changing devices. Browser storage is not guaranteed to be permanent.');
+ html=exact(html,'<p id="storage">Browser storage estimate not checked.</p>','<p id="storage">Browser storage estimate not checked.</p><p id="versions">Checking training download caches…</p><p>Downloaded application files are separate from personal training records. Do not clear website data to remove an old download.</p>');
  html=exact(html,'</head>','<style>summary{min-height:44px;padding:.5rem 0;cursor:pointer}button{min-height:44px;max-width:100%;white-space:normal}a{overflow-wrap:anywhere}main{min-width:0}details{margin:1rem 0}summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}</style></head>');
 
  html=exact(html,'<button id="check" disabled>Check saved download</button>','<button id="check" disabled>Check saved download</button> <button id="repair" disabled>Repair downloaded files</button><p>Repair replaces only missing or damaged application files when connected. It does not reset your training records.</p>');
