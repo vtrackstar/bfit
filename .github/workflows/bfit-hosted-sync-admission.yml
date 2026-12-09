@@ -4,6 +4,7 @@ on:
     branches: [feature/bfit-combined-account-offline-2026-12-09]
     paths:
       - 'technical/backend/*hosted_sync_admission_candidate.py'
+      - 'technical/backend/*hosted_sync_transaction_rehearsal.py'
       - '.github/workflows/bfit-hosted-sync-admission.yml'
 permissions:
   contents: read
@@ -16,3 +17,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest -v technical.backend.test_hosted_sync_admission_candidate
+      - run: python3 -m unittest -v technical.backend.test_hosted_sync_transaction_rehearsal
