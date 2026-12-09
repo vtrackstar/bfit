@@ -23,6 +23,26 @@ export function mobileManager({origin,cohort,loopback=false}){
  w=exact(w,'new URL("/diagnostic-downloads.html",prefix).href','new URL("install/download.html",prefix).href');
  w=exact(w,'const name="bfit-training-diagnostic-"+COHORT.id;','const name="bfit-mobile-training-v1-"+COHORT.id;');
  w=exact(w,'const prefix=new URL(self.registration.scope),','const prefix=new URL(self.registration.scope);\nif(prefix.href!=='+JSON.stringify(origin+scope)+')throw Error("Unreviewed worker scope");\nconst ');
+ // Repair only the current cohort, under an explicit request from its manager.
+ w=exact(w,' if(data?.kind!=="bfit-diagnostic-download-status"||typeof data.verify!=="boolean")return;',` if(data?.kind==="bfit-mobile-repair"){
+  if(repairing){port.postMessage({complete:false});port.close();return;}
+  repairing=true;
+  event.waitUntil((async()=>{
+   let complete=false;
+   try{
+    if(self.registration.active?.scriptURL!==self.location.href||self.registration.installing||self.registration.waiting)throw Error("Update in progress");
+    const c=await caches.open(name);
+    for(const [url,e] of entries){
+     let valid=false;try{await verified(await c.match(url),e);valid=true;}catch{}
+     if(!valid){const r=await fetch(url,{cache:"no-store",credentials:"omit",redirect:"error"});await c.put(url,await verified(r,e));}
+    }
+    await checkComplete(c);complete=true;
+   }catch{}finally{repairing=false;}
+   port.postMessage({complete});port.close();
+  })());return;
+ }
+ if(data?.kind!=="bfit-diagnostic-download-status"||typeof data.verify!=="boolean")return;`);
+ w=exact(w,'let installingFresh=false,cancelRequested=false;','let installingFresh=false,cancelRequested=false,repairing=false;');
  w=exact(w,'<meta charset="utf-8"><title>BFit resource unavailable</title>','<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFit resource unavailable</title>');
  w=exact(w,'Your saved training records have not been replaced.</p></main>','Your saved training records have not been replaced.</p><p><a href="'+managerPath+'">Check your download when connected</a></p></main>');
  let js=pin("offline-training-downloads-diagnostic.mjs","af7ae778c5b06e01559ccd61b03924f0aa1572e2");
@@ -32,9 +52,15 @@ export function mobileManager({origin,cohort,loopback=false}){
  js=exact(js,'/^bfit-training-diagnostic-[a-f0-9]{64}$/','/^bfit-mobile-training-v1-[a-f0-9]{64}$/');
  js=exact(js,'register(script,{scope})','register(script,{scope,updateViaCache:"none"})');
  js=exact(js,'await refresh();','await refresh({verify:true});');
+ js=exact(js,'let busy=false,','const repair=document.getElementById("repair");\nlet busy=false,');
+ js=exact(js,'function controls(){','function controls(){repair.disabled=busy||!available||!reg?.active||!!reg?.installing||!!reg?.waiting;');
+ js=exact(js,'check.onclick=()=>run(()=>refresh({verify:true}));','check.onclick=()=>run(()=>refresh({verify:true}));\nrepair.onclick=()=>run(async()=>{status.textContent="Checking and repairing downloaded files…";open.hidden=true;const result=await ask(reg.active,false,"bfit-mobile-repair");if(!result.complete)throw Error("Repair not verified");await refresh({verify:true});});');
+
  js=exact(js,'close all training tabs before reopening.','close all open BFit windows, including this page, before reopening.');
  let html=pin("offline-training-downloads-diagnostic.html","58e2b34144fbb78232bf51e948a28c725e7726e9");
  html=exact(html,'BFit Training · private test','BFit Training');
+ html=exact(html,'<button id="check" disabled>Check saved download</button>','<button id="check" disabled>Check saved download</button> <button id="repair" disabled>Repair downloaded files</button><p>Repair replaces only missing or damaged application files when connected. It does not reset your training records.</p>');
+
  html=exact(html,'/bfit/app-rehearsal/app/index.html',entry);
  html=exact(html,'/diagnostic-downloads.mjs',scope+"install/download.mjs");
  html=exact(html,'This management page needs a connection. Saved training can be opened separately when disconnected.','Use this page while connected. After the download is verified, open BFit training and check that it works in airplane mode. <a href="'+entry+'">Back to BFit</a>.');
