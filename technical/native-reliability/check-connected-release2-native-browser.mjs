@@ -40,6 +40,148 @@ async function completePistolWorkout(p,expectedWorkouts){
   const finish=p.locator("#screen .card").filter({has:btn(p,"Save Workout")});await status(finish);await btn(p,"Save Workout").click();await p.waitForURL(/#progress$/);
   await poll(async()=>p.evaluate(async expectedWorkouts=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),raw=r.snapshot?.rows.find(([k])=>k==="bfit-first-pistol-squat-v1")?.[1],d=new Date(),date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");if(!raw)return false;const q=globalThis.BFitPistolJournal.decode(raw,date);return q.ok&&q.state.history.length===expectedWorkouts&&!q.state.activeSession&&q.state.history.at(-1).complete===true;},expectedWorkouts),"native completed pistol workout");
 }
+async function replay_first_push_up(p,snapshot,origin,name){
+ const key="bfit-first-pushup-v1";assert(read.item.history.entries.some(x=>x.label==="Starting check")&&read.item.history.entries.some(x=>x.label==="Saved practice"),"starting check and completed record separate");checks++;}
+  if(family.id==="weekend-warrior"){assert(read.item.history.entries.some(x=>x.label==="Completed session"),"native completed session displayed");checks++;}
+  assert(read.item.started===true||read.item.status==="review-next-step","saved training recognized");checks++;
+  assert.equal(await p.locator(".training-progress-results section").count(),1);checks++;
+  assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
+  // Native authority only, never project away unknown or safety records.
+  const snapshot=await getSnapshot(p),s=candidate(snapshot),verify=reviewNative(p),proof=await verify(s);
+  const actual=await reviewNineFamilySync(input(s),verify);
+  const needsReview=s.rows.some(([k])=>!nativeKeys.includes(k))||proof.native.attempt!=="absent"||proof.native.guides.some(g=>g.safety!=="no-recorded-hold"||g.interrupted||!["native-valid","absent"].includes(g.status))||proof.routines.records.some(g=>g.recoveryRequired||g.interrupted||!["semantic-checks-passed","absent"].includes(g.semanticStatus));
+  assert.equal(actual.status,needsReview?"review-required":"nine-family-candidate-reviewed","actual native proof parity");accountChecks++;
+  assert(!actual.uploadAuthorized&&!actual.restoreAuthorized&&!actual.applyAuthorized&&!actual.trainingAuthorized,"no authority granted");accountChecks++;
+  if(!needsReview){assert.deepEqual(new Map(actual.rows),new Map(s.rows),"unchanged native rows");assert.equal(actual.validatorCalls,1,"identical snapshot validated once");}
+  const foreign=input(s);foreign.remote.subject="fixture-different";let invoked=0;
+  const denied=await reviewNineFamilySync(foreign,async x=>{invoked++;return verify(x);});assert.equal(denied.status,"review-required");assert.equal(invoked,0,"wrong subject denied before validation");
+  // Real preference save in the guest app must not alter native snapshot or review candidate.
+  await p.goto(origin+"app/index.html#today");await p.locator(".training-management summary").click();await p.getByRole("combobox",{name:"Training guide",exact:true}).selectOption(family.id);await p.getByRole("combobox",{name:"Show this guide as",exact:true}).selectOption("hidden");await btn(p,"Save training choice").click();await p.getByRole("heading",{name:"Hidden from Today",exact:true}).waitFor();
+  assert.deepEqual(await getSnapshot(p),snapshot,"display preferences are not native training rows");accountChecks++;
+  const prefs=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-focus-store.mjs");return d.readFocus(indexedDB);});assert(prefs.value.hidden.includes(family.id),"real preference saved separately");accountChecks++;
+  const second=await reviewNineFamilySync(input(candidate(await getSnapshot(p))),verify);assert.deepEqual(second,actual,"preference cannot change sync review");accountChecks++;
+  if(family.id==="first-push-up"){
+   // Capture the exact prior saved workout, then perform a second actual
+   // native session on another civil day. Replay in the original page context.
+   const prior=snapshot.rows.find(([k])=>k===key)[1];
+   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
+   await p.goto(origin+"milestones/first-push-up/index.html#workout");
+   await p.locator("#logForm").waitFor();
+   const previous=JSON.parse(prior);
+   for(const [i,field] of (await p.locator('#logForm input[id^="rep"]').all()).entries())await field.fill(String(previous.plan.targets[i]));
+   await p.locator("#recovery").selectOption("ready");
+   await p.locator('#logForm input[name="effortChoice"][value="manageable"]').check();
+   await p.locator('#logForm input[name="logPainChoice"][value="no"]').check();
+   if(await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').count())await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').check();
+   await waitIdle(p);
+   // Wait for the actual form autosave transaction, not just visible idle text.
+   const liveDraft=await p.evaluate(()=>({timestamp:state.entriesUpdatedAt,fields:structuredClone(state.resumeFields)}));
+   await poll(async()=>{const saved=await row(p,key);return saved?.entriesUpdatedAt===liveDraft.timestamp&&JSON.stringify(saved.resumeFields)===JSON.stringify(liveDraft.fields);},"exact native autosave");
+   const beforeSubmit=await getSnapshot(p),draft=JSON.parse(beforeSubmit.rows.find(([k])=>k===key)[1]);
+   const withoutDraft=x=>{const q=structuredClone(x);delete q.resumeFields;delete q.entriesUpdatedAt;return q;};
+   assert.deepEqual(withoutDraft(draft),withoutDraft(previous),"only native form autosave may change before submission");
+   assert(typeof draft.entriesUpdatedAt==="string"&&Number.isFinite(Date.parse(draft.entriesUpdatedAt)),"independently observed draft timestamp");
+   // A final blur/change can autosave when the button receives focus. Capture
+   // native state at the click boundary, before the actual save handler runs.
+   await p.evaluate(()=>{document.addEventListener("click",e=>{if(e.target.closest("#logForm button")?.textContent.trim()==="Save session")globalThis.__fixturePreSave=structuredClone(state);},{capture:true});});
+   await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
+   const atSubmit=await p.evaluate(()=>globalThis.__fixturePreSave);
+   // Observe the fixed browser clock independently of the resulting record.
+   const submitClock=await p.evaluate(()=>new Date().toISOString());
+   assert.deepEqual(withoutDraft(atSubmit),withoutDraft(previous),"no unrelated native change at submit");
+   assert(Number.isFinite(Date.parse(atSubmit.entriesUpdatedAt)));
+   await waitRow(p,key,"history.1");await waitIdle(p);
+   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===key)[1];
+   // Use the real global native decision function; no extracted duplicate.
+   const replayNative=async ({prior,entry})=>p.evaluate(({prior,entry,draftTimestamp,submitClock})=>{
+    const a=JSON.parse(prior);
+    if(typeof decide!=="function"||typeof validState!=="function"||!validState(a))return null;
+    const day=new Date(entry.date),d=[day.getFullYear(),String(day.getMonth()+1).padStart(2,"0"),String(day.getDate()).padStart(2,"0")].join("-");
+    const nextPlan=decide(structuredClone(a.plan),structuredClone(entry));
+    if(nextPlan.paused||nextPlan.recheck||entry.changed||entry.pain!=="no")return null;
+    if(Date.parse(draftTimestamp)>Date.parse(entry.date)||entry.date!==submitClock)return null;
+    a.entriesUpdatedAt=submitClock;
+    delete a.resumeFields;a.history.push(entry);a.profile=entry.setup;a.plan=nextPlan;a.plan.practiceFinishedDay=d;a.draft=null;
+    return validState(a)?JSON.stringify(a):null;
+   },{prior,entry,draftTimestamp:atSubmit.entriesUpdatedAt,submitClock});
+   const actualReplay=await replayNative({prior,entry:JSON.parse(next).history.at(-1)});
+   const expectedRecord=JSON.parse(next),replayedRecord=actualReplay?JSON.parse(actualReplay):null;
+   if(!replayedRecord||JSON.stringify(replayedRecord)!==JSON.stringify(expectedRecord)){
+    const differences=(a,b,path="")=>{if(JSON.stringify(a)===JSON.stringify(b))return [];if(a&&b&&typeof a==="object"&&typeof b==="object")return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>differences(a[k],b[k],path+"."+k));return [path];};
+    console.log(JSON.stringify({audit:"pushup-replay-diagnostic",browser:name,engine:await p.evaluate(()=>({decide:typeof decide,validState:typeof validState})),replayed:!!replayedRecord,differingPaths:differences(replayedRecord,expectedRecord).slice(0,40),timestampEvidence:{prior:previous.entriesUpdatedAt,draft:draft.entriesUpdatedAt,submit:atSubmit.entriesUpdatedAt,clock:submitClock,actual:expectedRecord.entriesUpdatedAt,replayed:replayedRecord?.entriesUpdatedAt,entry:expectedRecord.history.at(-1).date}}));
+   }
+   const review=await reviewMilestoneTransition({key:key,prior,next,replayNative,fictional:true});
+   assert.equal(review.status,"milestone-transition-reviewed",review.reason);
+   const tampered=JSON.parse(next);tampered.plan.targets[0]++;
+   assert.equal((await reviewMilestoneTransition({key:key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
+   const alteredTimestamp=JSON.parse(next);alteredTimestamp.entriesUpdatedAt="2000-01-01T00:00:00.000Z";
+   assert.equal((await reviewMilestoneTransition({key:key,prior,next:JSON.stringify(alteredTimestamp),replayNative,fictional:true})).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),after);
+   
+   console.log(JSON.stringify({audit:"actual-pushup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
+   return async q=>reviewMilestoneTransition({...q,replayNative,fictional:true});
+}
+async function replay_first_pull_up(p,snapshot,origin,name){
+ const key="bfit-first-pullup-v1";
+   const prior=snapshot.rows.find(([k])=>k===key)[1],previous=JSON.parse(prior);
+   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
+   await p.goto(origin+"milestones/first-pull-up/index.html#workout");
+   await p.locator("#workout").waitFor();
+   if(!await p.locator("#r1").evaluate(x=>x.readOnly))await p.locator("#r1").fill(String(previous.targets[0]));
+   await p.locator("#r2").fill(String(previous.targets[1]));
+   if(await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').count())await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').check();
+   for(const [field,value] of [["effort","steady"],["recovery","ready"],["pain","no"],["changed","no"],["bridge","skip"]]){
+    const input=p.locator('#workout input[name="'+field+'"][value="'+value+'"]');if(await input.count())await input.check();
+   }
+   await waitIdle(p);
+   const draft=JSON.parse((await getSnapshot(p)).rows.find(([k])=>k===key)[1]);
+   const withoutDraft=x=>{const q=structuredClone(x);delete q.drafts.workout;return q;};
+   assert.deepEqual(withoutDraft(draft),withoutDraft(previous),"only native workout draft may change before submission");
+   assert(await p.locator("#workout").evaluate(f=>f.checkValidity()));
+   await btn(p,"Save session").click();await waitRow(p,key,"history.1");await waitIdle(p);
+   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===key)[1];
+   const replayNative=async ({prior,entry:r})=>p.evaluate(({prior,r})=>{
+    const a=JSON.parse(prior);
+    if(typeof advance!=="function"||typeof valid!=="function"||!valid(a)||a.paused||a.recheck||r.changed||r.pain!=="no"||r.recovery!=="ready")return null;
+    if(JSON.stringify(workoutPlan(a).targets)!==JSON.stringify(r.targets)||JSON.stringify(a.profile)!==JSON.stringify(r.profile))return null;
+    if(r.bridge!=="skip")a.bridge=r.bridge;
+    a.history.push(r);advance(a,r);delete a.drafts.workout;
+    return valid(a)?JSON.stringify(a):null;
+   },{prior,r});
+   const review=await reviewMilestoneTransition({key:key,prior,next,replayNative,fictional:true});
+   if(review.status!=="milestone-transition-reviewed"){
+    const raw=await replayNative({prior,entry:JSON.parse(next).history.at(-1)}),actual=raw?JSON.parse(raw):null,expected=JSON.parse(next);
+    console.log(JSON.stringify({audit:"pullup-replay-diagnostic",browser:name,replayed:!!actual,differingFields:actual?[...new Set([...Object.keys(actual),...Object.keys(expected)])].filter(k=>JSON.stringify(actual[k])!==JSON.stringify(expected[k])):[]}));
+   }
+   assert.equal(review.status,"milestone-transition-reviewed",review.reason);
+   const tampered=JSON.parse(next);tampered.targets[0]++;
+   assert.equal((await reviewMilestoneTransition({key:key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),after);
+   console.log(JSON.stringify({audit:"actual-pullup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
+   return async q=>reviewMilestoneTransition({...q,replayNative,fictional:true});
+}
+async function replay_first_pistol_squat(p,snapshot,origin,name){
+ const key="bfit-first-pistol-squat-v1";
+   const prior=snapshot.rows.find(([k])=>k===key)[1];
+   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
+   await p.goto(origin+"milestones/first-pistol-squat/index.html#workout");
+   await completePistolWorkout(p,2);
+   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===key)[1];
+   const proof=await p.evaluate(({prior,next})=>{
+    const j=globalThis.BFitPistolJournal,d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+    const old=j.decode(prior,day),incoming=j.decode(next,day);
+    if(!old.ok||!incoming.ok)return {ok:false};
+    const preview=j.previewRestore(old.journal,next,day);
+    const rollback=j.previewRestore(incoming.journal,prior,day);
+    return {ok:preview.ok,rollbackDenied:!rollback.ok,historyPreserved:JSON.stringify(old.state.history)===JSON.stringify(incoming.state.history.slice(0,-1)),workouts:incoming.state.history.length,complete:incoming.state.history.at(-1)?.complete===true,active:!!incoming.state.activeSession,actionsAdded:incoming.journal.actions.length-old.journal.actions.length};
+   },{prior,next});
+   assert(proof.ok&&proof.rollbackDenied&&proof.historyPreserved&&proof.workouts===2&&proof.complete&&!proof.active&&proof.actionsAdded>0,"native journal replay and exact prior history");
+   assert.deepEqual(await getSnapshot(p),after);
+   console.log(JSON.stringify({audit:"actual-pistol-native-journal",browser:name,...proof,sourceUnchanged:true}));
+   const replayNative=async ({prior,actions})=>p.evaluate(({prior,actions})=>{const j=globalThis.BFitPistolJournal,d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");const old=j.decode(prior,day);if(!old.ok)return null;let journal=old.journal;for(const a of actions){const q=j.dispatch(journal,a.method,a.args,day);if(!q.ok)return null;journal=q.journal;}const q=j.encode(journal,day);return q.ok?q.text:null;},{prior,actions});
+   assert.equal((await reviewMilestoneTransition({key,prior,next,replayNative,fictional:true})).status,"milestone-transition-reviewed");
+   return async q=>reviewMilestoneTransition({...q,replayNative,fictional:true});
+}
 const cases=[
  {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
   await go(p,"milestones/first-push-up/index.html#setup");await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await btn(p,"Continue to movement check").click();await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await btn(p,"Record check").click();await btn(p,"Use this surface").click();await waitRow(p,"bfit-first-pushup-v1","profile");
@@ -468,140 +610,9 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
   if(family.id==="first-pistol-squat"){assert(read.item.history.entries.some(x=>x.label==="Completed workout"),"pistol completed history");checks++;}
   if(family.id==="first-5k"){assert(read.item.history.entries.some(x=>x.label==="Saved running or walking entry")&&!read.item.history.entries.some(x=>x.label==="Completed running or walking session"),"shortened running record not promoted");checks++;}
   if(family.id==="build-conditioning"){assert.equal(read.item.metrics.find(x=>x.unit==="scheduled-session-entries")?.value,1,"scheduled record independent of outside activity");checks++;assert(read.item.history.entries.some(x=>x.label==="Outside activity")&&read.item.history.entries.some(x=>x.label==="Recorded session"),"two distinct history records");checks++;}
-  if(family.id==="first-push-up"){assert(read.item.history.entries.some(x=>x.label==="Starting check")&&read.item.history.entries.some(x=>x.label==="Saved practice"),"starting check and completed record separate");checks++;}
-  if(family.id==="weekend-warrior"){assert(read.item.history.entries.some(x=>x.label==="Completed session"),"native completed session displayed");checks++;}
-  assert(read.item.started===true||read.item.status==="review-next-step","saved training recognized");checks++;
-  assert.equal(await p.locator(".training-progress-results section").count(),1);checks++;
-  assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
-  // Native authority only, never project away unknown or safety records.
-  const snapshot=await getSnapshot(p),s=candidate(snapshot),verify=reviewNative(p),proof=await verify(s);
-  const actual=await reviewNineFamilySync(input(s),verify);
-  const needsReview=s.rows.some(([k])=>!nativeKeys.includes(k))||proof.native.attempt!=="absent"||proof.native.guides.some(g=>g.safety!=="no-recorded-hold"||g.interrupted||!["native-valid","absent"].includes(g.status))||proof.routines.records.some(g=>g.recoveryRequired||g.interrupted||!["semantic-checks-passed","absent"].includes(g.semanticStatus));
-  assert.equal(actual.status,needsReview?"review-required":"nine-family-candidate-reviewed","actual native proof parity");accountChecks++;
-  assert(!actual.uploadAuthorized&&!actual.restoreAuthorized&&!actual.applyAuthorized&&!actual.trainingAuthorized,"no authority granted");accountChecks++;
-  if(!needsReview){assert.deepEqual(new Map(actual.rows),new Map(s.rows),"unchanged native rows");assert.equal(actual.validatorCalls,1,"identical snapshot validated once");accountChecks+=2;}
-  const foreign=input(s);foreign.remote.subject="fixture-different";let invoked=0;
-  const denied=await reviewNineFamilySync(foreign,async x=>{invoked++;return verify(x);});assert.equal(denied.status,"review-required");assert.equal(invoked,0,"wrong subject denied before validation");accountChecks+=2;
-  // Real preference save in the guest app must not alter native snapshot or review candidate.
-  await go(p,"app/index.html#today");await p.locator(".training-management summary").click();await p.getByRole("combobox",{name:"Training guide",exact:true}).selectOption(family.id);await p.getByRole("combobox",{name:"Show this guide as",exact:true}).selectOption("hidden");await btn(p,"Save training choice").click();await p.getByRole("heading",{name:"Hidden from Today",exact:true}).waitFor();
-  assert.deepEqual(await getSnapshot(p),snapshot,"display preferences are not native training rows");accountChecks++;
-  const prefs=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-focus-store.mjs");return d.readFocus(indexedDB);});assert(prefs.value.hidden.includes(family.id),"real preference saved separately");accountChecks++;
-  const second=await reviewNineFamilySync(input(candidate(await getSnapshot(p))),verify);assert.deepEqual(second,actual,"preference cannot change sync review");accountChecks++;
-  if(family.id==="first-push-up"){
-   // Capture the exact prior saved workout, then perform a second actual
-   // native session on another civil day. Replay in the original page context.
-   const prior=snapshot.rows.find(([k])=>k===family.key)[1];
-   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
-   await go(p,"milestones/first-push-up/index.html#workout");
-   await p.locator("#logForm").waitFor();
-   const previous=JSON.parse(prior);
-   for(const [i,field] of (await p.locator('#logForm input[id^="rep"]').all()).entries())await field.fill(String(previous.plan.targets[i]));
-   await p.locator("#recovery").selectOption("ready");
-   await p.locator('#logForm input[name="effortChoice"][value="manageable"]').check();
-   await p.locator('#logForm input[name="logPainChoice"][value="no"]').check();
-   if(await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').count())await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').check();
-   await waitIdle(p);
-   // Wait for the actual form autosave transaction, not just visible idle text.
-   const liveDraft=await p.evaluate(()=>({timestamp:state.entriesUpdatedAt,fields:structuredClone(state.resumeFields)}));
-   await poll(async()=>{const saved=await row(p,family.key);return saved?.entriesUpdatedAt===liveDraft.timestamp&&JSON.stringify(saved.resumeFields)===JSON.stringify(liveDraft.fields);},"exact native autosave");
-   const beforeSubmit=await getSnapshot(p),draft=JSON.parse(beforeSubmit.rows.find(([k])=>k===family.key)[1]);
-   const withoutDraft=x=>{const q=structuredClone(x);delete q.resumeFields;delete q.entriesUpdatedAt;return q;};
-   assert.deepEqual(withoutDraft(draft),withoutDraft(previous),"only native form autosave may change before submission");
-   assert(typeof draft.entriesUpdatedAt==="string"&&Number.isFinite(Date.parse(draft.entriesUpdatedAt)),"independently observed draft timestamp");
-   // A final blur/change can autosave when the button receives focus. Capture
-   // native state at the click boundary, before the actual save handler runs.
-   await p.evaluate(()=>{document.addEventListener("click",e=>{if(e.target.closest("#logForm button")?.textContent.trim()==="Save session")globalThis.__fixturePreSave=structuredClone(state);},{capture:true});});
-   await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
-   const atSubmit=await p.evaluate(()=>globalThis.__fixturePreSave);
-   // Observe the fixed browser clock independently of the resulting record.
-   const submitClock=await p.evaluate(()=>new Date().toISOString());
-   assert.deepEqual(withoutDraft(atSubmit),withoutDraft(previous),"no unrelated native change at submit");
-   assert(Number.isFinite(Date.parse(atSubmit.entriesUpdatedAt)));
-   await waitRow(p,family.key,"history.1");await waitIdle(p);
-   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
-   // Use the real global native decision function; no extracted duplicate.
-   const replayNative=async ({prior,entry})=>p.evaluate(({prior,entry,draftTimestamp,submitClock})=>{
-    const a=JSON.parse(prior);
-    if(typeof decide!=="function"||typeof validState!=="function"||!validState(a))return null;
-    const day=new Date(entry.date),d=[day.getFullYear(),String(day.getMonth()+1).padStart(2,"0"),String(day.getDate()).padStart(2,"0")].join("-");
-    const nextPlan=decide(structuredClone(a.plan),structuredClone(entry));
-    if(nextPlan.paused||nextPlan.recheck||entry.changed||entry.pain!=="no")return null;
-    if(Date.parse(draftTimestamp)>Date.parse(entry.date)||entry.date!==submitClock)return null;
-    a.entriesUpdatedAt=submitClock;
-    delete a.resumeFields;a.history.push(entry);a.profile=entry.setup;a.plan=nextPlan;a.plan.practiceFinishedDay=d;a.draft=null;
-    return validState(a)?JSON.stringify(a):null;
-   },{prior,entry,draftTimestamp:atSubmit.entriesUpdatedAt,submitClock});
-   const actualReplay=await replayNative({prior,entry:JSON.parse(next).history.at(-1)});
-   const expectedRecord=JSON.parse(next),replayedRecord=actualReplay?JSON.parse(actualReplay):null;
-   if(!replayedRecord||JSON.stringify(replayedRecord)!==JSON.stringify(expectedRecord)){
-    const differences=(a,b,path="")=>{if(JSON.stringify(a)===JSON.stringify(b))return [];if(a&&b&&typeof a==="object"&&typeof b==="object")return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>differences(a[k],b[k],path+"."+k));return [path];};
-    console.log(JSON.stringify({audit:"pushup-replay-diagnostic",browser:name,engine:await p.evaluate(()=>({decide:typeof decide,validState:typeof validState})),replayed:!!replayedRecord,differingPaths:differences(replayedRecord,expectedRecord).slice(0,40),timestampEvidence:{prior:previous.entriesUpdatedAt,draft:draft.entriesUpdatedAt,submit:atSubmit.entriesUpdatedAt,clock:submitClock,actual:expectedRecord.entriesUpdatedAt,replayed:replayedRecord?.entriesUpdatedAt,entry:expectedRecord.history.at(-1).date}}));
-   }
-   const review=await reviewMilestoneTransition({key:family.key,prior,next,replayNative,fictional:true});
-   assert.equal(review.status,"milestone-transition-reviewed",review.reason);
-   const tampered=JSON.parse(next);tampered.plan.targets[0]++;
-   assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
-   const alteredTimestamp=JSON.parse(next);alteredTimestamp.entriesUpdatedAt="2000-01-01T00:00:00.000Z";
-   assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(alteredTimestamp),replayNative,fictional:true})).status,"review-required");
-   assert.deepEqual(await getSnapshot(p),after);
-   accountChecks+=6;
-   console.log(JSON.stringify({audit:"actual-pushup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
-  }
-  if(family.id==="first-pull-up"){
-   const prior=snapshot.rows.find(([k])=>k===family.key)[1],previous=JSON.parse(prior);
-   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
-   await go(p,"milestones/first-pull-up/index.html#workout");
-   await p.locator("#workout").waitFor();
-   if(!await p.locator("#r1").evaluate(x=>x.readOnly))await p.locator("#r1").fill(String(previous.targets[0]));
-   await p.locator("#r2").fill(String(previous.targets[1]));
-   if(await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').count())await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').check();
-   for(const [field,value] of [["effort","steady"],["recovery","ready"],["pain","no"],["changed","no"],["bridge","skip"]]){
-    const input=p.locator('#workout input[name="'+field+'"][value="'+value+'"]');if(await input.count())await input.check();
-   }
-   await waitIdle(p);
-   const draft=JSON.parse((await getSnapshot(p)).rows.find(([k])=>k===family.key)[1]);
-   const withoutDraft=x=>{const q=structuredClone(x);delete q.drafts.workout;return q;};
-   assert.deepEqual(withoutDraft(draft),withoutDraft(previous),"only native workout draft may change before submission");
-   assert(await p.locator("#workout").evaluate(f=>f.checkValidity()));
-   await btn(p,"Save session").click();await waitRow(p,family.key,"history.1");await waitIdle(p);
-   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
-   const replayNative=async ({prior,entry:r})=>p.evaluate(({prior,r})=>{
-    const a=JSON.parse(prior);
-    if(typeof advance!=="function"||typeof valid!=="function"||!valid(a)||a.paused||a.recheck||r.changed||r.pain!=="no"||r.recovery!=="ready")return null;
-    if(JSON.stringify(workoutPlan(a).targets)!==JSON.stringify(r.targets)||JSON.stringify(a.profile)!==JSON.stringify(r.profile))return null;
-    if(r.bridge!=="skip")a.bridge=r.bridge;
-    a.history.push(r);advance(a,r);delete a.drafts.workout;
-    return valid(a)?JSON.stringify(a):null;
-   },{prior,r});
-   const review=await reviewMilestoneTransition({key:family.key,prior,next,replayNative,fictional:true});
-   if(review.status!=="milestone-transition-reviewed"){
-    const raw=await replayNative({prior,entry:JSON.parse(next).history.at(-1)}),actual=raw?JSON.parse(raw):null,expected=JSON.parse(next);
-    console.log(JSON.stringify({audit:"pullup-replay-diagnostic",browser:name,replayed:!!actual,differingFields:actual?[...new Set([...Object.keys(actual),...Object.keys(expected)])].filter(k=>JSON.stringify(actual[k])!==JSON.stringify(expected[k])):[]}));
-   }
-   assert.equal(review.status,"milestone-transition-reviewed",review.reason);
-   const tampered=JSON.parse(next);tampered.targets[0]++;
-   assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
-   assert.deepEqual(await getSnapshot(p),after);accountChecks+=5;
-   console.log(JSON.stringify({audit:"actual-pullup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
-  }
-  if(family.id==="first-pistol-squat"){
-   const prior=snapshot.rows.find(([k])=>k===family.key)[1];
-   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
-   await go(p,"milestones/first-pistol-squat/index.html#workout");
-   await completePistolWorkout(p,2);
-   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
-   const proof=await p.evaluate(({prior,next})=>{
-    const j=globalThis.BFitPistolJournal,d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
-    const old=j.decode(prior,day),incoming=j.decode(next,day);
-    if(!old.ok||!incoming.ok)return {ok:false};
-    const preview=j.previewRestore(old.journal,next,day);
-    const rollback=j.previewRestore(incoming.journal,prior,day);
-    return {ok:preview.ok,rollbackDenied:!rollback.ok,historyPreserved:JSON.stringify(old.state.history)===JSON.stringify(incoming.state.history.slice(0,-1)),workouts:incoming.state.history.length,complete:incoming.state.history.at(-1)?.complete===true,active:!!incoming.state.activeSession,actionsAdded:incoming.journal.actions.length-old.journal.actions.length};
-   },{prior,next});
-   assert(proof.ok&&proof.rollbackDenied&&proof.historyPreserved&&proof.workouts===2&&proof.complete&&!proof.active&&proof.actionsAdded>0,"native journal replay and exact prior history");
-   assert.deepEqual(await getSnapshot(p),after);accountChecks+=2;
-   console.log(JSON.stringify({audit:"actual-pistol-native-journal",browser:name,...proof,sourceUnchanged:true}));
-  }
+  if(family.id==="first-push-up"){await replay_first_push_up(p,snapshot,base,name);accountChecks+=6;}
+  if(family.id==="first-pull-up"){await replay_first_pull_up(p,snapshot,base,name);accountChecks+=5;}
+  if(family.id==="first-pistol-squat"){await replay_first_pistol_squat(p,snapshot,base,name);accountChecks+=2;}
   passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
   }catch(e){failures.push({browser:name,family:family.id,error:String(e).slice(0,600)});console.log(JSON.stringify({browser:name,family:family.id,status:"fail",error:String(e).slice(0,600)}));}
   finally{await c.close();}
