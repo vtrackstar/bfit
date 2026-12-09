@@ -100,7 +100,13 @@ async function replay_first_push_up(p,snapshot,origin,name){
    assert.deepEqual(await getSnapshot(p),after);
    
    console.log(JSON.stringify({audit:"actual-pushup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
-   return async q=>reviewMilestoneTransition({...q,replayNative,fictional:true});
+   return async q=>{
+    const reviewed=await reviewMilestoneTransition({...q,replayNative,fictional:true});
+    if(reviewed.status!=="milestone-transition-reviewed")return reviewed;
+    const a=JSON.parse(q.prior),b=JSON.parse(q.next);
+    const derived=await replayNative({key:q.key,prior:q.prior,...(q.key==="bfit-first-pistol-squat-v1"?{actions:b.actions.slice(a.actions.length)}:{entry:b.history.at(-1)})});
+    return {...reviewed,derived};
+   };
 }
 async function replay_first_pull_up(p,snapshot,origin,name){
  const key="bfit-first-pullup-v1";
@@ -139,7 +145,13 @@ async function replay_first_pull_up(p,snapshot,origin,name){
    assert.equal((await reviewMilestoneTransition({key:key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
    assert.deepEqual(await getSnapshot(p),after);
    console.log(JSON.stringify({audit:"actual-pullup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
-   return async q=>reviewMilestoneTransition({...q,replayNative,fictional:true});
+   return async q=>{
+    const reviewed=await reviewMilestoneTransition({...q,replayNative,fictional:true});
+    if(reviewed.status!=="milestone-transition-reviewed")return reviewed;
+    const a=JSON.parse(q.prior),b=JSON.parse(q.next);
+    const derived=await replayNative({key:q.key,prior:q.prior,...(q.key==="bfit-first-pistol-squat-v1"?{actions:b.actions.slice(a.actions.length)}:{entry:b.history.at(-1)})});
+    return {...reviewed,derived};
+   };
 }
 async function replay_first_pistol_squat(p,snapshot,origin,name){
  const key="bfit-first-pistol-squat-v1";
@@ -161,7 +173,13 @@ async function replay_first_pistol_squat(p,snapshot,origin,name){
    console.log(JSON.stringify({audit:"actual-pistol-native-journal",browser:name,...proof,sourceUnchanged:true}));
    const replayNative=async ({prior,actions})=>p.evaluate(({prior,actions})=>{const j=globalThis.BFitPistolJournal,d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");const old=j.decode(prior,day);if(!old.ok)return null;let journal=old.journal;for(const a of actions){const q=j.dispatch(journal,a.method,a.args,day);if(!q.ok)return null;journal=q.journal;}const q=j.encode(journal,day);return q.ok?q.text:null;},{prior,actions});
    assert.equal((await reviewMilestoneTransition({key,prior,next,replayNative,fictional:true})).status,"milestone-transition-reviewed");
-   return async q=>reviewMilestoneTransition({...q,replayNative,fictional:true});
+   return async q=>{
+    const reviewed=await reviewMilestoneTransition({...q,replayNative,fictional:true});
+    if(reviewed.status!=="milestone-transition-reviewed")return reviewed;
+    const a=JSON.parse(q.prior),b=JSON.parse(q.next);
+    const derived=await replayNative({key:q.key,prior:q.prior,...(q.key==="bfit-first-pistol-squat-v1"?{actions:b.actions.slice(a.actions.length)}:{entry:b.history.at(-1)})});
+    return {...reviewed,derived};
+   };
 }
 const cases=[
  {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
@@ -381,16 +399,22 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   let head=third;
   async function commitNextFamily(key,scope,edit){
    const previous=await inspect(one.p);
-   await edit();
+   const transition=await edit(previous.snapshot);
    const observed=await inspect(one.p);
    assert.equal(observed.status,"ready");
    const oldRows=new Map(previous.snapshot.rows),newRows=new Map(observed.snapshot.rows);
    for(const k of nativeKeys)if(k!==key)assert.equal(newRows.get(k),oldRows.get(k),"unrelated family unchanged");
    const base={subject:accepted.binding.subject,revision:head.latest.latestRevision,quarantined:false,rows:head.latest.record.payload};
-   const reviewed=await reviewRestoredIncrement({observation:observed,admission:admitted.admission,base,remote:base,subject:base.subject,reviewNative:reviewNative(one.p),resolveCheckpoint:()=>head.checkpoint,fictional:true});
+   let milestoneReplay;
+   const reviewTransition=typeof transition==="function"?async q=>{
+    const proof=await transition(q);
+    if(proof.status==="milestone-transition-reviewed"&&typeof proof.derived==="string")milestoneReplay={key:q.key,prior:q.prior,derived:proof.derived};
+    return proof;
+   }:undefined;
+   const reviewed=await reviewRestoredIncrement({observation:observed,admission:admitted.admission,base,remote:base,subject:base.subject,reviewNative:reviewNative(one.p),resolveCheckpoint:()=>head.checkpoint,reviewTransition,fictional:true});
    assert.equal(reviewed.status,"restored-increment-reviewed",reviewed.reason);
    assert.equal(reviewed.binding.scope,scope);
-   const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:reviewed.binding,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+   const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:reviewed.binding,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true,...(milestoneReplay?{milestoneReplay}:{})}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
    assert.equal(saved.latest.latestRevision,base.revision+1);assert.equal(saved.additionalBlobs,1);
    assert.deepEqual(saved.parent.record.payload,head.latest.record.payload);assert.deepEqual(saved.older.record.payload,record.payload);
    assert.deepEqual(saved.latest.record.payload,reviewed.rows);
@@ -435,9 +459,15 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    await poll(async()=>{const v=await row(one.p,"bfit-mobility-draft-v1");return v?.plan?.[index]?.history.length===1;},"new stable mobility practice");
   });
   assert.equal(head.latest.latestRevision,7);
-  const allProof=await reviewNative(one.p)({revision:7,quarantined:false,rows:head.latest.record.payload});
+  for(const [key,scope,replay] of [
+   ["bfit-first-pushup-v1","restored-pushup-session-v1",replay_first_push_up],
+   ["bfit-first-pullup-v1","restored-pullup-session-v1",replay_first_pull_up],
+   ["bfit-first-pistol-squat-v1","restored-pistol-journal-v1",replay_first_pistol_squat]
+  ])await commitNextFamily(key,scope,snapshot=>replay(one.p,snapshot,privateBase,"restored-chromium"));
+  assert.equal(head.latest.latestRevision,10);
+  const allProof=await reviewNative(one.p)({revision:10,quarantined:false,rows:head.latest.record.payload});
   assert(allProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&allProof.native.attempt==="absent"&&allProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
-  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:6,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
+  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:9,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-native-repeated-increment",latestRevision:3,additionalBlobs:2,originalAndParentPreserved:true,nativeReadbackVerified:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
