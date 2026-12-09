@@ -45,7 +45,15 @@ try{for(const [name,type] of Object.entries({chromium,firefox,webkit})){
     await c.setOffline(true);server.disconnect(true);
     await p.goto(base+path);
     if(title==="Push-Up")await p.locator("#pain").selectOption(answer);
-    else await p.locator('#setup [name="pain"][value="'+answer+'"]').check();
+    else {
+     // Equipment selection reveals the remaining setup questions. Never
+     // force-click a hidden symptom field or bypass real user navigation.
+     await p.locator('#setup [name="method"][value="machine"]').check();
+     await p.locator("#setting").fill("70 lb assistance");
+     await p.locator('#setup [name="mode"][value="solo"]').check();
+     await p.locator('#setup [name="days"][value="2"]').check();
+     await p.locator('#setup [name="pain"][value="'+answer+'"]').check();
+    }
     await p.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
     await p.waitForFunction(()=>window.bfitSnapshotRuntime?.current?.safety?.blocked===true);
     const guide=title==="Push-Up"?"first-push-up":"first-pull-up";
@@ -55,6 +63,12 @@ try{for(const [name,type] of Object.entries({chromium,firefox,webkit})){
     const copy=await region.innerText();
     ck(/stop the affected exercise now/i.test(copy)&&/qualified healthcare professional/i.test(copy)&&/unfinished practice does not count/i.test(copy)&&/emergency care/i.test(copy),name+" "+title+" native safety instructions");
     const confirmation=region.getByRole("checkbox",{name:"I have reviewed the safety guidance.",exact:true});await confirmation.check();
+    ck(await confirmation.isChecked(),name+" "+title+" explicit review");
+    // Reviewing guidance alone must not remove the hold, even if the user
+    // tries the return action before meeting the required conditions.
+    const returnButton=region.getByRole("button",{name:"Record return and reassess",exact:true});
+    if(await returnButton.isEnabled())await returnButton.click();
+    await p.waitForFunction(()=>window.bfitSnapshotRuntime?.current?.safety?.blocked===true);
     const stopped=await snap(p);
     await p.reload();await p.getByRole("heading",{name:"Training paused for safety",exact:true}).waitFor();
     await p.waitForFunction(()=>window.bfitSnapshotRuntime?.current?.safety?.blocked===true);

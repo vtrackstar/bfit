@@ -177,13 +177,21 @@ jobs:
         run: |
           node --check technical/combined-qualification/check-installed-accessibility.mjs
           node technical/combined-qualification/check-installed-accessibility.mjs
-          node technical/combined-qualification/profile-sealed-resources.mjs combined-mobile-candidate
-          node --check technical/combined-qualification/check-installed-resource-measurement.mjs
-          node technical/combined-qualification/check-installed-resource-measurement.mjs
-      - name: Stage approved visual-only transfer in a separate draft
+      - name: Measure installed resources independently
         if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         env:
           HOME: /root
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-mobile-candidate
+        run: |
+          node technical/combined-qualification/profile-sealed-resources.mjs combined-mobile-candidate
+          node --check technical/combined-qualification/check-installed-resource-measurement.mjs
+          node technical/combined-qualification/check-installed-resource-measurement.mjs
+      - name: Stage approved visuals and native safety copy in separate sealed preview
+        id: visual_preview
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-mobile-candidate
         run: |
           git config --global --add safe.directory "$(cd visual-source && pwd -P)"
           node --check technical/combined-qualification/inspect-sealed-visual-anchors.mjs
@@ -192,16 +200,48 @@ jobs:
           node technical/combined-qualification/stage-approved-visual-transfer.mjs
           node --check technical/combined-qualification/build-sealed-visual-preview.mjs
           node technical/combined-qualification/build-sealed-visual-preview.mjs
+      - name: Qualify actual native symptom stop and beginner language
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && steps.visual_preview.outcome == 'success' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-visual-preview
+        run: |
           node --check technical/combined-qualification/check-installed-beginner-safety.mjs
-          BFIT_COMBINED_CANDIDATE_ROOT=combined-visual-preview node technical/combined-qualification/check-installed-beginner-safety.mjs
+          node technical/combined-qualification/check-installed-beginner-safety.mjs
+      - name: Qualify actual installed visual context
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && steps.visual_preview.outcome == 'success' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-visual-preview
+        run: |
           node --check technical/combined-qualification/check-installed-visual-context.mjs
-          BFIT_COMBINED_CANDIDATE_ROOT=combined-visual-preview node technical/combined-qualification/check-installed-visual-context.mjs
+          node technical/combined-qualification/check-installed-visual-context.mjs
+      - name: Construct isolated reading successor independently
+        id: reading_preview
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && steps.visual_preview.outcome == 'success' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-visual-preview
+        run: |
           node --check technical/combined-qualification/build-reading-upgrade-preview.mjs
           node technical/combined-qualification/build-reading-upgrade-preview.mjs
           node technical/combined-qualification/profile-sealed-resources.mjs combined-mobile-candidate combined-visual-preview combined-reading-upgrade-preview
-          BFIT_COMBINED_CANDIDATE_ROOT=combined-reading-upgrade-preview node technical/combined-qualification/check-installed-visual-context.mjs
+      - name: Qualify successor reading figure contexts
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && steps.visual_preview.outcome == 'success' && steps.reading_preview.outcome == 'success' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-reading-upgrade-preview
+        run: |
+          node technical/combined-qualification/check-installed-visual-context.mjs
+      - name: Requalify actual selected reading update and recovery
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && steps.visual_preview.outcome == 'success' && steps.reading_preview.outcome == 'success' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-reading-upgrade-preview
+        run: |
           node --check technical/combined-qualification/check-reading-upgrade-preview.mjs
           node technical/combined-qualification/check-reading-upgrade-preview.mjs
+
   installed-durable-http:
     if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate

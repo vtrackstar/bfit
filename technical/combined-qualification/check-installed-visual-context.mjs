@@ -64,8 +64,10 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
       // The native route opens setup for a fresh record; the figure belongs
       // to the actual assisted starting check, not a website-only start page.
       const existing=p.locator(selector);
+      const method=p.locator('#setup [name="method"][value="machine"]');
+      await existing.first().or(method).first().waitFor({state:"attached",timeout:10000});
       if(!await existing.count()){
-       await p.locator('#setup [name="method"][value="machine"]').check();
+       await method.check();
        await p.locator("#setting").fill("70 lb assistance");
        await p.locator('#setup [name="mode"][value="solo"]').check();
        await p.locator('#setup [name="days"][value="2"]').check();
