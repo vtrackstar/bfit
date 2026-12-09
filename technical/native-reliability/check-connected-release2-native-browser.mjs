@@ -13,7 +13,7 @@ const owner="fixture-release-two";
 const getSnapshot=p=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("Unconfirmed native snapshot");return r.snapshot;});
 const candidate=s=>({subject:owner,revision:s.revision,quarantined:s.quarantined,rows:s.rows});
 const input=s=>({base:structuredClone(s),local:structuredClone(s),remote:structuredClone(s),expectedSubject:owner,consent:{subject:owner,explicit:true,scope:"self-training-records"}});
-const reviewNative=p=>async s=>p.evaluate(async v=>{const n=await import("/bfit/app/app/native-recovery-review.mjs"),r=await import("/bfit/app/app/routine-record-review.mjs");const snapshot={revision:v.revision,quarantined:v.quarantined,rows:v.rows};return {native:n.reviewNativeSnapshot(snapshot),routines:r.reviewRoutineSemantics(snapshot)};},s);
+const reviewNative=p=>async s=>p.evaluate(async v=>{const n=await import("/bfit/app/app/native-recovery-review.mjs"),r=await import("/bfit/app/app/routine-record-review.mjs");const snapshot={schema:1,revision:v.revision,quarantined:v.quarantined,rows:v.rows};return {native:n.reviewNativeSnapshot(snapshot),routines:r.reviewRoutineSemantics(snapshot)};},s);
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
 const go=(p,path)=>p.goto(base+path);
 const btn=(p,name)=>p.getByRole("button",{name,exact:true});
