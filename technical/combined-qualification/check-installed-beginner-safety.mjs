@@ -1,0 +1,67 @@
+// Actual installed guest UX and symptom-stop checks. Fictional inputs only.
+// This is a bounded behavioral audit, not independent medical review.
+import assert from "node:assert/strict";
+import {chromium,firefox,webkit} from "playwright";
+import {startInstalledConsentServer} from "./installed-consent-server.mjs";
+const server=await startInstalledConsentServer(),base=server.base;
+const routes=[
+ ["Push-Up","milestones/first-push-up/index.html#setup"],["Pull-Up","milestones/first-pull-up/index.html#setup"],
+ ["Pistol Squat","milestones/first-pistol-squat/index.html#assessment"],["5K","milestones/first-5k/index.html"],
+ ["Glutes","guides/build-your-glutes/index.html"],["Mobility","guides/build-your-mobility/index.html"],
+ ["Conditioning","guides/build-your-conditioning/index.html"],["Keep Moving","guides/50-plus/progress/index.html"],
+ ["Weekend Warrior","guides/weekend-warrior/index.html"]
+];
+const tabs=["Home","Today","Train","Progress","Learn","More"];
+let checks=0;
+const ck=(v,m)=>{assert(v,m);checks++;};
+const snap=p=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
+const visibleText=p=>p.locator("body").innerText();
+try{for(const [name,type] of Object.entries({chromium,firefox,webkit})){
+ const browser=await type.launch();
+ try{
+  const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage();
+  try{
+   await server.install(p);const before=await snap(p);
+   for(const tab of tabs){
+    await p.goto(base+"app/index.html#"+tab.toLowerCase());
+    await p.waitForFunction(()=>document.querySelector("main")?.innerText.trim().length>20);
+    const copy=await visibleText(p);
+    ck(!/\b(?:fictional|synthetic|fixture-native|quarantined)\b/i.test(copy),name+" "+tab+" user-facing terminology");
+    ck(await p.locator("body").evaluate(e=>e.scrollWidth<=document.documentElement.clientWidth+2),name+" "+tab+" no horizontal overflow");
+   }
+   ck(JSON.stringify(await snap(p))===JSON.stringify(before),name+" navigation cannot change authority");
+   for(const [title,path] of routes){
+    await p.goto(base+path);await p.waitForFunction(()=>document.body.innerText.trim().length>100);
+    const text=await visibleText(p);
+    ck(!/\b(?:fictional|synthetic|fixture-native|quarantined)\b/i.test(text),name+" "+title+" user-facing terminology");
+    ck(await p.locator("body").evaluate(e=>e.scrollWidth<=document.documentElement.clientWidth+2),name+" "+title+" mobile width");
+    ck(await p.locator("h1,h2").filter({visible:true}).count()>0,name+" "+title+" visible section heading");
+   }
+  }finally{await c.close();}
+  for(const [title,path,key,answer] of [["Push-Up",routes[0][1],"bfit-first-pushup-v1","yes"],["Pull-Up",routes[1][1],"bfit-first-pullup-v1","unsure"]]){
+   const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage();
+   try{
+    await server.install(p);const cache=await server.cacheFingerprint(p);
+    await c.setOffline(true);server.disconnect(true);
+    await p.goto(base+path);
+    if(title==="Push-Up")await p.locator("#pain").selectOption(answer);
+    else await p.locator('#setup [name="pain"][value="'+answer+'"]').check();
+    const region=p.locator('[aria-labelledby="painConfirmHeading"]');
+    await region.waitFor();
+    const text=await region.innerText();
+    ck(/stop your workout now/i.test(text)&&/qualified healthcare professional/i.test(text)&&/unfinished practice does not count/i.test(text)&&/emergency care/i.test(text),name+" "+title+" symptom instructions");
+    await region.getByRole("button",{name:"I understand — keep practice paused",exact:true}).click();
+    await p.waitForFunction(async k=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await m.inspectFixture(indexedDB),v=JSON.parse(r.snapshot?.rows.find(([a])=>a===k)?.[1]||"null");return v&&(v.plan?.paused===true||v.paused===true)&&v.history.length===0;},key);
+    const stopped=await snap(p);
+    await p.reload();await p.waitForFunction(()=>document.body.innerText.trim().length>100);
+    const after=await snap(p);
+    const v=JSON.parse(after.snapshot.rows.find(([a])=>a===key)[1]);
+    ck((v.plan?.paused||v.paused)&&v.history.length===0,name+" "+title+" durable safety hold without false completion");
+    ck(JSON.stringify(stopped.snapshot.rows.filter(([a])=>a===key))===JSON.stringify(after.snapshot.rows.filter(([a])=>a===key)),name+" "+title+" safety record unchanged on reload");
+    ck(!await p.getByRole("button",{name:"Save session",exact:true}).isVisible(),name+" "+title+" no active workout save");
+    ck(JSON.stringify(await server.cacheFingerprint(p))===JSON.stringify(cache),name+" "+title+" cache unchanged");
+   }finally{await c.setOffline(false);server.disconnect(false);await c.close();}
+  }
+ }finally{await browser.close();}
+}}finally{await server.close();}
+console.log(JSON.stringify({audit:"installed-beginner-safety-language",checks,engines:3,trainingRoutes:9,tabs:6,symptomJourneys:6,scope:"bounded actual guest UI checks; no medical efficacy or full accessibility certification",releaseAdmission:false}));
