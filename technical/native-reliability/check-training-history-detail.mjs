@@ -17,4 +17,8 @@ const pistol=read("first-pistol-squat",{}, {decodePistol:()=>({ok:true,state:{hi
 const long=read("first-push-up",{history:Array.from({length:5000},()=>({date:"2026-12-08",pain:"no",reps:[1]}))});ck(long.entries.length===12&&long.totalEntries===5000,"bounded display");
 ck(describeHistory({id:"first-push-up",status:"safety-paused"},JSON.stringify({history:[{}]})).entries.length===0,"held history link only");
 const weekend=read("weekend-warrior",{logs:{"1-1":{done:true},"invalid":{done:true}}});ck(weekend.entries.some(x=>x.visit==="Week 1 · Cardio session")&&weekend.entries.some(x=>x.visit===null),"actual visit labels, invalid not fabricated");
+const due=read("build-conditioning",{app:{history:{logs:[],external:[]}}},{conditioningSlots:()=>[{status:"due",kind:"primary",day:20795}]});ck(due.next.includes("on your schedule today")&&due.next.includes("readiness"),"native schedule not exercise clearance");
+const optional=read("build-conditioning",{app:{history:{logs:[],external:[]}}},{conditioningSlots:()=>[{status:"due",kind:"optional",day:20795}]});ck(optional.next.includes("optional easy"),"optional not required");
+const rest=read("build-conditioning",{app:{history:{logs:[],external:[]}}},{conditioningSlots:()=>[{status:"upcoming",day:20796}]});ck(rest.next.includes("No scheduled workout today"),"native rest day");
+const weekendDone=read("weekend-warrior",{a:"Tuesday",b:"Thursday",g:"Saturday",w:"1",logs:{"1-0":{done:true}}});ck(weekendDone.next.includes("already marked finished"),"weekly completion cue");
 console.log(JSON.stringify({checks,scope:"typed display history and explicit native next-step cues"}));
