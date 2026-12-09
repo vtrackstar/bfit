@@ -35,8 +35,12 @@ function routinePreserved(key,a,b){
   // modifying scheduled logs concurrently, or editing any other state.
   const external=Object.hasOwn(old,"external")||Object.hasOwn(next,"external");
   if(external&&(!Array.isArray(old.external)||!Array.isArray(next.external)||!prefix(old.external,next.external)))return false;
-  if(external&&old.external.length!==next.external.length&&!equal(old.logs,next.logs))return false;
-  return prefix(old.logs,next.logs)&&equal(omit(a,["app"]),omit(b,["app"]))&&equal(omit(a.app,["history"]),omit(b.app,["history"]))&&equal(omit(old,external?["logs","external"]:["logs"]),omit(next,external?["logs","external"]:["logs"]));
+  const outsideAppend=external&&old.external.length!==next.external.length;
+  // appOutside -> appChange increments the native program revision once.
+  // This narrowly admits ONE external addition, not arbitrary revision jumps.
+  if(outsideAppend&&(!equal(old.logs,next.logs)||next.external.length!==old.external.length+1||!Number.isSafeInteger(a.app.revision)||a.app.revision<0||!Number.isSafeInteger(b.app.revision)||b.app.revision!==a.app.revision+1))return false;
+  const appFields=outsideAppend?["history","revision"]:["history"];
+  return prefix(old.logs,next.logs)&&equal(omit(a,["app"]),omit(b,["app"]))&&equal(omit(a.app,appFields),omit(b.app,appFields))&&equal(omit(old,external?["logs","external"]:["logs"]),omit(next,external?["logs","external"]:["logs"]));
  }
  if(key==="bfit-mobility-draft-v1"){
   if(Array.isArray(a)&&Array.isArray(b))return preserveMovements(a,b);
