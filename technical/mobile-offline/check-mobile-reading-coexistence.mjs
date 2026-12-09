@@ -96,7 +96,10 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   }
   ck(JSON.stringify(await read())===JSON.stringify(before),label+" all nine reading resources leave native records unchanged");
   await q.getByRole("link",{name:"Open Exercise Library",exact:true}).click();await q.locator("#search").fill("squat");
-  ck(await q.locator("article.movement").count()>0,label+" offline reading search");
+  // Catalog delivery and rendering are asynchronous in the nested worker.
+  // Wait for actual matching content, not an arbitrary sleep or an empty page.
+  await q.locator("article.movement").filter({hasText:/squat/i}).first().waitFor({timeout:15000});
+  ck(await q.locator("article.movement").filter({hasText:/squat/i}).count()>0,label+" offline reading search");
   await q.getByRole("link",{name:"Back to downloads",exact:true}).click();
   await q.getByRole("button",{name:"Remove Mobility",exact:true}).click();await q.getByRole("link",{name:"Open Mobility",exact:true}).waitFor({state:"detached"});
   ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" reading removal retains other reading");

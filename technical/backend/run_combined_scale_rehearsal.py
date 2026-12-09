@@ -1,0 +1,89 @@
+"""Bounded synthetic scale rehearsal; never connect to a live provider.
+Uses the real fixture transaction APIs with explicitly synthetic proof adapters.
+Native semantic replay of the extra fictional entries is NOT asserted.
+"""
+import os,json,copy
+from time import perf_counter
+from concurrent.futures import ThreadPoolExecutor
+from .store import connect
+from .contracts import Hold
+from .initial_nine_link_durable import initial_commit,require
+from .increment_nine_durable import commit_increment,MAX_REVISIONS,KEY
+from .nine_family_server_preflight import snapshot_digest,candidate_digest,raw_digest,rows,LIMIT
+from .nine_history_export import export_nine_history
+
+def run():
+    require(os.environ.get("CI")=="true" and os.environ.get("BFIT_COMBINED_DURABLE_HTTP")=="1" and os.environ.get("BFIT_NATIVE_DURABLE_REHEARSAL")=="1","CI-only")
+    def identity(t,o):return dict(subject=o,tenant=t,epoch=2,verified=True,fresh=True,sessionActive=True)
+    def read(t,o,rev=None,who=None):
+        return export_nine_history(t,o,session_guard=lambda db:who or identity(t,o),revision=rev,fictional=True)
+    def counts(t,o):
+        with connect() as db:
+            return [db.execute("SELECT count(*) n FROM bfit_synthetic."+table+" WHERE tenant=%s AND owner_id=%s",(t,o)).fetchone()["n"] for table in ("app_training_sync_manifest","app_training_sync_manifest_row","app_training_sync_blob","app_training_sync_receipt","app_training_sync_snapshot")]
+    def denied(fn):
+        try:fn()
+        except Hold:return
+        raise AssertionError("expected review hold")
+    src_t="fixture-aggregate-tenant";src_o="fixture-release-two"
+    source=read(src_t,src_o);require(source["latestRevision"]==11,"previous actual chain required")
+    source_counts=counts(src_t,src_o);payload=source["record"]["payload"]
+    owners=[("fixture-scale-shared","fixture-scale-a"),("fixture-scale-shared","fixture-scale-b"),("fixture-scale-independent","fixture-scale-c")]
+    def digest(o,r,p):return snapshot_digest(dict(subject=o,revision=r,quarantined=False,rows=p),o)
+    def base_args(t,o):return dict(control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:1001,session_guard=lambda db:identity(t,o),fictional=True)
+    def init(pair):
+        t,o=pair;b=dict(subject=o,tenant=t,epoch=2,intent="fixture-scale-initial",destinationRevision=0,destinationDigest=digest(o,0,[]),scope="initial-self-training-records",sourceRevision=1,sourceDigest=raw_digest(payload),localDigest=digest(o,1,payload),recordCount=9,retainedLocal=dict(baseline=1,receipts=0))
+        def proof(e,p):
+            ok=e["binding"]==b and p==payload
+            return dict(envelope=e,nativeValid=ok,observedHistoryPreserved=ok,sourceReviewed=ok,safetyClear=ok,attemptAbsent=ok)
+        args=dict(base_args(t,o),trusted_review=proof)
+        require(initial_commit(b,payload,**args)["status"]=="fictional-initial-nine-committed","seed")
+        require(initial_commit(b,payload,**args)["status"]=="fictional-initial-replay-noop","seed replay")
+        require(counts(t,o)==[1,9,9,1,0],"seed inventory")
+    with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(init,owners,timeout=30))
+    t,o=owners[0];prior=copy.deepcopy(payload);expected=[copy.deepcopy(prior)];times=[]
+    def packet(p,rev):
+        candidate=copy.deepcopy(p)
+        for item in candidate:
+            if item[0]==KEY:
+                row=json.loads(item[1]);history=row["app"]["history"]["external"];entry=copy.deepcopy(history[-1]);history.append(entry)
+                row["app"]["revision"]+=1
+                item[1]=json.dumps(row,ensure_ascii=False,separators=(",",":"))
+        b=dict(subject=o,scope="restored-conditioning-outside-append-v1",baseRevision=rev,remoteRevision=rev,sourceRevision=rev+1,sourceDigest=raw_digest(candidate),baseDigest=digest(o,rev,p),localDigest=digest(o,rev+1,candidate),candidateDigest=candidate_digest(o,candidate),activationDigest="a"*64,recordCount=9)
+        def proof(e,old,new):
+            ok=e["binding"]==b and old==p and new==candidate
+            return dict(envelope=e,nativeValid=ok,observedHistoryPreserved=ok,sourceReviewed=ok,safetyClear=ok,attemptAbsent=ok)
+        args=dict(base_args(t,o),tenant=t,epoch=2,intent="fixture-scale-increment-"+str(rev),trusted_review=proof,explicit=True)
+        return b,candidate,args
+    for rev in range(1,MAX_REVISIONS):
+        b,nxt,args=packet(prior,rev);start=perf_counter()
+        if rev in (1,MAX_REVISIONS-1):
+            with ThreadPoolExecutor(max_workers=4) as pool:results=list(pool.map(lambda _:commit_increment(b,nxt,**args)["status"],range(4),timeout=30))
+            require(results.count("fictional-increment-committed")==1 and results.count("fictional-increment-replay-noop")==3,"concurrent idempotency")
+        else:require(commit_increment(b,nxt,**args)["status"]=="fictional-increment-committed","append")
+        times.append(round((perf_counter()-start)*1000,2));expected.append(copy.deepcopy(nxt));prior=nxt
+    require(counts(t,o)==[MAX_REVISIONS,9*MAX_REVISIONS,8+MAX_REVISIONS,MAX_REVISIONS,0],"deduplicated growth inventory")
+    start=perf_counter();latest=read(t,o);export_ms=round((perf_counter()-start)*1000,2)
+    require(latest["latestRevision"]==MAX_REVISIONS and latest["record"]["payload"]==expected[-1] and len(latest["inventory"])==MAX_REVISIONS,"boundary readback")
+    for rev in (1,MAX_REVISIONS//2,MAX_REVISIONS):require(read(t,o,rev)["record"]["payload"]==expected[rev-1],"exact historical export")
+    b,nxt,args=packet(prior,MAX_REVISIONS);denied(lambda:commit_increment(b,nxt,**args));denied(lambda:read(t,o,MAX_REVISIONS+1))
+    before=counts(t,o)
+    def mixed(i):
+        pair=owners[i%3];s,u=pair;start=perf_counter()
+        if i%5==0:
+            denied(lambda:read(s,u,who=identity(s,"fixture-scale-foreign")));kind="denied"
+        else:
+            result=read(s,u);require(result["record"]["payload"]==(expected[-1] if pair==owners[0] else payload),"owner export isolation");kind="exact"
+        return kind,round((perf_counter()-start)*1000,2)
+    with ThreadPoolExecutor(max_workers=6) as pool:results=list(pool.map(mixed,range(36),timeout=90))
+    require(sum(k=="denied" for k,_ in results)==8 and sum(k=="exact" for k,_ in results)==28,"mixed load outcomes")
+    require(counts(t,o)==before and read(t,o)==latest and counts(src_t,src_o)==source_counts and read(src_t,src_o)==source,"source and boundary history preserved")
+    for s,u in owners[1:]:require(counts(s,u)==[1,9,9,1,0],"other owner unchanged")
+    # Byte limit is validated before database writes. Exercise UTF-8, not just characters.
+    oversized=[[KEY,json.dumps({"fictionalPadding":"é"*(LIMIT//2)},ensure_ascii=False)]]
+    try:rows(oversized)
+    except ValueError:pass
+    else:raise AssertionError("byte limit not enforced")
+    def distribution(v):
+        v=sorted(v);return dict(p50Ms=v[(len(v)-1)//2],p95Ms=v[int((len(v)-1)*.95)],maxMs=v[-1])
+    print(json.dumps(dict(audit="combined-bounded-scale",owners=3,tenants=2,historyRevisions=MAX_REVISIONS,manifestRows=before[1],distinctBlobs=before[2],concurrentMixedRequests=36,workerThreads=6,denied=8,exact=28,concurrentReplayNoops=6,revisionLimitHeld=True,utf8LimitHeld=True,originalActualHistoryExact=True,commitLatency=distribution(times),mixedReadLatency=distribution([ms for _,ms in results]),fullExportMs=export_ms,reviewedHistoryBytes=sum(sum(len(k.encode())+len(v.encode()) for k,v in p) for p in expected),latestPayloadBytes=sum(len(k.encode())+len(v.encode()) for k,v in expected[-1]),productionCapacity=False,nativeSemanticReplay=False,releaseAdmission=False),separators=(",",":")))
+if __name__=="__main__":run()
