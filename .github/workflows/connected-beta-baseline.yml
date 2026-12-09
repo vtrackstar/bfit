@@ -48,3 +48,22 @@ jobs:
       - name: Isolated real PostgreSQL and synthetic identity boundaries
         run: |
           python -m unittest -v technical.backend.test_connected_family_coverage technical.backend.test_training_sync_two_device technical.backend.test_training_sync_receipt technical.backend.test_training_sync_snapshot technical.backend.test_training_sync_control technical.backend.test_training_sync_http technical.backend.test_account_deletion_review technical.backend.test_provider_account_policy technical.backend.test_provider_identity_candidate technical.backend.test_provider_signature_candidate technical.backend.test_provider_sandbox_schema technical.backend.test_provider_callback_fixture technical.backend.test_durable_callback_fixture technical.backend.test_provider_session_row_candidate technical.backend.test_sandbox_auth_smoke technical.backend.test_account_reconstruction_fixture
+  account-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Locked browser dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Combined account preview and beginner navigation
+        run: node technical/app-integration/check-account-preview.mjs
