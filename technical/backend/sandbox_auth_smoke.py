@@ -3,7 +3,6 @@ Uses only a publishable key; no service key, signup, recovery, data write or tra
 All tokens stay in process memory; no request/response dumps or credential logging.
 """
 import argparse,getpass,json,re
-from urllib.parse import urlencode
 import httpx
 
 def origin(ref):
@@ -14,7 +13,7 @@ def valid_key(key):
     return isinstance(key,str) and re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]{12,200}",key) is not None
 
 def smoke(client,ref,key,email,password,*,confirmed=False):
-    outcome={"unauthenticatedRejected":False,"passwordSignIn":False,"verifiedUser":False,"localLogout":False,"refreshRejectedAfterLogout":False,"productionEnabled":False,"uploadAuthorized":False}
+    outcome={"unauthenticatedRejected":False,"passwordSignIn":False,"verifiedUser":False,"localLogout":False,"refreshRejectedAfterLogout":False,"unexpectedRefreshCleanup":False,"productionEnabled":False,"uploadAuthorized":False}
     if confirmed is not True or not valid_key(key) or not isinstance(email,str) or not 3<=len(email)<=254 or "@" not in email or not isinstance(password,str) or not 1<=len(password)<=1024:return outcome
     base=origin(ref);access=None;refresh=None
     def call(method,path,body=None,bearer=None):
@@ -55,8 +54,14 @@ def smoke(client,ref,key,email,password,*,confirmed=False):
         # This is one negative check on a dedicated disposable test session, not a normal app flow.
         if outcome["localLogout"] and refresh:
             try:
-                status,_=call("POST","/token?grant_type=refresh_token",{"refresh_token":refresh})
+                status,renewed=call("POST","/token?grant_type=refresh_token",{"refresh_token":refresh})
                 outcome["refreshRejectedAfterLogout"]=status in (400,401,403)
+                # A surprising successful refresh is a failed qualification, even if cleanup works.
+                if status==200 and isinstance(renewed,dict):
+                    new_access=renewed.get("access_token")
+                    if isinstance(new_access,str) and 20<=len(new_access)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",new_access):
+                        cleanup_status,_=call("POST","/logout?scope=local",bearer=new_access)
+                        outcome["unexpectedRefreshCleanup"]=cleanup_status==204
             except Exception:pass
     return outcome
 
@@ -75,7 +80,7 @@ def main():
         with httpx.Client(timeout=httpx.Timeout(10.0),follow_redirects=False,trust_env=False) as client:
             outcome=smoke(client,args.project_ref,key,email,password,confirmed=True)
         print(json.dumps(outcome,indent=2))
-        if not outcome["localLogout"]:print("Check sandbox Auth sessions in dashboard if sign-in was attempted; do not retry automatically.")
+        if not outcome["localLogout"] or not outcome["refreshRejectedAfterLogout"]:print("Check sandbox Auth sessions in dashboard if sign-in was attempted; do not retry automatically.")
         return 0 if all(outcome[k] for k in ("unauthenticatedRejected","passwordSignIn","verifiedUser","localLogout","refreshRejectedAfterLogout")) else 1
     except (Exception,KeyboardInterrupt):
         print("Smoke test stopped. No credential details recorded. Check sandbox sessions if sign-in was attempted.")
