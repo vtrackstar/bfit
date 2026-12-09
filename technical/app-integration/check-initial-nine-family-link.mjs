@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createInitialNineLink} from "./initial-nine-family-link.fixture.mjs";
+import {nativeKeys,connectedMilestoneKeys,additionalNativeKeys} from "./connected-family-coverage.mjs";
+const subject="fixture-account",tenant="fixture-tenant",guides=["first-push-up","first-pull-up","first-pistol-squat","first-5k"],rid="11111111-1111-4111-8111-111111111111";
+const fresh=()=>({status:"ready",snapshot:{schema:1,revision:2,quarantined:false,rows:[...nativeKeys.map(k=>[k,"{}"]),["bfit-fixture-cutover-baseline-v1",JSON.stringify({version:1,sha256:createHash("sha256").update("[]").digest("hex")})],["bfit-fixture-receipt:"+rid,JSON.stringify({id:rid,action:"local receipt",revision:1})]]}});
+const empty=()=>({subject,tenant,epoch:1,verified:true,fresh:true,destination:{subject,revision:0,quarantined:false,rows:[]}});
+const native=s=>({native:{guides:guides.map((guide,i)=>({guide,status:s.rows.some(([k])=>k===connectedMilestoneKeys[i])?"native-valid":"absent",safety:"no-recorded-hold",interrupted:false})),attempt:"absent"},routines:{records:additionalNativeKeys.map(key=>({key,semanticStatus:s.rows.some(([k])=>k===key)?"semantic-checks-passed":"absent",interrupted:false,recoveryRequired:false}))}});
+let local=fresh(),dest=empty(),time=1000,wait=null,checks=0;
+const c=createInitialNineLink({inspectLocal:async()=>{if(wait)await wait;return structuredClone(local);},resolveDestination:async()=>structuredClone(dest),reviewNative:native,now:()=>time,maxAgeMs:5000});
+const ck=(x,m)=>{assert(x,m);checks++};
+const preview=async()=>{const p=await c.review();ck(p.status==="initial-link-preview","review");ck(p.preview.recordCount===9&&p.preview.localReceiptCount===1&&!p.uploadAuthorized,"scope");return {...p.preview,explicit:true};};
+const deny=async p=>ck((await c.confirm(p)).status==="review-required","reject");
+let p=await preview(),orig=JSON.stringify(local),v=await c.confirm(p);ck(v.status==="initial-link-evidence-reviewed"&&!v.uploadAuthorized&&!v.applyAuthorized&&!v.restoreAuthorized&&!v.trainingAuthorized,"no transfer");ck(!Object.hasOwn(v.binding,"rows")&&JSON.stringify(local)===orig,"source preserved");await deny(p);
+p=await preview();await deny({...p,explicit:false});
+p=await preview();dest.epoch++;await deny(p);dest=empty();
+p=await preview();dest.destination.rows.push([nativeKeys[0],"{}"]);dest.destination.revision=1;await deny(p);dest=empty();
+p=await preview();local.snapshot.rows.at(-1)[1]=JSON.stringify({id:rid,action:"changed receipt",revision:1});await deny(p);local=fresh();
+p=await preview();local.snapshot.rows[0][1]='{"new":true}';await deny(p);local=fresh();
+p=await preview();local.snapshot.rows.push(["bfit-safety-v1:hold:fixture","{}"]);await deny(p);local=fresh();
+p=await preview();time+=5001;await deny(p);time=1000;
+p=await preview();c.reset();await deny(p);
+dest.destination.subject="fixture-other";ck((await c.review()).status==="review-required","foreign empty snapshot");dest=empty();
+dest.verified=false;ck((await c.review()).status==="review-required","unverified destination");dest=empty();
+p=await preview();let release;wait=new Promise(r=>{release=r});const pending=c.confirm(p);c.reset();release();wait=null;await denyResult(pending);
+async function denyResult(q){ck((await q).status==="review-required","cancel in flight");}
+p=await preview();const results=await Promise.all([c.confirm(p),c.confirm(p)]);ck(results.every(x=>x.status==="review-required"),"concurrent confirmations blocked");
+console.log(JSON.stringify({checks,scope:"fictional first-link exact source and empty destination binding; no upload"}));
