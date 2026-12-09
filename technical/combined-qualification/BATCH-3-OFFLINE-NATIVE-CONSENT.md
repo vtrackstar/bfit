@@ -1,0 +1,12 @@
+# Batch 3 — installed all-nine offline training to explicit account review
+
+Status: implemented qualification harness; exact-head checks required. Not a live account service.
+
+## Prior evidence and correction
+Reconciled baseline f824fd3431539b3fc09f091d2212de7729e4e3b9 all five workflows passed (48340502542, 48340500736, 48340500763, 48340500651, 48340500778). Batch 2 run 48340871211 sealed-candidate job 148434625199 failed in first Chromium training-first interrupted POST assertion after 35 checks; retain that failure. Previous socket-drop probe expected only a rejected fetch, without recording status or decoded body. Replace with a deterministic truncated response after headers; require no decodable acknowledgement, exact single POST, unchanged caches and native authority. Record code and decoded boolean without private content. No relaxation of replay or integrity assertions.
+
+## Design
+Reuse the already-qualified nine-family native browser journeys, no duplicate workout engine. Combined-only mode runs them after the actual mobile package is sealed and private-boundary tests pass. Install training through real manager on loopback, verify scope and cache bytes, disconnect browser and server, complete actual native UI actions for nine families (including 5K recovery) and reload Progress while offline. Require exact records, zero server requests, identical cache bytes, reconnect without mutation, initial account review based on existing native validators, wrong/stale session rejection, cancel and keyboard explicit consent, and unchanged original device. Three engines. Existing independent parity and durable CI modes remain intact; new mode never calls the DB harness. No fixture published.
+
+## Limitations and next gate
+Only origin-specific bytes re-bound/resealed for loopback. Browser tests do not replace physical devices. Guest training, native consent UI and HTTP isolation are separate but co-tested on the installed source; actual all-nine HTTP transaction bridge, provider session, durable lost-ack recovery, restoration, preferences/safety/draft ownership policy and production lifecycle still outstanding. Existing CI-only durable harness is not an authenticated endpoint. Next gate: reuse durable service with bound actual offline source and explicit consent, while preserving no-upload fixture semantics and separate provider qualification. No spend or release.

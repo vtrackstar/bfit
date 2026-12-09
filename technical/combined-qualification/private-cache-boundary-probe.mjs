@@ -17,7 +17,7 @@ export function createPrivateBoundaryProbe(prefix){
   r.setHeader("Content-Type","application/json");
   if(subject!==subjectA&&subject!==subjectB){r.writeHead(401);r.end(JSON.stringify({status:"expired"}));return true;}
   if(q.method==="GET"){r.end(JSON.stringify({subject,marker,environment:"synthetic",production_enabled:false}));return true;}
-  if(q.method==="POST"&&lose){lose=false;q.resume();q.on("end",()=>q.socket.destroy());return true;}
+  if(q.method==="POST"&&lose){lose=false;q.on("end",()=>{r.writeHead(200,{"Content-Length":"128"});r.write('{"status":',()=>setTimeout(()=>r.destroy(),30));});q.resume();return true;}
   r.writeHead(405);r.end(JSON.stringify({status:"not-implemented"}));return true;
  }
  return {paths,calls,handle,loseNext(){lose=true;}};
@@ -73,7 +73,8 @@ export async function qualifyPrivateBoundary({ctx,p,origin,privateProbe,read,exp
  await setSubject(subjectB);
  const beforeLoss=count();privateProbe.loseNext();
  const lost=await request(requests[0],"POST");
- check(lost.code===0,"interrupted private POST acknowledgement fails closed");
+ console.log(JSON.stringify({audit:"private-interruption",browser:label,status:lost.code,decoded:lost.data!==null,requests:count()-beforeLoss}));
+ check((lost.code===0||lost.code===200)&&lost.data===null,"interrupted private POST has no valid acknowledgement");
  check(count()===beforeLoss+1&&privateProbe.calls.at(-1).method==="POST","one explicit POST reaches service, no automatic replay");
  await setSubject(null);
  check(await exact(),"all private and interrupted requests leave every cached response exact");

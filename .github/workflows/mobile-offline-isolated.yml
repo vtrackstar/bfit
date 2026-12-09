@@ -68,7 +68,7 @@ jobs:
           node technical/mobile-offline/check-mobile-update-lifecycle.mjs
   sealed-candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
     env:
@@ -129,3 +129,12 @@ jobs:
           export HOME=/root
           node --check technical/mobile-offline/check-mobile-reading-coexistence.mjs
           node technical/mobile-offline/check-mobile-reading-coexistence.mjs
+      - name: Qualify actual all-nine disconnected training and explicit reconnect consent
+        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_OFFLINE_CONSENT: '1'
+        run: |
+          node --check technical/combined-qualification/installed-consent-server.mjs
+          node --check technical/native-reliability/check-connected-release2-native-browser.mjs
+          node technical/native-reliability/check-connected-release2-native-browser.mjs

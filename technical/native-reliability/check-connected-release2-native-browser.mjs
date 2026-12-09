@@ -14,9 +14,17 @@ import {createRestoredIncrementConsent} from "../app-integration/restored-increm
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1";
-const root="account-release2-source",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
-const rawManifest=readFileSync(root+"/app/package-inventory.json"),digest=b=>createHash("sha256").update(b).digest("hex");assert.equal(digest(rawManifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
-const files=new Map([...inv.entries.map(e=>{const b=readFileSync(root+"/"+e.path);assert.equal(digest(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}),["app/package-inventory.json",rawManifest]]);
+const installed=process.env.BFIT_COMBINED_OFFLINE_CONSENT==="1";
+assert(!(installed&&durable),"Installed consent and independent durable modes are distinct gates");
+const prefix="/bfit/app/",digest=b=>createHash("sha256").update(b).digest("hex");
+const local=installed?await (await import("../combined-qualification/installed-consent-server.mjs")).startInstalledConsentServer():null;
+const root="account-release2-source",base=local?.base??"https://bfit-app.trainwithbfit.workers.dev/bfit/app/";
+function publicFiles(){
+ const rawManifest=readFileSync(root+"/app/package-inventory.json"),inv=JSON.parse(rawManifest);
+ assert.equal(digest(rawManifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
+ return new Map([...inv.entries.map(e=>{const b=readFileSync(root+"/"+e.path);assert.equal(digest(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}),["app/package-inventory.json",rawManifest]]);
+}
+const files=local?.files??publicFiles();
 const owner="fixture-release-two";
 const getSnapshot=p=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("Unconfirmed native snapshot");return r.snapshot;});
 const candidate=s=>({subject:owner,revision:s.revision,quarantined:s.quarantined,rows:s.rows});
@@ -643,10 +651,16 @@ async function reviewDestination(browser,sourcePage,exported,subject){
  }finally{await second.close();}
 }
 async function aggregate(name,kind){
- const browser=await kind.launch(),c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+ const browser=await kind.launch(),c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:installed?"allow":"block",timezoneId:"America/New_York"});
  try{
-  await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
-  const p=await c.newPage();p.setDefaultTimeout(10000);await setup(p);
+  if(!installed)await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+  const p=await c.newPage();p.setDefaultTimeout(10000);
+  let cacheBefore=null,requestBefore=0;
+  if(installed){
+   await local.install(p);
+   cacheBefore=await local.cacheFingerprint(p);requestBefore=local.requestCount();
+   await c.setOffline(true);local.disconnect(true);
+  }else await setup(p);
   let previous=await getSnapshot(p),count=0;
   // Run 5K last: its next-day recovery test advances the civil clock.
   const order=[...cases.filter(x=>x.id!=="first-5k"),...cases.filter(x=>x.id==="first-5k")];
@@ -658,6 +672,14 @@ async function aggregate(name,kind){
    assert(current.revision>=previous.revision);previous=current;count++;
   }
   await go(p,"app/index.html#progress");await p.locator("#progress-program-filter").waitFor();
+  if(installed){
+   await p.reload();await p.locator("#progress-program-filter").waitFor();
+   assert.deepEqual(await getSnapshot(p),previous,"offline reload preserves all nine exact records");
+   assert.equal(local.requestCount(),requestBefore,"no network request during all-nine training");
+   assert.deepEqual(await local.cacheFingerprint(p),cacheBefore,"training does not modify static cache");
+   await c.setOffline(false);local.disconnect(false);
+   assert.deepEqual(await getSnapshot(p),previous,"reconnect does not change local authority");
+  }
   const snapshot=await getSnapshot(p),native=snapshot.rows.filter(([k])=>nativeKeys.includes(k)),metadata=snapshot.rows.filter(([k])=>!nativeKeys.includes(k));
   assert.equal(native.length,9);assert.deepEqual(new Set(native.map(([k])=>k)),new Set(nativeKeys));
   const proof=await reviewNative(p)(candidate(snapshot));
@@ -677,6 +699,7 @@ async function aggregate(name,kind){
   if(metadata.length)assert.equal(decision.status,"review-required","metadata not silently ignored");
   const localReview=await reviewFreshLocalSource({observation:{status:"ready",snapshot},subject:owner,reviewNative:async s=>reviewNative(p)(candidate(s))});
   assert(!localReview.uploadAuthorized&&!localReview.restoreAuthorized&&!localReview.trainingAuthorized);
+  if(installed)assert.equal(localReview.status,"local-candidate-reviewed",localReview.reason||"installed native review must qualify");
   if(localReview.status==="local-candidate-reviewed"){
    assert.equal(localReview.candidate.rows.length,9);assert.deepEqual(new Map(localReview.candidate.rows),new Map(native));
    assert.equal(localReview.retainedLocal.baseline,categories.baseline);assert.equal(localReview.retainedLocal.receipts,categories.receipts);
@@ -689,6 +712,14 @@ async function aggregate(name,kind){
    const next=await link.review();assert.equal(next.status,"initial-consent-preview");account.destination={subject:owner,revision:1,quarantined:false,rows:localReview.candidate.rows};
    assert.equal((await link.confirm({...next.preview,explicit:true})).status,"review-required");
    assert.deepEqual(await getSnapshot(p),snapshot);
+   if(installed){
+    account.destination={subject:owner,revision:0,quarantined:false,rows:[]};
+    const stale=await link.review();assert.equal(stale.status,"initial-consent-preview");account.sessionActive=false;assert.equal((await link.confirm({...stale.preview,explicit:true})).status,"review-required");account.sessionActive=true;
+    const switchPreview=await link.review();assert.equal(switchPreview.status,"initial-consent-preview");account.epoch++;assert.equal((await link.confirm({...switchPreview.preview,explicit:true})).status,"review-required");account.epoch--;
+    const explicit=await nativeConsentThroughView(browser,link,{kind:"initial",verifyUnchanged:async()=>assert.deepEqual(await getSnapshot(p),snapshot)});
+    assert.deepEqual(explicit.binding,confirmed.binding);assert.deepEqual(await local.cacheFingerprint(p),cacheBefore);
+    console.log(JSON.stringify({audit:"installed-offline-nine-native-consent",browser:name,programs:count,records:native.length,offlineReload:true,reconnectUnchanged:true,expiredSessionDenied:true,changedEpochDenied:true,explicitConsent:true,cacheUnchanged:true,uploadAuthorized:false,releaseAdmission:false}));
+   }
    if(durable){
     account.destination={subject:owner,revision:0,quarantined:false,rows:[]};
     const viewConfirmed=await nativeConsentThroughView(browser,link,{kind:"initial",verifyUnchanged:async()=>assert.deepEqual(await getSnapshot(p),snapshot)});
@@ -713,7 +744,7 @@ async function aggregate(name,kind){
 let checks=0,accountChecks=0,failures=[],passed=[];
 // Full individual replay remains in the independent three-browser job.
 // Durable roundtrip covers all nine together, without repeating the 9 isolated runs.
-if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
+if(!durable&&!installed)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  const browser=await kind.launch();
  try{for(const family of cases){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
@@ -761,4 +792,4 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  }}finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,accountChecks,passed,failures,scope:"exact Release 2 native UI and account review boundary; no provider, upload or restore"}));assert.equal(failures.length,0);
-for(const [name,kind] of Object.entries(durable?{chromium}:{chromium,firefox,webkit}))await aggregate(name,kind);
+try{for(const [name,kind] of Object.entries(durable?{chromium}:{chromium,firefox,webkit}))await aggregate(name,kind);}finally{if(local)await local.close();}

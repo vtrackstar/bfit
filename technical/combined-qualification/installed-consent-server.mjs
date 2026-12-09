@@ -1,0 +1,49 @@
+// Test-only loopback server for the already sealed mobile candidate. Never deployed.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {createServer} from "node:http";
+import {mobileManager,managerPath} from "../mobile-offline/mobile-installation-adapter.mjs";
+export async function startInstalledConsentServer(){
+ const root="mobile-offline-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),prefix=meta.basePath;
+ const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
+ assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.releaseAdmission,false);assert.equal(meta.deploy,false);assert.equal(prefix,"/bfit/app/");
+ const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
+ let disconnected=false,requests=0;
+ const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":"application/octet-stream";
+ const server=createServer((req,res)=>{
+  requests++;if(disconnected){req.socket.destroy();return;}
+  const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);
+  const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
+  res.writeHead(b?200:404,{...meta.headers,"Content-Type":mime(p)});res.end(b||"Not found");
+ });
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));
+ const origin="http://127.0.0.1:"+server.address().port,base=origin+prefix;
+ const changed=[];
+ for(const [p,b] of files)if(/\.m?js$/.test(p)&&!p.startsWith("offline/")&&p!=="install-worker.js"&&p!=="install/download.mjs"){
+  const t=b.toString(),n=t.replaceAll(meta.origin,origin);if(n!==t){files.set(p,Buffer.from(n));changed.push(p);}
+ }
+ assert(changed.includes("runtime/common-transaction.fixture.mjs"));
+ const entries=meta.cohort.entries.map(e=>{const b=files.get(e.path);return {path:e.path,bytes:b.length,sha256:hash(b)};});
+ const cohort={entries,id:hash(JSON.stringify(entries)),bytes:entries.reduce((n,e)=>n+e.bytes,0),releaseAdmission:false};
+ for(const [p,b] of mobileManager({origin,cohort,loopback:true}))files.set(p,b);
+ const cacheName="bfit-mobile-training-v1-"+cohort.id;
+ async function cacheFingerprint(p){
+  const rows=await p.evaluate(async n=>{const c=await caches.open(n),out=[];for(const req of await c.keys()){const r=await c.match(req),b=await r.arrayBuffer();out.push([req.url,Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("")]);}return out.sort((a,b)=>a[0].localeCompare(b[0]));},cacheName);
+  assert.deepEqual(new Map(rows),new Map(entries.map(e=>[base+e.path,e.sha256])));return rows;
+ }
+ async function install(p){
+  disconnected=false;await p.goto(origin+managerPath);
+  await p.getByRole("button",{name:"Download training",exact:true}).click();
+  await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
+  await p.getByRole("link",{name:"Open BFit training"}).click();
+  await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL),base+"install-worker.js");
+  const start=p.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+  await start.waitFor();assert(await start.isDisabled());
+  await p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true}).check();
+  await start.click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+  await cacheFingerprint(p);
+ }
+ return {base,files,install,cacheFingerprint,requestCount:()=>requests,disconnect:v=>{disconnected=v;},close:async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));}};
+}
