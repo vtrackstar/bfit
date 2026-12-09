@@ -5,7 +5,7 @@ import {reviewFreshLocalSource} from "./fresh-local-source-review.fixture.mjs";
 import {reviewSingleMilestoneCandidate} from "./single-milestone-candidate.fixture.mjs";
 import {connectedMilestoneKeys} from "./connected-family-coverage.mjs";
 import {describeConnectedNativeEvidence} from "./connected-native-family-report.mjs";
-import {weekendCompletion} from "./connected-routine-continuity.mjs";
+import {weekendCompletion,stableMobilityPractice} from "./connected-routine-continuity.mjs";
 import {reviewNineFamilySync} from "./nine-family-sync-review.fixture.mjs";
 import {nineSnapshotDigest} from "./nine-family-bound-consent.fixture.mjs";
 const exact=(v,k)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
@@ -88,7 +88,8 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
      if(!Array.isArray(h)||!Array.isArray(j)||j.length!==h.length+1||!equal(j.slice(0,-1),h))return deny("Exact prior mobility history required");
      const e=j.at(-1);
      if(!obj(e)||e.result!=="comfortable"||e.recovered!==false||typeof e.date!=="string"||e.level!==x.level||e.reps!==x.reps||x.paused!==false||y.paused!==false||e.interrupted)return deny("Stable comfortable practice required");
-     y.history=h;if(!equal(x,y))return deny("Mobility progression requires separate review");
+     if(!stableMobilityPractice(x,y))return deny("Mobility progression requires separate review");
+     b[i]=structuredClone(x);
      entries.push([id,e]);
     }
     if(entries.length!==1)return deny("One mobility movement required");changes.push(entries[0]);
