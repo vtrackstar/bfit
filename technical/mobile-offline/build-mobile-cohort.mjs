@@ -1,7 +1,7 @@
 // Build-time only. No runtime storage, account or provider access.
 import {createHash} from "node:crypto";
 const digest=b=>createHash("sha256").update(b).digest("hex");
-const safePath=p=>typeof p==="string"&&/^[a-zA-Z0-9_-]+(?:[./-][a-zA-Z0-9_-]+)*$/.test(p)&&!/(^|\/)(?:private|paid|technical|secrets|credentials|offline|account|auth|provider)(?:[./-]|$)/i.test(p)&&!/^app\/(?:personalized|coaching|video-review|migration|package-inventory)(?:[./-]|$)/i.test(p)&&/\.(?:html|m?js|css|json|webmanifest|png|svg|webp|woff2?)$/.test(p);
+const safePath=p=>typeof p==="string"&&/^[a-zA-Z0-9_-]+(?:[./-][a-zA-Z0-9_-]+)*$/.test(p)&&!/(^|\/)(?:private|paid|technical|secrets|credentials|offline|account|auth|provider)(?:[./-]|$)/i.test(p)&&!/^app\/(?:personalized|coaching|video-review|migration|package-inventory)(?:[./-]|$)/i.test(p)&&(/\.(?:html|m?js|css|json|webmanifest|png|svg|webp|woff2?)$/.test(p)||p==="guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx");
 export function buildMobileCohort({inventory,inventorySha256,review,readBytes,maxBytes=5_000_000}){
  if(!Buffer.isBuffer(inventory)||digest(inventory)!==inventorySha256||review?.inventorySha256!==inventorySha256||review.releaseAdmission!==false)throw Error("Unreviewed inventory");
  const parsed=JSON.parse(inventory);
