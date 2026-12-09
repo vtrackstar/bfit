@@ -51,7 +51,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   }
   if(order==="training-first"){await installTraining();await installReading();}else{await installReading();await installTraining();}
   const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectAdmissionFixture(indexedDB);});
-  const before=await read();ck(before.status==="ready",label+" explicit training authority");
+  const before=await read();ck(before?.snapshot?.revision===0&&before.admission?.kind==="fresh-explicit"&&!before.conflict,label+" explicit training authority");
   const registrations=await p.evaluate(async()=> (await navigator.serviceWorker.getRegistrations()).map(r=>r.scope).sort());
   ck(JSON.stringify(registrations)===JSON.stringify([base,base+"offline/"].sort()),label+" exact nested registrations");
   const controls=await Promise.all([p,q].map(x=>x.evaluate(()=>navigator.serviceWorker.controller?.scriptURL)));
@@ -72,7 +72,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
   await p.goto(base+"app/index.html#train");await p.getByRole("link",{name:"Open Build Your Glutes",exact:true}).waitFor();
   const after=await read();
-  ck(after.status==="ready"&&after.snapshot.revision>before.snapshot.revision&&after.snapshot.rows.some(([k])=>k==="bfit-glutes-v1"),label+" actual disconnected native save");
+  ck(after?.admission?.kind==="fresh-explicit"&&!after.conflict&&after.snapshot.revision>before.snapshot.revision&&after.snapshot.rows.some(([k])=>k==="bfit-glutes-v1"),label+" actual disconnected native save");
   ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" training save leaves reading available");
   ck(JSON.stringify(await cacheKeys())===JSON.stringify(trainingKeys),label+" training save does not add cached responses");
   await ctx.setOffline(false);offline=false;await ctx.close();
