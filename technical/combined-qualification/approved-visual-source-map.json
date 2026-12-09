@@ -17,7 +17,7 @@
         }
       ],
       "targets": [
-        "milestones/first-push-up/index.html"
+        "milestones/first-push-up/native-transaction-controller.js"
       ]
     },
     {
@@ -33,7 +33,7 @@
         }
       ],
       "targets": [
-        "milestones/first-pull-up/index.html"
+        "milestones/first-pull-up/native-transaction-controller.js"
       ]
     },
     {

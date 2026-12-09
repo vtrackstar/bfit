@@ -1,0 +1,9 @@
+# Consolidated pass 4/12 — precise native visual transfer and sealed preview
+
+Verified incremental HTTP at 0c2c7d8 job 148472393136: actual revision 2, nine records, one additional blob, lost acknowledgement, read-only reconciliation, exact replay, stale competing intent denied. Eleven revision chain passed again. Visual staging still failed independently. Expanded divergent-device and lifecycle gates pending.
+
+Read sealed anchor evidence at 6d0a610 job 148471928761: Push-Up positionDiagram lives in milestones/first-push-up/native-transaction-controller.js (offset 2808), Pull-Up diagram in milestones/first-pull-up/native-transaction-controller.js (offset 8116). Original website HTML remains the source of approved figure geometry; only destination changes. Actual native controller fragment must equal old approved baseline before replacement. Pistol education helper/call anchors located in guide-preview.js. Correct source map with unchanged exact approved source pins; maintain reversible byte check, exact 14 placements/10 files, no whole-controller replacement.
+
+Next framework: after staging passes, build separately sealed visual preview with seven reviewed training/guide files and regenerated exact training cohort. Preserve all runtime authority and every existing reading v1 byte. Prepare immutable reading v2 payload/manifest in non-served draft, same nine selectable packs/dependencies, three changed educational files only, with explicit byte and hash budgets. New reading identity is not registered or served; upgrade worker/manager, retained downloads, transition and regression qualification still needed. Do not change currently tested combined candidate or deploy. Visual preview seal generation is not geometry/rendered browser or final qualification. No additional spending.
+
+Carry all remaining account gates and visual gates forward to pass 5. Run full visual/reading qualification on exact new package before final comprehensive audits.

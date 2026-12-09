@@ -179,6 +179,8 @@ jobs:
           node technical/combined-qualification/inspect-sealed-visual-anchors.mjs
           node --check technical/combined-qualification/stage-approved-visual-transfer.mjs
           node technical/combined-qualification/stage-approved-visual-transfer.mjs
+          node --check technical/combined-qualification/build-sealed-visual-preview.mjs
+          node technical/combined-qualification/build-sealed-visual-preview.mjs
   installed-durable-http:
     if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate
