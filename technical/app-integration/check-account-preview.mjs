@@ -28,8 +28,18 @@ try{for(const width of [320,390,768,1366]){
  ck(await p.evaluate(()=>document.querySelector("#syncExampleText").getAttribute("aria-live")==="polite"),"accessible sync announcement");
  await click("examplesBack");ck(await visible("settings"),"return to settings");
  await click("syncExamples");ck((await p.locator("#syncExampleText").innerText())==="","fresh example view");await click("examplesBack");
- await click("export");ck((await p.locator("#privacyText").innerText()).includes("No file"),"export preview");await click("privacyBack");
- await click("delete");ck((await p.locator("#privacyText").innerText()).includes("No account or records were deleted"),"deletion separate");await click("privacyBack");
+ await click("export");ck((await p.locator("#privacyText").innerText()).includes("No file"),"export preview");
+ ck(await p.locator("#privacyConfirm").isDisabled(),"explicit export choice");
+ await p.locator("#privacyAgree").check();ck(!(await p.locator("#privacyConfirm").isDisabled()),"export confirmation enabled");
+ await click("privacyConfirm");ck((await p.locator("#privacyOutcome").innerText()).includes("No file was created or sent"),"sample export no side effects");
+ ck(await p.locator("#privacyConfirm").isDisabled(),"confirmation cannot repeat");
+ await click("privacyBack");
+ await click("delete");ck((await p.locator("#privacyText").innerText()).includes("No account or records were deleted"),"deletion separate");
+ ck(!(await p.locator("#privacyAgree").isChecked())&&await p.locator("#privacyConfirm").isDisabled(),"fresh independent deletion choice");
+ await p.locator("#privacyAgree").check();await click("privacyBack");
+ await click("delete");ck(!(await p.locator("#privacyAgree").isChecked())&&await p.locator("#privacyConfirm").isDisabled(),"cancel clears deletion choice");
+ await p.locator("#privacyAgree").check();await click("privacyConfirm");ck((await p.locator("#privacyOutcome").innerText()).includes("saved workouts are unchanged"),"deletion review preserves local history");
+ await click("privacyBack");
  await click("signOut");ck(await visible("guest")&&!(await visible("settings")),"signout hides account");
  await click("signIn");await click("demoIdentity");ck(await p.locator("#pause").isDisabled(),"new sign-in does not reconnect");
  await click("review");await p.locator("#consent").waitFor();ck(!(await p.locator("#agree").isChecked())&&await p.locator("#confirm").isDisabled(),"fresh consent after account transition");
@@ -40,4 +50,4 @@ try{for(const width of [320,390,768,1366]){
  await ctx.close();
 }}finally{await browser.close();}
 console.log(JSON.stringify({checks,scope:"isolated Chromium account UI; simulated identity and native review only",releaseAdmission:false}));
-assert.equal(checks,124);
+assert.equal(checks,152);
