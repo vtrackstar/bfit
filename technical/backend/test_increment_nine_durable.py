@@ -185,6 +185,42 @@ class IncrementTests(unittest.TestCase):
         control(self.tenant,self.owner,identity,"pause",fictional=True)
         with self.assertRaises(Hold):resolve(dict(e,binding=b,intent="fixture-increment-two"))
         self.assertEqual(self.history(),[self.prior,self.next,p])
+    def test_milestone_replay_evidence_gate(self):
+        from .increment_nine_durable import MILESTONE_SCOPES,resolve_increment_checkpoint
+        from .initial_nine_link_durable import hash_value
+        from .nine_family_server_preflight import KEYS
+        from .nine_history_export import export_nine_history
+        self.owner="fixture-milestone-owner"
+        key="bfit-first-pushup-v1"
+        profile={"setup":"fixture"}
+        old=dict(profile=profile,plan=dict(targets=[2,2],paused=False,recheck=False,milestone=False),history=[],draft=None)
+        new=copy.deepcopy(old)
+        new["history"].append(dict(date="2026-12-04T12:00:00Z",pain="no",changed=False,recovery="ready",targets=[2,2],reps=[2,2],setup=profile))
+        new["entriesUpdatedAt"]=new["history"][-1]["date"];new["plan"]["targets"]=[3,2]
+        prior=[[k,json.dumps(old if k==key else {})] for k in sorted(KEYS)]
+        target=[[k,json.dumps(new) if k==key else v] for k,v in prior]
+        def sd(p,rev):return snapshot_digest(dict(subject=self.owner,revision=rev,quarantined=False,rows=p),self.owner)
+        initial=dict(self.initial,subject=self.owner,destinationDigest=sd([],0),localDigest=sd(prior,4),recordCount=9)
+        initial_commit(initial,prior,trusted_review=lambda e,p:self.proof(e,p,p),session_guard=self.guard,control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:self.now,fictional=True)
+        b=dict(self.b,subject=self.owner,scope=MILESTONE_SCOPES[key],baseDigest=sd(prior,1),localDigest=sd(target,2),candidateDigest=candidate_digest(self.owner,target),recordCount=9)
+        # Synthetic adapter tests the evidence contract, NOT native programming.
+        def evidence(e,a,z):
+            self.assertEqual(a,dict(prior)[key]);self.assertEqual(z,dict(target)[key])
+            return dict(envelope=e,key=key,priorDigest=hash_value(a),nextDigest=hash_value(z),nativeReplayVerified=True,safetyClear=True,attemptAbsent=True)
+        args=dict(binding=b,payload=target,intent="fixture-milestone")
+        for adapter in (None,lambda *_:None,lambda e,a,z:dict(evidence(e,a,z),nativeReplayVerified=False),lambda e,a,z:dict(evidence(e,a,z),nextDigest="0"*64),lambda e,a,z:dict(evidence(e,a,z),key="bfit-first-pullup-v1"),lambda e,a,z:dict(evidence(e,a,z),safetyClear=False),lambda e,a,z:dict(evidence(e,a,z),attemptAbsent=False)):
+            with self.assertRaises(Hold):self.save(**args,trusted_milestone_replay=adapter)
+            self.assertEqual(self.history(),[prior])
+        self.assertEqual(self.save(**args,trusted_milestone_replay=evidence)["status"],"fictional-increment-committed")
+        self.assertEqual(self.save(**args)["status"],"fictional-increment-replay-noop")
+        with self.assertRaises(Hold):self.save(**dict(args,intent="fixture-competing-milestone"),trusted_milestone_replay=evidence)
+        self.assertEqual(self.history(),[prior,target])
+        e=dict(scope="bfit-nine-increment-v1",binding=b,tenant=self.tenant,epoch=2,intent=args["intent"],controlRevision=0,issuedAt=1000,expiresAt=6000)
+        self.assertEqual(resolve_increment_checkpoint(e,tenant=self.tenant,owner=self.owner,session_guard=self.guard,fictional=True)["revision"],2)
+        exported=export_nine_history(self.tenant,self.owner,session_guard=self.guard,fictional=True)
+        self.assertEqual(exported["record"]["payload"],target)
+        self.assertFalse(exported["restoreAuthorized"])
+        print("BFIT_MILESTONE_DURABLE_GATE",dict(missingOrAlteredProofDenied=7,exactRetryNoop=True,staleIntentDenied=True,historyPreserved=True,syntheticProofOnly=True))
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
         for rev in (5,7,4,True,"6",None):
