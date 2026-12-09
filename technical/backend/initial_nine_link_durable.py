@@ -18,7 +18,7 @@ def require(condition,message):
 def validate_nine(payload):
     try:p=rows(payload)
     except (ValueError,TypeError,UnicodeError,RecursionError) as e:raise Hold("invalid nine-family records") from e
-    require({k for k,_ in p}==KEYS,"all nine records required for this rehearsal")
+    require(1<=len(p)<=len(KEYS),"nonempty native records required")
     return p
 def canonical(value):
     return json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False)
@@ -31,12 +31,13 @@ def receipt_intent(b):
 def initial_commit(binding,payload,*,trusted_review,session_guard,control_revision,issued_at,expires_at,clock,fictional=False):
     require(fictional is True and all(callable(x) for x in (trusted_review,session_guard,clock)),"local fictional adapters required")
     b=copy.deepcopy(binding)
-    require(exact(b,FIELDS) and all(ident(b[k]) for k in ("subject","tenant","intent")) and b["scope"]=="initial-self-training-records" and b["destinationRevision"]==0 and type(b["destinationRevision"]) is int and integer(b["epoch"]) and integer(b["sourceRevision"]) and type(b["recordCount"]) is int and b["recordCount"]==9,"invalid initial link binding")
+    require(exact(b,FIELDS) and all(ident(b[k]) for k in ("subject","tenant","intent")) and b["scope"]=="initial-self-training-records" and b["destinationRevision"]==0 and type(b["destinationRevision"]) is int and integer(b["epoch"]) and integer(b["sourceRevision"]) and type(b["recordCount"]) is int and 1<=b["recordCount"]<=len(KEYS),"invalid initial link binding")
     require(not b["intent"].startswith(PREFIX),"reserved intent")
     require(all(hex_digest(b[k]) for k in ("destinationDigest","sourceDigest","localDigest")) and exact(b["retainedLocal"],("baseline","receipts")) and type(b["retainedLocal"]["baseline"]) is int and b["retainedLocal"]["baseline"]==1 and integer(b["retainedLocal"]["receipts"]) and b["retainedLocal"]["receipts"]<=b["sourceRevision"],"invalid source evidence")
     require(all(integer(x) for x in (control_revision,issued_at,expires_at)) and 0<expires_at-issued_at<=120000,"invalid server review lifetime")
     tenant,owner=b["tenant"],b["subject"]
     p=validate_nine(copy.deepcopy(payload));d=digest(p)
+    require(len(p)==b["recordCount"],"record inventory mismatch")
     empty=dict(subject=owner,revision=0,quarantined=False,rows=[])
     local=dict(subject=owner,revision=b["sourceRevision"],quarantined=False,rows=p)
     require(snapshot_digest(empty,owner)==b["destinationDigest"] and snapshot_digest(local,owner)==b["localDigest"],"digest mismatch")
