@@ -1,0 +1,79 @@
+// Actual public-candidate UI journeys, isolated contexts. No storage seeding,
+// no production writes. Each family reports independently; all must pass.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {chromium,firefox,webkit} from "playwright";
+const root="tracking-read-candidate",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
+const extra=["training-read-model","training-focus","training-focus-store","training-display-copy","training-dashboard"].map(x=>"app/"+x+".mjs");
+const files=new Map([...inv.entries.map(e=>e.path),...extra].map(p=>[p,readFileSync(root+"/"+p)]));
+const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
+const go=(p,path)=>p.goto(base+path);
+const btn=(p,name)=>p.getByRole("button",{name,exact:true});
+const waitRoutine=p=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+async function row(p,key){return p.evaluate(async k=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB);return r.status==="ready"?JSON.parse(r.snapshot.rows.find(([id])=>id===k)?.[1]||"null"):null;},key);}
+async function waitRow(p,key,predicate){await p.waitForFunction(async({key,predicate})=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB);if(r.status!=="ready")return false;const v=JSON.parse(r.snapshot.rows.find(([k])=>k===key)?.[1]||"null");return !!v&&predicate.split(".").reduce((x,k)=>x?.[k],v);},{key,predicate},{timeout:10000});}
+const setup=async p=>{await go(p,"app/index.html#today");await p.getByRole("checkbox",{name:/starting fresh/}).check();await btn(p,"Start saving workouts on this device").click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();};
+const cases=[
+ {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
+  await go(p,"milestones/first-push-up/index.html#setup");await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await btn(p,"Continue to movement check").click();await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await btn(p,"Record check").click();await btn(p,"Use this surface").click();await waitRow(p,"bfit-first-pushup-v1","profile");
+ },verify:v=>!!v.profile},
+ {id:"first-pull-up",key:"bfit-first-pullup-v1",status:["saved-training","review-next-step"],run:async p=>{
+  await go(p,"milestones/first-pull-up/index.html#setup");await p.locator('#setup [name="method"][value="machine"]').check();await p.locator("#setting").fill("70 lb assistance");await p.locator('#setup [name="mode"][value="solo"]').check();await p.locator('#setup [name="days"][value="2"]').check();await p.locator('#setup [name="pain"][value="no"]').check();await btn(p,"Continue to movement check").click();
+  await p.locator("#checkReps").fill("3");await p.locator('#check [name="effort"][value="steady"]').check();await p.locator('#check [name="pain"][value="no"]').check();await btn(p,"Save my starting check").click();await waitRow(p,"bfit-first-pullup-v1","profile");
+ },verify:v=>!!v.profile},
+ {id:"first-pistol-squat",key:"bfit-first-pistol-squat-v1",status:["open-guide","saved-training","review-next-step"],run:async p=>{
+  await go(p,"milestones/first-pistol-squat/index.html#assessment");await p.getByLabel("Existing demanding leg training",{exact:true}).selectOption("none");
+  const days=p.getByRole("group",{name:"Days you can train",exact:true});await days.getByLabel("Monday",{exact:true}).check();await days.getByLabel("Thursday",{exact:true}).check();
+  await p.getByLabel("A sturdy fixed rail or counter",{exact:true}).check();
+  for(const side of ["Left leg","Right leg"]){const g=p.getByRole("group",{name:side,exact:true});await g.getByLabel("Pain or uncertainty?",{exact:true}).selectOption("no");for(const label of ["I can control a shallow single-leg squat holding a fixed support.","I can control a comfortable squat on both feet.","I know how to enter and exit the movement safely.","This supported shallow practice feels easy.","Two-foot practice feels easy."])await g.getByLabel(label,{exact:true}).check();}
+  await btn(p,"Preview my routine").click();await btn(p,"Use This Routine").click();
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB);return r.status==="ready"&&r.snapshot.rows.some(([k])=>k==="bfit-first-pistol-squat-v1");});
+ },verify:v=>!!v},
+ {id:"first-5k",key:"bfit-first-5k-dev-v1",status:["saved-training","review-next-step","open-guide"],run:async p=>{
+  await go(p,"milestones/first-5k/index.html");await p.locator("#walk").selectOption("30");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await btn(p,"Build my running plan").click();await waitRow(p,"bfit-first-5k-dev-v1","state");
+  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");await btn(p,"Show my workout").click();await waitRow(p,"bfit-first-5k-dev-v1","active");
+ },verify:v=>!!v.active},
+ {id:"build-glutes",key:"bfit-glutes-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/build-your-glutes/index.html");await waitRoutine(p);await p.locator("#note").fill("Fictional practice note");await waitRoutine(p);
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")?.[1]||"null");return Object.values(v?.records||{}).some(x=>x.note==="Fictional practice note");});
+ },verify:v=>Object.values(v.records).some(x=>x.note==="Fictional practice note"),metric:["completed-routine-visits",0]},
+ {id:"build-mobility",key:"bfit-mobility-draft-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/build-your-mobility/index.html");await waitRoutine(p);await btn(p,"See my workout").click();await waitRoutine(p);await p.getByLabel("How did this movement feel?",{exact:true}).first().selectOption("comfortable");await waitRoutine(p);await btn(p,"Save how this felt").first().click();await waitRoutine(p);
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-mobility-draft-v1")?.[1]||"null");return v?.archive?.some(x=>x.history.length);});
+ },verify:v=>v.archive.some(x=>x.history.length),metric:["movement-feedback-entries",1]},
+ {id:"build-conditioning",key:"bfit.conditioning.public.v1",status:["saved-training","review-next-step"],run:async p=>{
+  await go(p,"guides/build-your-conditioning/index.html");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="1"]').waitFor();
+  await p.locator('[name="setup"]').fill("Fictional walk");await waitRoutine(p);await p.locator('[name="comfortableMinutes"]').fill("10");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="2"]').waitFor();
+  await p.locator('[name="restricted"]').selectOption("false");await waitRoutine(p);await p.locator('[name="vigorousSuitable"]').selectOption("true");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="3"]').waitFor();await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="4"]').waitFor();await p.locator("#setup-save").click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app");
+  await go(p,"guides/build-your-conditioning/index.html#progress");await waitRoutine(p);const outside=p.locator("#outside");await outside.locator("summary").click();await outside.locator('[name="activity"]').fill("Fictional easy walk");await waitRoutine(p);await outside.locator('[name="minutes"]').fill("10");await waitRoutine(p);await outside.locator('[name="intensity"]').selectOption("easy");await waitRoutine(p);await outside.getByRole("button",{name:"Save outside activity",exact:true}).click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app.history.external.0");
+ },verify:v=>v.app.history.external.length===1&&v.app.history.logs.length===0,metric:["outside-activity-entries",1]},
+ {id:"keep-moving",key:"bfit-50plus-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/50-plus/progress/index.html");await waitRoutine(p);await p.locator("#weekReview").selectOption("1");await waitRoutine(p);await p.locator("#confidenceRating").selectOption("3");await waitRoutine(p);await p.locator("#saveReview").click();await waitRoutine(p);await waitRow(p,"bfit-50plus-v1","reviews.1");
+ },verify:v=>!!v.reviews["1"],metric:["weekly-reviews",1]},
+ {id:"weekend-warrior",key:"bfit-weekend-warrior-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/weekend-warrior/index.html");await waitRoutine(p);await p.locator("#card0 h2 button").click();await waitRoutine(p);await p.locator("#card0 textarea").fill("Fictional practice: 8 reps.");await waitRoutine(p);
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-weekend-warrior-v1")?.[1]||"null");return Object.values(v?.logs||{}).some(x=>x.note==="Fictional practice: 8 reps.");});
+ },verify:v=>Object.values(v.logs).some(x=>x.note==="Fictional practice: 8 reps."),metric:["completed-routine-visits",0]}
+];
+let checks=0,failures=[],passed=[];
+for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
+ const browser=await kind.launch();
+ try{for(const family of cases){
+  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+  try{await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+  const p=await c.newPage();p.setDefaultTimeout(8000);
+  await setup(p);await family.run(p);
+  assert(family.verify(await row(p,family.key)),"native save outcome");checks++;
+  await go(p,"app/index.html#progress");await p.locator("#progress-program-filter").waitFor();await p.locator("#progress-program-filter").selectOption(family.id);
+  const read=await p.evaluate(async id=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),d=await import("/bfit/app/app/training-dashboard.mjs"),before=await a.inspectFixture(indexedDB),v=await d.readDashboard(indexedDB),after=await a.inspectFixture(indexedDB);return {item:v.view.items.find(x=>x.id===id),unchanged:JSON.stringify(before.snapshot)===JSON.stringify(after.snapshot)};},family.id);
+  assert(family.status.includes(read.item.status),"native classification: "+read.item.status);checks++;
+  if(family.metric){assert.equal(read.item.metrics.find(x=>x.unit===family.metric[0])?.value||0,family.metric[1],"typed metric");checks++;}
+  assert(read.unchanged,"dashboard read preserves bytes");checks++;
+  assert.equal(await p.locator(".training-progress-results section").count(),1);checks++;
+  assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
+  passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
+  }catch(e){failures.push({browser:name,family:family.id,error:String(e).slice(0,600)});console.log(JSON.stringify({browser:name,family:family.id,status:"fail",error:String(e).slice(0,600)}));}
+  finally{await c.close();}
+ }}finally{await browser.close();}
+}
+console.log(JSON.stringify({checks,passed,failures,scope:"native UI save and read-only dashboard parity, not all completed workout paths"}));assert.equal(failures.length,0);
