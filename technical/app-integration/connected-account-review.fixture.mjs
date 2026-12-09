@@ -24,6 +24,6 @@ export function createConnectedAccountReview(adapters){
   },
   observe(proof){journey.observe(proof);if(!journey.view().accountVisible)clear();return view();},
   cancel:()=>reset(journey.cancel),signOut:()=>reset(journey.signOut),returnToGuest:()=>reset(journey.returnToGuest),
-  review:()=>link.review(),confirm:consent=>link.confirm(consent)
+  review:()=>link.review(),confirm:consent=>link.confirm(consent),cancelReview:()=>link.reset()
  });
 }
