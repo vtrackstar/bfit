@@ -108,3 +108,8 @@ assert.equal(checker.split(original).length,2);
 execFileSync(process.execPath,["--input-type=module","-e",checker.replace(original,expected)],{env:{...process.env,BFIT_FINAL_CANDIDATE:"1"},stdio:"inherit"});
 console.log(JSON.stringify({prepared:true,scope:"owner-authorized homepage release 1",seal:expected,contract:digest(readFileSync(contractPath)),changed:[...allowed],deploy:false}));
 }
+
+// Release 2 — exact owner-authorized beta tracking overlay, qualified run 48228660758.
+execFileSync(process.execPath,["technical/native-reliability/prepare-tracking-host-overlay.mjs","--rebuild"],{stdio:"inherit"});
+assert.equal(hash("cloudflare-beta-handoff/assets/bfit/app/app/package-inventory.json"),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
+assert.equal(hash("cloudflare-beta-handoff/host-readback-contract.json"),"1fa04af9b52c17576ac01f82ffdbf6cfec07dd98db8d2452c5183321172aaad2");
