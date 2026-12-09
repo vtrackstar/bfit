@@ -87,6 +87,47 @@ const cases=[
    await p.locator("#card0").getByLabel("I finished this session",{exact:true}).check();await waitRoutine(p);await waitRow(p,"bfit-weekend-warrior-v1","logs.1-0.done");
  },verify:v=>Object.values(v.logs).some(x=>x.note==="Fictional practice: 8 reps."&&x.done===true),metric:["completed-routine-visits",1]}
 ];
+// Aggregate actual guest records in a single browser context. Full native authority
+// is preserved; no account upload and no authority metadata silently removed.
+async function aggregate(name,kind){
+ const browser=await kind.launch(),c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+ try{
+  await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+  const p=await c.newPage();p.setDefaultTimeout(10000);await setup(p);
+  let previous=await getSnapshot(p),count=0;
+  // Run 5K last: its next-day recovery test advances the civil clock.
+  const order=[...cases.filter(x=>x.id!=="first-5k"),...cases.filter(x=>x.id==="first-5k")];
+  for(const family of order){
+   await family.run(p);await waitIdle(p);
+   assert(family.verify(await row(p,family.key)),family.id+" actual native outcome");
+   const current=await getSnapshot(p),map=new Map(current.rows);
+   for(const [k,raw] of previous.rows)if(nativeKeys.includes(k)&&k!==family.key)assert.equal(map.get(k),raw,"Prior program changed: "+k);
+   assert(current.revision>=previous.revision);previous=current;count++;
+  }
+  await go(p,"app/index.html#progress");await p.locator("#progress-program-filter").waitFor();
+  const snapshot=await getSnapshot(p),native=snapshot.rows.filter(([k])=>nativeKeys.includes(k)),metadata=snapshot.rows.filter(([k])=>!nativeKeys.includes(k));
+  assert.equal(native.length,9);assert.deepEqual(new Set(native.map(([k])=>k)),new Set(nativeKeys));
+  const proof=await reviewNative(p)(candidate(snapshot));
+  const decision=await reviewNineFamilySync(input(candidate(snapshot)),reviewNative(p));
+  // Full admitted snapshots can contain local receipts or baseline metadata.
+  // Report exact categories, never raw records or receipt IDs. Do not claim an
+  // account-review success if the current conservative contract blocks them.
+  const categories={baseline:0,receipts:0,safety:0,attempt:0,other:0};
+  for(const [k] of metadata){
+   if(k==="bfit-fixture-cutover-baseline-v1")categories.baseline++;
+   else if(k.startsWith("bfit-fixture-receipt:"))categories.receipts++;
+   else if(k.startsWith("bfit-safety-v1:"))categories.safety++;
+   else if(k==="bfit-fixture-5k-attempt")categories.attempt++;
+   else categories.other++;
+  }
+  assert(!decision.uploadAuthorized&&!decision.restoreAuthorized&&!decision.trainingAuthorized);
+  if(metadata.length)assert.equal(decision.status,"review-required","metadata not silently ignored");
+  const before=await getSnapshot(p);
+  const dashboard=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-dashboard.mjs");return d.readDashboard(indexedDB);});
+  assert.equal(dashboard.view.items.length,9);assert.deepEqual(await getSnapshot(p),before);
+  console.log(JSON.stringify({audit:"single-context-nine-native-programs",browser:name,programs:count,nativeRows:native.length,metadata:categories,revision:snapshot.revision,bytes:Buffer.byteLength(JSON.stringify(snapshot)),native:proof.native.guides.map(g=>({guide:g.guide,status:g.status,safety:g.safety,interrupted:g.interrupted})),routines:proof.routines.records.map(g=>({key:g.key,status:g.semanticStatus,interrupted:g.interrupted,recoveryRequired:g.recoveryRequired})),decision:decision.status,scope:"actual local guest aggregate; no upload or restore"}));
+ }finally{await c.close();await browser.close();}
+}
 let checks=0,accountChecks=0,failures=[],passed=[];
 for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  const browser=await kind.launch();
@@ -133,3 +174,4 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  }}finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,accountChecks,passed,failures,scope:"exact Release 2 native UI and account review boundary; no provider, upload or restore"}));assert.equal(failures.length,0);
+for(const [name,kind] of Object.entries({chromium,firefox,webkit}))await aggregate(name,kind);
