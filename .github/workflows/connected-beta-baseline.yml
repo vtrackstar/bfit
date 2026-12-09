@@ -66,4 +66,6 @@ jobs:
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - name: Combined account preview and beginner navigation
-        run: node technical/app-integration/check-account-preview.mjs
+        run: |
+          node technical/app-integration/check-account-preview.mjs
+          node technical/app-integration/check-connected-account-preview.mjs
