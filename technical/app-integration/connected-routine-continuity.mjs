@@ -1,0 +1,57 @@
+// Conservative observed-record comparison only. No storage, provider or training authority.
+import {additionalNativeKeys,nativeKeys} from "./connected-family-coverage.mjs";
+const recordKeys=new Set(nativeKeys),routineKeys=new Set(additionalNativeKeys);
+const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const prefix=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length<=b.length&&a.every((v,i)=>equal(v,b[i]));
+const retained=(a,b)=>obj(a)&&obj(b)&&Object.entries(a).every(([k,v])=>Object.hasOwn(b,k)&&equal(v,b[k]));
+const omit=(o,fields)=>Object.fromEntries(Object.entries(o).filter(([k])=>!fields.includes(k)));
+function read(s){
+ if(!Array.isArray(s?.rows)||s.rows.length>10000)throw Error("Snapshot unavailable");
+ const map=new Map();let size=0;
+ for(const row of s.rows){
+  if(!Array.isArray(row)||row.length!==2||typeof row[0]!=="string"||typeof row[1]!=="string"||map.has(row[0]))throw Error("Invalid observed row");
+  size+=row[0].length+row[1].length;if(size>8000000)throw Error("Review size limit");map.set(...row);
+ }return map;
+}
+const identity=x=>obj(x)&&typeof x.key==="string"&&["left","right","both"].includes(x.side)?JSON.stringify([x.key,x.side]):null;
+function movementIndex(a){
+ if(!Array.isArray(a)||a.length>200)throw Error("Movement inventory unavailable");
+ const m=new Map();for(const x of a){const k=identity(x);if(!k||m.has(k)||!Array.isArray(x.history))throw Error("Ambiguous movement");m.set(k,x);}return m;
+}
+function preserveMovements(a,b){
+ const old=movementIndex(a),next=movementIndex(b);
+ return [...old].every(([k,v])=>next.has(k)&&prefix(v.history,next.get(k).history)&&equal(omit(v,["history"]),omit(next.get(k),["history"])));
+}
+function routinePreserved(key,a,b){
+ if(key==="bfit-glutes-v1")return obj(a)&&obj(b)&&retained(a.records,b.records)&&retained(a.reviews,b.reviews)&&equal(omit(a,["records","reviews"]),omit(b,["records","reviews"]));
+ if(key==="bfit-50plus-v1")return obj(a)&&obj(b)&&retained(a.reviews,b.reviews)&&equal(omit(a,["reviews"]),omit(b,["reviews"]));
+ if(key==="bfit-weekend-warrior-v1")return obj(a)&&obj(b)&&retained(a.logs,b.logs)&&equal(omit(a,["logs"]),omit(b,["logs"]));
+ if(key==="bfit.conditioning.public.v1")return obj(a)&&obj(b)&&obj(a.app)&&obj(b.app)&&obj(a.app.history)&&obj(b.app.history)&&prefix(a.app.history.logs,b.app.history.logs)&&equal(omit(a,["app"]),omit(b,["app"]))&&equal(omit(a.app,["history"]),omit(b.app,["history"]))&&equal(omit(a.app.history,["logs"]),omit(b.app.history,["logs"]));
+ if(key==="bfit-mobility-draft-v1"){
+  if(Array.isArray(a)&&Array.isArray(b))return preserveMovements(a,b);
+  if(Array.isArray(a)&&obj(b)&&b.version===2)return preserveMovements(a,b.archive)&&preserveMovements(a,b.plan); // evidence only; native conversion still gated
+  return obj(a)&&obj(b)&&a.version===2&&b.version===2&&preserveMovements(a.archive,b.archive)&&preserveMovements(a.plan,b.plan)&&equal(omit(a,["archive","plan"]),omit(b,["archive","plan"]));
+ }
+ return false;
+}
+export function reviewObservedRoutineContinuity(source,candidate){
+ const boundary={restoreAuthorized:false,uploadAuthorized:false,trainingAuthorized:false,completeHistoryProven:false,releaseAdmission:false};
+ try{
+  const old=read(source),next=read(candidate),reasons=new Set(),families=[];
+  for(const key of additionalNativeKeys){
+   const a=old.get(key),b=next.get(key);let status="absent";
+   if(a!==undefined&&b===undefined)status="missing";
+   else if(a===undefined&&b!==undefined)status="new-native-review-required";
+   else if(a!==undefined&&a===b)status="exact-observed-bytes";
+   else if(a!==undefined){try{status=routinePreserved(key,JSON.parse(a),JSON.parse(b))?"observed-fields-retained":"manual-review-required";}catch{status="manual-review-required";}}
+   if(["missing","manual-review-required","new-native-review-required"].includes(status))reasons.add(status);
+   families.push({key,status});
+  }
+  // Other families use their own existing native history review. Safety, unknown
+  // records and receipts are never silently removed, replaced or newly admitted.
+  for(const [k,v] of old){if(!routineKeys.has(k)&&next.get(k)!==v)reasons.add(recordKeys.has(k)?"milestone-review-required":"safety-or-metadata-review-required");}
+  for(const [k] of next){if(!old.has(k)&&!routineKeys.has(k))reasons.add(recordKeys.has(k)?"milestone-review-required":"safety-or-metadata-review-required");}
+  return {...boundary,status:reasons.size?"manual-review-required":"observed-continuity-only",families,reasons:[...reasons]};
+ }catch{return {...boundary,status:"manual-review-required",families:[],reasons:["invalid-observed-evidence"]};}
+}
