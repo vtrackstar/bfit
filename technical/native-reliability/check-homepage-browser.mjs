@@ -13,6 +13,14 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  const goHome=async()=>{await p.getByRole("button",{name:"Home",exact:true}).click();await p.locator(".home-cards").waitFor();};
  await p.goto(base+"app/index.html");await p.locator(".home-cards").waitFor();
  ck(await p.getByRole("heading",{name:"Welcome to BFit",exact:true}).isVisible(),name+" welcome first");
+ const help=p.locator("details.home-help"),summary=help.locator("summary");
+ ck(await summary.innerText()==="How to use BFit",name+" discoverable help");
+ ck(await help.getAttribute("open")===null,name+" optional collapsed help");
+ await summary.focus();await p.keyboard.press("Enter");
+ ck(await help.getAttribute("open")!==null,name+" keyboard expands help");
+ ck(await help.locator("li").count()===4,name+" four actionable steps");
+ ck((await help.innerText()).includes("not online")&&(await help.innerText()).includes("No account is needed"),name+" clear guest storage model");
+ await p.keyboard.press("Space");ck(await help.getAttribute("open")===null,name+" keyboard closes help");
  ck(JSON.stringify(await p.locator("nav.navigation button").allTextContents())===JSON.stringify(["Home","Train","Learn","More"]),name+" four tabs");
  ck(await p.getByRole("button",{name:"Home",exact:true}).getAttribute("aria-current")==="page",name+" home selected");
  ck(await p.getByRole("link",{name:"Find my starting point",exact:true}).getAttribute("href")==="https://vtrackstar.github.io/bfit/start/",name+" established Hub starting path");
@@ -35,8 +43,13 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  await p.getByRole("button",{name:"View today",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).click();
  await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await p.getByRole("button",{name:"Continue to movement check",exact:true}).click();
  await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await p.getByRole("button",{name:"Record check",exact:true}).click();await p.getByRole("button",{name:"Use this surface",exact:true}).click();
+ // Native acceptance is asynchronous. Check actual read-only authority projection before leaving.
+ await p.waitForFunction(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const result=await m.inspectShellFixture(indexedDB);if(result.status!=="ready")return false;const raw=result.projection.rows.find(([k])=>k==="bfit-first-pushup-v1")?.[1];return !!(raw&&JSON.parse(raw).profile);},null,{timeout:8000});
  await p.goto(base+"app/index.html");await p.locator(".home-cards").waitFor();
  ck(await p.getByRole("heading",{name:"Continue your training",exact:true}).isVisible(),name+" real native starting point adapts home");
+ await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.getByRole("heading",{name:"Your saved training",exact:true}).waitFor();
+ ck(await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).isVisible(),name+" native progress accessible");
+ ck(!/\\b0 recorded sessions/.test(await p.locator("main").innerText()),name+" no empty progress count");
  await p.goto(base+"app/safety-center.html");await p.locator("#source").selectOption("first-push-up");await p.locator("#report").click();await p.getByRole("heading",{name:"Your First Push-Up",exact:true}).waitFor();
  await p.goto(base+"app/index.html");await p.locator(".home-cards").waitFor();
  ck(await p.getByRole("heading",{name:"Review your safety records",exact:true}).isVisible(),name+" safety outranks continuation");
