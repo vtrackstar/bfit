@@ -461,7 +461,13 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
    const withoutDraft=x=>{const q=structuredClone(x);delete q.resumeFields;delete q.entriesUpdatedAt;return q;};
    assert.deepEqual(withoutDraft(draft),withoutDraft(previous),"only native form autosave may change before submission");
    assert(typeof draft.entriesUpdatedAt==="string"&&Number.isFinite(Date.parse(draft.entriesUpdatedAt)),"independently observed draft timestamp");
+   // A final blur/change can autosave when the button receives focus. Capture
+   // native state at the click boundary, before the actual save handler runs.
+   await p.evaluate(()=>{document.addEventListener("click",e=>{if(e.target.closest("#logForm button")?.textContent.trim()==="Save session")globalThis.__fixturePreSave=structuredClone(state);},{capture:true});});
    await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
+   const atSubmit=await p.evaluate(()=>globalThis.__fixturePreSave);
+   assert.deepEqual(withoutDraft(atSubmit),withoutDraft(previous),"no unrelated native change at submit");
+   assert(Number.isFinite(Date.parse(atSubmit.entriesUpdatedAt)));
    await waitRow(p,family.key,"history.1");await waitIdle(p);
    const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
    // Use the real global native decision function; no extracted duplicate.
@@ -475,7 +481,7 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
     a.entriesUpdatedAt=draftTimestamp;
     delete a.resumeFields;a.history.push(entry);a.profile=entry.setup;a.plan=nextPlan;a.plan.practiceFinishedDay=d;a.draft=null;
     return validState(a)?JSON.stringify(a):null;
-   },{prior,entry,draftTimestamp:draft.entriesUpdatedAt});
+   },{prior,entry,draftTimestamp:atSubmit.entriesUpdatedAt});
    const actualReplay=await replayNative({prior,entry:JSON.parse(next).history.at(-1)});
    const expectedRecord=JSON.parse(next),replayedRecord=actualReplay?JSON.parse(actualReplay):null;
    if(!replayedRecord||JSON.stringify(replayedRecord)!==JSON.stringify(expectedRecord)){
