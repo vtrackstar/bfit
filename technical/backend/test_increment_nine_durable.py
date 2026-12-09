@@ -99,6 +99,55 @@ class IncrementTests(unittest.TestCase):
             count=db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(self.tenant,self.owner)).fetchone()["n"]
         self.assertEqual(count,13)
         print("BFIT_BOUNDED_INCREMENT_CHAIN",dict(revisions=12,blobs=count,oldRetryNoop=True,staleIntentDenied=True))
+    def test_scoped_review_additions(self):
+        from .increment_nine_durable import continuity,SCOPES
+        from .nine_history_export import export_nine_history
+        import time
+        # A separate owner preserves the original test chain and uses the
+        # same native store, not a parallel data model.
+        self.owner="fixture-review-owner"
+        older="bfit-50plus-v1";glutes="bfit-glutes-v1"
+        prior=sorted([[older,'{"reviews":{"1":{"rating":"3"}},"confidence":"steady"}'],[glutes,'{"records":{"4-B":{"note":"prior"}},"reviews":{},"week":4}']])
+        def sd(p,rev):return snapshot_digest(dict(subject=self.owner,revision=rev,quarantined=False,rows=p),self.owner)
+        initial=dict(self.initial,subject=self.owner,destinationDigest=sd([],0),localDigest=sd(prior,4))
+        initial_commit(initial,prior,trusted_review=lambda e,p:self.proof(e,p,p),session_guard=self.guard,control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:self.now,fictional=True)
+        def change(p,key,edit):
+            q=copy.deepcopy(p)
+            for row in q:
+                if row[0]==key:
+                    v=json.loads(row[1]);edit(v);row[1]=json.dumps(v,separators=(",",":"))
+            return q
+        def binding(a,b,rev,scope):
+            return dict(self.b,subject=self.owner,scope=scope,baseRevision=rev,remoteRevision=rev,sourceRevision=rev+5,baseDigest=sd(a,rev),localDigest=sd(b,rev+1),candidateDigest=candidate_digest(self.owner,b),recordCount=len(b))
+        a=change(prior,older,lambda v:v["reviews"].update({"2":{"rating":"4"}}))
+        b=change(prior,glutes,lambda v:v["reviews"].update({"4":{"note":"new check-in"}}))
+        for key,p in ((older,a),(glutes,b)):
+            self.assertEqual(continuity(prior,p),SCOPES[key])
+            with self.assertRaises(Hold):continuity(prior,p,scope=SCOPES[KEY])
+        for p in (change(a,older,lambda v:v["reviews"]["1"].update({"rating":"5"})),change(a,older,lambda v:v.update({"confidence":"changed"})),change(a,older,lambda v:v["reviews"].update({"3":{"rating":"4"}})),change(a,glutes,lambda v:v["reviews"].update({"4":{"note":"new"}})),change(b,glutes,lambda v:v["records"]["4-B"].update({"note":"edited"}))):
+            with self.assertRaises(Hold):continuity(prior,p)
+        ba=binding(prior,a,1,SCOPES[older]);bb=binding(prior,b,1,SCOPES[glutes])
+        start=time.perf_counter();gate=Barrier(2)
+        def attempt(item):
+            key,p,bind=item;gate.wait(timeout=5)
+            try:return key,self.save(binding=bind,payload=p,intent="fixture-review-"+key)["status"]
+            except Hold:return key,"held"
+        with ThreadPoolExecutor(max_workers=2) as pool:out=dict(pool.map(attempt,[(older,a,ba),(glutes,b,bb)]))
+        self.assertEqual(list(out.values()).count("fictional-increment-committed"),1);self.assertEqual(list(out.values()).count("held"),1)
+        winner=older if out[older]=="fictional-increment-committed" else glutes
+        accepted=a if winner==older else b
+        # A separately reviewed rebase can retain the already-committed
+        # independent family exactly and add only the held check-in.
+        other=glutes if winner==older else older
+        other_payload=dict(b if winner==older else a)
+        combined=[[k,other_payload[k] if k==other else v] for k,v in accepted]
+        bc=binding(accepted,combined,2,SCOPES[other])
+        self.assertEqual(self.save(binding=bc,payload=combined,intent="fixture-review-rebase")["revision"],3)
+        self.assertEqual(self.history(),[prior,accepted,combined])
+        result=export_nine_history(self.tenant,self.owner,session_guard=self.guard,fictional=True)
+        self.assertEqual(result["record"]["payload"],combined)
+        with self.assertRaises(Hold):self.save(binding=bb,payload=b,intent="fixture-stale-review")
+        print("BFIT_SCOPED_REVIEW_INCREMENTS",dict(revisions=3,parallelCommits=1,held=1,rebaseReviewed=True,elapsed_ms=round((time.perf_counter()-start)*1000,2)))
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
         for rev in (5,7,4,True,"6",None):
