@@ -8,6 +8,7 @@ import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
 import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
 import {createInitialNineLink} from "../app-integration/initial-nine-link.fixture.mjs";
 import {createEmptyDeviceRestoreReview} from "../app-integration/empty-device-restore-review.fixture.mjs";
+import {reviewMilestoneTransition} from "../app-integration/milestone-transition-review.fixture.mjs";
 import {reviewRestoredIncrement} from "../app-integration/restored-increment-review.fixture.mjs";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
@@ -436,6 +437,41 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
   assert.deepEqual(await getSnapshot(p),snapshot,"display preferences are not native training rows");accountChecks++;
   const prefs=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-focus-store.mjs");return d.readFocus(indexedDB);});assert(prefs.value.hidden.includes(family.id),"real preference saved separately");accountChecks++;
   const second=await reviewNineFamilySync(input(candidate(await getSnapshot(p))),verify);assert.deepEqual(second,actual,"preference cannot change sync review");accountChecks++;
+  if(family.id==="first-push-up"){
+   // Capture the exact prior saved workout, then perform a second actual
+   // native session on another civil day. Replay in the original page context.
+   const prior=snapshot.rows.find(([k])=>k===family.key)[1];
+   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
+   await go(p,"milestones/first-push-up/index.html#workout");
+   await p.locator("#logForm").waitFor();
+   const previous=JSON.parse(prior);
+   for(const [i,field] of (await p.locator('#logForm input[id^="rep"]').all()).entries())await field.fill(String(previous.plan.targets[i]));
+   await p.locator("#recovery").selectOption("ready");
+   await p.locator('#logForm input[name="effortChoice"][value="manageable"]').check();
+   await p.locator('#logForm input[name="logPainChoice"][value="no"]').check();
+   if(await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').count())await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').check();
+   await waitIdle(p);
+   await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();
+   await waitRow(p,family.key,"history.1");await waitIdle(p);
+   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
+   // Use the real global native decision function; no extracted duplicate.
+   const replayNative=async ({prior,entry})=>p.evaluate(({prior,entry})=>{
+    const a=JSON.parse(prior);
+    if(typeof decide!=="function"||typeof validState!=="function"||!validState(a))return null;
+    const day=new Date(entry.date),d=[day.getFullYear(),String(day.getMonth()+1).padStart(2,"0"),String(day.getDate()).padStart(2,"0")].join("-");
+    const nextPlan=decide(structuredClone(a.plan),structuredClone(entry));
+    if(nextPlan.paused||nextPlan.recheck||entry.changed||entry.pain!=="no")return null;
+    delete a.resumeFields;a.history.push(entry);a.profile=entry.setup;a.plan=nextPlan;a.plan.practiceFinishedDay=d;a.draft=null;
+    return validState(a)?JSON.stringify(a):null;
+   },{prior,entry});
+   const review=await reviewMilestoneTransition({key:family.key,prior,next,replayNative,fictional:true});
+   assert.equal(review.status,"milestone-transition-reviewed",review.reason);
+   const tampered=JSON.parse(next);tampered.plan.targets[0]++;
+   assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),after);
+   accountChecks+=3;
+   console.log(JSON.stringify({audit:"actual-pushup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
+  }
   passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
   }catch(e){failures.push({browser:name,family:family.id,error:String(e).slice(0,600)});console.log(JSON.stringify({browser:name,family:family.id,status:"fail",error:String(e).slice(0,600)}));}
   finally{await c.close();}
