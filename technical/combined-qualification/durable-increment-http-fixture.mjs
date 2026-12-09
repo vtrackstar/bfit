@@ -34,16 +34,16 @@ export function createDurableIncrementHttpFixture(){
  }
  return {bind,stage,handle,path:()=>path,transport:()=>transport,expire(id){tickets.get(id).expires=0;},stats:()=>({commits,replays,posts,reads,denied}),clear(){tickets.clear();}};
 }
-export async function qualifyDurableIncrementHttp({local,context,packet,verify}){
+export async function qualifyDurableIncrementHttp({local,context,packet,verify,rival}){
  const f=local.incrementFixture;assert(f);const origin=new URL(local.base).origin,path=f.path(),url=origin+f.transport(),first=f.stage(packet);
- const set=async t=>{await context.clearCookies();if(t)await context.addCookies([{name:cookie,value:t.session,url:origin,httpOnly:true,sameSite:"Strict"}]);};
+ const set=async (t,ctx=context)=>{await ctx.clearCookies();if(t)await ctx.addCookies([{name:cookie,value:t.session,url:origin,httpOnly:true,sameSite:"Strict"}]);};
  const p=await context.newPage();
  // Private restored-native context uses a route interceptor. Only these two
  // exact loopback URLs are allowed through, not a general network bypass.
  try{
   await p.route(u=>u.href===url||u.href===origin+path,r=>r.continue());
   await p.goto(url);await set(first);
-  const request=(t,method="GET",csrf=t.csrf)=>p.evaluate(async({path,ticket,csrf,method})=>{
+  const request=(t,method="GET",csrf=t.csrf,page=p)=>page.evaluate(async({path,ticket,csrf,method})=>{
    try{const r=await fetch(path,{method,credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"X-BFit-Review-Ticket":ticket,...(method==="POST"?{"X-BFit-CSRF":csrf}:{})},...(method==="POST"?{body:""}:{})});let data=null;try{data=await r.json()}catch{}return {code:r.status,data,policy:r.headers.get("cache-control")};}catch{return {code:0,data:null};}
   },{path,ticket:t.id,csrf,method});
   assert(await p.evaluate(name=>!document.cookie.includes(name),cookie));
@@ -56,12 +56,22 @@ export async function qualifyDurableIncrementHttp({local,context,packet,verify})
   const lost=await request(first,"POST");assert((lost.code===0||lost.code===200)&&lost.data===null);assert.equal(f.stats().commits,1);
   const read=await request(first);assert.equal(read.code,200);assert(read.policy.includes("no-store"));assert.equal(read.data.latest.latestRevision,2);assert.equal(read.data.blobs,before.data.blobs+1);assert.deepEqual(read.data.latest.record.payload,packet.rows);assert.deepEqual(read.data.parent.record.payload,before.data.latest.record.payload);assert.equal(f.stats().posts,stats.posts+1);
   const replay=await request(first,"POST");assert.equal(replay.code,200);assert.equal(replay.data.status,"fictional-increment-replay-noop");
-  const competing=f.stage(packet,true);await set(competing);assert.equal((await request(first)).code,403);
-  const held=await request(competing,"POST");assert.equal(held.code,409);assert.equal(held.data.revision,2);assert.equal(held.data.blobs,read.data.blobs);
-  f.expire(competing.id);assert.equal((await request(competing)).code,403);
+  // Rival contains a separately reviewed, actually edited local history at
+  // the same base. Never fabricate conflict by changing a digest or revision.
+  assert(rival&&rival.context!==context);assert.equal(rival.packet.binding.baseRevision,1);
+  assert.notEqual(rival.packet.binding.candidateDigest,packet.binding.candidateDigest);
+  assert.notDeepEqual(rival.packet.rows,packet.rows);
+  const competing=f.stage(rival.packet,true),q=await rival.context.newPage();
+  try{
+   await q.route(u=>u.href===url||u.href===origin+path,r=>r.continue());await q.goto(url);
+   await set(competing,rival.context);assert.equal((await request(first,"GET",first.csrf,q)).code,403);
+   const held=await request(competing,"POST",competing.csrf,q);assert.equal(held.code,409);assert.equal(held.data.revision,2);assert.equal(held.data.blobs,read.data.blobs);
+   f.expire(competing.id);assert.equal((await request(competing,"GET",competing.csrf,q)).code,403);
+   await rival.verify(read.data.latest.record);
+  }finally{await set(null,rival.context);await q.close();}
   await set(first);const after=await request(first);assert.deepEqual(after.data,read.data);assert.equal(f.stats().commits,1);assert.equal(f.stats().replays,1);
   f.expire(first.id);assert.equal((await request(first)).code,403);await verify();
-  console.log(JSON.stringify({audit:"restored-native-first-increment-http",revision:2,records:9,additionalBlobs:1,postCommitLostAcknowledgement:true,readOnlyReconciled:true,explicitReplayNoop:true,staleCompetingIntentDenied:true,sourceUnchanged:true,scope:"private restored browser context, loopback transport, disposable PostgreSQL"}));
+  console.log(JSON.stringify({audit:"restored-native-first-increment-http",revision:2,records:9,additionalBlobs:1,postCommitLostAcknowledgement:true,readOnlyReconciled:true,explicitReplayNoop:true,staleCompetingIntentDenied:true,distinctNativeRival:true,separateBrowserContext:true,sourceUnchanged:true,scope:"private restored browser context, loopback transport, disposable PostgreSQL"}));
   return structuredClone(after.data);
  }finally{await set(null);await p.close();}
 }

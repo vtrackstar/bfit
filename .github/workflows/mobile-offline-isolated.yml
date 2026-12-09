@@ -175,6 +175,8 @@ jobs:
           HOME: /root
         run: |
           git config --global --add safe.directory "$(cd visual-source && pwd -P)"
+          node --check technical/combined-qualification/inspect-sealed-visual-anchors.mjs
+          node technical/combined-qualification/inspect-sealed-visual-anchors.mjs
           node --check technical/combined-qualification/stage-approved-visual-transfer.mjs
           node technical/combined-qualification/stage-approved-visual-transfer.mjs
   installed-durable-http:

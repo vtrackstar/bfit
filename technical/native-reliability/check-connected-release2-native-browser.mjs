@@ -390,7 +390,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
  }
  const inspect=p=>p.evaluate(async()=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).inspectFixture(indexedDB));
  const admit=(p,hash=stageDigest)=>p.evaluate(async q=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).admitRestoredQuarantineFixture(indexedDB,q),{review:accepted,record,stageDigest:hash,fictional:true});
- const one=await context();
+ const one=await context();let rival=null;
  try{
   const initial=await inspect(one.p);assert.equal(initial.status,"missing");
   const initialLegacy=await one.p.evaluate(()=>Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]));
@@ -467,7 +467,40 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.deepEqual(confirmedIncrement.binding,increment.binding);
   console.log(JSON.stringify({audit:"actual-native-increment-consent-view",records:9,explicitConsent:true,cancelRetained:true,sourceUnchanged:true,uploadAuthorized:false}));
   const packet={kind:"fictional-native-increment-v1",binding:confirmedIncrement.binding,consentIdentity:confirmedIncrement.identity,snapshot:changed.snapshot,admission:admitted.admission,rows:increment.rows,explicit:true};
-  const committed=httpDurable?await (await import("../combined-qualification/durable-increment-http-fixture.mjs")).qualifyDurableIncrementHttp({local,context:one.c,packet,verify:async()=>assert.deepEqual(await inspect(one.p),changed)}):JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify(packet),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+  if(httpDurable){
+   // Separate private destination with the same fictional account/base, not
+   // a real second installed device or an automatic merge. Independently
+   // admit, activate and record a different actual native workout.
+   rival=await context();
+   assert.equal((await inspect(rival.p)).status,"missing");
+   assert.equal((await admit(rival.p)).status,"fixture-native-quarantine-admitted");
+   const restored=await rival.p.evaluate(async q=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).activateRestoredFixture(indexedDB,{confirmed:q.confirmed,record:q.record,observeAccount:()=>q.account,explicit:true,fictional:true}),{confirmed:accepted,record,account:activationAccount});
+   assert.equal(restored.status,"fixture-active-restoration-reviewed");
+   await rival.p.reload();const prior=await inspect(rival.p);assert.equal(prior.status,"ready");
+   assert.deepEqual(new Map(prior.snapshot.rows.filter(([k])=>nativeKeys.includes(k))),new Map(record.payload));
+   await rival.p.goto(privateBase+"guides/build-your-conditioning/index.html#progress");await waitRoutine(rival.p);
+   const field=rival.p.locator("#outside");await rival.p.locator("details").filter({has:field}).locator("summary").click();
+   await field.locator('[name="activity"]').fill("Fictional divergent walk");await waitRoutine(rival.p);
+   await field.locator('[name="minutes"]').fill("17");await waitRoutine(rival.p);
+   await field.locator('[name="intensity"]').selectOption("easy");await waitRoutine(rival.p);
+   await field.getByRole("button",{name:"Save outside activity",exact:true}).click();await waitRoutine(rival.p);
+   await poll(async()=>{const v=await row(rival.p,"bfit.conditioning.public.v1");return v?.app?.history?.external?.length===2;},"distinct restored native activity");
+   const snapshot=await inspect(rival.p),admission=(await rival.p.evaluate(async()=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).inspectAdmissionFixture(indexedDB))).admission;
+   const reviewArgs={observation:snapshot,admission,base:baseRecord,remote:baseRecord,subject:accepted.binding.subject,reviewNative:reviewNative(rival.p),fictional:true};
+   const reviewed=await reviewRestoredIncrement(reviewArgs);assert.equal(reviewed.status,"restored-increment-reviewed",reviewed.reason);
+   assert.notEqual(reviewed.binding.candidateDigest,packet.binding.candidateDigest);
+   const consent=createRestoredIncrementConsent({observe:async()=>({identity:confirmedIncrement.identity,observation:await inspect(rival.p),admission,base:baseRecord,remote:baseRecord}),reviewNative:reviewNative(rival.p)});
+   const confirmed=await nativeConsentThroughView(browser,consent,{kind:"increment",verifyUnchanged:async()=>assert.deepEqual(await inspect(rival.p),snapshot)});
+   assert.deepEqual(confirmed.binding,reviewed.binding);
+   rival.packet={kind:"fictional-native-increment-v1",binding:confirmed.binding,consentIdentity:confirmed.identity,snapshot:snapshot.snapshot,admission,rows:reviewed.rows,explicit:true};
+   rival.verify=async latest=>{
+    await rival.p.reload();assert.deepEqual(await inspect(rival.p),snapshot,"divergent local records retained");
+    const staleReview=await reviewRestoredIncrement({...reviewArgs,remote:{subject:accepted.binding.subject,revision:latest.revision,quarantined:false,rows:latest.payload}});
+    assert.equal(staleReview.status,"review-required","newer account revision requires review");
+    assert.deepEqual(await inspect(rival.p),snapshot);
+   };
+  }
+  const committed=httpDurable?await (await import("../combined-qualification/durable-increment-http-fixture.mjs")).qualifyDurableIncrementHttp({local,context:one.c,packet,verify:async()=>assert.deepEqual(await inspect(one.p),changed),rival:{context:rival.c,packet:rival.packet,verify:rival.verify}}):JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify(packet),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
   assert.equal(committed.status,"fictional-native-increment-roundtrip");assert.equal(committed.latest.latestRevision,2);assert.equal(committed.additionalBlobs,1);
   assert.deepEqual(committed.latest.record.payload,increment.rows);assert.deepEqual(committed.older.record.payload,record.payload);
   const latestProof=await reviewNative(one.p)({revision:2,quarantined:false,rows:committed.latest.record.payload});
@@ -585,13 +618,14 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   ])await commitNextFamily(key,scope,snapshot=>replay(one.p,snapshot,privateBase,"restored-chromium"));
   await commitNextFamily("bfit-first-5k-dev-v1","restored-5k-finalized-session-v1",snapshot=>replay_first_5k(one.p,snapshot,privateBase));
   assert.equal(head.latest.latestRevision,11);
+  if(rival){await rival.verify(head.latest.record);console.log(JSON.stringify({audit:"divergent-native-device-history-retained",accountRevision:11,localRivalPreserved:true,autoMerge:false,scope:"isolated private contexts"}));}
   const allProof=await reviewNative(one.p)({revision:11,quarantined:false,rows:head.latest.record.payload});
   assert(allProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&allProof.native.attempt==="absent"&&allProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
   console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:10,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-native-repeated-increment",latestRevision:3,additionalBlobs:2,originalAndParentPreserved:true,nativeReadbackVerified:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
- }finally{await one.c.close();}
+ }finally{await rival?.c.close();await one.c.close();}
  const occupied=await context();
  try{
   await occupied.p.getByRole("checkbox",{name:/starting fresh/}).check();await btn(occupied.p,"Start saving workouts on this device").click();
