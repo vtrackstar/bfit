@@ -24,7 +24,12 @@ assert(paths.includes(patch)&&paths.includes(reg));
 const original=readFileSync(join(source,"candidate",patch),"utf8");
 assert.equal(original.split("</body>").length,2);
 const next=original.replace("</body>",'<aside aria-label="Offline downloads"><p><a href="'+managerPath+'">Prepare for offline training</a></p><p><a href="../offline/pilot.html">Download educational guides</a></p></aside></body>');
-const changed=new Map([[patch,Buffer.from(next)],[reg,Buffer.from(registrationSource)]]);
+// Restore the Learn entry point using the existing native card styling.
+const shellPath="app/shell.mjs",shell=readFileSync(join(source,"candidate",shellPath),"utf8");
+const oldNote='intro.append(el("p","This first release requires an internet connection."));';
+assert.equal(shell.split(oldNote).length,2,"Review shell wording drift");
+const updatedShell=shell.replace(oldNote,'intro.append(el("p","Save selected educational guides before going offline. Reading copies are separate from your workout records."));const download=el("a","Manage educational downloads");download.className="action";download.href="../offline/pilot.html";intro.append(download);');
+const changed=new Map([[patch,Buffer.from(next)],[reg,Buffer.from(registrationSource)],[shellPath,Buffer.from(updatedShell)]]);
 const read=p=>changed.get(p)??readFileSync(join(source,"candidate",p));
 const staged=Buffer.from(JSON.stringify({releaseAdmission:false,entries:parent.entries.map(e=>{const b=read(e.path);return {path:e.path,bytes:b.length,sha256:hash(b)};})}));
 const inventorySha256=hash(staged);
