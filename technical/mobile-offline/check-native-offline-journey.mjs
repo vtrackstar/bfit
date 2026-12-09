@@ -31,7 +31,15 @@ console.log(JSON.stringify({scope:"loopback-rebound candidate",changed,cohort:co
 const c=s.indexOf("  const c=await browser.newContext"),d=s.indexOf("  const p=await c.newPage()",c);
 if(c<0||d<0)throw Error("Journey context drift");
 s=s.slice(0,c)+'  disconnected=false;const c=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York",serviceWorkers:"allow"});\n'+s.slice(d);
-s=replace(s,'const ui=await context();await ui.p.goto(origin+base+"app/index.html");',`const ui=await context();await ui.p.goto(origin+managerPath);
+s=replace(s,'const ui=await context();await ui.p.goto(origin+base+"app/index.html");',`const ui=await context();await ui.p.goto(origin+base+"app/index.html#more");
+  const trainingDownload=ui.p.getByRole("link",{name:"Manage training downloads",exact:true});
+  await trainingDownload.waitFor();
+  ck(await trainingDownload.getAttribute("href")==="../install/download.html",name+" native More training download route");
+  ck(await ui.p.getByRole("link",{name:"Manage educational downloads",exact:true}).getAttribute("href")==="../offline/pilot.html",name+" native More educational download route");
+  ck(await ui.p.evaluate(async()=>!(await navigator.serviceWorker.getRegistration())&&(await caches.keys()).length===0),name+" visiting More does not start an automatic download");
+  const manifest=await ui.p.evaluate(async()=>await (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
+  ck(manifest.start_url===base+"app/index.html"&&manifest.scope===base&&manifest.display==="standalone",name+" actual native manifest uses correct start and scope");
+  await trainingDownload.click();
   await ui.p.getByRole("button",{name:"Download training",exact:true}).waitFor();
   for(const width of [320,390,768,1280]){
    await ui.p.setViewportSize({width,height:844});
@@ -87,6 +95,8 @@ s=s.slice(0,a)+`  const p=ui.p,prior=await read(p);
   const result=await q.evaluate(async ({cacheName,asset})=>{const c=await caches.open(cacheName),saved=await c.match(asset);if(!saved)throw Error("Missing pre-fault seed");await c.delete(asset);const r=await fetch(asset);return r.status;}, {cacheName,asset});
   ck(result===503,name+" missing static seed fails closed");
   ck(JSON.stringify(await read(q))===JSON.stringify(beforeFault),name+" injected static fault leaves native authority unchanged");
+  const queryStatus=await q.evaluate(async()=>{const r=await fetch("/bfit/app/app/empty-records.json?unreviewed=1");return r.status;});
+  ck(queryStatus===503,name+" unreviewed query does not access cached seed");
   await ui.c.setOffline(false);disconnected=false;await q.goto(origin+managerPath);
   const status=q.getByRole("status"),repair=q.getByRole("button",{name:"Repair downloaded files",exact:true});
   await status.filter({hasText:"Saved download needs attention."}).waitFor();
