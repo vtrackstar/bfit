@@ -156,8 +156,17 @@ async function replay_first_pull_up(p,snapshot,origin,name){
 async function replay_first_pistol_squat(p,snapshot,origin,name){
  const key="bfit-first-pistol-squat-v1";
    const prior=snapshot.rows.find(([k])=>k===key)[1];
-   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
-   await p.goto(origin+"milestones/first-pistol-squat/index.html#workout");
+   // Other families have advanced the restored device's civil clock.
+   // Find the next actual scheduled workout day without editing the plan.
+   const start=await p.evaluate(()=>Date.now());
+   let scheduled=false;
+   for(let offset=3;offset<=10;offset++){
+    await p.clock.setFixedTime(new Date(start+offset*86400000));
+    await p.goto(origin+"milestones/first-pistol-squat/index.html#workout");
+    await p.locator("#screen .card").first().waitFor();
+    if(await btn(p,"Start today's workout").isVisible()){scheduled=true;break;}
+   }
+   assert(scheduled,"scheduled native pistol workout available within seven-day window");
    await completePistolWorkout(p,2);
    const after=await getSnapshot(p),next=after.rows.find(([k])=>k===key)[1];
    const proof=await p.evaluate(({prior,next})=>{
