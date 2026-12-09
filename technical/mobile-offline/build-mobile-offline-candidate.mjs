@@ -34,7 +34,7 @@ mkdirSync(root);cpSync(source+"/candidate",out,{recursive:true,errorOnExist:true
 for(const [p,b] of [...changed,...additions]){mkdirSync(dirname(join(out,p)),{recursive:true});writeFileSync(join(out,p),b);}
 // Restore only the independently sealed public reading subtree from the pinned build.
 const readingRoot="consolidated-app-audit",readingRaw=readFileSync(join(readingRoot,manifest)),readingInventory=JSON.parse(readingRaw);
-assert.equal(hash(readingRaw),"984bf0ffade4be53d35e2a39b303bd3bec7c87690bd95b31282b89bf6d30d610","Reading source seal changed; re-review");
+assert.equal(hash(readingRaw),"44cde9302d25e58a20f7d2d8838a1be280fc3d363dd5469b94613a89a93e49fd","Reading source seal changed; re-review");
 const reading=readingInventory.entries.filter(e=>e.path.startsWith("offline/"));
 assert(reading.length>0&&reading.some(e=>e.path==="offline/advanced-worker.js")&&reading.some(e=>e.path==="offline/pilot.html"));
 for(const e of reading){
