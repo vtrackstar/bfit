@@ -291,7 +291,8 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    await one.p.goto(privateBase+"guides/weekend-warrior/index.html");await waitRoutine(one.p);
    const prior=await row(one.p,"bfit-weekend-warrior-v1");
    const card=one.p.locator("#card1");
-   assert(!Object.hasOwn(prior.logs,"1-1"),"new session only");
+   assert.equal(prior.logs["1-1"]?.done,false,"initialized unfinished session");
+   assert.equal(prior.logs["1-1"]?.note,"","blank session only");
    const toggle=card.locator("h2 button");
    const check=card.getByLabel("I finished this session",{exact:true});
    if(!await check.isVisible()){await toggle.click();await waitRoutine(one.p);}
