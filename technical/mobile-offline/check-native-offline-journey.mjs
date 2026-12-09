@@ -138,6 +138,49 @@ s=s.slice(0,a)+`  const p=ui.p,prior=await read(p);
    await reopened.locator("#mobile-successor-proof").waitFor({state:"attached"});
    await reopened.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
    ck(JSON.stringify(await read(reopened))===JSON.stringify(prior),name+" actual successor offline preserves exact native authority");
+   // Destructive synthetic workload ONLY in this disposable browser context, after
+   // the real workout/update journey. These are storage shapes, not training prescriptions.
+   // Preserve the real admission, safety records and other seven family rows.
+   const profiles=await reopened.evaluate(async()=>{
+    const api=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+    const initial=await api.inspectAdmissionFixture(indexedDB);
+    const keys=["bfit-first-pushup-v1","bfit-first-pullup-v1"];
+    const templates=keys.map(k=>JSON.parse(initial.snapshot.rows.find(([key])=>key===k)[1]));
+    if(templates.some(x=>x.history.length!==1))throw Error("Expected actual one-session native templates");
+    const untouched=JSON.stringify(initial.snapshot.rows.filter(([k])=>!keys.includes(k))),samples=[];
+    let expected=initial;
+    for(const years of [1,3,5]){
+     const counts=[156*years,104*years],values=templates.map((state,j)=>{
+      const t=state.history[0],end=Date.parse(t.date);
+      const history=Array.from({length:counts[j]},(_,i)=>({...structuredClone(t),date:new Date(end-(counts[j]-1-i)*(j===0?2:3)*86400000).toISOString(),note:"Synthetic storage profile "+j+" / "+i+" — repeatable fictional note, not a workout prescription."}));
+      return JSON.stringify({...state,history});
+     });
+     const start=performance.now();
+     const result=await api.mutateFixture(indexedDB,{expectedRevision:expected.snapshot.revision,decide:store=>{
+      for(let i=0;i<keys.length;i++)store.setItem(keys[i],values[i]);
+      return {ok:true};
+     }});
+     const commitMs=performance.now()-start;
+     if(!result.ok||result.quarantined)throw Error("Synthetic bounded storage commit refused");
+     const times=[];let saved;
+     for(let i=0;i<5;i++){const t=performance.now();saved=await api.inspectAdmissionFixture(indexedDB);times.push(performance.now()-t);}
+     times.sort((a,b)=>a-b);
+     const exact=keys.every((k,i)=>saved.snapshot.rows.find(([key])=>key===k)[1]===values[i]);
+     const retained=JSON.stringify(saved.snapshot.rows.filter(([k])=>!keys.includes(k)))===untouched&&JSON.stringify(saved.admission)===JSON.stringify(initial.admission)&&JSON.stringify(saved.conflict)===JSON.stringify(initial.conflict);
+     if(!exact||!retained||saved.snapshot.revision!==expected.snapshot.revision+1)throw Error("Storage profile lost exact authority");
+     let estimate=null;try{const r=await navigator.storage?.estimate();if(r)estimate={usage:r.usage,quota:r.quota};}catch{}
+     samples.push({years,counts,logicalBytes:new TextEncoder().encode(JSON.stringify(saved.snapshot)).length,commitMs,medianReadMs:times[2],originStorageEstimate:estimate,exact,retained});
+     expected=saved;
+    }
+    return {samples,final:expected};
+   });
+   for(const sample of profiles.samples){
+    ck(sample.exact&&sample.retained,name+" synthetic "+sample.years+"-year strength history exact commit and repeated read");
+    console.log("MOBILE-STORAGE "+JSON.stringify({engine:name,...sample,scope:"fictional history shapes; actual authority transaction; not native progression, physical disk or battery"}));
+   }
+   await reopened.reload();await reopened.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+   ck(JSON.stringify(await read(reopened))===JSON.stringify(profiles.final),name+" large fictional snapshot survives disconnected reload");
+
   }finally{
    disconnected=false;await ui.c.setOffline(false);
    files.set("app/index.html",originalPage);for(const [p,b] of oldManager)files.set(p,b);
