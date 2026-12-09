@@ -158,14 +158,24 @@ async function replay_first_pistol_squat(p,snapshot,origin,name){
    const prior=snapshot.rows.find(([k])=>k===key)[1];
    // Other families have advanced the restored device's civil clock.
    // Find the next actual scheduled workout day without editing the plan.
-   const start=await p.evaluate(()=>Date.now());
+   const start=await p.evaluate(()=>Date.now()),days=[];
    let scheduled=false;
    for(let offset=3;offset<=10;offset++){
     await p.clock.setFixedTime(new Date(start+offset*86400000));
+    // A hash-only navigation would leave the old render and replay state
+    // alive. Force the real boot path, which reloads the journal on this date.
     await p.goto(origin+"milestones/first-pistol-squat/index.html#workout");
+    await p.reload();
     await p.locator("#screen .card").first().waitFor();
+    const info=await p.evaluate(raw=>{
+     const d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+     const j=globalThis.BFitPistolJournal?.decode(raw,day);
+     return {day,weekday:d.getDay(),decoded:j?.ok===true,scheduled:j?.state?.plan?.sessions?.map(s=>s.day),pending:j?.state?.dailyChecks?.filter(c=>c.status==="pending").length,active:!!j?.state?.activeSession,headings:[...document.querySelectorAll("#screen h2,#screen h3")].map(x=>x.textContent).slice(0,12),message:document.querySelector("#message")?.textContent};
+    },prior);
+    days.push(info);
     if(await btn(p,"Start today's workout").isVisible()){scheduled=true;break;}
    }
+   if(!scheduled)console.log(JSON.stringify({audit:"pistol-scheduling-diagnostic",days}));
    assert(scheduled,"scheduled native pistol workout available within seven-day window");
    await completePistolWorkout(p,2);
    const after=await getSnapshot(p),next=after.rows.find(([k])=>k===key)[1];
