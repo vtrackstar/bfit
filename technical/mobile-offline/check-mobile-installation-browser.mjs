@@ -38,13 +38,17 @@ try{
    ck(await p.evaluate(async()=>!(await navigator.serviceWorker.getRegistration())&&(await caches.keys()).length===0),engine+" no automatic download");
    const m=await p.evaluate(async()=>await (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
    ck(m.start_url===entry&&m.scope===scope&&m.display==="standalone",engine+" same manifest");
-   await p.evaluate(async()=>{localStorage.setItem("mobile-fixture-marker","unchanged");const c=await caches.open("unrelated-reading-fixture");await c.put(location.origin+"/unrelated",new Response("keep"));});
+   await p.evaluate(async()=>{localStorage.setItem("mobile-fixture-marker","unchanged");const c=await caches.open("unrelated-reading-fixture");await c.put(location.origin+"/unrelated",new Response("keep",{headers:{"Content-Type":"text/plain"}}));});
+   const initialUnrelated=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   assert.equal(initialUnrelated.body,"keep",engine+" initial unrelated cache fixture "+JSON.stringify(initialUnrelated));
    await p.getByRole("link",{name:"Prepare for offline training"}).click();
    const status=p.getByRole("status"),button=p.getByRole("button",{name:"Download training",exact:true});
    await status.filter({hasText:"Training is not downloaded"}).waitFor();
    ck(await button.isEnabled(),engine+" explicit download ready");
    corrupt=true;await button.click();await status.filter({hasText:"Download could not be confirmed"}).waitFor();corrupt=false;
    ck(await p.evaluate(async()=>!(await caches.keys()).some(k=>k.startsWith("bfit-mobile-training-v1-"))),engine+" corrupt candidate cleanup");
+   const afterRejected=await p.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");const r=await c.match(location.origin+"/unrelated");return {keys:(await c.keys()).map(x=>x.url),body:r?await r.text():null};});
+   assert.equal(afterRejected.body,"keep",engine+" unrelated cache after rejected download "+JSON.stringify(afterRejected));
    await button.click();await status.filter({hasText:"Saved download verified."}).waitFor();
    ck(await p.getByRole("link",{name:"Open BFit training"}).isVisible(),engine+" verified download");
    await p.getByRole("link",{name:"Open BFit training"}).click();await p.locator('body[data-ready="yes"]').waitFor();
