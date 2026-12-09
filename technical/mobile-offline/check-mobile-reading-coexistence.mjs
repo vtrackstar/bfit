@@ -6,6 +6,8 @@ import {createHash} from "node:crypto";
 import {createServer} from "node:http";
 import {chromium,firefox,webkit} from "playwright";
 import {mobileManager,managerPath} from "./mobile-installation-adapter.mjs";
+import {readingEntries} from "../native-reliability/assembled-reading-builder.mjs";
+assert.equal(readingEntries.length,9);
 const root="mobile-offline-candidate",dir=root+"/candidate",prefix="/bfit/app/",sha=b=>createHash("sha256").update(b).digest("hex");
 const raw=readFileSync(join(dir,"app/package-inventory.json")),inventory=JSON.parse(raw),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(review.candidateSeal,sha(raw));assert.equal(review.releaseAdmission,false);
@@ -55,9 +57,9 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   }
   async function installReading(){
    await q.goto(base+"offline/pilot.html");try{await q.locator("#choices:not([disabled])").waitFor();}catch(e){throw Error(label+" reading init "+JSON.stringify(await q.evaluate(async()=>({screen:document.body.innerText,controller:navigator.serviceWorker.controller?.scriptURL,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.scriptURL,waiting:r.waiting?.scriptURL,installing:r.installing?.scriptURL}))}))),{cause:e});}
-   await q.locator("#resource-options input[value=library]").check();await q.locator("#resource-options input[value=mobility]").check();
+   for(const [title,path,blob,purpose,id] of readingEntries)await q.locator("#resource-options input[value="+id+"]").check();
    await q.getByRole("button",{name:"Download selected",exact:true}).click();
-   await q.getByRole("link",{name:"Open Exercise Library",exact:true}).waitFor();await q.getByRole("link",{name:"Open Mobility",exact:true}).waitFor();
+   for(const [title] of readingEntries)await q.getByRole("link",{name:"Open "+title,exact:true}).waitFor();
   }
   if(order==="training-first"){await installTraining();await installReading();}else{await installReading();await installTraining();}
   const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectAdmissionFixture(indexedDB);});
@@ -72,11 +74,20 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const readingCaches=await q.evaluate(async n=>(await caches.keys()).filter(k=>k!==n).sort(),cacheName);
   ck(readingCaches.length>0,label+" independent reading cache names");
   offline=true;await ctx.setOffline(true);
+  for(const [title,path] of readingEntries){
+   await q.getByRole("link",{name:"Open "+title,exact:true}).click();
+   await q.waitForFunction(()=>document.documentElement.dataset.exampleSafety==="paused");
+   ck(new URL(q.url()).pathname.endsWith("/"+path)&&new URL(q.url()).pathname.includes("/offline/releases/"),label+" offline reading-only boundary "+title);
+   await q.getByRole("link",{name:"Back to downloads",exact:true}).click();
+  }
+  ck(JSON.stringify(await read())===JSON.stringify(before),label+" all nine reading resources leave native records unchanged");
   await q.getByRole("link",{name:"Open Exercise Library",exact:true}).click();await q.locator("#search").fill("squat");
   ck(await q.locator("article.movement").count()>0,label+" offline reading search");
   await q.getByRole("link",{name:"Back to downloads",exact:true}).click();
   await q.getByRole("button",{name:"Remove Mobility",exact:true}).click();await q.getByRole("link",{name:"Open Mobility",exact:true}).waitFor({state:"detached"});
   ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" reading removal retains other reading");
+  for(const [title] of readingEntries.filter(r=>r[0]!=="Mobility"))await q.getByRole("link",{name:"Open "+title,exact:true}).waitFor();
+  ck(await q.getByRole("link",{name:"Open Mobility",exact:true}).count()===0,label+" removing one pack retains all eight other packs");
   ck(JSON.stringify(await cacheKeys())===JSON.stringify(trainingKeys),label+" reading removal leaves exact training keys");
   await p.goto(base+"guides/build-your-glutes/index.html");await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
   await p.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
@@ -88,4 +99,4 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.setOffline(false);offline=false;await ctx.close();
  }}finally{offline=false;await browser.close();}
 }}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
-assert.equal(checks,90);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
+assert.equal(checks,156);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
