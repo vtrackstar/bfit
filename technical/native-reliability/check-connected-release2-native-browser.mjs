@@ -167,6 +167,23 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   const admitted=await one.p.evaluate(async()=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).inspectAdmissionFixture(indexedDB));
   const baseRecord={subject:accepted.binding.subject,revision:record.revision,quarantined:false,rows:record.payload};
   const increment=await reviewRestoredIncrement({observation:changed,admission:admitted.admission,base:baseRecord,remote:baseRecord,subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true});
+  if(increment.status!=="restored-increment-reviewed"){
+   // Fictional fixture only. Report field names and array lengths, never values,
+   // notes, IDs, timestamps, or raw records. Identify actual native shape drift.
+   const differences=[];
+   function diff(a,b,path=[],depth=0){
+    if(JSON.stringify(a)===JSON.stringify(b)||differences.length>=40)return;
+    if(path.join(".")==="app.history.external"){differences.push({path:"app.history.external",oldCount:Array.isArray(a)?a.length:null,newCount:Array.isArray(b)?b.length:null});return;}
+    if(depth<6&&a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+     for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
+      if(/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(k))diff(a[k],b[k],[...path,k],depth+1);
+      else if(JSON.stringify(a[k])!==JSON.stringify(b[k]))differences.push({path:[...path,"[dynamic-key]"].join("."),changed:true});
+     }
+    }else differences.push({path:path.join("."),changed:true,oldType:Array.isArray(a)?"array":typeof a,newType:Array.isArray(b)?"array":typeof b});
+   }
+   diff(old,next);
+   console.log(JSON.stringify({audit:"actual-increment-continuity-diagnostic",reason:increment.reason,changedNativeFamilies:nativeKeys.filter(k=>beforeMap.get(k)!==afterMap.get(k)),differences:differences.slice(0,40)}));
+  }
   assert.equal(increment.status,"restored-increment-reviewed",increment.reason);assert.equal(increment.binding.baseRevision,1);assert.equal(increment.binding.sourceRevision,changed.snapshot.revision);assert.equal(increment.binding.recordCount,9);assert(!increment.uploadAuthorized&&!increment.applyAuthorized);
   assert.deepEqual(new Map(increment.rows),new Map(changed.snapshot.rows.filter(([k])=>nativeKeys.includes(k))));
   const stale=await reviewRestoredIncrement({observation:changed,admission:admitted.admission,base:baseRecord,remote:{...baseRecord,revision:2},subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true});assert.equal(stale.status,"review-required");
