@@ -32,6 +32,18 @@ const c=s.indexOf("  const c=await browser.newContext"),d=s.indexOf("  const p=a
 if(c<0||d<0)throw Error("Journey context drift");
 s=s.slice(0,c)+'  disconnected=false;const c=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York",serviceWorkers:"allow"});\n'+s.slice(d);
 s=replace(s,'const ui=await context();await ui.p.goto(origin+base+"app/index.html");',`const ui=await context();await ui.p.goto(origin+managerPath);
+  await ui.p.getByRole("button",{name:"Download training",exact:true}).waitFor();
+  for(const width of [320,390,768,1280]){
+   await ui.p.setViewportSize({width,height:844});
+   const layout=await ui.p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll("button,summary")].filter(e=>e.getClientRects().length).map(e=>({name:e.innerText.trim(),height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width}))}));
+   ck(layout.scroll<=width&&layout.buttons.every(b=>b.name&&b.height>=44&&b.width<=width),name+" download manager layout "+width);
+  }
+  await ui.p.setViewportSize({width:390,height:844});
+  const summary=ui.p.getByText("Add BFit to your home screen",{exact:true});
+  await summary.focus();await ui.p.keyboard.press("Enter");
+  ck(await ui.p.getByText("On iPhone, open BFit in Safari",{exact:false}).isVisible()&&await ui.p.getByText("On Android, open BFit in Chrome",{exact:false}).isVisible(),name+" keyboard accessible installation instructions");
+  await ui.p.keyboard.press("Enter");
+  ck(await ui.p.getByText("On iPhone, open BFit in Safari",{exact:false}).isHidden(),name+" installation guidance collapses");
   await ui.p.getByRole("button",{name:"Download training",exact:true}).click();
   await ui.p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
   await ui.p.getByRole("link",{name:"Open BFit training"}).click();
