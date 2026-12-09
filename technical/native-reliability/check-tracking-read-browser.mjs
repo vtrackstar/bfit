@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright";
-const root="tracking-read-candidate",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json")),files=new Map([...inv.entries.map(e=>e.path),"app/training-read-model.mjs"].map(p=>[p,readFileSync(root+"/"+p)]));
+const root="tracking-read-candidate",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json")),files=new Map([...inv.entries.map(e=>e.path),"app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs"].map(p=>[p,readFileSync(root+"/"+p)]));
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
 for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
@@ -28,6 +28,21 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  ck(view.view.items.length===9,name+" all nine registered");
  const older=view.view.items.find(x=>x.id==="keep-moving");ck(older.status==="saved-training"&&older.metrics[0]?.unit==="weekly-reviews"&&older.metrics[0]?.value===1,name+" native review classified not workout");
  ck(view.view.aggregate===null,name+" no total");
+ const preference=await p.evaluate(async({view})=>{
+  const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),f=await import("/bfit/app/app/training-focus.mjs"),s=await import("/bfit/app/app/training-focus-store.mjs");
+  const before=await a.inspectFixture(indexedDB),initial=await s.readFocus(indexedDB),next=f.changeFocus(initial.value,"keep-moving","main"),save=await s.saveFocus(indexedDB,next,initial.value.revision),again=await s.readFocus(indexedDB);
+  const left=f.changeFocus(again.value,"first-5k","main"),right=f.changeFocus(again.value,"build-mobility","other");
+  const race=await Promise.all([s.saveFocus(indexedDB,left,again.value.revision),s.saveFocus(indexedDB,right,again.value.revision)]);
+  const last=await s.readFocus(indexedDB),after=await a.inspectFixture(indexedDB);
+  return {initial,save,again,last,race,unchanged:JSON.stringify(before.snapshot)===JSON.stringify(after.snapshot),organized:f.organizeTraining(view,again.value)};
+ },{view:view.view});
+ ck(preference.initial.status==="missing"&&preference.save.status==="saved",name+" explicit preference save");
+ ck(preference.again.value.main==="keep-moving"&&preference.organized.main.id==="keep-moving",name+" saved choice");
+ ck(preference.race.filter(x=>x.status==="saved").length===1&&preference.race.filter(x=>x.status==="conflict").length===1,name+" no lost concurrent preference update");
+ ck(preference.unchanged,name+" native history bytes unchanged by preferences");
+ await p.reload();await waitSaved();
+ const reloaded=await p.evaluate(async()=>{const s=await import("/bfit/app/app/training-focus-store.mjs");return s.readFocus(indexedDB);});
+ ck(reloaded.status==="ready"&&reloaded.value.revision===2,name+" preferences survive reload");
  console.log(JSON.stringify({browser:name,scope:"actual 50+ native save and read-model integration, no production writes",checks}));await c.close();
  }finally{await b.close();}
 }
