@@ -24,7 +24,7 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
   // verified remote revision; original device revision remains bound below.
   const normalized={...local.candidate,revision:2};
   const q=await reviewNineFamilySync({base,local:normalized,remote,expectedSubject:subject,consent:{subject,explicit:true,scope:"self-training-records"}},reviewNative);
-  if(q.status!=="nine-family-candidate-reviewed"||q.recordCount!==base.rows.length)return deny("Native continuity requires review");
+  if(q.status!=="nine-family-candidate-reviewed"||q.recordCount!==base.rows.length)return deny("Native continuity requires review: "+(q.reason||"inventory mismatch"));
   if(JSON.stringify(q.rows)===JSON.stringify(base.rows))return deny("No changed native record");
   const changed=q.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v).map(([k])=>k);
   // Narrow first increment: only one Conditioning row, outside append only.
