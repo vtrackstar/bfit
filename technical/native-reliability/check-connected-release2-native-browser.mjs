@@ -199,6 +199,35 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert(latestProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&latestProof.native.attempt==="absent"&&latestProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
   assert.deepEqual(await inspect(one.p),changed);
   console.log(JSON.stringify({audit:"actual-native-increment-durable",latestRevision:2,records:9,additionalBlobs:1,exactOriginalRevision:true,staleIntentDenied:true,retryNoop:true,nativeReadbackVerified:true,sourceUnchanged:true,scope:"fictional private browser and local PostgreSQL only"}));
+  // Second actual UI save, bound to the first durable receipt rather than
+  // the original restore snapshot. The review adapter is CI-only.
+  const parent={subject:accepted.binding.subject,revision:2,quarantined:false,rows:committed.latest.record.payload};
+  assert.equal(committed.checkpoint.revision,2);
+  assert.equal(committed.checkpoint.snapshotDigest,increment.binding.localDigest);
+  // Advance the fictional clock to avoid duplicate-day identity assumptions.
+  await one.p.clock.setFixedTime(new Date((await one.p.evaluate(()=>Date.now()))+86400000));
+  await one.p.goto(privateBase+"guides/build-your-conditioning/index.html#progress");await waitRoutine(one.p);
+  const secondOutside=one.p.locator("#outside");
+  await one.p.locator("details").filter({has:secondOutside}).locator("summary").click();
+  await secondOutside.locator('[name="activity"]').fill("Fictional third-device walk");await waitRoutine(one.p);
+  await secondOutside.locator('[name="minutes"]').fill("12");await waitRoutine(one.p);
+  await secondOutside.locator('[name="intensity"]').selectOption("easy");await waitRoutine(one.p);
+  await secondOutside.getByRole("button",{name:"Save outside activity",exact:true}).click();await waitRoutine(one.p);
+  await poll(async()=>{const v=await row(one.p,"bfit.conditioning.public.v1");return v?.app?.history?.external?.length===3;},"second outside activity after restore");
+  const secondSource=await inspect(one.p);
+  const secondArgs={observation:secondSource,admission:admitted.admission,base:parent,remote:parent,subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true};
+  assert.equal((await reviewRestoredIncrement(secondArgs)).status,"review-required");
+  const second=await reviewRestoredIncrement({...secondArgs,resolveCheckpoint:()=>committed.checkpoint});
+  assert.equal(second.status,"restored-increment-reviewed",second.reason);
+  assert.equal(second.binding.baseRevision,2);assert.equal(second.binding.sourceRevision,secondSource.snapshot.revision);
+  assert.deepEqual(new Map(second.rows),new Map(secondSource.snapshot.rows.filter(([k])=>nativeKeys.includes(k))));
+  const third=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:second.binding,snapshot:secondSource.snapshot,admission:admitted.admission,rows:second.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+  assert.equal(third.latest.latestRevision,3);assert.equal(third.checkpoint.revision,3);assert.equal(third.additionalBlobs,1);
+  assert.deepEqual(third.latest.record.payload,second.rows);assert.deepEqual(third.parent.record.payload,committed.latest.record.payload);assert.deepEqual(third.older.record.payload,record.payload);
+  const finalProof=await reviewNative(one.p)({revision:3,quarantined:false,rows:third.latest.record.payload});
+  assert(finalProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&finalProof.native.attempt==="absent"&&finalProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
+  await one.p.reload();assert.deepEqual(await inspect(one.p),secondSource);
+  console.log(JSON.stringify({audit:"actual-native-repeated-increment",latestRevision:3,additionalBlobs:2,originalAndParentPreserved:true,nativeReadbackVerified:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
  }finally{await one.c.close();}
