@@ -5,6 +5,7 @@ import {reviewFreshLocalSource} from "./fresh-local-source-review.fixture.mjs";
 import {reviewSingleMilestoneCandidate} from "./single-milestone-candidate.fixture.mjs";
 import {connectedMilestoneKeys} from "./connected-family-coverage.mjs";
 import {describeConnectedNativeEvidence} from "./connected-native-family-report.mjs";
+import {weekendCompletion} from "./connected-routine-continuity.mjs";
 import {reviewNineFamilySync} from "./nine-family-sync-review.fixture.mjs";
 import {nineSnapshotDigest} from "./nine-family-bound-consent.fixture.mjs";
 const exact=(v,k)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
@@ -95,8 +96,7 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
    if(!equal(changes[0],changes[1]))return deny("Plan and archive must preserve the same practice");
   }else if(key==="bfit-weekend-warrior-v1"){
    if(!obj(old.logs)||!obj(next.logs))return deny("Native logs required");
-   const added=Object.keys(next.logs).filter(k=>!Object.hasOwn(old.logs,k));
-   if(added.length!==1||Object.keys(next.logs).length!==Object.keys(old.logs).length+1||!Object.entries(old.logs).every(([k,v])=>Object.hasOwn(next.logs,k)&&equal(next.logs[k],v))||!obj(next.logs[added[0]])||next.logs[added[0]].done!==true)return deny("One newly completed session required");
+   if(!weekendCompletion(old,next))return deny("One newly completed session required");
    next.logs=old.logs;
   }else{
    if(!obj(old.reviews)||!obj(next.reviews)||Object.keys(next.reviews).length!==Object.keys(old.reviews).length+1||!Object.entries(old.reviews).every(([k,v])=>Object.hasOwn(next.reviews,k)&&equal(next.reviews[k],v)))return deny("Exact prior check-ins required");
