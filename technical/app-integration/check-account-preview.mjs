@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chromium} from "playwright";
 const source=readFileSync(new URL("./account-preview.html.txt",import.meta.url),"utf8");
-const modules=["guest-account-link.fixture.mjs","training-sync-contract.mjs","connected-family-coverage.mjs","account-journey.fixture.mjs","connected-account-review.fixture.mjs","account-conflict-presentation.fixture.mjs"];
+const modules=["guest-account-link.fixture.mjs","training-sync-contract.mjs","connected-family-coverage.mjs","account-journey.fixture.mjs","connected-account-review.fixture.mjs","account-conflict-presentation.fixture.mjs","initial-nine-link.fixture.mjs","restored-increment-consent.fixture.mjs","restored-increment-review.fixture.mjs","fresh-local-source-review.fixture.mjs","nine-family-bound-consent.fixture.mjs","nine-family-sync-review.fixture.mjs","single-milestone-candidate.fixture.mjs","connected-native-family-report.mjs","connected-routine-continuity.mjs"];
 let checks=0;const ck=(v,m)=>{assert(v,m);checks++;};
 const browser=await chromium.launch();
 try{for(const width of [320,390,768,1366]){
@@ -20,6 +20,11 @@ try{for(const width of [320,390,768,1366]){
  await p.locator("#agree").focus();await p.keyboard.press("Space");ck(!(await p.locator("#confirm").isDisabled()),"keyboard consent");await p.keyboard.press("Space");ck(await p.locator("#confirm").isDisabled(),"keyboard revoke consent");
  await click("cancel");ck((await status()).includes("unchanged"),"cancel retains training");
  await click("review");await p.locator("#consent").waitFor();await p.locator("#agree").check();await click("confirm");await p.locator("#settings").waitFor();ck((await status()).includes("No records were uploaded"),"review no upload");
+ ck((await p.locator("#syncStatus").innerText()).includes("No records uploaded"),"review not a save");
+ await click("review");await p.locator("#consent").waitFor();ck((await p.locator("#previewText").innerText()).includes("9 sample programs"),"all nine initial inventory");await click("cancel");
+ await click("reviewIncrement");await p.locator("#consent").waitFor();ck((await p.locator("#previewText").innerText()).includes("9 programs"),"increment preserves all nine");ck(await p.locator("#confirm").isDisabled(),"separate incremental consent");
+ await click("cancel");ck((await status()).includes("unchanged"),"increment cancel");
+ await click("reviewIncrement");await p.locator("#consent").waitFor();await p.locator("#agree").check();await click("confirm");await p.locator("#settings").waitFor();ck((await status()).includes("No records were uploaded"),"increment review only");
  await click("pause");ck(await p.locator("#pause").isDisabled(),"pause");
  await click("syncExamples");ck(await visible("syncExamplesPanel"),"sync examples panel");
  for(const [id,expected] of [["exampleOffline","Saved on this device"],["exampleUnknown","could not be confirmed"],["exampleConflict","Keep both copies"],["exampleExpired","Sign in again"],["exampleSafety","does not remove a training pause"]]){
@@ -50,4 +55,4 @@ try{for(const width of [320,390,768,1366]){
  await ctx.close();
 }}finally{await browser.close();}
 console.log(JSON.stringify({checks,scope:"isolated Chromium account UI; simulated identity and native review only",releaseAdmission:false}));
-assert.equal(checks,152);
+assert.equal(checks,176);
