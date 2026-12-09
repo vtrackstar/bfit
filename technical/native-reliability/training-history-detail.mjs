@@ -13,7 +13,7 @@ const reps=a=>Array.isArray(a)&&a.length<=10&&a.every(x=>Number.isInteger(x)&&x>
 const unit=(x,u)=>x===null?null:x+" "+u;
 const entry=(date,label,parts=[],visit=null)=>({date,label,detail:parts.filter(Boolean).join(" · "),visit});
 export function describeHistory(item,raw,{today=localDate(new Date()),decodePistol,conditioningSlots}={}){
- const blank={entries:[],totalEntries:0,next:"Open your guide to check your next workout, rest or recovery.",coverage:"guide"};
+ const blank={entries:[],totalEntries:0,ranges:{all:{entries:[],totalEntries:0},week:{entries:[],totalEntries:0},month:{entries:[],totalEntries:0},undated:{entries:[],totalEntries:0}},next:"Open your guide to check your next workout, rest or recovery.",coverage:"guide"};
  if(!safeStatuses.has(item.status)||typeof raw!=="string"||raw.length>8_000_000||!validDate(today))return blank;
  const v=JSON.parse(raw),list=[];let next=blank.next;
  switch(item.id){
@@ -61,7 +61,10 @@ export function describeHistory(item,raw,{today=localDate(new Date()),decodePist
  }
  // Sort dated records only; preserve original order among undated visits.
  const dated=list.filter(x=>x.date!==null).sort((a,b)=>b.date.localeCompare(a.date)),undated=list.filter(x=>x.date===null).reverse();
- return {entries:[...dated,...undated].slice(0,12),totalEntries:list.length,next,coverage:"recent"};
+ const limit=entries=>({entries:entries.slice(0,12),totalEntries:entries.length});
+ const threshold=days=>new Date(Date.parse(today+"T00:00:00Z")-(days-1)*86400000).toISOString().slice(0,10);
+ const all=limit([...dated,...undated]),week=limit(dated.filter(x=>x.date>=threshold(7)&&x.date<=today)),month=limit(dated.filter(x=>x.date>=threshold(30)&&x.date<=today));
+ return {...all,ranges:{all,week,month,undated:limit(undated)},next,coverage:"recent"};
 }
 export function attachHistory(view,projection,options){
  if(view.status!=="ready"||!projection)return view;
