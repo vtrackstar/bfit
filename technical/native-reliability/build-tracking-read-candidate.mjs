@@ -12,6 +12,6 @@ const path="runtime/common-transaction.fixture.mjs",s=readFileSync(src+"/"+path,
 assert.equal(s.split(anchor).length,2);
 const patched=s.replace(anchor,"const shellKeys=new Set("+JSON.stringify(registry.map(x=>x.key))+");");
 writeFileSync(out+"/"+path,patched);
-writeFileSync(out+"/app/training-read-model.mjs",readFileSync(new URL("./training-read-model.mjs",import.meta.url)));
+for(const file of ["training-read-model.mjs","training-focus.mjs","training-focus-store.mjs","training-display-copy.mjs"])writeFileSync(out+"/app/"+file,readFileSync(new URL("./"+file,import.meta.url)));
 const changed=inv.entries.filter(e=>sha(readFileSync(out+"/"+e.path))!==e.sha256).map(e=>e.path);assert.deepEqual(changed,[path]);
-console.log(JSON.stringify({parent:sha(raw),changed,added:["app/training-read-model.mjs"],scope:"private candidate, original inventory deliberately not resealed",deploy:false}));
+console.log(JSON.stringify({parent:sha(raw),changed,added:["app/training-read-model.mjs","app/training-focus.mjs","app/training-focus-store.mjs","app/training-display-copy.mjs"],scope:"private candidate, original inventory deliberately not resealed",deploy:false}));
