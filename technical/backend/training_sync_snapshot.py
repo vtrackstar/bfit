@@ -40,12 +40,14 @@ def materialize(db,tenant,owner,row,*,validator=validate):
 def find_snapshot(db,tenant,owner,intent=None):
     # Legacy immutable snapshots remain readable. New writes use manifests only.
     if intent is not None:
+        if intent.startswith("fixture-nine-link-"):raise Hold("separate initial link snapshot scope")
         legacy=db.execute("SELECT owner_id,revision,digest,payload FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone()
         manifest=db.execute("SELECT owner_id,revision,digest FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND intent=%s",(tenant,intent)).fetchone()
         if legacy and manifest:raise Hold("duplicate storage authority")
         result=legacy or manifest
         if result and result["owner_id"]!=owner:raise Hold("foreign snapshot")
         return materialize(db,tenant,owner,result)
+    if db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s AND intent LIKE %s LIMIT 1",(tenant,owner,"fixture-nine-link-%")).fetchone():raise Hold("separate initial link snapshot scope")
     legacy=db.execute("SELECT revision,digest,payload FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND owner_id=%s ORDER BY revision DESC LIMIT 1",(tenant,owner)).fetchone()
     manifest=db.execute("SELECT revision,digest FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s ORDER BY revision DESC LIMIT 1",(tenant,owner)).fetchone()
     if legacy and manifest and legacy["revision"]==manifest["revision"]:raise Hold("duplicate storage authority")
