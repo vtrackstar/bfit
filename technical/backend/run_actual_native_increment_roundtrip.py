@@ -5,7 +5,7 @@ The trusted test harness is not production proof of session or consent.
 import json,sys,os,re,hashlib
 from .contracts import Hold
 from .store import connect
-from .increment_nine_durable import commit_increment
+from .increment_nine_durable import commit_increment,resolve_increment_checkpoint,SCOPES
 from .nine_history_export import export_nine_history
 from .nine_family_server_preflight import exact,KEYS,raw_digest,snapshot_digest,candidate_digest,integer
 from .initial_nine_link_durable import require,validate_nine
@@ -15,10 +15,12 @@ def run():
     q=json.loads(raw)
     require(exact(q,("kind","binding","snapshot","admission","rows","explicit")) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
     b,s,a,p=q["binding"],q["snapshot"],q["admission"],q["rows"]
+    base_revision=b["baseRevision"]
+    require(type(base_revision) is int and base_revision in (1,2),"bounded browser rehearsal")
     owner="fixture-release-two";tenant="fixture-aggregate-tenant";epoch=2
-    require(b["subject"]==owner and b["scope"]=="restored-conditioning-outside-append-v1","fixed fictional owner")
+    require(b["subject"]==owner and b["scope"] in SCOPES.values(),"fixed fictional owner")
     require(exact(s,("schema","revision","quarantined","rows")) and type(s["schema"]) is int and s["schema"]==1 and s["quarantined"] is False and integer(s["revision"]) and s["revision"]==b["sourceRevision"],"local source mismatch")
-    require(exact(a,("version","kind","releaseAdmission","destinationObservation","stageDigest","sourceDigest","recordCount","sourceRevision","activationDigest")) and a["kind"]=="restore-active-fixture" and a["releaseAdmission"] is False and a["version"]==1 and a["sourceRevision"]==1 and a["sourceDigest"]==b["baseDigest"] and a["activationDigest"]==b["activationDigest"] and a["recordCount"]==b["recordCount"]==9,"admission mismatch")
+    require(exact(a,("version","kind","releaseAdmission","destinationObservation","stageDigest","sourceDigest","recordCount","sourceRevision","activationDigest")) and a["kind"]=="restore-active-fixture" and a["releaseAdmission"] is False and a["version"]==1 and a["sourceRevision"]==1 and a["activationDigest"]==b["activationDigest"] and a["recordCount"]==b["recordCount"]==9,"admission mismatch")
     require(isinstance(s["rows"],list) and len(s["rows"])<=10000 and all(isinstance(x,list) and len(x)==2 and all(isinstance(v,str) for v in x) for x in s["rows"]),"source shape")
     source=sorted(s["rows"],key=lambda x:x[0]);require(len({k for k,_ in source})==len(source),"duplicate source")
     require(raw_digest(dict(schema=1,revision=s["revision"],quarantined=False,rows=source))==b["sourceDigest"],"source digest mismatch")
@@ -37,22 +39,25 @@ def run():
     require(baseline==1,"baseline missing")
     def guard(db):return dict(subject=owner,tenant=tenant,epoch=epoch,verified=True,fresh=True,sessionActive=True)
     def history(revision=None):return export_nine_history(tenant,owner,session_guard=guard,revision=revision,fictional=True)
-    old=history(1);prior=old["record"]["payload"]
-    require(old["latestRevision"]==1 and old["inventory"][0]["snapshotDigest"]==b["baseDigest"],"account revision changed")
+    original=history(1);old=history(base_revision);prior=old["record"]["payload"]
+    require(original["inventory"][0]["snapshotDigest"]==a["sourceDigest"] and old["latestRevision"]==base_revision and old["inventory"][base_revision-1]["snapshotDigest"]==b["baseDigest"],"account revision changed")
     def blobs():
         with connect() as db:return db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()["n"]
     count=blobs()
     def proof(e,previous,next):
         ok=e["binding"]==b and previous==prior and next==projected
         return dict(envelope=e,nativeValid=ok,observedHistoryPreserved=ok,sourceReviewed=ok,safetyClear=ok,attemptAbsent=ok)
-    args=dict(tenant=tenant,epoch=epoch,intent="fixture-increment-one",control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:1001,session_guard=guard,trusted_review=proof,explicit=True,fictional=True)
+    args=dict(tenant=tenant,epoch=epoch,intent="fixture-native-increment-"+str(base_revision),control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:1001,session_guard=guard,trusted_review=proof,explicit=True,fictional=True)
     require(commit_increment(b,p,**args)["status"]=="fictional-increment-committed","commit expected")
     require(commit_increment(b,p,**args)["status"]=="fictional-increment-replay-noop","exact retry expected")
     try:commit_increment(b,p,**dict(args,intent="fixture-other-device"))
     except Hold:pass
     else:raise Hold("stale competing intent accepted")
-    latest=history();older=history(1)
-    require(latest["latestRevision"]==2 and latest["record"]["payload"]==p and older["record"]==old["record"] and latest["inventory"]==older["inventory"],"revision readback mismatch")
+    latest=history();older=history(1);parent=history(base_revision)
+    require(latest["latestRevision"]==base_revision+1 and latest["record"]["payload"]==p and older["record"]==original["record"] and parent["record"]==old["record"] and latest["inventory"]==older["inventory"],"revision readback mismatch")
+    envelope=dict(scope="bfit-nine-increment-v1",binding=b,tenant=tenant,epoch=epoch,intent=args["intent"],controlRevision=0,issuedAt=1000,expiresAt=6000)
+    checkpoint=resolve_increment_checkpoint(envelope,tenant=tenant,owner=owner,session_guard=guard,fictional=True)
+    require(checkpoint["revision"]==base_revision+1 and checkpoint["snapshotDigest"]==b["localDigest"],"checkpoint readback mismatch")
     require(blobs()==count+1,"only changed raw record should add storage")
-    print(json.dumps(dict(status="fictional-native-increment-roundtrip",latest=latest,older=older,additionalBlobs=1,localReceiptsRetained=receipts),ensure_ascii=False,separators=(",",":")))
+    print(json.dumps(dict(status="fictional-native-increment-roundtrip",latest=latest,older=older,additionalBlobs=1,localReceiptsRetained=receipts,checkpoint=checkpoint,parent=parent),ensure_ascii=False,separators=(",",":")))
 if __name__=="__main__":run()
