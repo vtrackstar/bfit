@@ -17,6 +17,7 @@ SCOPES={
     "bfit-50plus-v1":"restored-50plus-review-append-v1",
     "bfit-glutes-v1":"restored-glutes-review-append-v1",
     "bfit-weekend-warrior-v1":"restored-weekend-completed-append-v1",
+    "bfit-mobility-draft-v1":"restored-mobility-stable-practice-v1",
 }
 
 def continuity(old,new,*,scope=None):
@@ -27,6 +28,30 @@ def continuity(old,new,*,scope=None):
     key=changed[0];kind=SCOPES[key]
     require(scope is None or scope==kind,"native change scope mismatch")
     x,y=json.loads(a[key]),json.loads(b[key])
+    if key=="bfit-mobility-draft-v1":
+        require(isinstance(x,dict) and isinstance(y,dict) and x.get("version")==y.get("version")==2 and x.get("safetyHold") is None and y.get("safetyHold") is None,"stable mobility routine required")
+        changes=[]
+        for field in ("plan","archive"):
+            a,b=x.get(field),y.get(field)
+            require(isinstance(a,list) and isinstance(b,list) and len(a)==len(b)<=200,"movement inventory changed")
+            seen=set();changed_entries=[]
+            for old,new in zip(a,b):
+                require(isinstance(old,dict) and isinstance(new,dict),"invalid movement")
+                ident=(old.get("key"),old.get("side"))
+                require(isinstance(ident[0],str) and ident[1] in ("left","right","both") and ident not in seen and ident==(new.get("key"),new.get("side")),"movement identity changed")
+                seen.add(ident)
+                if hash_value(old)==hash_value(new):continue
+                h,j=old.get("history"),new.get("history")
+                require(isinstance(h,list) and isinstance(j,list) and len(j)==len(h)+1 and hash_value(j[:-1])==hash_value(h),"exact prior mobility history required")
+                e=j[-1]
+                require(isinstance(e,dict) and e.get("result")=="comfortable" and e.get("recovered") is False and isinstance(e.get("date"),str) and e.get("level")==old.get("level") and e.get("reps")==old.get("reps") and old.get("paused") is False and new.get("paused") is False and not e.get("interrupted"),"stable comfortable practice required")
+                new["history"]=h
+                require(hash_value(old)==hash_value(new),"mobility progression requires separate review")
+                changed_entries.append((ident,hash_value(e)))
+            require(len(changed_entries)==1,"one mobility movement required")
+            changes.append(changed_entries[0])
+        require(changes[0]==changes[1] and hash_value(x)==hash_value(y),"plan and archive must preserve the same practice")
+        return kind
     if key=="bfit-weekend-warrior-v1":
         require(isinstance(x,dict) and isinstance(y,dict) and isinstance(x.get("logs"),dict) and isinstance(y.get("logs"),dict),"native logs required")
         prior=x["logs"];after=y["logs"]
