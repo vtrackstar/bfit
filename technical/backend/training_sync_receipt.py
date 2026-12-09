@@ -12,6 +12,7 @@ def operate(tenant,owner,identity,binding,operation,*,fictional=False,session_gu
     if not exact(binding,keys) or binding["subject"]!=owner or not ident(binding["intent"]) or not all(isinstance(binding[k],str) and re.fullmatch("[a-f0-9]{64}",binding[k]) for k in keys[2:]) or operation not in ("reserve","readback","abandon"):
         raise Hold("sync_request_invalid")
     intent=binding["intent"]
+    if intent.startswith("fixture-nine-link-"):raise Hold("separate initial link receipt scope")
     values=(binding["baseDigest"],binding["localDigest"],binding["remoteDigest"])
     def result(status):return dict(status=status,applyAuthorized=False,trainingAuthorized=False,uploadAuthorized=False)
     with connect() as db,db.transaction():
