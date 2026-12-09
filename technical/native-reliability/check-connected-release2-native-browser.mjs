@@ -287,10 +287,33 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    await one.p.locator("#reviewNote").fill("Fictional restored week four check-in");await waitRoutine(one.p);
    await poll(async()=>Object.keys((await row(one.p,"bfit-glutes-v1"))?.reviews||{}).length===count+1,"new native Glutes check-in");
   });
-  assert.equal(head.latest.latestRevision,5);
-  const allProof=await reviewNative(one.p)({revision:5,quarantined:false,rows:head.latest.record.payload});
+  await commitNextFamily("bfit-weekend-warrior-v1","restored-weekend-completed-append-v1",async()=>{
+   await one.p.goto(privateBase+"guides/weekend-warrior/index.html");await waitRoutine(one.p);
+   const prior=await row(one.p,"bfit-weekend-warrior-v1");
+   const card=one.p.locator("#card1");
+   assert(!Object.hasOwn(prior.logs,"1-1"),"new session only");
+   const toggle=card.locator("h2 button");
+   const check=card.getByLabel("I finished this session",{exact:true});
+   if(!await check.isVisible()){await toggle.click();await waitRoutine(one.p);}
+   await check.check();await waitRoutine(one.p);
+   await waitRow(one.p,"bfit-weekend-warrior-v1","logs.1-1.done");
+  });
+  await commitNextFamily("bfit-mobility-draft-v1","restored-mobility-stable-practice-v1",async()=>{
+   await one.p.goto(privateBase+"guides/build-your-mobility/index.html");await waitRoutine(one.p);
+   const prior=await row(one.p,"bfit-mobility-draft-v1");
+   const buttons=one.p.getByRole("button",{name:"Save how this felt",exact:true});
+   if(!await buttons.count()){await btn(one.p,"See my workout").click();await waitRoutine(one.p);}
+   // Choose a previously unlogged movement to avoid triggering progression.
+   const index=prior.plan.findIndex(x=>x.history.length===0&&x.paused===false);
+   assert(index>=0,"unused stable movement required");
+   await one.p.getByLabel("How did this movement feel?",{exact:true}).nth(index).selectOption("comfortable");await waitRoutine(one.p);
+   await buttons.nth(index).click();await waitRoutine(one.p);
+   await poll(async()=>{const v=await row(one.p,"bfit-mobility-draft-v1");return v?.plan?.[index]?.history.length===1;},"new stable mobility practice");
+  });
+  assert.equal(head.latest.latestRevision,7);
+  const allProof=await reviewNative(one.p)({revision:7,quarantined:false,rows:head.latest.record.payload});
   assert(allProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&allProof.native.attempt==="absent"&&allProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
-  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:4,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
+  console.log(JSON.stringify({audit:"actual-native-cross-family-increment",latestRevision:head.latest.latestRevision,records:9,additionalBlobs:6,originalPreserved:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-native-repeated-increment",latestRevision:3,additionalBlobs:2,originalAndParentPreserved:true,nativeReadbackVerified:true,scope:"fictional private browser and local PostgreSQL only"}));
   console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
