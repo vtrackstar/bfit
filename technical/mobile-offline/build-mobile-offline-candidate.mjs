@@ -28,7 +28,10 @@ const next=original.replace("</body>",'<aside aria-label="Offline downloads"><p>
 const shellPath="app/shell.mjs",shell=readFileSync(join(source,"candidate",shellPath),"utf8");
 const oldNote='intro.append(el("p","This first release requires an internet connection."));';
 assert.equal(shell.split(oldNote).length,2,"Review shell wording drift");
-const updatedShell=shell.replace(oldNote,'intro.append(el("p","Save selected educational guides before going offline. Reading copies are separate from your workout records."));const download=el("a","Manage educational downloads");download.className="action";download.href="../offline/pilot.html";intro.append(download);');
+let updatedShell=shell.replace(oldNote,'intro.append(el("p","Save selected educational guides before going offline. Reading copies are separate from your workout records."));const download=el("a","Manage educational downloads");download.className="action";download.href="../offline/pilot.html";intro.append(download);');
+const moreAnchor='if(lean&&selected==="More"){';
+assert.equal(updatedShell.split(moreAnchor).length,2,"Review More shell drift");
+updatedShell=updatedShell.replace(moreAnchor,moreAnchor+'const offline=card("Offline access","Prepare training files or selected educational guides before losing your connection. Download management for training needs a connection.");const trainingLink=el("a","Manage training downloads");trainingLink.className="action";trainingLink.href="../install/download.html";offline.append(trainingLink);const readingLink=el("a","Manage educational downloads");readingLink.className="action";readingLink.href="../offline/pilot.html";offline.append(readingLink);');
 const changed=new Map([[patch,Buffer.from(next)],[reg,Buffer.from(registrationSource)],[shellPath,Buffer.from(updatedShell)]]);
 const read=p=>changed.get(p)??readFileSync(join(source,"candidate",p));
 const staged=Buffer.from(JSON.stringify({releaseAdmission:false,entries:parent.entries.map(e=>{const b=read(e.path);return {path:e.path,bytes:b.length,sha256:hash(b)};})}));
