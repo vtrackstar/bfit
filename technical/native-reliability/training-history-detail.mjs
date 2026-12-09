@@ -34,9 +34,9 @@ export function describeHistory(item,raw,{today=localDate(new Date()),decodePist
   if(v.active||v.pending)next="Review your saved workout or recovery check before starting another.";
   break;}
  case "build-glutes":
-  for(const [id,h] of values(v.records)){const work=Object.values(h.moves||{}).some(m=>m.weight!==""||arrays(m.reps).some(x=>x!==""));if(!h.done&&!h.skipped&&!h.interrupted&&!h.note?.trim()&&!work)continue;
-   list.push(entry(null,h.interrupted?"Interrupted visit":h.skipped?"Skipped visit":h.done?(h.shortened?"Finished early":"Completed visit"):"Saved workout entries",[],"Week "+id.slice(0,-1)+" · Day "+id.slice(-1)));}
-  for(const [week,h] of values(v.reviews))if(typeof h==="string"&&h.trim())list.push(entry(null,"Saved check-in",[],"Week "+week));
+  for(const [id,h] of values(v.records)){const work=Object.values(h.moves||{}).some(m=>typeof m.weight==="string"&&m.weight!==""||arrays(m.reps).some(x=>typeof x==="string"&&x!==""));if(!h.done&&!h.skipped&&!h.interrupted&&!h.note?.trim()&&!work)continue;
+   list.push(entry(null,h.interrupted?"Interrupted visit":h.skipped?"Skipped visit":h.done?(h.shortened?"Finished early":"Completed visit"):"Saved workout entries",[],/^[1-8][AB]$/.test(id)?"Week "+id[0]+" · Day "+id[1]:null));}
+  for(const [week,h] of values(v.reviews))if(typeof h==="string"&&h.trim())list.push(entry(null,"Saved check-in",[],/^[48]$/.test(week)?"Week "+week:null));
   break;
  case "build-mobility":{
   const archive=Array.isArray(v)?v:v.archive;
@@ -51,9 +51,9 @@ export function describeHistory(item,raw,{today=localDate(new Date()),decodePist
   else{const last=arrays(v.app?.history?.logs).filter(h=>h.source!=="prior"&&h.status!=="skipped").at(-1);if(last&&last.recovery==="unknown"&&epochDay(last.day)<today)next="Your last recorded session has no recovery response. Open the guide to review it.";}
   break;}
  case "keep-moving":
-  for(const [week,h] of values(v.reviews))list.push(entry(null,"Weekly review",[h.rating?("Confidence "+h.rating+" / 5"):null],"Week "+week));break;
+  for(const [week,h] of values(v.reviews))list.push(entry(null,"Weekly review",[/^[1-5]$/.test(h.rating||"")?("Confidence "+h.rating+" / 5"):null],"Week "+week));break;
  case "weekend-warrior":
-  for(const [id,h] of values(v.logs)){if(!h.done&&!h.interrupted&&!h.note?.trim())continue;list.push(entry(null,h.interrupted?"Interrupted session":h.done?"Completed session":"Saved session notes",[],"Week "+id.split("-")[0]+" · Visit "+(Number(id.split("-")[1])+1)));}
+  for(const [id,h] of values(v.logs)){if(!h.done&&!h.interrupted&&!h.note?.trim())continue;list.push(entry(null,h.interrupted?"Interrupted session":h.done?"Completed session":"Saved session notes",[],/^[1-4]-[0-3]$/.test(id)?"Week "+id[0]+" · "+["First strength session","Cardio session","Second strength session","Optional activity"][Number(id[2])]:null));}
   if(v.timerAttempt)next="Review your unfinished interval session in the guide.";break;
  }
  // Sort dated records only; preserve original order among undated visits.
