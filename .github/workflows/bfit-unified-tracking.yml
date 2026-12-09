@@ -79,3 +79,8 @@ jobs:
         env:
           HOME: /root
         run: node technical/native-reliability/check-tracking-glutes-safety.mjs
+      - name: Reconstruct exact production layout and rehearse host readback
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          node technical/native-reliability/prepare-cloudflare-final-version.mjs
+          node technical/native-reliability/prepare-tracking-host-overlay.mjs
