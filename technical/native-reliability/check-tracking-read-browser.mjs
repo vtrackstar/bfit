@@ -45,13 +45,15 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  ck(reloaded.status==="ready"&&reloaded.value.revision===2,name+" preferences survive reload");
  await go("app/index.html#today");await p.getByRole("heading",{name:"Main program",exact:true}).waitFor();
  const beforeUI=await state();await p.locator(".training-management summary").click();
+ ck(await p.getByRole("combobox",{name:"Training guide",exact:true}).count()===1,name+" management guide label");
+ ck(await p.getByRole("combobox",{name:"Show this guide as",exact:true}).count()===1,name+" management role label");
  await p.locator('select[name="guide"]').selectOption("keep-moving");await p.locator('select[name="role"]').selectOption("main");await p.getByRole("button",{name:"Save training choice",exact:true}).click();
  await p.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Your training choices are saved"));await p.getByRole("heading",{name:"Main program",exact:true}).waitFor();
  ck((await p.locator("main section").filter({has:p.getByRole("heading",{name:"Main program",exact:true})}).innerText()).includes("Keep Moving 50+"),name+" real main program UI");
  await p.locator(".training-management summary").click();await p.locator('select[name="guide"]').selectOption("keep-moving");await p.locator('select[name="role"]').selectOption("hidden");await p.getByRole("button",{name:"Save training choice",exact:true}).click();
  await p.getByRole("heading",{name:"Hidden from Today",exact:true}).waitFor();
  await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.locator("#progress-program-filter").selectOption("keep-moving");
- ck(await p.getByLabel("Show progress for",{exact:true}).count()===1,name+" visible filter label");
+ ck(await p.getByRole("combobox",{name:"Show progress for",exact:true}).count()===1,name+" visible filter label");
  ck((await p.locator(".training-filter-status").innerText()).includes("Keep Moving 50+"),name+" filter result announcement");
  ck(await p.locator(".training-progress-results section").count()===1,name+" progress filter");
  ck((await p.locator(".training-progress-results").innerText()).includes("1 weekly review"),name+" hidden routine history still accessible");
@@ -59,6 +61,7 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  ck((await p.locator(".training-progress-results details").innerText()).includes("Weekly review")&&(await p.locator(".training-progress-results details").innerText()).includes("Week 1"),name+" real weekly detail no fabricated date");
  ck(!/(fixture|quarantine|diagnostic|projection|native record)/i.test(await p.locator("main").innerText()),name+" public-facing language");
  for(const width of [320,390,768,1366]){await p.setViewportSize({width,height:844});ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" dashboard responsive "+width);}
+ await p.getByRole("button",{name:"Refresh saved training",exact:true}).click();await p.locator("#progress-program-filter").waitFor();
  const afterUI=await state();ck(JSON.stringify(beforeUI.r.snapshot)===JSON.stringify(afterUI.r.snapshot),name+" actual UI changes preserve native snapshot");
  console.log(JSON.stringify({browser:name,scope:"actual 50+ native save and read-model integration, no production writes",checks}));await c.close();
  }finally{await b.close();}
