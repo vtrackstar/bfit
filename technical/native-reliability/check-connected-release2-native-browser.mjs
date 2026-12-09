@@ -96,9 +96,10 @@ const cases=[
 // is preserved; no account upload and no authority metadata silently removed.
 // Destination review never stages or activates the imported snapshot.
 async function reviewDestination(browser,sourcePage,exported,subject){
+ const scratchOrigin="https://bfit-account-restore-stage.invalid",scratchModule=readFileSync("technical/app-integration/private-restore-staging.fixture.mjs","utf8");
  const second=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
  try{
-  await second.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+  await second.route("**/*",r=>{const u=r.request().url();if(u===scratchOrigin+"/")return r.fulfill({contentType:"text/html",body:"<!doctype html><title>Private fictional restore scratch</title>"});if(u===scratchOrigin+"/stage.mjs")return r.fulfill({contentType:"text/javascript",body:scratchModule});if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
   const p=await second.newPage();p.setDefaultTimeout(10000);
   await p.clock.setFixedTime(new Date(await sourcePage.evaluate(()=>Date.now())));
   await go(p,"app/index.html#today");
@@ -120,6 +121,23 @@ async function reviewDestination(browser,sourcePage,exported,subject){
   const preview=await restore.review();assert.equal(preview.status,"restore-consent-preview");assert.equal(preview.preview.recordCount,9);
   const accepted=await restore.confirm({...preview.preview,explicit:true});assert.equal(accepted.status,"restore-evidence-reviewed");assert(!accepted.restoreAuthorized&&!accepted.applyAuthorized);
   assert.deepEqual(await inspect(),before);
+  // Private intercepted origin only; no active app storage imports or writes.
+  const scratch=await second.newPage();await scratch.goto(scratchOrigin+"/");
+  const stageCandidate=(review,record)=>scratch.evaluate(async q=>(await import("/stage.mjs")).stageReviewedFixture(q),{review,record,fictional:true});
+  const pair=await Promise.all([stageCandidate(accepted,record),stageCandidate(accepted,record)]);
+  assert.deepEqual(pair.map(x=>x.status).sort(),["already-staged-quarantined","staged-quarantined"]);
+  assert(pair.every(x=>!x.restoreAuthorized&&!x.trainingAuthorized&&!x.applyAuthorized&&x.recordCount===9));
+  assert.equal(pair[0].stageDigest,pair[1].stageDigest);
+  await scratch.reload();
+  const staged=await scratch.evaluate(async()=>(await import("/stage.mjs")).inspectStagedFixture({fictional:true}));
+  assert.equal(staged.status,"staged-quarantined");assert.equal(staged.stageDigest,pair[0].stageDigest);
+  const invalid=structuredClone(record);invalid.payload[0][1]="{}";
+  assert.equal((await stageCandidate(accepted,invalid)).status,"review-required");
+  const other=structuredClone(accepted);other.binding.device="fixture-another-device";
+  assert.equal((await stageCandidate(other,record)).status,"review-required","scratch slot cannot be replaced");
+  assert.deepEqual(await inspect(),before,"quarantine staging cannot alter active app authority");
+  await scratch.close();
+  console.log(JSON.stringify({audit:"private-quarantine-stage",records:staged.recordCount,concurrentWrites:1,replays:1,reloadVerified:true,replacementDenied:true,activeAuthorityUnchanged:true,restoreAuthorized:false,trainingAuthorized:false}));
   const again=await restore.review();assert.equal(again.status,"restore-consent-preview");
   // Existing destination must invalidate a previously reviewed restore.
   await setup(p);const existing=await inspect();assert.equal(existing.status,"ready");
