@@ -54,4 +54,6 @@ jobs:
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - name: Customer-facing copy and unchanged behavior
+        env:
+          HOME: /root
         run: node technical/native-reliability/check-app-language-browser.mjs
