@@ -102,12 +102,18 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
  const origin="https://bfit-restore-admission-fixture.invalid",privateBase=origin+prefix,corePath="runtime/common-transaction.fixture.mjs";
  const original=files.get(corePath).toString("utf8"),append=readFileSync("technical/app-integration/native-restore-quarantine-core.txt","utf8");
  const marker="function verifyAdmission(s,a,conflict){";
+ const overlays=new Map([
+  ["fixture-activation/quarantine-activation-preflight.fixture.mjs","technical/app-integration/quarantine-activation-preflight.fixture.mjs"],
+  ["fixture-activation/connected-family-coverage.mjs","technical/app-integration/connected-family-coverage.mjs"],
+  ["fixture-activation/active-authority-admission-policy.mjs","technical/app-integration/active-authority-admission-policy.mjs"],
+  ["native-reliability/review-imported-5k-disposition.mjs","technical/native-reliability/review-imported-5k-disposition.mjs"]
+ ].map(([url,path])=>[url,readFileSync(path)]));
  assert.equal(original.split(marker).length,2,"exact admission verifier anchor");
  for(const symbol of ["async function inspectAuthority(idb)","function watchLegacy(","async function capture(","function sameSource(","export async function inspectAdmissionFixture("])assert(original.includes(symbol),"sealed runtime anchor "+symbol);
  const core=original.replace(marker,"function verifyFreshAdmissionUnchanged(s,a,conflict){").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin)+"\n"+append;
  async function context(){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
-  await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(privateBase))return r.abort();const path=new URL(u).pathname.slice(prefix.length),raw=files.get(path);if(!raw)return r.abort();const body=path===corePath?core:/\.(html|m?js|json|css|webmanifest)$/.test(path)?raw.toString("utf8").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin):raw;return r.fulfill({contentType:mime(path),body});});
+  await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(privateBase))return r.abort();const path=new URL(u).pathname.slice(prefix.length),raw=overlays.get(path)||files.get(path);if(!raw)return r.abort();const body=path===corePath?core:/\.(html|m?js|json|css|webmanifest)$/.test(path)?raw.toString("utf8").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin):raw;return r.fulfill({contentType:mime(path),body});});
   const p=await c.newPage();p.setDefaultTimeout(10000);await p.clock.setFixedTime(new Date(await sourcePage.evaluate(()=>Date.now())));await p.goto(privateBase+"app/index.html#today");
   return {c,p};
  }
@@ -128,6 +134,36 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.deepEqual(new Map(saved.snapshot.rows.filter(([k])=>nativeKeys.includes(k))),new Map(record.payload));
   const blocked=await one.p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");let called=false;try{await m.mutateFixture(indexedDB,{expectedRevision:0,decide:()=>{called=true;return {ok:true};}});}catch{}return !called;});
   assert(blocked,"quarantined native mutation callback must not execute");assert.deepEqual(await inspect(one.p),saved);
+  const activationAccount={subject:accepted.binding.subject,tenant:accepted.binding.tenant,epoch:accepted.binding.epoch,verified:true,fresh:true,sessionActive:true,controlState:"not-paused",controlRevision:0,exportDigest:record.digest,exportRevision:1};
+  const activate=(account,explicit=true)=>one.p.evaluate(async q=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).activateRestoredFixture(indexedDB,{confirmed:q.confirmed,record:q.record,observeAccount:()=>q.account,explicit:q.explicit,fictional:true}),{confirmed:accepted,record,account,explicit});
+  assert.equal((await activate({...activationAccount,sessionActive:false})).status,"review-required");
+  assert.equal((await activate({...activationAccount,controlState:"paused"})).status,"review-required");
+  assert.equal((await activate(activationAccount,false)).status,"review-required");
+  assert.deepEqual(await inspect(one.p),saved);
+  const activated=await Promise.all([activate(activationAccount),activate(activationAccount)]);
+  console.log(JSON.stringify({audit:"private-active-restore-checkpoints",outcomes:activated.map(x=>({status:x.status,checkpoint:x.checkpoint}))}));
+  assert.deepEqual(activated.map(x=>x.status).sort(),["fixture-active-restoration-reviewed","review-required"]);
+  await one.p.reload();const active=await inspect(one.p);
+  assert.equal(active.status,"ready");assert.equal(active.snapshot.revision,1);assert.deepEqual(active.snapshot.rows,saved.snapshot.rows);
+  await one.p.goto(privateBase+"app/index.html#progress");await one.p.locator("#progress-program-filter").waitFor();
+  const dash=await one.p.evaluate(async()=>{const d=await import("/bfit/app/app/training-dashboard.mjs");return d.readDashboard(indexedDB);});
+  assert.equal(dash.view.items.length,9);assert.deepEqual(await inspect(one.p),active);
+  // Record a new outside activity using the actual native UI, not a seeded row.
+  // This is independent of the scheduled workout and is never counted as one.
+  await one.p.goto(privateBase+"guides/build-your-conditioning/index.html#progress");await waitRoutine(one.p);
+  const outside=one.p.locator("#outside");await one.p.locator("details").filter({has:outside}).locator("summary").click();
+  await outside.locator('[name="activity"]').fill("Fictional second-device walk");await waitRoutine(one.p);
+  await outside.locator('[name="minutes"]').fill("10");await waitRoutine(one.p);
+  await outside.locator('[name="intensity"]').selectOption("easy");await waitRoutine(one.p);
+  await outside.getByRole("button",{name:"Save outside activity",exact:true}).click();await waitRoutine(one.p);
+  await poll(async()=>{const v=await row(one.p,"bfit.conditioning.public.v1");return v?.app?.history?.external?.length===2;},"new outside activity after restore");
+  const changed=await inspect(one.p),beforeMap=new Map(active.snapshot.rows),afterMap=new Map(changed.snapshot.rows);
+  assert.equal(changed.status,"ready");
+  for(const k of nativeKeys)if(k!=="bfit.conditioning.public.v1")assert.equal(afterMap.get(k),beforeMap.get(k),"unrelated native history preserved");
+  const old=JSON.parse(beforeMap.get("bfit.conditioning.public.v1")),next=JSON.parse(afterMap.get("bfit.conditioning.public.v1"));
+  assert.deepEqual(next.app.history.logs,old.app.history.logs);assert.deepEqual(next.app.history.external.slice(0,1),old.app.history.external);
+  await one.p.reload();assert.deepEqual(await inspect(one.p),changed);
+  console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
  }finally{await one.c.close();}
  const occupied=await context();
  try{
