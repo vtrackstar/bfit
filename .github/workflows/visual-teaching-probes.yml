@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/visual-teaching-probes.mjs'
       - 'scripts/instructional-visual-geometry.mjs'
+      - 'scripts/instructional-visual-context.mjs'
       - '.github/workflows/visual-teaching-probes.yml'
       - 'guides/**'
       - 'shared/free-guide-book.css'
@@ -30,6 +31,13 @@ jobs:
           node scripts/visual-teaching-probes.mjs /tmp/bfit-visual-baseline baseline
           node scripts/visual-teaching-probes.mjs . candidate
           node scripts/instructional-visual-geometry.mjs --render
+          node scripts/instructional-visual-context.mjs
+      - name: Report candidate and approved Hub source fingerprints (read only)
+        if: always()
+        run: |
+          git worktree add --detach /tmp/bfit-reviewed-hub 118f6888d9604b02d012e813ef2947e0ea3c996c
+          (cd /tmp/bfit-reviewed-hub && node scripts/sync-bfit-app-guide.mjs --fingerprint)
+          node scripts/sync-bfit-app-guide.mjs --fingerprint
       - uses: actions/upload-artifact@v4
         if: always()
         with:
