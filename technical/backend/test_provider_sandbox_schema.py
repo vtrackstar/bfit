@@ -6,8 +6,10 @@ import os,unittest
 from pathlib import Path
 import psycopg
 from .store import connect
+from .provider_enrollment_candidate import enroll_in_fixture
 
 MIGRATION=Path(__file__).resolve().parents[1]/"provider-sandbox"/"supabase"/"migrations"/"20261208000100_account_identity.sql"
+ENROLLMENT=MIGRATION.with_name("20261208000200_account_enrollment.sql")
 A="11111111-1111-4111-8111-111111111111"
 B="22222222-2222-4222-8222-222222222222"
 C="33333333-3333-4333-8333-333333333333"
@@ -29,6 +31,7 @@ class ProviderSandboxSchemaTests(unittest.TestCase):
                 SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$""")
             db.execute("GRANT USAGE ON SCHEMA auth TO authenticated")
             db.execute(MIGRATION.read_text())
+            db.execute(ENROLLMENT.read_text())
             db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
             def denied(statement):
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
@@ -76,3 +79,33 @@ class ProviderSandboxSchemaTests(unittest.TestCase):
             denied("UPDATE bfit_account.identity SET lifecycle='active',revision=3")
             db.execute("RESET ROLE")
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],2)
+            config=dict(issuer="https://fixture.supabase.co/auth/v1",audience="authenticated",algorithm="ES256",maxAgeSeconds=300,environment="provider-sandbox")
+            session="44444444-4444-4444-8444-444444444444"
+            def run(subject=C,patch=None,explicit=True,fictional=True):
+                proof=dict(verified=True,iss=config["issuer"],aud="authenticated",sub=subject,iat=900,exp=1100,session_id=session,alg="ES256")
+                current=dict(subject=subject,sessionId=session,issuer=config["issuer"],active=True,emailVerified=True,anonymous=False)
+                return enroll_in_fixture(db,"fixture.synthetic.proof",config,lambda *a,**k:proof,lambda _:current|(patch or {}),1000,explicit=explicit,fictional=fictional)
+            self.assertEqual(run()["status"],"unavailable","admin path is not enrollment role")
+            role("authenticated")
+            self.assertEqual(run()["status"],"unavailable")
+            denied("SET ROLE bfit_account_enroller")
+            role("bfit_account_enroller")
+            self.assertEqual(ids(),[],"no subject without transaction binding")
+            for patch in (dict(active=False),dict(emailVerified=False),dict(anonymous=True),dict(subject=A),dict(sessionId=A),dict(issuer="https://foreign.supabase.co/auth/v1")):
+                self.assertEqual(run(patch=patch)["status"],"unavailable")
+            self.assertEqual(run(explicit=False)["status"],"unavailable")
+            self.assertEqual(run(fictional=False)["status"],"unavailable")
+            first=run()
+            self.assertEqual(first["status"],"fictional-account-ready")
+            self.assertEqual(run(),first,"idempotent repeat returns same account")
+            self.assertEqual(first["uploadAuthorized"],False)
+            self.assertEqual(ids(),[],"binding cleared")
+            self.assertEqual(run(A)["status"],"unavailable","deletion review never reactivates")
+            self.assertEqual(run(B)["accountId"],Y)
+            db.execute("SELECT set_config('bfit.enrollment_subject',%s,true)",(C,))
+            self.assertEqual(ids(),[first["accountId"]])
+            denied("UPDATE bfit_account.identity SET lifecycle='active'")
+            denied("DELETE FROM bfit_account.identity")
+            denied("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111')")
+            db.execute("RESET ROLE")
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],3)
