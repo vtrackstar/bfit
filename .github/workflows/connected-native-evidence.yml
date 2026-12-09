@@ -1,7 +1,7 @@
 name: Connected beta all-nine native evidence and byte profile
 on:
   push:
-    branches: [feature/bfit-optional-accounts-beta-2026-12-08]
+    branches: [feature/bfit-optional-accounts-beta-2026-12-08, feature/bfit-combined-account-offline-2026-12-09]
     paths:
       - 'technical/app-integration/connected-native-family-report.mjs'
       - 'technical/app-integration/connected-routine-continuity.mjs'

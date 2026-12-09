@@ -1,0 +1,130 @@
+name: BFit mobile offline isolated checks
+on:
+  push:
+    branches: [feature/bfit-mobile-offline-2026-12-09, feature/bfit-combined-account-offline-2026-12-09]
+    paths:
+      - 'technical/mobile-offline/**'
+      - '.github/workflows/mobile-offline-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  cohort:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          node --check technical/mobile-offline/build-mobile-cohort.mjs
+          node technical/mobile-offline/check-mobile-cohort.mjs
+          node technical/app-integration/check-pwa-installation-contract.mjs
+          node technical/app-integration/check-training-sync-contract.mjs
+          node technical/app-integration/check-training-sync-receipt-contract.mjs
+          node technical/native-reliability/check-offline-training-retention-policy.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          export HOME=/root
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node --check technical/mobile-offline/mobile-installation-adapter.mjs
+          node technical/mobile-offline/check-mobile-installation-browser.mjs
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          export HOME=/root
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node --check technical/mobile-offline/mobile-installation-adapter.mjs
+          node --check technical/mobile-offline/check-mobile-update-lifecycle.mjs
+          node technical/mobile-offline/check-mobile-update-lifecycle.mjs
+  sealed-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Check authority integration scripts
+        run: |
+          node --check technical/app-integration/active-authority-admission-policy.mjs
+          node --check technical/native-reliability/build-private-active-authority-admission.mjs
+          node --check technical/native-reliability/check-private-active-authority-admission-browser.mjs
+      - name: Reconstruct sealed source and derive isolated active authority
+        run: |
+          export HOME=/root
+          for repo in . main-source paid-source 5k-source offline-source; do git config --global --add safe.directory "$(cd "$repo" && pwd -P)"; done
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node technical/native-reliability/run-local-app-build.mjs
+          node technical/native-reliability/build-private-active-authority-admission.mjs
+      - name: Assemble and test exact fresh beta host candidate
+        run: |
+          export HOME=/root
+          node --check technical/native-reliability/build-fresh-beta-host-candidate.mjs
+          node --check technical/native-reliability/check-fresh-beta-host-candidate-browser.mjs
+          node technical/native-reliability/build-fresh-beta-host-candidate.mjs
+          node technical/native-reliability/build-installable-beta-candidate.mjs
+          node technical/mobile-offline/build-mobile-offline-candidate.mjs
+          node technical/mobile-offline/check-native-offline-journey.mjs
+      - name: Qualify actual educational and training coexistence
+        if: ${{ !cancelled() && success() }}
+        run: |
+          export HOME=/root
+          node --check technical/mobile-offline/check-mobile-reading-coexistence.mjs
+          node technical/mobile-offline/check-mobile-reading-coexistence.mjs

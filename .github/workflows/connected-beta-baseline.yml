@@ -1,7 +1,7 @@
 name: Connected beta baseline and family boundary
 on:
   push:
-    branches: [feature/bfit-optional-accounts-beta-2026-12-08]
+    branches: [feature/bfit-optional-accounts-beta-2026-12-08, feature/bfit-combined-account-offline-2026-12-09]
 permissions:
   contents: read
 jobs:
