@@ -98,4 +98,25 @@ const mobility=async()=>{
 for(const edit of [n=>n.archive[0].history.pop(),n=>n.archive[0].history[1].date="2026-12-03",n=>n.plan[0].history[0].result="help",n=>n.plan[0].level++,n=>n.plan[0].history[1].recovered=true,n=>n.plan[0].history[1].interrupted=true,n=>n.plan[0].history[1].result="pain",n=>n.settings.minutes=20,n=>n.safetyHold={},n=>n.plan.push(structuredClone(n.plan[0])),n=>n.archive[0].paused=true]){
  const q=await mobility();change(q,edit);ck((await review({...q,reviewNative:native})).status==="review-required","unsafe mobility change denied");
 }
-console.log(JSON.stringify({checks,scope:"fictional scoped routine increment review; no upload"}));
+{
+
+ // Reuse the actual scoped review, not an invented transport proof.
+ const {createRestoredIncrementConsent}=await import("./restored-increment-consent.fixture.mjs");
+ const {q,checkpoint}=await repeated();
+ const identity={subject,tenant:"fixture-tenant",epoch:2,intent:"fixture-increment-intent",verified:true,fresh:true,sessionActive:true};
+ let observed={identity,observation:q.observation,admission:q.admission,base:q.base,remote:q.remote},clock=1000;
+ const original=structuredClone(observed);
+ const c=createRestoredIncrementConsent({observe:()=>observed,reviewNative:native,resolveCheckpoint:()=>checkpoint,now:()=>clock,maxAgeMs:5000});
+ const preview=async()=>{const r=await c.review();ck(r.status==="increment-consent-preview"&&!r.uploadAuthorized,"explicit preview");ck(!Object.hasOwn(r.preview,"rows"),"no raw records in preview");return {...r.preview,explicit:true};};
+ let p=await preview();const confirmed=await c.confirm(p);ck(confirmed.status==="increment-consent-reviewed"&&!confirmed.uploadAuthorized&&confirmed.binding.baseRevision===2,"exact reviewed consent");ck(JSON.stringify(observed)===JSON.stringify(original),"source unchanged");
+ ck((await c.confirm(p)).status==="review-required","one-shot confirmation");
+ for(const mutate of [o=>o.identity.epoch++,o=>o.identity.subject="fixture-other",o=>o.identity.intent="fixture-new",o=>o.identity.sessionActive=false,o=>o.identity.tenant="fixture-other-tenant",o=>o.observation.snapshot.revision++,o=>o.remote.revision++,o=>o.admission.activationDigest="0".repeat(64)]){
+  observed=structuredClone(original);p=await preview();mutate(observed);ck((await c.confirm(p)).status==="review-required","changed evidence denied");
+ }
+ observed=structuredClone(original);p=await preview();ck((await c.confirm({...p,explicit:false})).status==="review-required","explicit consent required");
+ p=await preview();clock+=5001;ck((await c.confirm(p)).status==="review-required","expired consent denied");clock=1000;
+ p=await preview();c.reset();ck((await c.confirm(p)).status==="review-required","cancelled consent denied");
+ p=await preview();const pair=await Promise.all([c.confirm(p),c.confirm(p)]);ck(pair.every(v=>v.status==="review-required"),"concurrent confirmation held");
+
+}
+console.log(JSON.stringify({checks,scope:"fictional scoped routine increment and consent review; no upload"}));
