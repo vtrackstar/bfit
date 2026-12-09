@@ -49,6 +49,8 @@ try{
    const status=p.getByRole("status"),dl=p.getByRole("button",{name:"Download training",exact:true}),cancel=p.getByRole("button",{name:"Cancel download",exact:true});
    await dl.click();await cancel.waitFor();
    await p.waitForFunction(async ({n,count})=>await caches.has(n)&&(await(await caches.open(n)).keys()).length===count,{n:name(a),count:a.cohort.entries.length-1},{timeout:20000});
+   for(let i=0;i<100&&!lastRequested;i++)await new Promise(r=>setTimeout(r,50));
+   await p.waitForFunction(()=>!document.getElementById("cancel").disabled,{},{timeout:5000});
    ck(lastRequested&&await cancel.isEnabled(),engine+" cancellation available with actual partial download");
    await cancel.click();await status.filter({hasText:"Download cancelled. No verified training download was installed."}).waitFor({timeout:50000});
    ck(await p.evaluate(async n=>!await caches.has(n)&&!(await navigator.serviceWorker.getRegistration())?.active,name(a)),engine+" cancelled partial cohort not active");
