@@ -317,24 +317,24 @@ const fixtures=[
     ]
   ],
   [
-    "pistol working leg",
+    "pistol supported body",
     "milestones/first-pistol-squat/guide-preview.js",
-    "L166.000 82.191L127.000 113.479L165.000 137.583L140.000 175.000",
+    "L104.131 76.113L83 121.428L125 137.583L100 175",
     [
       [
-        166,
-        82.191
+        104.131,
+        76.113
       ],
       [
-        127,
-        113.479
+        83,
+        121.428
       ],
       [
-        165,
+        125,
         137.583
       ],
       [
-        140,
+        100,
         175
       ]
     ],
@@ -345,21 +345,21 @@ const fixtures=[
     ]
   ],
   [
-    "pistol free leg",
+    "pistol supported free",
     "milestones/first-pistol-squat/guide-preview.js",
-    "M127.000 113.479L169.059 129.479L211.119 145.479",
+    "M83 121.428L126.3 133.681L169.6 145.933",
     [
       [
-        127,
-        113.479
+        83,
+        121.428
       ],
       [
-        169.059,
-        129.479
+        126.3,
+        133.681
       ],
       [
-        211.119,
-        145.479
+        169.6,
+        145.933
       ]
     ],
     [
@@ -368,21 +368,95 @@ const fixtures=[
     ]
   ],
   [
-    "pistol support arm",
+    "pistol supported arm",
     "milestones/first-pistol-squat/guide-preview.js",
-    "M166.000 82.191L183.222 95.879L205.000 99.000",
+    "M104.131 76.113L121.204 89.988L143 87",
     [
       [
-        166,
-        82.191
+        104.131,
+        76.113
       ],
       [
-        183.222,
-        95.879
+        121.204,
+        89.988
       ],
       [
-        205,
-        99
+        143,
+        87
+      ]
+    ],
+    [
+      22,
+      22
+    ]
+  ],
+  [
+    "pistol full body",
+    "milestones/first-pistol-squat/guide-preview.js",
+    "L113.537 119.238L94 165.263L135 146.716L100 175",
+    [
+      [
+        113.537,
+        119.238
+      ],
+      [
+        94,
+        165.263
+      ],
+      [
+        135,
+        146.716
+      ],
+      [
+        100,
+        175
+      ]
+    ],
+    [
+      50,
+      45,
+      45
+    ]
+  ],
+  [
+    "pistol full free",
+    "milestones/first-pistol-squat/guide-preview.js",
+    "M94 165.263L137.873 155.255L181.746 145.247",
+    [
+      [
+        94,
+        165.263
+      ],
+      [
+        137.873,
+        155.255
+      ],
+      [
+        181.746,
+        145.247
+      ]
+    ],
+    [
+      45,
+      45
+    ]
+  ],
+  [
+    "pistol full arm",
+    "milestones/first-pistol-squat/guide-preview.js",
+    "M113.537 119.238L135.537 119.238L157.537 119.238",
+    [
+      [
+        113.537,
+        119.238
+      ],
+      [
+        135.537,
+        119.238
+      ],
+      [
+        157.537,
+        119.238
       ]
     ],
     [
@@ -394,6 +468,9 @@ const fixtures=[
 function validate(src,fixtures){const results=[];for(const [name,path,signature,pts,expected] of fixtures){if(!src[path].includes(signature))throw Error("Source geometry changed: "+name);const lengths=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]));if(lengths.some((x,i)=>Math.abs(x-expected[i])>.015))throw Error("Geometry mismatch: "+name+" "+lengths);results.push({name,lengths:lengths.map(x=>+x.toFixed(3))})}const extract=s=>[...s.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].map(m=>m[0]).find(x=>x.includes('aria-labelledby="bone-title bone-desc"'));const a=extract(src["guides/50-plus/index.html"]),b=extract(src["guides/50-plus/example-week.html"]);if(!a||a!==b||!a.includes("three-dimensional network of plates and rods"))throw Error("Bone scope or duplicate mismatch");return results}
 const src=Object.fromEntries([...new Set(fixtures.map(x=>x[1]).concat('guides/50-plus/index.html'))].map(p=>[p,fs.readFileSync(p,'utf8')]));
 console.log(JSON.stringify(validate(src,fixtures),null,2));
+const pistolFixtures=fixtures.filter(f=>f[0].startsWith("pistol "));
+for(const type of ["supported","full"]){const body=pistolFixtures.find(f=>f[0]==="pistol "+type+" body")[3],free=pistolFixtures.find(f=>f[0]==="pistol "+type+" free")[3],arm=pistolFixtures.find(f=>f[0]==="pistol "+type+" arm")[3];const [shoulder,hip,knee,ankle]=body;const inclination=Math.atan2(shoulder[0]-hip[0],hip[1]-shoulder[1])*180/Math.PI;if((hip[1]>knee[1])!==(type==="full")||Math.abs(inclination-(type==="full"?23:25))>.01||free.at(-1)[1]>=185||ankle[1]!==175)throw Error("Pistol depth, inclination or contact changed: "+type);if(type==="supported"&&(arm.at(-1)[0]!==143||arm.at(-1)[1]!==87))throw Error("Support contact changed");}
+
 
 if(process.argv.includes('--render')){
  const {chromium}=await import('playwright');
