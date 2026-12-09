@@ -49,7 +49,7 @@ function manage(host,data,{refresh,isCurrent,status}){
  const roleLabel=el("label","Show this guide as"),role=el("select");role.name="role";
  for(const [value,label] of [["main",copy.main],["other",copy.other],["hidden",copy.hidden],["automatic","Show based on my saved training"]]){const o=el("option",label);o.value=value;role.append(o);}roleLabel.append(role);f.append(roleLabel);
  const readRole=()=>{const p=data.prefs.value,id=select.value;role.value=p.main===id?"main":p.other.includes(id)?"other":p.hidden.includes(id)?"hidden":"automatic";};
- select.onchange=readRole;readRole();
+ select.value=data.prefs.value.main||homeTraining(data).main?.id||registry[0].id;select.onchange=readRole;readRole();
  const save=el("button","Save training choice");save.type="submit";save.className="action";f.append(save);d.append(f);
  f.onsubmit=async e=>{e.preventDefault();if(!isCurrent()||save.disabled)return;save.disabled=select.disabled=role.disabled=true;
  try{const next=changeFocus(data.prefs.value,select.value,role.value),result=await saveFocus(indexedDB,next,data.prefs.value.revision);if(!isCurrent())return;
@@ -67,12 +67,12 @@ export function renderDashboard(host,tab,data,controls){
   manage(host,data,controls);return;
  }
  if(tab==="Progress"){
-  section(host,"Your saved training","Review each guide's saved entries. Different guides track different things; these are not a combined workout total.");
+  section(host,"Your saved training",copy.progressIntro);
   alerts(host,o);
   const field=el("label",copy.filter),select=el("select");select.id="progress-program-filter";
   for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.append(select);host.append(field);
-  const result=el("div");result.className="training-progress-results";host.append(result);
-  function draw(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value);for(const x of filtered.progress)renderItem(result,x,{metrics:true});}select.onchange=draw;draw();return;
+  const count=el("p");count.className="training-filter-status";count.setAttribute("role","status");count.setAttribute("aria-live","polite");host.append(count);const result=el("div");result.className="training-progress-results";host.append(result);
+  function draw(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value);for(const x of filtered.progress)renderItem(result,x,{metrics:true});count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=draw;draw();return;
  }
  if(tab==="Train"){manage(host,data,controls);}
 }
