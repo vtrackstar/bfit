@@ -1,0 +1,135 @@
+// Actual public-candidate UI journeys, isolated contexts. No storage seeding,
+// no production writes. Each family reports independently; all must pass.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {chromium,firefox,webkit} from "playwright";
+import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
+import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
+import {createHash} from "node:crypto";
+const root="account-release2-source",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
+const rawManifest=readFileSync(root+"/app/package-inventory.json"),digest=b=>createHash("sha256").update(b).digest("hex");assert.equal(digest(rawManifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
+const files=new Map([...inv.entries.map(e=>{const b=readFileSync(root+"/"+e.path);assert.equal(digest(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}),["app/package-inventory.json",rawManifest]]);
+const owner="fixture-release-two";
+const getSnapshot=p=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("Unconfirmed native snapshot");return r.snapshot;});
+const candidate=s=>({subject:owner,revision:s.revision,quarantined:s.quarantined,rows:s.rows});
+const input=s=>({base:structuredClone(s),local:structuredClone(s),remote:structuredClone(s),expectedSubject:owner,consent:{subject:owner,explicit:true,scope:"self-training-records"}});
+const reviewNative=p=>async s=>p.evaluate(async v=>{const n=await import("/bfit/app/app/native-recovery-review.mjs"),r=await import("/bfit/app/app/routine-record-review.mjs");const snapshot={revision:v.revision,quarantined:v.quarantined,rows:v.rows};return {native:n.reviewNativeSnapshot(snapshot),routines:r.reviewRoutineSemantics(snapshot)};},s);
+const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
+const go=(p,path)=>p.goto(base+path);
+const btn=(p,name)=>p.getByRole("button",{name,exact:true});
+const waitRoutine=p=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+async function row(p,key){return p.evaluate(async k=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB);return r.status==="ready"?JSON.parse(r.snapshot.rows.find(([id])=>id===k)?.[1]||"null"):null;},key);}
+// Poll resolved IDB reads in Node, not an async browser predicate whose Promise can be truthy before resolution.
+async function poll(fn,label){const end=Date.now()+12000;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,50));}throw Error("Timed out waiting for "+label);}
+async function waitRow(p,key,predicate){await poll(async()=>{const v=await row(p,key);return Boolean(v&&predicate.split(".").reduce((x,k)=>x?.[k],v));},key+" "+predicate);}
+async function waitIdle(p){await poll(async()=>p.evaluate(()=>!Array.from(document.querySelectorAll('[role="status"],[role="alert"],#message,#msg')).some(x=>x.getClientRects().length&&/Saving(?: unfinished entries)?(?:…|\.\.\.|\s*[—–-]\s*not yet confirmed)/i.test(x.textContent))),"visible save confirmation");}
+const setup=async p=>{await go(p,"app/index.html#today");await p.getByRole("checkbox",{name:/starting fresh/}).check();await btn(p,"Start saving workouts on this device").click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();};
+const cases=[
+ {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
+  await go(p,"milestones/first-push-up/index.html#setup");await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await btn(p,"Continue to movement check").click();await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await btn(p,"Record check").click();await btn(p,"Use this surface").click();await waitRow(p,"bfit-first-pushup-v1","profile");
+  await p.locator("#logForm").waitFor();for(const input of await p.locator('#logForm input[id^="rep"]').all())await input.fill("2");await p.locator("#recovery").selectOption("ready");await p.locator('#logForm input[name="effortChoice"][value="manageable"]').check();await p.locator('#logForm input[name="logPainChoice"][value="no"]').check();if(await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').count())await p.locator('#logForm input[name="negativeChoice"][value="skipped"]').check();await waitIdle(p);assert(await p.locator("#logForm").evaluate(f=>f.checkValidity()),"complete actual required fields");await p.locator("#logForm").getByRole("button",{name:"Save session",exact:true}).click();await waitRow(p,"bfit-first-pushup-v1","history.0");await waitIdle(p);
+ },verify:v=>!!v.profile&&v.history.length===1,metric:["saved-training-entries",1]},
+ {id:"first-pull-up",key:"bfit-first-pullup-v1",status:["saved-training","review-next-step"],run:async p=>{
+  await go(p,"milestones/first-pull-up/index.html#setup");await p.locator('#setup [name="method"][value="machine"]').check();await p.locator("#setting").fill("70 lb assistance");await p.locator('#setup [name="mode"][value="solo"]').check();await p.locator('#setup [name="days"][value="2"]').check();await p.locator('#setup [name="pain"][value="no"]').check();await btn(p,"Continue to movement check").click();
+  await p.locator("#checkReps").fill("3");await p.locator('#check [name="effort"][value="steady"]').check();await p.locator('#check [name="pain"][value="no"]').check();await btn(p,"Save my starting check").click();await waitRow(p,"bfit-first-pullup-v1","profile");
+  await p.locator("#workout").waitFor();if(!await p.locator("#r1").evaluate(x=>x.readOnly))await p.locator("#r1").fill("3");await p.locator("#r2").fill("3");if(await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').count())await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').check();
+  for(const [field,value] of [["effort","steady"],["recovery","ready"],["pain","no"],["changed","no"],["bridge","skip"]]){const input=p.locator('#workout input[name="'+field+'"][value="'+value+'"]');if(await input.count())await input.check();}
+  await waitIdle(p);assert(await p.locator("#workout").evaluate(f=>f.checkValidity()),"complete native pull-up form");await btn(p,"Save session").click();await waitRow(p,"bfit-first-pullup-v1","history.0");await waitIdle(p);
+ },verify:v=>!!v.profile&&v.history.length===1,metric:["saved-training-entries",1]},
+ {id:"first-pistol-squat",key:"bfit-first-pistol-squat-v1",status:["saved-training","review-next-step"],run:async p=>{
+  await go(p,"milestones/first-pistol-squat/index.html#assessment");await p.getByLabel("Existing demanding leg training",{exact:true}).selectOption("none");
+  const days=p.getByRole("group",{name:"Days you can train",exact:true});const today=await p.evaluate(()=>new Date().getDay());const weekdays=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];await days.getByLabel(weekdays[today],{exact:true}).check();await days.getByLabel(weekdays[(today+3)%7],{exact:true}).check();
+  await p.getByLabel("A sturdy fixed rail or counter",{exact:true}).check();
+  for(const side of ["Left leg","Right leg"]){const g=p.getByRole("group",{name:side,exact:true});await g.getByLabel("Pain or uncertainty?",{exact:true}).selectOption("no");for(const label of ["I can control a shallow single-leg squat holding a fixed support.","I can control a comfortable squat on both feet.","I know how to enter and exit the movement safely.","This supported shallow practice feels easy.","Two-foot practice feels easy."])await g.getByLabel(label,{exact:true}).check();}
+  await btn(p,"Preview my routine").click();await btn(p,"Use This Routine").click();
+  await poll(async()=>!!await row(p,"bfit-first-pistol-squat-v1"),"confirmed pistol journal");
+  await go(p,"milestones/first-pistol-squat/index.html#workout");
+  const status=async host=>{for(const side of ["Left side","Right side"]){const g=host.getByRole("group",{name:side,exact:true});await g.getByLabel("How does this side feel?",{exact:true}).selectOption("normal");await g.getByLabel("Recovery",{exact:true}).selectOption("normal");await g.getByLabel("Can you enter and leave the movement safely?",{exact:true}).selectOption("yes");await g.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).check();await g.getByLabel("If the other leg is paused, I can enter and exit without relying on it.",{exact:true}).check();}};
+  const start=p.locator("#screen .card").filter({has:btn(p,"Start today's workout")});await status(start);await btn(p,"Start today's workout").click();
+  await btn(p,"Record set").first().waitFor();
+  const remaining=await btn(p,"Record set").count();assert(remaining>0&&remaining<=20,"bounded native workout rows");
+  for(let i=0;i<remaining;i++){const card=p.locator("#screen > .card").filter({has:btn(p,"Record set")}).first(),attempt=card.getByRole("spinbutton",{name:/Actual .* attempted/}),controlled=card.getByRole("spinbutton",{name:/Actual controlled/}),target=await attempt.getAttribute("max");await attempt.fill(target);await controlled.fill(target);await card.getByLabel("How did the movement feel?",{exact:true}).selectOption("controlled");await card.getByLabel("Hand help",{exact:true}).selectOption("two-hands");await card.getByLabel("Repeatable depth marker or comfortable range",{exact:true}).fill("Comfortable shallow range");const title=await card.locator(":scope > h3").innerText();await card.getByLabel("Free leg",{exact:true}).selectOption(/both/i.test(title)?"not-applicable":"bent");for(const [label,value] of [["Stable seat height (cm)","50"],["Wedge height (cm)","2"],["Weight (kg)","2"]]){const input=card.getByLabel(label,{exact:true});if(await input.count())await input.fill(value);}await card.getByLabel("No pain or uncertainty during this set.",{exact:true}).check();await card.getByRole("button",{name:"Record set",exact:true}).click();await poll(async()=>await btn(p,"Record set").count()===remaining-i-1,"recorded prescribed row "+(i+1));}
+  const finish=p.locator("#screen .card").filter({has:btn(p,"Save Workout")});await status(finish);await btn(p,"Save Workout").click();await p.waitForURL(/#progress$/);
+  await poll(async()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),raw=r.snapshot?.rows.find(([k])=>k==="bfit-first-pistol-squat-v1")?.[1],d=new Date(),date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");if(!raw)return false;const q=globalThis.BFitPistolJournal.decode(raw,date);return q.ok&&q.state.history.length===1&&!q.state.activeSession&&q.state.history[0].complete===true;}),"native completed pistol workout");
+ },verify:v=>!!v,metric:["saved-training-entries",1]},
+ {id:"first-5k",key:"bfit-first-5k-dev-v1",status:["saved-training","review-next-step","open-guide"],run:async p=>{
+  await go(p,"milestones/first-5k/index.html");await p.locator("#walk").selectOption("30");await p.locator("#days").selectOption("2");await p.locator("#ready").check();await btn(p,"Build my running plan").click();await waitRow(p,"bfit-first-5k-dev-v1","state");
+  await p.locator("#recovery").selectOption("normal");await p.locator("#symptoms").selectOption("none");await btn(p,"Show my workout").click();await waitRow(p,"bfit-first-5k-dev-v1","active");
+  await p.locator("details.timer-options > summary").click();if(await p.locator("#sound").isChecked())await p.locator("#sound").uncheck();if(await p.locator("#awake").isChecked())await p.locator("#awake").uncheck();await p.locator("#start").click();
+  await poll(async()=>{const v=await row(p,"bfit-first-5k-dev-v1");return v?.active?.actual?.some(n=>n>0);},"real timed practice");
+  await p.locator("#finish").click();await p.locator("#logForm").waitFor();await p.locator("#effort").selectOption("incomplete");await p.locator("#postSymptoms").selectOption("none");await p.locator("#logForm").getByRole("button",{name:"Save workout",exact:true}).click();await waitRow(p,"bfit-first-5k-dev-v1","pending");
+  const pending=await row(p,"bfit-first-5k-dev-v1");assert(pending.pending.record.completed===false&&pending.state.history.length===0,"pending incomplete not a completed history entry");
+  await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await btn(p,"Confirm recovery").click();await waitIdle(p);assert((await row(p,"bfit-first-5k-dev-v1")).pending,"same-day recovery cannot commit");
+  // Advance only the browser's civil date; no storage seed or timer bypass.
+  await p.clock.setFixedTime(new Date(Date.now()+86400000));await p.reload();await p.locator("#recoverForm").waitFor();await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await btn(p,"Confirm recovery").click();await waitRow(p,"bfit-first-5k-dev-v1","state.history.0");
+ },verify:v=>!v.pending&&!v.active&&v.state.history.length===1&&v.state.history[0].completed===false,metric:["saved-training-entries",1]},
+ {id:"build-glutes",key:"bfit-glutes-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/build-your-glutes/index.html");await waitRoutine(p);await p.locator("#note").fill("Fictional practice note");await waitRoutine(p);
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-glutes-v1")?.[1]||"null");return Object.values(v?.records||{}).some(x=>x.note==="Fictional practice note");});
+ },verify:v=>Object.values(v.records).some(x=>x.note==="Fictional practice note"),metric:["completed-routine-visits",0]},
+ {id:"build-mobility",key:"bfit-mobility-draft-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/build-your-mobility/index.html");await waitRoutine(p);await btn(p,"See my workout").click();await waitRoutine(p);await p.getByLabel("How did this movement feel?",{exact:true}).first().selectOption("comfortable");await waitRoutine(p);await btn(p,"Save how this felt").first().click();await waitRoutine(p);
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-mobility-draft-v1")?.[1]||"null");return v?.archive?.some(x=>x.history.length);});
+ },verify:v=>v.archive.some(x=>x.history.length),metric:["movement-feedback-entries",1]},
+ {id:"build-conditioning",key:"bfit.conditioning.public.v1",status:["saved-training","review-next-step"],run:async p=>{
+  await go(p,"guides/build-your-conditioning/index.html");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="1"]').waitFor();
+  await p.locator('[name="setup"]').fill("Fictional walk");await waitRoutine(p);await p.locator('[name="comfortableMinutes"]').fill("10");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="2"]').waitFor();
+  await p.locator('[name="restricted"]').selectOption("false");await waitRoutine(p);await p.locator('[name="vigorousSuitable"]').selectOption("true");await waitRoutine(p);await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="3"]').waitFor();await p.locator("#setup-next").click();await waitRoutine(p);await p.locator('[data-step="4"]').waitFor();await p.locator("#setup-save").click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app");
+  await go(p,"guides/build-your-conditioning/index.html#progress");await waitRoutine(p);const outside=p.locator("#outside");await p.locator("details").filter({has:outside}).locator("summary").click();await outside.locator('[name="activity"]').fill("Fictional easy walk");await waitRoutine(p);await outside.locator('[name="minutes"]').fill("10");await waitRoutine(p);await outside.locator('[name="intensity"]').selectOption("easy");await waitRoutine(p);await outside.getByRole("button",{name:"Save outside activity",exact:true}).click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app.history.external.0");
+  await p.locator("#start-workout [name=recovery]").selectOption("normal");await waitRoutine(p);await p.locator("#start-workout [name=method]").selectOption("manual");await waitRoutine(p);await p.locator("#start-workout").getByRole("button",{name:/Check today.s workout/}).click();await waitRoutine(p);await p.locator("#feedback [name=completion]").selectOption("full");await waitRoutine(p);await p.locator("#feedback [name=effort]").fill("3");await waitRoutine(p);await p.locator("#feedback [name=quality]").selectOption("true");await waitRoutine(p);await p.locator("#feedback [name=confirmed]").check();await waitRoutine(p);await p.locator("#feedback").getByRole("button",{name:"Save workout",exact:true}).click();await waitRoutine(p);await waitRow(p,"bfit.conditioning.public.v1","app.history.logs.0");
+ },verify:v=>v.app.history.external.length===1&&v.app.history.logs.length===1&&v.app.history.logs[0].status==="full",metric:["outside-activity-entries",1]},
+ {id:"keep-moving",key:"bfit-50plus-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/50-plus/progress/index.html");await waitRoutine(p);await p.locator("#weekReview").selectOption("1");await waitRoutine(p);await p.locator("#confidenceRating").selectOption("3");await waitRoutine(p);await p.locator("#saveReview").click();await waitRoutine(p);await waitRow(p,"bfit-50plus-v1","reviews.1");
+ },verify:v=>!!v.reviews["1"],metric:["weekly-reviews",1]},
+ {id:"weekend-warrior",key:"bfit-weekend-warrior-v1",status:["saved-training"],run:async p=>{
+  await go(p,"guides/weekend-warrior/index.html");await waitRoutine(p);await p.locator("#card0 h2 button").click();await waitRoutine(p);await p.locator("#card0 textarea").fill("Fictional practice: 8 reps.");await waitRoutine(p);
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),r=await a.inspectFixture(indexedDB),v=JSON.parse(r.snapshot.rows.find(([k])=>k==="bfit-weekend-warrior-v1")?.[1]||"null");return Object.values(v?.logs||{}).some(x=>x.note==="Fictional practice: 8 reps.");});
+   await p.locator("#card0").getByLabel("I finished this session",{exact:true}).check();await waitRoutine(p);await waitRow(p,"bfit-weekend-warrior-v1","logs.1-0.done");
+ },verify:v=>Object.values(v.logs).some(x=>x.note==="Fictional practice: 8 reps."&&x.done===true),metric:["completed-routine-visits",1]}
+];
+let checks=0,accountChecks=0,failures=[],passed=[];
+for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
+ const browser=await kind.launch();
+ try{for(const family of cases){
+  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+  try{await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+  const p=await c.newPage();p.setDefaultTimeout(8000);
+  await setup(p);await family.run(p);
+  const observed=await row(p,family.key);
+  if(!family.verify(observed)){
+   console.log(JSON.stringify({browser:name,family:family.id,debug:{exists:!!observed,historyLength:observed?.history?.length,profile:!!observed?.profile,planPaused:observed?.plan?.paused,paused:observed?.paused,recheck:observed?.recheck,firstSet:!!observed?.firstSet,reason:observed?.reason||observed?.plan?.reason,location:new URL(p.url()).hash,visibleStatus:(await p.locator('[role="status"],[role="alert"],#message,#msg').allTextContents()).slice(0,8)}}));
+   throw Error("Native save outcome did not match expected recorded session");
+  }checks++;
+  await go(p,"app/index.html#progress");await p.locator("#progress-program-filter").waitFor();await p.locator("#progress-program-filter").selectOption(family.id);
+  const read=await p.evaluate(async id=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),d=await import("/bfit/app/app/training-dashboard.mjs"),before=await a.inspectFixture(indexedDB),v=await d.readDashboard(indexedDB),after=await a.inspectFixture(indexedDB);return {item:v.view.items.find(x=>x.id===id),unchanged:JSON.stringify(before.snapshot)===JSON.stringify(after.snapshot)};},family.id);
+  assert(family.status.includes(read.item.status),"native classification: "+read.item.status);checks++;
+  if(family.metric){assert.equal(read.item.metrics.find(x=>x.unit===family.metric[0])?.value||0,family.metric[1],"typed metric");checks++;}
+  assert(read.unchanged,"dashboard read preserves bytes");checks++;
+  if(family.id==="first-pistol-squat"){assert(read.item.history.entries.some(x=>x.label==="Completed workout"),"pistol completed history");checks++;}
+  if(family.id==="first-5k"){assert(read.item.history.entries.some(x=>x.label==="Saved running or walking entry")&&!read.item.history.entries.some(x=>x.label==="Completed running or walking session"),"shortened running record not promoted");checks++;}
+  if(family.id==="build-conditioning"){assert.equal(read.item.metrics.find(x=>x.unit==="scheduled-session-entries")?.value,1,"scheduled record independent of outside activity");checks++;assert(read.item.history.entries.some(x=>x.label==="Outside activity")&&read.item.history.entries.some(x=>x.label==="Recorded session"),"two distinct history records");checks++;}
+  if(family.id==="first-push-up"){assert(read.item.history.entries.some(x=>x.label==="Starting check")&&read.item.history.entries.some(x=>x.label==="Saved practice"),"starting check and completed record separate");checks++;}
+  if(family.id==="weekend-warrior"){assert(read.item.history.entries.some(x=>x.label==="Completed session"),"native completed session displayed");checks++;}
+  assert(read.item.started===true||read.item.status==="review-next-step","saved training recognized");checks++;
+  assert.equal(await p.locator(".training-progress-results section").count(),1);checks++;
+  assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
+  // Native authority only, never project away unknown or safety records.
+  const snapshot=await getSnapshot(p),s=candidate(snapshot),verify=reviewNative(p),proof=await verify(s);
+  const actual=await reviewNineFamilySync(input(s),verify);
+  const needsReview=s.rows.some(([k])=>!nativeKeys.includes(k))||proof.native.attempt!=="absent"||proof.native.guides.some(g=>g.safety!=="no-recorded-hold"||g.interrupted||!["native-valid","absent"].includes(g.status))||proof.routines.records.some(g=>g.recoveryRequired||g.interrupted||!["semantic-checks-passed","absent"].includes(g.semanticStatus));
+  assert.equal(actual.status,needsReview?"review-required":"nine-family-candidate-reviewed","actual native proof parity");accountChecks++;
+  assert(!actual.uploadAuthorized&&!actual.restoreAuthorized&&!actual.applyAuthorized&&!actual.trainingAuthorized,"no authority granted");accountChecks++;
+  if(!needsReview){assert.deepEqual(new Map(actual.rows),new Map(s.rows),"unchanged native rows");assert.equal(actual.validatorCalls,1,"identical snapshot validated once");accountChecks+=2;}
+  const foreign=input(s);foreign.remote.subject="fixture-different";let invoked=0;
+  const denied=await reviewNineFamilySync(foreign,async x=>{invoked++;return verify(x);});assert.equal(denied.status,"review-required");assert.equal(invoked,0,"wrong subject denied before validation");accountChecks+=2;
+  // Real preference save in the guest app must not alter native snapshot or review candidate.
+  await go(p,"app/index.html#today");await p.locator(".training-management summary").click();await p.getByRole("combobox",{name:"Training guide",exact:true}).selectOption(family.id);await p.getByRole("combobox",{name:"Show this guide as",exact:true}).selectOption("hidden");await btn(p,"Save training choice").click();await p.getByRole("heading",{name:"Hidden from Today",exact:true}).waitFor();
+  assert.deepEqual(await getSnapshot(p),snapshot,"display preferences are not native training rows");accountChecks++;
+  const prefs=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-focus-store.mjs");return d.readFocus(indexedDB);});assert(prefs.value.hidden.includes(family.id),"real preference saved separately");accountChecks++;
+  const second=await reviewNineFamilySync(input(candidate(await getSnapshot(p))),verify);assert.deepEqual(second,actual,"preference cannot change sync review");accountChecks++;
+  passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
+  }catch(e){failures.push({browser:name,family:family.id,error:String(e).slice(0,600)});console.log(JSON.stringify({browser:name,family:family.id,status:"fail",error:String(e).slice(0,600)}));}
+  finally{await c.close();}
+ }}finally{await browser.close();}
+}
+console.log(JSON.stringify({checks,accountChecks,passed,failures,scope:"exact Release 2 native UI and account review boundary; no provider, upload or restore"}));assert.equal(failures.length,0);
