@@ -14,6 +14,15 @@ const routes=[
 ];
 const observations=[];let keyboardChecks=0;
 const snap=p=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
+// The shell's navigate() calls refresh({focus:true}). A hash change alone
+// is not proof that the redraw and deliberate content focus have finished.
+async function ready(p,tab){
+ await p.waitForFunction(t=>{
+  const screen=document.getElementById("screen"),heading=screen?.querySelector("h1")?.textContent||"";
+  return location.hash==="#"+t.toLowerCase()&&screen&&!screen.hasAttribute("aria-busy")&&(t==="Home"?/^Welcome (?:back )?to BFit$/.test(heading.trim()):heading.trim()===t);
+ },tab,{timeout:10000});
+}
+async function homeReady(p){await p.goto(base+"app/index.html#home");await ready(p,"Home");await p.getByRole("button",{name:"View today",exact:true}).waitFor();}
 async function measure(p,engine,route,width){
  const findings=await p.evaluate(()=>{
   const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("[hidden],[inert],[aria-hidden=true]");
@@ -42,17 +51,22 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   for(const width of [320,390,768,1200]){
    await p.setViewportSize({width,height:844});
    for(const tab of tabs){
-    await p.goto(base+"app/index.html#home");
+    await homeReady(p);
     const button=tab==="Today"?p.getByRole("button",{name:"View today",exact:true}):tab==="Progress"?p.getByRole("button",{name:"View my progress",exact:true}):p.locator('button[data-tab="'+tab+'"]');await button.waitFor();
-    await button.focus();assert(await button.evaluate(e=>document.activeElement===e),engine+" "+tab+" focus");
+    await button.focus();
+    const targetFocused=await button.evaluate(async e=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const a=document.activeElement;return {ok:a===e,active:a?.tagName||"",activeId:a?.id||"",activeTab:a?.getAttribute("data-tab")||"",busy:document.getElementById("screen")?.getAttribute("aria-busy")||""};});
+    assert(targetFocused.ok,engine+" "+tab+" "+width+" focus "+JSON.stringify(targetFocused));
     const focus=await button.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {width:r.width,height:r.height,outline:s.outlineStyle,shadow:s.boxShadow};});
     assert(focus.width>0&&focus.height>0,engine+" "+tab+" focused target visible");
-    await p.keyboard.press("Enter");await p.waitForURL(u=>u.hash==="#"+tab.toLowerCase(),{timeout:10000});
+    await p.keyboard.press("Enter");
+    await ready(p,tab);
+    // Existing shell intentionally focuses the main content after navigation.
+    await p.waitForFunction(()=>document.activeElement===document.getElementById("screen"),{},{timeout:10000});
     assert.equal(new URL(p.url()).hash,"#"+tab.toLowerCase());keyboardChecks++;
     await measure(p,engine,tab,width);
    }
    // A bounded forward Tab/Shift+Tab traversal of actual Home controls.
-   await p.goto(base+"app/index.html#home");const home=p.locator('button[data-tab="Home"]');await home.focus();
+   await homeReady(p);const home=p.locator('button[data-tab="Home"]');await home.focus();assert(await home.evaluate(e=>document.activeElement===e),engine+" Home traversal starts at actual focus");
    for(let i=0;i<6;i++){await p.keyboard.press("Tab");const f=await p.evaluate(()=>({tag:document.activeElement?.tagName,visible:!!document.activeElement?.getClientRects().length}));assert(f.tag&&f.visible,engine+" forward focus visible");keyboardChecks++;}
    await p.keyboard.press("Shift+Tab");assert(await p.evaluate(()=>!!document.activeElement?.getClientRects().length));keyboardChecks++;
   }

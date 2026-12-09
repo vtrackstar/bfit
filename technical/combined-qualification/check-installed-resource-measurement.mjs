@@ -33,7 +33,13 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   let network;
   try{
    for(let round=0;round<3;round++)for(const tab of ["home","today","train","progress","learn","more"]){
-    samples.push({round,tab,ms:await time(async()=>{await p.goto(base+"app/index.html#"+tab);await p.waitForFunction(()=>document.querySelector("main")?.innerText.trim().length>20);})});
+    samples.push({round,tab,ms:await time(async()=>{
+     await p.goto(base+"app/index.html#"+tab);
+     await p.waitForFunction(t=>{
+      const screen=document.getElementById("screen"),heading=screen?.querySelector("h1")?.textContent?.trim()||"";
+      return location.hash==="#"+t&&screen&&!screen.hasAttribute("aria-busy")&&(t==="home"?/^Welcome (?:back )?to BFit$/.test(heading):heading.toLowerCase()===t);
+     },tab,{timeout:10000});
+    })});
    }
    assert.deepEqual(await snap(),saved);assert.deepEqual(await server.cacheFingerprint(p),fingerprint);
    const after=await storage(p);network=server.finishOfflineWindow();
