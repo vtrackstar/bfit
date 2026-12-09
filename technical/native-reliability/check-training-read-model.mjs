@@ -19,6 +19,7 @@ ck(v.aggregate===null&&!v.trainingAuthorized,"no misleading aggregate or authori
 ck(result(v,"first-push-up").status==="starting-point","empty seed");
 ck(result(v,"first-pull-up").metrics[0].unit==="saved-training-entries","not completion");
 ck(result(v,"first-pistol-squat").status==="open-guide","unknown journal not empty");
+ck(result(derive(p,{native:{guides:native.guides.map(x=>x.guide==="first-pistol-squat"?{...x,started:true}:x)}}),"first-pistol-squat").status==="saved-training","confirmed journal recognized");
 ck(result(v,"first-5k").status==="review-next-step","pending review");
 ck(result(v,"build-glutes").metrics.find(x=>x.unit==="completed-routine-visits").value===1,"completion only");
 ck(result(v,"build-glutes").metrics.find(x=>x.unit==="saved-check-ins").value===1,"review separate");
