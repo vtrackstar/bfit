@@ -8,6 +8,7 @@ import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
 import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
 import {createInitialNineLink} from "../app-integration/initial-nine-link.fixture.mjs";
 import {createEmptyDeviceRestoreReview} from "../app-integration/empty-device-restore-review.fixture.mjs";
+import {reviewRestoredIncrement} from "../app-integration/restored-increment-review.fixture.mjs";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1";
@@ -163,6 +164,14 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   const old=JSON.parse(beforeMap.get("bfit.conditioning.public.v1")),next=JSON.parse(afterMap.get("bfit.conditioning.public.v1"));
   assert.deepEqual(next.app.history.logs,old.app.history.logs);assert.deepEqual(next.app.history.external.slice(0,1),old.app.history.external);
   await one.p.reload();assert.deepEqual(await inspect(one.p),changed);
+  const admitted=await one.p.evaluate(async()=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).inspectAdmissionFixture(indexedDB));
+  const baseRecord={subject:accepted.binding.subject,revision:record.revision,quarantined:false,rows:record.payload};
+  const increment=await reviewRestoredIncrement({observation:changed,admission:admitted.admission,base:baseRecord,remote:baseRecord,subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true});
+  assert.equal(increment.status,"restored-increment-reviewed",increment.reason);assert.equal(increment.binding.baseRevision,1);assert.equal(increment.binding.sourceRevision,changed.snapshot.revision);assert.equal(increment.binding.recordCount,9);assert(!increment.uploadAuthorized&&!increment.applyAuthorized);
+  assert.deepEqual(new Map(increment.rows),new Map(changed.snapshot.rows.filter(([k])=>nativeKeys.includes(k))));
+  const stale=await reviewRestoredIncrement({observation:changed,admission:admitted.admission,base:baseRecord,remote:{...baseRecord,revision:2},subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true});assert.equal(stale.status,"review-required");
+  assert.deepEqual(await inspect(one.p),changed);
+  console.log(JSON.stringify({audit:"actual-restored-increment-review",records:increment.binding.recordCount,sourceRevision:increment.binding.sourceRevision,cloudRevision:increment.binding.baseRevision,changedFamilies:1,staleRemoteDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
   console.log(JSON.stringify({audit:"private-active-restoration",records:9,concurrentActivations:1,existingHistoryPreserved:true,newOutsideActivitySaved:true,scheduledWorkoutCountUnchanged:true,reloadVerified:true,scope:"private intercepted fictional activation; no live restore or provider authority"}));
  }finally{await one.c.close();}
  const occupied=await context();
