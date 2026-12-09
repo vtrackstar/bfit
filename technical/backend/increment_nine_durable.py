@@ -19,7 +19,10 @@ def continuity(old,new):
     try:
         prior=x["app"]["history"]["external"];after=y["app"]["history"]["external"]
         require(isinstance(prior,list) and isinstance(after,list) and len(after)==len(prior)+1 and after[:-1]==prior,"outside activity prefix required")
+        old_revision=x["app"]["revision"];new_revision=y["app"]["revision"]
+        require(integer(old_revision) and integer(new_revision) and new_revision==old_revision+1,"native program revision must advance once")
         y["app"]["history"]["external"]=prior
+        y["app"]["revision"]=old_revision
         require(hash_value(x)==hash_value(y),"other training state changed")
     except (KeyError,TypeError,ValueError) as e:
         from .contracts import Hold
