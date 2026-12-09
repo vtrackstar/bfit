@@ -103,6 +103,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
  const original=files.get(corePath).toString("utf8"),append=readFileSync("technical/app-integration/native-restore-quarantine-core.txt","utf8");
  const marker="function verifyAdmission(s,a,conflict){";
  assert.equal(original.split(marker).length,2,"exact admission verifier anchor");
+ for(const symbol of ["async function inspectAuthority(idb)","function watchLegacy(","async function capture(","function sameSource(","export async function inspectAdmissionFixture("])assert(original.includes(symbol),"sealed runtime anchor "+symbol);
  const core=original.replace(marker,"function verifyFreshAdmissionUnchanged(s,a,conflict){").replaceAll("https://bfit-app.trainwithbfit.workers.dev",origin)+"\n"+append;
  async function context(){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
