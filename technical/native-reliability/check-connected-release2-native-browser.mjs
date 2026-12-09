@@ -464,6 +464,12 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
     delete a.resumeFields;a.history.push(entry);a.profile=entry.setup;a.plan=nextPlan;a.plan.practiceFinishedDay=d;a.draft=null;
     return validState(a)?JSON.stringify(a):null;
    },{prior,entry});
+   const actualReplay=await replayNative({prior,entry:JSON.parse(next).history.at(-1)});
+   const expectedRecord=JSON.parse(next),replayedRecord=actualReplay?JSON.parse(actualReplay):null;
+   if(!replayedRecord||JSON.stringify(replayedRecord)!==JSON.stringify(expectedRecord)){
+    const differences=(a,b,path="")=>{if(JSON.stringify(a)===JSON.stringify(b))return [];if(a&&b&&typeof a==="object"&&typeof b==="object")return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>differences(a[k],b[k],path+"."+k));return [path];};
+    console.log(JSON.stringify({audit:"pushup-replay-diagnostic",browser:name,engine:await p.evaluate(()=>({decide:typeof decide,validState:typeof validState})),replayed:!!replayedRecord,differingPaths:differences(replayedRecord,expectedRecord).slice(0,40)}));
+   }
    const review=await reviewMilestoneTransition({key:family.key,prior,next,replayNative,fictional:true});
    assert.equal(review.status,"milestone-transition-reviewed",review.reason);
    const tampered=JSON.parse(next);tampered.plan.targets[0]++;
