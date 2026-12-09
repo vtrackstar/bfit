@@ -23,6 +23,8 @@ jobs:
           node --check technical/mobile-offline/build-mobile-cohort.mjs
           node technical/mobile-offline/check-mobile-cohort.mjs
           node technical/app-integration/check-pwa-installation-contract.mjs
+          node technical/app-integration/check-training-sync-contract.mjs
+          node technical/app-integration/check-training-sync-receipt-contract.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
