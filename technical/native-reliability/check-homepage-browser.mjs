@@ -27,6 +27,11 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck((await p.locator(".home-cards").innerText()).includes("Opens the Training Hub"),name+" external destination disclosed");
  ck(!/\b0 recorded|—|0 workouts/.test(await p.locator(".home-cards").innerText()),name+" no empty statistics");
  ck(await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).count()===0,name+" no forced setup");
+ const paid=p.locator(".home-cards section").filter({has:p.getByRole("heading",{name:"Personalized training · Coming to the app",exact:true})});
+ ck(await paid.count()===1,name+" one restrained paid notice");
+ ck((await paid.innerText()).includes("free training guides")&&(await paid.innerText()).includes("Purchases and delivery are separate"),name+" free vs paid accurate");
+ ck(await paid.getByRole("link",{name:"Explore personalized training",exact:true}).getAttribute("href")==="https://bfittraining.tiiny.site/",name+" existing services link");
+ ck((await p.locator(".home-cards section h2").allTextContents()).at(-1)==="Personalized training · Coming to the app",name+" paid notice below core cards");
  for(const width of [320,390,768,1366]){await p.setViewportSize({width,height:844});ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" responsive "+width);ck(await p.locator("nav.navigation button").evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44)),name+" nav touch targets "+width);}
  await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.getByRole("heading",{name:"Your progress starts with your first saved workout",exact:true}).waitFor();
  ck(p.url().endsWith("#progress"),name+" old progress route retained");ck(await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).count()===0,name+" progress does not force setup");
@@ -34,12 +39,15 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  await p.getByRole("button",{name:"View today",exact:true}).click();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).waitFor();
  ck(p.url().endsWith("#today"),name+" Today deep link");ck(await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).isDisabled(),name+" explicit fresh start still required");
  await p.goBack();await p.locator(".home-cards").waitFor();ck(p.url().endsWith("#home"),name+" browser back");
- await p.getByRole("button",{name:"More",exact:true}).click();await p.getByRole("button",{name:"View my progress",exact:true}).waitFor();await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.getByRole("heading",{name:"Your progress starts with your first saved workout",exact:true}).waitFor();
+ await p.getByRole("button",{name:"More",exact:true}).click();await p.getByRole("button",{name:"View my progress",exact:true}).waitFor();ck(await p.getByRole("heading",{name:"Accounts and saving across devices · Coming soon",exact:true}).isVisible(),name+" truthful account status");await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.getByRole("heading",{name:"Your progress starts with your first saved workout",exact:true}).waitFor();
  ck(p.url().endsWith("#progress"),name+" progress accessible from More");
  await p.goto(base+"app/index.html#today");await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).waitFor();
  await p.getByRole("checkbox",{name:/starting fresh/}).check();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
  await p.getByRole("heading",{name:"Your First Push-Up",exact:true}).waitFor();
  await goHome();ck(await p.getByRole("heading",{name:"Not sure where to start?",exact:true}).isVisible(),name+" initialized empty is still beginner");
+ await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.getByRole("heading",{name:"Your progress starts with your first saved workout",exact:true}).waitFor();
+ ck(await p.getByRole("link",{name:"Open Build Your Glutes",exact:true}).isVisible(),name+" other routine history not hidden by milestone-only projection");
+ ck(await p.getByRole("link",{name:"Open Weekend Warrior",exact:true}).isVisible(),name+" native route available even without milestone history");await goHome();
  await p.getByRole("button",{name:"View today",exact:true}).click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).click();
  await p.locator("#pain").selectOption("no");await p.locator("#height").selectOption("Wall");await p.getByRole("button",{name:"Continue to movement check",exact:true}).click();
  await p.locator("#checkReps").fill("2");await p.locator("#checkResult").selectOption("manageable");await p.getByRole("button",{name:"Record check",exact:true}).click();await p.getByRole("button",{name:"Use this surface",exact:true}).click();
@@ -49,11 +57,12 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck(await p.getByRole("heading",{name:"Continue your training",exact:true}).isVisible(),name+" real native starting point adapts home");
  await p.getByRole("button",{name:"View my progress",exact:true}).click();await p.getByRole("heading",{name:"Your saved training",exact:true}).waitFor();
  ck(await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).isVisible(),name+" native progress accessible");
- ck(!/\\b0 recorded sessions/.test(await p.locator("main").innerText()),name+" no empty progress count");
+ ck(!/\b0 recorded sessions/.test(await p.locator("main").innerText()),name+" no empty progress count");
  await p.goto(base+"app/safety-center.html");await p.locator("#source").selectOption("first-push-up");await p.locator("#report").click();await p.getByRole("heading",{name:"Your First Push-Up",exact:true}).waitFor();
  await p.goto(base+"app/index.html");await p.locator(".home-cards").waitFor();
  ck(await p.getByRole("heading",{name:"Review your safety records",exact:true}).isVisible(),name+" safety outranks continuation");
  ck(await p.getByRole("heading",{name:"Continue your training",exact:true}).count()===0,name+" no continue prompt under concern");
+ ck((await p.locator(".home-cards section").filter({has:p.getByRole("heading",{name:"Today",exact:true})}).innerText()).includes("safety instructions before training"),name+" Today safety context");
  ck(external===0,name+" no external fetches");await c.close();
  }finally{await browser.close();}
 }
