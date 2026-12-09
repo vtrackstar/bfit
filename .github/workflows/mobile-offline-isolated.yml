@@ -147,6 +147,14 @@ jobs:
           git config --global --add safe.directory "$(cd visual-source && pwd -P)"
           node --check technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
           node technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
+      - name: Stage approved visual-only transfer in a separate draft
+        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        env:
+          HOME: /root
+        run: |
+          git config --global --add safe.directory "$(cd visual-source && pwd -P)"
+          node --check technical/combined-qualification/stage-approved-visual-transfer.mjs
+          node technical/combined-qualification/stage-approved-visual-transfer.mjs
       - name: Requalify current combined reading, training and private network boundaries
         if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         env:
