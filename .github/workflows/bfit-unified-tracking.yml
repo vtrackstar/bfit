@@ -46,6 +46,7 @@ jobs:
       - name: Build private read model and test contract
         run: |
           node technical/native-reliability/check-training-read-model.mjs
+          node technical/native-reliability/check-training-focus.mjs
           node technical/native-reliability/build-tracking-read-candidate.mjs
       - name: Install locked browser dependencies
         run: |
