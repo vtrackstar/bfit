@@ -66,6 +66,24 @@ def run():
     require(latest["latestRevision"]==MAX_REVISIONS and latest["record"]["payload"]==expected[-1] and len(latest["inventory"])==MAX_REVISIONS,"boundary readback")
     for rev in (1,MAX_REVISIONS//2,MAX_REVISIONS):require(read(t,o,rev)["record"]["payload"]==expected[rev-1],"exact historical export")
     b,nxt,args=packet(prior,MAX_REVISIONS);denied(lambda:commit_increment(b,nxt,**args));denied(lambda:read(t,o,MAX_REVISIONS+1))
+    # Bounded keyset traversal of actual durable fixture chain. No history
+    # cap is raised and no raw record is returned by the paging prototype.
+    from .history_page_rehearsal import page_history,PAGE_MAX
+    import secrets
+    secret=secrets.token_bytes(32)
+    def page(cursor=None,who=None,now=1001,pair=(t,o),limit=PAGE_MAX):
+        return page_history(*pair,session_guard=lambda db:who or identity(*pair),clock=lambda:now,secret=secret,cursor=cursor,limit=limit,fictional=True)
+    first=page();cursor=first["nextCursor"];seen=list(first["entries"]);pages=1
+    require(cursor and first["highWater"]==MAX_REVISIONS and not first["fullTraversalComplete"],"first page")
+    bad=copy.deepcopy(cursor);bad["body"]["after"]+=1
+    denied(lambda:page(bad));denied(lambda:page(cursor,now=200000));denied(lambda:page(cursor,who=dict(identity(t,o),epoch=3)));denied(lambda:page(cursor,pair=owners[1]));denied(lambda:page(limit=PAGE_MAX+1))
+    while cursor:
+        step=page(cursor);require(0<len(step["entries"])<=PAGE_MAX and step["highWater"]==MAX_REVISIONS,"bounded pinned page")
+        seen+=step["entries"];cursor=step["nextCursor"];pages+=1
+    require(step["fullTraversalComplete"] and seen==latest["inventory"],"exact complete traversal")
+    require(page(pair=owners[1])["highWater"]==1,"isolated owner page")
+    print(json.dumps(dict(audit="combined-history-keyset-rehearsal",pages=pages,revisions=len(seen),maxPage=PAGE_MAX,exactInventory=True,denials=5,rawPayloadReturned=False,productionCapacity=False,releaseAdmission=False)))
+
     before=counts(t,o)
     def mixed(i):
         pair=owners[i%3];s,u=pair;start=perf_counter()
