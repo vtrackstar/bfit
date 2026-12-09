@@ -13,12 +13,15 @@ def run():
     require(os.environ.get("BFIT_NATIVE_DURABLE_REHEARSAL")=="1" and os.environ.get("CI")=="true","CI-only harness")
     raw=sys.stdin.buffer.read(1_000_001);require(len(raw)<=1_000_000,"fixture input limit")
     q=json.loads(raw)
-    require((exact(q,("kind","binding","snapshot","admission","rows","explicit")) or exact(q,("kind","binding","snapshot","admission","rows","explicit","milestoneReplay"))) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
+    require((exact(q,("kind","binding","consentIdentity","snapshot","admission","rows","explicit")) or exact(q,("kind","binding","consentIdentity","snapshot","admission","rows","explicit","milestoneReplay"))) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
     b,s,a,p=q["binding"],q["snapshot"],q["admission"],q["rows"]
     base_revision=b["baseRevision"]
     require(type(base_revision) is int and 1<=base_revision<=10,"bounded browser rehearsal")
     owner="fixture-release-two";tenant="fixture-aggregate-tenant";epoch=2
     require(b["subject"]==owner and b["scope"] in ALL_SCOPES.values(),"fixed fictional owner")
+    consent=q["consentIdentity"]
+    require(exact(consent,("subject","tenant","epoch","intent","verified","fresh","sessionActive")) and consent["subject"]==owner and consent["tenant"]==tenant and type(consent["epoch"]) is int and consent["epoch"]==epoch and consent["intent"]=="fixture-native-increment-"+str(base_revision) and all(consent[k] is True for k in ("verified","fresh","sessionActive")),"fictional consent identity mismatch")
+
     require(exact(s,("schema","revision","quarantined","rows")) and type(s["schema"]) is int and s["schema"]==1 and s["quarantined"] is False and integer(s["revision"]) and s["revision"]==b["sourceRevision"],"local source mismatch")
     require(exact(a,("version","kind","releaseAdmission","destinationObservation","stageDigest","sourceDigest","recordCount","sourceRevision","activationDigest")) and a["kind"]=="restore-active-fixture" and a["releaseAdmission"] is False and a["version"]==1 and a["sourceRevision"]==1 and a["activationDigest"]==b["activationDigest"] and a["recordCount"]==b["recordCount"]==9,"admission mismatch")
     require(isinstance(s["rows"],list) and len(s["rows"])<=10000 and all(isinstance(x,list) and len(x)==2 and all(isinstance(v,str) for v in x) for x in s["rows"]),"source shape")
