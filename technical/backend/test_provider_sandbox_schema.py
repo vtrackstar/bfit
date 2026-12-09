@@ -88,7 +88,10 @@ class ProviderSandboxSchemaTests(unittest.TestCase):
             self.assertEqual(run()["status"],"unavailable","admin path is not enrollment role")
             role("authenticated")
             self.assertEqual(run()["status"],"unavailable")
-            denied("SET ROLE bfit_account_enroller")
+            # SET ROLE is authorized against the session user (fixture superuser), not current_user.
+            # Inspect membership instead of falsely treating the test session as an API login.
+            for api_role in ("anon","authenticated","service_role"):
+                self.assertFalse(db.execute("SELECT pg_has_role(%s,'bfit_account_enroller','MEMBER') AS member",(api_role,)).fetchone()["member"])
             role("bfit_account_enroller")
             self.assertEqual(ids(),[],"no subject without transaction binding")
             for patch in (dict(active=False),dict(emailVerified=False),dict(anonymous=True),dict(subject=A),dict(sessionId=A),dict(issuer="https://foreign.supabase.co/auth/v1")):
