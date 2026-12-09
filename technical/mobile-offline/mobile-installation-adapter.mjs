@@ -1,0 +1,51 @@
+// Reuse the reviewed diagnostic worker and manager. Build-only adapter.
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {scope,entry,assets} from "../app-integration/pwa-installation-contract.mjs";
+const source="../native-reliability/";
+const pin=(path,sha)=>{
+ const b=readFileSync(new URL(source+path,import.meta.url));
+ const actual=createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
+ if(actual!==sha)throw Error("Source changed; re-review "+path);
+ return b.toString("utf8");
+};
+function exact(s,from,to){if(s.split(from).length!==2)throw Error("Adapter source drift: "+from);return s.replace(from,to);}
+export const managerPath=scope+"install/download.html";
+export const workerPath=scope+"install-worker.js";
+export const registrationSource="// Offline preparation is explicit; no automatic worker registration or record changes.\n";
+export function mobileManager({origin,cohort,loopback=false}){
+ const url=new URL(origin);
+ if(url.origin!==origin||!(url.protocol==="https:"||loopback&&url.protocol==="http:"&&url.hostname==="127.0.0.1"))throw Error("Unreviewed origin");
+ if(cohort.releaseAdmission!==false||!Array.isArray(cohort.entries)||!Number.isSafeInteger(cohort.bytes)||cohort.bytes<=0)throw Error("Unreviewed cohort");
+ const hash=createHash("sha256").update(JSON.stringify(cohort.entries)).digest("hex");
+ if(hash!==cohort.id||cohort.entries.reduce((n,e)=>n+e.bytes,0)!==cohort.bytes)throw Error("Invalid cohort identity");
+ let w=pin("training-offline-worker-diagnostic.js","9bc98b4e295b0a5ea809532d942f79f5985ce9b3");
+ w=exact(w,'new URL("/diagnostic-downloads.html",prefix).href','new URL("install/download.html",prefix).href');
+ w=exact(w,'const name="bfit-training-diagnostic-"+COHORT.id;','const name="bfit-mobile-training-v1-"+COHORT.id;');
+ w=exact(w,'const prefix=new URL(self.registration.scope),','const prefix=new URL(self.registration.scope);\nif(prefix.href!=='+JSON.stringify(origin+scope)+')throw Error("Unreviewed worker scope");\nconst ');
+ w=exact(w,'<meta charset="utf-8"><title>BFit resource unavailable</title>','<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFit resource unavailable</title>');
+ w=exact(w,'Your saved training records have not been replaced.</p></main>','Your saved training records have not been replaced.</p><p><a href="'+managerPath+'">Check your download when connected</a></p></main>');
+ let js=pin("offline-training-downloads-diagnostic.mjs","af7ae778c5b06e01559ccd61b03924f0aa1572e2");
+ js=exact(js,'const scope="/bfit/app-rehearsal/",script=scope+"training-worker-diagnostic.js";','const scope='+JSON.stringify(scope)+',script=scope+"install-worker.js";');
+ js=exact(js,'location.hostname!=="127.0.0.1"','location.origin!=='+JSON.stringify(origin));
+ js=exact(js,'"/diagnostic-download-info.json"','scope+"install/download-info.json"');
+ js=exact(js,'/^bfit-training-diagnostic-[a-f0-9]{64}$/','/^bfit-mobile-training-v1-[a-f0-9]{64}$/');
+ js=exact(js,'register(script,{scope})','register(script,{scope,updateViaCache:"none"})');
+ js=exact(js,'await refresh();','await refresh({verify:true});');
+ js=exact(js,'close all training tabs before reopening.','close all open BFit windows, including this page, before reopening.');
+ let html=pin("offline-training-downloads-diagnostic.html","58e2b34144fbb78232bf51e948a28c725e7726e9");
+ html=exact(html,'BFit Training · private test','BFit Training');
+ html=exact(html,'/bfit/app-rehearsal/app/index.html',entry);
+ html=exact(html,'/diagnostic-downloads.mjs',scope+"install/download.mjs");
+ html=exact(html,'This management page needs a connection. Saved training can be opened separately when disconnected.','Use this page while connected. After the download is verified, open BFit training and check that it works in airplane mode. <a href="'+entry+'">Back to BFit</a>.');
+ return new Map([
+ ["install-worker.js",Buffer.from("const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";\n"+w)],
+ ["install/download.html",Buffer.from(html)],
+ ["install/download.mjs",Buffer.from(js)],
+ ["install/download-info.json",Buffer.from(JSON.stringify({files:cohort.entries.length,bytes:cohort.bytes,releaseAdmission:false}))],
+ ["install/register.mjs",Buffer.from(registrationSource)]
+ ]);
+}
+export function mobileInstallationAssets(){
+ const a=assets();a.delete("install-worker.js");a.set("install/register.mjs",Buffer.from(registrationSource));return a;
+}
