@@ -21,7 +21,7 @@ const cases=[
   await go(p,"milestones/first-pull-up/index.html#setup");await p.locator('#setup [name="method"][value="machine"]').check();await p.locator("#setting").fill("70 lb assistance");await p.locator('#setup [name="mode"][value="solo"]').check();await p.locator('#setup [name="days"][value="2"]').check();await p.locator('#setup [name="pain"][value="no"]').check();await btn(p,"Continue to movement check").click();
   await p.locator("#checkReps").fill("3");await p.locator('#check [name="effort"][value="steady"]').check();await p.locator('#check [name="pain"][value="no"]').check();await btn(p,"Save my starting check").click();await waitRow(p,"bfit-first-pullup-v1","profile");
  },verify:v=>!!v.profile},
- {id:"first-pistol-squat",key:"bfit-first-pistol-squat-v1",status:["open-guide","saved-training","review-next-step"],run:async p=>{
+ {id:"first-pistol-squat",key:"bfit-first-pistol-squat-v1",status:["saved-training","review-next-step"],run:async p=>{
   await go(p,"milestones/first-pistol-squat/index.html#assessment");await p.getByLabel("Existing demanding leg training",{exact:true}).selectOption("none");
   const days=p.getByRole("group",{name:"Days you can train",exact:true});await days.getByLabel("Monday",{exact:true}).check();await days.getByLabel("Thursday",{exact:true}).check();
   await p.getByLabel("A sturdy fixed rail or counter",{exact:true}).check();
@@ -69,6 +69,7 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
   assert(family.status.includes(read.item.status),"native classification: "+read.item.status);checks++;
   if(family.metric){assert.equal(read.item.metrics.find(x=>x.unit===family.metric[0])?.value||0,family.metric[1],"typed metric");checks++;}
   assert(read.unchanged,"dashboard read preserves bytes");checks++;
+  assert(read.item.started===true||read.item.status==="review-next-step","saved training recognized");checks++;
   assert.equal(await p.locator(".training-progress-results section").count(),1);checks++;
   assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
   passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
