@@ -25,6 +25,7 @@ jobs:
           node technical/app-integration/check-pwa-installation-contract.mjs
           node technical/app-integration/check-training-sync-contract.mjs
           node technical/app-integration/check-training-sync-receipt-contract.mjs
+          node technical/native-reliability/check-offline-training-retention-policy.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -44,6 +45,26 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           node --check technical/mobile-offline/mobile-installation-adapter.mjs
           node technical/mobile-offline/check-mobile-installation-browser.mjs
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          export HOME=/root
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node --check technical/mobile-offline/mobile-installation-adapter.mjs
+          node --check technical/mobile-offline/check-mobile-update-lifecycle.mjs
+          node technical/mobile-offline/check-mobile-update-lifecycle.mjs
   sealed-candidate:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
