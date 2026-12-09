@@ -36,7 +36,11 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
    await p.getByRole("link",{name:"Open BFit training"}).click();
    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
-   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+   const start=p.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+   await start.waitFor();ck(await start.isDisabled(),label+" fresh start requires declaration");
+   await p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true}).check();
+   ck(await start.isEnabled(),label+" explicit declaration enables fresh start");
+   await start.click();
    await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   }
   async function installReading(){
@@ -46,7 +50,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await q.getByRole("link",{name:"Open Exercise Library",exact:true}).waitFor();await q.getByRole("link",{name:"Open Mobility",exact:true}).waitFor();
   }
   if(order==="training-first"){await installTraining();await installReading();}else{await installReading();await installTraining();}
-  const read=()=>p.evaluate(async()=>{const a=await import("../runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+  const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectAdmissionFixture(indexedDB);});
   const before=await read();ck(before.status==="ready",label+" explicit training authority");
   const registrations=await p.evaluate(async()=> (await navigator.serviceWorker.getRegistrations()).map(r=>r.scope).sort());
   ck(JSON.stringify(registrations)===JSON.stringify([base,base+"offline/"].sort()),label+" exact nested registrations");
@@ -74,4 +78,4 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.setOffline(false);offline=false;await ctx.close();
  }}finally{offline=false;await browser.close();}
 }}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
-assert.equal(checks,66);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
+assert.equal(checks,78);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
