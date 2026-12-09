@@ -61,8 +61,30 @@ def run():
         args["trusted_milestone_replay"]=milestone_proof
     else:
         require("milestoneReplay" not in q,"unexpected milestone evidence")
-    require(commit_increment(b,p,**args)["status"]=="fictional-increment-committed","commit expected")
-    require(commit_increment(b,p,**args)["status"]=="fictional-increment-replay-noop","exact retry expected")
+    # Model a disconnect after independent review starts but before any write,
+    # and an acknowledgement lost after commit. No live HTTP is exercised.
+    def interrupted_review(*unused):raise ConnectionError("fictional transport interruption")
+    try:commit_increment(b,p,**dict(args,trusted_review=interrupted_review))
+    except ConnectionError:pass
+    else:raise Hold("interrupted review unexpectedly returned")
+    require(history()==old and blobs()==count,"precommit interruption changed durable history")
+    for patch in (dict(clock=lambda:6001),dict(session_guard=lambda db:dict(guard(db),sessionActive=False)),dict(session_guard=lambda db:dict(guard(db),subject="fixture-other-owner")),dict(session_guard=lambda db:dict(guard(db),epoch=epoch+1))):
+        try:commit_increment(b,p,**dict(args,**patch))
+        except Hold:pass
+        else:raise Hold("stale or mismatched session accepted")
+    require(history()==old and blobs()==count,"invalid reconnect changed durable history")
+    # Discard the first response, as if the connection ended after commit.
+    def lost_acknowledgement():
+        require(commit_increment(b,p,**args)["status"]=="fictional-increment-committed","commit expected")
+        raise ConnectionError("fictional acknowledgement lost")
+    try:lost_acknowledgement()
+    except ConnectionError:pass
+    else:raise Hold("lost acknowledgement not simulated")
+    require(commit_increment(b,p,**args)["status"]=="fictional-increment-replay-noop","exact reconnect retry expected")
+    try:commit_increment(b,p,**dict(args,clock=lambda:6001))
+    except Hold:pass
+    else:raise Hold("expired committed intent retry accepted")
+
     try:commit_increment(b,p,**dict(args,intent="fixture-other-device"))
     except Hold:pass
     else:raise Hold("stale competing intent accepted")
@@ -72,5 +94,5 @@ def run():
     checkpoint=resolve_increment_checkpoint(envelope,tenant=tenant,owner=owner,session_guard=guard,fictional=True)
     require(checkpoint["revision"]==base_revision+1 and checkpoint["snapshotDigest"]==b["localDigest"],"checkpoint readback mismatch")
     require(blobs()==count+1,"only changed raw record should add storage")
-    print(json.dumps(dict(status="fictional-native-increment-roundtrip",latest=latest,older=older,additionalBlobs=1,localReceiptsRetained=receipts,checkpoint=checkpoint,parent=parent),ensure_ascii=False,separators=(",",":")))
+    print(json.dumps(dict(status="fictional-native-increment-roundtrip",latest=latest,older=older,additionalBlobs=1,reconnectionRehearsal=dict(precommitUnchanged=True,lostAckRetryNoop=True,expiredAndWrongIdentityDenied=True,liveTransport=False),localReceiptsRetained=receipts,checkpoint=checkpoint,parent=parent),ensure_ascii=False,separators=(",",":")))
 if __name__=="__main__":run()
