@@ -107,3 +107,40 @@ def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issu
         require(changed.rowcount==1,"receipt transition failed");guard(db)
         require(inspect(db)[0],"exact readback failed")
         return result("fictional-increment-committed")
+
+
+def resolve_increment_checkpoint(envelope,*,tenant,owner,session_guard,fictional=False):
+    """Reconstruct a review-only checkpoint from an exact prior commit envelope.
+    The envelope is untrusted input until its digest matches the durable receipt.
+    No schema expansion, raw history response or production authority.
+    """
+    require(fictional is True and ident(tenant) and ident(owner) and callable(session_guard),"fictional owner review required")
+    e=copy.deepcopy(envelope)
+    require(exact(e,("scope","binding","tenant","epoch","intent","controlRevision","issuedAt","expiresAt")) and e["scope"]=="bfit-nine-increment-v1" and e["tenant"]==tenant and ident(e["intent"]) and not e["intent"].startswith(PREFIX),"invalid checkpoint envelope")
+    b=e["binding"]
+    require(exact(b,FIELDS) and b["subject"]==owner and b["scope"] in SCOPES.values(),"invalid checkpoint binding")
+    require(all(integer(b[k]) for k in ("baseRevision","remoteRevision","sourceRevision","recordCount")) and 1<=b["baseRevision"]==b["remoteRevision"]<MAX_REVISIONS and b["sourceRevision"]>1 and all(hex_digest(b[k]) for k in ("sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest")),"invalid checkpoint evidence")
+    require(all(integer(e[k]) for k in ("epoch","controlRevision","issuedAt","expiresAt")) and 0<e["expiresAt"]-e["issuedAt"]<=120000,"invalid checkpoint envelope")
+    revision=b["baseRevision"]+1
+    rid=PREFIX+hash_value(["increment-v1",tenant,owner,e["intent"]])[:48]
+    def guard(db):
+        a=session_guard(db)
+        require(exact(a,("subject","tenant","epoch","verified","fresh","sessionActive")) and a["subject"]==owner and a["tenant"]==tenant and integer(a["epoch"]) and all(a[k] is True for k in ("verified","fresh","sessionActive")),"owner session required")
+        require_sync(db,tenant,owner)
+        return a.copy()
+    with connect() as db,db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,))
+        identity=guard(db)
+        require(not db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND owner_id=%s LIMIT 1",(tenant,owner)).fetchone(),"legacy history requires review")
+        manifests=db.execute("SELECT revision,intent,digest FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s ORDER BY revision LIMIT %s",(tenant,owner,MAX_REVISIONS+1)).fetchall()
+        require(len(manifests)==revision and [m["revision"] for m in manifests]==list(range(1,revision+1)) and all(m["intent"].startswith(PREFIX) for m in manifests),"checkpoint is not current")
+        m=manifests[-1]
+        require(m["intent"]==rid,"checkpoint intent mismatch")
+        r=db.execute("SELECT state,base_digest,local_digest,remote_digest FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND owner_id=%s AND intent=%s",(tenant,owner,rid)).fetchone()
+        require(r and r["state"]=="committed" and (r["base_digest"],r["local_digest"],r["remote_digest"])==(hash_value(e),b["localDigest"],b["baseDigest"]),"checkpoint receipt mismatch")
+        p=materialize(db,tenant,owner,m,validator=validate_nine)["payload"]
+        prior=materialize(db,tenant,owner,manifests[-2],validator=validate_nine)["payload"]
+        require(len(p)==b["recordCount"] and candidate_digest(owner,p)==b["candidateDigest"] and snapshot_digest(dict(subject=owner,revision=revision,quarantined=False,rows=p),owner)==b["localDigest"] and snapshot_digest(dict(subject=owner,revision=revision-1,quarantined=False,rows=prior),owner)==b["baseDigest"],"checkpoint readback mismatch")
+        continuity(prior,p,scope=b["scope"])
+        require(guard(db)==identity,"session changed")
+        return dict(subject=owner,revision=revision,snapshotDigest=b["localDigest"],activationDigest=b["activationDigest"],sourceRevision=b["sourceRevision"],sourceDigest=b["sourceDigest"],state="committed")
