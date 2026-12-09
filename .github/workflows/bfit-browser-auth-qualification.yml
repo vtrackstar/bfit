@@ -20,3 +20,24 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node --test technical/provider-sandbox/browser-auth-qualification.test.mjs
+  rendered-browser:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install existing locked browser QA dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Run isolated rendered login audit
+        env:
+          HOME: /root
+        run: node technical/provider-sandbox/browser-auth-qualification-rendered.mjs
