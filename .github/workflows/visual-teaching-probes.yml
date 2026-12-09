@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/visual-teaching-probes.mjs'
+      - 'scripts/instructional-visual-geometry.mjs'
       - '.github/workflows/visual-teaching-probes.yml'
       - 'guides/**'
       - 'shared/free-guide-book.css'
@@ -28,6 +29,7 @@ jobs:
         run: |
           node scripts/visual-teaching-probes.mjs /tmp/bfit-visual-baseline baseline
           node scripts/visual-teaching-probes.mjs . candidate
+          node scripts/instructional-visual-geometry.mjs --render
       - uses: actions/upload-artifact@v4
         if: always()
         with:
