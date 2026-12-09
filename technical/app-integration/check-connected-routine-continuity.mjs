@@ -25,4 +25,13 @@ for(const candidate of [original,{rows:[...original.rows,[safety[0],'{"held":fal
 assert.equal(review(original,{rows:[...original.rows,original.rows[0]]}).status,"manual-review-required");checks++;
 assert.equal(review({rows:[]},original).status,"manual-review-required");checks++;
 assert.deepEqual(original,s(data));checks++;
+// Outside activity has an independent history; both arrays must retain exact
+// old entries. Never infer new scheduled completion from an outside entry.
+const oldExternal=structuredClone(data);oldExternal[2].app.history.external=[{id:"outside-one",minutes:10}];
+const newExternal=structuredClone(oldExternal);newExternal[2].app.history.external.push({id:"outside-two",minutes:10});
+assert.equal(review(s(oldExternal),s(newExternal)).status,"observed-continuity-only");checks++;
+for(const change of [x=>x.app.history.external.shift(),x=>x.app.history.external[0].minutes=20,x=>x.app.history.external.reverse(),x=>delete x.app.history.external,x=>x.app.history.logs.push({id:2}),x=>x.app.history.logs[0].id=7,x=>x.app.other=true]){
+ const q=structuredClone(newExternal);change(q[2]);assert.equal(review(s(oldExternal),s(q)).status,"manual-review-required");checks++;
+}
+assert.equal(review(s(data),s(newExternal)).status,"manual-review-required");checks++;
 console.log(JSON.stringify({checks,scope:"conservative observed field comparison; fictional values; no native validation or release admission",releaseAdmission:false}));
