@@ -65,6 +65,8 @@ def run(base,next_rows):
         export_rehearsal(db,token,config,proof,active,base,next_rows)
         from .run_provider_history_control_rehearsal import run as control_rehearsal
         control_rehearsal(db,root,token,config,proof,active,call,r)
+        from .run_provider_history_role_binding_rehearsal import run as role_binding_rehearsal
+        role_binding_rehearsal(db)
         from .run_provider_history_erasure_rehearsal import run as erasure_rehearsal
         erasure_rehearsal(db,root)
     print(json.dumps(dict(audit="provider-history-transaction-candidate",nativeOriginRevisions=2,exactAppend=True,replayNoop=True,denials=8,sessionRechecked=True,ownerIsolation=True,transactionRollback=True,roleMembershipAbsent=True,realProviderSession=False,actualNativeReview=False,hostedWriteEnabled=False,releaseAdmission=False)))

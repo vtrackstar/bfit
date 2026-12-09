@@ -20,19 +20,19 @@ GRANT UPDATE(revision,digest) ON bfit_training_candidate.head TO bfit_training_w
 GRANT INSERT ON bfit_training_candidate.event TO bfit_training_writer;
 GRANT INSERT(account_id,revision,digest,body) ON bfit_training_candidate.anchor TO bfit_training_writer;
 CREATE POLICY training_head_read ON bfit_training_candidate.head FOR SELECT TO bfit_training_writer
- USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid));
+ USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
 CREATE POLICY training_head_update ON bfit_training_candidate.head FOR UPDATE TO bfit_training_writer
- USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid))
- WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid));
+ USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)))
+ WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
 CREATE POLICY training_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_training_writer
- USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid));
+ USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
 CREATE POLICY training_event_read ON bfit_training_candidate.event FOR SELECT TO bfit_training_writer
- USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid));
+ USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
 CREATE POLICY training_event_insert ON bfit_training_candidate.event FOR INSERT TO bfit_training_writer
- WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid));
+ WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
 CREATE POLICY training_anchor_read ON bfit_training_candidate.anchor FOR SELECT TO bfit_training_writer
- USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid));
+ USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
 CREATE POLICY training_anchor_insert ON bfit_training_candidate.anchor FOR INSERT TO bfit_training_writer
- WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid));
+ WITH CHECK(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS (SELECT 1 FROM bfit_account.identity AS i WHERE i.account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid)));
 -- No direct initial provisioning, consent or lifecycle writes, deletion,
 -- role membership, exposed RPCs, or provider login. Control writer TBD.
