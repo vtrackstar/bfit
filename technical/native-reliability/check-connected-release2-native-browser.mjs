@@ -10,6 +10,7 @@ import {createInitialNineLink} from "../app-integration/initial-nine-link.fixtur
 import {createEmptyDeviceRestoreReview} from "../app-integration/empty-device-restore-review.fixture.mjs";
 import {reviewMilestoneTransition} from "../app-integration/milestone-transition-review.fixture.mjs";
 import {reviewRestoredIncrement} from "../app-integration/restored-increment-review.fixture.mjs";
+import {createRestoredIncrementConsent} from "../app-integration/restored-increment-consent.fixture.mjs";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1";
@@ -21,6 +22,48 @@ const getSnapshot=p=>p.evaluate(async()=>{const a=await import("/bfit/app/runtim
 const candidate=s=>({subject:owner,revision:s.revision,quarantined:s.quarantined,rows:s.rows});
 const input=s=>({base:structuredClone(s),local:structuredClone(s),remote:structuredClone(s),expectedSubject:owner,consent:{subject:owner,explicit:true,scope:"self-training-records"}});
 const reviewNative=p=>async s=>p.evaluate(async v=>{const n=await import("/bfit/app/app/native-recovery-review.mjs"),r=await import("/bfit/app/app/routine-record-review.mjs");const snapshot={schema:1,revision:v.revision,quarantined:v.quarantined,rows:v.rows};return {native:n.reviewNativeSnapshot(snapshot),routines:r.reviewRoutineSemantics(snapshot)};},s);
+// Separate private UI page, no native records or review bindings passed to DOM.
+// The test-only bridge calls trusted review adapters against the real training page.
+async function nativeConsentThroughView(browser,client,{kind,expectedCount=9,verifyUnchanged}={}){
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ try{
+  const page=await context.newPage();page.setDefaultTimeout(15000);
+  const root="https://bfit-native-consent-fixture.invalid/",script=readFileSync("technical/app-integration/native-account-consent-view.fixture.mjs","utf8");
+  let pending=null,confirmed=null,allow=true;
+  await context.route("**/*",r=>{
+   const u=r.request().url();
+   if(u===root)return r.fulfill({contentType:"text/html",body:'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><main><h1 id="nativeHeading" tabindex="-1">Review training records</h1><button id="nativeReview">Review saved records</button><p id="nativeStatus" role="status" aria-live="polite"></p><label><input type="checkbox" id="nativeAgree">I choose to review these sample records</label><button id="nativeConfirm" disabled>Confirm review</button><button id="nativeCancel">Cancel review</button></main><script type="module" src="/view.mjs"></script></html>'});
+   if(u===root+"view.mjs")return r.fulfill({contentType:"text/javascript",body:script+'\nmountNativeAccountConsent({root:document,requestReview:()=>window.fixtureReview(),confirmReview:v=>window.fixtureConfirm(v),cancelReview:()=>window.fixtureCancel()});'});
+   return r.abort();
+  });
+  await page.exposeFunction("fixtureReview",async()=>{
+   pending=null;const r=await client.review();
+   if(!allow||r.status!==(kind==="initial"?"initial-consent-preview":"increment-consent-preview"))return {status:"held"};
+   pending=r.preview;return {status:"preview-ready",recordCount:kind==="initial"?pending.recordCount:pending.binding.recordCount};
+  });
+  await page.exposeFunction("fixtureConfirm",async explicit=>{
+   if(!pending||explicit!==true)return {status:"held"};
+   const p=pending;pending=null;const r=await client.confirm({...p,explicit:true});
+   if(r.status!==(kind==="initial"?"initial-link-evidence-reviewed":"increment-consent-reviewed"))return {status:"held"};
+   confirmed=r;return {status:"reviewed"};
+  });
+  await page.exposeFunction("fixtureCancel",()=>{pending=null;client.reset();});
+  await page.goto(root);
+  const open=async()=>{await page.locator("#nativeReview").click();await page.locator("#nativeStatus").filter({hasText:expectedCount+" programs ready to review"}).waitFor();assert(await page.locator("#nativeConfirm").isDisabled());};
+  await open();
+  await page.locator("#nativeAgree").check();assert(!(await page.locator("#nativeConfirm").isDisabled()));
+  await page.locator("#nativeCancel").click();await page.locator("#nativeStatus").filter({hasText:"Review cancelled"}).waitFor();
+  assert(await page.locator("#nativeConfirm").isDisabled());assert.equal(confirmed,null);
+  if(verifyUnchanged)await verifyUnchanged();
+  await open();await page.locator("#nativeAgree").focus();await page.keyboard.press("Space");assert(!(await page.locator("#nativeConfirm").isDisabled()));
+  await page.locator("#nativeConfirm").click();await page.locator("#nativeStatus").filter({hasText:"Review complete. No records were uploaded."}).waitFor();
+  assert(confirmed&&!confirmed.uploadAuthorized&&!confirmed.applyAuthorized&&!confirmed.releaseAdmission);
+  assert(await page.locator("#nativeConfirm").isDisabled());assert.equal(await page.locator("#nativeAgree").isChecked(),false);
+  assert(await page.evaluate(()=>localStorage.length===0&&sessionStorage.length===0));
+  if(verifyUnchanged)await verifyUnchanged();
+  return confirmed;
+ }finally{client.reset();await context.close();}
+}
 const mime=p=>p.endsWith(".html")?"text/html":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":"application/octet-stream";
 const go=(p,path)=>p.goto(base+path);
 const btn=(p,name)=>p.getByRole("button",{name,exact:true});
@@ -408,7 +451,11 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   // commit; the existing source classifier binds every local receipt.
   const repeated=await reviewRestoredIncrement({observation:await inspect(one.p),admission:admitted.admission,base:baseRecord,remote:baseRecord,subject:accepted.binding.subject,reviewNative:reviewNative(one.p),fictional:true});
   assert.deepEqual(repeated,increment);
-  const committed=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:increment.binding,snapshot:changed.snapshot,admission:admitted.admission,rows:increment.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+  const consent=createRestoredIncrementConsent({observe:async()=>({identity:{subject:accepted.binding.subject,tenant:accepted.binding.tenant,epoch:accepted.binding.epoch,intent:"fixture-native-increment-1",verified:true,fresh:true,sessionActive:true},observation:await inspect(one.p),admission:admitted.admission,base:baseRecord,remote:baseRecord}),reviewNative:reviewNative(one.p)});
+  const confirmedIncrement=await nativeConsentThroughView(browser,consent,{kind:"increment",verifyUnchanged:async()=>assert.deepEqual(await inspect(one.p),changed)});
+  assert.deepEqual(confirmedIncrement.binding,increment.binding);
+  console.log(JSON.stringify({audit:"actual-native-increment-consent-view",records:9,explicitConsent:true,cancelRetained:true,sourceUnchanged:true,uploadAuthorized:false}));
+  const committed=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:confirmedIncrement.binding,consentIdentity:confirmedIncrement.identity,snapshot:changed.snapshot,admission:admitted.admission,rows:increment.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
   assert.equal(committed.status,"fictional-native-increment-roundtrip");assert.equal(committed.latest.latestRevision,2);assert.equal(committed.additionalBlobs,1);
   assert.deepEqual(committed.latest.record.payload,increment.rows);assert.deepEqual(committed.older.record.payload,record.payload);
   const latestProof=await reviewNative(one.p)({revision:2,quarantined:false,rows:committed.latest.record.payload});
@@ -437,7 +484,10 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.equal(second.status,"restored-increment-reviewed",second.reason);
   assert.equal(second.binding.baseRevision,2);assert.equal(second.binding.sourceRevision,secondSource.snapshot.revision);
   assert.deepEqual(new Map(second.rows),new Map(secondSource.snapshot.rows.filter(([k])=>nativeKeys.includes(k))));
-  const third=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:second.binding,snapshot:secondSource.snapshot,admission:admitted.admission,rows:second.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+  const secondConsent=createRestoredIncrementConsent({observe:async()=>({identity:{subject:accepted.binding.subject,tenant:accepted.binding.tenant,epoch:accepted.binding.epoch,intent:"fixture-native-increment-2",verified:true,fresh:true,sessionActive:true},observation:await inspect(one.p),admission:admitted.admission,base:parent,remote:parent}),reviewNative:reviewNative(one.p),resolveCheckpoint:()=>committed.checkpoint});
+  const secondConfirmed=await nativeConsentThroughView(browser,secondConsent,{kind:"increment",verifyUnchanged:async()=>assert.deepEqual(await inspect(one.p),secondSource)});
+  assert.deepEqual(secondConfirmed.binding,second.binding);
+  const third=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:secondConfirmed.binding,consentIdentity:secondConfirmed.identity,snapshot:secondSource.snapshot,admission:admitted.admission,rows:second.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
   assert.equal(third.latest.latestRevision,3);assert.equal(third.checkpoint.revision,3);assert.equal(third.additionalBlobs,1);
   assert.deepEqual(third.latest.record.payload,second.rows);assert.deepEqual(third.parent.record.payload,committed.latest.record.payload);assert.deepEqual(third.older.record.payload,record.payload);
   const finalProof=await reviewNative(one.p)({revision:3,quarantined:false,rows:third.latest.record.payload});
@@ -467,7 +517,11 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    }
    assert.equal(reviewed.status,"restored-increment-reviewed",key+": "+reviewed.reason);
    assert.equal(reviewed.binding.scope,scope);
-   const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:reviewed.binding,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true,...(milestoneReplay?{milestoneReplay}:{})}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+   const consent=createRestoredIncrementConsent({observe:async()=>({identity:{subject:base.subject,tenant:accepted.binding.tenant,epoch:accepted.binding.epoch,intent:"fixture-native-increment-"+base.revision,verified:true,fresh:true,sessionActive:true},observation:await inspect(one.p),admission:admitted.admission,base,remote:base}),reviewNative:reviewNative(one.p),resolveCheckpoint:()=>head.checkpoint,reviewTransition});
+   const confirmed=await nativeConsentThroughView(browser,consent,{kind:"increment",verifyUnchanged:async()=>assert.deepEqual(await inspect(one.p),observed)});
+   assert.deepEqual(confirmed.binding,reviewed.binding);
+   console.log(JSON.stringify({audit:"actual-native-family-consent-view",key,baseRevision:base.revision,records:9,explicitConsent:true,sourceUnchanged:true,uploadAuthorized:false}));
+   const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:confirmed.binding,consentIdentity:confirmed.identity,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true,...(milestoneReplay?{milestoneReplay}:{})}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
    assert.equal(saved.latest.latestRevision,base.revision+1);assert.equal(saved.additionalBlobs,1);
    assert.deepEqual(saved.parent.record.payload,head.latest.record.payload);assert.deepEqual(saved.older.record.payload,record.payload);
    assert.deepEqual(saved.latest.record.payload,reviewed.rows);
@@ -636,6 +690,10 @@ async function aggregate(name,kind){
    assert.equal((await link.confirm({...next.preview,explicit:true})).status,"review-required");
    assert.deepEqual(await getSnapshot(p),snapshot);
    if(durable){
+    account.destination={subject:owner,revision:0,quarantined:false,rows:[]};
+    const viewConfirmed=await nativeConsentThroughView(browser,link,{kind:"initial",verifyUnchanged:async()=>assert.deepEqual(await getSnapshot(p),snapshot)});
+    assert.deepEqual(viewConfirmed.binding,confirmed.binding);
+    console.log(JSON.stringify({audit:"actual-native-initial-consent-view",records:9,explicitConsent:true,cancelRetained:true,sourceUnchanged:true,uploadAuthorized:false}));
     const exported=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_initial_roundtrip"],{input:JSON.stringify({kind:"fictional-native-roundtrip-v1",binding:confirmed.binding,snapshot,rows:localReview.candidate.rows}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
     assert.deepEqual(new Map(exported.record.payload),new Map(native),"durable readback exact all-nine records");
     const destination=await reviewDestination(browser,p,exported,owner);

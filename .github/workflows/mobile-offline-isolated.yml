@@ -3,6 +3,7 @@ on:
   push:
     branches: [feature/bfit-mobile-offline-2026-12-09, feature/bfit-combined-account-offline-2026-12-09]
     paths:
+      - 'technical/combined-qualification/**'
       - 'technical/mobile-offline/**'
       - '.github/workflows/mobile-offline-isolated.yml'
 permissions:
