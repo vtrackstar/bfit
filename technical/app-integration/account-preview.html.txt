@@ -4,9 +4,13 @@
 <section id="guest"><p>You can train without an account. Your saved workouts stay in the browser you use.</p><button id="continueGuest" class="primary">Continue as guest</button><button id="create">Preview free account setup</button><button id="signIn">Preview sign-in</button><button id="recover">Preview account recovery</button></section>
 <section id="training" hidden><h2>Guest training</h2><p>Two sample workouts are on this device. No sign-in is needed.</p><button id="guestBack">Back to account options</button></section>
 <section id="auth" hidden><h2 id="authTitle">Account setup</h2><p>Try the account options with a sample account. You don't need to enter your email or password. This does not create a real account.</p><button id="demoIdentity" class="primary">Use sample account</button><button id="authBack">Back</button></section>
-<section id="settings" hidden><h2>Account settings</h2><p>Sample account · No cloud connection</p><p>You can keep training without connecting your saved workouts.</p><p id="syncStatus">Saving across devices is off</p><button id="review" class="primary">Review local progress</button><button id="pause" disabled>Turn off the saving preview</button><button id="syncExamples">Review saving across devices</button><button id="export">Review data export</button><button id="delete">Review account deletion</button><button id="signOut">Sign out of preview</button></section>
+<section id="settings" hidden><h2>Account settings</h2><p>Sample account · No cloud connection</p><p>You can keep training without connecting your saved workouts.</p><p id="syncStatus">Saving across devices is off</p><button id="review" class="primary">Review local progress</button><button id="reviewIncrement">Review a new sample workout</button><button id="pause" disabled>Turn off the saving preview</button><button id="syncExamples">Review saving across devices</button><button id="export">Review data export</button><button id="delete">Review account deletion</button><button id="signOut">Sign out of preview</button></section>
 <section id="consent" hidden><h2>Choose what to connect</h2><p id="previewText"></p><p>This review covers sample training records only. Nothing will be uploaded or shared with your coach. You can change your mind and keep training as a guest.</p><label><input id="agree" type="checkbox">I choose to review these records for this sample account.</label><button id="confirm" class="primary" disabled>Confirm review (no upload)</button><button id="cancel">Back without connecting</button></section>
 <section id="syncExamplesPanel" hidden><h2>Saving across devices</h2><p>Try sample situations. Your own workouts are not connected.</p><button id="exampleOffline">No internet connection</button><button id="exampleUnknown">Connection lost while saving</button><button id="exampleConflict">Different workouts on two devices</button><button id="exampleExpired">Sign-in expired</button><button id="exampleSafety">Training safety review needed</button><p id="syncExampleText" role="status" aria-live="polite" aria-atomic="true"></p><button id="examplesBack">Back to settings</button></section><section id="privacy" hidden><h2 id="privacyTitle"></h2><p id="privacyText"></p><div id="privacyChoices" hidden><label><input id="privacyAgree" type="checkbox">I understand this is a sample review and does not change my records.</label><button id="privacyConfirm" class="primary" disabled>Confirm sample review</button><p id="privacyOutcome" role="status" aria-live="polite" aria-atomic="true"></p></div><button id="privacyBack">Back to settings</button></section></main><script type="module">
+import {createInitialNineLink} from "./initial-nine-link.fixture.mjs";
+import {nativeKeys,connectedMilestoneKeys,additionalNativeKeys} from "./connected-family-coverage.mjs";
+import {createRestoredIncrementConsent} from "./restored-increment-consent.fixture.mjs";
+import {nineSnapshotDigest} from "./nine-family-bound-consent.fixture.mjs";
 import {describeAccountConflict} from "./account-conflict-presentation.fixture.mjs";
 import {createConnectedAccountReview} from "./connected-account-review.fixture.mjs";
 const proof={subject:"fixture-owner",epoch:1,verified:true,fresh:true,lifecycle:"active"};
@@ -16,9 +20,23 @@ const panels=["guest","training","auth","settings","consent","privacy","syncExam
 let account=null,preview=null,reviewed=false,privacyKind=null;
 const snapshot={schema:1,revision:1,quarantined:false,rows:[["bfit-first-pushup-v1",JSON.stringify({history:[{sample:1},{sample:2}]})]]};
 const journey=createConnectedAccountReview({inspectLocal:()=>({status:"ready",snapshot}),resolveAccount:()=>account,reviewNativeSnapshot:()=>({guides:[{status:"native-valid",safety:"no-recorded-hold",interrupted:false},...Array.from({length:3},()=>({status:"absent",safety:"no-recorded-hold",interrupted:false}))],attempt:"absent"})});
-let generation=0;
+// Explicitly fictional records and validators, not actual native evidence or authority.
+const subject=proof.subject,tenant="fixture-tenant",emptyHash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("[]")),emptyDigest=Array.from(new Uint8Array(emptyHash),x=>x.toString(16).padStart(2,"0")).join("");
+const key="bfit.conditioning.public.v1";
+const prior={app:{revision:1,history:{logs:[],external:[{id:"sample-one"}]}}};
+const next=structuredClone(prior);next.app.revision++;next.app.history.external.push({id:"sample-two"});
+const rows=nativeKeys.map(k=>[k,JSON.stringify(k===key?prior:{sample:true})]).sort(([a],[b])=>a<b?-1:a>b?1:0);
+const baseline=["bfit-fixture-cutover-baseline-v1",JSON.stringify({version:1,sha256:emptyDigest})];
+const source=(r,revision)=>({status:"ready",snapshot:{schema:1,revision,quarantined:false,rows:[...r,baseline]}});
+const native=s=>({native:{guides:["first-push-up","first-pull-up","first-pistol-squat","first-5k"].map((guide,i)=>({guide,status:s.rows.some(([k])=>k===connectedMilestoneKeys[i])?"native-valid":"absent",safety:"no-recorded-hold",interrupted:false})),attempt:"absent"},routines:{records:additionalNativeKeys.map(key=>({key,semanticStatus:s.rows.some(([k])=>k===key)?"semantic-checks-passed":"absent",recoveryRequired:false,interrupted:false}))}});
+const identity=()=>({subject:account?.subject,tenant,epoch:account?.epoch,intent:"fixture-preview-intent",verified:!!account,fresh:!!account,sessionActive:!!account&&journey.view().accountVisible});
+const base={subject,revision:1,quarantined:false,rows};
+const admission={version:1,kind:"restore-active-fixture",releaseAdmission:false,destinationObservation:emptyDigest,stageDigest:"a".repeat(64),sourceDigest:await nineSnapshotDigest(base),recordCount:9,sourceRevision:1,activationDigest:"b".repeat(64)};
+const initial=createInitialNineLink({inspectLocal:()=>source(rows,1),resolveAccount:()=>({...identity(),destination:{subject,revision:0,quarantined:false,rows:[]}}),reviewNative:native});
+const increment=createRestoredIncrementConsent({observe:()=>({identity:identity(),observation:source(rows.map(([k,v])=>[k,k===key?JSON.stringify(next):v]),2),admission,base,remote:base}),reviewNative:native});
+let activeReview=null,generation=0;
 function show(panel,title,message=""){generation++;for(const p of panels)$(p).hidden=p!==panel;$("heading").textContent=title;$("status").textContent=message;$("heading").focus();}
-function reset(){privacyKind=null;$("privacyChoices").hidden=true;$("privacyAgree").checked=false;$("privacyConfirm").disabled=true;$("privacyOutcome").textContent="";journey.cancelReview();preview=null;$("agree").checked=false;$("confirm").disabled=true;}
+function reset(){initial.reset();increment.reset();activeReview=null;privacyKind=null;$("privacyChoices").hidden=true;$("privacyAgree").checked=false;$("privacyConfirm").disabled=true;$("privacyOutcome").textContent="";journey.cancelReview();preview=null;$("agree").checked=false;$("confirm").disabled=true;}
 function settings(message=""){reset();$("syncStatus").textContent=reviewed?"Review complete · No records uploaded":"Saving across devices is off";$("pause").disabled=!reviewed;show("settings","Your account",message);}
 function guest(){$("syncExampleText").textContent="";journey.returnToGuest();authIntent=null;account=null;reviewed=false;reset();show("guest","Your training, your choice");}
 function auth(title,kind){authIntent=journey.begin(kind);if(!authIntent)return;reset();$("authTitle").textContent=title;show("auth",title);}
@@ -29,9 +47,22 @@ $("signIn").onclick=()=>auth("Sign in","sign-in");
 $("recover").onclick=()=>{const i=journey.begin("recover");if(!i)return;journey.finish(i,proof);showPrivacy("Account recovery","If you forget your password, you’ll be able to recover your account when account access is ready. No reset message was sent. You can still train as a guest.",true);};
 function showPrivacy(title,message,backGuest=false,kind=null){reset();$("privacyTitle").textContent=title;$("privacyText").textContent=message;$("privacyBack").onclick=backGuest?guest:()=>settings();privacyKind=kind;$("privacyChoices").hidden=!kind;show("privacy",title);}
 $("demoIdentity").onclick=()=>{account={subject:proof.subject,tenant:"fixture-tenant",epoch:proof.epoch,verified:true,fresh:true,destination:"verified-empty"};if(!journey.finish(authIntent,proof).accountVisible){account=null;return;}authIntent=null;settings("You're using a sample account. No account created.");};
-$("review").onclick=async()=>{const g=generation;$("review").disabled=true;let r;try{r=await journey.review();}finally{$("review").disabled=false;}if(g!==generation)return;if(r.status!=="consent-preview"){settings("I couldn't check your saved workouts. They're still on this device.");return;}preview=r.preview;$("agree").checked=false;$("confirm").disabled=true;$("previewText").textContent="Two sample workouts are ready to review. Nothing has been sent.";show("consent","Review local progress");};
+async function openReview(kind){
+ if(!journey.view().accountVisible)return;
+ const g=++generation;initial.reset();increment.reset();preview=null;activeReview=null;
+ $("review").disabled=true;$("reviewIncrement").disabled=true;
+ const client=kind==="initial"?initial:increment;
+ let r;try{r=await client.review();}finally{$("review").disabled=false;$("reviewIncrement").disabled=false;}
+ if(g!==generation)return;
+ if(r?.status!==(kind==="initial"?"initial-consent-preview":"increment-consent-preview")){settings("I couldn't check your saved workouts. They're still on this device.");return;}
+ preview=r.preview;activeReview=kind;$("agree").checked=false;$("confirm").disabled=true;
+ $("previewText").textContent=kind==="initial"?r.preview.recordCount+" sample programs are ready to review. Nothing has been sent.":"One new sample Conditioning activity is ready to review. Previous records across "+r.preview.binding.recordCount+" programs are retained.";
+ show("consent",kind==="initial"?"Review local progress":"Review new activity");
+}
+$("review").onclick=()=>openReview("initial");
+$("reviewIncrement").onclick=()=>openReview("increment");
 $("agree").onchange=()=>{$("confirm").disabled=!$("agree").checked||!preview;};
-$("confirm").onclick=async()=>{if(!preview||!$("agree").checked)return;const g=generation;$("confirm").disabled=true;const r=await journey.confirm({...preview,explicit:true});if(g!==generation)return;reviewed=r.status==="link-evidence-reviewed";settings(reviewed?"Review complete. No records were uploaded.":"Your records need another check. Nothing was transferred.");};
+$("confirm").onclick=async()=>{if(!preview||!$("agree").checked)return;const g=generation;$("confirm").disabled=true;const kind=activeReview,client=kind==="initial"?initial:increment;const r=await client.confirm({...preview,explicit:true});if(g!==generation)return;reviewed=r.status===(kind==="initial"?"initial-link-evidence-reviewed":"increment-consent-reviewed");settings(reviewed?"Review complete. No records were uploaded.":"Your records need another check. Nothing was transferred.");};
 $("cancel").onclick=()=>settings("Your saved workouts are unchanged.");
 $("pause").onclick=()=>{reviewed=false;settings("Saving across devices is off in this preview.");};
 $("syncExamples").onclick=()=>{$("syncExampleText").textContent="";show("syncExamplesPanel","Saving across devices");};
