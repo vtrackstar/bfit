@@ -486,6 +486,43 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
    accountChecks+=6;
    console.log(JSON.stringify({audit:"actual-pushup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
   }
+  if(family.id==="first-pull-up"){
+   const prior=snapshot.rows.find(([k])=>k===family.key)[1],previous=JSON.parse(prior);
+   await p.clock.setFixedTime(new Date((await p.evaluate(()=>Date.now()))+3*86400000));
+   await go(p,"milestones/first-pull-up/index.html#workout");
+   await p.locator("#workout").waitFor();
+   if(!await p.locator("#r1").evaluate(x=>x.readOnly))await p.locator("#r1").fill(String(previous.targets[0]));
+   await p.locator("#r2").fill(String(previous.targets[1]));
+   if(await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').count())await p.locator('#workout input[name="lowerings"][value="0"][type="radio"]').check();
+   for(const [field,value] of [["effort","steady"],["recovery","ready"],["pain","no"],["changed","no"],["bridge","skip"]]){
+    const input=p.locator('#workout input[name="'+field+'"][value="'+value+'"]');if(await input.count())await input.check();
+   }
+   await waitIdle(p);
+   const draft=JSON.parse((await getSnapshot(p)).rows.find(([k])=>k===family.key)[1]);
+   const withoutDraft=x=>{const q=structuredClone(x);delete q.drafts.workout;return q;};
+   assert.deepEqual(withoutDraft(draft),withoutDraft(previous),"only native workout draft may change before submission");
+   assert(await p.locator("#workout").evaluate(f=>f.checkValidity()));
+   await btn(p,"Save session").click();await waitRow(p,family.key,"history.1");await waitIdle(p);
+   const after=await getSnapshot(p),next=after.rows.find(([k])=>k===family.key)[1];
+   const replayNative=async ({prior,entry:r})=>p.evaluate(({prior,r})=>{
+    const a=JSON.parse(prior);
+    if(typeof advance!=="function"||typeof valid!=="function"||!valid(a)||a.paused||a.recheck||r.changed||r.pain!=="no"||r.recovery!=="ready")return null;
+    if(JSON.stringify(workoutPlan(a).targets)!==JSON.stringify(r.targets)||JSON.stringify(a.profile)!==JSON.stringify(r.profile))return null;
+    if(r.bridge!=="skip")a.bridge=r.bridge;
+    a.history.push(r);advance(a,r);delete a.drafts.workout;
+    return valid(a)?JSON.stringify(a):null;
+   },{prior,r});
+   const review=await reviewMilestoneTransition({key:family.key,prior,next,replayNative,fictional:true});
+   if(review.status!=="milestone-transition-reviewed"){
+    const raw=await replayNative({prior,entry:JSON.parse(next).history.at(-1)}),actual=raw?JSON.parse(raw):null,expected=JSON.parse(next);
+    console.log(JSON.stringify({audit:"pullup-replay-diagnostic",browser:name,replayed:!!actual,differingFields:actual?[...new Set([...Object.keys(actual),...Object.keys(expected)])].filter(k=>JSON.stringify(actual[k])!==JSON.stringify(expected[k])):[]}));
+   }
+   assert.equal(review.status,"milestone-transition-reviewed",review.reason);
+   const tampered=JSON.parse(next);tampered.targets[0]++;
+   assert.equal((await reviewMilestoneTransition({key:family.key,prior,next:JSON.stringify(tampered),replayNative,fictional:true})).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),after);accountChecks+=5;
+   console.log(JSON.stringify({audit:"actual-pullup-native-replay",browser:name,historyPreserved:true,prescriptionTamperDenied:true,sourceUnchanged:true}));
+  }
   passed.push(name+":"+family.id);console.log(JSON.stringify({browser:name,family:family.id,status:"pass",classification:read.item.status,metrics:read.item.metrics}));
   }catch(e){failures.push({browser:name,family:family.id,error:String(e).slice(0,600)});console.log(JSON.stringify({browser:name,family:family.id,status:"fail",error:String(e).slice(0,600)}));}
   finally{await c.close();}
