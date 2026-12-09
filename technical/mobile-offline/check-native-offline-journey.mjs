@@ -10,6 +10,8 @@ let s=original;
 const start=s.indexOf("const final="),end=s.indexOf("let checks=",start);
 if(start<0||end<0)throw Error("Journey header changed");
 s=s.slice(0,start)+`import {createServer} from "node:http";
+import {createRequire} from "node:module";
+const axePath=createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 import {mobileManager,managerPath,workerPath} from "./mobile-installation-adapter.mjs";
 const root="mobile-offline-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),base=meta.basePath;
 const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
@@ -46,6 +48,24 @@ s=replace(s,'const ui=await context();await ui.p.goto(origin+base+"app/index.htm
    const layout=await ui.p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll("button,summary")].filter(e=>e.getClientRects().length).map(e=>({name:e.innerText.trim(),height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width}))}));
    ck(layout.scroll<=width&&layout.buttons.every(b=>b.name&&b.height>=44&&b.width<=width),name+" download manager layout "+width);
   }
+  await ui.p.setViewportSize({width:320,height:844});
+  await ui.p.addScriptTag({path:axePath});
+  const managerAudit=await ui.p.evaluate(async()=>{
+   const result=await axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}});
+   return {violations:result.violations.map(v=>({id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target)})),incomplete:result.incomplete.map(v=>v.id),passes:result.passes.length};
+  });
+  console.log("MOBILE-ACCESSIBILITY "+JSON.stringify({engine:name,screen:"training downloads",...managerAudit}));
+  ck(managerAudit.violations.length===0,name+" manager automated accessibility rules");
+  const resize=await ui.p.evaluate(()=>{
+   const els=[document.documentElement,...document.querySelectorAll("body,body *")].filter(e=>e instanceof HTMLElement);
+   const saved=els.map(e=>[e,e.style.getPropertyValue("font-size"),e.style.getPropertyPriority("font-size"),parseFloat(getComputedStyle(e).fontSize)]);
+   const before=document.documentElement.scrollWidth;
+   for(const [e,,,size] of saved)if(Number.isFinite(size))e.style.setProperty("font-size",size*2+"px","important");
+   const expanded=document.documentElement.scrollWidth;
+   for(const [e,value,priority] of saved)if(value)e.style.setProperty("font-size",value,priority);else e.style.removeProperty("font-size");
+   return {before,expanded,restored:document.documentElement.scrollWidth,viewport:innerWidth};
+  });
+  ck(resize.expanded<=resize.viewport+1&&resize.before===resize.restored,name+" manager synthetic 200 percent text reflow");
   await ui.p.setViewportSize({width:390,height:844});
   const summary=ui.p.getByText("Add BFit to your home screen",{exact:true});
   await summary.focus();await ui.p.keyboard.press("Enter");
@@ -54,6 +74,8 @@ s=replace(s,'const ui=await context();await ui.p.goto(origin+base+"app/index.htm
   ck(await ui.p.getByText("On iPhone, open BFit in Safari",{exact:false}).isHidden(),name+" installation guidance collapses");
   const education=ui.p.getByRole("link",{name:"Manage educational downloads",exact:true});
   ck(await education.isVisible()&&await education.getAttribute("href")===base+"offline/pilot.html",name+" educational manager has separate clear entry");
+  ck((await education.boundingBox()).height>=44,name+" educational navigation touch target");
+  ck(await ui.p.getByText("A saved copy is not an automatic restore.",{exact:false}).isVisible(),name+" saved copy does not promise automatic restoration");
   ck(await ui.p.getByText("Browser storage is not guaranteed to be permanent.",{exact:false}).isVisible(),name+" storage limitations explained");
   const initialMark=served.length,downloadStart=Date.now();
   await ui.p.getByRole("button",{name:"Download training",exact:true}).click();
