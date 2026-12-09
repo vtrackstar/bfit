@@ -71,7 +71,29 @@ const cases=[
   const pending=await row(p,"bfit-first-5k-dev-v1");assert(pending.pending.record.completed===false&&pending.state.history.length===0,"pending incomplete not a completed history entry");
   await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await btn(p,"Confirm recovery").click();await waitIdle(p);assert((await row(p,"bfit-first-5k-dev-v1")).pending,"same-day recovery cannot commit");
   // Advance only the browser's civil date; no storage seed or timer bypass.
-  await p.clock.setFixedTime(new Date(Date.now()+86400000));await p.reload();await p.locator("#recoverForm").waitFor();await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");await btn(p,"Confirm recovery").click();await waitRow(p,"bfit-first-5k-dev-v1","state.history.0");
+  await p.clock.setFixedTime(new Date(Date.now()+86400000));await p.reload();await p.locator("#recoverForm").waitFor();await p.locator("#nextRecovery").selectOption("normal");await p.locator("#nextSymptoms").selectOption("none");
+  const preRecovery=await row(p,"bfit-first-5k-dev-v1");
+  // Independently replay the native recovery handler from the saved pending
+  // workout and observed answers, before confirming in the real interface.
+  const expected=await p.evaluate(saved=>{
+   const s=structuredClone(saved),r=s.pending;
+   if(typeof commitRecord!=="function"||!r||s.active||s.state.paused)return null;
+   if(day()<=r.record.day)return null;
+   r.record.check.recovery=document.querySelector("#nextRecovery").value;
+   r.record.check.symptoms=document.querySelector("#nextSymptoms").value;
+   if(r.record.check.recovery!=="normal"||r.record.check.symptoms!=="none")return null;
+   s.state=commitRecord(s.state,r.record,r.decision,r.details);s.pending=null;return s;
+  },preRecovery);
+  assert(expected,"native next-day recovery replay available");
+  await btn(p,"Confirm recovery").click();await waitRow(p,"bfit-first-5k-dev-v1","state.history.0");
+  const finalized=await row(p,"bfit-first-5k-dev-v1");
+  assert.deepEqual(finalized,expected,"exact native recovery transition");
+  assert.deepEqual(finalized.state.history.slice(0,-1),preRecovery.state.history,"running history preserved");
+  assert.equal(finalized.state.history.at(-1).completed,false,"incomplete session cannot gain completion");
+  const altered=structuredClone(finalized);altered.state.history.at(-1).completed=true;
+  assert.notDeepEqual(altered,expected,"altered completion fails exact replay");
+  assert.deepEqual(await row(p,"bfit-first-5k-dev-v1"),finalized,"read-only replay preserves source");
+  console.log(JSON.stringify({audit:"actual-5k-native-recovery-replay",historyPreserved:true,incompletePreserved:true,sourceUnchanged:true}));
  },verify:v=>!v.pending&&!v.active&&v.state.history.length===1&&v.state.history[0].completed===false,metric:["saved-training-entries",1]},
  {id:"build-glutes",key:"bfit-glutes-v1",status:["saved-training"],run:async p=>{
   await go(p,"guides/build-your-glutes/index.html");await waitRoutine(p);await p.locator("#week").selectOption("4");await waitRoutine(p);await p.locator("#day").selectOption("B");await waitRoutine(p);await p.locator("#reviewNote").waitFor();await p.locator("#note").fill("Fictional practice note");await waitRoutine(p);
