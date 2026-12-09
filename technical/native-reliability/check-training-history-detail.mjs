@@ -21,4 +21,8 @@ const due=read("build-conditioning",{app:{history:{logs:[],external:[]}}},{condi
 const optional=read("build-conditioning",{app:{history:{logs:[],external:[]}}},{conditioningSlots:()=>[{status:"due",kind:"optional",day:20795}]});ck(optional.next.includes("optional easy"),"optional not required");
 const rest=read("build-conditioning",{app:{history:{logs:[],external:[]}}},{conditioningSlots:()=>[{status:"upcoming",day:20796}]});ck(rest.next.includes("No scheduled workout today"),"native rest day");
 const weekendDone=read("weekend-warrior",{a:"Tuesday",b:"Thursday",g:"Saturday",w:"1",logs:{"1-0":{done:true}}});ck(weekendDone.next.includes("already marked finished"),"weekly completion cue");
+const ranges=read("first-push-up",{history:[{date:"2026-12-08",pain:"no",reps:[2]},{date:"2026-12-02",pain:"no",reps:[2]},{date:"2026-12-01",pain:"no",reps:[2]},{date:"2026-11-09",pain:"no",reps:[2]},{date:"2026-11-08",pain:"no",reps:[2]}]});
+ck(ranges.ranges.week.totalEntries===2&&ranges.ranges.month.totalEntries===4&&ranges.totalEntries===5,"inclusive 7 and 30 calendar days without changing lifetime totals");
+ck(older.ranges.undated.totalEntries===1&&older.ranges.week.totalEntries===0,"undated review excluded from date inference");
+const many=read("first-push-up",{history:Array.from({length:20},()=>({date:"2026-12-08",pain:"no",reps:[2]}))});ck(many.ranges.week.entries.length===12&&many.ranges.week.totalEntries===20,"date filter before cap");
 console.log(JSON.stringify({checks,scope:"typed display history and explicit native next-step cues"}));
