@@ -242,6 +242,15 @@ jobs:
           node --check technical/combined-qualification/check-reading-upgrade-preview.mjs
           node technical/combined-qualification/check-reading-upgrade-preview.mjs
 
+      - name: Repeat native all-nine synchronization on the exact successor
+        if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && steps.visual_preview.outcome == 'success' && steps.reading_preview.outcome == 'success' }}
+        env:
+          HOME: /root
+          BFIT_COMBINED_OFFLINE_CONSENT: '1'
+          BFIT_COMBINED_CANDIDATE_ROOT: combined-reading-upgrade-preview
+        run: |
+          node technical/native-reliability/check-connected-release2-native-browser.mjs
+
   installed-durable-http:
     if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate
