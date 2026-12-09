@@ -99,6 +99,39 @@ s=s.slice(0,a)+`  const p=ui.p,prior=await read(p);
   
   await q.getByRole("link",{name:"Open BFit training"}).click();
   ck(JSON.stringify(await read(q))===JSON.stringify(prior),name+" reconnect preserves authority");
+  // Exercise an actual successor with a presentation-only asset change.
+  // No storage schema or native controller changes are allowed in this fixture.
+  const originalPage=files.get("app/index.html"),oldManager=mobileManager({origin,cohort,loopback:true});
+  const successorPage=Buffer.from(originalPage.toString().replace("</body>",'<p id="mobile-successor-proof" hidden>Successor fixture</p></body>'));
+  assert.notEqual(hash(originalPage),hash(successorPage));
+  const successorEntries=cohort.entries.map(e=>e.path==="app/index.html"?{path:e.path,bytes:successorPage.length,sha256:hash(successorPage)}:e);
+  const successor={entries:successorEntries,id:hash(JSON.stringify(successorEntries)),bytes:successorEntries.reduce((n,e)=>n+e.bytes,0),releaseAdmission:false};
+  const successorCache="bfit-mobile-training-v1-"+successor.id;
+  const manager=await ui.c.newPage();
+  try{
+   await manager.goto(origin+managerPath);
+   await manager.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
+   files.set("app/index.html",successorPage);
+   for(const [p,b] of mobileManager({origin,cohort:successor,loopback:true}))files.set(p,b);
+   await manager.getByRole("button",{name:"Check for an update",exact:true}).click();
+   await manager.getByRole("status").filter({hasText:"Update downloaded."}).waitFor({timeout:50000});
+   ck(await q.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r?.active&&!!r?.waiting;}),name+" native successor waits for active training");
+   ck(JSON.stringify(await read(q))===JSON.stringify(prior),name+" waiting native successor does not change records");
+   ck(await q.evaluate(async({a,b})=>await caches.has(a)&&await caches.has(b),{a:cacheName,b:successorCache}),name+" current and successor static cohorts retained");
+   await q.close();await manager.close();
+   const reopened=await ui.c.newPage();
+   await reopened.goto(origin+base+"app/index.html");
+   await reopened.locator("#mobile-successor-proof").waitFor({state:"attached",timeout:50000});
+   ck(JSON.stringify(await read(reopened))===JSON.stringify(prior),name+" actual successor preserves exact nine-family authority");
+   disconnected=true;await ui.c.setOffline(true);
+   await reopened.goto(origin+base+"app/index.html#train");
+   await reopened.locator("#mobile-successor-proof").waitFor({state:"attached"});
+   await reopened.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+   ck(JSON.stringify(await read(reopened))===JSON.stringify(prior),name+" actual successor offline preserves exact native authority");
+  }finally{
+   disconnected=false;await ui.c.setOffline(false);
+   files.set("app/index.html",originalPage);for(const [p,b] of oldManager)files.set(p,b);
+  }
 `+s.slice(b);
 s=replace(s,'for(const [name,engine] of Object.entries({chromium,firefox,webkit})){','try { for(const [name,engine] of Object.entries({chromium,firefox,webkit})){');
 const tail=s.lastIndexOf("console.log(JSON.stringify({checks,");
