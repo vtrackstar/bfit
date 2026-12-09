@@ -43,7 +43,7 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
   if(JSON.stringify(q.rows)===JSON.stringify(base.rows))return deny("No changed native record");
   const changed=q.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v).map(([k])=>k);
   // Match the durable server's narrow one-family append scopes.
-  const scopes={"bfit.conditioning.public.v1":"restored-conditioning-outside-append-v1","bfit-50plus-v1":"restored-50plus-review-append-v1","bfit-glutes-v1":"restored-glutes-review-append-v1","bfit-weekend-warrior-v1":"restored-weekend-completed-append-v1"};
+  const scopes={"bfit.conditioning.public.v1":"restored-conditioning-outside-append-v1","bfit-50plus-v1":"restored-50plus-review-append-v1","bfit-glutes-v1":"restored-glutes-review-append-v1","bfit-weekend-warrior-v1":"restored-weekend-completed-append-v1","bfit-mobility-draft-v1":"restored-mobility-stable-practice-v1"};
   if(changed.length!==1||!Object.hasOwn(scopes,changed[0]))return deny("Separate change qualification required");
   const key=changed[0],scope=scopes[key];
   const old=JSON.parse(new Map(base.rows).get(key)),next=JSON.parse(new Map(q.rows).get(key));
@@ -54,6 +54,27 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
    const a=old.app.history.external,b=next.app.history.external;
    if(!Array.isArray(a)||!Array.isArray(b)||b.length!==a.length+1||!equal(b.slice(0,a.length),a)||!Number.isSafeInteger(old.app.revision)||old.app.revision<0||next.app.revision!==old.app.revision+1)return deny("Outside activity continuity required");
    next.app.history.external=a;next.app.revision=old.app.revision;
+  }else if(key==="bfit-mobility-draft-v1"){
+   if(!obj(old)||!obj(next)||old.version!==2||next.version!==2||old.safetyHold!==null||next.safetyHold!==null)return deny("Stable mobility routine required");
+   const changes=[];
+   for(const field of ["plan","archive"]){
+    const a=old[field],b=next[field],seen=new Set(),entries=[];
+    if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length||a.length>200)return deny("Movement inventory changed");
+    for(let i=0;i<a.length;i++){
+     const x=a[i],y=b[i];
+     if(!obj(x)||!obj(y)||typeof x.key!=="string"||!["left","right","both"].includes(x.side)||x.key!==y.key||x.side!==y.side)return deny("Movement identity changed");
+     const id=JSON.stringify([x.key,x.side]);if(seen.has(id))return deny("Duplicate movement");seen.add(id);
+     if(equal(x,y))continue;
+     const h=x.history,j=y.history;
+     if(!Array.isArray(h)||!Array.isArray(j)||j.length!==h.length+1||!equal(j.slice(0,-1),h))return deny("Exact prior mobility history required");
+     const e=j.at(-1);
+     if(!obj(e)||e.result!=="comfortable"||e.recovered!==false||typeof e.date!=="string"||e.level!==x.level||e.reps!==x.reps||x.paused!==false||y.paused!==false||e.interrupted)return deny("Stable comfortable practice required");
+     y.history=h;if(!equal(x,y))return deny("Mobility progression requires separate review");
+     entries.push([id,e]);
+    }
+    if(entries.length!==1)return deny("One mobility movement required");changes.push(entries[0]);
+   }
+   if(!equal(changes[0],changes[1]))return deny("Plan and archive must preserve the same practice");
   }else if(key==="bfit-weekend-warrior-v1"){
    if(!obj(old.logs)||!obj(next.logs))return deny("Native logs required");
    const added=Object.keys(next.logs).filter(k=>!Object.hasOwn(old.logs,k));
