@@ -3,6 +3,8 @@ import {deriveTrainingView,registry} from "./training-read-model.mjs";
 import {organizeTraining,changeFocus,emptyFocus} from "./training-focus.mjs";
 import {readFocus,saveFocus} from "./training-focus-store.mjs";
 import {attachHistory} from "./training-history-detail.mjs";
+import {slotStatus} from "../guides/conditioning/calendar.mjs";
+import {appCurrent} from "../guides/conditioning/app-state.mjs";
 import {copy,metricText,statusText} from "./training-display-copy.mjs";
 const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
 const section=(host,title,description)=>{const s=el("section");s.append(el("h2",title));if(description)s.append(el("p",description));host.append(s);return s;};
@@ -24,7 +26,7 @@ export async function readDashboard(idb){
  const map=new Map(projection.rows),keys=[...map.keys()].filter(k=>k.startsWith("bfit-safety-v1:"));
  const ledger=globalThis.BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null});
  const view=deriveTrainingView({status:observed.status,projection,native,routines,safety:id=>ledger.inspect(id)});
- return {view:attachHistory(view,projection,{today,decodePistol:(raw,date)=>date===today&&raw===pistol?.[1]?journal:null}),prefs};
+ return {view:attachHistory(view,projection,{today,decodePistol:(raw,date)=>date===today&&raw===pistol?.[1]?journal:null,conditioningSlots:a=>{const c=appCurrent(a);return slotStatus(c.calendar,a.history,c.replacements,Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000));}}),prefs};
 }
 export function homeTraining(data){return organizeTraining(data.view,data.prefs.value||emptyFocus());}
 function renderItem(host,item,{metrics=false}={}){
