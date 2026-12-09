@@ -43,7 +43,7 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
   if(JSON.stringify(q.rows)===JSON.stringify(base.rows))return deny("No changed native record");
   const changed=q.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v).map(([k])=>k);
   // Match the durable server's narrow one-family append scopes.
-  const scopes={"bfit.conditioning.public.v1":"restored-conditioning-outside-append-v1","bfit-50plus-v1":"restored-50plus-review-append-v1","bfit-glutes-v1":"restored-glutes-review-append-v1"};
+  const scopes={"bfit.conditioning.public.v1":"restored-conditioning-outside-append-v1","bfit-50plus-v1":"restored-50plus-review-append-v1","bfit-glutes-v1":"restored-glutes-review-append-v1","bfit-weekend-warrior-v1":"restored-weekend-completed-append-v1"};
   if(changed.length!==1||!Object.hasOwn(scopes,changed[0]))return deny("Separate change qualification required");
   const key=changed[0],scope=scopes[key];
   const old=JSON.parse(new Map(base.rows).get(key)),next=JSON.parse(new Map(q.rows).get(key));
@@ -54,6 +54,11 @@ export async function reviewRestoredIncrement({observation,admission,base,remote
    const a=old.app.history.external,b=next.app.history.external;
    if(!Array.isArray(a)||!Array.isArray(b)||b.length!==a.length+1||!equal(b.slice(0,a.length),a)||!Number.isSafeInteger(old.app.revision)||old.app.revision<0||next.app.revision!==old.app.revision+1)return deny("Outside activity continuity required");
    next.app.history.external=a;next.app.revision=old.app.revision;
+  }else if(key==="bfit-weekend-warrior-v1"){
+   if(!obj(old.logs)||!obj(next.logs))return deny("Native logs required");
+   const added=Object.keys(next.logs).filter(k=>!Object.hasOwn(old.logs,k));
+   if(added.length!==1||Object.keys(next.logs).length!==Object.keys(old.logs).length+1||!Object.entries(old.logs).every(([k,v])=>Object.hasOwn(next.logs,k)&&equal(next.logs[k],v))||!obj(next.logs[added[0]])||next.logs[added[0]].done!==true)return deny("One newly completed session required");
+   next.logs=old.logs;
   }else{
    if(!obj(old.reviews)||!obj(next.reviews)||Object.keys(next.reviews).length!==Object.keys(old.reviews).length+1||!Object.entries(old.reviews).every(([k,v])=>Object.hasOwn(next.reviews,k)&&equal(next.reviews[k],v)))return deny("Exact prior check-ins required");
    next.reviews=old.reviews;
