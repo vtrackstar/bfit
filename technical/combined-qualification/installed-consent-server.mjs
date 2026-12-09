@@ -11,11 +11,24 @@ export async function startInstalledConsentServer(){
  assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.releaseAdmission,false);assert.equal(meta.deploy,false);assert.equal(prefix,"/bfit/app/");
  const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
  let disconnected=false,requests=0;
+ const offlineAttempts=[];let offlineWindow=false,servedDuringWindow=0;
  const privateFixture=process.env.BFIT_COMBINED_DURABLE_HTTP==="1"? (await import("./durable-initial-http-fixture.mjs")).createDurableInitialHttpFixture():null;
  const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":"application/octet-stream";
  const server=createServer((req,res)=>{
-  requests++;if(disconnected){req.socket.destroy();return;}
+  requests++;
   const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);
+  if(disconnected){
+   if(offlineWindow){
+    // Count browser maintenance attempts separately from application traffic.
+    // Record only bounded static paths and standard request metadata, never
+    // query values, cookies, payloads, or account evidence.
+    const known=u.pathname===prefix+"install-worker.js"||files.has(p)&&u.pathname.startsWith(prefix);
+    const dest=req.headers["sec-fetch-dest"]||"",worker=req.headers["service-worker"]||"";
+    offlineAttempts.push({path:known?u.pathname:"unlisted",method:req.method,query:!!u.search,destination:dest,worker,blocked:true});
+   }
+   req.socket.destroy();return;
+  }
+  if(offlineWindow)servedDuringWindow++;
   if(privateFixture?.handle(req,res,u))return;
   const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
   res.writeHead(b?200:404,{...meta.headers,"Content-Type":mime(p)});res.end(b||"Not found");
@@ -52,5 +65,13 @@ export async function startInstalledConsentServer(){
   else await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await cacheFingerprint(p);
  }
- return {base,files,install,cacheFingerprint,privateFixture,requestCount:()=>requests,disconnect:v=>{disconnected=v;},close:async()=>{privateFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};
+ function beginOfflineWindow(){
+  assert(!offlineWindow&&!disconnected);offlineAttempts.length=0;servedDuringWindow=0;offlineWindow=true;disconnected=true;
+ }
+ function finishOfflineWindow(){
+  assert(offlineWindow&&disconnected);
+  const result={attempts:structuredClone(offlineAttempts),served:servedDuringWindow};
+  offlineWindow=false;return result;
+ }
+ return {base,files,install,cacheFingerprint,privateFixture,requestCount:()=>requests,beginOfflineWindow,finishOfflineWindow,disconnect:v=>{assert(!offlineWindow,"End offline window before changing connectivity");disconnected=v;},close:async()=>{privateFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }

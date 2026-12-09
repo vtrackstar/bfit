@@ -661,7 +661,7 @@ async function aggregate(name,kind){
   if(installed){
    await local.install(p);
    cacheBefore=await local.cacheFingerprint(p);requestBefore=local.requestCount();
-   await c.setOffline(true);local.disconnect(true);
+   local.beginOfflineWindow();await c.setOffline(true);
   }else await setup(p);
   let previous=await getSnapshot(p),count=0;
   // Run 5K last: its next-day recovery test advances the civil clock.
@@ -677,8 +677,13 @@ async function aggregate(name,kind){
   if(installed){
    await p.reload();await p.locator("#progress-program-filter").waitFor();
    assert.deepEqual(await getSnapshot(p),previous,"offline reload preserves all nine exact records");
-   assert.equal(local.requestCount(),requestBefore,"no network request during all-nine training");
    assert.deepEqual(await local.cacheFingerprint(p),cacheBefore,"training does not modify static cache");
+   const offlineEvidence=local.finishOfflineWindow();
+   const workerOnly=offlineEvidence.attempts.every(x=>x.method==="GET"&&x.path===prefix+"install-worker.js"&&!x.query&&(x.destination==="serviceworker"||x.worker==="script")&&x.blocked);
+   console.log(JSON.stringify({audit:"installed-offline-network-boundary",browser:name,observed:local.requestCount()-requestBefore,...offlineEvidence,workerOnly}));
+   assert.equal(local.requestCount()-requestBefore,offlineEvidence.attempts.length,"every network attempt accounted for");
+   assert.equal(offlineEvidence.served,0,"no network responses while disconnected");
+   assert(workerOnly,"unexpected application network attempt during all-nine offline training");
    await c.setOffline(false);local.disconnect(false);
    assert.deepEqual(await getSnapshot(p),previous,"reconnect does not change local authority");
   }
