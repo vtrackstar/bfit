@@ -111,6 +111,49 @@ def run():
     checkpoint_bytes=sum(encoded_bytes(x) for x in anchors.values())
     require(delta_bytes+checkpoint_bytes<full_bytes,"expected storage reduction")
     print(json.dumps(dict(audit="combined-delta-checkpoint-codec",revisions=1024,persistedRevisions=MAX_REVISIONS,checkpointInterval=INTERVAL,checkpoints=len(anchors),maxReplayEvents=INTERVAL-1,deltaBytes=delta_bytes,checkpointBytes=checkpoint_bytes,fullSnapshotBytes=full_bytes,denials=4,exactReconstruction=True,extendedNativeSemanticReplay=False,durableExtendedWrites=False,releaseAdmission=False)))
+    # Persist the same events in an isolated shadow, never the live authority.
+    from . import history_shadow_rehearsal as shadow
+    from .training_sync_control import control
+    shadow.create()
+    try:
+        auth=lambda db:identity(t,o)
+        shadow.seed(t,o,expected[0],auth)
+        rival_t,rival_o=owners[1];rival_auth=lambda db:identity(rival_t,rival_o)
+        shadow.seed(rival_t,rival_o,payload,rival_auth)
+        def append_shadow(rev,**kw):
+            return shadow.append(t,o,deltas[rev],"fixture-shadow-"+str(rev),auth,**kw)
+        def fail_midway():raise Hold("fictional interruption")
+        denied(lambda:append_shadow(2,test_interrupt=fail_midway))
+        require(shadow.read(t,o,1,auth)==expected[0],"rolled back seed")
+        denied(lambda:shadow.read(t,o,2,auth))
+        denied(lambda:shadow.read(t,o,1,rival_auth))
+        shadow_times=[]
+        for rev in range(2,1025):
+            start=perf_counter()
+            if rev in (2,1024):
+                with ThreadPoolExecutor(max_workers=4) as pool:rr=list(pool.map(lambda _:append_shadow(rev),range(4),timeout=60))
+                require(rr.count("committed")==1 and rr.count("replay-noop")==3,"shadow concurrent receipt")
+            else:require(append_shadow(rev)=="committed","shadow durable append")
+            shadow_times.append(round((perf_counter()-start)*1000,2))
+            if rev in (16,17,64,65,512,1024):
+                at=1+((rev-1)//INTERVAL)*INTERVAL
+                require(shadow.read(t,o,rev,auth)==replay(anchors[at],[deltas[x] for x in range(at+1,rev+1)],rev,expected_anchor_digest=anchors[at]["digest"]),"shadow restart readback")
+        denied(lambda:shadow.append(t,o,deltas[2],"fixture-shadow-stale",auth))
+        bad=copy.deepcopy(deltas[2]);bad["insert"]+="x"
+        denied(lambda:shadow.append(t,o,bad,"fixture-shadow-2",auth))
+        # Pause/resume checked against the existing control authority.
+        paused=control(rival_t,rival_o,identity(rival_t,rival_o),"pause",fictional=True)
+        require(shadow.read(rival_t,rival_o,1,rival_auth)==payload,"paused read")
+        denied(lambda:shadow.append(rival_t,rival_o,deltas[2],"fixture-shadow-paused",rival_auth))
+        control(rival_t,rival_o,identity(rival_t,rival_o),"resume",expected=paused["revision"],fictional=True)
+        require(shadow.read(rival_t,rival_o,1,rival_auth)==payload,"separate owner unchanged")
+        with connect() as db:
+            n=[db.execute("SELECT count(*) n FROM bfit_history_shadow."+table+" WHERE tenant=%s AND owner_id=%s",(t,o)).fetchone()["n"] for table in ("head","anchor","event")]
+            require(n==[1,64,1023],"shadow exact inventory")
+            storage=db.execute("SELECT sum(pg_total_relation_size(x)) AS bytes FROM (VALUES ('bfit_history_shadow.head'::regclass),('bfit_history_shadow.anchor'::regclass),('bfit_history_shadow.event'::regclass)) q(x)").fetchone()["bytes"]
+        require(shadow.read(t,o,1024,auth)==prev,"final exact durable recovery")
+        print(json.dumps(dict(audit="combined-durable-shadow-checkpoints",revisions=1024,checkpoints=n[1],events=n[2],replayNoops=6,rollback=True,ownerIsolation=True,pausedWriteDenied=True,exactRecovery=True,storageBytes=int(storage),appendP95Ms=sorted(shadow_times)[int((len(shadow_times)-1)*.95)],activeAuthority=False,nativeSemanticReplay=False,releaseAdmission=False)))
+    finally:shadow.drop()
     before=counts(t,o)
     def mixed(i):
         pair=owners[i%3];s,u=pair;start=perf_counter()
