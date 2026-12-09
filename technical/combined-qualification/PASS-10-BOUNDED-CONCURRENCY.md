@@ -1,0 +1,2 @@
+# Pass 10 — bounded concurrency rehearsal
+After the verified actual eleven-revision lifecycle, exercise 24 concurrent bounded read-only history requests with four worker threads, 18 exact exports and six unauthorized requests denied. Check unchanged durable history and counts. Report latency distribution and elapsed time, not production capacity or a guaranteed SLA. Correct the workflow checkpoint key so independent accessibility and resource checks actually run. Further stress, physical devices, provider limits, and pending safety/visual/UX gates remain required.

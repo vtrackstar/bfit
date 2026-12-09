@@ -58,5 +58,25 @@ def run():
     require(result["status"]=="review-blocked" and not result["deleted"] and not result["execute"],"unresolved deletion must remain blocked")
     blocked(lambda:fence_account(t,o,reviewer,expected=result["reviewRevision"],evidence=result["evidenceDigest"],confirmed=True,fictional=True))
     require(all(history(i)==x for i,x in enumerate(all_records,1)) and counts()==initial_counts,"deletion review may not change training history")
-    print(json.dumps(dict(revisions=11,records=9,distinctBlobs=19,pausedExportExact=True,resumeRequiresFreshRevision=True,wrongOwnerAndRevokedSessionDenied=True,deletionReviewBlocked=True,cloudHistoryPreserved=True,completeAccountExport=False,actualErasure=False,releaseAdmission=False,scope="disposable CI PostgreSQL; fictional identity"),separators=(",",":")))
+    # Small bounded load on the real reviewed record history, not a production
+    # capacity estimate. Independent DB connections exercise tenant locking.
+    from concurrent.futures import ThreadPoolExecutor
+    from time import perf_counter
+    def task(i):
+        started=perf_counter();rev=i%11+1
+        if i%4==3:
+            blocked(lambda:history(rev,session|{"subject":"fixture-other-owner"}))
+            outcome="denied"
+        else:
+            require(history(rev)==all_records[rev-1],"concurrent export mismatch")
+            outcome="exact"
+        return outcome,round((perf_counter()-started)*1000,2)
+    start=perf_counter()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        samples=list(pool.map(task,range(24),timeout=20))
+    times=sorted(ms for _,ms in samples)
+    require(sum(k=="exact" for k,_ in samples)==18 and sum(k=="denied" for k,_ in samples)==6,"bounded concurrent outcomes")
+    require(history()==before and counts()==initial_counts,"concurrent read-only workload changed durable history")
+    stress=dict(workers=4,requests=24,exact=18,denied=6,p50Ms=times[11],p95Ms=times[22],maxMs=times[-1],elapsedMs=round((perf_counter()-start)*1000,2),productionCapacity=False)
+    print(json.dumps(dict(stress=stress,revisions=11,records=9,distinctBlobs=19,pausedExportExact=True,resumeRequiresFreshRevision=True,wrongOwnerAndRevokedSessionDenied=True,deletionReviewBlocked=True,cloudHistoryPreserved=True,completeAccountExport=False,actualErasure=False,releaseAdmission=False,scope="disposable CI PostgreSQL; fictional identity"),separators=(",",":")))
 if __name__=="__main__":run()
