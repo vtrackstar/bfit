@@ -114,9 +114,12 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
  const admit=(p,hash=stageDigest)=>p.evaluate(async q=>(await import("/bfit/app/runtime/common-transaction.fixture.mjs")).admitRestoredQuarantineFixture(indexedDB,q),{review:accepted,record,stageDigest:hash,fictional:true});
  const one=await context();
  try{
-  assert.equal((await inspect(one.p)).status,"missing");
+  const initial=await inspect(one.p);assert.equal(initial.status,"missing");
+  const initialLegacy=await one.p.evaluate(()=>Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]));
+  assert.equal(digest(Buffer.from(JSON.stringify({s:initial,legacy:initialLegacy}))),accepted.binding.destinationDigest,"private empty destination exact observation");
   assert.equal((await admit(one.p,"0".repeat(64))).status,"review-required");assert.equal((await inspect(one.p)).status,"missing");
   const pair=await Promise.all([admit(one.p),admit(one.p)]);
+  console.log(JSON.stringify({audit:"native-quarantine-admission-checkpoints",outcomes:pair.map(x=>({status:x.status,checkpoint:x.checkpoint,errorKind:x.errorKind})),destinationStatus:(await inspect(one.p)).status}));
   assert.deepEqual(pair.map(x=>x.status).sort(),["fixture-native-quarantine-admitted","review-required"]);
   assert(pair.every(x=>!x.restoreAuthorized&&!x.trainingAuthorized&&!x.applyAuthorized));
   await one.p.reload();
