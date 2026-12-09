@@ -77,12 +77,13 @@ const cases=[
   // workout and observed answers, before confirming in the real interface.
   const expected=await p.evaluate(saved=>{
    const s=structuredClone(saved),r=s.pending;
-   if(typeof commitRecord!=="function"||!r||s.active||s.state.paused)return null;
-   if(day()<=r.record.day)return null;
+   if(typeof globalThis.BFit5K?.log!=="function"||!r||s.active||s.state.paused||s.state.returnEpoch!==undefined||r.details?.paceMeasurement||r.details?.partialAssessment)return null;
+   const d=new Date(),today=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+   if(today<=r.record.day)return null;
    r.record.check.recovery=document.querySelector("#nextRecovery").value;
    r.record.check.symptoms=document.querySelector("#nextSymptoms").value;
    if(r.record.check.recovery!=="normal"||r.record.check.symptoms!=="none")return null;
-   s.state=commitRecord(s.state,r.record,r.decision,r.details);s.pending=null;return s;
+   s.state=globalThis.BFit5K.log(s.state,r.record,r.decision,r.details);s.pending=null;return s;
   },preRecovery);
   assert(expected,"native next-day recovery replay available");
   await btn(p,"Confirm recovery").click();await waitRow(p,"bfit-first-5k-dev-v1","state.history.0");
@@ -508,7 +509,7 @@ if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
    const expectedRecord=JSON.parse(next),replayedRecord=actualReplay?JSON.parse(actualReplay):null;
    if(!replayedRecord||JSON.stringify(replayedRecord)!==JSON.stringify(expectedRecord)){
     const differences=(a,b,path="")=>{if(JSON.stringify(a)===JSON.stringify(b))return [];if(a&&b&&typeof a==="object"&&typeof b==="object")return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>differences(a[k],b[k],path+"."+k));return [path];};
-    console.log(JSON.stringify({audit:"pushup-replay-diagnostic",browser:name,engine:await p.evaluate(()=>({decide:typeof decide,validState:typeof validState})),replayed:!!replayedRecord,differingPaths:differences(replayedRecord,expectedRecord).slice(0,40)}));
+    console.log(JSON.stringify({audit:"pushup-replay-diagnostic",browser:name,engine:await p.evaluate(()=>({decide:typeof decide,validState:typeof validState})),replayed:!!replayedRecord,differingPaths:differences(replayedRecord,expectedRecord).slice(0,40),timestampEvidence:{prior:previous.entriesUpdatedAt,draft:draft.entriesUpdatedAt,submit:atSubmit.entriesUpdatedAt,actual:expectedRecord.entriesUpdatedAt,replayed:replayedRecord?.entriesUpdatedAt,entry:expectedRecord.history.at(-1).date}}));
    }
    const review=await reviewMilestoneTransition({key:family.key,prior,next,replayNative,fictional:true});
    assert.equal(review.status,"milestone-transition-reviewed",review.reason);
