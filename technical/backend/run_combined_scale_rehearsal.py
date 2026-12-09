@@ -175,6 +175,8 @@ def run():
         from .history_logical_restore_rehearsal import run as logical_restore
         logical_restore(t,o,auth,anchors,deltas,prev)
         require(shadow.read(rival_t,rival_o,1,rival_auth)==payload,"restore preserved rival")
+        from .history_migration_rehearsal import run as migration_stage
+        migration_stage(identity)
     finally:shadow.drop()
     before=counts(t,o)
     def mixed(i):
