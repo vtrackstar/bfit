@@ -33,6 +33,8 @@ jobs:
       - run: node technical/app-integration/check-initial-nine-link.mjs
       - run: node technical/app-integration/check-empty-device-restore-review.mjs
       - run: node technical/app-integration/check-quarantine-activation-preflight.mjs
+      - run: node technical/app-integration/check-connected-routine-continuity.mjs
+      - run: node technical/app-integration/check-restored-increment-review.mjs
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
