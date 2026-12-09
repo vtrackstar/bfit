@@ -131,6 +131,65 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck(await w.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))===before,name+" original source unchanged");
  await p.reload();ck(await p.evaluate(async prefix=>(await (await import(prefix+"runtime/common-transaction.fixture.mjs")).inspectFixture(indexedDB)).status==="quarantined",prefix),name+" reload quarantine");
  await ctx.close();
+
+ // Fresh contexts; never clear or bypass the held source records above.
+ const left=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York",serviceWorkers:"block"});
+ const right=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York",serviceWorkers:"block"});
+ try{
+  await left.route("**/*",route);await right.route("**/*",route);
+  const a=await left.newPage(),b=await right.newPage();
+  for(const page of [a,b])await page.clock.install({time:new Date("2026-12-07T23:00:00Z")});
+  const records=page=>page.evaluate(keys=>keys.map(k=>[k,localStorage.getItem(k)]),keys);
+  await a.goto(legacy+"guides/build-your-glutes/index.html");
+  await a.locator("#week").selectOption("4");await a.locator("#day").selectOption("B");
+  await a.locator("#reviewNote").waitFor({timeout:5000});
+  await a.goto(legacy+"guides/build-your-mobility/index.html");
+  await a.getByRole("button",{name:"See my workout",exact:true}).click();
+  await a.goto(legacy+"guides/build-your-conditioning/index.html");
+  await a.locator("#setup-next").click();await a.locator('[data-step="1"]').waitFor();
+  await a.locator('[name="setup"]').fill("Fictional walk");await a.locator('[name="comfortableMinutes"]').fill("10");await a.locator("#setup-next").click();await a.locator('[data-step="2"]').waitFor();
+  await a.locator('[name="restricted"]').selectOption("false");await a.locator('[name="vigorousSuitable"]').selectOption("true");await a.locator("#setup-next").click();await a.locator('[data-step="3"]').waitFor();await a.locator("#setup-next").click();await a.locator('[data-step="4"]').waitFor();await a.locator("#setup-save").click();
+  await a.goto(legacy+"guides/weekend-warrior/index.html");await a.locator("#card0 h2 button").click();await a.locator("#card0 textarea").fill("Fictional starting log");
+  await a.goto(legacy+"guides/50-plus/progress/index.html");await a.locator("#weekReview").selectOption("1");await a.locator("#confidenceRating").selectOption("3");await a.locator("#saveReview").click();
+  const initial=await records(a);
+  ck(initial.every(([k,v])=>typeof v==="string"&&v.length>2),name+" five clean native routine baselines");
+  // Test-only seeding of second context; not an application restore.
+  await b.goto(legacy+"guides/50-plus/progress/index.html");
+  await b.evaluate(rows=>{for(const [k,v] of rows)localStorage.setItem(k,v);},initial);
+  ck(JSON.stringify(await records(b))===JSON.stringify(initial),name+" second browser baseline exact");
+  const first={subject:"fixture-positive-nine",revision:1,quarantined:false,rows:initial};
+  const reviewPage=await left.newPage();await reviewPage.clock.install({time:new Date("2026-12-07T23:00:00Z")});await reviewPage.goto(dst+prefix+"probe.html");
+  const nativeReview=async s=>reviewPage.evaluate(async({s,prefix})=>{
+   const m=await import(prefix+"app/routine-record-review.mjs");
+   const routines=m.reviewRoutineSemantics(s);
+   // Four milestone records are absent in this clean routine-only fixture.
+   const native={guides:["first-push-up","first-pull-up","first-pistol-squat","first-5k"].map(guide=>({guide,status:"absent",safety:"no-recorded-hold",interrupted:false})),attempt:"absent"};
+   return {native,routines};
+  },{s,prefix});
+  const baselineReview=await nativeReview(first);
+  ck(baselineReview.routines.records.every(q=>q.semanticStatus==="semantic-checks-passed"&&!q.recoveryRequired&&!q.interrupted),name+" clean routine baseline native semantics "+JSON.stringify(baselineReview.routines.records));
+  const input=(local,remote=first)=>({base:first,local,remote,expectedSubject:first.subject,consent:{subject:first.subject,explicit:true,scope:"self-training-records"}});
+  const next=async page=>({...first,revision:2,rows:await records(page)});
+  await a.locator("#weekReview").selectOption("2");await a.locator("#confidenceRating").selectOption("4");await a.locator("#saveReview").click();
+  const olderAdult=await next(a);
+  const accepted=await reviewNineFamilySync(input(olderAdult),nativeReview);
+  ck(accepted.status==="nine-family-candidate-reviewed"&&!accepted.uploadAuthorized,name+" real 50+ append accepted "+JSON.stringify(accepted));
+  await b.goto(legacy+"guides/build-your-glutes/index.html");await b.locator("#reviewNote").waitFor({timeout:5000});await b.locator("#reviewNote").fill("Fictional week four check-in");
+  const glutes=await next(b);
+  const combined=await reviewNineFamilySync(input(olderAdult,glutes),nativeReview);
+  ck(combined.status==="nine-family-candidate-reviewed"&&!combined.restoreAuthorized,name+" real independent glutes and 50+ check-ins "+JSON.stringify(combined));
+  for(const key of [keys[0],keys[3]])ck(combined.rows.find(([k])=>k===key)?.[1]===(key===keys[0]?glutes:olderAdult).rows.find(([k])=>k===key)?.[1],name+" selected actual exact bytes "+key);
+  await b.goto(legacy+"guides/weekend-warrior/index.html");await b.locator("#card0 h2 button").click();await b.locator("#card0 textarea").fill("Fictional edited starting log");
+  const weekend=await next(b),held=await reviewNineFamilySync(input(olderAdult,weekend),nativeReview);
+  ck(held.status==="review-required"&&!held.uploadAuthorized,name+" native existing weekend log edit held");
+  await a.goto(legacy+"guides/build-your-mobility/index.html");
+  await a.getByLabel("How did this movement feel?",{exact:true}).first().selectOption("comfortable");await a.getByRole("button",{name:"Save how this felt",exact:true}).first().click();
+  const mobility=await next(a);ck(mobility.rows.find(([k])=>k===keys[1])[1]!==first.rows.find(([k])=>k===keys[1])[1],name+" native mobility practice recorded");
+  const mobilityResult=await reviewNineFamilySync(input(mobility),nativeReview);
+  ck(["nine-family-candidate-reviewed","review-required"].includes(mobilityResult.status)&&!mobilityResult.uploadAuthorized,name+" native mobility change diagnostic only");
+  console.log(JSON.stringify({browser:name,scope:"real native-controller fictional routine updates; no cloud writes",olderAdult:accepted.status,disjoint:combined.status,weekend:held.status,mobility:mobilityResult.status}));
+  ck(JSON.stringify(await records(a))===JSON.stringify(mobility.rows),name+" review never changes original device");
+ }finally{await left.close();await right.close();}
  }finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,scope:"all-nine legacy source records including native history, interrupted journal, active 5K, shared safety; intercepted origins; no active restore",releaseAdmission:false}));
