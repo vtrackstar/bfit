@@ -11,6 +11,10 @@
       [
         "Loading confirmed fictional records…",
         "Checking your saved workouts…"
+      ],
+      [
+        "Local-first launch candidate · fictional diagnostic only",
+        "Public beta · Train and save your progress"
       ]
     ],
     "app/shell.mjs": [
@@ -193,6 +197,58 @@
       [
         "Concern not confirmed saved. Stop affected training and seek appropriate advice.",
         "I couldn't confirm that your concern was saved. Stop affected training and seek appropriate healthcare advice."
+      ]
+    ],
+    "milestones/first-push-up/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "milestones/first-pull-up/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "milestones/first-pistol-squat/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "milestones/first-5k/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "guides/conditioning/transactional-preview.mjs": [
+      [
+        "Backup import requires a separate migration review in this rehearsal.",
+        "You can check a saved copy, but restoring workouts is not available in this beta."
+      ]
+    ],
+    "shared/guide-navigation.js": [
+      [
+        "Return to originating guide",
+        "Return to the guide where you reported the concern"
       ]
     ]
   }
