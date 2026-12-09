@@ -5,7 +5,8 @@ import {createHash} from "node:crypto";
 import {createServer} from "node:http";
 import {mobileManager,managerPath} from "../mobile-offline/mobile-installation-adapter.mjs";
 export async function startInstalledConsentServer(){
- const root="mobile-offline-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),prefix=meta.basePath;
+ const root=process.env.BFIT_COMBINED_CANDIDATE_ROOT||"mobile-offline-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),prefix=meta.basePath;
+ assert(["mobile-offline-candidate","combined-mobile-candidate"].includes(root));
  const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
  assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.releaseAdmission,false);assert.equal(meta.deploy,false);assert.equal(prefix,"/bfit/app/");
  const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
@@ -44,8 +45,10 @@ export async function startInstalledConsentServer(){
   assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL),base+"install-worker.js");
   const start=p.getByRole("button",{name:"Start saving workouts on this device",exact:true});
   await start.waitFor();assert(await start.isDisabled());
-  await p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true}).check();
-  await start.click();await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+  const declaration=root==="combined-mobile-candidate"?p.getByRole("checkbox",{name:/starting fresh/i}):p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true});
+  await declaration.check();await start.click();
+  if(root==="combined-mobile-candidate")await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+  else await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   await cacheFingerprint(p);
  }
  return {base,files,install,cacheFingerprint,privateFixture,requestCount:()=>requests,disconnect:v=>{disconnected=v;},close:async()=>{privateFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};

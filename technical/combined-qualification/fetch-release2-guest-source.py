@@ -1,0 +1,31 @@
+"""Read-only retrieval of exact already-qualified public guest package for private CI.
+No deployment, secrets, user records or provider mutation. Reject changed sources.
+"""
+import concurrent.futures,hashlib,json,pathlib,urllib.request
+BASE="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
+SEAL="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564"
+root=pathlib.Path("combined-guest-release2-source")
+def get(p):
+    assert isinstance(p,str) and all(x and x not in (".","..") for x in p.split("/")) and "\\" not in p and "?" not in p and "#" not in p
+    url=BASE+p
+    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"BFit-combined-source-reconciliation/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+        assert r.status==200 and r.geturl()==url
+        b=r.read(8_000_001);assert len(b)<=8_000_000
+    return b
+def sha(b):return hashlib.sha256(b).hexdigest()
+def write(p,b):
+    f=root/p;f.parent.mkdir(parents=True,exist_ok=True)
+    with f.open("xb") as dest:dest.write(b)
+def run():
+    assert not root.exists()
+    manifest="app/package-inventory.json"
+    raw=get(manifest);assert sha(raw)==SEAL,"Public guest package changed; review new source before proceeding"
+    entries=json.loads(raw)["entries"]
+    assert len(entries)==95 and len({e["path"] for e in entries})==95
+    assert manifest not in {e["path"] for e in entries}
+    write(manifest,raw)
+    def check(e):
+        p=e["path"];b=get(p);assert len(b)==e["bytes"] and sha(b)==e["sha256"],p;write(p,b)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(check,entries))
+    print("Exact public guest source verified",SEAL,len(entries))
+if __name__=="__main__":run()

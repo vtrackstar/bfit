@@ -9,7 +9,8 @@ import {mobileManager,managerPath} from "./mobile-installation-adapter.mjs";
 import {readingEntries} from "../native-reliability/assembled-reading-builder.mjs";
 import {createPrivateBoundaryProbe,qualifyPrivateBoundary} from "../combined-qualification/private-cache-boundary-probe.mjs";
 assert.equal(readingEntries.length,9);
-const root="mobile-offline-candidate",dir=root+"/candidate",prefix="/bfit/app/",sha=b=>createHash("sha256").update(b).digest("hex");
+const root=process.env.BFIT_COMBINED_CANDIDATE_ROOT||"mobile-offline-candidate",dir=root+"/candidate",prefix="/bfit/app/",sha=b=>createHash("sha256").update(b).digest("hex");
+assert(["mobile-offline-candidate","combined-mobile-candidate"].includes(root));
 const raw=readFileSync(join(dir,"app/package-inventory.json")),inventory=JSON.parse(raw),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(review.candidateSeal,sha(raw));assert.equal(review.releaseAdmission,false);
 const files=new Map(inventory.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
@@ -53,10 +54,12 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
    const start=p.getByRole("button",{name:"Start saving workouts on this device",exact:true});
    await start.waitFor();ck(await start.isDisabled(),label+" fresh start requires declaration");
-   await p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true}).check();
+   const declaration=root==="combined-mobile-candidate"?p.getByRole("checkbox",{name:/starting fresh/i}):p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true});
+   await declaration.check();
    ck(await start.isEnabled(),label+" explicit declaration enables fresh start");
    await start.click();
-   await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+   if(root==="combined-mobile-candidate")await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+   else await p.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
   }
   async function installReading(){
    await q.goto(base+"offline/pilot.html");try{await q.locator("#choices:not([disabled])").waitFor();}catch(e){throw Error(label+" reading init "+JSON.stringify(await q.evaluate(async()=>({screen:document.body.innerText,controller:navigator.serviceWorker.controller?.scriptURL,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.scriptURL,waiting:r.waiting?.scriptURL,installing:r.installing?.scriptURL}))}))),{cause:e});}
