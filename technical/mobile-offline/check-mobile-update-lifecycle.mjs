@@ -56,6 +56,7 @@ try{
    ck(await p.evaluate(async n=>!await caches.has(n)&&!(await navigator.serviceWorker.getRegistration())?.active,name(a)),engine+" cancelled partial cohort not active");
    slow=false;await dl.click();await status.filter({hasText:"Saved download verified."}).waitFor();
    ck(!await cancel.isVisible(),engine+" verified retry cannot be cancelled");
+   ck((await p.locator("#versions").innerText()).startsWith("1 training download cache found"),engine+" one cached training version reported");
    const training=await ctx.newPage();await training.goto(origin+entry);await training.getByRole("heading",{name:"BFit test one"}).waitFor();
    await training.evaluate(()=>localStorage.setItem("fixture-workout","retain"));
    const update=p.getByRole("button",{name:"Check for an update",exact:true});
@@ -66,6 +67,8 @@ try{
    corrupt=false;await update.click();await status.filter({hasText:"Update downloaded."}).waitFor({timeout:50000});
    ck(await training.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r?.active&&!!r?.waiting;}),engine+" valid update waits for active windows");
    ck(await training.evaluate(async ({a,b})=>await caches.has(a)&&await caches.has(b),{a:name(a),b:name(b)}),engine+" both complete cohorts retained");
+   ck((await p.locator("#versions").innerText()).startsWith("2 training download caches found"),engine+" two cached versions reported during update");
+   ck(await p.getByText("Do not clear website data to remove an old download.",{exact:false}).isVisible(),engine+" record preservation guidance visible");
    await training.close();await p.close();
    const q=await ctx.newPage();await q.goto(origin+entry);await q.getByRole("heading",{name:"BFit test two"}).waitFor({timeout:50000});
    ck(await q.evaluate(()=>localStorage.getItem("fixture-workout")==="retain"),engine+" successor preserves local marker");
@@ -75,4 +78,4 @@ try{
   }finally{slow=false;offline=false;corrupt=false;await browser.close();}
  }
 }finally{for(const t of timers)clearTimeout(t);server.closeAllConnections();await new Promise(r=>server.close(r));}
-console.log(JSON.stringify({checks,scope:"mobile adapter cancellation and successor lifecycle; synthetic static content, not native record qualification",releaseAdmission:false}));
+assert.equal(checks,36);console.log(JSON.stringify({checks,scope:"mobile adapter cancellation and successor lifecycle; synthetic static content, not native record qualification",releaseAdmission:false}));
