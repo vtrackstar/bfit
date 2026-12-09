@@ -56,4 +56,6 @@ def run(base,next_rows):
         require(db.execute("SELECT revision FROM bfit_training_candidate.head WHERE account_id=%s",(X,)).fetchone()["revision"]==2,"owner commit missing")
         require(db.execute("SELECT revision FROM bfit_training_candidate.head WHERE account_id=%s",(Y,)).fetchone()["revision"]==1,"rival changed")
         require(db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==1,"duplicate or interrupted event")
+        from .run_provider_history_control_rehearsal import run as control_rehearsal
+        control_rehearsal(db,root,token,config,proof,active,call,r)
     print(json.dumps(dict(audit="provider-history-transaction-candidate",nativeOriginRevisions=2,exactAppend=True,replayNoop=True,denials=8,sessionRechecked=True,ownerIsolation=True,transactionRollback=True,roleMembershipAbsent=True,realProviderSession=False,actualNativeReview=False,hostedWriteEnabled=False,releaseAdmission=False)))

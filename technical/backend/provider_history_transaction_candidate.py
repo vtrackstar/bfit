@@ -1,6 +1,6 @@
 """Local provider-compatible append service rehearsal, not a remote endpoint.
 Trusted verifier/session and native-review callbacks are synthetic in CI.
-Initial seed and lifecycle/consent mutation remain separate, unimplemented paths.
+Initial seed remains unimplemented; controls use a separate restricted role.
 """
 from psycopg.types.json import Jsonb
 from .contracts import Hold,require
@@ -20,6 +20,13 @@ def resolve(token,config,verify,current,clock):
 def bind(db,subject,account):
     db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(subject,account))
 
+def lock_account(db,account):
+    db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241029))",(account,))
+
+def require_unbound(db):
+    row=db.execute("SELECT coalesce(current_setting('bfit.training_subject',true),'') AS subject,coalesce(current_setting('bfit.training_account',true),'') AS account").fetchone()
+    require(row==dict(subject="",account=""),"unexpected preexisting account binding")
+
 def identity(db,p,request):
     row=db.execute("SELECT account_id,auth_subject,lifecycle,revision FROM bfit_account.identity WHERE auth_subject=%s",(p["sub"],)).fetchone()
     require(row and str(row["account_id"])==request["account"] and str(row["auth_subject"])==p["sub"] and row["lifecycle"]=="active" and row["revision"]==request["identityRevision"],"account mapping or lifecycle changed")
@@ -30,6 +37,9 @@ def identity(db,p,request):
 def recover(db,account,rev):
     a=db.execute("SELECT revision,digest,body FROM bfit_training_candidate.anchor WHERE account_id=%s AND revision<=%s ORDER BY revision DESC LIMIT 1",(account,rev)).fetchone()
     require(a and a["revision"]==1+((rev-1)//INTERVAL)*INTERVAL and a["body"]["revision"]==a["revision"],"missing checkpoint")
+    if a["revision"]>1:
+        e=db.execute("SELECT body,fingerprint,next_digest FROM bfit_training_candidate.event WHERE account_id=%s AND revision=%s",(account,a["revision"])).fetchone()
+        require(e and fingerprint(e["body"])==e["fingerprint"] and e["body"]["nextDigest"]==e["next_digest"]==a["digest"],"checkpoint event mismatch")
     es=db.execute("SELECT revision,base_digest,next_digest,body,fingerprint FROM bfit_training_candidate.event WHERE account_id=%s AND revision>%s AND revision<=%s ORDER BY revision LIMIT %s",(account,a["revision"],rev,INTERVAL)).fetchall()
     require([e["revision"] for e in es]==list(range(a["revision"]+1,rev+1)) and all(fingerprint(e["body"])==e["fingerprint"] and e["body"]["baseDigest"]==e["base_digest"] and e["body"]["nextDigest"]==e["next_digest"] for e in es),"event inventory mismatch")
     return replay(a["body"],[e["body"] for e in es],rev,expected_anchor_digest=a["digest"])
@@ -44,9 +54,9 @@ def append(db,request,token,config,verify,current,clock,review,*,fictional=False
     a=request["account"];intent=request["intent"];f=fingerprint(e)
     with db.transaction():
         p=resolve(token,config,verify,current,clock)
-        # Future lifecycle, consent, deletion and recovery writers must use
-        # this same lock; no such production writers exist in this candidate.
-        db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241029))",(a,))
+        # All candidate writers and controls share this lock. No production route.
+        lock_account(db,a)
+        require_unbound(db)
         bind(db,p["sub"],a)
         before=identity(db,p,request)
         h=db.execute("SELECT revision,generation,digest FROM bfit_training_candidate.head WHERE account_id=%s",(a,)).fetchone()
