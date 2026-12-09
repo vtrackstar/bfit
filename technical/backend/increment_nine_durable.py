@@ -57,8 +57,15 @@ def continuity(old,new,*,scope=None):
                 require(isinstance(h,list) and isinstance(j,list) and len(j)==len(h)+1 and hash_value(j[:-1])==hash_value(h),"exact prior mobility history required")
                 e=j[-1]
                 require(isinstance(e,dict) and e.get("result")=="comfortable" and e.get("recovered") is False and isinstance(e.get("date"),str) and e.get("level")==old.get("level") and e.get("reps")==old.get("reps") and old.get("paused") is False and new.get("paused") is False and not e.get("interrupted"),"stable comfortable practice required")
-                new["history"]=h
-                require(hash_value(old)==hash_value(new),"mobility progression requires separate review")
+                from datetime import datetime
+                try:
+                    date=datetime.fromisoformat(e["date"].replace("Z","+00:00"))
+                    require(date.tzinfo is not None and all(isinstance(v.get("date"),str) and v["date"][:10]!=e["date"][:10] for v in h),"duplicate or invalid practice date")
+                except (ValueError,TypeError,AttributeError):raise Hold("invalid practice date")
+                expected=dict(old,history=j,recheck=False,streak=0,budgetDeferred=False)
+                unchanged=dict(old,history=j)
+                require(hash_value(new) in (hash_value(expected),hash_value(unchanged)),"mobility progression requires separate review")
+                new.clear();new.update(old)
                 changed_entries.append((ident,hash_value(e)))
             require(len(changed_entries)==1,"one mobility movement required")
             changes.append(changed_entries[0])
