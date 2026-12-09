@@ -116,6 +116,8 @@ def run():
     from .training_sync_control import control
     shadow.create()
     try:
+        protocol=shadow.qualify_lock_protocol(t,o,owners[1][1],owners[2][0])
+        print(json.dumps(dict(audit="combined-shadow-owner-lock-protocol",**protocol,releaseAdmission=False)))
         auth=lambda db:identity(t,o)
         shadow.seed(t,o,expected[0],auth)
         rival_t,rival_o=owners[1];rival_auth=lambda db:identity(rival_t,rival_o)

@@ -36,9 +36,39 @@ def lock(db,t,o):
     require(all(isinstance(x,str) and x.startswith("fixture-scale-") and len(x)<100 for x in (t,o)),"fixture scope only")
     db.execute("SET LOCAL lock_timeout = '5s'")
     db.execute("SET LOCAL statement_timeout = '10s'")
-    # Shared with existing control/fence path while qualification is isolated.
-    # Owner-scoped lock migration must be coordinated across all writers.
-    db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(t,))
+    # Always acquire shared tenant gate BEFORE owner lock. Existing account
+    # controls and authoritative writes take the same tenant gate exclusively.
+    # Distinct two-integer advisory key space for owner locks. Collisions
+    # serialize extra work, never permit unsafe concurrent owner access.
+    db.execute("SELECT pg_advisory_xact_lock_shared(hashtextextended(%s,58241009))",(t,))
+    db.execute("SELECT pg_advisory_xact_lock(58241019,hashtext(%s))",(owner_key(t,o),))
+
+def owner_key(t,o):
+    return json.dumps([t,o],ensure_ascii=False,separators=(",",":"))
+
+def qualify_lock_protocol(t,o,other_owner,other_tenant):
+    """Observe actual conflicting locks without timing-dependent sleeps."""
+    ci_only()
+    require(o!=other_owner and t!=other_tenant,"distinct test scopes")
+    with connect() as held,held.transaction():
+        lock(held,t,o)
+        with connect() as probe,probe.transaction():
+            def test(query,params):
+                return probe.execute(query,params).fetchone()["acquired"]
+            require(test("SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s,58241009)) acquired",(t,)) is True,"shared tenant gate blocked")
+            require(test("SELECT pg_try_advisory_xact_lock(58241019,hashtext(%s)) acquired",(owner_key(t,o),)) is False,"same owner lock admitted")
+            require(test("SELECT pg_try_advisory_xact_lock(58241019,hashtext(%s)) acquired",(owner_key(t,other_owner),)) is True,"unrelated owner blocked")
+            require(test("SELECT pg_try_advisory_xact_lock(hashtextextended(%s,58241009)) acquired",(t,)) is False,"exclusive legacy control admitted")
+            require(test("SELECT pg_try_advisory_xact_lock(hashtextextended(%s,58241009)) acquired",(other_tenant,)) is True,"unrelated tenant blocked")
+    with connect() as legacy,legacy.transaction():
+        legacy.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(t,))
+        with connect() as probe,probe.transaction():
+            require(probe.execute("SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s,58241009)) acquired",(t,)).fetchone()["acquired"] is False,"shadow bypassed exclusive legacy control")
+    # Both transactions have closed. Verify locks are not leaked.
+    with connect() as fresh,fresh.transaction():
+        require(fresh.execute("SELECT pg_try_advisory_xact_lock(hashtextextended(%s,58241009)) acquired",(t,)).fetchone()["acquired"] is True,"tenant gate leaked")
+        require(fresh.execute("SELECT pg_try_advisory_xact_lock(58241019,hashtext(%s)) acquired",(owner_key(t,o),)).fetchone()["acquired"] is True,"owner lock leaked")
+    return dict(sharedTenantGate=True,sameOwnerSerialized=True,otherOwnerIndependent=True,legacyExclusiveGatePreserved=True,otherTenantIndependent=True,legacyBlocksShadow=True,locksReleased=True,activeAuthorityChanged=False)
 
 def guard(db,t,o,session_guard,write=False):
     a=session_guard(db)
