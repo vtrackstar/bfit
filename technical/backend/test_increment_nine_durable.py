@@ -68,6 +68,37 @@ class IncrementTests(unittest.TestCase):
         identity=dict(tenant=self.tenant,actor=self.owner,role="client",verified=True,fresh=True,online=True)
         control(self.tenant,self.owner,identity,"pause",fictional=True)
         self.assertEqual(read(),latest);self.assertEqual(self.history(),[self.prior,self.next])
+    def test_repeated_increment_chain(self):
+        from .nine_history_export import export_nine_history
+        from .increment_nine_durable import MAX_REVISIONS
+        first_binding=copy.deepcopy(self.b);first_payload=copy.deepcopy(self.next)
+        self.save()
+        prior=first_payload
+        def snapshot(p,rev):return snapshot_digest(dict(subject=self.owner,revision=rev,quarantined=False,rows=p),self.owner)
+        def next_update(previous,base_revision):
+            p=copy.deepcopy(previous)
+            for row in p:
+                if row[0]==KEY:
+                    v=json.loads(row[1]);v["app"]["history"]["external"].append({"id":"outside-"+str(base_revision)});v["app"]["revision"]+=1;row[1]=json.dumps(v,separators=(",",":"))
+            b=dict(first_binding,baseRevision=base_revision,remoteRevision=base_revision,sourceRevision=base_revision+5,baseDigest=snapshot(previous,base_revision),localDigest=snapshot(p,base_revision+1),candidateDigest=candidate_digest(self.owner,p))
+            return b,p
+        expected=[self.prior,first_payload]
+        for base_revision in range(2,12):
+            b,p=next_update(prior,base_revision)
+            self.assertEqual(self.save(binding=b,payload=p,intent="fixture-increment-"+str(base_revision))["revision"],base_revision+1)
+            expected.append(p);prior=p
+        self.assertEqual(self.history(),expected)
+        self.assertEqual(self.save(binding=first_binding,payload=first_payload)["status"],"fictional-increment-replay-noop")
+        with self.assertRaises(Hold):self.save(binding=first_binding,payload=first_payload,intent="fixture-stale")
+        with self.assertRaises(Hold):self.save(binding=dict(first_binding,baseRevision=MAX_REVISIONS,remoteRevision=MAX_REVISIONS))
+        latest=export_nine_history(self.tenant,self.owner,session_guard=self.guard,fictional=True)
+        self.assertEqual(latest["latestRevision"],12);self.assertEqual(latest["record"]["payload"],expected[-1])
+        middle=export_nine_history(self.tenant,self.owner,session_guard=self.guard,revision=6,fictional=True)
+        self.assertEqual(middle["record"]["payload"],expected[5]);self.assertEqual(middle["inventory"],latest["inventory"])
+        with connect() as db:
+            count=db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(self.tenant,self.owner)).fetchone()["n"]
+        self.assertEqual(count,13)
+        print("BFIT_BOUNDED_INCREMENT_CHAIN",dict(revisions=12,blobs=count,oldRetryNoop=True,staleIntentDenied=True))
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
         for rev in (5,7,4,True,"6",None):
