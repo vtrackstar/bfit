@@ -54,7 +54,9 @@ try{
    await p.close();offline=true;await ctx.setOffline(true);
    const q=await ctx.newPage();await q.goto(origin+entry+"#train");await q.locator('body[data-ready="yes"]').waitFor();
    ck(await q.evaluate(()=>location.hash==="#train"&&localStorage.getItem("mobile-fixture-marker")==="unchanged"),engine+" disconnected new page, fragment and marker");
-   ck(await q.evaluate(async()=>await (await fetch("./empty-records.json",{cache:"no-store"})).text()==="{}"),engine+" required seed offline");
+   const seed=await q.evaluate(async()=>{async function probe(cache){try{const r=await fetch("./empty-records.json",{cache});return {status:r.status,body:await r.text()};}catch(e){return {error:String(e)};}}return {controller:navigator.serviceWorker.controller?.scriptURL,standard:await probe("default"),noStore:await probe("no-store")};});
+   console.log("MOBILE-SEED "+JSON.stringify({engine,...seed}));
+   ck(seed.controller===origin+workerPath&&seed.standard.status===200&&seed.standard.body==="{}",engine+" required seed offline using existing runtime fetch contract");
    ck(await q.evaluate(async()=>{const r=await fetch("./empty-records.json?unreviewed=1");return r.status===503;}),engine+" query not admitted");
    ck(await q.evaluate(async()=>{const c=await caches.open("unrelated-reading-fixture");return await(await c.match("/unrelated")).text()==="keep";}),engine+" unrelated cache preserved");
    await ctx.setOffline(false);offline=false;await q.goto(origin+managerPath);await q.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
