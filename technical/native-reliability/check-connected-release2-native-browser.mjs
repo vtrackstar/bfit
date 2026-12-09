@@ -34,7 +34,10 @@ const setup=async p=>{await go(p,"app/index.html#today");await p.getByRole("chec
 async function completePistolWorkout(p,expectedWorkouts){
   const status=async host=>{for(const side of ["Left side","Right side"]){const g=host.getByRole("group",{name:side,exact:true});await g.getByLabel("How does this side feel?",{exact:true}).selectOption("normal");await g.getByLabel("Recovery",{exact:true}).selectOption("normal");await g.getByLabel("Can you enter and leave the movement safely?",{exact:true}).selectOption("yes");await g.getByLabel("I can safely use a sturdy fixed hand support.",{exact:true}).check();await g.getByLabel("If the other leg is paused, I can enter and exit without relying on it.",{exact:true}).check();}};
   const start=p.locator("#screen .card").filter({has:btn(p,"Start today's workout")});await status(start);await btn(p,"Start today's workout").click();
-  await btn(p,"Record set").first().waitFor();
+  try{await btn(p,"Record set").first().waitFor();}catch(e){
+   console.log(JSON.stringify({audit:"pistol-start-diagnostic",screen:await p.locator("#screen-title").textContent(),message:await p.locator("#message").textContent(),headings:await p.locator("#screen h3").allTextContents()}));
+   throw e;
+  }
   const remaining=await btn(p,"Record set").count();assert(remaining>0&&remaining<=20,"bounded native workout rows");
   for(let i=0;i<remaining;i++){const card=p.locator("#screen > .card").filter({has:btn(p,"Record set")}).first(),attempt=card.getByRole("spinbutton",{name:/Actual .* attempted/}),controlled=card.getByRole("spinbutton",{name:/Actual controlled/}),target=await attempt.getAttribute("max");await attempt.fill(target);await controlled.fill(target);await card.getByLabel("How did the movement feel?",{exact:true}).selectOption("controlled");await card.getByLabel("Hand help",{exact:true}).selectOption("two-hands");await card.getByLabel("Repeatable depth marker or comfortable range",{exact:true}).fill("Comfortable shallow range");const title=await card.locator(":scope > h3").innerText();await card.getByLabel("Free leg",{exact:true}).selectOption(/both/i.test(title)?"not-applicable":"bent");for(const [label,value] of [["Stable seat height (cm)","50"],["Wedge height (cm)","2"],["Weight (kg)","2"]]){const input=card.getByLabel(label,{exact:true});if(await input.count())await input.fill(value);}await card.getByLabel("No pain or uncertainty during this set.",{exact:true}).check();await card.getByRole("button",{name:"Record set",exact:true}).click();await poll(async()=>await btn(p,"Record set").count()===remaining-i-1,"recorded prescribed row "+(i+1));}
   const finish=p.locator("#screen .card").filter({has:btn(p,"Save Workout")});await status(finish);await btn(p,"Save Workout").click();await p.waitForURL(/#progress$/);
@@ -160,7 +163,7 @@ async function replay_first_pistol_squat(p,snapshot,origin,name){
    // Find the next actual scheduled workout day without editing the plan.
    const start=await p.evaluate(()=>Date.now()),days=[];
    let scheduled=false;
-   for(let offset=3;offset<=10;offset++){
+   for(let offset=0;offset<=7;offset++){
     await p.clock.setFixedTime(new Date(start+offset*86400000));
     // A hash-only navigation would leave the old render and replay state
     // alive. Force the real boot path, which reloads the journal on this date.
@@ -173,7 +176,10 @@ async function replay_first_pistol_squat(p,snapshot,origin,name){
      return {day,weekday:d.getDay(),decoded:j?.ok===true,scheduled:j?.state?.plan?.sessions?.map(s=>s.day),pending:j?.state?.dailyChecks?.filter(c=>c.status==="pending").length,active:!!j?.state?.activeSession,headings:[...document.querySelectorAll("#screen h2,#screen h3")].map(x=>x.textContent).slice(0,12),message:document.querySelector("#message")?.textContent};
     },prior);
     days.push(info);
-    if(await btn(p,"Start today's workout").isVisible()){scheduled=true;break;}
+    if(info.decoded&&await btn(p,"Start today's workout").isVisible()){
+     const elapsed=await p.evaluate(raw=>{const d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");const j=globalThis.BFitPistolJournal.decode(raw,day);return globalThis.BFitPistolJournal&&j.ok?(Date.parse(day)-Date.parse(j.state.history.at(-1).date))/86400000:-1;},prior);
+     if(elapsed>=3){scheduled=true;break;}
+    }
    }
    if(!scheduled)console.log(JSON.stringify({audit:"pistol-scheduling-diagnostic",days}));
    assert(scheduled,"scheduled native pistol workout available within seven-day window");
@@ -507,9 +513,9 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   });
   assert.equal(head.latest.latestRevision,7);
   for(const [key,scope,replay] of [
+   ["bfit-first-pistol-squat-v1","restored-pistol-journal-v1",replay_first_pistol_squat],
    ["bfit-first-pushup-v1","restored-pushup-session-v1",replay_first_push_up],
-   ["bfit-first-pullup-v1","restored-pullup-session-v1",replay_first_pull_up],
-   ["bfit-first-pistol-squat-v1","restored-pistol-journal-v1",replay_first_pistol_squat]
+   ["bfit-first-pullup-v1","restored-pullup-session-v1",replay_first_pull_up]
   ])await commitNextFamily(key,scope,snapshot=>replay(one.p,snapshot,privateBase,"restored-chromium"));
   await commitNextFamily("bfit-first-5k-dev-v1","restored-5k-finalized-session-v1",snapshot=>replay_first_5k(one.p,snapshot,privateBase));
   assert.equal(head.latest.latestRevision,11);
