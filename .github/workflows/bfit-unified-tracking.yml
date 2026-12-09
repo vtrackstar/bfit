@@ -69,3 +69,13 @@ jobs:
         env:
           HOME: /root
         run: node technical/native-reliability/check-tracking-broad-audit.mjs
+      - name: Qualify exact sealed asset HTTP and installation boundary
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          HOME: /root
+        run: node technical/native-reliability/check-tracking-sealed-offline.mjs
+      - name: Qualify native completed shortened skipped and held visits
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          HOME: /root
+        run: node technical/native-reliability/check-tracking-glutes-safety.mjs
