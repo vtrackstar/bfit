@@ -1,0 +1,23 @@
+// Request-local work reduction; test doubles count calls, not real latency.
+import assert from "node:assert/strict";
+import {reviewNativeSync} from "../native-reliability/native-sync-review.fixture.mjs";
+import {snapshotDigest} from "./training-sync-contract.mjs";
+Object.defineProperty(globalThis,"location",{value:Object.freeze({origin:"http://127.0.0.1:8765"})});
+const subject="fixture-efficiency",key="bfit-first-pushup-v1",pull="bfit-first-pullup-v1";
+const row=(k,n)=>[k,JSON.stringify({history:Array.from({length:n},(_,i)=>({i}))})];
+const snap=(revision,rows)=>({subject,revision,rows,quarantined:false});
+const base=snap(1,[row(key,1)]),local=snap(2,[row(key,2)]),remote=structuredClone(base);
+const run=async (b,l,r,validator)=>reviewNativeSync({base:b,local:l,remote:r,expectedSubject:subject,consent:{subject,explicit:true,scope:"self-training-records"}},{subject,intent:"fixture-efficiency",baseDigest:await snapshotDigest(b),baseRevision:b.revision,localRevision:l.revision,remoteRevision:r.revision},validator);
+let calls=0,held=false;
+const validate=s=>{calls++;return {guides:["first-push-up","first-pull-up","first-pistol-squat","first-5k"].map(guide=>({guide,status:"native-valid",safety:held?"held":"no-recorded-hold",interrupted:false})),attempt:"absent"};};
+let result=await run(base,local,remote,validate);
+assert.equal(result.status,"native-evidence-reviewed");assert.equal(calls,2);
+assert.equal(result.observedHistoryPreserved,true);assert.equal(result.applyAuthorized,false);
+held=true;result=await run(base,local,remote,validate);
+assert.equal(result.status,"review-required");assert.equal(calls,4,"no cached report across requests");
+held=false;calls=0;
+result=await run(base,local,snap(3,[row(key,1),row(pull,1)]),validate);
+assert.equal(result.status,"native-evidence-reviewed");assert.equal(calls,4,"distinct merged candidate not reused");
+calls=0;result=await run(base,snap(2,[row(key,0)]),remote,validate);
+assert.equal(result.status,"review-required");assert.equal(calls,2,"history loss remains blocked");
+console.log(JSON.stringify({commonPathNativeCallsBefore:4,commonPathNativeCallsAfter:2,distinctPathNativeCalls:4,crossRequestReuse:false,realLatencyMeasured:false,releaseAdmission:false}));
