@@ -19,9 +19,19 @@ function movementIndex(a){
  if(!Array.isArray(a)||a.length>200)throw Error("Movement inventory unavailable");
  const m=new Map();for(const x of a){const k=identity(x);if(!k||m.has(k)||!Array.isArray(x.history))throw Error("Ambiguous movement");m.set(k,x);}return m;
 }
+// Narrow native feedback transition: comfortable, not recovered, no progression.
+// The native engine explicitly clears recheck/budgetDeferred and resets streak.
+export function stableMobilityPractice(old,next){
+ if(!obj(old)||!obj(next)||!Array.isArray(old.history)||!Array.isArray(next.history)||next.history.length!==old.history.length+1||!prefix(old.history,next.history))return false;
+ const e=next.history.at(-1);
+ if(!obj(e)||e.result!=="comfortable"||e.recovered!==false||typeof e.date!=="string"||!Number.isFinite(Date.parse(e.date))||old.history.some(h=>typeof h.date!=="string"||h.date.slice(0,10)===e.date.slice(0,10))||e.level!==old.level||e.reps!==old.reps||old.paused!==false||next.paused!==false||e.interrupted)return false;
+ const expected={...old,history:next.history,recheck:false,streak:0,budgetDeferred:false};
+ const canonical=v=>Array.isArray(v)?v.map(canonical):obj(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+ return JSON.stringify(canonical(expected))===JSON.stringify(canonical(next))||equal(omit(old,["history"]),omit(next,["history"]));
+}
 function preserveMovements(a,b){
  const old=movementIndex(a),next=movementIndex(b);
- return [...old].every(([k,v])=>next.has(k)&&prefix(v.history,next.get(k).history)&&equal(omit(v,["history"]),omit(next.get(k),["history"])));
+ return [...old].every(([k,v])=>next.has(k)&&(stableMobilityPractice(v,next.get(k))||prefix(v.history,next.get(k).history)&&equal(omit(v,["history"]),omit(next.get(k),["history"]))));
 }
 export function weekendCompletion(a,b){
  if(!obj(a)||!obj(b)||!obj(a.logs)||!obj(b.logs)||!equal(omit(a,["logs"]),omit(b,["logs"])))return false;
