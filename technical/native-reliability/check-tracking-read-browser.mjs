@@ -59,6 +59,8 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  ck((await p.locator(".training-progress-results").innerText()).includes("1 weekly review"),name+" hidden routine history still accessible");
  await p.locator(".training-progress-results details summary").click();
  ck((await p.locator(".training-progress-results details").innerText()).includes("Weekly review")&&(await p.locator(".training-progress-results details").innerText()).includes("Week 1"),name+" real weekly detail no fabricated date");
+ await p.getByRole("combobox",{name:"Show entries from",exact:true}).selectOption("week");ck(await p.locator(".training-progress-results details").count()===0&&await p.getByText("No saved entries in this date view. Undated entries are available separately.",{exact:true}).isVisible(),name+" no invented review date");
+ await p.getByRole("combobox",{name:"Show entries from",exact:true}).selectOption("undated");ck(await p.locator(".training-progress-results details").count()===1,name+" undated review remains accessible");
  ck(!/(fixture|quarantine|diagnostic|projection|native record)/i.test(await p.locator("main").innerText()),name+" public-facing language");
  for(const width of [320,390,768,1366]){await p.setViewportSize({width,height:844});ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" dashboard responsive "+width);}
  await p.getByRole("button",{name:"Refresh saved training",exact:true}).click();await p.locator("#progress-program-filter").waitFor();
