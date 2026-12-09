@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createAccountSyncTransport} from "./account-sync-transport.fixture.mjs";
-const requests=[];let revision=0,rows=[],receipt="receipt-unknown",interrupt=false;
+const requests=[];let revision=0,rows=[],receipt="receipt-unknown",interrupt=false,wrongReadback=false;
 const fetcher=async(path,opt)=>{
  requests.push({path,opt});const b=opt.body?JSON.parse(opt.body):null;
  let data;
@@ -8,7 +8,7 @@ const fetcher=async(path,opt)=>{
  else if(path.endsWith("/control"))data={state:"not-paused",revision:0,pending:null,deleted:false,localRecordsChanged:false};
  else if(path.endsWith("/receipt")){if(b.operation==="reserve")receipt="reserved";if(b.operation==="abandon")receipt="abandoned";data={status:receipt};}
  else if(b){revision++;rows=b.rows;receipt="already-committed";if(interrupt)throw Error("Lost reply");data={status:"fictional_snapshot_committed",revision};}
- else data=revision?{status:"fictional_snapshot",revision,payload:rows}:{status:"no_snapshot"};
+ else data=revision?{status:"fictional_snapshot",revision,payload:wrongReadback?[["bfit-first-pushup-v1",'{"history":[999]}']]:rows}:{status:"no_snapshot"};
  return {ok:true,json:async()=>({...data,environment:"synthetic",production_enabled:false})};
 };
 const c=createAccountSyncTransport(fetcher),first=[["bfit-first-pushup-v1",'{"history":[1]}']];
@@ -20,10 +20,13 @@ assert.equal((await c.confirm({...p,explicit:true})).status,"fictional-synchroni
 assert.equal((await c.prepare(first,"fixture-intent-b")).status,"unchanged");assert.equal(revision,1);
 p=await c.prepare([["bfit-first-pushup-v1",'{"history":[1,2]}']],"fixture-intent-c");interrupt=true;
 assert.equal((await c.confirm({...p,explicit:true})).status,"review-required");
+wrongReadback=true;
+assert.equal((await c.recover()).status,"review-required");assert.equal(c.reset(),false);assert.equal(revision,2);
+wrongReadback=false;
 assert.equal((await c.recover()).status,"already-committed");assert.equal(revision,2);
 assert.equal(requests.filter(r=>r.path.endsWith("/snapshot")&&r.opt.method==="POST").length,2);
 c.reset();assert.equal((await c.prepare(first,"fixture-intent-d")).status,"review-required");
-console.log(JSON.stringify({scope:"isolated transport with mock HTTP responses; no actual service",checks:13,releaseAdmission:false}));
+console.log(JSON.stringify({scope:"isolated transport with mock HTTP responses; no actual service",checks:16,releaseAdmission:false}));
 
 let privacyCalls=[],serverState="not-paused",serverRevision=0,lost=true;
 const privacyClient=createAccountSyncTransport(async(path,opt)=>{
