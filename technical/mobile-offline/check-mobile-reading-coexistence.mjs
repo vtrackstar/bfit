@@ -10,12 +10,13 @@ const root="mobile-offline-candidate",dir=root+"/candidate",prefix="/bfit/app/",
 const raw=readFileSync(join(dir,"app/package-inventory.json")),inventory=JSON.parse(raw),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(review.candidateSeal,sha(raw));assert.equal(review.releaseAdmission,false);
 const files=new Map(inventory.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
-let offline=false;
+let offline=false,corruptTraining=false;
 const server=createServer((q,r)=>{
  const u=new URL(q.url,"http://127.0.0.1");r.setHeader("Cache-Control","no-store");
  if(offline){q.socket.destroy();return;}
  if(q.method!=="GET"||!u.pathname.startsWith(prefix)){r.writeHead(404);r.end();return;}
- const path=u.pathname.slice(prefix.length),b=(!u.search||path.startsWith("offline/"))?files.get(path):null;
+ const path=u.pathname.slice(prefix.length);let b=(!u.search||path.startsWith("offline/"))?files.get(path):null;
+ if(corruptTraining&&path==="app/empty-records.json"&&b)b=Buffer.concat([b,Buffer.from("corrupt")]);
  if(!b){r.writeHead(404);r.end();return;}
  r.setHeader("Content-Type",path.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(path)?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":path.endsWith(".png")?"image/png":"application/octet-stream");r.end(b);
 });
@@ -32,7 +33,16 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const label=engine+" "+order;
   async function installTraining(){
    await p.goto(origin+managerPath);
-   await p.getByRole("button",{name:"Download training",exact:true}).click();
+   const download=p.getByRole("button",{name:"Download training",exact:true});
+   if(order==="reading-first"){
+    const readingState=()=>q.evaluate(async()=>{const out=[];for(const n of (await caches.keys()).sort()){if(n.startsWith("bfit-mobile-training-v1-"))continue;const c=await caches.open(n);for(const req of await c.keys()){const r=await c.match(req),bytes=await r.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");out.push([n,req.url,hash]);}}return out.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));});
+    const previous=await readingState();ck(previous.length>0,label+" real reading cached before rejected install");
+    corruptTraining=true;try{await download.click();await p.getByRole("status").filter({hasText:"Download could not be confirmed."}).waitFor();}finally{corruptTraining=false;}
+    ck(await p.evaluate(async()=>!(await caches.keys()).some(n=>n.startsWith("bfit-mobile-training-v1-"))),label+" failed training install cleans only partial training cohort");
+    ck(JSON.stringify(await readingState())===JSON.stringify(previous),label+" rejected training install preserves exact reading cache bytes");
+    ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" reading remains available after rejected training install");
+   }
+   await download.click();
    await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
    await p.getByRole("link",{name:"Open BFit training"}).click();
    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -78,4 +88,4 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.setOffline(false);offline=false;await ctx.close();
  }}finally{offline=false;await browser.close();}
 }}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
-assert.equal(checks,78);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
+assert.equal(checks,90);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
