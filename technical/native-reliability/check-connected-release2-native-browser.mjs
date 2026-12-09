@@ -6,6 +6,7 @@ import {chromium,firefox,webkit} from "playwright";
 import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
 import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
 import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
+import {createInitialNineLink} from "../app-integration/initial-nine-family-link.fixture.mjs";
 import {createHash} from "node:crypto";
 const root="account-release2-source",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
 const rawManifest=readFileSync(root+"/app/package-inventory.json"),digest=b=>createHash("sha256").update(b).digest("hex");assert.equal(digest(rawManifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
@@ -125,11 +126,23 @@ async function aggregate(name,kind){
   if(metadata.length)assert.equal(decision.status,"review-required","metadata not silently ignored");
   const localReview=await reviewFreshLocalSource({observation:{status:"ready",snapshot},subject:owner,reviewNative:async s=>reviewNative(p)(candidate(s))});
   assert(!localReview.uploadAuthorized&&!localReview.restoreAuthorized&&!localReview.trainingAuthorized);
+  assert.equal(localReview.status,"local-candidate-reviewed","exact combined fresh source must qualify");
   if(localReview.status==="local-candidate-reviewed"){
    assert.equal(localReview.candidate.rows.length,9);assert.deepEqual(new Map(localReview.candidate.rows),new Map(native));
    assert.equal(localReview.retainedLocal.baseline,categories.baseline);assert.equal(localReview.retainedLocal.receipts,categories.receipts);
    const admitted=await reviewNineFamilySync(input(localReview.candidate),reviewNative(p));assert.equal(admitted.status,"nine-family-candidate-reviewed");assert.equal(admitted.recordCount,9);
   }
+  // The actual native source is read again at preview and explicit confirmation.
+  // Only the destination/identity is fictional. No source edits or upload.
+  const destination={subject:owner,tenant:"fixture-release-two-tenant",epoch:1,verified:true,fresh:true,destination:{subject:owner,revision:0,quarantined:false,rows:[]}};
+  const link=createInitialNineLink({inspectLocal:async()=>({status:"ready",snapshot:await getSnapshot(p)}),resolveDestination:async()=>structuredClone(destination),reviewNative:async s=>reviewNative(p)(candidate(s))});
+  const preview=await link.review();assert.equal(preview.status,"initial-link-preview");assert.equal(preview.preview.recordCount,9);assert.equal(preview.preview.localReceiptCount,categories.receipts);
+  assert.equal(preview.preview.sourceDigest,localReview.sourceDigest);
+  const confirmation=await link.confirm({...preview.preview,explicit:true});assert.equal(confirmation.status,"initial-link-evidence-reviewed");assert(!confirmation.uploadAuthorized&&!confirmation.applyAuthorized&&!confirmation.restoreAuthorized&&!confirmation.trainingAuthorized);
+  assert.deepEqual(await getSnapshot(p),snapshot,"first-link review preserves full local authority");
+  const secondPreview=await link.review();assert.equal(secondPreview.status,"initial-link-preview");destination.destination.revision=1;destination.destination.rows=[native[0]];
+  assert.equal((await link.confirm({...secondPreview.preview,explicit:true})).status,"review-required","new destination history cannot be overwritten");
+  console.log(JSON.stringify({audit:"actual-nine-family-initial-link",browser:name,status:confirmation.status,recordCount:confirmation.binding.recordCount,receiptCount:confirmation.binding.localReceiptCount,scope:"actual local source; fictional empty destination; no transfer"}));
   console.log(JSON.stringify({audit:"aggregate-local-source-classification",browser:name,status:localReview.status,reason:localReview.reason,retainedLocal:localReview.retainedLocal,scope:"local review only"}));
   const before=await getSnapshot(p);
   const dashboard=await p.evaluate(async()=>{const d=await import("/bfit/app/app/training-dashboard.mjs");return d.readDashboard(indexedDB);});
