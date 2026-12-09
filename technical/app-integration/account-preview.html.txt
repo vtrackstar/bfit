@@ -4,14 +4,15 @@
 <section id="guest"><p>You can train without an account. Your saved workouts stay in the browser you use.</p><button id="continueGuest" class="primary">Continue as guest</button><button id="create">Preview free account setup</button><button id="signIn">Preview sign-in</button><button id="recover">Preview account recovery</button></section>
 <section id="training" hidden><h2>Guest training</h2><p>Two sample workouts are on this device. No sign-in is needed.</p><button id="guestBack">Back to account options</button></section>
 <section id="auth" hidden><h2 id="authTitle">Account setup</h2><p>Try the account options with a sample account. You don't need to enter your email or password. This does not create a real account.</p><button id="demoIdentity" class="primary">Use sample account</button><button id="authBack">Back</button></section>
-<section id="settings" hidden><h2>Account settings</h2><p>Sample account · No cloud connection</p><p>You can keep training without connecting your saved workouts.</p><p id="syncStatus">Saving across devices is off</p><button id="review" class="primary">Review local progress</button><button id="pause" disabled>Turn off the saving preview</button><button id="export">Review data export</button><button id="delete">Review account deletion</button><button id="signOut">Sign out of preview</button></section>
+<section id="settings" hidden><h2>Account settings</h2><p>Sample account · No cloud connection</p><p>You can keep training without connecting your saved workouts.</p><p id="syncStatus">Saving across devices is off</p><button id="review" class="primary">Review local progress</button><button id="pause" disabled>Turn off the saving preview</button><button id="syncExamples">Review saving across devices</button><button id="export">Review data export</button><button id="delete">Review account deletion</button><button id="signOut">Sign out of preview</button></section>
 <section id="consent" hidden><h2>Choose what to connect</h2><p id="previewText"></p><p>This review covers sample training records only. Nothing will be uploaded or shared with your coach. You can change your mind and keep training as a guest.</p><label><input id="agree" type="checkbox">I choose to review these records for this sample account.</label><button id="confirm" class="primary" disabled>Confirm review (no upload)</button><button id="cancel">Back without connecting</button></section>
-<section id="privacy" hidden><h2 id="privacyTitle"></h2><p id="privacyText"></p><button id="privacyBack">Back to settings</button></section></main><script type="module">
+<section id="syncExamplesPanel" hidden><h2>Saving across devices</h2><p>Try sample situations. Your own workouts are not connected.</p><button id="exampleOffline">No internet connection</button><button id="exampleUnknown">Connection lost while saving</button><button id="exampleConflict">Different workouts on two devices</button><button id="exampleExpired">Sign-in expired</button><button id="exampleSafety">Training safety review needed</button><p id="syncExampleText" role="status" aria-live="polite" aria-atomic="true"></p><button id="examplesBack">Back to settings</button></section><section id="privacy" hidden><h2 id="privacyTitle"></h2><p id="privacyText"></p><button id="privacyBack">Back to settings</button></section></main><script type="module">
+import {describeAccountConflict} from "./account-conflict-presentation.fixture.mjs";
 import {createConnectedAccountReview} from "./connected-account-review.fixture.mjs";
 const proof={subject:"fixture-owner",epoch:1,verified:true,fresh:true,lifecycle:"active"};
 let authIntent=null;
 const $=id=>document.getElementById(id);
-const panels=["guest","training","auth","settings","consent","privacy"];
+const panels=["guest","training","auth","settings","consent","privacy","syncExamplesPanel"];
 let account=null,preview=null,reviewed=false;
 const snapshot={schema:1,revision:1,quarantined:false,rows:[["bfit-first-pushup-v1",JSON.stringify({history:[{sample:1},{sample:2}]})]]};
 const journey=createConnectedAccountReview({inspectLocal:()=>({status:"ready",snapshot}),resolveAccount:()=>account,reviewNativeSnapshot:()=>({guides:[{status:"native-valid",safety:"no-recorded-hold",interrupted:false},...Array.from({length:3},()=>({status:"absent",safety:"no-recorded-hold",interrupted:false}))],attempt:"absent"})});
@@ -19,7 +20,7 @@ let generation=0;
 function show(panel,title,message=""){generation++;for(const p of panels)$(p).hidden=p!==panel;$("heading").textContent=title;$("status").textContent=message;$("heading").focus();}
 function reset(){journey.cancelReview();preview=null;$("agree").checked=false;$("confirm").disabled=true;}
 function settings(message=""){reset();$("syncStatus").textContent=reviewed?"Review complete · No records uploaded":"Saving across devices is off";$("pause").disabled=!reviewed;show("settings","Your account",message);}
-function guest(){journey.returnToGuest();authIntent=null;account=null;reviewed=false;reset();show("guest","Your training, your choice");}
+function guest(){$("syncExampleText").textContent="";journey.returnToGuest();authIntent=null;account=null;reviewed=false;reset();show("guest","Your training, your choice");}
 function auth(title,kind){authIntent=journey.begin(kind);if(!authIntent)return;reset();$("authTitle").textContent=title;show("auth",title);}
 $("continueGuest").onclick=()=>show("training","Train as a guest");
 $("guestBack").onclick=guest;$("authBack").onclick=guest;
@@ -33,6 +34,20 @@ $("agree").onchange=()=>{$("confirm").disabled=!$("agree").checked||!preview;};
 $("confirm").onclick=async()=>{if(!preview||!$("agree").checked)return;const g=generation;$("confirm").disabled=true;const r=await journey.confirm({...preview,explicit:true});if(g!==generation)return;reviewed=r.status==="link-evidence-reviewed";settings(reviewed?"Review complete. No records were uploaded.":"Your records need another check. Nothing was transferred.");};
 $("cancel").onclick=()=>settings("Your saved workouts are unchanged.");
 $("pause").onclick=()=>{reviewed=false;settings("Saving across devices is off in this preview.");};
+$("syncExamples").onclick=()=>{$("syncExampleText").textContent="";show("syncExamplesPanel","Saving across devices");};
+$("examplesBack").onclick=()=>settings();
+$("exampleOffline").onclick=()=>{$("syncExampleText").textContent="Sample: Saved on this device. No connection to your account. Keep training if your workout is available here.";};
+$("exampleUnknown").onclick=()=>{$("syncExampleText").textContent="Sample: Account saving could not be confirmed. Keep your saved workouts. Check the connection and review the same save before trying again.";};
+$("exampleExpired").onclick=()=>{$("syncExampleText").textContent="Sample: Sign in again before connecting workouts. Your saved workouts stay on this device.";};
+function conflictExample(safety=false){
+ const subject=proof.subject,key="bfit-first-pushup-v1",base={subject,revision:1,quarantined:false,rows:[[key,'{"history":[]}']]};
+ const local={...base,revision:2,rows:[[key,'{"history":[1]}']]},remote={...base,revision:2,rows:[[key,'{"history":[2]}']]};
+ if(safety)local.rows.push(["bfit-safety-v1:fixture",JSON.stringify({hold:true})]);
+ const r=describeAccountConflict({subject,base,local,remote,fictional:true});
+ $("syncExampleText").textContent=r.state==="safety-review"?"Sample: Training needs a safety review. Connecting an account does not remove a training pause. Follow the guidance in your program.":r.state==="same-program-conflict"?"Sample: This program has different records on two devices. Keep both copies. Review the difference before connecting either record.":"Sample: These records need another check. Nothing was transferred.";
+}
+$("exampleConflict").onclick=()=>conflictExample();
+$("exampleSafety").onclick=()=>conflictExample(true);
 $("export").onclick=()=>showPrivacy("Export your data","Review your own training data and choose what to export. No file was generated in this preview.");
 $("delete").onclick=()=>showPrivacy("Delete your account","Deleting your account and removing workouts from this device are two separate choices. No account or records were deleted.");
 $("signOut").onclick=()=>{guest();$("status").textContent="Signed out of the sample account. Your saved workouts are still here.";};
