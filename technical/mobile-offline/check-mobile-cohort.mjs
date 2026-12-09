@@ -25,4 +25,7 @@ reject({...f,maxBytes:1},/byte budget/);
 for(const p of ["../outside.html","app/../outside.html","app//shell.mjs","app/shell.mjs?x=1","app/shell.mjs#x","app/%2e%2e/a.html","/app/index.html","private/data.json","paid/data.json","offline/pilot.html","account/session.json","provider/response.json","app/coaching.html","app/package-inventory.json","app/video-review.html","secret.exe"]){
  reject(fixture([...required,p]),/Unreviewed or duplicate cohort path/);
 }
+const workbook="guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx";
+ok(buildMobileCohort(fixture([...required,workbook])).entries.some(e=>e.path===workbook),"exact educational workbook admitted");
+reject(fixture([...required,"guides/understanding-macros/other.xlsx"]),/Unreviewed or duplicate cohort path/);
 console.log(JSON.stringify({checks,releaseAdmission:false,scope:"synthetic build-time boundary; not browser qualification"}));
