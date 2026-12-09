@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "parentSeal": "2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a",
+  "scope": "published guest beta copy only",
+  "files": {
+    "app/index.html": [
+      [
+        "<title>BFit · Integrated local app</title>",
+        "<title>BFit App | Your training, your progress</title>"
+      ],
+      [
+        "Loading confirmed fictional records…",
+        "Checking your saved workouts…"
+      ],
+      [
+        "Local-first launch candidate · fictional diagnostic only",
+        "Public beta · Train and save your progress"
+      ]
+    ],
+    "app/shell.mjs": [
+      [
+        "Starting assessment not completed",
+        "Choose your starting point first"
+      ],
+      [
+        "Recovery check pending",
+        "Check how you recovered before your next workout"
+      ],
+      [
+        "Saved workout — review timer before resuming",
+        "You have an unfinished workout. Check the timer before continuing."
+      ],
+      [
+        "Learning and exercise references",
+        "Learn about your training"
+      ],
+      [
+        "Read the public guides without activating their example workouts. Your training and safety records stay unchanged.",
+        "Read a guide or look up an exercise. Reading does not start a workout or change your saved records."
+      ],
+      [
+        "This first release requires an internet connection.",
+        "Use the app while connected to the internet for now."
+      ],
+      [
+        "Your device records",
+        "Your saved workouts"
+      ],
+      [
+        "Evidence files may contain personal training notes and safety records. Keep them private; they are not encrypted by this export.",
+        "Your downloaded file may include personal workout notes and safety information. Keep it private; the file is not encrypted."
+      ],
+      [
+        "Clearing website data, changing browsers or losing this device may remove your saved history. A downloaded file is not an automatic cloud backup.",
+        "If you clear browser data, change browsers or lose this device, you may lose access to your workouts. Downloading a copy does not save them online."
+      ],
+      [
+        "Browser reports persistent storage.",
+        "Your browser reports that it can keep saved workouts more reliably."
+      ],
+      [
+        "Browser reports storage may be evicted.",
+        "Your browser may remove saved workouts to free up space."
+      ],
+      [
+        "Persistence status unavailable.",
+        "I couldn't check how your browser keeps saved workouts."
+      ],
+      [
+        "This is not a backup or guarantee.",
+        "This check is not a backup and cannot guarantee that your records will stay saved."
+      ],
+      [
+        "A local stop marker was saved, but the database pause could not be confirmed.",
+        "The app saved your request to pause, but could not confirm that training has stopped."
+      ],
+      [
+        "Training paused — review the originating safety concern.",
+        "Training paused. Go back to the guide where you reported the concern and follow its safety instructions."
+      ],
+      [
+        "Recorded sessions are not necessarily completed workouts or milestones. Open each guide for its native progress view.",
+        "These are saved entries, not necessarily finished workouts or achieved goals. Open a guide to see your progress in more detail."
+      ],
+      [
+        "Explore services, current prices and purchase options on the BFit storefront. Purchases, billing, intake and program delivery stay outside this app.",
+        "Want a plan built around your goals? See my programs, prices and coaching options. Orders and program delivery are handled on the BFit services site."
+      ],
+      [
+        "Safety and existing training",
+        "Safety and saved workouts"
+      ],
+      [
+        "Review safety restrictions or prepare a protected copy of older website records. Existing records can be reviewed, not restored in this first release.",
+        "Check a training pause or review a copy of earlier BFit workouts. You can check older records here, but cannot restore them in this beta."
+      ],
+      [
+        "This file contains saved training records, not unfinished or unconfirmed actions. Finish or review any interrupted save on this device before relying on a copy. Keep your original file and browser records.",
+        "The file includes saved workouts, not changes interrupted before saving. Check any unfinished save on this device first. Keep your original file and browser records."
+      ],
+      [
+        "Browse current programs on the BFit storefront. Purchased workbooks remain in their existing private delivery process.",
+        "Find a program that fits your goal. Purchased programs are delivered separately from this app."
+      ],
+      [
+        "I have no known previous BFit training records to move or recover. This is a fresh start.",
+        "I don't have earlier BFit workouts I need to move or recover. I'm starting fresh."
+      ],
+      [
+        "Your saved records need checking: \"+storageState+\". Existing records will not be replaced.",
+        "Your saved workouts need checking before you continue. Your existing records will not be replaced."
+      ],
+      [
+        "Checking a file never changes your records. Active restoration is not available in this first release.",
+        "You can check a saved file without changing your workouts. Restoring workouts from a file is not available in this beta."
+      ],
+      [
+        "No records found in this browser. This could be a first visit or lost device data. Only start fresh if you intend to.",
+        "There are no saved workouts in this browser. You may be new here, or your previous records may be on another device or have been lost. Only start fresh if you mean to."
+      ]
+    ],
+    "destination-record-review.html": [
+      [
+        "<title>BFit | Review a saved copy (private test)</title>",
+        "<title>BFit | Check your saved workouts</title>"
+      ],
+      [
+        "What we found",
+        "What your file contains"
+      ],
+      [
+        "This check stays in this browser. It does not move records, upload the file or unlock training.",
+        "This check happens in your browser. It does not upload or move your workouts, or let you resume training from the file."
+      ]
+    ],
+    "destination-record-review.mjs": [
+      [
+        " milestone training record types passed initial checks.",
+        " milestone guides have records that passed the first check."
+      ],
+      [
+        " other training record types passed initial checks.",
+        " other training routines have records that passed the first check."
+      ],
+      [
+        " saved safety entries found. A file cannot prove there are no newer concerns.",
+        " safety entries found. This file may not include concerns recorded more recently."
+      ],
+      [
+        "Initial checks do not establish complete history or authorize restoration.",
+        "This first check cannot confirm that your entire training history is present. You cannot restore workouts from this file yet."
+      ],
+      [
+        "This private check is not available here.",
+        "This record check is unavailable. Keep your original file."
+      ]
+    ],
+    "app/safety-center.html": [
+      [
+        "BFit Training · private rehearsal",
+        "BFit Training · Your safety records"
+      ],
+      [
+        "Originating guide",
+        "Where did you notice the concern?"
+      ],
+      [
+        "Training across guides",
+        "More than one training guide"
+      ],
+      [
+        "These records are not medical clearance.",
+        "A saved record does not tell you whether it is safe to return to exercise."
+      ]
+    ],
+    "app/safety-center.mjs": [
+      [
+        "Safety records unavailable. Keep training paused. Do not clear browser data.",
+        "I couldn't check your safety records. Keep affected training paused and do not clear your browser data."
+      ],
+      [
+        "Training paused — review active concerns.",
+        "Training paused. Check the concerns listed below before returning."
+      ],
+      [
+        "No active concern recorded for this guide. This does not confirm readiness to train.",
+        "No current concern is saved for this guide. This does not mean you are cleared to exercise."
+      ],
+      [
+        "Return must be recorded in the originating guide.",
+        "Go back to the guide where you reported this concern to record your return."
+      ],
+      [
+        "Return not recorded. Keep training paused; confirm both statements and review on a later day.",
+        "Your return wasn't saved. Keep training paused. Confirm both statements on a later day, if consistent with your healthcare professional's advice."
+      ],
+      [
+        "Concern not confirmed saved. Stop affected training and seek appropriate advice.",
+        "I couldn't confirm that your concern was saved. Stop affected training and seek appropriate healthcare advice."
+      ]
+    ],
+    "milestones/first-push-up/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "milestones/first-pull-up/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "milestones/first-pistol-squat/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "milestones/first-5k/index.html": [
+      [
+        "Fictional app navigation",
+        "App navigation"
+      ],
+      [
+        "· Local fictional diagnostic only",
+        "· Your training guide"
+      ]
+    ],
+    "guides/conditioning/transactional-preview.mjs": [
+      [
+        "Backup import requires a separate migration review in this rehearsal.",
+        "You can check a saved copy, but restoring workouts is not available in this beta."
+      ]
+    ],
+    "shared/guide-navigation.js": [
+      [
+        "Return to originating guide",
+        "Return to the guide where you reported the concern"
+      ]
+    ]
+  }
+}
