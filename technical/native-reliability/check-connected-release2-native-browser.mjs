@@ -7,6 +7,7 @@ import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.f
 import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
 import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
 import {createInitialNineLink} from "../app-integration/initial-nine-link.fixture.mjs";
+import {createEmptyDeviceRestoreReview} from "../app-integration/empty-device-restore-review.fixture.mjs";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1";
@@ -110,9 +111,21 @@ async function reviewDestination(browser,sourcePage,exported,subject){
   const review=await reviewNineFamilySync(input(remote),reviewNative(p));
   assert.equal(review.status,"nine-family-candidate-reviewed");assert.equal(review.recordCount,9);assert.deepEqual(new Map(review.rows),new Map(record.payload));assert(!review.restoreAuthorized&&!review.trainingAuthorized);
   assert.deepEqual(await inspect(),before,"destination review has no writes");
-  // A separately initialized local device must not be treated as an empty one.
+  const restore=createEmptyDeviceRestoreReview({resolveExport:async()=>({subject,tenant:"fixture-aggregate-tenant",epoch:2,verified:true,fresh:true,sessionActive:true,export:exported}),inspectDestination:async()=>{
+   const s=await inspect(),legacy=await p.evaluate(()=>Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]));
+   // Strict fresh-browser fixture only. No actual legacy migration or account
+   // admission. Declaration is fictional, not a default for real users.
+   return {device:"fixture-second-browser",authority:s.status,legacy:legacy.length?"review-required":"verified-empty",existingRecordsDeclaration:"no-known-earlier-records",observationDigest:digest(Buffer.from(JSON.stringify({s,legacy})))};
+  },reviewNative:reviewNative(p)});
+  const preview=await restore.review();assert.equal(preview.status,"restore-consent-preview");assert.equal(preview.preview.recordCount,9);
+  const accepted=await restore.confirm({...preview.preview,explicit:true});assert.equal(accepted.status,"restore-evidence-reviewed");assert(!accepted.restoreAuthorized&&!accepted.applyAuthorized);
+  assert.deepEqual(await inspect(),before);
+  const again=await restore.review();assert.equal(again.status,"restore-consent-preview");
+  // Existing destination must invalidate a previously reviewed restore.
   await setup(p);const existing=await inspect();assert.equal(existing.status,"ready");
-  assert.notEqual(existing.status,"missing");assert.deepEqual(await inspect(),existing);
+  assert.equal((await restore.confirm({...again.preview,explicit:true})).status,"review-required");
+  assert.deepEqual(await inspect(),existing);
+  console.log(JSON.stringify({audit:"bound-second-device-restore-review",recordCount:accepted.binding.recordCount,existingDestinationDenied:true,restoreAuthorized:false,source:"local PG export; fictional owner session"}));
   return {candidateReviewed:true,localAuthorityUnchanged:true,existingDestinationRequiresReview:true,restoreAuthorized:false};
  }finally{await second.close();}
 }
