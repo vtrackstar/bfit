@@ -1,0 +1,58 @@
+"""CI-only actual restored-native increment into local PostgreSQL.
+No HTTP endpoint, real account or hosted write. Requires prior native UI review.
+The trusted test harness is not production proof of session or consent.
+"""
+import json,sys,os,re,hashlib
+from .contracts import Hold
+from .store import connect
+from .increment_nine_durable import commit_increment
+from .nine_history_export import export_nine_history
+from .nine_family_server_preflight import exact,KEYS,raw_digest,snapshot_digest,candidate_digest,integer
+from .initial_nine_link_durable import require,validate_nine
+def run():
+    require(os.environ.get("BFIT_NATIVE_DURABLE_REHEARSAL")=="1" and os.environ.get("CI")=="true","CI-only harness")
+    raw=sys.stdin.buffer.read(1_000_001);require(len(raw)<=1_000_000,"fixture input limit")
+    q=json.loads(raw)
+    require(exact(q,("kind","binding","snapshot","admission","rows","explicit")) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
+    b,s,a,p=q["binding"],q["snapshot"],q["admission"],q["rows"]
+    owner="fixture-release-two";tenant="fixture-aggregate-tenant";epoch=2
+    require(b["subject"]==owner and b["scope"]=="restored-conditioning-outside-append-v1","fixed fictional owner")
+    require(exact(s,("schema","revision","quarantined","rows")) and type(s["schema"]) is int and s["schema"]==1 and s["quarantined"] is False and integer(s["revision"]) and s["revision"]==b["sourceRevision"],"local source mismatch")
+    require(exact(a,("version","kind","releaseAdmission","destinationObservation","stageDigest","sourceDigest","recordCount","sourceRevision","activationDigest")) and a["kind"]=="restore-active-fixture" and a["releaseAdmission"] is False and a["version"]==1 and a["sourceRevision"]==1 and a["sourceDigest"]==b["baseDigest"] and a["activationDigest"]==b["activationDigest"] and a["recordCount"]==b["recordCount"]==9,"admission mismatch")
+    require(isinstance(s["rows"],list) and len(s["rows"])<=10000 and all(isinstance(x,list) and len(x)==2 and all(isinstance(v,str) for v in x) for x in s["rows"]),"source shape")
+    source=sorted(s["rows"],key=lambda x:x[0]);require(len({k for k,_ in source})==len(source),"duplicate source")
+    require(raw_digest(dict(schema=1,revision=s["revision"],quarantined=False,rows=source))==b["sourceDigest"],"source digest mismatch")
+    projected=validate_nine([x for x in source if x[0] in KEYS]);require(p==projected and len(p)==9 and candidate_digest(owner,p)==b["candidateDigest"],"candidate mismatch")
+    baseline=0;revisions=set();receipts=0
+    empty=hashlib.sha256(b"[]").hexdigest()
+    require(a["destinationObservation"]==empty,"local baseline mismatch")
+    for k,v in source:
+        if k in KEYS:continue
+        if k=="bfit-fixture-cutover-baseline-v1":
+            require(json.loads(v)=={"version":1,"sha256":empty},"baseline mismatch");baseline+=1
+        elif k.startswith("bfit-fixture-receipt:"):
+            entry=json.loads(v);require(exact(entry,("id","action","revision")) and isinstance(entry["id"],str) and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",entry["id"]) and k=="bfit-fixture-receipt:"+entry["id"] and isinstance(entry["action"],str) and len(entry["action"])<=32000 and integer(entry["revision"]) and 1<=entry["revision"]<=s["revision"] and entry["revision"] not in revisions,"receipt mismatch")
+            revisions.add(entry["revision"]);receipts+=1
+        else:raise Hold("unmapped local metadata")
+    require(baseline==1,"baseline missing")
+    def guard(db):return dict(subject=owner,tenant=tenant,epoch=epoch,verified=True,fresh=True,sessionActive=True)
+    def history(revision=None):return export_nine_history(tenant,owner,session_guard=guard,revision=revision,fictional=True)
+    old=history(1);prior=old["record"]["payload"]
+    require(old["latestRevision"]==1 and old["inventory"][0]["snapshotDigest"]==b["baseDigest"],"account revision changed")
+    def blobs():
+        with connect() as db:return db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()["n"]
+    count=blobs()
+    def proof(e,previous,next):
+        ok=e["binding"]==b and previous==prior and next==projected
+        return dict(envelope=e,nativeValid=ok,observedHistoryPreserved=ok,sourceReviewed=ok,safetyClear=ok,attemptAbsent=ok)
+    args=dict(tenant=tenant,epoch=epoch,intent="fixture-increment-one",control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:1001,session_guard=guard,trusted_review=proof,explicit=True,fictional=True)
+    require(commit_increment(b,p,**args)["status"]=="fictional-increment-committed","commit expected")
+    require(commit_increment(b,p,**args)["status"]=="fictional-increment-replay-noop","exact retry expected")
+    try:commit_increment(b,p,**dict(args,intent="fixture-other-device"))
+    except Hold:pass
+    else:raise Hold("stale competing intent accepted")
+    latest=history();older=history(1)
+    require(latest["latestRevision"]==2 and latest["record"]["payload"]==p and older["record"]==old["record"] and latest["inventory"]==older["inventory"],"revision readback mismatch")
+    require(blobs()==count+1,"only changed raw record should add storage")
+    print(json.dumps(dict(status="fictional-native-increment-roundtrip",latest=latest,older=older,additionalBlobs=1,localReceiptsRetained=receipts),ensure_ascii=False,separators=(",",":")))
+if __name__=="__main__":run()
