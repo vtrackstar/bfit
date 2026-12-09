@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "approvedCommit": "39677322b80069790c2686ff4b95e7ea1daff870",
+  "releaseAdmission": false,
+  "scope": "owner-approved visual-only fragments; no active training authority changes",
+  "sources": [
+    {
+      "path": "milestones/first-push-up/index.html",
+      "blob": "3aca486e66a7a4263978f1655fad1cff95cbb517",
+      "groups": [
+        "wall-incline-floor"
+      ],
+      "selectors": [
+        {
+          "kind": "function",
+          "name": "positionDiagram"
+        }
+      ],
+      "targets": [
+        "milestones/first-push-up/index.html"
+      ]
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "blob": "e5761f84c429baf61141bdf79dc77f595d82ca8a",
+      "groups": [
+        "pull-up"
+      ],
+      "selectors": [
+        {
+          "kind": "function",
+          "name": "diagram"
+        }
+      ],
+      "targets": [
+        "milestones/first-pull-up/index.html"
+      ]
+    },
+    {
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "blob": "d47305ce7420bfc6490f343aaf22f23c1b88a831",
+      "groups": [
+        "pistol-supported-full"
+      ],
+      "selectors": [
+        {
+          "kind": "function",
+          "name": "supportedSquatFigure"
+        }
+      ],
+      "targets": [
+        "milestones/first-pistol-squat/guide-preview.js"
+      ]
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "blob": "dc0d22096114194c2b88d695f1703f4d6697350d",
+      "groups": [
+        "90-90",
+        "overhead-shallow-deep"
+      ],
+      "selectors": [
+        {
+          "kind": "figure",
+          "name": "ninety-hip-rotation"
+        },
+        {
+          "kind": "figure",
+          "name": "unloaded-overhead-squat"
+        }
+      ],
+      "targets": [
+        "guides/mobility/example-week.html",
+        "offline/releases/app-reading-1/guides/mobility/example-week.html"
+      ]
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "blob": "131a19290bc74ee846d105bd052fdfd94c7d0340",
+      "groups": [
+        "hinge-squat"
+      ],
+      "selectors": [
+        {
+          "kind": "figure",
+          "name": "squat-vs-hip-hinge"
+        }
+      ],
+      "targets": [
+        "guides/foundation/example-week.html",
+        "offline/releases/app-reading-1/guides/foundation/example-week.html"
+      ]
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "blob": "f4daea47a6b53d89f44a5551dcfca58fd83a4d39",
+      "groups": [
+        "chair-rise",
+        "conceptual-bone"
+      ],
+      "selectors": [
+        {
+          "kind": "figure",
+          "name": "chair-rise-positions"
+        },
+        {
+          "kind": "svg-label",
+          "name": "bone-title bone-desc"
+        }
+      ],
+      "targets": [
+        "guides/50-plus/example-week.html",
+        "offline/releases/app-reading-1/guides/50-plus/example-week.html"
+      ]
+    },
+    {
+      "path": "guides/50-plus/index.html",
+      "blob": "7ab7d5dce6de9dc4daa39d3f8c7f658eedc841f3",
+      "groups": [
+        "conceptual-bone"
+      ],
+      "selectors": [
+        {
+          "kind": "svg-label",
+          "name": "bone-title bone-desc"
+        }
+      ],
+      "targets": [
+        "guides/50-plus/index.html"
+      ]
+    }
+  ]
+}

@@ -134,6 +134,19 @@ jobs:
         run: |
           python3 technical/combined-qualification/fetch-release2-guest-source.py
           node technical/combined-qualification/build-combined-mobile-release2.mjs
+      - name: Checkout exact owner-approved educational visual source
+        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 39677322b80069790c2686ff4b95e7ea1daff870
+          path: visual-source
+          persist-credentials: false
+      - name: Inventory approved illustrations without changing native or reading bytes
+        if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
+        run: |
+          git config --global --add safe.directory "$(cd visual-source && pwd -P)"
+          node --check technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
+          node technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
       - name: Requalify current combined reading, training and private network boundaries
         if: ${{ success() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
         env:
