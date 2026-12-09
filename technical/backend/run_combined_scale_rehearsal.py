@@ -82,8 +82,35 @@ def run():
         seen+=step["entries"];cursor=step["nextCursor"];pages+=1
     require(step["fullTraversalComplete"] and seen==latest["inventory"],"exact complete traversal")
     require(page(pair=owners[1])["highWater"]==1,"isolated owner page")
-    print(json.dumps(dict(audit="combined-history-keyset-rehearsal",pages=pages,revisions=len(seen),maxPage=PAGE_MAX,exactInventory=True,denials=5,rawPayloadReturned=False,productionCapacity=False,releaseAdmission=False)))
+    malformed=copy.deepcopy(first["nextCursor"]);malformed["mac"]="é"*64;denied(lambda:page(malformed))
+    print(json.dumps(dict(audit="combined-history-keyset-rehearsal",pages=pages,revisions=len(seen),maxPage=PAGE_MAX,exactInventory=True,denials=6,rawPayloadReturned=False,productionCapacity=False,releaseAdmission=False)))
 
+    # Exact checkpoint/delta codec rehearsal on real persisted payloads and
+    # a separate extended synthetic Conditioning sequence. No second store.
+    from .history_delta_rehearsal import event,apply,checkpoint,replay,encoded_bytes,INTERVAL
+    from .training_sync_snapshot import digest as manifest_digest
+    anchors={1:checkpoint(expected[0],1)};deltas={};prev=expected[0];delta_bytes=0;full_bytes=encoded_bytes(prev)
+    for rev in range(2,1025):
+        nxt=expected[rev-1] if rev<=MAX_REVISIONS else packet(prev,rev-1)[1]
+        e=event(prev,nxt,rev);deltas[rev]=e;delta_bytes+=encoded_bytes(e);full_bytes+=encoded_bytes(nxt)
+        if (rev-1)%INTERVAL==0:anchors[rev]=checkpoint(nxt,rev)
+        at=1+((rev-1)//INTERVAL)*INTERVAL
+        actual=replay(anchors[at],[deltas[x] for x in range(at+1,rev+1)],rev,expected_anchor_digest=anchors[at]["digest"])
+        require(actual==nxt,"exact reconstructed revision")
+        prev=nxt
+    for rev in (1,16,17,63,64,65,512,1024):
+        at=1+((rev-1)//INTERVAL)*INTERVAL
+        recovered=replay(anchors[at],[deltas[x] for x in range(at+1,rev+1)],rev,expected_anchor_digest=anchors[at]["digest"])
+        if rev<=MAX_REVISIONS:require(recovered==expected[rev-1],"exact original revision")
+        elif rev==1024:require(recovered==prev,"extended final exact replay")
+        else:require(manifest_digest(recovered)==(anchors[at]["digest"] if rev==at else deltas[rev]["nextDigest"]),"extended anchor or delta digest")
+    bad=copy.deepcopy(deltas[2]);bad["insert"]+="x";denied(lambda:apply(expected[0],bad,2))
+    bad=copy.deepcopy(deltas[2]);bad["baseDigest"]="0"*64;denied(lambda:apply(expected[0],bad,2))
+    denied(lambda:replay(anchors[1],[deltas[x] for x in range(2,18)],17,expected_anchor_digest=anchors[1]["digest"]))
+    denied(lambda:replay(anchors[1],[],1,expected_anchor_digest="0"*64))
+    checkpoint_bytes=sum(encoded_bytes(x) for x in anchors.values())
+    require(delta_bytes+checkpoint_bytes<full_bytes,"expected storage reduction")
+    print(json.dumps(dict(audit="combined-delta-checkpoint-codec",revisions=1024,persistedRevisions=MAX_REVISIONS,checkpointInterval=INTERVAL,checkpoints=len(anchors),maxReplayEvents=INTERVAL-1,deltaBytes=delta_bytes,checkpointBytes=checkpoint_bytes,fullSnapshotBytes=full_bytes,denials=4,exactReconstruction=True,extendedNativeSemanticReplay=False,durableExtendedWrites=False,releaseAdmission=False)))
     before=counts(t,o)
     def mixed(i):
         pair=owners[i%3];s,u=pair;start=perf_counter()

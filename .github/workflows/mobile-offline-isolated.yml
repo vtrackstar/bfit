@@ -5,6 +5,9 @@ on:
     paths:
       - 'technical/combined-qualification/**'
       - 'technical/mobile-offline/**'
+      - 'technical/backend/**'
+      - 'technical/app-integration/**'
+      - 'technical/native-reliability/**'
       - '.github/workflows/mobile-offline-isolated.yml'
 permissions:
   contents: read
@@ -329,5 +332,5 @@ jobs:
           node technical/native-reliability/check-connected-release2-native-browser.mjs
       - name: Qualify bounded history growth and separate-owner contention
         run: |
-          python -m py_compile technical/backend/run_combined_scale_rehearsal.py
+          python -m py_compile technical/backend/run_combined_scale_rehearsal.py technical/backend/history_page_rehearsal.py technical/backend/history_delta_rehearsal.py
           python -m technical.backend.run_combined_scale_rehearsal

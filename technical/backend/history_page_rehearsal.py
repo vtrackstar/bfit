@@ -47,7 +47,7 @@ def page_history(tenant,owner,*,session_guard,clock,secret,cursor=None,limit=PAG
                 return dict(entries=[],nextCursor=None,highWater=0,fullTraversalComplete=True,releaseAdmission=False)
             body=dict(scope="fictional-history-page-v1",tenant=tenant,owner=owner,epoch=a["epoch"],highWater=last["revision"],highDigest=last["digest"],after=0,afterDigest=None,issued=now,expires=now+TTL_MS)
         else:
-            require(exact(cursor,("body","mac")) and isinstance(cursor["mac"],str) and len(cursor["mac"])==64,"invalid cursor")
+            require(exact(cursor,("body","mac")) and hex_digest(cursor["mac"]),"invalid cursor")
             body=cursor["body"]
             require(exact(body,("scope","tenant","owner","epoch","highWater","highDigest","after","afterDigest","issued","expires")) and all(integer(body[k]) for k in ("epoch","highWater","after","issued","expires")) and body["scope"]=="fictional-history-page-v1" and body["tenant"]==tenant and body["owner"]==owner and body["epoch"]==a["epoch"] and 1<=body["after"]<body["highWater"] and hex_digest(body["highDigest"]) and hex_digest(body["afterDigest"]) and body["issued"]<=now<=body["expires"] and body["expires"]-body["issued"]==TTL_MS and hmac.compare_digest(cursor["mac"],sign(body)),"invalid or expired cursor")
         high=manifest(db,body["highWater"])
@@ -59,13 +59,13 @@ def page_history(tenant,owner,*,session_guard,clock,secret,cursor=None,limit=PAG
         end=min(body["highWater"],body["after"]+limit)
         items=db.execute("SELECT revision,intent,digest FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s AND revision>%s AND revision<=%s ORDER BY revision LIMIT %s",(tenant,owner,body["after"],end,limit)).fetchall()
         require([m["revision"] for m in items]==list(range(body["after"]+1,end+1)),"revision gap")
-        entries=[];review_bytes=0
+        entries=[];review_bytes=sum(len(k.encode())+len(v.encode()) for k,v in prior) if prior is not None else 0
         for m in items:
             p,d,r=verify(db,m)
             require(r["remote_digest"]==previous,"receipt chain mismatch")
             if prior is not None:continuity(prior,p)
             review_bytes+=sum(len(k.encode())+len(v.encode()) for k,v in p)
-            require(review_bytes<=24*1024*1024,"page review budget exceeded")
+            require(review_bytes<=32*1024*1024,"page review budget exceeded")
             entries.append(dict(revision=m["revision"],digest=m["digest"],snapshotDigest=d,recordCount=len(p)))
             prior,previous=p,d
         complete=end==body["highWater"]
