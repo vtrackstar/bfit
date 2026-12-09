@@ -98,3 +98,4 @@ jobs:
           node technical/native-reliability/build-fresh-beta-host-candidate.mjs
           node technical/native-reliability/build-installable-beta-candidate.mjs
           node technical/mobile-offline/build-mobile-offline-candidate.mjs
+          node technical/mobile-offline/check-native-offline-journey.mjs
