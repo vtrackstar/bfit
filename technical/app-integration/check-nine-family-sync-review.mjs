@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {nativeKeys,connectedMilestoneKeys,additionalNativeKeys} from "./connected-family-coverage.mjs";
+import {reviewNineFamilySync as review} from "./nine-family-sync-review.fixture.mjs";
+const owner="fixture-nine",guides=["first-push-up","first-pull-up","first-pistol-squat","first-5k"],values=[{records:{a:{note:"one"}},reviews:{},week:1},[{key:"fixture",side:"both",history:[{date:"2026-12-01",result:"comfortable"}],paused:false}],{app:{history:{logs:[{id:1}]}},settings:{}},{reviews:{1:{rating:"3"}},confidence:"steady"},{logs:{a:{note:"one"}},w:"1"}];
+const base={subject:owner,revision:1,quarantined:false,rows:[...connectedMilestoneKeys.map(k=>[k,'{"history":[1]}']),...additionalNativeKeys.map((k,i)=>[k,JSON.stringify(values[i])])]};
+const snapshot=()=>structuredClone(base);
+const native=s=>({native:{guides:guides.map((guide,i)=>({guide,status:s.rows.some(([k])=>k===connectedMilestoneKeys[i])?"native-valid":"absent",safety:"no-recorded-hold",interrupted:false})),attempt:"absent"},routines:{records:additionalNativeKeys.map(key=>({key,semanticStatus:s.rows.some(([k])=>k===key)?"semantic-checks-passed":"absent",recoveryRequired:false,interrupted:false}))}});
+const input=(l=snapshot(),r=snapshot())=>({base:snapshot(),local:l,remote:r,expectedSubject:owner,consent:{subject:owner,explicit:true,scope:"self-training-records"}});
+const deny=async(q,n=native)=>{const x=await review(q,n);assert.equal(x.status,"review-required");assert.equal(x.uploadAuthorized,false);assert.equal(x.restoreAuthorized,false);};
+const identical=await review(input(),native);assert.equal(identical.status,"nine-family-candidate-reviewed");assert.equal(identical.recordCount,9);assert.equal(identical.uploadAuthorized,false);
+const append=[v=>v.records.b={note:"two"},v=>v[0].history.push({date:"2026-12-02",result:"comfortable"}),v=>v.app.history.logs.push({id:2}),v=>v.reviews[2]={rating:"4"},v=>v.logs.b={note:"two"}];
+const change=(s,i,fn)=>{const row=s.rows.find(([k])=>k===additionalNativeKeys[i]),v=JSON.parse(row[1]);fn(v);row[1]=JSON.stringify(v);s.revision=2;return s;};
+for(let i=0;i<5;i++){
+ const l=change(snapshot(),i,append[i]);const x=await review(input(l),native);
+ assert.equal(x.status,"nine-family-candidate-reviewed");assert.equal(x.rows.find(([k])=>k===additionalNativeKeys[i])[1],l.rows.find(([k])=>k===additionalNativeKeys[i])[1]);assert.equal(x.trainingAuthorized,false);
+ const bad=snapshot();bad.rows=bad.rows.filter(([k])=>k!==additionalNativeKeys[i]);bad.revision=2;await deny(input(bad));
+ const replaced=snapshot();replaced.rows.find(([k])=>k===additionalNativeKeys[i])[1]="{}";replaced.revision=2;await deny(input(replaced));
+}
+const both=await review(input(change(snapshot(),0,append[0]),change(snapshot(),4,append[4])),native);assert.equal(both.status,"nine-family-candidate-reviewed");assert.equal(both.recordCount,9);
+await deny(input(change(snapshot(),0,append[0]),change(snapshot(),0,v=>v.records.c={note:"three"})));
+const stale=change(snapshot(),0,append[0]);stale.revision=1;await deny(input(stale));
+const foreign=snapshot();foreign.subject="fixture-foreign";await deny(input(foreign));
+const safety=snapshot();safety.rows.push(["bfit-safety-v1:hold:fixture","{}"]);safety.revision=2;await deny(input(safety));
+const missing=snapshot();missing.rows.push(["bfit-unknown-v1","{}"]);missing.revision=2;await deny(input(missing));
+const dup=snapshot();dup.rows.push(dup.rows[0]);dup.revision=2;await deny(input(dup));
+const q=input();q.consent.explicit=false;await deny(q);
+await deny(input(),s=>{const n=native(s);n.routines.records[0].recoveryRequired=true;return n;});
+await deny(input(),s=>{const n=native(s);n.native.attempt="active";return n;});
+assert.equal(base.rows.length,nativeKeys.length);
+console.log("Nine-family review fixture: five append histories, cross-device independent edits, conflict, missing/invalid/safety evidence; no upload");
