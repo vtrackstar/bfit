@@ -256,7 +256,9 @@ async function aggregate(name,kind){
  }finally{await c.close();await browser.close();}
 }
 let checks=0,accountChecks=0,failures=[],passed=[];
-for(const [name,kind] of Object.entries(durable?{chromium}:{chromium,firefox,webkit})){
+// Full individual replay remains in the independent three-browser job.
+// Durable roundtrip covers all nine together, without repeating the 9 isolated runs.
+if(!durable)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  const browser=await kind.launch();
  try{for(const family of cases){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
