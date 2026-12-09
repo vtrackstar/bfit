@@ -1,0 +1,55 @@
+name: Homepage beta qualification
+on:
+  push:
+    branches: [feature/bfit-homepage-beta-2026-12-08]
+permissions:
+  contents: read
+jobs:
+  homepage:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Read exact live language release
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request,concurrent.futures
+          base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
+          root=pathlib.Path("homepage-live-source")
+          def get(p):
+              assert not p.startswith("/") and ".." not in p.split("/")
+              url=base+p
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"BFit-homepage-qualification/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+                  assert r.status==200 and r.geturl()==url
+                  b=r.read(8_000_001);assert len(b)<=8_000_000
+              return b
+          def write(p,b):
+              f=root/p;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          manifest="app/package-inventory.json"
+          raw=get(manifest);assert sha(raw)=="b4602d7d9cf19e91477cb615bb3b4fe20d1ae53e5a9698634d572fadc9b8cf01"
+          entries=json.loads(raw)["entries"];assert len(entries)==89
+          write(manifest,raw)
+          def check(e):
+              p=e["path"];b=get(p);assert sha(b)==e["sha256"] and len(b)==e["bytes"],p;write(p,b)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(check,entries))
+          print("Live parent verified:",len(entries))
+          PY
+      - name: Build homepage-only candidate
+        run: node technical/native-reliability/build-homepage-overlay.mjs homepage-live-source homepage-candidate
+      - name: Install locked browser dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Qualify responsive homepage and actual native safety
+        env:
+          HOME: /root
+        run: node technical/native-reliability/check-homepage-browser.mjs
