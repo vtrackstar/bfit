@@ -25,4 +25,15 @@ for(const key of ["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.p
  const old=local.snapshot.rows;local.snapshot.rows=[...old,[key,"{}"]];deny(await link.review());local.snapshot.rows=old;
  const pending=await preview();local.snapshot.rows=[...old,[key,"{}"]];deny(await link.confirm(pending));local.snapshot.rows=old;
 }
-console.log(JSON.stringify({cases:24,scope:"isolated guest account review, injected native and account adapters; no upload",releaseAdmission:false}));
+// Deferred adapter promises exercise cancellation while asynchronous work is in flight.
+const deferred=()=>{let release;const promise=new Promise(r=>{release=r;});return {promise,release};};
+let pending=null;
+const asyncLink=createAccountLinkReview({inspectLocal:()=>pending?pending.promise:local,resolveAccount:()=>account,reviewNativeSnapshot:good});
+pending=deferred();const gate1=pending,late=asyncLink.review();await Promise.resolve();asyncLink.reset();gate1.release(local);pending=null;deny(await late);
+const p1=await asyncLink.review(),old={...p1.preview,explicit:true};const p2=await asyncLink.review();deny(await asyncLink.confirm(old));
+const fresh=await asyncLink.review();pending=deferred();const gate2=pending,confirming=asyncLink.confirm({...fresh.preview,explicit:true});await Promise.resolve();asyncLink.reset();gate2.release(local);pending=null;deny(await confirming);
+pending=deferred();const gate3=pending,older=asyncLink.review();await Promise.resolve();pending=null;const newer=await asyncLink.review();gate3.release(local);deny(await older);assert.equal((await asyncLink.confirm({...newer.preview,explicit:true})).status,"link-evidence-reviewed");
+for(const row of [[key,"{}"],["bfit-unclassified-native-record","{}"],[null,"{}"],["external","x".repeat(8000001)]]){
+ local.snapshot.rows.push(row);deny(await asyncLink.review());local.snapshot.rows.pop();
+}
+console.log(JSON.stringify({cases:32,scope:"isolated guest account review, injected native and account adapters; no upload",releaseAdmission:false}));
