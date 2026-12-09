@@ -59,6 +59,9 @@ export function mobileManager({origin,cohort,loopback=false}){
  js=exact(js,'close all training tabs before reopening.','close all open BFit windows, including this page, before reopening.');
  let html=pin("offline-training-downloads-diagnostic.html","58e2b34144fbb78232bf51e948a28c725e7726e9");
  html=exact(html,'BFit Training · private test','BFit Training');
+ html=exact(html,'<h1>Offline training downloads</h1>','<h1>Offline training downloads</h1><p>Prepare BFit before travelling or training somewhere without a connection.</p><details><summary>Add BFit to your home screen</summary><ol><li>On iPhone, open BFit in Safari, use Share, then Add to Home Screen.</li><li>On Android, open BFit in Chrome and look for Install app or Add to Home screen in the browser menu.</li><li>Open BFit from its new icon while connected, then check or download your training files there. Your browser and installed app may keep separate records.</li></ol><p>Menu options vary by device. Adding the icon alone does not download training.</p></details>');
+ html=exact(html,'</head>','<style>summary{min-height:44px;padding:.5rem 0;cursor:pointer}button{min-height:44px;max-width:100%;white-space:normal}a{overflow-wrap:anywhere}main{min-width:0}details{margin:1rem 0}summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}</style></head>');
+
  html=exact(html,'<button id="check" disabled>Check saved download</button>','<button id="check" disabled>Check saved download</button> <button id="repair" disabled>Repair downloaded files</button><p>Repair replaces only missing or damaged application files when connected. It does not reset your training records.</p>');
 
  html=exact(html,'/bfit/app-rehearsal/app/index.html',entry);
