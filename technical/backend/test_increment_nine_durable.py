@@ -221,6 +221,18 @@ class IncrementTests(unittest.TestCase):
         self.assertEqual(exported["record"]["payload"],target)
         self.assertFalse(exported["restoreAuthorized"])
         print("BFIT_MILESTONE_DURABLE_GATE",dict(missingOrAlteredProofDenied=7,exactRetryNoop=True,staleIntentDenied=True,historyPreserved=True,syntheticProofOnly=True))
+    def test_weekend_initialized_completion(self):
+        from .increment_nine_durable import continuity,SCOPES
+        key="bfit-weekend-warrior-v1"
+        old=dict(w="1",logs={"1-0":dict(note="prior",done=True,mode="Strength"),"1-1":dict(note="",done=False,mode="Cardio"),"1-2":dict(note="",done=False,mode="Strength")})
+        new=copy.deepcopy(old);new["logs"]["1-1"]["done"]=True
+        rows=lambda v:[[key,json.dumps(v)]]
+        self.assertEqual(continuity(rows(old),rows(new)),SCOPES[key])
+        for change in (lambda v:v["logs"]["1-0"].update(note="edited"),lambda v:v["logs"]["1-1"].update(note="edited"),lambda v:v["logs"]["1-1"].update(mode="HIIT"),lambda v:v["logs"]["1-1"].update(interrupted=True),lambda v:v["logs"]["1-2"].update(done=True),lambda v:v["logs"].pop("1-0"),lambda v:v.update(w="2")):
+            q=copy.deepcopy(new);change(q)
+            with self.assertRaises(Hold):continuity(rows(old),rows(q))
+        held=copy.deepcopy(old);held["logs"]["1-1"]["interrupted"]=True
+        with self.assertRaises(Hold):continuity(rows(held),rows(new))
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
         for rev in (5,7,4,True,"6",None):
