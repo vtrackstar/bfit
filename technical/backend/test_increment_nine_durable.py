@@ -233,6 +233,51 @@ class IncrementTests(unittest.TestCase):
             with self.assertRaises(Hold):continuity(rows(old),rows(q))
         held=copy.deepcopy(old);held["logs"]["1-1"]["interrupted"]=True
         with self.assertRaises(Hold):continuity(rows(held),rows(new))
+    def test_multi_device_milestone_conflict_stress(self):
+        """Synthetic replay evidence; actual native proof is separately qualified."""
+        from .increment_nine_durable import MILESTONE_SCOPES,resolve_increment_checkpoint
+        from .initial_nine_link_durable import hash_value
+        from .nine_family_server_preflight import KEYS
+        from .nine_history_export import export_nine_history
+        self.owner="fixture-stress-owner"
+        key="bfit-first-pushup-v1";profile={"setup":"fixture"}
+        old=dict(profile=profile,plan=dict(targets=[2,2],paused=False,recheck=False,milestone=False),history=[],draft=None)
+        prior=[[k,json.dumps(old if k==key else {})] for k in sorted(KEYS)]
+        def sd(p,r):return snapshot_digest(dict(subject=self.owner,revision=r,quarantined=False,rows=p),self.owner)
+        initial=dict(self.initial,subject=self.owner,destinationDigest=sd([],0),localDigest=sd(prior,4),recordCount=9)
+        initial_commit(initial,prior,trusted_review=lambda e,p:self.proof(e,p,p),session_guard=self.guard,control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:self.now,fictional=True)
+        def candidate(n):
+            v=copy.deepcopy(old);date="2026-12-04T12:00:00Z"
+            v["history"].append(dict(date=date,pain="no",changed=False,recovery="ready",targets=[2,2],reps=[n,2],setup=profile))
+            v["entriesUpdatedAt"]=date;v["plan"]["targets"]=[3,2]
+            p=[[k,json.dumps(v) if k==key else raw] for k,raw in prior]
+            b=dict(self.b,subject=self.owner,scope=MILESTONE_SCOPES[key],baseDigest=sd(prior,1),localDigest=sd(p,2),candidateDigest=candidate_digest(self.owner,p),recordCount=9)
+            return b,p
+        options=[candidate(2),candidate(3)]
+        gate=Barrier(8)
+        def attempt(i):
+            b,p=options[i%2]
+            def proof(e,a,z):
+                ok=a==dict(prior)[key] and z==dict(p)[key]
+                return dict(envelope=e,key=key,priorDigest=hash_value(a),nextDigest=hash_value(z),nativeReplayVerified=ok,safetyClear=ok,attemptAbsent=ok)
+            gate.wait(timeout=10)
+            try:
+                result=self.save(binding=b,payload=p,intent="fixture-stress-device-"+str(i%2),trusted_milestone_replay=proof)
+                return i%2,result["status"]
+            except Hold:return i%2,"held"
+        with ThreadPoolExecutor(max_workers=8) as pool:out=list(pool.map(attempt,range(8)))
+        winners=[i for i,status in out if status=="fictional-increment-committed"]
+        self.assertEqual(len(winners),1)
+        winner=winners[0]
+        self.assertEqual(out.count((winner,"fictional-increment-replay-noop")),3)
+        self.assertEqual(out.count((1-winner,"held")),4)
+        b,p=options[winner]
+        self.assertEqual(self.history(),[prior,p])
+        self.assertEqual(export_nine_history(self.tenant,self.owner,session_guard=self.guard,fictional=True)["record"]["payload"],p)
+        with connect() as db:
+            n=db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(self.tenant,self.owner)).fetchone()["n"]
+        self.assertEqual(n,10)
+        print("BFIT_MILESTONE_CONFLICT_STRESS",dict(concurrentRequests=8,commits=1,retries=3,held=4,exactHistory=True,syntheticProofOnly=True))
     def test_native_revision_guard(self):
         from .increment_nine_durable import continuity
         for rev in (5,7,4,True,"6",None):
