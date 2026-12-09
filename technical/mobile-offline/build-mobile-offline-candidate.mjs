@@ -48,7 +48,7 @@ for(const e of parent.entries)if(!changed.has(e.path)&&!additions.has(e.path))as
 const stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0)};
 writeFileSync(join(out,manifest),JSON.stringify({scope:"isolated mobile offline candidate; no deployment",releaseAdmission:false,stats,entries},null,2));
 execFileSync(process.execPath,["technical/native-reliability/check-local-package-seal.mjs",out],{stdio:"inherit"});
-for(const e of reading)assert.deepEqual(entries.find(x=>x.path===e.path),e,"Reading bytes changed "+e.path);
+for(const e of reading)assert.deepEqual(entries.find(x=>x.path===e.path),{path:e.path,bytes:e.bytes,sha256:e.sha256},"Reading bytes changed "+e.path);
 const report={reading:{sourceSeal:hash(readingRaw),files:reading.length,bytes:reading.reduce((n,e)=>n+e.bytes,0),independentScope:scope+"offline/"},scope:"private mobile candidate; static closure and actual runtime still require review",parentSeal:meta.candidateSeal,candidateSeal:hash(readFileSync(join(out,manifest))),origin:meta.origin,basePath:scope,headers:meta.headers,cohort,excluded:[...excluded],stats,releaseAdmission:false,deploy:false,offlineTrainingAuthorized:false,physicalInstallationVerified:false};
 writeFileSync(root+"/review.json",JSON.stringify(report,null,2)+"\n",{flag:"wx"});
 console.log(JSON.stringify({files:cohort.entries.length,bytes:cohort.bytes,cohort:cohort.id,candidateSeal:report.candidateSeal,releaseAdmission:false}));
