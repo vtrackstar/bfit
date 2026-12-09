@@ -32,6 +32,28 @@ for(const guide of ["first-push-up","first-pull-up"]){
  files.set(p,Buffer.from(next));
 }
 
+// Typography-only correction to owner-approved bone illustration.
+// Preserve every path, scientific description, title, label and x-coordinate.
+// Increase line separation and lower margin in both training copies and v2.
+// Previously committed v1 remains byte-exact.
+function spaceBoneLabels(buffer){
+ const old=buffer.toString("utf8");
+ const re=/<svg role="img" aria-labelledby="bone-title bone-desc"[^>]*>[\s\S]*?<\/svg>/g;
+ const matches=[...old.matchAll(re)];assert.equal(matches.length,1,"one bone illustration");
+ const svg=matches[0][0];
+ const single=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b);};
+ let next=single(svg,'viewBox="0 0 320 148"','viewBox="0 0 320 160"');
+ next=single(next,'<rect width="320" height="148" fill="#f6f9f3"/>','<rect width="320" height="160" fill="#f6f9f3"/>');
+ for(const x of ["87.5","232.5"])next=single(next,'<text x="'+x+'" y="134">spaced</text>','<text x="'+x+'" y="142">spaced</text>');
+ assert.equal(next.replace('viewBox="0 0 320 160"','viewBox="0 0 320 148"').replace('<rect width="320" height="160" fill="#f6f9f3"/>','<rect width="320" height="148" fill="#f6f9f3"/>').replaceAll('y="142">spaced</text>','y="134">spaced</text>'),svg,"reversible typography only");
+ return Buffer.from(old.replace(svg,()=>next));
+}
+for(const p of ["guides/50-plus/index.html","guides/50-plus/example-week.html"]){
+ assert(changed.has(p));files.set(p,spaceBoneLabels(files.get(p)));
+}
+assert(readingEdits.has("guides/50-plus/example-week.html"));
+readingEdits.set("guides/50-plus/example-week.html",spaceBoneLabels(readingEdits.get("guides/50-plus/example-week.html")));
+
 // Build a distinct immutable v2 reading payload and manifest as a separate
 // non-served draft. No worker admission until upgrade qualification.
 const v1=JSON.parse(files.get("offline/reading-cohort-manifest.json")).manifest;

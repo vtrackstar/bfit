@@ -24,14 +24,23 @@ try{for(const [name,type] of Object.entries({chromium,firefox,webkit})){
    await server.install(p);const before=await snap(p);
    for(const tab of tabs){
     await p.goto(base+"app/index.html#"+tab.toLowerCase());
-    await p.waitForFunction(()=>document.querySelector("main")?.innerText.trim().length>20);
+    await p.waitForFunction(t=>{
+     const screen=document.getElementById("screen"),heading=screen?.querySelector("h1")?.textContent?.trim()||"";
+     return location.hash==="#"+t.toLowerCase()&&screen&&!screen.hasAttribute("aria-busy")&&(t==="Home"?/^Welcome (?:back )?to BFit$/.test(heading):heading===t);
+    },tab,{timeout:10000});
     const copy=await visibleText(p);
     ck(!/\b(?:fictional|synthetic|fixture-native|quarantined)\b/i.test(copy),name+" "+tab+" user-facing terminology");
     ck(await p.locator("body").evaluate(e=>e.scrollWidth<=document.documentElement.clientWidth+2),name+" "+tab+" no horizontal overflow");
    }
    ck(JSON.stringify(await snap(p))===JSON.stringify(before),name+" navigation cannot change authority");
    for(const [title,path] of routes){
-    await p.goto(base+path);await p.waitForFunction(()=>document.body.innerText.trim().length>100);
+    await p.goto(base+path);
+    // A native controller loads asynchronously. Body copy alone can be
+    // present in the shell before the real instructional view is mounted.
+    const heading=p.locator("h1,h2").filter({visible:true}).first();
+    await heading.waitFor({state:"visible",timeout:15000});
+    if(title==="Push-Up"||title==="Pull-Up")await p.waitForFunction(()=>window.bfitSnapshotRuntime?.current?.safety?.ok===true);
+    await p.waitForFunction(()=>document.body.innerText.trim().length>100);
     const text=await visibleText(p);
     ck(!/\b(?:fictional|synthetic|fixture-native|quarantined)\b/i.test(text),name+" "+title+" user-facing terminology");
     ck(await p.locator("body").evaluate(e=>e.scrollWidth<=document.documentElement.clientWidth+2),name+" "+title+" mobile width");
