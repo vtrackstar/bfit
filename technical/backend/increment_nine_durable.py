@@ -1,5 +1,5 @@
 """Local-only incremental transaction, reusing existing manifest/blob storage.
-First qualified increment: one Conditioning outside activity after initial restore.
+Bounded repeated increments: one Conditioning outside activity per reviewed revision.
 No live endpoint, provider authority or local device writes.
 """
 import copy,json
@@ -11,6 +11,7 @@ from .initial_nine_link_durable import PREFIX,require,validate_nine,hash_value
 from .nine_family_server_preflight import exact,integer,hex_digest,snapshot_digest,candidate_digest
 FIELDS=("subject","scope","baseRevision","remoteRevision","sourceRevision","sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest","recordCount")
 KEY="bfit.conditioning.public.v1"
+MAX_REVISIONS=64
 
 def continuity(old,new):
     a,b=dict(old),dict(new)
@@ -32,10 +33,10 @@ def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issu
     require(fictional is True and explicit is True and all(callable(f) for f in (clock,session_guard,trusted_review)),"explicit fictional review required")
     b=copy.deepcopy(binding)
     require(exact(b,FIELDS) and ident(b["subject"]) and ident(tenant) and ident(intent) and not intent.startswith(PREFIX) and b["scope"]=="restored-conditioning-outside-append-v1","invalid increment binding")
-    require(all(integer(b[k]) for k in ("baseRevision","remoteRevision","sourceRevision","recordCount")) and b["baseRevision"]==b["remoteRevision"]==1 and b["sourceRevision"]>1 and all(hex_digest(b[k]) for k in ("sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest")),"invalid revision evidence")
+    require(all(integer(b[k]) for k in ("baseRevision","remoteRevision","sourceRevision","recordCount")) and 1<=b["baseRevision"]==b["remoteRevision"]<MAX_REVISIONS and b["sourceRevision"]>1 and all(hex_digest(b[k]) for k in ("sourceDigest","baseDigest","localDigest","candidateDigest","activationDigest")),"invalid revision evidence")
     require(all(integer(v) for v in (epoch,control_revision,issued_at,expires_at)) and 0<expires_at-issued_at<=120000,"invalid review lifetime")
-    owner=b["subject"];p=validate_nine(copy.deepcopy(payload));d=digest(p)
-    require(len(p)==b["recordCount"] and candidate_digest(owner,p)==b["candidateDigest"] and snapshot_digest(dict(subject=owner,revision=2,quarantined=False,rows=p),owner)==b["localDigest"],"candidate mismatch")
+    owner=b["subject"];base_revision=b["baseRevision"];next_revision=base_revision+1;p=validate_nine(copy.deepcopy(payload));d=digest(p)
+    require(len(p)==b["recordCount"] and candidate_digest(owner,p)==b["candidateDigest"] and snapshot_digest(dict(subject=owner,revision=next_revision,quarantined=False,rows=p),owner)==b["localDigest"],"candidate mismatch")
     rid=PREFIX+hash_value(["increment-v1",tenant,owner,intent])[:48]
     envelope=dict(scope="bfit-nine-increment-v1",binding=b,tenant=tenant,epoch=epoch,intent=intent,controlRevision=control_revision,issuedAt=issued_at,expiresAt=expires_at)
     values=(hash_value(envelope),b["localDigest"],b["baseDigest"])
@@ -50,24 +51,28 @@ def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issu
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241009))",(tenant,));guard(db)
     def inspect(db):
         require(not db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_snapshot WHERE tenant=%s AND owner_id=%s LIMIT 1",(tenant,owner)).fetchone(),"legacy history requires review")
-        manifests=db.execute("SELECT revision,intent,digest FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s ORDER BY revision LIMIT 3",(tenant,owner)).fetchall()
-        require(manifests and len(manifests)<=2 and manifests[0]["revision"]==1 and manifests[0]["intent"].startswith(PREFIX),"initial account history required")
-        first=manifests[0]
-        first_receipt=db.execute("SELECT state FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND owner_id=%s AND intent=%s",(tenant,owner,first["intent"])).fetchone()
-        require(first_receipt and first_receipt["state"]=="committed","initial receipt unavailable")
-        previous=materialize(db,tenant,owner,first,validator=validate_nine)["payload"]
-        require(snapshot_digest(dict(subject=owner,revision=1,quarantined=False,rows=previous),owner)==b["baseDigest"],"base digest changed")
+        # Bounded metadata inventory only; materialize the exact parent and
+        # target, not every historical payload, on each incremental write.
+        manifests=db.execute("SELECT revision,intent,digest FROM bfit_synthetic.app_training_sync_manifest WHERE tenant=%s AND owner_id=%s ORDER BY revision LIMIT %s",(tenant,owner,MAX_REVISIONS+1)).fetchall()
+        require(manifests and len(manifests)<=MAX_REVISIONS and [m["revision"] for m in manifests]==list(range(1,len(manifests)+1)) and all(m["intent"].startswith(PREFIX) for m in manifests),"invalid account history scope")
+        require(len(manifests)>=base_revision,"base unavailable")
+        parent=manifests[base_revision-1]
+        parent_receipt=db.execute("SELECT state,local_digest FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND owner_id=%s AND intent=%s",(tenant,owner,parent["intent"])).fetchone()
+        require(parent_receipt and parent_receipt["state"]=="committed","parent receipt unavailable")
+        previous=materialize(db,tenant,owner,parent,validator=validate_nine)["payload"]
+        require(snapshot_digest(dict(subject=owner,revision=base_revision,quarantined=False,rows=previous),owner)==b["baseDigest"],"base digest changed")
+        if base_revision>1:require(parent_receipt["local_digest"]==b["baseDigest"],"parent receipt mismatch")
         continuity(previous,p)
         r=db.execute("SELECT * FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND intent=%s",(tenant,rid)).fetchone()
         if r:
-            require(r["owner_id"]==owner and r["state"]=="committed" and tuple(r[k] for k in ("base_digest","local_digest","remote_digest"))==values and len(manifests)==2,"receipt conflict")
-            m=manifests[1]
-            require(m["revision"]==2 and m["intent"]==rid and m["digest"]==d and materialize(db,tenant,owner,m,validator=validate_nine)["payload"]==p,"increment readback mismatch")
+            require(r["owner_id"]==owner and r["state"]=="committed" and tuple(r[k] for k in ("base_digest","local_digest","remote_digest"))==values and len(manifests)>=next_revision,"receipt conflict")
+            m=manifests[next_revision-1]
+            require(m["revision"]==next_revision and m["intent"]==rid and m["digest"]==d and materialize(db,tenant,owner,m,validator=validate_nine)["payload"]==p,"increment readback mismatch")
             return True,previous
-        require(len(manifests)==1,"stale device; newer account history exists")
+        require(len(manifests)==base_revision,"stale device; newer account history exists")
         require(not db.execute("SELECT 1 FROM bfit_synthetic.app_training_sync_receipt WHERE tenant=%s AND owner_id=%s AND state='open'",(tenant,owner)).fetchone(),"pending receipt requires review")
         return False,previous
-    def result(status):return dict(status=status,revision=2,uploadAuthorized=False,restoreAuthorized=False,applyAuthorized=False,trainingAuthorized=False,releaseAdmission=False)
+    def result(status):return dict(status=status,revision=next_revision,uploadAuthorized=False,restoreAuthorized=False,applyAuthorized=False,trainingAuthorized=False,releaseAdmission=False)
     with connect() as db,db.transaction():
         lock(db);replay,prior=inspect(db)
         if replay:return result("fictional-increment-replay-noop")
@@ -78,7 +83,7 @@ def commit_increment(binding,payload,*,tenant,epoch,intent,control_revision,issu
         if replay:return result("fictional-increment-replay-noop")
         require(current==prior,"base changed")
         db.execute("INSERT INTO bfit_synthetic.app_training_sync_receipt VALUES (%s,%s,%s,%s,%s,%s,'open')",(tenant,owner,rid,*values))
-        write_manifest(db,tenant,owner,2,rid,d,p)
+        write_manifest(db,tenant,owner,next_revision,rid,d,p)
         changed=db.execute("UPDATE bfit_synthetic.app_training_sync_receipt SET state='committed' WHERE tenant=%s AND owner_id=%s AND intent=%s AND state='open'",(tenant,owner,rid))
         require(changed.rowcount==1,"receipt transition failed");guard(db)
         require(inspect(db)[0],"exact readback failed")
