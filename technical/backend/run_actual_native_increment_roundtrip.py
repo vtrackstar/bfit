@@ -5,7 +5,7 @@ The trusted test harness is not production proof of session or consent.
 import json,sys,os,re,hashlib
 from .contracts import Hold
 from .store import connect
-from .increment_nine_durable import commit_increment,resolve_increment_checkpoint,SCOPES
+from .increment_nine_durable import commit_increment,resolve_increment_checkpoint,ALL_SCOPES,MILESTONE_SCOPES
 from .nine_history_export import export_nine_history
 from .nine_family_server_preflight import exact,KEYS,raw_digest,snapshot_digest,candidate_digest,integer
 from .initial_nine_link_durable import require,validate_nine
@@ -13,12 +13,12 @@ def run():
     require(os.environ.get("BFIT_NATIVE_DURABLE_REHEARSAL")=="1" and os.environ.get("CI")=="true","CI-only harness")
     raw=sys.stdin.buffer.read(1_000_001);require(len(raw)<=1_000_000,"fixture input limit")
     q=json.loads(raw)
-    require(exact(q,("kind","binding","snapshot","admission","rows","explicit")) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
+    require((exact(q,("kind","binding","snapshot","admission","rows","explicit")) or exact(q,("kind","binding","snapshot","admission","rows","explicit","milestoneReplay"))) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
     b,s,a,p=q["binding"],q["snapshot"],q["admission"],q["rows"]
     base_revision=b["baseRevision"]
-    require(type(base_revision) is int and base_revision in (1,2,3,4,5,6),"bounded browser rehearsal")
+    require(type(base_revision) is int and 1<=base_revision<=10,"bounded browser rehearsal")
     owner="fixture-release-two";tenant="fixture-aggregate-tenant";epoch=2
-    require(b["subject"]==owner and b["scope"] in SCOPES.values(),"fixed fictional owner")
+    require(b["subject"]==owner and b["scope"] in ALL_SCOPES.values(),"fixed fictional owner")
     require(exact(s,("schema","revision","quarantined","rows")) and type(s["schema"]) is int and s["schema"]==1 and s["quarantined"] is False and integer(s["revision"]) and s["revision"]==b["sourceRevision"],"local source mismatch")
     require(exact(a,("version","kind","releaseAdmission","destinationObservation","stageDigest","sourceDigest","recordCount","sourceRevision","activationDigest")) and a["kind"]=="restore-active-fixture" and a["releaseAdmission"] is False and a["version"]==1 and a["sourceRevision"]==1 and a["activationDigest"]==b["activationDigest"] and a["recordCount"]==b["recordCount"]==9,"admission mismatch")
     require(isinstance(s["rows"],list) and len(s["rows"])<=10000 and all(isinstance(x,list) and len(x)==2 and all(isinstance(v,str) for v in x) for x in s["rows"]),"source shape")
@@ -48,6 +48,19 @@ def run():
         ok=e["binding"]==b and previous==prior and next==projected
         return dict(envelope=e,nativeValid=ok,observedHistoryPreserved=ok,sourceReviewed=ok,safetyClear=ok,attemptAbsent=ok)
     args=dict(tenant=tenant,epoch=epoch,intent="fixture-native-increment-"+str(base_revision),control_revision=0,issued_at=1000,expires_at=6000,clock=lambda:1001,session_guard=guard,trusted_review=proof,explicit=True,fictional=True)
+    # The sealed browser harness supplies a replay-derived record, not a
+    # client assertion. This subprocess is CI only, not a production verifier.
+    if b["scope"] in MILESTONE_SCOPES.values():
+        key=next(k for k,v in MILESTONE_SCOPES.items() if v==b["scope"])
+        replay=q.get("milestoneReplay")
+        require(exact(replay,("key","prior","derived")) and replay["key"]==key and replay["prior"]==dict(prior)[key] and isinstance(replay["derived"],str) and json.loads(replay["derived"])==json.loads(dict(projected)[key]),"actual browser replay mismatch")
+        from .initial_nine_link_durable import hash_value
+        def milestone_proof(e,a,z):
+            ok=e["binding"]==b and a==replay["prior"] and json.loads(z)==json.loads(replay["derived"])
+            return dict(envelope=e,key=key,priorDigest=hash_value(a),nextDigest=hash_value(z),nativeReplayVerified=ok,safetyClear=ok,attemptAbsent=ok)
+        args["trusted_milestone_replay"]=milestone_proof
+    else:
+        require("milestoneReplay" not in q,"unexpected milestone evidence")
     require(commit_increment(b,p,**args)["status"]=="fictional-increment-committed","commit expected")
     require(commit_increment(b,p,**args)["status"]=="fictional-increment-replay-noop","exact retry expected")
     try:commit_increment(b,p,**dict(args,intent="fixture-other-device"))
