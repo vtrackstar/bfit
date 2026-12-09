@@ -1,6 +1,7 @@
 // New cross-origin legacy-export qualification. Existing native controllers produce
 // fictional rows; no production URL is contacted. No active restore.
 import assert from "node:assert/strict";
+import {describeConnectedNativeEvidence} from "../app-integration/connected-native-family-report.mjs";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -98,6 +99,12 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   return {native,review:r.status,before:before.status,stage:s.status,stored,repeat:repeat.status};
  },{plan,raw:first.raw,prefix});
  ck(result.native.disposition==="archive-review-only",name+" native review "+JSON.stringify(result.native));
+ const coverage=describeConnectedNativeEvidence(snap,result.native.native,result.native.routines);
+ ck(coverage.families.length===9&&coverage.families.every(f=>f.present&&f.bytes>0),name+" actual nine-family byte inventory");
+ ck(coverage.families.filter(f=>f.validator==="native-recovery").every(f=>f.status==="native-valid"),name+" four existing native validators");
+ ck(coverage.families.filter(f=>f.validator==="routine-semantics").every(f=>f.status==="semantic-checks-passed"&&f.admission==="additional-family-blocked"),name+" five existing routine semantics; no sync admission");
+ ck(coverage.safetyRows>0&&coverage.families.some(f=>f.recoveryRequired)&&!coverage.restoreAuthorized&&!coverage.uploadAuthorized&&!coverage.trainingAuthorized,name+" recovery and safety evidence retained");
+ console.log(JSON.stringify({browser:name,scope:"fictional all-nine native record profile; raw UTF-8 payload only",...coverage}));
  ck(result.review==="protected-review-eligible"&&result.before==="missing",name+" no destination created by review");
  ck(result.stage==="protected-copy-confirmed"&&result.stored.status==="quarantined",name+" protected destination");
  ck(JSON.stringify(result.stored.snapshot.rows)===JSON.stringify(snap.rows)&&result.stored.snapshot.revision===1,name+" all exact rows and revision");
