@@ -8,6 +8,8 @@ import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
 import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
 import {createInitialNineLink} from "../app-integration/initial-nine-link.fixture.mjs";
 import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1";
 const root="account-release2-source",base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/",prefix="/bfit/app/",inv=JSON.parse(readFileSync(root+"/app/package-inventory.json"));
 const rawManifest=readFileSync(root+"/app/package-inventory.json"),digest=b=>createHash("sha256").update(b).digest("hex");assert.equal(digest(rawManifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
 const files=new Map([...inv.entries.map(e=>{const b=readFileSync(root+"/"+e.path);assert.equal(digest(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}),["app/package-inventory.json",rawManifest]]);
@@ -91,6 +93,29 @@ const cases=[
 ];
 // Aggregate actual guest records in a single browser context. Full native authority
 // is preserved; no account upload and no authority metadata silently removed.
+// Destination review never stages or activates the imported snapshot.
+async function reviewDestination(browser,sourcePage,exported,subject){
+ const second=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+ try{
+  await second.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+  const p=await second.newPage();p.setDefaultTimeout(10000);
+  await p.clock.setFixedTime(new Date(await sourcePage.evaluate(()=>Date.now())));
+  await go(p,"app/index.html#today");
+  const inspect=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+  const before=await inspect();assert.equal(before.status,"missing","second device must have no local authority");
+  const record=exported.record;
+  assert.equal(exported.status,"fictional-initial-export");assert.equal(record.revision,1);assert(!exported.restoreAuthorized&&!exported.trainingAuthorized);
+  assert.equal(digest(Buffer.from(JSON.stringify(record.payload))),record.digest,"exact backend export bytes");
+  const remote={subject,revision:record.revision,quarantined:false,rows:record.payload};
+  const review=await reviewNineFamilySync(input(remote),reviewNative(p));
+  assert.equal(review.status,"nine-family-candidate-reviewed");assert.equal(review.recordCount,9);assert.deepEqual(new Map(review.rows),new Map(record.payload));assert(!review.restoreAuthorized&&!review.trainingAuthorized);
+  assert.deepEqual(await inspect(),before,"destination review has no writes");
+  // A separately initialized local device must not be treated as an empty one.
+  await setup(p);const existing=await inspect();assert.equal(existing.status,"ready");
+  assert.notEqual(existing.status,"missing");assert.deepEqual(await inspect(),existing);
+  return {candidateReviewed:true,localAuthorityUnchanged:true,existingDestinationRequiresReview:true,restoreAuthorized:false};
+ }finally{await second.close();}
+}
 async function aggregate(name,kind){
  const browser=await kind.launch(),c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
  try{
@@ -138,6 +163,13 @@ async function aggregate(name,kind){
    const next=await link.review();assert.equal(next.status,"initial-consent-preview");account.destination={subject:owner,revision:1,quarantined:false,rows:localReview.candidate.rows};
    assert.equal((await link.confirm({...next.preview,explicit:true})).status,"review-required");
    assert.deepEqual(await getSnapshot(p),snapshot);
+   if(durable){
+    const exported=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_initial_roundtrip"],{input:JSON.stringify({kind:"fictional-native-roundtrip-v1",binding:confirmed.binding,snapshot,rows:localReview.candidate.rows}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+    assert.deepEqual(new Map(exported.record.payload),new Map(native),"durable readback exact all-nine records");
+    const destination=await reviewDestination(browser,p,exported,owner);
+    assert.deepEqual(await getSnapshot(p),snapshot,"original device unchanged");
+    console.log(JSON.stringify({audit:"native-durable-roundtrip",browser:name,records:exported.record.payload.length,revision:exported.record.revision,...destination,scope:"fictional native UI to local PostgreSQL to isolated second-browser candidate review"}));
+   }
    console.log(JSON.stringify({audit:"aggregate-initial-link",browser:name,records:confirmed.binding.recordCount,retainedLocal:confirmed.binding.retainedLocal,status:confirmed.status,nonemptyDestinationDenied:true,sourceUnchanged:true,uploadAuthorized:false}));
 
   }
@@ -149,7 +181,7 @@ async function aggregate(name,kind){
  }finally{await c.close();await browser.close();}
 }
 let checks=0,accountChecks=0,failures=[],passed=[];
-for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
+for(const [name,kind] of Object.entries(durable?{chromium}:{chromium,firefox,webkit})){
  const browser=await kind.launch();
  try{for(const family of cases){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
@@ -194,4 +226,4 @@ for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  }}finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,accountChecks,passed,failures,scope:"exact Release 2 native UI and account review boundary; no provider, upload or restore"}));assert.equal(failures.length,0);
-for(const [name,kind] of Object.entries({chromium,firefox,webkit}))await aggregate(name,kind);
+for(const [name,kind] of Object.entries(durable?{chromium}:{chromium,firefox,webkit}))await aggregate(name,kind);
