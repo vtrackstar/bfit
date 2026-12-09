@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {describeConnectedNativeEvidence} from "../app-integration/connected-native-family-report.mjs";
 import {reviewObservedRoutineContinuity} from "../app-integration/connected-routine-continuity.mjs";
+import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -116,6 +117,12 @@ for(const [name,type] of Object.entries({chromium,firefox,webkit})){
  ck(coverage.families.filter(f=>f.validator==="native-recovery").every(f=>f.status==="native-valid"),name+" four existing native validators");
  ck(coverage.families.filter(f=>f.validator==="routine-semantics").every(f=>f.status==="semantic-checks-passed"&&f.admission==="additional-family-blocked"),name+" five existing routine semantics; no sync admission");
  ck(coverage.safetyRows>0&&coverage.families.some(f=>f.recoveryRequired)&&!coverage.restoreAuthorized&&!coverage.uploadAuthorized&&!coverage.trainingAuthorized,name+" recovery and safety evidence retained");
+ // Actual generated native data includes safety and interrupted workouts: it must not become a sync candidate.
+ const observed={subject:"fixture-native-nine",revision:1,quarantined:false,rows:snap.rows};
+ const proof={native:result.native.native,routines:result.native.routines};
+ const candidate=await reviewNineFamilySync({base:observed,local:observed,remote:observed,expectedSubject:observed.subject,consent:{subject:observed.subject,explicit:true,scope:"self-training-records"}},()=>proof);
+ ck(candidate.status==="review-required"&&!candidate.uploadAuthorized&&!candidate.restoreAuthorized,name+" real native safety/interruption blocks nine-family synchronization");
+
  console.log(JSON.stringify({browser:name,scope:"fictional all-nine native record profile; raw UTF-8 payload only",...coverage}));
  ck(result.review==="protected-review-eligible"&&result.before==="missing",name+" no destination created by review");
  ck(result.stage==="protected-copy-confirmed"&&result.stored.status==="quarantined",name+" protected destination");
