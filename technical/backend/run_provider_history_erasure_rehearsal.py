@@ -49,4 +49,6 @@ def run(db,root):
     require(db.execute("SELECT enabled,revision,epoch FROM bfit_training_candidate.consent WHERE account_id=%s",(X,)).fetchone()==dict(enabled=False,revision=5,epoch=6),"consent fence lost")
     require(db.execute("SELECT revision FROM bfit_training_candidate.head WHERE account_id=%s",(Y,)).fetchone()["revision"]==1,"rival history changed")
     require(db.execute("SELECT count(*) n FROM bfit_training_candidate.erasure_receipt").fetchone()["n"]==1,"erasure receipt missing")
+    from .run_provider_history_backup_admission_rehearsal import run as backup_rehearsal
+    backup_rehearsal(db,evidence,got["counts"])
     print(json.dumps(dict(audit="provider-history-erasure-candidate",fictionalRowsRemoved=got["counts"],fencePreserved=True,retentionHoldDenied=True,interruptionRolledBack=True,revokedReviewRolledBack=True,rawAccessDenied=True,replayNoop=True,rivalPreserved=True,completeAccountDeletion=False,providerUserDeleted=False,backupReconciliationImplemented=False,releaseAdmission=False)))
