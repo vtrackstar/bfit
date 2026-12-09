@@ -52,6 +52,14 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
    await p.getByRole("link",{name:"Open BFit training"}).click();
    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   if(root==="combined-mobile-candidate"){
+    await p.goto(base+"app/index.html#more");
+    ck(await p.getByRole("link",{name:"Manage training downloads",exact:true}).getAttribute("href")==="../install/download.html",label+" current More training entry");
+    ck(await p.getByRole("link",{name:"Manage educational downloads",exact:true}).getAttribute("href")==="../offline/pilot.html",label+" current More reading entry");
+    await p.goto(base+"app/index.html#learn");
+    ck(await p.getByRole("link",{name:"Manage educational downloads",exact:true}).getAttribute("href")==="../offline/pilot.html",label+" current Learn reading entry");
+    await p.goto(base+"app/index.html#today");
+   }
    const start=p.getByRole("button",{name:"Start saving workouts on this device",exact:true});
    await start.waitFor();ck(await start.isDisabled(),label+" fresh start requires declaration");
    const declaration=root==="combined-mobile-candidate"?p.getByRole("checkbox",{name:/starting fresh/i}):p.getByLabel("I have no known previous BFit training records to move or recover. This is a fresh start.",{exact:true});
@@ -98,6 +106,11 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.goto(base+"guides/build-your-glutes/index.html");await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
   await p.getByLabel("Hip-thrust machine: Weight",{exact:true}).fill("20");await p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved"}).waitFor();
   await p.goto(base+"app/index.html#train");await p.getByRole("link",{name:"Open Build Your Glutes",exact:true}).waitFor();
+  if(root==="combined-mobile-candidate"){
+   await p.goto(base+"app/index.html#progress");
+   const filter=p.locator("#progress-program-filter");await filter.waitFor();await filter.selectOption("build-glutes");
+   ck(await p.locator(".training-progress-results h2").innerText()==="Build Your Glutes",label+" current offline Progress renders saved program");
+  }
   const after=await read();
   ck(after?.admission?.kind==="fresh-explicit"&&!after.conflict&&after.snapshot.revision>before.snapshot.revision&&after.snapshot.rows.some(([k])=>k==="bfit-glutes-v1"),label+" actual disconnected native save");
   ck(await q.getByRole("link",{name:"Open Exercise Library",exact:true}).isVisible(),label+" training save leaves reading available");
@@ -107,4 +120,4 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await ctx.close();
  }}finally{offline=false;await browser.close();}
 }}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
-assert.equal(checks,156+6*16);console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));
+assert.equal(checks,156+6*16+(root==="combined-mobile-candidate"?6*4:0));console.log(JSON.stringify({checks,scope:"mobile manager and actual reading packs; two installation orders; loopback candidate",releaseAdmission:false}));

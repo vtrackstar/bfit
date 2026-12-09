@@ -33,8 +33,12 @@ assert(index.includes(scope+"install/manifest.webmanifest"));
 index=once(index,"</body>",'<aside aria-label="Offline downloads"><p><a href="'+managerPath+'">Prepare for offline training</a></p><p><a href="../offline/pilot.html">Download educational guides</a></p></aside></body>');
 replace(indexPath,index);
 let shell=source.get(shellPath).toString("utf8");
-const oldNote='intro.append(el("p","This first release requires an internet connection."));';
+// Exact wording introduced by Release 1 app-language-copy.json (a4c5b7d8); Release 2 retains it.
+const oldNote='intro.append(el("p","Use the app while connected to the internet for now."));';
 shell=once(shell,oldNote,'intro.append(el("p","Save selected educational guides before going offline. Reading copies are separate from your workout records."));const download=el("a","Manage educational downloads");download.className="action";download.href="../offline/pilot.html";intro.append(download);');
+// Homepage Release 1 introduced Home and the More account placeholder; preserve both.
+assert(shell.includes('const tabs=["Home","Today","Train","Progress","Learn","More"];'));
+assert(shell.includes('dashboard.mod.renderDashboard(screen,selected,dashboard.data'));
 const anchor='if(lean&&selected==="More"){';
 shell=once(shell,anchor,anchor+'const offline=card("Offline access","Prepare training files or selected educational guides before losing your connection. Download management for training needs a connection.");const trainingLink=el("a","Manage training downloads");trainingLink.className="action";trainingLink.href="../install/download.html";offline.append(trainingLink);const readingLink=el("a","Manage educational downloads");readingLink.className="action";readingLink.href="../offline/pilot.html";offline.append(readingLink);');
 replace(shellPath,shell);
@@ -58,7 +62,7 @@ for(const e of mobileInventory.entries.filter(e=>e.path.startsWith("offline/")))
 assert(reading.some(e=>e.path==="offline/advanced-worker.js")&&reading.some(e=>e.path==="offline/pilot.html"));
 for(const [p,b] of source)if(!changed.has(p))assert.deepEqual(files.get(p),b,p);
 for(const [p,b] of source)if(p.startsWith("runtime/")||p.startsWith("guides/")||p.startsWith("milestones/"))assert.deepEqual(files.get(p),b,"Native runtime or guide changed "+p);
-for(const [p,b] of files){const f=join(dest,p);mkdirSync(dirname(f),{recursive:true});writeFileSync(f,b,{flag:"wx"});}
+for(const [p,b] of files){const f=join(dest,p);mkdirSync(dirname(f),{recursive:true});writeFileSync(f,b,{flag:"wx"});if(/\.m?js$/.test(p)&&changed.has(p))execFileSync(process.execPath,["--check",f],{stdio:"inherit"});}
 const entries=[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
 const stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0)};
 writeFileSync(join(dest,manifest),JSON.stringify({scope:"isolated Release 2 combined mobile candidate; no deployment",releaseAdmission:false,stats,entries},null,2),{flag:"wx"});

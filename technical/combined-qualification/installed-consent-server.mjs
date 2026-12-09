@@ -42,6 +42,7 @@ export async function startInstalledConsentServer(){
   await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();
   await p.getByRole("link",{name:"Open BFit training"}).click();
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  if(root==="combined-mobile-candidate")await p.goto(base+"app/index.html#today");
   assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL),base+"install-worker.js");
   const start=p.getByRole("button",{name:"Start saving workouts on this device",exact:true});
   await start.waitFor();assert(await start.isDisabled());
