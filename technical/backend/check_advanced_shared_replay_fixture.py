@@ -238,3 +238,9 @@ for days in (0,31,True):
     except ValueError:pass
     else:raise AssertionError("invalid trend window")
 print("Progression charts: matched benchmark review, daily best, no false zero, actual correction invalidation, three window denials")
+
+if os.environ.get("BFIT_DASHBOARD_UI")=="1":
+    output=Path("technical/advanced-dashboard-fixture/qualification-data.json")
+    assert not output.exists()
+    payload=dict(format=1,periods={str(n):period(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)})
+    output.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
