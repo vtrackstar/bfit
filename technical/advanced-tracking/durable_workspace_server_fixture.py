@@ -3,6 +3,7 @@ import json
 import hashlib
 import secrets
 import time
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -58,6 +59,7 @@ def create_server(path,*,fictional=False):
     worker=(ROOT/'workspace-shell-worker.fixture.js').read_text()
     build=hashlib.sha256(worker.encode()+b''.join((ROOT/p[1:]).read_bytes() for p in sorted(ASSETS))).hexdigest()[:24]
     worker=worker.replace('__SHELL_BUILD__',build).encode()
+    failure_lock=threading.Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def reply(self,status,body,kind='application/json'):
@@ -78,6 +80,7 @@ def create_server(path,*,fictional=False):
                 return
             if not self.host_ok():return self.reply(403,dict(status='unavailable'))
             u=urlsplit(self.path)
+            if self.server.fixture_service_unavailable:return self.reply(503,dict(status='unavailable'))
             if u.path=='/' and not u.query:
                 page=(ROOT/'durable-workout.fixture.html').read_text().replace('__FIXTURE_NONCE__',nonce)
                 return self.reply(200,page.encode(),'text/html; charset=utf-8')
@@ -94,6 +97,7 @@ def create_server(path,*,fictional=False):
             if not self.server.fixture_network_available:
                 self.close_connection=True
                 return
+            if self.server.fixture_service_unavailable:return self.reply(503,dict(status='unavailable'))
             if self.path not in ('/fixture/command','/fixture/preview') or not self.authorized() or self.headers.get('Origin')!=f'http://127.0.0.1:{self.server.server_port}' or self.headers.get_content_type()!='application/json':
                 return self.reply(403,dict(status='unavailable'))
             try:
@@ -113,6 +117,11 @@ def create_server(path,*,fictional=False):
                         result=run_bridge(scope,journal._history(db,a),c)
                         return self.reply(200,result)
                 r=journal.append(token,c)
+                # Deterministic synthetic failure after the durable commit, before a usable receipt.
+                with failure_lock:
+                    lose=self.server.fixture_lose_next_receipt
+                    self.server.fixture_lose_next_receipt=False
+                if lose:return self.reply(503,dict(status='unavailable'))
                 return self.reply(200,dict(**r,scope=SCOPE,commandId=c['id']))
             except PermissionError:return self.reply(403,dict(status='unavailable'))
             except ValueError:
@@ -121,4 +130,6 @@ def create_server(path,*,fictional=False):
             except Exception:return self.reply(503,dict(status='unavailable'))
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     server.fixture_network_available=True
+    server.fixture_service_unavailable=False
+    server.fixture_lose_next_receipt=False
     return server,journal,token
