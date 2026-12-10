@@ -1,8 +1,8 @@
-"""CI-only physical database-tool rehearsal for existing fictional history shadow.
+"""CI-only database-tool rehearsal for existing fictional history shadow.
 Uses pg_dump/pg_restore logical database format, not a physical disk backup.
 No hosted provider, customer payloads, production restore or active authority.
 """
-import os, subprocess, hashlib
+import os, subprocess, hashlib, re
 from urllib.parse import urlsplit, urlunsplit
 from . import history_shadow_rehearsal as shadow
 from .history_chain_integrity_rehearsal import inventory, archive_bytes
@@ -16,10 +16,15 @@ def run(t,o,auth,expected,dsn):
     require(u.username=="bfit_fixture" and u.password=="local_fixture_only","fixture credentials only")
     target=urlunsplit((u.scheme,u.netloc,"/bfit_history_backup_rehearsal","",""))
     admin=urlunsplit((u.scheme,u.netloc,"/postgres","",""))
+    container=os.environ.get("BFIT_HISTORY_BACKUP_CONTAINER","")
+    require(re.fullmatch("[a-f0-9]{12,64}",container) is not None,"disposable database service required")
     def command(tool,*args,data=None):
-        return subprocess.run([tool,*args],input=data,capture_output=True,check=True,timeout=90).stdout
+        # Use database-matched client binaries from the existing CI service.
+        return subprocess.run(["docker","exec","-i",container,tool,*args],input=data,capture_output=True,check=True,timeout=90).stdout
     def query(uri,sql):
-        return command("psql","-X","-qAt","-v","ON_ERROR_STOP=1",uri,"-c",sql).decode().strip()
+        name=urlsplit(uri).path[1:]
+        require(name in ("postgres","bfit_synthetic","bfit_history_backup_rehearsal"),"fixture database only")
+        return command("psql","-X","-qAt","-v","ON_ERROR_STOP=1","-U","bfit_fixture","-d",name,"-c",sql).decode().strip()
     with connect() as db,db.transaction():
         shadow.lock(db,t,o)
         identity=shadow.guard(db,t,o,auth)
@@ -29,9 +34,9 @@ def run(t,o,auth,expected,dsn):
     # No existing database may be replaced.
     query(admin,"CREATE DATABASE bfit_history_backup_rehearsal")
     try:
-        backup=command("pg_dump","--format=custom","--schema=bfit_history_shadow",dsn)
+        backup=command("pg_dump","-U","bfit_fixture","-d","bfit_synthetic","--format=custom","--schema=bfit_history_shadow")
         require(backup.startswith(b"PGDMP") and 100<len(backup)<=50_000_000,"backup bounds")
-        command("pg_restore","--exit-on-error","--single-transaction","--dbname="+target,data=backup)
+        command("pg_restore","-U","bfit_fixture","--exit-on-error","--single-transaction","--dbname=bfit_history_backup_rehearsal",data=backup)
         import psycopg
         from psycopg.rows import dict_row
         with psycopg.connect(target,row_factory=dict_row) as db:
