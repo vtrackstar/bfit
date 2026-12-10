@@ -1,4 +1,5 @@
 import {createOfflineBatchStore,syncOfflineBatch,reviewOfflineConflict,exportOfflineRecovery} from "./offline-workout-batch.fixture.mjs";
+import {createScratchpad,bindScratchForm} from "./workspace-scratchpad.fixture.mjs";
 import {createTimerPanel} from "./workspace-guidance-timer.fixture.mjs";
 import {renderOfflineSession} from "./offline-workout-ui.fixture.mjs";
 import {createPrescriptionCache} from "./workspace-prescription-cache.fixture.mjs";
@@ -25,9 +26,10 @@ const say=t=>$("message").textContent=t;
 let tab="Today",selectedSession=null,step=0,date="2027-09-01",running=false;
 const card=title=>{const n=el("section",null,{class:"card"});n.append(el("h2",title));return n;};
 const button=(t,fn,disabled=false)=>{const n=el("button",t,{type:"button"});n.disabled=disabled;n.addEventListener("click",fn);return n;};
-const timers=createTimerPanel({el,button});
+const scratch=createScratchpad(deviceScope,{storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)}});
+const timers=createTimerPanel({el,button,scratch});
 const action=async(fn,success)=>{if(running)return;timers.clear();running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved","cache-cleared","local-saved","synced"].includes(r.status)?success:r.status==="offline-cached"?"Offline reference only. Reconnect before recording results.":r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{try{batch=await batchStore.read();archives=await batchStore.archives();batchUnavailable=false;}catch{batchUnavailable=true;}running=false;render();}};
-const write=(type,fields,version)=>action(async()=>{if(await batchStore.read())return {status:"review",reason:"Finish offline synchronization first."};return client.submit(type,fields,version);},"Saved to local test database.");
+const write=(type,fields,version,onSaved)=>action(async()=>{if(await batchStore.read())return {status:"review",reason:"Finish offline synchronization first."};const result=await client.submit(type,fields,version);if(result.status==="saved")onSaved?.();return result;},"Saved to local test database.");
 const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fields,expectedVersion)=>{const r=await fetch("/fixture/preview",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion,type,...fields}),cache:"no-store"});return r.json();}});
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
 function saveArchiveFile(value){
@@ -74,6 +76,7 @@ function archivePanel(out){
  }
  out.append(n);
 }
+function scratchPanel(out){const n=card("Device-only recovery");n.append(el("p","Unfinished typing and paused timer checkpoints are private local copies, not saved results. Matching workout context is required for restoration. Older versions are not restored. Clear removes these copies only."));const lab=el("label","Confirm clear unfinished typing and timer checkpoints"),yes=el("input",null,{type:"checkbox"});lab.prepend(yes);const clear=button("Clear local recovery scratchpad",()=>{if(!yes.checked)return;timers.clear();if(scratch.clear(true)){say("Local recovery scratchpad cleared.");render();}else say("Local scratchpad could not be cleared.");},true);yes.addEventListener("change",()=>clear.disabled=!yes.checked);n.append(lab,clear);out.append(n);}
 function render(){
  timers.clear();
  const st=client.state(),r=st.snapshot,out=$("content");if(st.date&&st.date!==date){date=st.date;selectedSession=null;step=0;tab="Today";}out.replaceChildren();$("heading").textContent=tab;
@@ -84,7 +87,7 @@ function render(){
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(batchUnavailable){out.append(el("p","Local workout storage needs review. No writes enabled."),button("Reload saved records",()=>location.reload()));return;}
  if(batch){
-  conflictPanel(out);archivePanel(out);
+  scratchPanel(out);conflictPanel(out);archivePanel(out);
   const all=[{packet:batch.packet,localPaused:batch.localPaused},...(batch.additional??[])];
   const selected=all.find(x=>x.packet.sessionId===travelSession)??all[0],p=selected.packet;
   travelSession=p.sessionId;
@@ -100,7 +103,7 @@ function render(){
   }
   out.append(n);
   const local={...batch,packet:p,localPaused:selected.localPaused,commands:batch.commands.filter(c=>c.sessionId===p.sessionId),receipts:batch.receipts.filter(r=>batch.commands.some(c=>c.sessionId===p.sessionId&&c.id===r.commandId))};
-  renderOfflineSession({batch:local,timers,tripCommands:batch.commands.length,out,el,card,button,act:action,offlineShell,sync:async()=>{const result=await syncOfflineBatch({scope:deviceScope,store:batchStore,transport,confirmed:true});if(result.status==="synced"){date=p.date;tab="Today";selectedSession=null;travelSession=null;travelChoices=[];await client.read(date);}return result.status==="conflict"?{...result,reason:"Server conflict. Pending entries retained."}:result;},append:async(kind,fields)=>{await batchStore.apply({type:"append",sessionId:p.sessionId,kind,fields,id:"fixture-"+crypto.randomUUID(),now:Date.now()});return {status:"local-saved"};},pause:async()=>{await batchStore.apply({type:"pause-local",sessionId:p.sessionId});return {status:"local-saved"};},resume:async()=>{await batchStore.apply({type:"resume-local",sessionId:p.sessionId,confirmed:true});return {status:"local-saved"};},discard:async()=>{const remaining=await batchStore.apply({type:"discard-empty",sessionId:p.sessionId,confirmed:true});travelSession=null;travelChoices=[];if(!remaining)await client.read(p.date);return {status:"local-saved"};},reopen:()=>location.reload()});return;
+  renderOfflineSession({batch:local,timers,scratch,tripCommands:batch.commands.length,out,el,card,button,act:action,offlineShell,sync:async()=>{const result=await syncOfflineBatch({scope:deviceScope,store:batchStore,transport,confirmed:true});if(result.status==="synced"){date=p.date;tab="Today";selectedSession=null;travelSession=null;travelChoices=[];await client.read(date);}return result.status==="conflict"?{...result,reason:"Server conflict. Pending entries retained."}:result;},append:async(kind,fields,onSaved)=>{await batchStore.apply({type:"append",sessionId:p.sessionId,kind,fields,id:"fixture-"+crypto.randomUUID(),now:Date.now()});onSaved?.();return {status:"local-saved"};},pause:async()=>{await batchStore.apply({type:"pause-local",sessionId:p.sessionId});return {status:"local-saved"};},resume:async()=>{await batchStore.apply({type:"resume-local",sessionId:p.sessionId,confirmed:true});return {status:"local-saved"};},discard:async()=>{const remaining=await batchStore.apply({type:"discard-empty",sessionId:p.sessionId,confirmed:true});travelSession=null;travelChoices=[];if(!remaining)await client.read(p.date);return {status:"local-saved"};},reopen:()=>location.reload()});return;
  }
  if(st.pending){
   const n=card(st.status==="conflict"?"Another change needs review":"Save status");
@@ -109,18 +112,18 @@ function render(){
   out.append(n);return;
  }
  if(st.cachedDay&&st.status==="offline-cached"){
-  archivePanel(out);
+  archivePanel(out);scratchPanel(out);
   const d=st.cachedDay,n=card("Offline workout reference");
   n.append(el("p","Previously loaded prescription · version "+d.version+" · "+new Date(d.savedAt).toLocaleString()),el("p","Read-only. Actual results, recovery and pending changes are not included. This may be outdated."));
   const lab=el("label","Cached sample date"),sel=el("select");for(const day of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",day,{value:day}));sel.value=date;sel.addEventListener("change",()=>action(()=>client.read(sel.value),"Saved records loaded."));lab.append(sel);n.append(lab);
   for(const s of d.sessions){n.append(el("h3",s.title));for(const l of s.lines)n.append(el("p",l.raw+" · "+l.bouts+" bouts · "+l.basis+(l.rounds?" · "+l.rounds+" rounds":"")));}
   n.append(el("pre",d.raw||"No saved prescription.",{class:"workspace-source"}),button("Reconnect and refresh",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")),button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));out.append(n);return;
  }
- archivePanel(out);
+ archivePanel(out);scratchPanel(out);
  if(!r){out.append(button("Reload saved records",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")));return;}
  const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(async()=>{batch=await batchStore.read();if(batch)return {status:"local-saved"};return client.read(date);},"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
  out.append(button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));
- out.append(el("p","Use Save unfinished entry before leaving a result form. Unsaved typing is not durable."));
+ out.append(el("p","Unfinished typing is recovered locally when available. Use Save unfinished entry for a verified database draft."));
  const day=r.day,sessions=day.workout.sessions??[],paused=r.paused.includes(date),s=sessions.find(x=>x.id===selectedSession);
  out.append(button(paused?"Resume sample logging":"Pause sample logging",()=>write(paused?"resume":"pause",{date,...(paused?{confirmed:true}:{})},r.version)));
  if(paused)out.append(el("p","Sample logging paused. Resume is not medical clearance."));
@@ -138,15 +141,17 @@ function render(){
    for(const x of ["completed","partial","skipped",...(["jump","throw","sprint","skill"].includes(l.kind)?["invalid"]:[])])status.append(el("option",x,{value:x}));status.value=draft?.status??prev?.status??"completed";statusLabel.append(status);f.append(statusLabel);
    const fields=l.loggingFields.filter(x=>!(l.context.kind==="endurance"&&l.context.finalRecovery===false&&t.bout===l.bouts&&x.key==="rest"));
    const inputs=fields.map(x=>{const lab=el("label",labels[x.key]??x.key+" ("+x.unit+")"),i=el("input",null,{type:"number",step:"any",inputmode:"decimal"});i.value=draft?draft.values[x.key]??"":prev?.metrics.find(m=>m.key===x.key)?.value??"";lab.append(i);f.append(lab);return [x.key,i];});
+   const scratchTarget={mode:"online",...target,version:r.version,head:prev?.id??null,downloadedAt:null};
+   const localDraft=bindScratchForm({scratch,target:scratchTarget,status,inputs,form:f,el,button});
    const raw=()=>Object.fromEntries(inputs.map(([k,i])=>[k,i.value]));
    const base=()=>({...target,status:status.value,correctionId:draft?draft.correctionId:prev?.id??null});
-   f.addEventListener("submit",e=>{e.preventDefault();const values={};if(status.value!=="skipped")for(const [k,v] of Object.entries(raw())){if(v.trim()!==""){if(!Number.isFinite(Number(v)))return say("Check the number.");values[k]=Number(v);}}write("record",{...base(),values},r.version);});
-   f.append(button("Save unfinished entry",()=>write("save-result-draft",{...base(),values:raw()},r.version)),el("button",prev?"Save correction":"Record result",{type:"submit"}));
+   f.addEventListener("submit",e=>{e.preventDefault();if(localDraft.blocked())return say("Restore or discard local typing first.");const values={};if(status.value!=="skipped")for(const [k,v] of Object.entries(raw())){if(v.trim()!==""){if(!Number.isFinite(Number(v)))return say("Check the number.");values[k]=Number(v);}}write("record",{...base(),values},r.version,localDraft.clear);});
+   f.append(button("Save unfinished entry",()=>{if(localDraft.blocked())return say("Restore or discard local typing first.");write("save-result-draft",{...base(),values:raw()},r.version,localDraft.clear);}),el("button",prev?"Save correction":"Record result",{type:"submit"}));
    n.append(f,el("p",draft?"Saved unfinished entry recovered.":prev?"Recorded result.":"No saved entry for this bout."));
    if(draft)n.append(button("Discard saved draft",()=>write("discard-result-draft",target,r.version)));
    if(prev?.status==="completed")n.append(button("Review matched benchmark",()=>write("benchmark",{attemptId:prev.id,conditions:"matched",confirmed:true},r.version)));
   }
-  if(s.status.lifecycle==="started"&&!paused&&!prev)timers.mount(l,n);
+  if(s.status.lifecycle==="started"&&!paused&&!l.attempts.length)timers.mount(l,n,{mode:"online",date,sessionId:s.id,lineId:l.id,bout:0,version:r.version,head:null,downloadedAt:null});
   n.append(button("Previous step",()=>{step--;render();},step===0),button("Next step",()=>{step++;render();},step===s.sequence.length-1));
   if(s.status.lifecycle==="started")n.append(button("Finish completed",()=>write("close",{date,sessionId:s.id,completion:"completed"},r.version)),button("Finish partial",()=>write("close",{date,sessionId:s.id,completion:"partial"},r.version)));
   out.append(n);editor.adjustments(r,s,t,l,out);
