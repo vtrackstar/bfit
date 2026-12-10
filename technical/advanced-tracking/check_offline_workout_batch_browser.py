@@ -64,6 +64,12 @@ def run():
                 page.get_by_label('Offline reps 1',exact=True).fill('5')
                 page.get_by_label('Offline load 1',exact=True).fill('60')
                 page.get_by_label('Offline strength_direct_set 1',exact=True).fill('1')
+                page.close();page=ctx.new_page();page.goto(url);local(page)
+                expect(page.get_by_role('button',name='Restore local typing')).to_have_count(1)
+                click(page,'Restore local typing')
+                expect(page.get_by_label('Offline reps 1',exact=True)).to_have_value('5')
+                expect(page.get_by_label('Offline load 1',exact=True)).to_have_value('60')
+                assert journal.read(token)['version']==v
                 click(page,'Save offline result 1');message(page,'Result saved locally — pending synchronization.')
                 page.get_by_label('Downloaded session',exact=True).select_option(session2['id'])
                 click(page,'Start downloaded workout');message(page,'Start saved locally.')
