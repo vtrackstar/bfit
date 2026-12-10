@@ -1,0 +1,80 @@
+"""Fictional offline logging and actual SQLite/IndexedDB coordination."""
+import tempfile
+import threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from durable_workspace_server_fixture import create_server
+
+def run():
+    with tempfile.TemporaryDirectory() as tmp:
+        server,journal,token=create_server(Path(tmp)/'offline-batch.sqlite',fictional=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        url=f'http://127.0.0.1:{server.server_port}/'
+        try:
+            with sync_playwright() as p:
+                browser=p.chromium.launch()
+                ctx=browser.new_context(viewport={'width':390,'height':844})
+                page=ctx.new_page();stale=ctx.new_page()
+                def click(page,label):page.get_by_role('button',name=label,exact=True).click()
+                def message(page,value):expect(page.locator('#message')).to_have_text(value,timeout=20000)
+                def loaded(page):message(page,'Saved records loaded.')
+                def local(page):expect(page.get_by_role('heading',name='Downloaded workout — offline logging')).to_be_visible(timeout=20000)
+                page.goto(url);loaded(page);stale.goto(url);loaded(stale)
+                # The online outbox and offline reservation are mutually exclusive in the actual shared store.
+                race=page.evaluate("""async()=>{
+                  const {createOfflineBatchStore}=await import('/offline-workout-batch.fixture.mjs');
+                  const {createWorkspaceOutbox}=await import('/workspace-outbox.fixture.mjs');
+                  const r=await (await fetch('/fixture/report?date=2027-09-01',{headers:{'X-Fixture-Nonce':document.querySelector('meta[name=fixture-nonce]').content}})).json();
+                  const scope={...r.scope,device:'fixture-race'},a=createOfflineBatchStore(scope),b=createWorkspaceOutbox(scope);
+                  const sessionId=r.day.workout.sessions[0].id,command={id:'fixture-race-command',epoch:1,expectedVersion:r.version,type:'pause',date:r.day.date};
+                  const results=await Promise.allSettled([a.apply({type:'download',report:r,sessionId,now:Date.now()}),b.reserve(r.day.date,command)]);
+                  return {success:results.filter(x=>x.status==='fulfilled').length,failed:results.filter(x=>x.status==='rejected').length};
+                }""")
+                assert race==dict(success=1,failed=1)
+                click(page,'Prepare offline opening')
+                expect(page.locator('#shell-status')).to_have_text('Offline opening prepared on this browser.',timeout=20000)
+                v=journal.read(token)['version']
+                click(page,'Download session for offline logging');local(page)
+                click(stale,'Pause sample logging');local(stale)
+                assert journal.read(token)['version']==v
+                server.fixture_network_available=False;ctx.set_offline(True)
+                page.reload();local(page)
+                assert page.locator('meta[name="fixture-nonce"]').get_attribute('content')==''
+                click(page,'Start downloaded workout');message(page,'Start saved locally.')
+                page.get_by_label('Offline reps 1',exact=True).fill('5')
+                page.get_by_label('Offline load 1',exact=True).fill('60')
+                page.get_by_label('Offline strength_direct_set 1',exact=True).fill('1')
+                click(page,'Save offline result 1');message(page,'Result saved locally — pending synchronization.')
+                page.close();page=ctx.new_page();page.goto(url);local(page)
+                expect(page.locator('#offline-batch-count')).to_contain_text('1 of 2 bouts recorded locally')
+                page.get_by_label('Offline reps 2',exact=True).fill('5')
+                page.get_by_label('Offline load 2',exact=True).fill('61')
+                page.get_by_label('Offline strength_direct_set 2',exact=True).fill('1')
+                click(page,'Save offline result 2');message(page,'Result saved locally — pending synchronization.')
+                click(page,'Finish offline completed');message(page,'Completion saved locally.')
+                assert journal.read(token)['version']==v
+                assert not journal.report(token,date='2027-09-01')['ledger']['attemptHeads']
+                assert page.get_by_role('button',name='Confirm and synchronize offline workout').count()==0
+                server.fixture_network_available=True;ctx.set_offline(False)
+                click(page,'Reconnect and reopen');local(page)
+                assert page.locator('meta[name="fixture-nonce"]').get_attribute('content')
+                def lost(route):
+                    response=route.fetch();assert response.status==200
+                    route.abort()
+                page.route('**/fixture/command',lost,times=1)
+                click(page,'Confirm and synchronize offline workout')
+                expect(page.get_by_role('button',name='Retry offline synchronization')).to_be_visible(timeout=20000)
+                assert journal.read(token)['version']==v+1
+                page.reload();local(page)
+                click(page,'Retry offline synchronization');message(page,'Offline workout synchronized.')
+                report=journal.report(token,date='2027-09-01')
+                assert report['version']==v+4 and len(report['ledger']['attemptHeads'])==2
+                assert report['ledger']['sessions'][0]['completion']=='completed'
+                assert report['day']['workload']['metrics'][0]['actualKnownSubtotal']==2
+                expect(page.get_by_text('2/2 prescribed bouts completed')).to_be_visible()
+                ctx.close();browser.close()
+            print('Offline batch Chromium checks passed: atomic ownership, offline results and reload, lost receipt, ordered sync and workload')
+        finally:
+            server.fixture_network_available=True
+            server.shutdown();server.server_close();thread.join(timeout=5)
+if __name__=='__main__':run()
