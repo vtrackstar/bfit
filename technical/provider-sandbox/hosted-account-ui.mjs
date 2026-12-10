@@ -1,7 +1,7 @@
 import {createHostedAccountClient} from "./hosted-account-client.mjs";
 const $=id=>document.getElementById(id),client=createHostedAccountClient();
-let connected=false,signed=false,busy=false,state=null,blocked=false;
-const buttons=["signin","connect","inspect","enable","pause","resume","history","export","signout"];
+let connected=false,signed=false,busy=false,state=null,blocked=false,recovery=null;
+const buttons=["signin","connect","inspect","enable","pause","resume","history","export","recoveryPreview","recoveryConfirm","recoveryCancel","signout"];
 function render(){
  $("login").hidden=signed||blocked;$("connection").hidden=!signed;
  $("connect").hidden=connected;$("inspect").hidden=!connected;$("controls").hidden=!connected;
@@ -12,11 +12,16 @@ function render(){
  $("pause").disabled=!consent||state.lifecycle!=="active";
  $("resume").disabled=!consent||state.lifecycle!=="paused";
  $("history").disabled=busy||!state?.enabled;
+ $("recoveryPreview").disabled=busy||!state?.enabled||!!recovery;
+ $("recoveryConfirmPanel").hidden=!recovery;
+ $("recoveryConfirm").disabled=busy||!recovery||!$("recoveryConsent").checked||!state?.enabled;
+ $("recoveryCancel").disabled=busy||!recovery;
  $("export").disabled=busy||!$("exportConsent").checked||!state||!["active","paused"].includes(state.lifecycle);
  $("signin").disabled=busy||blocked;
 }
-async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch{state=null;$("status").textContent="Account request needs review. Check the account status before retrying.";}finally{busy=false;render();}}
-function apply(r,msg){if(r.status==="account-state"){state=r;$("status").textContent=msg;}else{state=null;$("status").textContent="Account request needs review. Check the account status before retrying.";} $("consent").checked=false;$("exportConsent").checked=false;}
+async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch{state=null;clearRecovery();$("status").textContent="Account request needs review. Check the account status before retrying.";}finally{busy=false;render();}}
+function clearRecovery(){recovery=null;$("recoveryConsent").checked=false;$("recoverySummary").textContent="";}
+function apply(r,msg){clearRecovery();if(r.status==="account-state"){state=r;$("status").textContent=msg;}else{state=null;$("status").textContent="Account request needs review. Check the account status before retrying.";} $("consent").checked=false;$("exportConsent").checked=false;}
 $("login").addEventListener("submit",e=>{e.preventDefault();run(async()=>{
  const email=$("email").value,password=$("password").value;$("email").value=$("password").value="";
  const r=await client.signIn(email,password);
@@ -33,6 +38,22 @@ $("history").onclick=()=>run(async()=>{const r=await client.readHistory();
  $("status").textContent=r.status==="history-checked"?"Saved history checked: "+r.recordCount+" program records, revision "+r.revision+". No device records restored.":r.status==="no-history"?"No saved account history.":"History could not be checked. Check the account status before retrying.";
  if(r.status==="review-required")state=null;
 });
+$("recoveryConsent").onchange=render;
+$("recoveryPreview").onclick=()=>run(async()=>{
+ clearRecovery();const r=await client.previewRecovery();
+ if(r.status==="recovery-preview"){
+  recovery=r;$("recoverySummary").textContent=r.recordCount+" program records, revision "+r.revision+". Review expires in two minutes.";
+  $("status").textContent="Saved copy ready for review. No records restored.";
+ }else{state=null;$("status").textContent="Copy review needs attention. Check account status before retrying.";}
+});
+for(const [id,op] of [["recoveryConfirm","confirm"],["recoveryCancel","cancel"]]){
+ $(id).onclick=()=>run(async()=>{
+  const explicit=op==="cancel"||$("recoveryConsent").checked;clearRecovery();const r=await client.finishRecovery(op,explicit);
+  if(r.status==="recovery-copy-checked")$("status").textContent="Saved copy checked: "+r.recordCount+" program records, revision "+r.revision+". No device records restored.";
+  else if(r.status==="recovery-cancelled")$("status").textContent="Copy review cancelled. No records changed.";
+  else{state=null;$("status").textContent="Copy review needs attention. Check account status before retrying.";}
+ });
+}
 $("exportConsent").onchange=render;
 $("export").onclick=()=>run(async()=>{
  const explicit=$("exportConsent").checked;$("exportConsent").checked=false;
@@ -44,6 +65,6 @@ $("export").onclick=()=>run(async()=>{
  }else if(r.status==="no-history")$("status").textContent="No saved account history to download.";
  else{state=null;$("status").textContent="Download needs review. Check account status before retrying.";}
 });
-$("signout").onclick=()=>run(async()=>{const r=await client.signOut();signed=connected=false;state=null;blocked=r.status!=="signed-out";$("consent").checked=false;$("exportConsent").checked=false;$("status").textContent=blocked?"Sign-out could not be verified. Review test account sessions.":"Signed out. Guest training remains available.";});
+$("signout").onclick=()=>run(async()=>{const r=await client.signOut();signed=connected=false;state=null;clearRecovery();blocked=r.status!=="signed-out";$("consent").checked=false;$("exportConsent").checked=false;$("status").textContent=blocked?"Sign-out could not be verified. Review test account sessions.":"Signed out. Guest training remains available.";});
 window.addEventListener("pagehide",()=>{$("email").value=$("password").value="";client.forget();});
 render();

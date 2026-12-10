@@ -31,7 +31,18 @@ try{
  assert(await page.getByRole("button",{name:"Enable synchronization"}).isDisabled());
  await change("Enable synchronization","Synchronization enabled");
  await page.getByRole("button",{name:"Check saved history"}).click();await status("Saved history checked: 9 program records, revision 2.");
+ await page.getByRole("button",{name:"Review saved copy",exact:true}).click();await status("Saved copy ready for review");
+ assert(await page.getByRole("button",{name:"Confirm copy review",exact:true}).isDisabled());
+ await page.getByRole("button",{name:"Cancel copy review",exact:true}).click();await status("Copy review cancelled");
+ await page.getByRole("button",{name:"Review saved copy",exact:true}).click();await status("Saved copy ready for review");
+ await page.locator("#recoveryConsent").check();await page.getByRole("button",{name:"Confirm copy review",exact:true}).click();await status("Saved copy checked: 9 program records, revision 2. No device records restored.");
+ assert(await page.locator("#recoveryConfirmPanel").isHidden());
  await change("Pause synchronization","Account paused");
+ await page.getByRole("button",{name:"Sign out",exact:true}).click();await status("Signed out.");
+ await page.getByLabel("Test account email").fill(email);await page.getByLabel("Test account password").fill(password);await page.getByRole("button",{name:"Sign in",exact:true}).click();await status("Signed in.");
+ await page.getByRole("button",{name:"Connect BFit account"}).click();await state("Account paused");
+ assert(await page.getByRole("button",{name:"Enable synchronization",exact:true}).isDisabled());
+ assert(await page.getByRole("button",{name:"Review saved copy",exact:true}).isDisabled());
  assert(await page.getByRole("button",{name:"Check saved history"}).isDisabled());
  assert(await page.getByRole("button",{name:"Download history",exact:true}).isDisabled());
  await page.locator("#exportConsent").check();
@@ -53,7 +64,7 @@ try{
  await page.getByRole("button",{name:"Sign out",exact:true}).click();await status("Signed out.");
  assert(await page.evaluate(()=>localStorage.length===0&&sessionStorage.length===0&&!document.querySelector("#password").value&&!document.querySelector("#email").value&&document.documentElement.scrollWidth<=innerWidth));
  assert.equal((await ctx.cookies()).length,0);assert.equal(errors,0);assert.equal(unexpected,0);
- console.log("ACTUAL_BROWSER_ACCOUNT_PASS; real_signin=true; durable_history_read=true; paused_history_download=true; exact_revision_chain=true; consent_controls=true; logout=true; guest_unchanged=true; release_admission=false");
+ console.log("ACTUAL_BROWSER_ACCOUNT_PASS; real_signin=true; durable_history_read=true; paused_history_download=true; paused_reconnect=true; recovery_review=true; exact_revision_chain=true; consent_controls=true; logout=true; guest_unchanged=true; release_admission=false");
 }finally{
  // Best-effort cleanup through the same verified UI. Never alter the durable history.
  try{if(await page.locator("#connection").isVisible()){

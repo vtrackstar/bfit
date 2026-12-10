@@ -2,7 +2,7 @@
 // training upload, restore, or local-authority mutation. Credentials in memory only.
 const BASE="https://plymigufepnnlzgybpuh.supabase.co",KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA";
 const EMAIL="bfit-qa-test@example.com",MAX=1048576;
-const endpoints=Object.freeze({login:"/auth/v1/token?grant_type=password",user:"/auth/v1/user",logout:"/auth/v1/logout?scope=local",session:"/rest/v1/rpc/bfit_qa_session_active",enroll:"/rest/v1/rpc/bfit_account_enroll",control:"/rest/v1/rpc/bfit_account_control",history:"/rest/v1/rpc/bfit_qa_history_read",exportHistory:"/rest/v1/rpc/bfit_qa_history_export"});
+const endpoints=Object.freeze({login:"/auth/v1/token?grant_type=password",user:"/auth/v1/user",logout:"/auth/v1/logout?scope=local",session:"/rest/v1/rpc/bfit_qa_session_active",enroll:"/rest/v1/rpc/bfit_account_enroll",control:"/rest/v1/rpc/bfit_account_control",history:"/rest/v1/rpc/bfit_qa_history_read",exportHistory:"/rest/v1/rpc/bfit_qa_history_export",restoreReview:"/rest/v1/rpc/bfit_qa_restore_review",initializeConsent:"/rest/v1/rpc/bfit_account_initialize_consent"});
 const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
 const token=x=>typeof x==="string"&&x.length>=20&&x.length<=8192&&/^[A-Za-z0-9_.-]+$/.test(x);
 const int=x=>Number.isSafeInteger(x)&&x>=0;
@@ -11,7 +11,7 @@ const check=(x)=>{if(!x)throw Error("Account request needs review");};
 const digest=async raw=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),x=>x.toString(16).padStart(2,"0")).join("");
 const known=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1","bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"]);
 export function createHostedAccountClient(transport=fetch){
- let access=null,account=null,state=null,busy=false,uncertainLogout=false;
+ let access=null,account=null,state=null,pendingRecovery=null,busy=false,uncertainLogout=false;
  async function call(name,body,method="POST",authenticated=true){
   check(Object.hasOwn(endpoints,name)&&(!authenticated||token(access)));
   const url=BASE+endpoints[name],headers={apikey:KEY,Accept:"application/json"};
@@ -29,7 +29,7 @@ export function createHostedAccountClient(transport=fetch){
   }finally{reader.releaseLock();}
   return {code:r.status,value:JSON.parse(raw)};
  }
- function clear(){access=null;account=null;state=null;}
+ function clear(){access=null;account=null;state=null;pendingRecovery=null;}
  async function signout(){
   const had=!!access;let confirmed=!had&&!uncertainLogout;
   try{if(had){const r=await call("logout",undefined);confirmed=[200,204].includes(r.code);}}
@@ -48,7 +48,7 @@ export function createHostedAccountClient(transport=fetch){
  }
  async function guarded(fn){
   if(busy)return {status:"busy"};
-  busy=true;try{return await fn();}catch{state=null;return {status:"review-required"};}finally{busy=false;}
+  busy=true;try{return await fn();}catch{state=null;pendingRecovery=null;return {status:"review-required"};}finally{busy=false;}
  }
  return Object.freeze({
   signIn(email,password){return guarded(async()=>{
@@ -66,11 +66,13 @@ export function createHostedAccountClient(transport=fetch){
    check(access&&explicit===true);await session();
    const r=await call("enroll",{p_explicit:true});
    check(r.code===200&&exact(r.value,["status","accountId","revision","uploadAuthorized","releaseAdmission"])&&r.value.status==="account-ready"&&uuid(r.value.accountId)&&int(r.value.revision)&&r.value.revision>=1&&r.value.uploadAuthorized===false&&r.value.releaseAdmission===false);
-   account=r.value.accountId;return await inspect();
+   account=r.value.accountId;
+   if(r.value.revision===1){const q=await call("initializeConsent",{p_account:account});check(q.code===200&&exact(q.value,["status","enabled","revision","epoch","releaseAdmission"])&&q.value.status==="consent-initialized"&&q.value.enabled===false&&q.value.revision===0&&q.value.epoch===1&&q.value.releaseAdmission===false);}
+   return await inspect();
   });},
-  inspect(){return guarded(inspect);},
+  inspect(){return guarded(async()=>{pendingRecovery=null;return await inspect();});},
   change(operation,explicit){return guarded(async()=>{
-   check(explicit===true&&state&&["enable-sync","pause","resume"].includes(operation));await session();
+   pendingRecovery=null;check(explicit===true&&state&&["enable-sync","pause","resume"].includes(operation));await session();
    const before=structuredClone(state),r=await call("control",{p_account:account,p_operation:operation,p_identity_revision:before.identityRevision,p_consent_revision:before.consentRevision,p_epoch:before.epoch,p_explicit:true});
    state=null;check(r.code===200&&controlShape(r.value,"control-applied"));
    check(r.value.identityRevision===before.identityRevision+1&&r.value.consentRevision===before.consentRevision+1&&r.value.epoch===before.epoch+1&&r.value.lifecycle===(operation==="pause"?"paused":"active")&&r.value.enabled===(operation==="enable-sync"));
@@ -97,6 +99,32 @@ export function createHostedAccountClient(transport=fetch){
    }
    const after=await inspect();check(Object.keys(before).every(k=>before[k]===after[k]));
    return {status:"export-ready",data:v};
+  });},
+  previewRecovery(){return guarded(async()=>{
+   pendingRecovery=null;check(state?.enabled===true&&state.lifecycle==="active"&&uuid(account));await session();
+   const before=structuredClone(state),r=await call("history",{p_account:account});check(r.code===200);
+   const v=r.value;check(exact(v,["status","revision","digest","payload","releaseAdmission"])&&v.status==="readback"&&int(v.revision)&&v.revision>=1&&v.releaseAdmission===false&&typeof v.payload==="string"&&/^[a-f0-9]{64}$/.test(v.digest)&&await digest(v.payload)===v.digest);
+   const rows=JSON.parse(v.payload);check(Array.isArray(rows)&&rows.length===9&&new Set(rows.map(x=>x[0])).size===9&&rows.every(x=>Array.isArray(x)&&x.length===2&&known.has(x[0])&&typeof x[1]==="string"));
+   // This page is NOT the active training device. Bind an explicitly unverified
+   // review-only observation; do not claim an empty device or local admission.
+   const device=crypto.randomUUID(),observation=await digest(JSON.stringify({scope:"qa-copy-review-only",device,emptyDeviceVerified:false}));
+   const packet={p_account:account,p_identity_revision:before.identityRevision,p_consent_revision:before.consentRevision,p_epoch:before.epoch,p_revision:v.revision,p_digest:v.digest,p_device:device,p_observation_digest:observation};
+   const q=await call("restoreReview",{...packet,p_operation:"preview",p_handle:null,p_explicit:false});
+   const p=q.value;check(q.code===200&&exact(p,["status","reviewDigest","revision","digest","recordCount","expiresInSeconds","destinationVerified","restoreAuthorized","releaseAdmission"])&&p.status==="restore-preview"&&/^[a-f0-9]{64}$/.test(p.reviewDigest)&&p.revision===v.revision&&p.digest===v.digest&&p.recordCount===9&&p.expiresInSeconds===120&&p.destinationVerified===false&&p.restoreAuthorized===false&&p.releaseAdmission===false);
+   const after=await inspect();check(Object.keys(before).every(k=>before[k]===after[k]));
+   pendingRecovery={packet,handle:p.reviewDigest,expires:Date.now()+115000};
+   return {status:"recovery-preview",revision:p.revision,recordCount:9};
+  });},
+  finishRecovery(operation,explicit){return guarded(async()=>{
+   const p=pendingRecovery;pendingRecovery=null;
+   check(p&&explicit===true&&["confirm","cancel"].includes(operation)&&Date.now()<=p.expires&&state?.enabled===true&&state.lifecycle==="active");await session();
+   const q=await call("restoreReview",{...p.packet,p_operation:operation,p_handle:p.handle,p_explicit:true});check(q.code===200);
+   const v=q.value;
+   if(operation==="cancel"){check(exact(v,["status","releaseAdmission"])&&v.status==="restore-review-cancelled"&&v.releaseAdmission===false);return {status:"recovery-cancelled"};}
+   check(exact(v,["status","record","destinationVerified","localRecordsChanged","restoreAuthorized","applyAuthorized","trainingAuthorized","releaseAdmission"])&&v.status==="restore-copy-reviewed"&&["destinationVerified","localRecordsChanged","restoreAuthorized","applyAuthorized","trainingAuthorized","releaseAdmission"].every(k=>v[k]===false));
+   const r=v.record;check(exact(r,["revision","digest","payload"])&&r.revision===p.packet.p_revision&&r.digest===p.packet.p_digest&&typeof r.payload==="string"&&await digest(r.payload)===r.digest);
+   const rows=JSON.parse(r.payload);check(Array.isArray(rows)&&rows.length===9&&new Set(rows.map(x=>x[0])).size===9&&rows.every(x=>Array.isArray(x)&&x.length===2&&known.has(x[0])&&typeof x[1]==="string"));
+   return {status:"recovery-copy-checked",revision:r.revision,recordCount:rows.length};
   });},
   signOut(){return guarded(signout);},
   forget(){clear();}
