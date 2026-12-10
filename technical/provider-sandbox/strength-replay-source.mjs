@@ -7,9 +7,16 @@ export function buildStrengthReplayModule(read){
   const a=raw.split("\n").filter(l=>l.startsWith(prefix));assert.equal(a.length,1,prefix);return a[0];
  }).join("\n");
  const slice=(raw,start,end)=>{const i=raw.indexOf(start),j=raw.indexOf(end,i+1);assert(i>=0&&j>i&&raw.split(start).length===2,start);return raw.slice(i,j);};
- const push=read("milestones/first-push-up/index.html"),pull=read("milestones/first-pull-up/index.html");
- const pushCore=lines(push,["const LOG_FIELDS=","const HEIGHTS=","const SEQ=","function validTargets(","function validState(","function validPauseData(","function validExtras("])+"\n"+slice(push,"function decide(plan,r){","function validState(");
- const pullCore=lines(pull,["const KEY=","const today=","const realDate=","function valid(","function workoutPlan(","function advance("]);
+ // The assembly pipeline moves workout scripts from source HTML into the
+ // sealed native-transaction-controller.js files. Do not extract from the
+ // page shell. The existing generated recovery module retains the original
+ // pure validation declarations, including the exact native method constants.
+ const push=read("milestones/first-push-up/native-transaction-controller.js"),pull=read("milestones/first-pull-up/native-transaction-controller.js");
+ const validators=read("app/native-recovery-review.mjs");
+ const pushValid=slice(validators,"const pushValid=(()=>{","return validState;})();").replace("const pushValid=(()=>{","");
+ const pullValid=slice(validators,"const pullValid=(()=>{","return valid;})();").replace("const pullValid=(()=>{","");
+ const pushCore=pushValid+"\n"+slice(push,"function decide(plan,r){","function validState(");
+ const pullCore=pullValid+"\n"+lines(pull,["function workoutPlan(","function advance("]);
  return `// Generated native strength replay; independent diagnostic only.
 const push=(()=>{\n${pushCore}\nreturn {validState,decide};})();
 const pull=(()=>{\n${pullCore}\nreturn {valid,workoutPlan,advance};})();
