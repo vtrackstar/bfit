@@ -22,6 +22,12 @@ def run():
                 load(page);click(page,'Open workout');click(page,'Start workout');saved(page)
                 page.get_by_label('Repetitions',exact=True).fill('5')
                 page.get_by_label('Load (kg)',exact=True).fill('60')
+                initial=journal.read(token)['version']
+                page.reload();ready(page);click(page,'Open workout')
+                click(page,'Restore local typing')
+                expect(page.get_by_label('Repetitions',exact=True)).to_have_value('5')
+                expect(page.get_by_label('Load (kg)',exact=True)).to_have_value('60')
+                assert journal.read(token)['version']==initial
                 click(page,'Save unfinished entry');saved(page)
                 assert len(journal.report(token,date='2027-09-01')['drafts'])==1
                 assert not journal.report(token,date='2027-09-01')['ledger']['attemptHeads']
