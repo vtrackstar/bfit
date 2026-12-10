@@ -171,3 +171,40 @@ for patch in (dict(before_date="not-date"),dict(fictional=False),dict(trusted_ac
     except ValueError:pass
     else:raise AssertionError("invalid comparison accepted")
 print("Previous performance: 2 exact prior attempts, four incomparable/absent queries, three denials; no training authorization")
+
+from .advanced_shared_period_fixture import period
+weekly=period(anchor,events,**dash_args,end_date="2027-09-07",days=7)
+monthly=period(anchor,events,**dash_args,end_date="2027-09-28",days=28)
+assert weekly["startDate"]==monthly["startDate"]==date
+assert len(weekly["calendar"])==7 and len(monthly["calendar"])==28
+assert weekly["advanced"]==monthly["advanced"]==dict(assignedSessions=1,completedSessions=1,partialSessions=0,missedSessions=0,unresolvedSessions=0,completedAttemptHeads=2,recordedAttemptHeads=2)
+assert weekly["calendar"][0]["coverage"]=="assigned-sessions"
+assert all(x["coverage"]=="no-assigned-session" and x["missedSessions"]==0 for x in weekly["calendar"][1:])
+assert all(x["periodCompletedVisits"] is None for x in weekly["native"])
+assert weekly["allProgramWorkoutTotal"] is None and weekly["pendingIncluded"] is False
+outside=period(anchor,events,**dash_args,end_date="2027-08-31",days=7)
+assert outside["advanced"]["assignedSessions"]==outside["advanced"]["recordedAttemptHeads"]==0
+for p in (dict(days=8,end_date=date),dict(days=True,end_date=date),dict(days=7,end_date="2027-02-30"),dict(days=7,end_date="20270907"),dict(days=7,end_date="1900-01-01")):
+    try:period(anchor,events,**dash_args,**p)
+    except ValueError:pass
+    else:raise AssertionError("invalid calendar window")
+# Actual semantic replay of a correction, not a fabricated analytics row.
+correction=result(1,59)
+correction["correctionId"]=first["id"]
+append("record",**correction)
+new_head=dict(scope=scope,generation=state["generation"],revision=state["revision"],digest=raw_digest(state))
+new_chain=dict(anchorDigest=raw_digest(anchor),eventDigests=[raw_digest(e) for e in events])
+new_args={**dash_args,"trusted_head":new_head,"trusted_chain":new_chain}
+updated=period(anchor,events,**new_args,end_date="2027-09-07",days=7)
+assert updated["advanced"]["recordedAttemptHeads"]==2
+assert updated["advanced"]["completedAttemptHeads"]==2
+assert updated["advanced"]["completedSessions"]==0 and updated["advanced"]["unresolvedSessions"]==1
+assert updated["advanced"]["missedSessions"]==0
+assert updated["revision"]==weekly["revision"]+1 and updated["digest"]!=weekly["digest"]
+updated_prior=previous(anchor,events,**{**query,"trusted_head":new_head,"trusted_chain":new_chain})
+assert len(updated_prior["attempts"])==2
+assert sorted(m["value"] for x in updated_prior["attempts"] for m in x["metrics"] if m["key"]=="load")==[59,61]
+try:period(anchor,events,**dash_args,end_date="2027-09-07",days=7)
+except ValueError:pass
+else:raise AssertionError("stale summary admitted")
+print("Training periods: 7/28-day calendar, unknown native date coverage, actual correction reopens session without double counting; six denials")
