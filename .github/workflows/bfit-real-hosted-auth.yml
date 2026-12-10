@@ -36,3 +36,5 @@ jobs:
 # Requalify hosted login following owner credential setup.
 
 # Recheck current secret values without printing credentials.
+
+# Requalify after disposable password rotation.
