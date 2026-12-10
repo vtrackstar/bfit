@@ -9,10 +9,12 @@
 <header><p><strong>BFit Training</strong> · Development fixture</p><h1 id="overview">Training overview</h1><p>Confirmed fictional records only. Not connected to a live account.</p></header>
 <p id="status" role="status">Loading qualification data…</p>
 <section id="dashboard" hidden>
+<button id="open-workout">View assigned workout</button>
 <fieldset><legend>Summary period</legend><div class="controls"><button data-period="7" aria-pressed="true">7 days</button><button data-period="28" aria-pressed="false">28 days</button></div></fieldset>
 <p id="dates"></p><div class="metrics" id="metrics"></div>
 <h2>Training calendar</h2><p class="muted">No assigned session does not mean a missed workout.</p><ol class="calendar" id="calendar" aria-label="Training calendar"></ol>
 <h2>Guide-based training</h2><div id="native"></div>
 <h2>Exercise progression</h2><label for="series">Comparable measurement</label><br><select id="series"></select><p id="comparison"></p><div id="chart"></div><div id="measurements"></div>
 <p class="muted">Only reviewed comparable measurements contribute to progression. Missing values are not zero. Pending offline work is excluded.</p>
-</section></main><script type="module" src="./dashboard.mjs"></script></body></html>
+</section>
+<section id="workout" hidden><button id="back-dashboard">Back to overview</button><h2 id="workout-heading" tabindex="-1">Assigned workout</h2><p id="workout-date"></p><p class="muted">Read-only preview. No results are saved here.</p><div id="workout-lines"></div></section></main><script type="module" src="./dashboard.mjs"></script></body></html>
