@@ -35,6 +35,21 @@ function buildInterpreter(){
     if(!safe(+m[1])||m[3]&&!safe(+m[3])||m[2]==="planned cuts"&&!m[3]||m[2]!=="planned cuts"&&m[3])throw Error("explicit trial and cut count required");
     p.kind="agility";p.context={task:m[2],cutsPerTrial:m[3]?+m[3]:null};p.segments=[{count:+m[1],role:"trial"}];return done();
    }
+   if((m=t.match(/^(\d+) ?x ?(\d+) (?:reps )?bodyweight (.+?) (total|per side)$/))){
+    if(!safe(+m[1])||!safe(+m[2])||m[3].length>100)throw Error("count");
+    p.kind="bodyweight-repetitions";p.context={exercise:m[3],basis:m[4]};p.segments=[{count:+m[1],reps:+m[2],role:"work"}];p.planned.repetitions=+m[1]*+m[2]*(m[4]==="per side"?2:1);return done();
+   }
+   if((m=t.match(/^(\d+) ?x ?(\d+) (active mobility|throws) (.+?) total$/))){
+    if(!safe(+m[1])||!safe(+m[2])||m[4].length>100)throw Error("count");
+    p.kind=m[3]==="throws"?"throw":"mobility-active";p.context={exercise:m[4],basis:"total"};p.segments=[{count:+m[1],reps:+m[2],role:"work"}];p.planned.repetitions=+m[1]*+m[2];return done();
+   }
+   if((m=t.match(/^(\d+) ?x ?(\d+(?:\.\d+)?) ?(m|yd|s|min) (static mobility|carry) (.+?) total$/))){
+    if(!safe(+m[1])||m[5].length>100)throw Error("count");const dose=measure(m[2],m[3]);if(m[4]==="static mobility"&&dose.kind!=="duration")throw Error("static mobility requires duration");
+    p.kind=m[4]==="carry"?"carry":"mobility-static";p.context={exercise:m[5],basis:"total"};p.segments=[{count:+m[1],dose,role:"work"}];p.planned[dose.kind==="distance"?"distanceM":p.kind==="carry"?"workSeconds":"holdSeconds"]=+m[1]*dose.normalized;return done();
+   }
+   if((m=t.match(/^(\d+(?:\.\d+)?) ?(s|min) (easy run|easy walk|easy cycle)$/))){
+    const dose=measure(m[1],m[2]);p.kind="endurance-easy";p.context={activity:m[3]};p.segments=[{count:1,dose,role:"work"}];p.planned.sessionSeconds=dose.normalized;return done();
+   }
    warn("unsupported or mixed notation; preserve original and review");return p;
   }catch(e){const result=empty(raw);result.warnings=[e.message];return result;}
  }
