@@ -27,3 +27,6 @@ Proposed distinct trusted roles: reviewer (read exact owner-scoped history, inde
 
 ## Stop/rollback
 Reject scope mismatch, unknown record, stale or foreign state, expired ticket, unverifiable recovery or quota breach. Preserve all existing data; isolate new candidate, disable new writer, retain read/export path. Never truncate history or delete QA evidence to make a test pass. Do not use the local synthetic identity mapping in hosted implementation.
+
+## Cross-runtime SQL parity candidate (staged)
+Added pure SECURITY INVOKER transport functions in a non-migration candidate file, with public execution revoked, no tables or write privileges. The local rollback-only test extracts the exact existing deployed canonicalizer, fingerprint and Weekend Warrior delta function definitions from source (not the migrations), compares all nine JS/SQL deltas, Python fingerprints, Unicode codepoint offsets, exact reconstruction, tampering and revision limits. Weekend Warrior legacy compatibility uses a synthetic blank-visit-to-done example, not the retained hosted account. Actual native-origin parity and read/export/restore service wiring remain separate gates. New code unexecuted; no live database change.

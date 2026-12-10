@@ -23,7 +23,7 @@ export function canonicalRows(raw){
  require(typeof raw==="string"&&enc.encode(raw).length<=LIMIT);
  const p=JSON.parse(raw);
  require(Array.isArray(p)&&p.length===9&&p.every((r,i)=>Array.isArray(r)&&r.length===2&&r[0]===keys[i]&&validString(r[1]))&&JSON.stringify(p)===raw);
- for(const [,s] of p){const v=JSON.parse(s);require(v!==null&&typeof v==="object");}
+ for(const [k,s] of p){const v=JSON.parse(s);require(v!==null&&typeof v==="object"&&(!Array.isArray(v)||k==="bfit-mobility-draft-v1"));}
  return p;
 }
 const FIELDS=["revision","scope","key","baseDigest","nextDigest","oldBlob","newBlob","prefix","remove","insert"];
