@@ -1,0 +1,68 @@
+import {createDurableClient} from "./durable-workspace-client.fixture.mjs";
+const nonce=document.querySelector('meta[name="fixture-nonce"]').content;
+const headers={"X-Fixture-Nonce":nonce};
+const transport={
+ async read(date){const r=await fetch("/fixture/report?date="+encodeURIComponent(date),{headers,cache:"no-store"});if(!r.ok)throw Error("read");return r.json();},
+ async append(command){const r=await fetch("/fixture/command",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(command),cache:"no-store"});if(!r.ok&&r.status!==409)throw Error("save");return r.json();}
+};
+const client=createDurableClient({transport,scope:{tenant:"fixture-team",subject:"fixture-owner",epoch:1},newId:()=>"fixture-"+crypto.randomUUID()});
+const $=id=>document.getElementById(id),el=(tag,t=null,attrs={})=>{const n=document.createElement(tag);if(t!==null)n.textContent=t;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+const say=t=>$("message").textContent=t;
+let tab="Today",selectedSession=null,step=0,date="2027-09-01",running=false;
+const card=title=>{const n=el("section",null,{class:"card"});n.append(el("h2",title));return n;};
+const button=(t,fn,disabled=false)=>{const n=el("button",t,{type:"button"});n.disabled=disabled;n.addEventListener("click",fn);return n;};
+const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved"].includes(r.status)?success:r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{running=false;render();}};
+const write=(type,fields,version)=>action(()=>client.submit(type,fields,version),"Saved to local test database.");
+const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
+function render(){
+ const st=client.state(),r=st.snapshot,out=$("content");out.replaceChildren();$("heading").textContent=tab;
+ const blocked=!!st.pending||!r||!["loaded","saved"].includes(st.status);
+ $("nav").replaceChildren(...["Today","Program","Workout","Progress","Recovery"].map(t=>{const b=button(t,()=>{tab=t;render();},blocked||t==="Workout"&&!selectedSession);if(t===tab)b.setAttribute("aria-current","page");return b;}));
+ out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
+ if(st.pending){
+  const n=card(st.status==="conflict"?"Another change needs review":"Save status");
+  n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"The result of this save is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type));
+  n.append(st.status==="conflict"?button("Review latest saved records",()=>action(()=>client.reviewConflict(true),"Latest state loaded; review before re-entering.")):button("Retry same save",()=>action(()=>client.retry(),"Saved state confirmed.")));
+  out.append(n);return;
+ }
+ if(!r){out.append(button("Reload saved records",()=>action(()=>client.read(date),"Saved records loaded.")));return;}
+ const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(()=>client.read(date),"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
+ const day=r.day,sessions=day.workout.sessions??[],paused=r.paused.includes(date),s=sessions.find(x=>x.id===selectedSession);
+ out.append(button(paused?"Resume sample logging":"Pause sample logging",()=>write(paused?"resume":"pause",{date,...(paused?{confirmed:true}:{})},r.version)));
+ if(paused)out.append(el("p","Sample logging paused. Resume is not medical clearance."));
+ if(tab==="Today"){
+  if(!sessions.length)out.append(el("p",day.source.candidate?.dayType==="rest"?"Planned rest day.":"No assigned workouts."));
+  for(const s of sessions){const n=card(s.title);n.append(el("p",s.status.completedBouts+"/"+s.status.plannedBouts+" prescribed bouts completed"),button("Open workout",()=>{selectedSession=s.id;step=Math.max(0,s.sequence.findIndex(t=>!s.lines.find(l=>l.id===t.lineId).attempts.some(a=>a.bout===t.bout)));tab="Workout";render();}));out.append(n);}
+ }else if(tab==="Program"){
+  const n=card("Saved program");n.append(el("pre",day.source.raw??"No program saved.",{class:"workspace-source"}),el("p","Program editing and generation remain in the separate prototype."));out.append(n);
+ }else if(tab==="Workout"&&s){
+  const t=s.sequence[step],l=s.lines.find(x=>x.id===t.lineId),target={date,sessionId:s.id,lineId:l.id,bout:t.bout},prev=l.attempts.find(a=>a.bout===t.bout),draft=r.drafts.find(x=>x.sessionId===s.id&&x.lineId===l.id&&x.bout===t.bout),n=card(s.title);
+  n.append(el("p","Step "+(step+1)+" of "+s.sequence.length),el("p",l.raw),el("p",l.basis==="total"?"Total":l.basis+" side"));
+  if(s.status.lifecycle==="scheduled")n.append(button("Start workout",()=>write("start",{date,sessionId:s.id},r.version),paused));
+  if(s.status.lifecycle==="started"||prev){
+   const f=el("form"),statusLabel=el("label","Result status"),status=el("select");
+   for(const x of ["completed","partial","skipped",...(["jump","throw","sprint","skill"].includes(l.kind)?["invalid"]:[])])status.append(el("option",x,{value:x}));status.value=draft?.status??prev?.status??"completed";statusLabel.append(status);f.append(statusLabel);
+   const fields=l.loggingFields.filter(x=>!(l.context.kind==="endurance"&&l.context.finalRecovery===false&&t.bout===l.bouts&&x.key==="rest"));
+   const inputs=fields.map(x=>{const lab=el("label",labels[x.key]??x.key+" ("+x.unit+")"),i=el("input",null,{type:"number",step:"any",inputmode:"decimal"});i.value=draft?draft.values[x.key]??"":prev?.metrics.find(m=>m.key===x.key)?.value??"";lab.append(i);f.append(lab);return [x.key,i];});
+   const raw=()=>Object.fromEntries(inputs.map(([k,i])=>[k,i.value]));
+   const base=()=>({...target,status:status.value,correctionId:draft?draft.correctionId:prev?.id??null});
+   f.addEventListener("submit",e=>{e.preventDefault();const values={};if(status.value!=="skipped")for(const [k,v] of Object.entries(raw())){if(v.trim()!==""){if(!Number.isFinite(Number(v)))return say("Check the number.");values[k]=Number(v);}}write("record",{...base(),values},r.version);});
+   f.append(button("Save unfinished entry",()=>write("save-result-draft",{...base(),values:raw()},r.version)),el("button",prev?"Save correction":"Record result",{type:"submit"}));
+   n.append(f,el("p",draft?"Saved unfinished entry recovered.":prev?"Recorded result.":"No saved entry for this bout."));
+   if(draft)n.append(button("Discard saved draft",()=>write("discard-result-draft",target,r.version)));
+   if(prev?.status==="completed")n.append(button("Review matched benchmark",()=>write("benchmark",{attemptId:prev.id,conditions:"matched",confirmed:true},r.version)));
+  }
+  n.append(button("Previous step",()=>{step--;render();},step===0),button("Next step",()=>{step++;render();},step===s.sequence.length-1));
+  if(s.status.lifecycle==="started")n.append(button("Finish completed",()=>write("close",{date,sessionId:s.id,completion:"completed"},r.version)),button("Finish partial",()=>write("close",{date,sessionId:s.id,completion:"partial"},r.version)));
+  out.append(n);
+ }else if(tab==="Progress"){
+  const n=card("Saved performance and workload");for(const w of day.workload.metrics??[])n.append(el("p",w.measure+" · planned "+w.planned+" · observed "+(w.actualKnownSubtotal??"not logged")+" · extra "+(w.extraKnownSubtotal??"not logged")));
+  for(const s of r.performance.series??[])n.append(el("p","Best reviewed: "+(s.best===null?"not established":s.best+" "+s.unit)));
+  out.append(n);
+ }else if(tab==="Recovery"){
+  const n=card("Recovery check-in"),f=el("form"),old=r.recovery.find(x=>x.date===date);
+  const fields=[["sleep","Sleep (hours)"],["fatigue","Fatigue (1–5)"],["soreness","Soreness (1–5)"]].map(([k,title])=>{const lab=el("label",title),i=el("input",null,{type:"number",step:"any"});i.value=old?.[k]??"";lab.append(i);f.append(lab);return[k,i];});
+  f.append(el("button","Save recovery",{type:"submit"}));f.addEventListener("submit",e=>{e.preventDefault();write("recovery",{date,values:Object.fromEntries(fields.map(([k,i])=>[k,i.value===""?null:Number(i.value)]))},r.version);});n.append(f);out.append(n);
+ }
+}
+action(()=>client.read(date),"Saved records loaded.");
