@@ -67,6 +67,8 @@ jobs:
         run: node --input-type=module -e "import {runSyntheticTests} from './workspace-guidance-timer.fixture.mjs'; console.log(runSyntheticTests(), 'guidance timer assertions passed')"
       - name: Scoped local recovery scratchpad
         run: node --input-type=module -e "import {runSyntheticTests} from './workspace-scratchpad.fixture.mjs'; console.log(runSyntheticTests(), 'scratchpad assertions passed')"
+      - name: Advanced shared authority admission review
+        run: node check-advanced-shared-admission.fixture.mjs
       - name: Install isolated Chromium test dependency
         run: |
           python -m pip install playwright==1.51.0
