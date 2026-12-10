@@ -1,4 +1,5 @@
 """Fictional offline logging and actual SQLite/IndexedDB coordination."""
+import os
 import tempfile
 import threading
 from pathlib import Path
@@ -12,7 +13,8 @@ def run():
         url=f'http://127.0.0.1:{server.server_port}/'
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch()
+                engine=os.environ.get('BFIT_BROWSER','chromium')
+                browser=getattr(p,engine).launch()
                 ctx=browser.new_context(viewport={'width':390,'height':844})
                 page=ctx.new_page();stale=ctx.new_page()
                 def click(page,label):page.get_by_role('button',name=label,exact=True).click()
@@ -46,11 +48,36 @@ def run():
                 assert page.get_by_role('button',name='Start downloaded workout').count()==0
                 click(page,'Resume local logging');message(page,'Local logging resumed.')
                 click(page,'Start downloaded workout');message(page,'Start saved locally.')
+                expect(page.locator('#offline-timer-status-1')).to_have_text('No saved timer.')
+                click(page,'Create countdown 1')
+                expect(page.locator('#offline-timer-status-1')).to_contain_text('Ready')
+                click(page,'Start timer 1')
+                expect(page.locator('#offline-timer-status-1')).to_contain_text('Running')
+                # Timer actions must not alter the authoritative workout or log a set.
+                assert journal.read(token)['version']==v
+                expect(page.locator('#offline-batch-count')).to_contain_text('0 of 2 bouts recorded locally')
+                page.reload();local(page)
+                expect(page.locator('#offline-timer-status-1')).to_contain_text('Running')
+                click(page,'Pause local logging');message(page,'Local logging paused.')
+                click(page,'Resume local logging');message(page,'Local logging resumed.')
+                expect(page.locator('#offline-timer-status-1')).to_contain_text('Review interrupted timer')
+                click(page,'Review timer 1')
+                expect(page.locator('#offline-timer-status-1')).to_contain_text('Paused')
+                click(page,'Resume timer 1')
+                expect(page.locator('#offline-timer-status-1')).to_contain_text('Running')
                 page.get_by_label('Offline reps 1',exact=True).fill('5')
+                click(page,'Pause timer 1')
+                expect(page.locator('#offline-timer-status-1')).to_contain_text('Paused')
+                expect(page.get_by_label('Offline reps 1',exact=True)).to_have_value('5')
                 page.get_by_label('Offline load 1',exact=True).fill('60')
                 page.get_by_label('Offline strength_direct_set 1',exact=True).fill('1')
                 click(page,'Save offline result 1');message(page,'Result saved locally — pending synchronization.')
+                expect(page.locator('#offline-timer-status-1')).to_have_count(0)
                 page.close();page=ctx.new_page();page.goto(url);local(page)
+                expect(page.locator('#offline-timer-status-2')).to_have_text('No saved timer.')
+                click(page,'Create stopwatch 2')
+                click(page,'Start timer 2')
+                expect(page.locator('#offline-timer-status-2')).to_contain_text('Running')
                 expect(page.locator('#offline-batch-count')).to_contain_text('1 of 2 bouts recorded locally')
                 page.get_by_label('Offline reps 2',exact=True).fill('5')
                 page.get_by_label('Offline load 2',exact=True).fill('61')
@@ -78,7 +105,7 @@ def run():
                 assert report['day']['workload']['metrics'][0]['actualKnownSubtotal']==2
                 expect(page.get_by_text('2/2 prescribed bouts completed')).to_be_visible()
                 ctx.close();browser.close()
-            print('Offline batch Chromium checks passed: atomic ownership, offline results and reload, lost receipt, ordered sync and workload')
+            print(f'Offline batch {engine} checks passed: timers, pause/reload, input preservation, ownership, lost receipt, ordered sync and workload')
         finally:
             server.fixture_network_available=True
             server.shutdown();server.server_close();thread.join(timeout=5)
