@@ -43,6 +43,7 @@ def request(method,url,*,token=None,payload=None,read=False):
             try:
                 raw=e.read(4097)
                 obj=json.loads(raw) if len(raw)<=4096 else {}
+                if obj=={"authenticationVerified":False,"sessionRevocationVerified":False,"releaseAdmission":False,"trainingWrites":False}:print("edge application denial envelope",flush=True)
                 fields=[obj.get(k) for k in ("code","error_code","message","msg","error")] if isinstance(obj,dict) else []
                 known={"missing authorization header","missing authorization","invalid jwt","jwt malformed","invalid token","invalid authorization header","missing bearer token","invalid jwt format","unauthorized","bad request"}
                 tags=[v.lower().strip() for v in fields if isinstance(v,str) and v.lower().strip() in known]

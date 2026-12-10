@@ -15,7 +15,18 @@ export function providerAuth({publishableKey,fetcher=fetch,clock=()=>Math.floor(
    if(!/^sb_publishable_[A-Za-z0-9_-]{8,200}$/.test(publishableKey))return reply(503);
    const u=new URL(req.url);
    if(req.method!=="POST")return reply(405);
-   if(u.search||u.hash||req.body!==null||req.headers.has("cookie")||req.headers.has("origin"))return reply(400);
+   if(u.search||u.hash||req.headers.has("cookie")||req.headers.has("origin"))return reply(400);
+   // Hosted runtimes may represent a zero-byte POST as a non-null stream.
+   // Do not accept payload bytes or unbounded streaming requests.
+   const length=req.headers.get("content-length");
+   if(length!==null&&length!=="0")return reply(400);
+   if(req.body!==null){
+    const reader=req.body.getReader();let timer;
+    try{
+     const result=await Promise.race([reader.read(),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1000);})]);
+     if(!result||!result.done){void reader.cancel().catch(()=>{});return reply(400);}
+    }finally{clearTimeout(timer);reader.releaseLock();}
+   }
    const auth=req.headers.get("authorization")||"";
    if(auth.length>8200||!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(auth))return reply(401);
    const [h,p]=auth.slice(7).split("."),head=decode(h),claims=decode(p),now=clock();
