@@ -60,7 +60,11 @@ def negative():
         ("edge-invalid-token",EDGE,"POST","a.b.c")):
         status,_=request(method,url,token=token)
         print(stage+": HTTP "+str(status),flush=True)
-        if status not in (401,403):rejected.append(stage)
+        # Gateway may reject a missing Authorization header as malformed (400).
+        # Only this exact missing-token case permits 400; invalid tokens must
+        # still receive 401/403 and no success response is accepted.
+        allowed=(400,401,403) if stage=="edge-no-token" else (401,403)
+        if status not in allowed:rejected.append(stage)
         else:print(stage+": denied")
     require(not rejected,"negative-contract:"+",".join(rejected))
     print("HOSTED_NEGATIVE_PASS")
