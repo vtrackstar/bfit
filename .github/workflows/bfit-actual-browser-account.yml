@@ -1,0 +1,36 @@
+name: BFit actual browser account connection
+on:
+  push:
+    branches: [feature/bfit-combined-account-offline-2026-12-09]
+    paths:
+      - 'technical/provider-sandbox/hosted-account*'
+      - '.github/workflows/bfit-actual-browser-account.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-real-hosted-auth-sandbox
+  cancel-in-progress: false
+jobs:
+  actual-browser:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install existing locked browser QA dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Qualify actual hosted account connection and durable history from browser
+        env:
+          HOME: /root
+          BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
+          BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
+        run: node technical/provider-sandbox/hosted-account-browser.mjs
