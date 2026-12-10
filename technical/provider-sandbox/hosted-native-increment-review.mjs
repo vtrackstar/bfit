@@ -13,11 +13,14 @@ import {nineSnapshotDigest} from "../app-integration/nine-family-bound-consent.f
 import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
 import {connectedMilestoneKeys} from "../app-integration/connected-family-coverage.mjs";
 import {reviewMilestoneTransition} from "../app-integration/milestone-transition-review.fixture.mjs";
+import {buildStrengthReplayModule} from "./strength-replay-source.mjs";
 const hash=x=>createHash("sha256").update(x).digest("hex");
 assert(process.env.CI==="true"&&process.env.BFIT_SERVER_NATIVE_REVIEW==="1");
 const raw=readFileSync(0);assert(raw.length<=8000000);
 const {base,packet,fixtureNow}=JSON.parse(raw),b=packet.binding;
 assert(Number.isSafeInteger(fixtureNow)&&Math.abs(fixtureNow-Date.now())<=90*86400000);
+// Match the fixed browser fixture timezone, never a caller-supplied zone.
+process.env.TZ="America/New_York";
 const RealDate=Date;
 globalThis.Date=new Proxy(RealDate,{construct(t,a){return Reflect.construct(t,a.length?a:[fixtureNow]);},apply(){return new RealDate(fixtureNow).toString();},get(t,k,r){return k==="now"?()=>fixtureNow:Reflect.get(t,k,r);}});
 const root=resolve("combined-guest-release2-source"),temp=mkdtempSync(join(tmpdir(),"bfit-increment-review-"));
@@ -44,6 +47,25 @@ try{
  const changed=next.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v);assert.equal(changed.length,1);const key=changed[0][0];
  for(const s of [base,next]){const p=reviewNative(s),r=describeConnectedNativeEvidence(s,p.native,p.routines);assert.equal(r.attempt,"absent");assert.equal(r.safetyRows,0);assert(r.families.every(f=>f.present&&!f.recoveryRequired&&["native-valid","semantic-checks-passed"].includes(f.status)));}
  if(!connectedMilestoneKeys.includes(key)){const q=await reviewNineFamilySync({base,local:next,remote:base,expectedSubject:b.subject,consent:{subject:b.subject,explicit:true,scope:"self-training-records"}},reviewNative);assert.equal(q.status,"nine-family-candidate-reviewed");assert.deepEqual(q.rows,next.rows);}
+ if(["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(key)){
+  // Generate pure functions from exact hash-checked shipped HTML, never
+  // execute page boot, form handlers, storage, or browser receipt claims.
+  const strengthPath=join(temp,"strength-replay.mjs");
+  writeFileSync(strengthPath,buildStrengthReplayModule(p=>readFileSync(join(temp,p),"utf8")),{flag:"wx"});
+  const {replayStrength}=await import(pathToFileURL(strengthPath).href);
+  const prior=new Map(base.rows).get(key),candidate=changed[0][1];
+  const replayNative=({prior,entry})=>replayStrength(key,prior,entry,fixtureNow);
+  const review=next=>reviewMilestoneTransition({key,prior,next,replayNative,fictional:true});
+  assert.equal((await review(candidate)).status,"milestone-transition-reviewed","independent native strength replay");
+  const bad=JSON.parse(candidate);
+  if(key==="bfit-first-pushup-v1")bad.plan.targets[0]++;else bad.targets[0]++;
+  assert.equal((await review(JSON.stringify(bad))).status,"review-required");
+  const badEntry=JSON.parse(candidate);badEntry.history.at(-1).targets[0]++;
+  assert.equal((await review(JSON.stringify(badEntry))).status,"review-required");
+  const wrongDay=JSON.parse(candidate);wrongDay.history.at(-1).date="2000-01-01T00:00:00.000Z";
+  assert.equal((await review(JSON.stringify(wrongDay))).status,"review-required");
+  console.error("INDEPENDENT_STRENGTH_REPLAY_PASS; key="+key+"; denials=3; release_admission=false");
+ }
  if(key==="bfit-first-pistol-squat-v1"){
   // Derive the workout directly from the sealed native journal engine already
   // imported by the recovery validator. Do not use packet.milestoneReplay.
