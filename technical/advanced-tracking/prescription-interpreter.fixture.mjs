@@ -29,6 +29,10 @@ function buildInterpreter(){
    }
    if((m=t.match(/^(\d+) ?x ?run-jog-walk$/))){if(!safe(+m[1]))throw Error("count");p.kind="run-walk";p.segments=[{role:"repeat-group",count:+m[1],steps:["run","jog","walk"].map(role=>({role,dose:null}))}];warn("segment duration or distance unspecified");return done();}
    if((m=t.match(/^(\d+(?:\.\d+)?) ?(mi|mile|miles|km|m) walk\/run$/))){p.kind="run-walk";const d=measure(m[1],m[2].startsWith("mile")?"mi":m[2]);p.segments=[{role:"mixed-walk-run",count:1,dose:d}];p.planned.distanceM=d.normalized;return done();}
+   if((m=t.match(/^(\d+) ?x ?(\d+) (standing long jump|standing triple jump|hop-hop-jump|hop-step|step-jump|full triple jump) attempts(?: from (\d+) steps)?$/))){
+    const [,sets,reps,drill,steps]=m;if(!safe(+sets)||!safe(+reps)||(!drill.startsWith("standing")&&!safe(+steps))||(drill.startsWith("standing")&&steps!==undefined))throw Error("confirm approach");
+    p.kind="specialized-jump";p.context={drill,approachSteps:steps===undefined?0:+steps};p.segments=[{count:+sets,reps:+reps,role:"attempt"}];p.planned.repetitions=+sets*+reps;return done();
+   }
    if((m=t.match(/^(\d+) ?x ?(\d+) (?:jumps?|attempts) from (\d+) steps$/))){if(!safe(+m[1])||!safe(+m[2])||!safe(+m[3]))throw Error("count");p.kind="jump-attempt";p.context={approachSteps:+m[3],contactCount:null};p.planned.repetitions=+m[1]*+m[2];p.segments=[{count:+m[1],reps:+m[2],role:"attempt"}];return done();}
    if((m=t.match(/^(.{1,100}) (\d+) ?x ?(\d+) @ ?(\d+(?:\.\d+)?) ?(lb|kg)(?: (total|per side))?$/))){if(!safe(+m[2])||!safe(+m[3])||!Number.isFinite(+m[4])||+m[4]>10000)throw Error("dose");p.kind="loaded-repetitions";p.context={exercise:m[1],load:{value:+m[4],unit:m[5]},basis:m[6]??null};p.segments=[{count:+m[2],reps:+m[3],role:"work"}];p.planned.repetitions=+m[2]*+m[3]*(m[6]==="per side"?2:1);if(!m[6])warn("confirm exercise identity and rep basis");return done();}
    if((m=t.match(/^(\d+) ?x ?(braking trials|reactive agility trials|planned cuts)(?: \((\d+) cuts per trial\))?$/))){
