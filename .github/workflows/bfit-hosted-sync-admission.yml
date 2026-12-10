@@ -6,6 +6,7 @@ on:
       - 'technical/backend/*hosted_sync_admission_candidate.py'
       - 'technical/backend/*hosted_sync_transaction_rehearsal.py'
       - 'technical/backend/*hosted_sync_postgres_fixture*'
+      - 'technical/backend/test_hosted_sync_postgres_restore.py'
       - '.github/workflows/bfit-hosted-sync-admission.yml'
 permissions:
   contents: read
@@ -47,3 +48,7 @@ jobs:
       - name: Create disposable fixture
         run: psql -X -v ON_ERROR_STOP=1 postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_sync_test -f technical/backend/hosted_sync_postgres_fixture.sql
       - run: python3 -m unittest -v technical.backend.test_hosted_sync_postgres_fixture
+      - name: Qualify disposable backup and restore
+        env:
+          BFIT_SYNC_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 -m unittest -v technical.backend.test_hosted_sync_postgres_restore
