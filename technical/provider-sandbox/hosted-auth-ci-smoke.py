@@ -14,6 +14,7 @@ SYNC=BASE+"/rest/v1/rpc/bfit_qa_sync_probe"
 NATIVE=BASE+"/rest/v1/rpc/bfit_qa_native_probe"
 ENROLL=BASE+"/rest/v1/rpc/bfit_account_enroll"
 CONSENT=BASE+"/rest/v1/rpc/bfit_account_initialize_consent"
+CONTROL=BASE+"/rest/v1/rpc/bfit_account_control"
 MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
 HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
@@ -28,7 +29,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -67,6 +68,24 @@ def sync_packet(rid,operation="commit",revision=0,marker=None):
 def sync_call(token,rid,operation="commit",revision=0,marker=None):
     return request("POST",SYNC,token=token,payload=sync_packet(rid,operation,revision,marker),read=True)
 
+def control_packet(a,op="inspect",state=None,explicit=None):
+    return {"p_account":a,"p_operation":op,"p_identity_revision":None if state is None else state["identityRevision"],"p_consent_revision":None if state is None else state["consentRevision"],"p_epoch":None if state is None else state["epoch"],"p_explicit":op!="inspect" if explicit is None else explicit}
+
+def control_call(token,a,op="inspect",state=None,explicit=None):
+    return request("POST",CONTROL,token=token,payload=control_packet(a,op,state,explicit),read=True)
+
+def control_state(token,a):
+    code,v=control_call(token,a)
+    require(code==200 and isinstance(v,dict) and v.get("status")=="account-state" and v.get("releaseAdmission") is False and v.get("uploadAuthorized") is False,"control-inspect")
+    return v
+
+def control_step(token,a,op,state,life,enabled):
+    expected=dict(status="control-applied",lifecycle=life,identityRevision=state["identityRevision"]+1,consentRevision=state["consentRevision"]+1,epoch=state["epoch"]+1,enabled=enabled,uploadAuthorized=False,releaseAdmission=False)
+    require(control_call(token,a,op,state)==(200,expected),"control-"+op)
+    after=control_state(token,a)
+    require(after==dict(expected,status="account-state"),"control-readback-"+op)
+    return after
+
 def negative():
     rejected=[]
     for stage,url,method,token in (
@@ -94,6 +113,9 @@ def negative():
         for url,payload in ((ENROLL,{"p_explicit":True}),(CONSENT,{"p_account":str(uuid.uuid4())})):
             code,_=request("POST",url,token=t,payload=payload)
             require(code in (401,403),"account-rpc-unauthorized")
+    for t in (None,"a.b.c"):
+        code,_=control_call(t,str(uuid.uuid4()))
+        require(code in (401,403),"control-unauthorized")
     print("HOSTED_NEGATIVE_PASS")
 
 def positive():
@@ -124,14 +146,33 @@ def positive():
         require(code==200 and isinstance(enrolled,dict),"enrollment-response")
         aid=enrolled.get("accountId")
         require(isinstance(aid,str) and str(uuid.UUID(aid))==aid,"enrollment-account-id")
-        require(enrolled=={"status":"account-ready","accountId":aid,"revision":1,"uploadAuthorized":False,"releaseAdmission":False},"enrollment-boundary")
+        require(enrolled=={"status":"account-ready","accountId":aid,"revision":enrolled.get("revision"),"uploadAuthorized":False,"releaseAdmission":False} and type(enrolled.get("revision")) is int and enrolled["revision"]>=1,"enrollment-boundary")
         require(request("POST",ENROLL,token=token,payload={"p_explicit":True},read=True)==(200,enrolled),"enrollment-idempotent")
         require(request("POST",CONSENT,token=token,payload={"p_account":str(uuid.uuid4())},read=True)==(200,HOLD),"consent-foreign-account")
         expected_consent={"status":"consent-initialized","enabled":False,"revision":0,"epoch":1,"releaseAdmission":False}
-        for _ in range(2):
-            code,v=request("POST",CONSENT,token=token,payload={"p_account":aid},read=True)
-            print("actual-disabled-consent: HTTP "+str(code),flush=True)
-            require(code==200 and v==expected_consent,"consent-initialization")
+        if enrolled["revision"]==1:
+            for _ in range(2):
+                code,v=request("POST",CONSENT,token=token,payload={"p_account":aid},read=True)
+                print("actual-disabled-consent: HTTP "+str(code),flush=True)
+                require(code==200 and v==expected_consent,"consent-initialization")
+        initial=control_state(token,aid)
+        require(initial["lifecycle"]=="active" and initial["enabled"] is False,"default-disabled-consent")
+        require(control_call(token,str(uuid.uuid4()))==(200,HOLD),"control-foreign-account")
+        require(control_call(token,aid,"enable-sync",initial,False)==(200,HOLD),"control-explicit")
+        try:
+            active_state=control_step(token,aid,"enable-sync",initial,"active",True)
+            require(control_call(token,aid,"pause",initial)==(200,HOLD),"control-stale")
+            paused=control_step(token,aid,"pause",active_state,"paused",False)
+            require(control_call(token,aid,"enable-sync",paused)==(200,HOLD),"control-paused")
+            resumed=control_step(token,aid,"resume",paused,"active",False)
+            require(control_call(token,aid,"resume",paused)==(200,HOLD),"control-replay")
+            print("actual-consent-enable-pause-resume-stale-fences: passed")
+        finally:
+            current=control_state(token,aid)
+            if current["lifecycle"]=="active" and current["enabled"]:
+                current=control_step(token,aid,"pause",current,"paused",False)
+            if current["lifecycle"]=="paused":
+                control_step(token,aid,"resume",current,"active",False)
         print("actual-enrollment-idempotent-and-disabled-consent: passed")
         require(sync_call(token,rid,revision=1)==(200,HOLD),"sync-stale-revision")
         require(sync_call(token,rid,marker={"kind":"not-allowed"})==(200,HOLD),"sync-invalid-marker")
@@ -164,6 +205,8 @@ def positive():
         for url,payload in ((ENROLL,{"p_explicit":True}),(CONSENT,{"p_account":aid})):
             code,v=request("POST",url,token=token,payload=payload,read=True)
             require((code==200 and v==HOLD) or code in (401,403),"revoked-account-operation")
+        code,v=control_call(token,aid)
+        require((code==200 and v==HOLD) or code in (401,403),"revoked-control-operation")
         print("actual-account-operations-after-logout: denied")
         print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
