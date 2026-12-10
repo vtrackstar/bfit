@@ -9,6 +9,7 @@ on:
       - 'technical/app-integration/**'
       - 'technical/native-reliability/**'
       - 'technical/provider-sandbox/hosted-native-source-review.mjs'
+      - 'technical/provider-sandbox/hosted-native-increment-review.mjs'
       - 'technical/provider-sandbox/*portable-native-review.mjs'
       - 'technical/provider-sandbox/hosted-history-preflight/**'
       - 'technical/provider-sandbox/*hosted-native-preflight.mjs'

@@ -12,6 +12,7 @@ import {describeConnectedNativeEvidence} from "../app-integration/connected-nati
 import {nineSnapshotDigest} from "../app-integration/nine-family-bound-consent.fixture.mjs";
 import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
 import {connectedMilestoneKeys} from "../app-integration/connected-family-coverage.mjs";
+import {reviewMilestoneTransition} from "../app-integration/milestone-transition-review.fixture.mjs";
 const hash=x=>createHash("sha256").update(x).digest("hex");
 assert(process.env.CI==="true"&&process.env.BFIT_SERVER_NATIVE_REVIEW==="1");
 const raw=readFileSync(0);assert(raw.length<=8000000);
@@ -43,7 +44,40 @@ try{
  const changed=next.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v);assert.equal(changed.length,1);const key=changed[0][0];
  for(const s of [base,next]){const p=reviewNative(s),r=describeConnectedNativeEvidence(s,p.native,p.routines);assert.equal(r.attempt,"absent");assert.equal(r.safetyRows,0);assert(r.families.every(f=>f.present&&!f.recoveryRequired&&["native-valid","semantic-checks-passed"].includes(f.status)));}
  if(!connectedMilestoneKeys.includes(key)){const q=await reviewNineFamilySync({base,local:next,remote:base,expectedSubject:b.subject,consent:{subject:b.subject,explicit:true,scope:"self-training-records"}},reviewNative);assert.equal(q.status,"nine-family-candidate-reviewed");assert.deepEqual(q.rows,next.rows);}
+ if(key==="bfit-first-pistol-squat-v1"){
+  // Derive the workout directly from the sealed native journal engine already
+  // imported by the recovery validator. Do not use packet.milestoneReplay.
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(fixtureNow)).map(x=>[x.type,x.value]));
+  const day=parts.year+"-"+parts.month+"-"+parts.day;
+  const journal=globalThis.BFitPistolJournal;
+  assert(journal&&typeof journal.decode==="function"&&typeof journal.dispatch==="function"&&typeof journal.encode==="function");
+  const prior=new Map(base.rows).get(key),candidate=changed[0][1];
+  const replayNative=({prior,actions})=>{
+   const old=journal.decode(prior,day);
+   if(!old.ok||old.state.activeSession)return null;
+   let state=old.journal;
+   for(const action of actions){const q=journal.dispatch(state,action.method,action.args,day);if(!q.ok)return null;state=q.journal;}
+   const encoded=journal.encode(state,day);
+   if(!encoded.ok)return null;
+   const final=journal.decode(encoded.text,day);
+   if(!final.ok||final.state.activeSession||final.state.history.length!==old.state.history.length+1||final.state.history.at(-1)?.complete!==true)return null;
+   return encoded.text;
+  };
+  const review=next=>reviewMilestoneTransition({key,prior,next,replayNative,fictional:true});
+  assert.equal((await review(candidate)).status,"milestone-transition-reviewed","independent native pistol replay");
+  // A changed prefix, missing finish, or unexpected method must fail even
+  // if the submitted browser replay receipt asserts the candidate is valid.
+  const bad=JSON.parse(candidate);bad.actions.pop();
+  assert.equal((await review(JSON.stringify(bad))).status,"review-required");
+  const changedMethod=JSON.parse(candidate);changedMethod.actions.at(-1).method="logSet";
+  assert.equal((await review(JSON.stringify(changedMethod))).status,"review-required");
+  const extra=JSON.parse(candidate);extra.actions.push(structuredClone(extra.actions.at(-1)));
+  assert.equal((await review(JSON.stringify(extra))).status,"review-required");
+  // stderr is reserved for sanitized audit metadata; stdout remains JSON.
+  console.error("INDEPENDENT_PISTOL_JOURNAL_REPLAY_PASS; denials=3; release_admission=false");
+ }
  // Python transaction additionally applies exact family continuity and the
- // existing milestone replay receipt. This process never authorizes uploads.
+ // existing milestone replay receipt. Other milestone replays still depend
+ // on the trusted browser harness. This process never authorizes uploads.
  console.log(JSON.stringify({status:"server-increment-reviewed",baseDigest:b.baseDigest,candidateDigest:b.candidateDigest,sourceDigest:b.sourceDigest,scope:b.scope,key,releaseAdmission:false}));
 }finally{globalThis.Date=RealDate;rmSync(temp,{recursive:true,force:true});}
