@@ -4,6 +4,7 @@ credential provisioning, native-review bypass or caller-controlled SQL.
 """
 import json,re
 from psycopg.types.json import Jsonb
+from psycopg.pq import TransactionStatus
 from .contracts import require
 
 ROLE="bfit_qa_private_entry"
@@ -45,13 +46,20 @@ def result_checked(row,expected_status,revision,digest):
 
 def execute(db,statement,args,status,revision,digest):
     require(db.prepare_threshold is None,"prepared statements disabled")
+    require(db.autocommit is True and db.info.transaction_status==TransactionStatus.IDLE,"fresh dedicated transaction required")
     with db.transaction():
         db.execute("SET LOCAL statement_timeout='5s'")
         db.execute("SET LOCAL lock_timeout='2s'")
         db.execute("SET LOCAL idle_in_transaction_session_timeout='5s'")
         db.execute("SET LOCAL search_path=pg_catalog")
-        role=db.execute("SELECT current_user::text AS role,session_user::text AS login").fetchone()
-        require(role=={"role":ROLE,"login":ROLE},"dedicated entry login required")
+        role=db.execute("""SELECT current_user::text AS role,session_user::text AS login,
+          rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls OR rolinherit AS elevated,
+          EXISTS(SELECT 1 FROM pg_auth_members m WHERE m.member=r.oid) AS member
+          FROM pg_roles r WHERE rolname=current_user""").fetchone()
+        require(role=={"role":ROLE,"login":ROLE,"elevated":False,"member":False},"dedicated entry login required")
+        from .hosted_restricted_connection_candidate import SETTINGS
+        settings={x["name"]:x["setting"] for x in db.execute("SELECT name,setting FROM pg_settings WHERE name=ANY(%s)",(list(SETTINGS),))}
+        require(settings==SETTINGS,"logging boundary not qualified")
         # Caller-controlled GUCs are never an authority input. The database
         # entry must independently reject or clear them before signed context.
         row=db.execute(statement,args).fetchone()
