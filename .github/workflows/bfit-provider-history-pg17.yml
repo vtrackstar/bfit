@@ -1,7 +1,7 @@
 name: Provider history PostgreSQL 17 compatibility
 on:
   push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10]
+    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10]
     paths:
       - 'technical/provider-sandbox/**'
       - 'technical/backend/**'
@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   rollback-only-schema-and-roles:
+    if: github.ref_name != 'candidate/portable-increment-review-2026-12-10'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     services:
@@ -49,3 +50,42 @@ jobs:
         run: |
           node technical/provider-sandbox/check-all-scope-raw-delta-candidate.mjs
           python -m unittest -v technical.backend.test_all_scope_delta_transport_candidate
+  portable-replay-build-only:
+    if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      BFIT_SERVER_NATIVE_REVIEW: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Verify exact sealed guest source and portable replay extraction
+        run: |
+          python technical/combined-qualification/fetch-release2-guest-source.py
+          node technical/provider-sandbox/build-portable-increment-replay-candidate.mjs
+          for file in "$RUNNER_TEMP"/bfit-portable-increment-replay-candidate/*.mjs; do node --check "$file"; done
+      - name: Import generated module and reject missing evidence
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          import {join} from 'node:path';
+          const clock=Date, zone=process.env.TZ, pistol=globalThis.BFitPistolJournal, running=globalThis.BFit5K;
+          const m=await import(pathToFileURL(join(process.env.RUNNER_TEMP,'bfit-portable-increment-replay-candidate','replay.mjs')).href);
+          assert.equal(typeof m.compareMilestoneReplay,'function');
+          const result=await m.compareMilestoneReplay({});
+          assert.equal(result.status,'review-required');
+          assert.equal(result.releaseAdmission,false);
+          assert.equal(result.uploadAuthorized,false);
+          assert.equal(Date,clock);assert.equal(process.env.TZ,zone);
+          assert.equal(globalThis.BFitPistolJournal,pistol);assert.equal(globalThis.BFit5K,running);
+          console.log('PORTABLE_REPLAY_BUILD_IMPORT_PASS; missing_evidence_denied=true; shared_clock_unchanged=true; actual_native_replay=false; release_admission=false');
+          NODE
