@@ -1,5 +1,6 @@
 // Fictional offline workout batch. Shares the outbox transaction store for exclusive local ownership.
 import {checkAttempt} from "./attempt-contract.mjs";
+import {reconcileTimerRegistry,timerRegistryAction} from "./guidance-timer-shared-registry.fixture.mjs";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
 const iso=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
@@ -114,11 +115,37 @@ export async function syncOfflineBatch({scope,store,transport,confirmed}){
   await store.apply({type:"clear",readVersion:r.version});return {status:"synced",accepted:batch.commands.length,version:r.version};
  }catch{return {status:"held",reason:"Retain pending batch; retry exact next command or review."};}
 }
-export function createOfflineBatchStore(scope,{indexedDB:factory=globalThis.indexedDB}={}){
- if(!scopeOK(scope))fail("scope");const onlineKey=JSON.stringify([scope.tenant,scope.subject,scope.device,scope.epoch]),k="offline-batch:"+onlineKey;
- async function apply(action){
+export function createOfflineBatchStore(scope,{indexedDB:factory=globalThis.indexedDB,clock=Date.now}={}){
+ if(!scopeOK(scope))fail("scope");
+ const onlineKey=JSON.stringify([scope.tenant,scope.subject,scope.device,scope.epoch]),k="offline-batch:"+onlineKey,timerKey="offline-timers:"+onlineKey;
+ async function run(action,timerAction=false){
   const db=await new Promise((resolve,reject)=>{const r=factory.open("bfit-workspace-fixture-outbox-v1",1);r.onupgradeneeded=()=>r.result.createObjectStore("pending");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("blocked"));});
-  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k);let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error("aborted"));r.onsuccess=()=>{const batch=r.result??null,q=store.get(onlineKey);q.onsuccess=()=>{try{if(action.type==="download"&&q.result!=null)fail("Resolve online pending save first");if(batch&&q.result!=null)fail("Conflicting local ownership");result=batchTransition(scope,batch,action);if(action.type!=="read"){if(result===null)store.delete(k);else store.put(result,k);}}catch(e){error=e;tx.abort();}};};});}finally{db.close();}
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k),q=store.get(onlineKey),t=store.get(timerKey);let result,error,actionError;
+   tx.oncomplete=()=>actionError?reject(actionError):resolve(result);
+   tx.onabort=()=>reject(error??tx.error??Error("aborted"));
+   // Requests are queued in order within one transaction; no await between reads and writes.
+   t.onsuccess=()=>{try{
+    const batch=r.result??null,online=q.result??null,registry=t.result??null,now=clock();
+    if(!time(now))fail("clock");
+    if(!timerAction&&action.type==="download"&&online!==null)fail("Resolve online pending save first");
+    if(batch&&online!==null)fail("Conflicting local ownership");
+    let nextRegistry=registry;
+    if(timerAction){
+     if(batch)validate(batch,scope);
+     // Commit newly observed expiry/suspension even if the requested transition fails.
+     nextRegistry=reconcileTimerRegistry(scope,registry,online===null?batch:null,now);
+     try{const next=timerRegistryAction(scope,nextRegistry,online===null?batch:null,action,now);nextRegistry=next.registry;result=next.result;}catch(e){actionError=e;}
+    }else{
+     result=batchTransition(scope,batch,action);
+     if(registry!==null)nextRegistry=reconcileTimerRegistry(scope,registry,result,now,{retire:batch!==null&&result===null});
+     if(action.type!=="read"){if(result===null)store.delete(k);else store.put(result,k);}
+    }
+    if(JSON.stringify(nextRegistry)!==JSON.stringify(registry)){
+     if(!nextRegistry||!nextRegistry.entries.length)store.delete(timerKey);else store.put(nextRegistry,timerKey);
+    }
+   }catch(e){error=e;tx.abort();}};
+  });}finally{db.close();}
  }
- return {apply,read:()=>apply({type:"read"})};
+ return {apply:action=>run(action),read:()=>run({type:"read"}),timer:action=>run(action,true)};
 }
