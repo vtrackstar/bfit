@@ -1,0 +1,19 @@
+name: Advanced shared admission fixture
+on:
+  push:
+    branches: [test/bfit-advanced-shared-admission-2026-12-10]
+    paths:
+      - 'technical/backend/*advanced_shared_admission_fixture.py'
+      - '.github/workflows/advanced-shared-admission-fixture.yml'
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m technical.backend.check_advanced_shared_admission_fixture
