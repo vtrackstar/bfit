@@ -18,7 +18,7 @@ function buildProjection(attempt){
    const extras=new Map();for(const e of extraLines){if(!e||!id(e.sessionId)||!id(e.line?.id)||!id(e.line?.protocol)||!Number.isSafeInteger(e.line?.bouts)||e.line.bouts<1||!["extra-set","extra-exercise","substitution"].includes(e.reason)||extras.has(e.line.id))return deny("invalid extra line registry");extras.set(e.line.id,e);}
    const heads=attempt.observationHeads(observations,scope),actuals=new Map(heads.map(a=>[key(a),a]));
    const seen=new Set(),ids=new Set(),lineMeta=new Map(),sessionDates=new Map(),bins=new Map(),daily=new Map(),sessions=new Map(),details=[],held=[];
-   const getBin=(map,k,r)=>{let b=map.get(k);if(!b){b={measure:r.measure,unit:r.unit,context:r.context,role:r.role,planned:0,externalReported:0,actualKnownSubtotal:null,plannedRows:0,externalRows:0,comparableRows:0,unloggedRows:0,noncomparableRows:0,unsupportedActualRows:0,precisionHeldRows:0,extraRows:0,extraComparableRows:0,extraKnownSubtotal:null,extraUnloggedRows:0,extraNoncomparableRows:0};map.set(k,b);}return b;};
+   const getBin=(map,k,r)=>{let b=map.get(k);if(!b){b={measure:r.measure,unit:r.unit,context:r.context,role:r.role,protocol:r.protocol,basis:r.basis,kind:r.kind,planned:0,externalReported:0,actualKnownSubtotal:null,plannedRows:0,externalRows:0,comparableRows:0,unloggedRows:0,noncomparableRows:0,unsupportedActualRows:0,precisionHeldRows:0,extraRows:0,extraComparableRows:0,extraKnownSubtotal:null,extraUnloggedRows:0,extraNoncomparableRows:0};map.set(k,b);}return b;};
    for(const r of rows){
     if(!exact(r,["id","tenant","subject","plan","revision","session","line","bout","date","measure","unit","amount","role","context","source","kind","basis","protocol","mapping","actualMetric"])||![r.id,r.session,r.line,r.protocol,r.mapping,r.context].every(id)||r.tenant!==scope.tenant||r.subject!==scope.subject||r.plan!==plan||r.revision!==revision||!Number.isSafeInteger(r.bout)||r.bout<1||!date(r.date)||r.date<from||r.date>to||!Object.hasOwn(units,r.measure)||units[r.measure]!==r.unit||(r.source==="actual-only"?r.amount!==null:!quantity(r.amount,r.unit)||r.amount===0)||!["develop","maintain","practice"].includes(r.role)||!["planned","external","actual-only"].includes(r.source)||!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(r.kind)||!["total","per-side","left","right","not-applicable"].includes(r.basis)||ids.has(r.id))return deny("invalid exposure or duplicate id");
     ids.add(r.id);
@@ -75,7 +75,7 @@ function testProjection(c){
  const sled=mk("acceleration_distance",2,{kind:"sprint",context:"fixture-sled",amount:60,actualMetric:"distance",session:"fixture-session-two"});
  const h=obs(hill,"distance",50,"m"),s=obs(sled,"distance",60,"m");
  const p=run([hill,sled],[h,s]);ok(p.status==="fixture-projection"&&p.metrics.length===2&&p.sessions.length===2&&p.daily.length===1);
- ok(p.metrics[0].actualKnownSubtotal===50&&p.metrics[1].actualKnownSubtotal===60);
+ ok(p.metrics[0].actualKnownSubtotal===50&&p.metrics[1].actualKnownSubtotal===60);ok(p.metrics[0].protocol===hill.protocol&&p.metrics[0].basis==="total"&&p.metrics[0].kind==="sprint");
  ok(p.metrics.every(m=>m.coverage==="all-mapped-rows-observed"));
  const missing=run([hill,sled],[h]);ok(missing.metrics[1].actualCompleteTotal===null&&missing.metrics[1].unloggedRows===1);
  const same=mk("acceleration_distance",3,{...hill,id:"fixture-exp-3",line:"fixture-line-3",amount:40});
