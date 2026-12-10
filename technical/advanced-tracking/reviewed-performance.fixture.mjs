@@ -10,11 +10,22 @@ function makePerformance(engine,scope,benchmarkReport){
  function snapshot(){
   const s=engine.performanceSnapshot();
   if(s.status!=="fixture-performance-snapshot"||s.scope.tenant!==scope.tenant||s.scope.subject!==scope.subject)return null;
-  return {...s,index:new Map(s.contexts.map(x=>[JSON.stringify([x.sessionId,x.lineId]),x]))};
+  const strengthContexts=new Map();
+  for(const x of s.contexts){
+   const c=x.context;
+   if(c.kind!=="strength"||c.setType!=="working"||!["total-external","per-implement"].includes(c.loadConvention))continue;
+   const {loadKg,reps,...context}=c,key=JSON.stringify(Object.keys(context).sort().map(k=>[k,context[k]]));
+   if(!strengthContexts.has(key))strengthContexts.set(key,x.protocol);
+  }
+  const index=new Map(s.contexts.map(x=>{
+   const {loadKg,reps,...context}=x.context,key=JSON.stringify(Object.keys(context).sort().map(k=>[k,context[k]]));
+   return [JSON.stringify([x.sessionId,x.lineId]),{...x,strengthProtocol:strengthContexts.get(key)??null}];
+  }));
+  return {...s,index};
  }
  function lookup(a,s){
   const x=s?.index.get(JSON.stringify([a.session,a.line]));
-  return x?{session:{kind:x.kind},line:{context:x.context},date:x.date}:null;
+  return x?{session:{kind:x.kind},line:{context:x.context},date:x.date,strengthProtocol:x.strengthProtocol}:null;
  }
  function candidate(a,x){
   if(!x||a.tenant!==scope.tenant||a.subject!==scope.subject)return null;
@@ -44,10 +55,12 @@ function makePerformance(engine,scope,benchmarkReport){
    const x=lookup(a,ledger),p=candidate(a,x);if(!p||a.status==="skipped")continue;
    const wind=metric(a,"wind"),windClass=a.kind!=="jump"?"not-recorded":p.environment==="indoor"?"indoor":wind===null?"unknown-wind":wind>2?"wind-aided":"within-threshold";
    const category=x.session.kind==="competition"?"competition":"training";
-   const protocol=`${a.protocol}-${category}-${p.metric.replaceAll("_","-")}-${windClass}${p.reps?`-reps-${p.reps}`:""}`;
+   const baseProtocol=p.metric==="load"?x.strengthProtocol:a.protocol;
+   if(!id(baseProtocol))return deny("missing comparison identity");
+   const protocol=`${baseProtocol}-${category}-${p.metric.replaceAll("_","-")}-${windClass}${p.reps?`-reps-${p.reps}`:""}`;
    if(!id(protocol))return deny("protocol length");
    const validity=a.status==="invalid"?"invalid":a.status==="completed"&&reviews.get(a.id)==="matched"&&p.value>0&&p.matches!==false&&(a.kind!=="jump"||p.environment==="indoor"||wind!==null)?"valid":"pending";
-   if(!protocols.has(protocol))protocols.set(protocol,{id:protocol,version:1,metric:p.metric,unit:p.unit,direction:p.direction,context:a.protocol});
+   if(!protocols.has(protocol))protocols.set(protocol,{id:protocol,version:1,metric:p.metric,unit:p.unit,direction:p.direction,context:baseProtocol});
    records.push({id:a.id,...scope,occurrence:`${a.line}-b${a.bout}`,protocol,protocolVersion:1,date:x.date,value:p.value,unit:p.unit,validity,supersedes:null});
    details.push({attemptId:a.id,date:x.date,protocol,category,windClass,wind,validity,conditions:reviews.get(a.id)??null,context:copy(x.line.context),value:p.value,unit:p.unit});
   }
