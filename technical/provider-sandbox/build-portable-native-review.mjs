@@ -22,9 +22,21 @@ function visit(p){
   // This private module is not exposed as a browser asset or a route. Its
   // caller still has to independently verify the live account and session.
   // Adapt only the exact browser host guard; never edit the native validators.
-  const guard=/if\(location\.origin!=="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"\|\|location\.pathname!=="\/bfit\/app\/destination-record-review\.html"\|\|globalThis\.isSecureContext!==true\)throw Error\("Private host-bound file review only"\);/g;
-  assert.equal([...s.matchAll(guard)].length,1,"exact qualified browser guard");
-  s=s.replace(guard,'if(!(typeof Deno!=="undefined" && typeof Deno.serve==="function") && !(typeof process!=="undefined" && process.env.CI==="true" && process.env.BFIT_SERVER_NATIVE_REVIEW==="1"))throw Error("Private server review only");');
+  // The published fresh-beta package derives from the integrated candidate,
+  // not necessarily the separate file-review-only build. Match either exact
+  // generated guard form, only within the hash-verified source module.
+  const guards=[
+   /^\s*if\(location\.origin!=="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"\|\|location\.pathname!=="\/bfit\/app\/destination-record-review\.html"\|\|globalThis\.isSecureContext!==true\)throw Error\("Private host-bound file review only"\);\s*$/gm,
+   /^\s*if\(!\(globalThis\.isSecureContext===true&&location\.origin==="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"&&location\.pathname\.startsWith\("\/bfit\/app\/"\)&&!\/\[\\\\%\]\/\.test\(location\.pathname\)\)\)throw Error\("Local diagnostic only"\);\s*$/gm
+  ];
+  const matches=guards.flatMap(g=>[...s.matchAll(g)]);
+  if(matches.length!==1){
+   // Sanitized source-code diagnostics only, from a public sealed JS module.
+   // Never log training records, request headers or tokens.
+   console.error(JSON.stringify({audit:"portable-native-guard-mismatch",lines:s.split("\n").filter(l=>/throw Error\("(?:Private host-bound file review only|Local diagnostic only)"\)/.test(l)).map(l=>l.trim().slice(0,400))}));
+   throw Error("Unrecognized sealed native browser guard");
+  }
+  s=s.replace(matches[0][0],'\n if(!(typeof Deno!=="undefined" && typeof Deno.serve==="function") && !(typeof process!=="undefined" && process.env.CI==="true" && process.env.BFIT_SERVER_NATIVE_REVIEW==="1"))throw Error("Private server review only");\n');
   edits.push({path:p,sourceSha256:manifest.get(p).sha256,outputSha256:hash(s)});
  }
  closure.set(p,s);
