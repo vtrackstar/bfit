@@ -15,7 +15,7 @@ export function createDurableEditor({el,button,card,say,preview,write}){
  function confirmation(parent,type,values,version,summary){
   const request=JSON.parse(JSON.stringify(values)),n=card("Review before saving");
   n.append(el("p",summary),el("pre",JSON.stringify(request,null,2),{class:"workspace-source"}));
-  const confirm=button("Confirm "+(type==="assign-day"?"generated workout":"session-only change"),()=>write(type,request,version),true);
+  const confirm=button("Confirm "+(type==="assign-day"?"generated workout":type==="revise-day"?"program revision":"session-only change"),()=>write(type,request,version),true);
   const check=button("Validate preview",async()=>{
    check.disabled=true;confirm.disabled=true;
    try{const r=await preview(type,request,version);if(r.status==="fixture-validated"&&r.version===version+1){say("Preview validated. Confirm to save.");confirm.disabled=false;}else say("Preview needs review. Nothing saved.");}
@@ -25,7 +25,22 @@ export function createDurableEditor({el,button,card,say,preview,write}){
  }
  function program(r,out){
   const d=r.day,date=d.date,p=d.source,n=card("Program editor");
-  if(d.workout.sessions?.length){n.append(el("p","Assigned days are locked pending revision reconciliation."),el("pre",p.raw,{class:"workspace-source"}));out.append(n);return;}
+  if(d.workout.sessions?.length){
+   n.append(el("p","Current assigned revision "+p.dayRevision),el("pre",p.raw,{class:"workspace-source"}));
+   for(const old of d.priorRevisions??[]) {const detail=el("details");detail.append(el("summary","Prior revision "+old.revision),el("pre",old.raw,{class:"workspace-source"}));n.append(detail);}
+   if(r.paused.includes(date)||d.workout.sessions.some(s=>s.status.lifecycle!=="scheduled")||r.drafts.some(x=>x.date===date)){n.append(el("p","This assignment is locked. Started or paused sessions and recorded history cannot be revised here."));out.append(n);return;}
+   const lab=el("label","Revised program text"),area=el("textarea",null,{rows:"7",maxlength:"16000"}),review=el("div");area.value=p.raw;lab.append(area);
+   n.append(el("p","Only untouched assigned days with the same session titles, order and purpose are eligible. All physical exercise lines are replaced; stale offline results require review."),lab,button("Review revised prescription",()=>{
+    review.replaceChildren();const raw=area.value,c=compile({dayId:p.dayId,localDate:date,raw});
+    if(raw===p.raw||c.status!=="candidate"||c.dayType!=="training-candidate")return say("Change the prescription and use explicit supported notation; ambiguous revisions are held.");
+    const forms=[],results=el("div");let supported=true;
+    for(const l of c.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines))){const f=el("fieldset");f.append(el("legend",l.raw));const get=fields(l,f);if(!get)supported=false;else forms.push(get);review.append(f);}
+    if(supported&&forms.length)review.append(button("Preview revised workout",()=>{const rows=forms.map(f=>f()),bad=rows.find(x=>x.status!=="fixture-context");if(bad)return say(bad.reason);confirmation(results,"revise-day",{date,priorRevision:p.dayRevision,raw,resolutions:[],rows:rows.map(x=>x.row),confirmed:true},r.version,"Review replacement of this untouched assigned day. Prior prescriptions are retained; no recorded work is changed.");}));
+    review.append(results);
+    review.addEventListener("input",e=>{if(e.target.closest("fieldset"))results.replaceChildren();});
+   }),review);
+   area.addEventListener("input",()=>review.replaceChildren());out.append(n);return;
+  }
   const label=el("label","Program text"),area=el("textarea",null,{rows:"7",maxlength:"16000"});area.value=p.raw??"";label.append(area);n.append(label,button("Save program draft",()=>write("save-day",{date,raw:area.value},r.version)));
   const review=el("div");n.append(review);area.addEventListener("input",()=>{review.hidden=area.value!==p.raw;});
   if(p.saved){
