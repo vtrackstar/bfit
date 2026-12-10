@@ -13,7 +13,6 @@ def compact(value):
 def definition(path,name):
     # Read exact applied source, never execute the migration or role grants.
     text=(ROOT/path).read_text()
-    pattern=r"CREATE FUNCTION bfit_account\."+re.escape(name)+r"\([^;]*?\n\$\$;"
     # The function body includes semicolons, so anchor the closing delimiter.
     start=text.index("CREATE FUNCTION bfit_account."+name+"(")
     end=text.index("\n$$;",start)+4
