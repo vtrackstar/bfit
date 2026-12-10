@@ -8,7 +8,7 @@ const exact=(o,k)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.keys
 const deny=reason=>Object.freeze({status:"review-required",reason,releaseAdmission:false,uploadAuthorized:false});
 const fixture=()=>{if(process.env.CI!=="true"||process.env.BFIT_SERVER_NATIVE_REVIEW!=="1")throw Error("isolated fixture only");};
 function validate(input){
- if(!input||!keys.has(input.key)||!Number.isSafeInteger(input.fixtureNow)||!/^fixture-[a-z0-9-]{1,80}$/.test(input.base?.subject??"")||input.next?.subject!==input.base.subject||input.base?.quarantined!==false||input.next?.quarantined!==false||!Number.isSafeInteger(input.base?.revision)||input.base.revision<1||input.next.revision!==input.base.revision+1||!Array.isArray(input.base.rows)||!Array.isArray(input.next.rows)||input.base.rows.length!==9||input.next.rows.length!==9)return null;
+ if(!input||!exact(input,Object.hasOwn(input,"runningObservation")?["base","next","key","fixtureNow","runningObservation"]:["base","next","key","fixtureNow"])||!keys.has(input.key)||!Number.isSafeInteger(input.fixtureNow)||!/^fixture-[a-z0-9-]{1,80}$/.test(input.base?.subject??"")||input.next?.subject!==input.base.subject||input.base?.quarantined!==false||input.next?.quarantined!==false||!Number.isSafeInteger(input.base?.revision)||input.base.revision<1||input.next.revision!==input.base.revision+1||!Array.isArray(input.base.rows)||!Array.isArray(input.next.rows)||input.base.rows.length!==9||input.next.rows.length!==9)return null;
  const data=JSON.stringify(input);
  if(Buffer.byteLength(data)>MAX_INPUT)return null;
  return data;
@@ -54,7 +54,7 @@ export function createProcessRunner({script,runnerTemp}){
 export function createIsolatedReplayQueue({execute,maxActive=2,maxQueued=4,timeoutMs=45000}={}){
  fixture();
  if(typeof execute!=="function"||!Number.isSafeInteger(maxActive)||maxActive<1||maxActive>4||!Number.isSafeInteger(maxQueued)||maxQueued<0||maxQueued>8||!Number.isSafeInteger(timeoutMs)||timeoutMs<50||timeoutMs>60000)throw Error("bounded fixture configuration required");
- let active=0,closed=false,peak=0;const queue=[];
+ let active=0,closed=false,peak=0;const queue=[],running=new Set();
  const settle=(job,result)=>{
   if(job.settled)return;job.settled=true;clearTimeout(job.timer);
   job.signal?.removeEventListener("abort",job.cancel);
@@ -65,12 +65,12 @@ export function createIsolatedReplayQueue({execute,maxActive=2,maxQueued=4,timeo
    const job=queue.shift();
    if(job.settled)continue;
    if(job.controller.signal.aborted){settle(job,deny("cancelled"));continue;}
-   job.running=true;active++;peak=Math.max(peak,active);
+   job.running=true;running.add(job);active++;peak=Math.max(peak,active);
    Promise.resolve().then(()=>execute(job.data,job.controller.signal)).then(x=>{
     if(!job.controller.signal.aborted&&accepted(x,job.key))settle(job,Object.freeze({status:"isolated-fixture-replayed",key:job.key,releaseAdmission:false,uploadAuthorized:false}));
     else settle(job,deny("review-unavailable"));
    },()=>settle(job,deny("review-unavailable"))).finally(()=>{
-    active--;job.data=null;drain();
+    running.delete(job);active--;job.data=null;drain();
    });
   }
  }
@@ -93,5 +93,5 @@ export function createIsolatedReplayQueue({execute,maxActive=2,maxQueued=4,timeo
    queue.push(job);drain();
   });
  }
- return Object.freeze({review,stats:()=>({active,queued:queue.length,peak}),close:()=>{closed=true;for(const job of queue.splice(0)){job.controller.abort();job.data=null;settle(job,deny("cancelled"));}}});
+ return Object.freeze({review,stats:()=>({active,queued:queue.length,peak}),close:()=>{closed=true;for(const job of [...queue,...running])job.cancel();}});
 }
