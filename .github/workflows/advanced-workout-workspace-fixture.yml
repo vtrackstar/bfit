@@ -53,6 +53,8 @@ jobs:
         run: node --input-type=module -e "import {runSyntheticTests} from './check-offline-conflict.fixture.mjs'; console.log(await runSyntheticTests(), 'offline conflict assertions passed')"
       - name: Reviewed workspace revisions
         run: node --input-type=module -e "import {runSyntheticTests} from './check-workspace-revisions.fixture.mjs'; console.log(runSyntheticTests(), 'workspace revision assertions passed')"
+      - name: Exercise identity registry
+        run: node --input-type=module -e "import {runSyntheticTests} from './exercise-identity-registry.fixture.mjs'; console.log(runSyntheticTests(), 'exercise registry assertions passed')"
       - name: Check out pinned prior fictional workspace build
         uses: actions/checkout@v4
         with:
