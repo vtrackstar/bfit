@@ -48,3 +48,4 @@ jobs:
       - run: python -m pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: python technical/advanced-dashboard-fixture/check_browser.py
+      - run: python technical/advanced-dashboard-fixture/check_live_logger.py pinned-advanced
