@@ -1,7 +1,7 @@
 name: Provider history PostgreSQL 17 compatibility
 on:
   push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10]
+    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/hosted-recovery-chain-2026-12-10]
     paths:
       - 'technical/provider-sandbox/**'
       - 'technical/backend/**'
