@@ -157,3 +157,17 @@ for patch in (dict(fictional=False),dict(trusted_account={**dash_account,"sessio
     except ValueError:pass
     else:raise AssertionError("invalid dashboard accepted")
 print("Mixed history dashboard: one completed advanced session, two attempt heads, one native completed visit, unsupported family unknown, seven denials")
+
+from .advanced_shared_insights_fixture import previous
+query=dict(**dash_args,protocol=first["protocol"],basis=first["basis"],kind=first["kind"],before_date="2027-09-02")
+prior=previous(anchor,events,**query)
+assert prior["date"]==date and len(prior["attempts"])==2
+assert prior["pendingIncluded"] is False and prior["trainingAuthorized"] is False
+for patch in (dict(protocol="fixture-unrelated"),dict(basis="unrelated"),dict(kind="unrelated"),dict(before_date=date)):
+    missing=previous(anchor,events,**{**query,**patch})
+    assert missing["date"] is None and missing["attempts"]==[]
+for patch in (dict(before_date="not-date"),dict(fictional=False),dict(trusted_account={**dash_account,"sessionActive":False})):
+    try:previous(anchor,events,**{**query,**patch})
+    except ValueError:pass
+    else:raise AssertionError("invalid comparison accepted")
+print("Previous performance: 2 exact prior attempts, four incomparable/absent queries, three denials; no training authorization")
