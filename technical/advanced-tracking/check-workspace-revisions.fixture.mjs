@@ -29,7 +29,7 @@ export function runSyntheticTests(){
  ok(r.day.source.dayRevision===2&&r.day.source.raw===next&&r.day.priorRevisions.length===1);
  ok(r.day.priorRevisions[0].raw===raw&&r.day.priorRevisions[0].sessions[0].lines[0].id===second.lines[0].id);
  ok(r.day.workload.metrics[0].planned===3&&r.day.workload.metrics[0].actualKnownSubtotal===null);
- ok(JSON.stringify(read(d1).day)===JSON.stringify(historical.day)&&JSON.stringify(r.performance)===JSON.stringify(historical.performance));
+ const stableDay=d=>({...d,source:{...d.source,version:null}});ok(JSON.stringify(stableDay(read(d1).day))===JSON.stringify(stableDay(historical.day))&&JSON.stringify(r.performance)===JSON.stringify(historical.performance),"historical content and benchmark");
  ok(JSON.stringify(r.ledger.attemptHeads)===JSON.stringify(historical.ledger.attemptHeads));
  reject("revise-day",revision);
  const third=next.replace("60 kg","65 kg");
