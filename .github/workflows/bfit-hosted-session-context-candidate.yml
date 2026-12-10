@@ -1,7 +1,7 @@
 name: Hosted QA session context qualification
 on:
   push:
-    branches: [candidate/hosted-session-context-2026-12-10]
+    branches: [candidate/hosted-session-context-2026-12-10, candidate/hosted-connection-owner-handoff-2026-12-10]
     paths:
       - 'technical/provider-sandbox/*session-context*.mjs'
       - '.github/workflows/bfit-hosted-session-context-candidate.yml'
