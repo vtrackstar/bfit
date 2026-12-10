@@ -10,7 +10,7 @@ function adapter(){
   if(u.formulaValue!==undefined){if(!rule||!rule(u.formulaValue,e.numberValue))throw Error("unreviewed or inconsistent formula");}
   else if(JSON.stringify(u)!==JSON.stringify(e))throw Error("unverified literal");
   if(Object.hasOwn(e,"stringValue")){if(typeof e.stringValue!=="string"||e.stringValue.length>4096)throw Error("invalid text");return e.stringValue||null;}
-  if(Object.hasOwn(e,"numberValue")){if(!Number.isFinite(e.numberValue))throw Error("invalid number");return format==="DATE"?serial(e.numberValue):e.numberValue;}
+  if(Object.hasOwn(e,"numberValue")){if(!Number.isFinite(e.numberValue))throw Error("invalid number");return format==="DATE"?serial(e.numberValue):format==="PERCENT"?`${Number((e.numberValue*100).toPrecision(15))}%`:e.numberValue;}
   throw Error("unsupported cell type");
  }
  function normalize({start,calendar,training,metadata}){
@@ -63,6 +63,8 @@ function tests(c){
  ok(c.normalize({...x,calendar:[x.calendar[0],[n(46363.5,"DATE"),...row.slice(1)]]}).status==="review");
  ok(c.normalize({...x,calendar:[x.calendar[0],[n(46391,"DATE"),n(5),row[2]]]}).status==="review");
  ok(c.normalize({...x,calendar:[x.calendar[0],[...row,n(0)]]}).calendar[1][3]===0);
+ ok(c.normalize({...x,calendar:[x.calendar[0],[...row,n(0.7,"PERCENT")]]}).calendar[1][3]==="70%");
+ ok(c.normalize({...x,calendar:[x.calendar[0],[...row,n(0.95,"PERCENT")]]}).calendar[1][3]==="95%");
  return count;
 }
 export const runSyntheticTests=()=>tests({serial,normalize});
