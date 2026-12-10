@@ -4,6 +4,7 @@ on:
     branches: [design/advanced-workout-timer-complex-offline-2026-12-10]
     paths:
       - 'technical/advanced-tracking/*guidance-timer*'
+      - 'technical/advanced-tracking/check_guidance_timer_browser.py'
       - '.github/workflows/durable-guidance-timer-qualification.yml'
 permissions:
   contents: read
@@ -17,3 +18,21 @@ jobs:
         with:
           node-version: '22'
       - run: node technical/advanced-tracking/check-durable-guidance-timer.fixture.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      BFIT_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m venv /tmp/bfit-timer-venv
+      - run: /tmp/bfit-timer-venv/bin/pip install playwright==1.51.0
+      - run: /tmp/bfit-timer-venv/bin/python -m playwright install --with-deps "$BFIT_BROWSER"
+      - run: /tmp/bfit-timer-venv/bin/python technical/advanced-tracking/check_guidance_timer_browser.py
