@@ -1,21 +1,23 @@
+import {createPrescriptionCache} from "./workspace-prescription-cache.fixture.mjs";
 import {createWorkspaceOutbox} from "./workspace-outbox.fixture.mjs";
 import {createDurableClient} from "./durable-workspace-client.fixture.mjs";
 import {createDurableEditor} from "./durable-workout-editor.fixture.mjs";
 const nonce=document.querySelector('meta[name="fixture-nonce"]').content;
 const headers={"X-Fixture-Nonce":nonce};
 const transport={
- async read(date){const r=await fetch("/fixture/report?date="+encodeURIComponent(date),{headers,cache:"no-store"});if(!r.ok)throw Error("read");return r.json();},
+ async read(date){let r;try{r=await fetch("/fixture/report?date="+encodeURIComponent(date),{headers,cache:"no-store"});}catch{throw Object.assign(Error("network"),{code:"offline"});}if(!r.ok)throw Object.assign(Error("read"),{code:[401,403].includes(r.status)?"denied":"unavailable"});return r.json();},
  async append(command){const r=await fetch("/fixture/command",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(command),cache:"no-store"});if(!r.ok&&r.status!==409)throw Error("save");return r.json();}
 };
 const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1};
 const outbox=createWorkspaceOutbox({...scope,device:"fixture-browser"});
-const client=createDurableClient({transport,scope,outbox,newId:()=>"fixture-"+crypto.randomUUID()});
+const cache=createPrescriptionCache({...scope,device:"fixture-browser"});
+const client=createDurableClient({transport,scope,outbox,cache,newId:()=>"fixture-"+crypto.randomUUID()});
 const $=id=>document.getElementById(id),el=(tag,t=null,attrs={})=>{const n=document.createElement(tag);if(t!==null)n.textContent=t;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const say=t=>$("message").textContent=t;
 let tab="Today",selectedSession=null,step=0,date="2027-09-01",running=false;
 const card=title=>{const n=el("section",null,{class:"card"});n.append(el("h2",title));return n;};
 const button=(t,fn,disabled=false)=>{const n=el("button",t,{type:"button"});n.disabled=disabled;n.addEventListener("click",fn);return n;};
-const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved"].includes(r.status)?success:r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{running=false;render();}};
+const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved","cache-cleared"].includes(r.status)?success:r.status==="offline-cached"?"Offline reference only. Reconnect before recording results.":r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{running=false;render();}};
 const write=(type,fields,version)=>action(()=>client.submit(type,fields,version),"Saved to local test database.");
 const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fields,expectedVersion)=>{const r=await fetch("/fixture/preview",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion,type,...fields}),cache:"no-store"});return r.json();}});
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
@@ -30,8 +32,16 @@ function render(){
   n.append(st.status==="conflict"?button("Review latest saved records",()=>action(()=>client.reviewConflict(true),"Latest state loaded; review before re-entering.")):button("Retry same save",()=>action(()=>client.retry(),"Saved state confirmed.")));
   out.append(n);return;
  }
+ if(st.cachedDay&&st.status==="offline-cached"){
+  const d=st.cachedDay,n=card("Offline workout reference");
+  n.append(el("p","Previously loaded prescription · version "+d.version+" · "+new Date(d.savedAt).toLocaleString()),el("p","Read-only. Actual results, recovery and pending changes are not included. This may be outdated."));
+  const lab=el("label","Cached sample date"),sel=el("select");for(const day of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",day,{value:day}));sel.value=date;sel.addEventListener("change",()=>action(()=>client.read(sel.value),"Saved records loaded."));lab.append(sel);n.append(lab);
+  for(const s of d.sessions){n.append(el("h3",s.title));for(const l of s.lines)n.append(el("p",l.raw+" · "+l.bouts+" bouts · "+l.basis+(l.rounds?" · "+l.rounds+" rounds":"")));}
+  n.append(el("pre",d.raw||"No saved prescription.",{class:"workspace-source"}),button("Reconnect and refresh",()=>action(()=>client.read(date),"Saved records loaded.")),button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));out.append(n);return;
+ }
  if(!r){out.append(button("Reload saved records",()=>action(()=>client.read(date),"Saved records loaded.")));return;}
  const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(()=>client.read(date),"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
+ out.append(button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));
  out.append(el("p","Use Save unfinished entry before leaving a result form. Unsaved typing is not durable."));
  const day=r.day,sessions=day.workout.sessions??[],paused=r.paused.includes(date),s=sessions.find(x=>x.id===selectedSession);
  out.append(button(paused?"Resume sample logging":"Pause sample logging",()=>write(paused?"resume":"pause",{date,...(paused?{confirmed:true}:{})},r.version)));
