@@ -291,7 +291,9 @@ function createExecution(author,ledger,projection,grant,compiler=compile){
    const catalog=new Map(v.catalog.map(c=>[c.lineId,c]));
    for(const s of v.sessions)for(const l of [...s.lines,...state.extraLines.filter(e=>e.sessionId===s.id).map(e=>e.line)])contexts.push({sessionId:s.id,lineId:l.id,date:s.date,kind:s.kind,protocol:l.protocol,context:catalog.get(l.id).context});
   }
-  return copy({status:"fixture-performance-snapshot",scope,version:state.version,attemptHeads:report.attemptHeads,contexts});
+  // Retired, unperformed prescriptions supply comparison anchors only, never attempts.
+  const historicalContexts=[...revisionHistory.values()].flatMap(versions=>versions.flatMap(v=>v.catalog.map(c=>({protocol:c.protocol,context:c.context}))));
+  return copy({status:"fixture-performance-snapshot",scope,version:state.version,attemptHeads:report.attemptHeads,contexts,historicalContexts});
  }
  return {prepare,admit,admitRevision,revisions,command,record,workload,view,performanceSnapshot,inspectAdjustment,prepareAdjustment,admitAdjustment,discardAdjustment,report:()=>allowed?ledger.report(state,grant):deny("scope")};
 }
