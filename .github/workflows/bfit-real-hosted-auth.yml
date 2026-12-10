@@ -34,3 +34,5 @@ jobs:
         run: python3 technical/provider-sandbox/hosted-auth-ci-smoke.py positive
 
 # Requalify hosted login following owner credential setup.
+
+# Recheck current secret values without printing credentials.
