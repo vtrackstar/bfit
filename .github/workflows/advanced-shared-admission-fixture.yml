@@ -17,3 +17,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m technical.backend.check_advanced_shared_admission_fixture
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 09d429916aa09f9af14b458bf7f9e02850722f83
+          path: pinned-advanced
+          persist-credentials: false
+      - run: python -m technical.backend.check_advanced_shared_replay_fixture pinned-advanced
