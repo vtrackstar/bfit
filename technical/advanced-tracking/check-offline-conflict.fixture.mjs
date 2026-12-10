@@ -1,4 +1,4 @@
-import {batchTransition,syncOfflineBatch,reviewOfflineConflict,archiveOfflineConflict} from "./offline-workout-batch.fixture.mjs";
+import {batchTransition,syncOfflineBatch,reviewOfflineConflict,archiveOfflineConflict,exportOfflineRecovery} from "./offline-workout-batch.fixture.mjs";
 import {replayWorkspace} from "./durable-workspace-replay.fixture.mjs";
 export async function runSyntheticTests(){
  const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1},device={...scope,device:"fixture-browser"},date="2027-09-01";let history=[],serial=0,n=0,batch=null,now=100000,lose=false;
@@ -19,12 +19,14 @@ export async function runSyntheticTests(){
  apply({type:"download",report:report(),sessionId:s.id,now,captureDays:7});append("start");
  for(const bout of [1,2])append("record",{lineId:target.lineId,bout,status:"completed",values,correctionId:null});append("close",{completion:"completed"});
  reject(()=>reviewOfflineConflict(device,batch,[report()]));
+ const pending=exportOfflineRecovery(device,batch,now);ok(pending.pending===4&&pending.acknowledged===0&&!pending.importAuthorized);reject(()=>exportOfflineRecovery({...device,subject:"fixture-other"},batch,now));
  lose=true;const sync=()=>syncOfflineBatch({scope:device,store,transport,confirmed:true});ok((await sync()).status==="held");
  accept("record",{...target,status:"completed",values,correctionId:null});
  const result=await sync();ok(result.status==="conflict"&&result.accepted===1&&result.pending===3);
  const original=copy(batch),r=report(),review=reviewOfflineConflict(device,batch,[r]);
  ok(review.rows.map(x=>x.classification).join(",")==="acknowledged,matching-value-unconfirmed,no-saved-result,session-state-review");
  ok(review.rows[1].server.values.load===60&&review.rows[1].local.values.load===60);
+ const partial=exportOfflineRecovery(device,batch,now);ok(partial.acknowledged===1&&partial.pending===3&&!partial.trainingAuthorized);partial.batch.commands[1].values.load=999;ok(batch.commands[1].values.load===60);
  reject(()=>reviewOfflineConflict(device,batch,[]));reject(()=>reviewOfflineConflict(device,batch,[{...r,scope:{...scope,subject:"fixture-other"}}]));reject(()=>reviewOfflineConflict(device,batch,[{...r,version:0}]));
  const modified=copy(r);modified.day.workout.sessions[0].lines[0].attempts[0].metrics.find(x=>x.key==="load").value=61;
  ok(reviewOfflineConflict(device,batch,[modified]).rows[1].classification==="different-saved-result");
