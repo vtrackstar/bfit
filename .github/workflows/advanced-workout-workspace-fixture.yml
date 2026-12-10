@@ -53,3 +53,5 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Durable browser workspace
         run: python check_durable_workspace_browser.py
+      - name: Offline multi-result browser workflow
+        run: python check_offline_workout_batch_browser.py
