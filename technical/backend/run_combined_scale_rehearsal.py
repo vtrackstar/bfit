@@ -176,6 +176,14 @@ def run():
         require(shadow.read(t,o,1024,auth)==prev and shadow.read(rival_t,rival_o,1,rival_auth)==payload,"population workload preserved long and rival history")
         from .history_logical_restore_rehearsal import run as logical_restore
         logical_restore(t,o,auth,anchors,deltas,prev)
+        # Exact database-tool backup is a separate optional CI gate. The
+        # ordinary scale rehearsal remains unchanged on runners without tools.
+        if os.environ.get("BFIT_HISTORY_DATABASE_BACKUP")=="1":
+            from .history_database_backup_rehearsal import run as database_backup
+            from .history_chain_integrity_rehearsal import reference
+            restored=database_backup(t,o,auth,reference(t,o,anchors,deltas),os.environ["BFIT_SYNTHETIC_DSN"])
+            print(json.dumps(dict(audit="combined-history-database-backup",**restored)))
+
         require(shadow.read(rival_t,rival_o,1,rival_auth)==payload,"restore preserved rival")
         from .history_migration_rehearsal import run as migration_stage
         migration_stage(identity,packet(expected[-1],MAX_REVISIONS)[1])
