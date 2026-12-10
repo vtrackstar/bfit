@@ -20,6 +20,37 @@ class TicketTests(unittest.TestCase):
             self.assertFalse(verify(key,dict(t,envelope=bad),bad,1001),k)
         with self.assertRaises(ValueError):issue(key,e,1001,review=lambda _:False)
         with self.assertRaises(ValueError):issue(key,e,1001,review=None)
+    @patch.dict(os.environ,{"CI":"true","BFIT_TICKET_INTEROP":"1"})
+    def test_webcrypto_python_interop(self):
+        # No live keys, provider calls or data. Exercise both directions using
+        # actual Node WebCrypto and Python HMAC; never log input/output.
+        import json,subprocess
+        from pathlib import Path
+        script=Path(__file__).resolve().parents[1]/"provider-sandbox"/"admission-ticket-interop.fixture.mjs"
+        e=envelope();key=secrets.token_bytes(32)
+        def node(operation,*,envelope_value=None,observed=e,now=1001,ticket=None,secret=key):
+            q=dict(operation=operation,key=secret.hex(),envelope=envelope_value,observed=observed,now=now,ticket=ticket)
+            p=subprocess.run(["node",str(script)],input=json.dumps(q),text=True,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,0,"isolated WebCrypto process failed")
+            return json.loads(p.stdout)
+        python=issue(key,e,1001,review=lambda _:True)
+        js=node("issue",envelope_value=e)
+        self.assertEqual(js,python)
+        self.assertTrue(verify(key,js,e,1001))
+        self.assertEqual(node("verify",ticket=python),{"verified":True})
+        for field in e:
+            value=e[field]
+            bad=dict(e,**{field:value+1 if type(value) is int else value+"x"})
+            self.assertEqual(node("verify",ticket=python,observed=bad),{"verified":False},field)
+            self.assertEqual(node("verify",ticket=dict(python,envelope=bad),observed=bad),{"verified":False},field)
+        for now in (999,2000,2001):
+            self.assertEqual(node("verify",ticket=python,now=now),{"verified":False})
+        for tag in ("0"*64,python["tag"].upper(),"not-a-digest",None):
+            self.assertEqual(node("verify",ticket=dict(python,tag=tag)),{"verified":False})
+        self.assertEqual(node("verify",ticket=python,secret=secrets.token_bytes(32)),{"verified":False})
+        for invalid in (None,{},dict(python,extra=True),dict(python,envelope=dict(e,subject="fixture-\u00e9"))):
+            self.assertEqual(node("verify",ticket=invalid),{"verified":False})
+
     @unittest.skipUnless(os.environ.get("BFIT_SYNTHETIC_DSN"),"isolated PG required")
     @patch.dict(os.environ,{"CI":"true"})
     def test_atomic_consumption(self):
