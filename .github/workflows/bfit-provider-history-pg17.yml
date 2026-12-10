@@ -1,7 +1,7 @@
 name: Provider history PostgreSQL 17 compatibility
 on:
   push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09]
+    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10]
     paths:
       - 'technical/provider-sandbox/**'
       - 'technical/backend/**'
@@ -34,6 +34,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
@@ -41,3 +45,7 @@ jobs:
       - name: Verify isolated PostgreSQL major and candidate permissions
         run: |
           python -m unittest technical.backend.test_provider_sandbox_schema technical.backend.test_provider_history_schema technical.backend.test_provider_pg17_catalog technical.backend.test_hosted_increment_admission_contract technical.backend.test_hosted_increment_admission_ticket technical.backend.test_hosted_native_admission_bridge_fixture
+      - name: Qualify nine-scope transport and exact legacy SQL parity
+        run: |
+          node technical/provider-sandbox/check-all-scope-raw-delta-candidate.mjs
+          python -m unittest -v technical.backend.test_all_scope_delta_transport_candidate
