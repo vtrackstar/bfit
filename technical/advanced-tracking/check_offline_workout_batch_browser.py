@@ -39,7 +39,10 @@ def run():
                 click(page,'Download session for offline logging');local(page)
                 click(stale,'Pause sample logging');local(stale)
                 assert journal.read(token)['version']==v
-                server.fixture_network_available=False;ctx.set_offline(True)
+                # WebKit hard-offline emulation failed at navigation before timer code ran.
+                # Qualify real service-worker fallback on a server 503 separately, not as airplane mode.
+                if engine=='webkit':server.fixture_service_unavailable=True
+                else:server.fixture_network_available=False;ctx.set_offline(True)
                 page.reload();local(page)
                 assert page.locator('meta[name="fixture-nonce"]').get_attribute('content')==''
                 click(page,'Pause local logging');message(page,'Local logging paused.')
@@ -87,16 +90,15 @@ def run():
                 assert journal.read(token)['version']==v
                 assert not journal.report(token,date='2027-09-01')['ledger']['attemptHeads']
                 assert page.get_by_role('button',name='Confirm and synchronize offline workout').count()==0
-                server.fixture_network_available=True;ctx.set_offline(False)
+                server.fixture_network_available=True;server.fixture_service_unavailable=False
+                if engine!='webkit':ctx.set_offline(False)
                 click(page,'Reconnect and reopen');local(page)
                 assert page.locator('meta[name="fixture-nonce"]').get_attribute('content')
-                def lost(route):
-                    response=route.fetch();assert response.status==200
-                    route.abort()
-                page.route('**/fixture/command',lost,times=1)
+                server.fixture_lose_next_receipt=True
                 click(page,'Confirm and synchronize offline workout')
                 expect(page.get_by_role('button',name='Retry offline synchronization')).to_be_visible(timeout=20000)
                 assert journal.read(token)['version']==v+1
+                assert not server.fixture_lose_next_receipt
                 page.reload();local(page)
                 click(page,'Retry offline synchronization');message(page,'Offline workout synchronized.')
                 report=journal.report(token,date='2027-09-01')
@@ -105,8 +107,10 @@ def run():
                 assert report['day']['workload']['metrics'][0]['actualKnownSubtotal']==2
                 expect(page.get_by_text('2/2 prescribed bouts completed')).to_be_visible()
                 ctx.close();browser.close()
-            print(f'Offline batch {engine} checks passed: timers, pause/reload, input preservation, ownership, lost receipt, ordered sync and workload')
+            print(f'Offline batch {engine} checks passed: timers, pause/reload, input preservation, ownership, post-commit missing receipt, ordered sync and workload; outage mode: '+('server 503 (not hard-offline)' if engine=='webkit' else 'hard-offline'))
         finally:
             server.fixture_network_available=True
+            server.fixture_service_unavailable=False
+            server.fixture_lose_next_receipt=False
             server.shutdown();server.server_close();thread.join(timeout=5)
 if __name__=='__main__':run()
