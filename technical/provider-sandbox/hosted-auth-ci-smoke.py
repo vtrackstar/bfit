@@ -9,6 +9,7 @@ BASE="https://plymigufepnnlzgybpuh.supabase.co"
 KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"  # Public client key, not a credential for privileged access.
 AUTH=BASE+"/auth/v1"
 EDGE=BASE+"/functions/v1/bfit-auth-qualification"
+PREFLIGHT=BASE+"/functions/v1/bfit-history-preflight"
 SESSION=BASE+"/rest/v1/rpc/bfit_qa_session_active"
 SYNC=BASE+"/rest/v1/rpc/bfit_qa_sync_probe"
 NATIVE=BASE+"/rest/v1/rpc/bfit_qa_native_probe"
@@ -34,7 +35,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND,HISTORY_EXPORT,RESTORE),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,PREFLIGHT,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND,HISTORY_EXPORT,RESTORE),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -341,6 +342,26 @@ def positive():
         require(sync_call(token,rid,"read")==(200,HOLD),"sync-cleanup-readback")
         print("actual-fictional-sync-commit-readback-replay-conflict-cleanup: passed")
         append_call,append_state,append_payload,append_parent,export_call,export_state=qa_increment(token,aid)
+        # Hosted read-only preflight qualification uses current live history.
+        packet={"account":aid,"revision":2,"digest":hashlib.sha256(append_payload.encode("utf-8")).hexdigest()}
+        def preflight(t,q=packet):
+            return request("POST",PREFLIGHT,token=t,payload=q,read=True)
+        for t in (None,"a.b.c"):
+            code,_=preflight(t);require(code in (401,403),"preflight-unauthorized")
+        code,_=preflight(token);require(code==409,"preflight-disabled")
+        state=control_state(token,aid)
+        try:
+            state=control_step(token,aid,"enable-sync",state,"active",True)
+            require(preflight(token)==(200,{"status":"hosted-preflight-reviewed","sessionVerified":True,"historyVerified":True,"nativeSemanticsVerified":False,"uploadAuthorized":False,"releaseAdmission":False}),"preflight-readonly")
+            for bad in (dict(packet,account=str(uuid.uuid4())),dict(packet,digest="0"*64),dict(packet,revision=1)):
+                code,_=preflight(token,bad);require(code==409,"preflight-mismatch")
+            code,_=preflight(token,dict(packet,verified=True));require(code==400,"preflight-extra")
+        finally:
+            state=control_state(token,aid)
+            if state["lifecycle"]=="active" and state["enabled"]:state=control_step(token,aid,"pause",state,"paused",False)
+            if state["lifecycle"]=="paused":control_step(token,aid,"resume",state,"active",False)
+        print("HOSTED_READONLY_PREFLIGHT_PASS; current_session=true; exact_history=true; native_semantics=false; writes=false")
+
         restore_call,restore_state,restore_handle=qa_restore(token,aid,append_payload,email,password)
         deletion_state=qa_deletion_request(token,aid,append_call,append_payload,append_parent,export_call,restore_call)
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
