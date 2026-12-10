@@ -10,6 +10,9 @@ on:
       - 'technical/native-reliability/**'
       - 'technical/provider-sandbox/hosted-native-source-review.mjs'
       - 'technical/provider-sandbox/*portable-native-review.mjs'
+      - 'technical/provider-sandbox/hosted-history-preflight/**'
+      - 'technical/provider-sandbox/*hosted-native-preflight.mjs'
+      - 'technical/provider-sandbox/build-hosted-native-deployment.mjs'
       - '.github/workflows/mobile-offline-isolated.yml'
 permissions:
   contents: read
@@ -347,6 +350,8 @@ jobs:
         run: |
           node technical/provider-sandbox/build-portable-native-review.mjs
           node technical/provider-sandbox/check-portable-native-review.mjs
+          node technical/provider-sandbox/check-hosted-native-preflight.mjs
+          node technical/provider-sandbox/build-hosted-native-deployment.mjs
           node technical/provider-sandbox/hosted-native-source-review.mjs
       - name: Qualify real hosted persistence of exact native browser records
         env:
