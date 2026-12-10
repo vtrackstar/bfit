@@ -172,7 +172,7 @@ def run():
                   const page=await (await caches.open(keys[0])).match('/offline-workout.fixture.html');
                   return {count:keys.length,urls,html:await page.text()};
                 }""")
-                assert assets['count']==1 and len(assets['urls'])==11
+                assert assets['count']==1 and len(assets['urls'])==14
                 assert '/' not in assets['urls'] and not any(x.startswith('/fixture/') for x in assets['urls'])
                 assert 'name="fixture-nonce" content=""' in assets['html']
                 v=journal.read(token)['version']
