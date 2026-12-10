@@ -63,6 +63,8 @@ jobs:
           persist-credentials: false
       - name: Prior-build copy-only migration
         run: python check_workspace_migration.py "${{ github.workspace }}/.fixture-old-build/technical/advanced-tracking"
+      - name: Reviewed interval guidance timer
+        run: node --input-type=module -e "import {runSyntheticTests} from './workspace-guidance-timer.fixture.mjs'; console.log(runSyntheticTests(), 'guidance timer assertions passed')"
       - name: Install isolated Chromium test dependency
         run: |
           python -m pip install playwright==1.51.0
@@ -75,3 +77,5 @@ jobs:
         run: python check_offline_conflict_browser.py
       - name: Workspace revision browser workflow
         run: python check_workspace_revision_browser.py
+      - name: Online and offline guidance timer browser workflow
+        run: python check_workspace_guidance_timer_browser.py
