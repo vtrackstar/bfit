@@ -470,7 +470,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.deepEqual(confirmedIncrement.binding,increment.binding);
   console.log(JSON.stringify({audit:"actual-native-increment-consent-view",records:9,explicitConsent:true,cancelRetained:true,sourceUnchanged:true,uploadAuthorized:false}));
   const bridgeScopes=new Set();let bridgeCount=0;
-  const originTransportCases=[],portableMilestones=new Set();
+  const originTransportCases=[],portableMilestones=new Set(),requestClockCases=[];
   function qualifyAdmissionBridge(base,packet,fixtureNow,runningObservation=null){
    if(process.env.BFIT_NATIVE_ADMISSION_BRIDGE!=="1")return;
    assert.equal(process.env.BFIT_SERVER_NATIVE_REVIEW,"1");
@@ -482,6 +482,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    if(process.env.BFIT_NATIVE_ORIGIN_TRANSPORT==="1"){
     originTransportCases.push(structuredClone({old:base.rows,next:packet.rows,revision:base.revision+1,scope:packet.binding.scope}));
     const changed=packet.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v);assert.equal(changed.length,1);const key=changed[0][0];
+    if(process.env.BFIT_REQUEST_CLOCK_NATIVE_ORIGIN==="1")requestClockCases.push(structuredClone({base,next:{subject:base.subject,revision:base.revision+1,quarantined:false,rows:packet.rows},key,fixtureNow,...(runningObservation==null?{}:{runningObservation})}));
     if(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1"].includes(key)){
      const next={subject:base.subject,revision:base.revision+1,quarantined:false,rows:packet.rows};
      const proof=JSON.parse(execFileSync("node",["technical/provider-sandbox/check-portable-native-increment-origin.fixture.mjs"],{input:JSON.stringify({base,next,key,fixtureNow,runningObservation}),encoding:"utf8",timeout:45000,maxBuffer:4096}));
@@ -661,6 +662,12 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
     const proof=JSON.parse(execFileSync("python",["-m","technical.backend.run_native_origin_transport_parity"],{input:JSON.stringify(originTransportCases),encoding:"utf8",timeout:90000,maxBuffer:4096}));
     assert.deepEqual(proof,{status:"native-origin-transport-parity",scopes:9,transitions:10,recoveredRevisions:11,denials:34,rolledBack:true,hostedWriteEnabled:false,releaseAdmission:false});
     console.log(JSON.stringify({audit:"native-origin-transport-and-portable-milestones",...proof,portableMilestones:portableMilestones.size,portableWrapperDenials:12,concurrentRuntimeQualified:false}));
+    if(process.env.BFIT_REQUEST_CLOCK_NATIVE_ORIGIN==="1"){
+     assert.equal(requestClockCases.length,10);
+     const clockProof=JSON.parse(execFileSync("node",["technical/provider-sandbox/check-shared-request-clock-native-origin.fixture.mjs"],{input:JSON.stringify(requestClockCases),encoding:"utf8",timeout:90000,maxBuffer:4096}));
+     assert.deepEqual(clockProof,{status:"shared-request-clock-native-origin-parity",transitions:10,scopes:9,milestones:4,denials:14,sharedClockUnchanged:true,distinctClocks:true,hostedRuntimeQualified:false,releaseAdmission:false});
+     console.log(JSON.stringify({audit:"shared-request-clock-native-origin-parity",...clockProof}));
+    }
    }
    console.log(JSON.stringify({audit:"native-admission-bridge-all-nine",scopes:bridgeScopes.size,transitions:bridgeCount,denialsPerTransition:7,writerRehearsal:process.env.BFIT_NATIVE_ADMISSION_WRITER==="1",writerDenialsPerTransition:process.env.BFIT_NATIVE_ADMISSION_WRITER==="1"?8:0,hostedWriteEnabled:false,releaseAdmission:false}));
   }
