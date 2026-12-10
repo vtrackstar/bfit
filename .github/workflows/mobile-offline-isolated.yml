@@ -9,6 +9,7 @@ on:
       - 'technical/app-integration/**'
       - 'technical/native-reliability/**'
       - 'technical/provider-sandbox/hosted-native-source-review.mjs'
+      - 'technical/provider-sandbox/*portable-native-review.mjs'
       - '.github/workflows/mobile-offline-isolated.yml'
 permissions:
   contents: read
@@ -343,7 +344,10 @@ jobs:
         env:
           BFIT_SERVER_NATIVE_REVIEW: '1'
           TZ: America/New_York
-        run: node technical/provider-sandbox/hosted-native-source-review.mjs
+        run: |
+          node technical/provider-sandbox/build-portable-native-review.mjs
+          node technical/provider-sandbox/check-portable-native-review.mjs
+          node technical/provider-sandbox/hosted-native-source-review.mjs
       - name: Qualify real hosted persistence of exact native browser records
         env:
           BFIT_HOSTED_NATIVE_CAPTURE: '1'
