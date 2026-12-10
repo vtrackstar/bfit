@@ -86,7 +86,7 @@ function makeLedger(attempt){
     const heads=attempt.observationHeads(next.attempts,scopeOf(grant)).filter(a=>a.session===s.id);
     const prescribedHeads=heads.filter(a=>s.lines.some(l=>l.id===a.line));
     const planned=s.lines.reduce((n,l)=>n+l.bouts,0);
-    if(command.completion==="completed"&&(s.lifecycle!=="started"||prescribedHeads.length!==planned||prescribedHeads.some(a=>a.status!=="completed")))return deny("incomplete attempt coverage");
+    if(command.completion==="completed"&&(s.lifecycle!=="started"||prescribedHeads.length!==planned||prescribedHeads.some(a=>a.status!=="completed"&&!(s.kind==="competition"&&a.status==="invalid"&&["jump","throw","sprint","skill"].includes(a.kind)))))return deny("incomplete attempt coverage");
     if(command.completion==="missed"&&heads.some(a=>a.status!=="skipped"))return deny("observed work cannot be missed");
     if(command.completion==="partial"&&(s.lifecycle!=="started"||!heads.some(a=>["completed","partial","invalid"].includes(a.status))))return deny("partial requires recorded participation");
     s.lifecycle="closed";s.completion=command.completion;
@@ -103,7 +103,7 @@ function makeLedger(attempt){
   try{
    if(!stateOk(state,grant))return deny("scope");
    const heads=attempt.observationHeads(state.attempts,scopeOf(grant));
-   const sessions=state.sessions.map(s=>{const h=heads.filter(a=>a.session===s.id),planned=h.filter(a=>s.lines.some(l=>l.id===a.line)),extra=h.filter(a=>!s.lines.some(l=>l.id===a.line));return {id:s.id,date:s.date,kind:s.kind,lifecycle:s.lifecycle,completion:s.completion,plannedBouts:s.lines.reduce((n,l)=>n+l.bouts,0),observedBouts:planned.length,completedBouts:planned.filter(a=>a.status==="completed").length,extraObservedBouts:extra.length,extraCompletedBouts:extra.filter(a=>a.status==="completed").length,extraLines:copy(state.extraLines.filter(l=>l.sessionId===s.id))};});
+   const sessions=state.sessions.map(s=>{const h=heads.filter(a=>a.session===s.id),planned=h.filter(a=>s.lines.some(l=>l.id===a.line)),extra=h.filter(a=>!s.lines.some(l=>l.id===a.line));return {id:s.id,date:s.date,kind:s.kind,lifecycle:s.lifecycle,completion:s.completion,plannedBouts:s.lines.reduce((n,l)=>n+l.bouts,0),observedBouts:planned.length,completedBouts:planned.filter(a=>a.status==="completed").length,invalidBouts:planned.filter(a=>a.status==="invalid").length,participatedBouts:planned.filter(a=>["completed","partial","invalid"].includes(a.status)).length,extraObservedBouts:extra.length,extraCompletedBouts:extra.filter(a=>a.status==="completed").length,extraLines:copy(state.extraLines.filter(l=>l.sessionId===s.id))};});
    const eligible=sessions.filter(s=>s.lifecycle!=="cancelled");
    const days=[...new Set(eligible.map(s=>s.date))].sort().map(date=>{const rows=eligible.filter(s=>s.date===date);return {date,scheduledSessions:rows.length,completedSessions:rows.filter(s=>s.completion==="completed").length,partialSessions:rows.filter(s=>s.completion==="partial").length,missedSessions:rows.filter(s=>s.completion==="missed").length,unresolvedSessions:rows.filter(s=>s.completion===null).length,status:rows.every(s=>s.completion==="completed")?"completed":rows.some(s=>s.completion===null)?"unresolved":rows.every(s=>s.completion==="missed")?"missed":"partial"};});
    return {status:"fixture-report",sessions,days,attemptHeads:copy(heads),writeAuthorized:false,trainingAuthorized:false};
