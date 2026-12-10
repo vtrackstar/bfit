@@ -9,7 +9,9 @@ def replace(source,old,new):
     require(source.count(old)==1,"private rotation source anchor changed")
     return source.replace(old,new)
 
-def install(db):
+CLOCK="floor(extract(epoch from clock_timestamp())*1000)::bigint"
+
+def install(db,*,trusted_clock=False):
     ci_only()
     require(db.info.dbname=="bfit_synthetic" and db.info.host in ("127.0.0.1","::1"),"local fixture required")
     root=ROOT/"candidates"
@@ -25,16 +27,34 @@ def install(db):
     session=replace(session," SELECT * INTO k FROM bfit_private_fence_fixture.key_slot WHERE singleton FOR SHARE;\n IF NOT FOUND OR NOT bfit_admission_fixture.verify_ticket(k.material,p_ticket,p_ticket->'envelope',p_now) THEN RETURN false; END IF;\n e:=p_ticket->'envelope';"," IF NOT bfit_key_rotation_fixture.check_key('append',p_ticket,p_ticket->'ticket'->'envelope',p_now) THEN RETURN false; END IF;\n SELECT * INTO k FROM bfit_private_fence_fixture.validator_state WHERE singleton FOR SHARE;\n IF NOT FOUND THEN RETURN false; END IF;\n e:=p_ticket->'ticket'->'envelope';")
     session=replace(session,"RETURN bfit_admission_fixture.verify_ticket(k.material,p_ticket,observed,p_now);","RETURN bfit_key_rotation_fixture.check_key('append',p_ticket,observed,p_now);")
     session=replace(session,"GRANT EXECUTE ON FUNCTION bfit_private_fence_fixture.check_session(jsonb,uuid,text,bigint,text,text,bigint) TO bfit_fixture_service_entry;","-- Entry may execute only append and receipt, not the internal session fence.")
+    if trusted_clock:
+        session=replace(session," RETURN bfit_key_rotation_fixture.check_key('append',p_ticket,observed,p_now);"," p_now:="+CLOCK+";\n IF s.not_after IS NOT NULL AND s.not_after<=p_now THEN RETURN false; END IF;\n RETURN bfit_key_rotation_fixture.check_key('append',p_ticket,observed,p_now);")
     db.execute(session)
     db.execute((root/"all_scope_delta_transport_candidate.sql").read_text())
     append=(root/"private_signed_append_fixture.sql").read_text()
     require(append.count("p_ticket->'envelope'")==2,"append ticket anchors changed")
-    db.execute(append.replace("p_ticket->'envelope'","p_ticket->'ticket'->'envelope'"))
+    append=append.replace("p_ticket->'envelope'","p_ticket->'ticket'->'envelope'")
+    if trusted_clock:
+        append=replace(append,"p_payload text,p_now bigint,p_final_now bigint","p_payload text")
+        append=replace(append,"fp text; n integer;","fp text; n integer; p_now bigint; p_final_now bigint;")
+        append=replace(append,"BEGIN\n IF p_payload","BEGIN\n p_now:="+CLOCK+";\n IF p_payload")
+        append=replace(append," OR p_now IS NULL OR p_final_now IS NULL OR p_final_now<p_now","")
+        append=replace(append," IF NOT bfit_private_fence_fixture.check_session(p_ticket,p_account,p_intent,p_revision,next_digest,scope,p_final_now)"," p_final_now:="+CLOCK+";\n IF p_final_now<p_now THEN RAISE EXCEPTION 'fixture rollback' USING ERRCODE='BF001'; END IF;\n IF NOT bfit_private_fence_fixture.check_session(p_ticket,p_account,p_intent,p_revision,next_digest,scope,p_final_now)")
+        require(append.count("append_fixture(jsonb,uuid,text,bigint,text,bigint,bigint)")==2,"append grants changed")
+        append=append.replace("append_fixture(jsonb,uuid,text,bigint,text,bigint,bigint)","append_fixture(jsonb,uuid,text,bigint,text)")
+    db.execute(append)
     receipt=(root/"private_receipt_readback_fixture.sql").read_text()
     receipt=replace(receipt,"GRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_receipt_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_session_owner;","-- Only keyring verifier access is required.")
     receipt=replace(receipt,"k bfit_private_fence_fixture.key_slot%ROWTYPE","k bfit_private_fence_fixture.validator_state%ROWTYPE")
     receipt=replace(receipt," SELECT * INTO k FROM bfit_private_fence_fixture.key_slot WHERE singleton FOR SHARE;\n IF NOT FOUND OR NOT bfit_admission_fixture.verify_receipt_ticket(k.material,p_ticket,p_ticket->'envelope',p_now) THEN RETURN hold; END IF;\n e:=p_ticket->'envelope';"," IF NOT bfit_key_rotation_fixture.check_key('receipt',p_ticket,p_ticket->'ticket'->'envelope',p_now) THEN RETURN hold; END IF;\n SELECT * INTO k FROM bfit_private_fence_fixture.validator_state WHERE singleton FOR SHARE;\n IF NOT FOUND THEN RETURN hold; END IF;\n e:=p_ticket->'ticket'->'envelope';")
     receipt=replace(receipt,"bfit_admission_fixture.verify_receipt_ticket(k.material,p_ticket,observed,p_now)","bfit_key_rotation_fixture.check_key('receipt',p_ticket,observed,p_now)")
+    if trusted_clock:
+        receipt=replace(receipt,"p_candidate_digest text,p_now bigint","p_candidate_digest text")
+        receipt=replace(receipt,"head_raw text;","head_raw text; p_now bigint; started bigint;")
+        receipt=replace(receipt,"BEGIN\n IF p_account","BEGIN\n started:="+CLOCK+";p_now:=started;\n IF p_account")
+        receipt=replace(receipt," IF NOT bfit_key_rotation_fixture.check_key('receipt',p_ticket,observed,p_now)"," p_now:="+CLOCK+";\n IF p_now<started OR (s.not_after IS NOT NULL AND s.not_after<=p_now) THEN RETURN hold; END IF;\n IF NOT bfit_key_rotation_fixture.check_key('receipt',p_ticket,observed,p_now)")
+        require(receipt.count("receipt_fixture(jsonb,uuid,text,bigint,text,bigint)")==2,"receipt grants changed")
+        receipt=receipt.replace("receipt_fixture(jsonb,uuid,text,bigint,text,bigint)","receipt_fixture(jsonb,uuid,text,bigint,text)")
     db.execute(receipt)
     # No alternate path through the original raw verifier or old key slot.
     require(db.execute("SELECT to_regclass(%s) IS NULL ok",(SCHEMA+".key_slot",)).fetchone()["ok"],"legacy key slot present")
