@@ -469,7 +469,16 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   const confirmedIncrement=await nativeConsentThroughView(browser,consent,{kind:"increment",verifyUnchanged:async()=>assert.deepEqual(await inspect(one.p),changed)});
   assert.deepEqual(confirmedIncrement.binding,increment.binding);
   console.log(JSON.stringify({audit:"actual-native-increment-consent-view",records:9,explicitConsent:true,cancelRetained:true,sourceUnchanged:true,uploadAuthorized:false}));
+  const bridgeScopes=new Set();let bridgeCount=0;
+  function qualifyAdmissionBridge(base,packet,fixtureNow,runningObservation=null){
+   if(process.env.BFIT_NATIVE_ADMISSION_BRIDGE!=="1")return;
+   assert.equal(process.env.BFIT_SERVER_NATIVE_REVIEW,"1");
+   const result=JSON.parse(execFileSync("python",["-m","technical.backend.run_native_admission_bridge_qualification"],{input:JSON.stringify({base,packet,fixtureNow,runningObservation}),encoding:"utf8",timeout:60000,maxBuffer:4096}));
+   assert.deepEqual(result,{status:"fixture-native-admission-bridge-reviewed",scope:packet.binding.scope,baseRevision:base.revision,denials:7,releaseAdmission:false,hostedWriteEnabled:false});
+   bridgeScopes.add(result.scope);bridgeCount++;
+  }
   const packet={kind:"fictional-native-increment-v1",binding:confirmedIncrement.binding,consentIdentity:confirmedIncrement.identity,snapshot:changed.snapshot,admission:admitted.admission,rows:increment.rows,explicit:true};
+  qualifyAdmissionBridge(baseRecord,packet,await one.p.evaluate(()=>Date.now()));
   if(httpDurable){
    // Separate private destination with the same fictional account/base, not
    // a real second installed device or an automatic merge. Independently
@@ -535,7 +544,9 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   const secondConsent=createRestoredIncrementConsent({observe:async()=>({identity:{subject:accepted.binding.subject,tenant:accepted.binding.tenant,epoch:accepted.binding.epoch,intent:"fixture-native-increment-2",verified:true,fresh:true,sessionActive:true},observation:await inspect(one.p),admission:admitted.admission,base:parent,remote:parent}),reviewNative:reviewNative(one.p),resolveCheckpoint:()=>committed.checkpoint});
   const secondConfirmed=await nativeConsentThroughView(browser,secondConsent,{kind:"increment",verifyUnchanged:async()=>assert.deepEqual(await inspect(one.p),secondSource)});
   assert.deepEqual(secondConfirmed.binding,second.binding);
-  const third=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:secondConfirmed.binding,consentIdentity:secondConfirmed.identity,snapshot:secondSource.snapshot,admission:admitted.admission,rows:second.rows,explicit:true}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+  const secondPacket={kind:"fictional-native-increment-v1",binding:secondConfirmed.binding,consentIdentity:secondConfirmed.identity,snapshot:secondSource.snapshot,admission:admitted.admission,rows:second.rows,explicit:true};
+  qualifyAdmissionBridge(parent,secondPacket,await one.p.evaluate(()=>Date.now()));
+  const third=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify(secondPacket),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
   assert.equal(third.latest.latestRevision,3);assert.equal(third.checkpoint.revision,3);assert.equal(third.additionalBlobs,1);
   assert.deepEqual(third.latest.record.payload,second.rows);assert.deepEqual(third.parent.record.payload,committed.latest.record.payload);assert.deepEqual(third.older.record.payload,record.payload);
   const finalProof=await reviewNative(one.p)({revision:3,quarantined:false,rows:third.latest.record.payload});
@@ -570,6 +581,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    assert.deepEqual(confirmed.binding,reviewed.binding);
    console.log(JSON.stringify({audit:"actual-native-family-consent-view",key,baseRevision:base.revision,records:9,explicitConsent:true,sourceUnchanged:true,uploadAuthorized:false}));
    const packet={kind:"fictional-native-increment-v1",binding:confirmed.binding,consentIdentity:confirmed.identity,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true,...(milestoneReplay?{milestoneReplay}:{})};
+   qualifyAdmissionBridge(base,packet,await one.p.evaluate(()=>Date.now()),transition?.runningObservation??null);
    // Exercise the existing native validators independently in a separate Node
    // process before the durable transaction. No caller-supplied proof flag.
    if(process.env.BFIT_SERVER_NATIVE_REVIEW==="1"){
@@ -629,6 +641,10 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   ])await commitNextFamily(key,scope,snapshot=>replay(one.p,snapshot,privateBase,"restored-chromium"));
   await commitNextFamily("bfit-first-5k-dev-v1","restored-5k-finalized-session-v1",snapshot=>replay_first_5k(one.p,snapshot,privateBase));
   assert.equal(head.latest.latestRevision,11);
+  if(process.env.BFIT_NATIVE_ADMISSION_BRIDGE==="1"){
+   assert.equal(bridgeCount,10);assert.equal(bridgeScopes.size,9);
+   console.log(JSON.stringify({audit:"native-admission-bridge-all-nine",scopes:bridgeScopes.size,transitions:bridgeCount,denialsPerTransition:7,hostedWriteEnabled:false,releaseAdmission:false}));
+  }
   if(rival){await rival.verify(head.latest.record);console.log(JSON.stringify({audit:"divergent-native-device-history-retained",accountRevision:11,localRivalPreserved:true,autoMerge:false,scope:"isolated private contexts"}));}
   const allProof=await reviewNative(one.p)({revision:11,quarantined:false,rows:head.latest.record.payload});
   assert(allProof.native.guides.every(g=>g.status==="native-valid"&&!g.interrupted&&g.safety==="no-recorded-hold")&&allProof.native.attempt==="absent"&&allProof.routines.records.every(g=>g.semanticStatus==="semantic-checks-passed"&&!g.recoveryRequired&&!g.interrupted));
