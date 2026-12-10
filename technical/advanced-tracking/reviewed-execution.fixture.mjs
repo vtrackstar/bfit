@@ -51,7 +51,7 @@ function createExecution(author,ledger,projection,grant){
     const x=resolved.find(x=>x.line.id===l.id).mapping,k=contextKey(x.ctx);
     let protocol=localContexts.get(k);if(!protocol){protocol=allocate("protocol");localContexts.set(k,protocol);}
     const lid=allocate("line");ls.push({id:lid,order:j+1,kind:x.kind,basis:x.basis,protocol,bouts:x.bouts});
-    catalog.push({lineId:lid,draftLineId:l.id,raw:l.raw,context:copy(x.ctx),protocol,role:x.role});
+    catalog.push({lineId:lid,draftLineId:l.id,raw:l.raw,context:copy(x.ctx),protocol,role:x.role,loggingFields:x.kind==="sprint"?[{key:"distance",unit:"m",required:true},...(x.ctx.timing==="none"?[]:[{key:"elapsed",unit:"s",required:false}])]:[{key:"hold",unit:"s",required:true},{key:"rpe",unit:"0-10",required:false}]});
     for(let bout=1;bout<=x.bouts;bout++)rows.push({id:allocate("exposure"),...scope,plan,revision:p.dayRevision,session:sid,line:lid,bout,date,measure:x.measure,unit:x.unit,amount:x.amount,role:x.role,context:protocol,source:"planned",kind:x.kind,basis:x.basis,protocol,mapping:"fixture-reviewed-v1",actualMetric:x.metric});
    }
    sessionDefs.push({id:sid,plan,revision:p.dayRevision,date,order:i+1,kind:"training",lines:ls});
@@ -76,6 +76,12 @@ function createExecution(author,ledger,projection,grant){
  }
  function command(type,extra){
   if(!allowed||!["start","log","correct","close"].includes(type))return deny("unsupported fixture command");
+  if(type==="log"||type==="correct"){
+   const a=extra?.attempt,v=[...admitted.values()].find(x=>x.sessions.some(s=>s.id===a?.session)),l=v?.catalog.find(l=>l.lineId===a?.line);
+   if(!l||!Array.isArray(a.metrics)||a.metrics.some(m=>!l.loggingFields.some(f=>f.key===m.key&&f.unit===m.unit)))return deny("measurement not reviewed for this exercise");
+   if(a.status==="completed"&&l.loggingFields.some(f=>f.required&&!a.metrics.some(m=>m.key===f.key&&typeof m.value==="number"&&m.value>0)))return deny("completed result requires measured work");
+   if(a.status==="partial"&&!a.metrics.some(m=>l.loggingFields.some(f=>f.required&&f.key===m.key)&&m.value>0))return deny("partial result requires measured work");
+  }
   const r=ledger.execute(state,grant,{...extra,id:`fixture-command-${++seq}`,epoch:grant.epoch,expectedVersion:state.version,type});
   if(r.status!=="fixture-applied")return deny(r.reason);state=r.state;return {status:"fixture-applied",writeAuthorized:false,trainingAuthorized:false};
  }
@@ -113,7 +119,7 @@ function tests(create,makeAuthor,ledger,projection){
  ok(w.metrics.every(x=>x.actualKnownSubtotal===null));
  const s=changed.sessions[0],l=s.lines[0];ok(m.command("start",{sessionId:s.id}).status==="fixture-applied");
  const a={id:"fixture-result",tenant:grant.tenant,subject:grant.subject,plan:s.plan,revision:s.revision,session:s.id,line:l.id,bout:1,kind:l.kind,basis:l.basis,protocol:l.protocol,status:"completed",metrics:[{key:"distance",value:9.5,unit:"m"}],supersedes:null};
- ok(m.command("log",{attempt:{...a,protocol:changed.sessions[0].lines[1].protocol}}).status==="review");ok(m.command("log",{attempt:a}).status==="fixture-applied");
+ ok(changed.catalog[0].loggingFields.some(f=>f.key==="elapsed"));ok(changed.catalog[2].loggingFields.every(f=>f.key!=="elapsed"));ok(m.command("log",{attempt:{...a,metrics:[]}}).status==="review");ok(m.command("log",{attempt:{...a,metrics:[{key:"hold",value:20,unit:"s"}]}}).status==="review");ok(m.command("log",{attempt:{...a,metrics:[{key:"distance",value:0,unit:"m"}]}}).status==="review");ok(m.command("log",{attempt:{...a,protocol:changed.sessions[0].lines[1].protocol}}).status==="review");ok(m.command("log",{attempt:a}).status==="fixture-applied");
  ok(m.workload(date).metrics[0].actualKnownSubtotal===9.5&&m.workload(date).metrics[0].actualCompleteTotal===null);
  ok(m.command("correct",{attempt:{...a,id:"fixture-fix",supersedes:a.id,metrics:[{key:"distance",value:10,unit:"m"}]}}).status==="fixture-applied");
  ok(m.workload(date).metrics[0].actualKnownSubtotal===10);
