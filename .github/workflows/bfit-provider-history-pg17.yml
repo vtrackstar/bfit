@@ -1,7 +1,7 @@
 name: Provider history PostgreSQL 17 compatibility
 on:
   push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10, candidate/isolated-native-replay-runtime-2026-12-10, candidate/hosted-sql-admission-verifier-2026-12-10]
+    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10, candidate/isolated-native-replay-runtime-2026-12-10, candidate/hosted-sql-admission-verifier-2026-12-10, candidate/private-session-fence-2026-12-10]
     paths:
       - 'technical/provider-sandbox/**'
       - 'technical/backend/**'
@@ -52,6 +52,9 @@ jobs:
           python -m unittest -v technical.backend.test_all_scope_delta_transport_candidate
       - name: Qualify SQL admission ticket in isolated rollback-only database
         run: python -m unittest -v technical.backend.test_sql_admission_ticket_fixture
+      - name: Qualify private signed session fence with synthetic state
+        if: github.ref_name == 'candidate/private-session-fence-2026-12-10'
+        run: python -m unittest -v technical.backend.test_private_session_fence_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
     runs-on: ubuntu-24.04
