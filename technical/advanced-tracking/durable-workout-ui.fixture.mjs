@@ -1,4 +1,4 @@
-import {createOfflineBatchStore,syncOfflineBatch} from "./offline-workout-batch.fixture.mjs";
+import {createOfflineBatchStore,syncOfflineBatch,reviewOfflineConflict} from "./offline-workout-batch.fixture.mjs";
 import {renderOfflineSession} from "./offline-workout-ui.fixture.mjs";
 import {createPrescriptionCache} from "./workspace-prescription-cache.fixture.mjs";
 import {createWorkspaceOutbox} from "./workspace-outbox.fixture.mjs";
@@ -16,7 +16,7 @@ const transport={
 const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1};
 const outbox=createWorkspaceOutbox({...scope,device:"fixture-browser"});
 const deviceScope={...scope,device:"fixture-browser"},batchStore=createOfflineBatchStore(deviceScope);
-let batch=null,batchUnavailable=false,travelSession=null,travelDate="2027-09-03",travelChoices=[];
+let batch=null,batchUnavailable=false,travelSession=null,travelDate="2027-09-03",travelChoices=[],conflictReview=null,conflictBatch=null,archives=[];
 const cache=createPrescriptionCache({...scope,device:"fixture-browser"});
 const client=createDurableClient({transport,scope,outbox,cache,newId:()=>"fixture-"+crypto.randomUUID()});
 const $=id=>document.getElementById(id),el=(tag,t=null,attrs={})=>{const n=document.createElement(tag);if(t!==null)n.textContent=t;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -24,10 +24,49 @@ const say=t=>$("message").textContent=t;
 let tab="Today",selectedSession=null,step=0,date="2027-09-01",running=false;
 const card=title=>{const n=el("section",null,{class:"card"});n.append(el("h2",title));return n;};
 const button=(t,fn,disabled=false)=>{const n=el("button",t,{type:"button"});n.disabled=disabled;n.addEventListener("click",fn);return n;};
-const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved","cache-cleared","local-saved","synced"].includes(r.status)?success:r.status==="offline-cached"?"Offline reference only. Reconnect before recording results.":r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{try{batch=await batchStore.read();batchUnavailable=false;}catch{batchUnavailable=true;}running=false;render();}};
+const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved","cache-cleared","local-saved","synced"].includes(r.status)?success:r.status==="offline-cached"?"Offline reference only. Reconnect before recording results.":r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{try{batch=await batchStore.read();archives=await batchStore.archives();batchUnavailable=false;}catch{batchUnavailable=true;}running=false;render();}};
 const write=(type,fields,version)=>action(async()=>{if(await batchStore.read())return {status:"review",reason:"Finish offline synchronization first."};return client.submit(type,fields,version);},"Saved to local test database.");
 const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fields,expectedVersion)=>{const r=await fetch("/fixture/preview",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion,type,...fields}),cache:"no-store"});return r.json();}});
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
+function saveArchiveFile(value){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"})),a=el("a",null,{href:url,download:"bfit-fictional-conflict-"+value.archivedAt+".json"});
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function conflictReports(b){return Promise.all([...new Set(b.commands.map(c=>c.date))].map(d=>transport.read(d)));}
+function conflictPanel(out){
+ if(!batch?.conflict)return;
+ const n=card("Review synchronization conflict");
+ n.append(el("p","No pending result will be automatically added or overwritten. Compare the saved results with your local entries. Archive keeps a separate recovery copy on this browser; it does not import results into training history."));
+ if(!offlineShell)n.append(button("Compare with saved training records",()=>action(async()=>{
+  const b=await batchStore.read(),reports=await conflictReports(b);conflictReview=reviewOfflineConflict(deviceScope,b,reports);conflictBatch=b;return {status:"local-saved"};
+ },"Conflict comparison ready.")));
+ if(conflictReview){
+  n.append(el("p","Compared at saved version "+conflictReview.version+" · "+conflictReview.acknowledged+" acknowledged · "+conflictReview.pending+" pending"));
+  for(const row of conflictReview.rows){
+   n.append(el("h3",row.date+" · "+(row.exercise??row.type)+(row.bout?" · bout "+row.bout:"")),el("p",row.classification.replaceAll("-"," ")),el("pre",JSON.stringify({local:row.local,server:row.server},null,2),{class:"workspace-source"}));
+  }
+  n.append(el("p","Matching measurements alone do not confirm synchronization. Archived entries can be manually reviewed and re-entered in the ordinary logger where eligible."));
+  if(!offlineShell){
+   const label=el("label","Keep unresolved entries in a separate local recovery archive and unlock normal logging"),confirm=el("input",null,{type:"checkbox"});label.prepend(confirm);n.append(label);
+   const b=button("Archive conflict and unlock",()=>action(async()=>{
+    if(!confirm.checked)return {status:"review",reason:"Confirm local archive first."};
+    const latest=await batchStore.read(),reports=await conflictReports(latest),fresh=reviewOfflineConflict(deviceScope,latest,reports);
+    if(JSON.stringify(fresh)!==JSON.stringify(conflictReview)){conflictReview=fresh;conflictBatch=latest;return {status:"review",reason:"Saved records changed. Review the updated comparison."};}
+    await batchStore.apply({type:"archive-conflict",expectedBatch:conflictBatch,reports,review:fresh,confirmed:true,now:Date.now()});
+    date=latest.packet.date;conflictReview=null;conflictBatch=null;travelSession=null;selectedSession=null;tab="Today";await client.read(date);
+    return {status:"local-saved"};
+   },"Conflict archived locally. Unconfirmed results were not imported."),true);
+   confirm.addEventListener("change",()=>b.disabled=!confirm.checked);n.append(b);
+  }
+ }
+ out.append(n);
+}
+function archivePanel(out){
+ if(!archives.length)return;
+ const n=card("Local recovery archives");n.append(el("p","Fictional private training copies stored on this browser; not confirmed training results. Export to a secure location if needed. Browser storage may be cleared or evicted."));
+ for(const a of archives)n.append(el("p",new Date(a.archivedAt).toLocaleString()+" · "+a.review.pending+" unresolved actions"),button("Export recovery archive",()=>saveArchiveFile(a)));
+ out.append(n);
+}
 function render(){
  const st=client.state(),r=st.snapshot,out=$("content");if(st.date&&st.date!==date){date=st.date;selectedSession=null;step=0;tab="Today";}out.replaceChildren();$("heading").textContent=tab;
  out.append(el("p",offlineShell?"Offline shell · Reconnect to verify access.":shellMessage,{id:"shell-status"}));
@@ -37,6 +76,7 @@ function render(){
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(batchUnavailable){out.append(el("p","Local workout storage needs review. No writes enabled."),button("Reload saved records",()=>location.reload()));return;}
  if(batch){
+  conflictPanel(out);archivePanel(out);
   const all=[{packet:batch.packet,localPaused:batch.localPaused},...(batch.additional??[])];
   const selected=all.find(x=>x.packet.sessionId===travelSession)??all[0],p=selected.packet;
   travelSession=p.sessionId;
@@ -66,6 +106,7 @@ function render(){
   for(const s of d.sessions){n.append(el("h3",s.title));for(const l of s.lines)n.append(el("p",l.raw+" · "+l.bouts+" bouts · "+l.basis+(l.rounds?" · "+l.rounds+" rounds":"")));}
   n.append(el("pre",d.raw||"No saved prescription.",{class:"workspace-source"}),button("Reconnect and refresh",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")),button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));out.append(n);return;
  }
+ archivePanel(out);
  if(!r){out.append(button("Reload saved records",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")));return;}
  const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(async()=>{batch=await batchStore.read();if(batch)return {status:"local-saved"};return client.read(date);},"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
  out.append(button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));
