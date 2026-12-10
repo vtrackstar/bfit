@@ -1,6 +1,6 @@
 // Fictional offline workout batch. Shares the outbox transaction store for exclusive local ownership.
 import {checkAttempt} from "./attempt-contract.mjs";
-import {reconcileTimerRegistry,timerRegistryAction} from "./guidance-timer-shared-registry.fixture.mjs";
+import {reconcileTimerRegistry,timerRegistryAction,clearAcceptedPacketTimers} from "./guidance-timer-shared-registry.fixture.mjs";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
 const iso=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
@@ -138,7 +138,7 @@ export function createOfflineBatchStore(scope,{indexedDB:factory=globalThis.inde
      try{const next=timerRegistryAction(scope,nextRegistry,online===null?batch:null,action,now);nextRegistry=next.registry;result=next.result;}catch(e){actionError=e;}
     }else{
      result=batchTransition(scope,batch,action);
-     if(registry!==null)nextRegistry=reconcileTimerRegistry(scope,registry,result,now,{retire:batch!==null&&result===null});
+     if(registry!==null)nextRegistry=action.type==="clear"&&result===null?clearAcceptedPacketTimers(scope,registry,batch):reconcileTimerRegistry(scope,registry,result,now,{retire:batch!==null&&result===null});
      if(action.type!=="read"){if(result===null)store.delete(k);else store.put(result,k);}
     }
     if(JSON.stringify(nextRegistry)!==JSON.stringify(registry)){
