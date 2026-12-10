@@ -8,6 +8,7 @@ on:
       - 'technical/backend/*hosted_sync_postgres_fixture*'
       - 'technical/backend/test_hosted_sync_postgres_restore.py'
       - 'technical/backend/*hosted_session_projection_candidate.py'
+      - 'technical/backend/*hosted_session_sync_rehearsal.py'
       - '.github/workflows/bfit-hosted-sync-admission.yml'
 permissions:
   contents: read
@@ -56,3 +57,4 @@ jobs:
       - name: Install pinned PostgreSQL adapter
         run: python3 -m pip install 'psycopg[binary]==3.2.9'
       - run: python3 -m unittest -v technical.backend.test_hosted_session_projection_candidate
+      - run: python3 -m unittest -v technical.backend.test_hosted_session_sync_rehearsal
