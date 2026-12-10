@@ -26,12 +26,18 @@ def run(db,root):
     rival=dict(evidence,account=Y)
     denied(lambda:call(dict(request,account=Y,reviewDigest=hash_value(rival)),rival),"current deletion fence required")
     denied(lambda:call(interrupt=True),"intentional erasure interruption")
+    for flag in ("verifiedOperator","fresh","requestVerified","retentionReviewed"):
+        bad=dict(evidence,**{flag:False})
+        denied(lambda:call(dict(request,reviewDigest=hash_value(bad)),bad),"independent deletion review required")
+    denied(lambda:call(dict(request,reviewDigest="0"*64)),"independent deletion review required")
     n=[]
     def revoke():
         n.append(1);return evidence if len(n)==1 else dict(evidence,fresh=False)
     denied(lambda:call(review=revoke),"independent deletion review required")
     db.execute("RESET ROLE")
-    require(db.execute("SELECT count(*) n FROM bfit_training_candidate.event WHERE account_id=%s",(X,)).fetchone()["n"]==1,"interruption lost history")
+    for table in TABLES:
+        require(db.execute("SELECT count(*) n FROM bfit_training_candidate."+table+" WHERE account_id=%s",(X,)).fetchone()["n"]==1,"interruption lost history: "+table)
+    require(db.execute("SELECT count(*) n FROM bfit_training_candidate.erasure_receipt WHERE account_id=%s",(X,)).fetchone()["n"]==0,"failed erasure left receipt")
     db.execute("SET LOCAL ROLE bfit_training_eraser")
     db.execute("SELECT set_config('bfit.erasure_account',%s,true)",(X,))
     try:

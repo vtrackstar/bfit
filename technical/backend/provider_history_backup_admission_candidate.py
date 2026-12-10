@@ -33,6 +33,8 @@ def verify(db,ledger,seal,minimum_generation,now,*,fictional=False):
     # This rehearsal runs in an exclusive offline fixture; real recovery must
     # exclude every live writer before scanning. No repair or destructive action.
     with db.transaction():
+        # An erased account must remain fenced even if its receipt and identity
+        # are inconsistent. All comparisons run in the exclusive offline fixture.
         actual=db.execute("""SELECT i.account_id::text AS account,i.revision AS "identityRevision",c.revision AS "consentRevision",c.epoch
           FROM bfit_account.identity i LEFT JOIN bfit_training_candidate.consent c USING(account_id)
           WHERE i.lifecycle='deletion-review' ORDER BY i.account_id LIMIT %s""",(MAX_ACCOUNTS+1,)).fetchall()

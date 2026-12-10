@@ -36,6 +36,20 @@ def run(db,evidence,counts):
         db.execute("INSERT INTO bfit_training_candidate.head(account_id,revision,generation,digest) SELECT %s,revision,generation,digest FROM bfit_training_candidate.head WHERE account_id=%s",(X,Y))
         db.execute("INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body) SELECT %s,revision,digest,body FROM bfit_training_candidate.anchor WHERE account_id=%s",(X,Y))
         denied(check,"erased history reappeared")
+    # Test current-looking but inconsistent independent ledger evidence.
+    duplicate=dict(ledger,fences=[fence,fence])
+    denied(lambda:check(duplicate,hash_value(duplicate)),"duplicate or unordered fences")
+    wrong_epoch=dict(ledger,erasures=[dict(ledger["erasures"][0],epoch=5)])
+    denied(lambda:check(wrong_epoch,hash_value(wrong_epoch)),"invalid erasure ledger")
+    wrong_counts=dict(ledger,erasures=[dict(ledger["erasures"][0],counts=dict(counts,head=2))])
+    denied(lambda:check(wrong_counts,hash_value(wrong_counts)),"erasure receipt inventory mismatch")
+    denied(lambda:check(now=999),"current independent ledger required")
+    with db.transaction(force_rollback=True):
+        db.execute("UPDATE bfit_training_candidate.consent SET epoch=epoch+1 WHERE account_id=%s",(X,))
+        denied(check,"deletion fence inventory mismatch")
+    with db.transaction(force_rollback=True):
+        db.execute("UPDATE bfit_training_candidate.erasure_receipt SET evidence_digest=%s WHERE account_id=%s",("b"*64,X))
+        denied(check,"erasure receipt inventory mismatch")
     require(check()["status"]=="fictional-deletion-ledger-reconciled","rehearsal left changes")
     require(db.execute("SELECT revision FROM bfit_training_candidate.head WHERE account_id=%s",(Y,)).fetchone()["revision"]==1,"rival changed")
-    print(json.dumps(dict(audit="provider-history-backup-admission-candidate",independentLedger=True,staleLedgerDenied=True,missingFenceDenied=True,missingReceiptDenied=True,revivedHistoryDenied=True,denials=8,rivalPreserved=True,readOnly=True,actualIndependentBackup=False,restoreAdmission=False,releaseAdmission=False)))
+    print(json.dumps(dict(audit="provider-history-backup-admission-candidate",independentLedger=True,staleLedgerDenied=True,missingFenceDenied=True,missingReceiptDenied=True,revivedHistoryDenied=True,denials=14,rivalPreserved=True,readOnly=True,actualIndependentBackup=False,restoreAdmission=False,releaseAdmission=False)))
