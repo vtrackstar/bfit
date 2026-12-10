@@ -87,7 +87,7 @@ function createExecution(author,ledger,projection,grant){
   const candidate=p.review.candidate;
   const old=admitted.get(p.dayId);if(old)return deny("existing occurrence needs explicit revision reconciliation");
   const lines=candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
-  if(!lines.length||lines.length!==reviewRows.length||new Set(reviewRows.map(r=>r?.draftLineId)).size!==lines.length||candidate.sessions.some(s=>s.blocks.some(b=>b.type!=="ordinary"&&(!b.lines.length||b.lines.some(l=>l.interpretation.kind!=="bodyweight-repetitions"||l.interpretation.segments[0].count!==b.rounds)))))return deny("every ordinary line requires explicit reviewed context");
+  if(!lines.length||lines.length!==reviewRows.length||new Set(reviewRows.map(r=>r?.draftLineId)).size!==lines.length||candidate.sessions.some(s=>s.blocks.some(b=>b.type!=="ordinary"&&(!b.lines.length||b.lines.some(l=>l.interpretation.kind!=="bodyweight-repetitions"||l.interpretation.segments[0].count!==b.rounds)))))return deny("every line requires explicit reviewed context; only explicit bodyweight stations supported in groups");
   const resolved=lines.map(l=>({line:l,review:reviewRows.find(r=>r?.draftLineId===l.id)})).map(x=>({...x,mapping:validateLine(x.line,x.review)}));
   if(resolved.some(x=>!x.mapping)||resolved.reduce((n,x)=>n+x.mapping.bouts*(x.mapping.basis==="per-side"?2:1),0)>1000)return deny("unsupported or incomplete typed mapping");
   const previous=pending.get(p.dayId);
@@ -109,8 +109,21 @@ function createExecution(author,ledger,projection,grant){
    }}
    sessionDefs.push({id:sid,plan,revision:p.dayRevision,date,order:i+1,kind:"training",lines:ls});
   }
+  // Presentation order only. A group header never creates an attempt or a workload row.
+  const sequences=sessionDefs.map(s=>{
+   const steps=[],seen=new Set();
+   for(const l of s.lines){
+    const c=catalog.find(x=>x.lineId===l.id);
+    if(c.group){
+     if(seen.has(c.group.id))continue;seen.add(c.group.id);
+     const members=s.lines.filter(m=>catalog.find(x=>x.lineId===m.id).group?.id===c.group.id);
+     for(let round=1;round<=c.group.rounds;round++)for(const member of members)steps.push({lineId:member.id,bout:round,groupId:c.group.id,round});
+    }else for(let bout=1;bout<=l.bouts;bout++)steps.push({lineId:l.id,bout,groupId:null,round:null});
+   }
+   return {sessionId:s.id,steps};
+  });
   const token=allocate("review");
-  const preview={status:"fixture-executable-preview",token,dayId:p.dayId,date,revision:p.dayRevision,raw:p.raw,sessions:sessionDefs,rows,catalog,writeAuthorized:false,trainingAuthorized:false};
+  const preview={status:"fixture-executable-preview",token,dayId:p.dayId,date,revision:p.dayRevision,raw:p.raw,sessions:sessionDefs,rows,catalog,sequences,writeAuthorized:false,trainingAuthorized:false};
   seq=next;for(const [k,v] of localContexts)contexts.set(k,v);
   pending.set(p.dayId,{evidence,preview:copy(preview)});return copy(preview);
  }
@@ -149,7 +162,7 @@ function createExecution(author,ledger,projection,grant){
   if(!allowed)return deny("scope");
   const v=[...admitted.values()].find(x=>x.date===date);if(!v)return deny("no admitted day");
   const report=ledger.report(state,grant);
-  return copy({status:"fixture-execution-view",date,sessions:v.sessions.map(s=>({...s,status:report.sessions.find(x=>x.id===s.id),lines:s.lines.map(l=>({...l,...v.catalog.find(c=>c.lineId===l.id),attempts:report.attemptHeads.filter(a=>a.session===s.id&&a.line===l.id).sort((a,b)=>a.bout-b.bout)}))})),writeAuthorized:false,trainingAuthorized:false});
+  return copy({status:"fixture-execution-view",date,sessions:v.sessions.map(s=>({...s,status:report.sessions.find(x=>x.id===s.id),sequence:v.sequences.find(x=>x.sessionId===s.id).steps,lines:s.lines.map(l=>({...l,...v.catalog.find(c=>c.lineId===l.id),attempts:report.attemptHeads.filter(a=>a.session===s.id&&a.line===l.id).sort((a,b)=>a.bout-b.bout)}))})),writeAuthorized:false,trainingAuthorized:false});
  }
  function record({date,sessionId,lineId,bout,status,values,correctionId=null}={}){
   const v=view(date),session=v.sessions?.find(s=>s.id===sessionId),line=session?.lines.find(l=>l.id===lineId);
