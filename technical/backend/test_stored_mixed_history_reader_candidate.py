@@ -103,5 +103,50 @@ class StoredMixedHistoryReader(unittest.TestCase):
             self.assertEqual(call(head,True),exported)
             self.assertEqual(call(1,account=B,subject=V)["payload"],compact(seed))
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"],10)
+
+            # Independent origin metadata fence. No legacy backfill or
+            # assumption that metadata alone authenticates a receipt.
+            from psycopg.errors import InsufficientPrivilege,ForeignKeyViolation
+            db.execute((ROOT/"candidates/stored_event_origin_candidate.sql").read_text())
+            sig="bfit_account.candidate_match_receipt_origin(uuid,bigint,text,uuid,bigint,bigint,bigint,text)"
+            self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') ok",(ROLE,sig)).fetchone()["ok"])
+            db.execute("GRANT EXECUTE ON FUNCTION "+sig+" TO "+ROLE)
+            db.execute("GRANT SELECT ON bfit_training_candidate.event_origin TO "+ROLE)
+            start=src.index("CREATE POLICY reader_event ON ")
+            end=src.index(";",start)+1
+            policy=src[start:end].replace("reader_event ON bfit_training_candidate.event","reader_origin ON bfit_training_candidate.event_origin").replace("bfit_training_reader",ROLE)
+            db.execute(policy)
+            events=db.execute("SELECT * FROM bfit_training_candidate.event WHERE account_id=%s ORDER BY revision",(A,)).fetchall()
+            legacy=events[0];new=events[1]
+            def match(e=new,subject=U,identity=3,consent=4,epoch=2,account=A,digest=None):
+                db.execute("SELECT set_config('bfit.training_account',%s,true),set_config('bfit.training_subject',%s,true)",(account,subject))
+                db.execute("SET LOCAL ROLE "+ROLE)
+                try:
+                    return db.execute("SELECT bfit_account.candidate_match_receipt_origin(%s,%s,%s,%s,%s,%s,%s,%s) ok",(account,e["revision"],e["intent"],subject,identity,consent,epoch,e["next_digest"] if digest is None else digest)).fetchone()["ok"]
+                finally:db.execute("RESET ROLE")
+            self.assertFalse(match(legacy));self.assertFalse(match())
+            for e in events[1:]:
+                db.execute("""INSERT INTO bfit_training_candidate.event_origin
+                    (account_id,revision,next_digest,base_digest,fingerprint,intent,origin_version,subject,identity_revision,consent_revision,epoch,validator_seal,write_kid)
+                    VALUES(%s,%s,%s,%s,%s,%s,'fixture-signed-origin-v1',%s,3,4,2,%s,'fixture-key')""",
+                    (A,e["revision"],e["next_digest"],e["base_digest"],e["fingerprint"],e["intent"],U,"c"*64))
+                self.assertTrue(match(e))
+            for kw in (dict(e=legacy),dict(subject=V),dict(identity=4),dict(consent=5),dict(epoch=3),dict(account=B),dict(digest="0"*64)):
+                self.assertFalse(match(**kw))
+            for column in ("base_digest","fingerprint"):
+                with db.transaction(force_rollback=True):
+                    db.execute("UPDATE bfit_training_candidate.event_origin SET "+column+"=%s WHERE account_id=%s AND revision=3",("0"*64,A))
+                    self.assertFalse(match())
+            with self.assertRaises(ForeignKeyViolation):
+                with db.transaction():
+                    db.execute("DELETE FROM bfit_training_candidate.event WHERE account_id=%s AND revision=3",(A,))
+            db.execute("SET LOCAL ROLE "+ROLE)
+            try:
+                with self.assertRaises(InsufficientPrivilege):
+                    with db.transaction():db.execute("DELETE FROM bfit_training_candidate.event_origin")
+            finally:db.execute("RESET ROLE")
+            self.assertEqual(call(head,True),exported)
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.event_origin").fetchone()["n"],9)
+            print("STORED_EVENT_ORIGIN_FIXTURE_PASS; origins=9; legacy_not_backfilled=true; stale_consent_denied=true; read_only=true; explicit_erasure_order=true; hosted=false; release_admission=false")
         self.assertEqual(denials,15)
         print("STORED_MIXED_HISTORY_READER_FIXTURE_PASS; revisions=11; scopes=9; denials=15; legacy_prefix=true; export_exact=true; rival_preserved=true; hosted=false; release_admission=false")
