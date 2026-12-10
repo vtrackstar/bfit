@@ -1,4 +1,4 @@
-import {createOfflineBatchStore,syncOfflineBatch,reviewOfflineConflict} from "./offline-workout-batch.fixture.mjs";
+import {createOfflineBatchStore,syncOfflineBatch,reviewOfflineConflict,exportOfflineRecovery} from "./offline-workout-batch.fixture.mjs";
 import {renderOfflineSession} from "./offline-workout-ui.fixture.mjs";
 import {createPrescriptionCache} from "./workspace-prescription-cache.fixture.mjs";
 import {createWorkspaceOutbox} from "./workspace-outbox.fixture.mjs";
@@ -29,7 +29,7 @@ const write=(type,fields,version)=>action(async()=>{if(await batchStore.read())r
 const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fields,expectedVersion)=>{const r=await fetch("/fixture/preview",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion,type,...fields}),cache:"no-store"});return r.json();}});
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
 function saveArchiveFile(value){
- const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"})),a=el("a",null,{href:url,download:"bfit-fictional-conflict-"+value.archivedAt+".json"});
+ const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"})),a=el("a",null,{href:url,download:"bfit-fictional-recovery-"+(value.archivedAt??value.exportedAt)+".json"});
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function conflictReports(b){return Promise.all([...new Set(b.commands.map(c=>c.date))].map(d=>transport.read(d)));}
@@ -83,6 +83,7 @@ function render(){
   const n=card("Downloaded travel workouts");
   n.append(el("p",all.length+" of 7 sessions downloaded · "+batch.commands.length+" local actions · "+batch.receipts.length+" acknowledged"));
   n.append(el("p","Up to seven days of local capture per travel download. Synchronization sends all saved actions in order and releases all downloads, including unused ones."));
+  if(batch.commands.length)n.append(button("Export pending workout copy",()=>{try{saveArchiveFile(exportOfflineRecovery(deviceScope,batch,Date.now()));}catch{say("Recovery copy unavailable. Local records remain unchanged.");}}),el("p","Export is a private recovery copy, not a confirmed result or import. Keep it secure."));
   const lab=el("label","Downloaded session"),sel=el("select",null,{"aria-label":"Downloaded session"});
   for(const x of all){const q=x.packet;sel.append(el("option",q.date+" · "+q.title,{value:q.sessionId}));}sel.value=p.sessionId;sel.addEventListener("change",()=>{travelSession=sel.value;render();});lab.append(sel);n.append(lab);
   if(!offlineShell&&!batch.sealed&&batch.packet.captureDays===7&&all.length<7){
