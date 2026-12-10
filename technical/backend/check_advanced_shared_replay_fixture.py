@@ -141,3 +141,19 @@ except ValueError:denials+=1
 else:raise AssertionError("truncated recovery accepted")
 assert denials==11
 print("Mixed history recovery: paused-sync export, metadata-only restore review, exact reconstruction, 11 denials")
+
+from .advanced_shared_dashboard_fixture import project
+dash_account={k:v for k,v in account.items() if k!="syncEnabled"}
+def scoped_replay(s,h):
+    assert s==scope
+    return replay(h)
+dash_args=dict(trusted_head=head,trusted_chain=chain,trusted_account=dash_account,replay=scoped_replay,fictional=True)
+summary=project(anchor,events,**dash_args)
+assert summary["advanced"]==dict(completedSessions=1,partialSessions=0,missedSessions=0,completedAttemptHeads=2,partialAttemptHeads=0,recordedAttemptHeads=2)
+assert summary["native"]==[dict(family="bfit-first-pushup-v1",confirmedCompletedVisits=None),dict(family="bfit-weekend-warrior-v1",confirmedCompletedVisits=1)]
+assert summary["totalWorkouts"] is None and summary["pendingIncluded"] is False and summary["writeAuthorized"] is False
+for patch in (dict(fictional=False),dict(trusted_account={**dash_account,"sessionActive":False}),dict(trusted_account={**dash_account,"scope":{**scope,"subject":"fixture-other"}}),dict(trusted_account={**dash_account,"generation":2}),dict(trusted_account={**dash_account,"lifecycle":"deletion-review"}),dict(trusted_head={**head,"revision":0}),dict(replay=lambda s,h:{**replay(h),"version":len(h)+1})):
+    try:project(anchor,events,**{**dash_args,**patch})
+    except ValueError:pass
+    else:raise AssertionError("invalid dashboard accepted")
+print("Mixed history dashboard: one completed advanced session, two attempt heads, one native completed visit, unsupported family unknown, seven denials")
