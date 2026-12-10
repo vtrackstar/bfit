@@ -7,7 +7,7 @@ export function replayWorkspace({scope,history,command=null,readDate=null}={},fa
  const exact=(x,k)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(y=>Object.hasOwn(x,y));
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
  const iso=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
- const keys={setup:["plan"],"save-day":["date","raw"],"copy-days":["dates","offset"],"review-day":["date","resolutions"],"assign-day":["date","rows","confirmed"],start:["date","sessionId"],record:["date","sessionId","lineId","bout","status","values","correctionId"],"save-result-draft":["date","sessionId","lineId","bout","status","values","correctionId"],"discard-result-draft":["date","sessionId","lineId","bout"],adjust:["date","sessionId","lineId","bout","reason","raw","reviewRow","confirmed"],close:["date","sessionId","completion"],benchmark:["attemptId","conditions","confirmed"],recovery:["date","values"],pause:["date"],resume:["date","confirmed"]};
+ const keys={setup:["plan"],"save-day":["date","raw"],"copy-days":["dates","offset"],"review-day":["date","resolutions"],"assign-day":["date","rows","confirmed"],"revise-day":["date","priorRevision","raw","resolutions","rows","confirmed"],start:["date","sessionId"],record:["date","sessionId","lineId","bout","status","values","correctionId"],"save-result-draft":["date","sessionId","lineId","bout","status","values","correctionId"],"discard-result-draft":["date","sessionId","lineId","bout"],adjust:["date","sessionId","lineId","bout","reason","raw","reviewRow","confirmed"],close:["date","sessionId","completion"],benchmark:["attemptId","conditions","confirmed"],recovery:["date","values"],pause:["date"],resume:["date","confirmed"]};
  if(!exact(scope,["tenant","subject","epoch"])||!id(scope.tenant)||!id(scope.subject)||scope.epoch!==1||!Array.isArray(history)||history.length>1000||command!==null&&history.length>=1000)return deny("Invalid workspace journal.");
  try{
   const grant={...scope,actor:scope.subject,active:true,scope:"fixture-self-log"},author=factories.author(),engine=factories.execution(author,grant),perf=factories.performance(engine,{tenant:scope.tenant,subject:scope.subject});
@@ -33,6 +33,16 @@ export function replayWorkspace({scope,history,command=null,readDate=null}={},fa
     case "copy-days":ok=author.copyDays({sourceDates:c.dates,offsetDays:c.offset,expectedVersion:author.view().version}).ok;break;
     case "review-day":{const p=author.preview(c.date);ok=!assigned(c.date)&&author.review({localDate:c.date,expectedVersion:p.version,dayRevision:p.dayRevision,raw:p.raw,confirmed:true,resolutions:c.resolutions}).ok;break;}
     case "assign-day":{if(c.confirmed!==true||paused.has(c.date))break;const p=engine.prepare({date:c.date,reviewRows:c.rows});ok=p.status==="fixture-executable-preview"&&engine.admit({date:c.date,token:p.token,confirmed:true}).status==="fixture-assigned";break;}
+    case "revise-day":{
+     const old=author.preview(c.date),existing=engine.view(c.date).sessions;
+     if(c.confirmed!==true||paused.has(c.date)||!existing?.length||old.dayRevision!==c.priorRevision||existing.some(s=>s.status.lifecycle!=="scheduled")||[...drafts.values()].some(d=>d.date===c.date)||c.raw===old.raw)break;
+     // Replay is ephemeral; a rejected semantic action cannot commit intermediate author or ledger changes.
+     if(!author.save({localDate:c.date,raw:c.raw,expectedVersion:author.view().version}).ok)break;
+     const p=author.preview(c.date);
+     if(!author.review({localDate:c.date,expectedVersion:p.version,dayRevision:p.dayRevision,raw:p.raw,confirmed:true,resolutions:c.resolutions}).ok)break;
+     const proposal=engine.prepare({date:c.date,reviewRows:c.rows,replaceRevision:c.priorRevision});
+     ok=proposal.status==="fixture-executable-preview"&&engine.admitRevision({date:c.date,token:proposal.token,confirmed:true}).status==="fixture-revised";break;
+    }
     case "start":ok=!!session(c.date,c.sessionId)&&!paused.has(c.date)&&applied(engine.command("start",{sessionId:c.sessionId}));break;
     case "save-result-draft":{
      const s=session(c.date,c.sessionId);
@@ -63,7 +73,7 @@ export function replayWorkspace({scope,history,command=null,readDate=null}={},fa
   for(const c of history)if(!apply(c))return deny("Stored workspace command rejected at version "+version+".");
   if(command!==null)return apply(command)?{status:"fixture-validated",version}:deny("Workspace command rejected.");
   if(readDate!==null&&!activeDate(readDate))return deny("Date outside program.");
-  const view={status:"fixture-workspace-report",version,scope:copy(scope),program:author.view(),ledger:engine.report(),performance:perf.report(),paused:[...paused].sort(),recovery:[...recovery.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([date,values])=>({date,...values})),drafts:[...drafts.values()],day:readDate===null?null:{date:readDate,source:author.preview(readDate),workout:engine.view(readDate),workload:engine.workload(readDate)},trainingAuthorized:false};
+  const view={status:"fixture-workspace-report",version,scope:copy(scope),program:author.view(),ledger:engine.report(),performance:perf.report(),paused:[...paused].sort(),recovery:[...recovery.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([date,values])=>({date,...values})),drafts:[...drafts.values()],day:readDate===null?null:{date:readDate,source:author.preview(readDate),workout:engine.view(readDate),workload:engine.workload(readDate),priorRevisions:engine.revisions(readDate)},trainingAuthorized:false};
   return copy(view);
  }catch{return deny("Workspace history needs review.");}
 }
