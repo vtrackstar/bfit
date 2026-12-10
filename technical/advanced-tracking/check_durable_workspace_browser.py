@@ -1,5 +1,6 @@
 """Local synthetic browser checks, no external account or real records."""
 import tempfile
+import os
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -12,7 +13,9 @@ def run():
         url=f'http://127.0.0.1:{server.server_port}/'
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch()
+                engine=os.environ.get('BFIT_BROWSER','chromium')
+                if engine not in ('chromium','firefox','webkit'): raise ValueError('unsupported browser')
+                browser=getattr(p,engine).launch()
                 context=browser.new_context(viewport={'width':390,'height':844})
                 page=context.new_page()
                 def ready(page):expect(page.locator('#message')).to_have_text('Saved records loaded.',timeout=15000)
@@ -176,6 +179,11 @@ def run():
                 assert '/' not in assets['urls'] and not any(x.startswith('/fixture/') for x in assets['urls'])
                 assert 'name="fixture-nonce" content=""' in assets['html']
                 v=journal.read(token)['version']
+                # Stop the actual origin listener as well: page emulation alone may not affect service-worker fetch.
+                traveler.wait_for_function('navigator.serviceWorker.controller !== null')
+                server.shutdown();thread.join(timeout=5)
+                assert not thread.is_alive()
+                server.socket.close()
                 travel.set_offline(True)
                 traveler.reload()
                 expect(traveler.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
@@ -186,11 +194,18 @@ def run():
                 # Close the page, then open a new page with no network.
                 traveler.close();traveler=travel.new_page();traveler.goto(url)
                 expect(traveler.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
+                # Reopen the same origin and preserve the fixture nonce/token by reusing its handler.
+                import socket
+                server.socket=socket.socket(server.address_family,server.socket_type)
+                server.server_bind();server.server_activate()
+                thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
                 travel.set_offline(False);click(traveler,'Reconnect and refresh');ready(traveler)
                 assert traveler.locator('meta[name="fixture-nonce"]').get_attribute('content')
                 assert journal.read(token)['version']==v
                 travel.close()
                 context.close();browser.close()
             print('Durable browser checks passed: reload, draft, lost receipt, retry, stale tab, completion, recovery, narrow viewport, durable authoring, extra work, IndexedDB reload, atomic reservation offline prescription reference and full offline shell reopening')
-        finally:server.shutdown();server.server_close();thread.join(timeout=5)
+        finally:
+            if thread.is_alive():server.shutdown()
+            server.server_close();thread.join(timeout=5)
 if __name__=='__main__':run()
