@@ -2,7 +2,7 @@
 -- The exact existing qa_canonical_nine and qa_delta_fingerprint are dependencies.
 CREATE FUNCTION bfit_account.candidate_scope_delta(p_old text,p_next text,p_revision bigint) RETURNS jsonb
 LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
-DECLARE a jsonb; b jsonb; x text; y text; k text; scope text; n integer; pre integer:=0; suf integer:=0;
+DECLARE a jsonb; b jsonb; x text; y text; k text; scope text; n integer; pre integer:=0; suf integer:=0; lo integer; hi integer; mid integer; nx integer; ny integer;
 BEGIN
  IF p_revision IS NULL OR p_revision NOT BETWEEN 2 AND 16 OR p_old IS NULL OR p_next IS NULL OR octet_length(p_old)>262144 OR octet_length(p_next)>262144 THEN RETURN NULL; END IF;
  a:=p_old::jsonb;b:=p_next::jsonb;
@@ -21,12 +21,24 @@ BEGIN
   WHEN 'bfit-first-pistol-squat-v1' THEN 'restored-pistol-journal-v1'
   WHEN 'bfit-first-5k-dev-v1' THEN 'restored-5k-finalized-session-v1' END;
  IF scope IS NULL THEN RETURN NULL; END IF;
- WHILE pre<least(length(x),length(y)) AND substr(x,pre+1,1)=substr(y,pre+1,1) LOOP pre:=pre+1; END LOOP;
- WHILE suf<least(length(x),length(y))-pre AND substr(x,length(x)-suf,1)=substr(y,length(y)-suf,1) LOOP suf:=suf+1; END LOOP;
+ -- Equality of prefixes/suffixes is monotonic; compare exact UTF8 bytes,
+ -- not collation-dependent equivalence. Offsets remain Unicode codepoints.
+ nx:=length(x);ny:=length(y);
+ lo:=0;hi:=least(nx,ny);
+ WHILE lo<hi LOOP
+  mid:=(lo+hi+1)/2;
+  IF convert_to(left(x,mid),'UTF8')=convert_to(left(y,mid),'UTF8') THEN lo:=mid; ELSE hi:=mid-1; END IF;
+ END LOOP;
+ pre:=lo;lo:=0;hi:=least(nx,ny)-pre;
+ WHILE lo<hi LOOP
+  mid:=(lo+hi+1)/2;
+  IF convert_to(right(x,mid),'UTF8')=convert_to(right(y,mid),'UTF8') THEN lo:=mid; ELSE hi:=mid-1; END IF;
+ END LOOP;
+ suf:=lo;
  RETURN jsonb_build_object('revision',p_revision,'scope',scope,'key',k,
   'baseDigest',encode(sha256(convert_to(p_old,'UTF8')),'hex'),'nextDigest',encode(sha256(convert_to(p_next,'UTF8')),'hex'),
   'oldBlob',encode(sha256(convert_to(x,'UTF8')),'hex'),'newBlob',encode(sha256(convert_to(y,'UTF8')),'hex'),
-  'prefix',pre,'remove',length(x)-pre-suf,'insert',substr(y,pre+1,length(y)-pre-suf));
+  'prefix',pre,'remove',nx-pre-suf,'insert',substr(y,pre+1,ny-pre-suf));
 EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range OR untranslatable_character THEN RETURN NULL;
 END;
 $$;
