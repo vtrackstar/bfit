@@ -26,6 +26,8 @@ jobs:
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Retrieve exact sealed native package for private destination qualification
+        run: python3 technical/combined-qualification/fetch-release2-guest-source.py --output account-release2-source
       - name: Qualify actual hosted account connection and durable history from browser
         env:
           HOME: /root

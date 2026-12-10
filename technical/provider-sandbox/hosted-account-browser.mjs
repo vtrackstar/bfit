@@ -5,6 +5,7 @@ import {chromium} from "playwright";
 import {createServer} from "node:http";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
+import {qualifyHostedNativeDestination} from "./hosted-account-native-destination.mjs";
 const email=process.env.BFIT_SANDBOX_TEST_EMAIL,password=process.env.BFIT_SANDBOX_TEST_PASSWORD;
 assert(process.env.CI==="true"&&email==="bfit-qa-test@example.com"&&typeof password==="string"&&password.length>=16,"dedicated QA credentials required");
 delete process.env.BFIT_SANDBOX_TEST_EMAIL;delete process.env.BFIT_SANDBOX_TEST_PASSWORD;
@@ -27,7 +28,10 @@ const change=async(name,expected)=>{await page.locator("#consent").check();await
 try{
  await page.goto(base);assert.equal(calls,0);
  await page.getByLabel("Test account email").fill(email);await page.getByLabel("Test account password").fill(password);await page.getByRole("button",{name:"Sign in",exact:true}).click();await status("Signed in.");
+ const enrollmentResponse=page.waitForResponse(r=>r.url()===provider+"/rest/v1/rpc/bfit_account_enroll"&&r.request().method()==="POST"&&r.status()===200);
  await page.getByRole("button",{name:"Connect BFit account"}).click();await state("Synchronization disabled");
+ const enrollment=await enrollmentResponse,accountId=(await enrollment.json()).accountId,headers=await enrollment.request().allHeaders();
+ const authHeaders={authorization:headers.authorization,apikey:headers.apikey};
  assert(await page.getByRole("button",{name:"Enable synchronization"}).isDisabled());
  await change("Enable synchronization","Synchronization enabled");
  await page.getByRole("button",{name:"Check saved history"}).click();await status("Saved history checked: 9 program records, revision 2.");
@@ -37,6 +41,7 @@ try{
  await page.getByRole("button",{name:"Review saved copy",exact:true}).click();await status("Saved copy ready for review");
  await page.locator("#recoveryConsent").check();await page.getByRole("button",{name:"Confirm copy review",exact:true}).click();await status("Saved copy checked: 9 program records, revision 2. No device records restored.");
  assert(await page.locator("#recoveryConfirmPanel").isHidden());
+ await qualifyHostedNativeDestination({browser,authHeaders,accountId});
  await change("Pause synchronization","Account paused");
  await page.getByRole("button",{name:"Sign out",exact:true}).click();await status("Signed out.");
  await page.getByLabel("Test account email").fill(email);await page.getByLabel("Test account password").fill(password);await page.getByRole("button",{name:"Sign in",exact:true}).click();await status("Signed in.");
