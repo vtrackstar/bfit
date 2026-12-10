@@ -53,6 +53,14 @@ jobs:
         run: node --input-type=module -e "import {runSyntheticTests} from './check-offline-conflict.fixture.mjs'; console.log(await runSyntheticTests(), 'offline conflict assertions passed')"
       - name: Reviewed workspace revisions
         run: node --input-type=module -e "import {runSyntheticTests} from './check-workspace-revisions.fixture.mjs'; console.log(runSyntheticTests(), 'workspace revision assertions passed')"
+      - name: Check out pinned prior fictional workspace build
+        uses: actions/checkout@v4
+        with:
+          ref: 3991f99025c30f37c9a336b43bd9f4387bcffe3a
+          path: .fixture-old-build
+          persist-credentials: false
+      - name: Prior-build copy-only migration
+        run: python check_workspace_migration.py "${{ github.workspace }}/.fixture-old-build/technical/advanced-tracking"
       - name: Install isolated Chromium test dependency
         run: |
           python -m pip install playwright==1.51.0
