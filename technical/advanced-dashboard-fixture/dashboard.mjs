@@ -57,8 +57,34 @@ function openWorkout(){
  $("workout-lines").replaceChildren(...lines);
  $("dashboard").hidden=true;$("workout").hidden=false;$("workout-heading").focus();
 }
-try{
- const nonce=document.querySelector('meta[name="overview-nonce"]')?.content;
- const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit",headers:nonce?{"X-Overview-Nonce":nonce}:{}});if(!r.ok)throw Error("data missing");data=await r.json();if(!valid(data)||!validWorkout(data.workout,data.periods["7"]))throw Error("data mismatch");
- let days=7;render(days);document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{days=Number(b.dataset.period);render(days);}));$("series").addEventListener("change",()=>renderChart(days));$("open-workout").addEventListener("click",openWorkout);$("back-dashboard").addEventListener("click",()=>{$("workout").hidden=true;$("dashboard").hidden=false;$("open-workout").focus();});$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
-}catch{$("dashboard").hidden=true;$("status").textContent="Training summary unavailable. No records were changed.";}
+const nonce=document.querySelector('meta[name="overview-nonce"]')?.content;
+let days=7,requestId=0;
+function clearOverview(message){
+ ++requestId;data=undefined;$("dashboard").hidden=true;$("workout").hidden=true;
+ for(const id of ["metrics","calendar","native","series","chart","measurements","workout-lines"])$(id).replaceChildren();
+ for(const id of ["dates","comparison","workout-date"])$(id).textContent="";
+ $("status").textContent=message;
+}
+async function refresh(){
+ clearOverview("Checking confirmed training history…");
+ if(nonce&&navigator.onLine===false){clearOverview("Training overview requires a connection. Offline workout entries stay in the logger.");return;}
+ const id=requestId;
+ try{
+  const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit",headers:nonce?{"X-Overview-Nonce":nonce}:{}});if(!r.ok)throw Error("data missing");
+  const candidate=await r.json();if(id!==requestId)return;
+  if(!valid(candidate)||!validWorkout(candidate.workout,candidate.periods["7"])||nonce&&navigator.onLine===false)throw Error("data mismatch");
+  data=candidate;render(days);$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
+ }catch{if(id===requestId)clearOverview("Training summary unavailable. No records were changed.");}
+}
+document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{if(data){days=Number(b.dataset.period);render(days);}}));
+$("series").addEventListener("change",()=>{if(data)renderChart(days);});
+$("open-workout").addEventListener("click",()=>{if(data)openWorkout();});
+$("back-dashboard").addEventListener("click",()=>{if(data){$("workout").hidden=true;$("dashboard").hidden=false;$("open-workout").focus();}});
+if(nonce){
+ $("refresh-overview").hidden=false;$("refresh-overview").addEventListener("click",refresh);
+ addEventListener("offline",()=>clearOverview("Training overview requires a connection. Offline workout entries stay in the logger."));
+ addEventListener("online",()=>clearOverview("Connection restored. Refresh training overview to check confirmed records."));
+ addEventListener("pagehide",()=>clearOverview("Refresh training overview to check confirmed records."));
+ addEventListener("pageshow",e=>{if(e.persisted)refresh();});
+}
+await refresh();
