@@ -161,7 +161,36 @@ def run():
                 click(page,'Refresh saved records')
                 expect(page.get_by_role('button',name='Reload saved records')).to_be_visible(timeout=15000)
                 assert page.get_by_role('heading',name='Offline workout reference').count()==0
+                # Separate browser context: explicit download, then total network loss.
+                travel=browser.new_context(viewport={'width':390,'height':844})
+                traveler=travel.new_page();load(traveler)
+                click(traveler,'Prepare offline opening')
+                expect(traveler.locator('#shell-status')).to_have_text('Offline opening prepared on this browser.',timeout=20000)
+                assets=traveler.evaluate("""async()=>{
+                  const keys=(await caches.keys()).filter(k=>k.startsWith('bfit-fixture-shell-'));
+                  const urls=(await (await caches.open(keys[0])).keys()).map(r=>new URL(r.url).pathname);
+                  const page=await (await caches.open(keys[0])).match('/offline-workout.fixture.html');
+                  return {count:keys.length,urls,html:await page.text()};
+                }""")
+                assert assets['count']==1 and len(assets['urls'])==11
+                assert '/' not in assets['urls'] and not any(x.startswith('/fixture/') for x in assets['urls'])
+                assert 'name="fixture-nonce" content=""' in assets['html']
+                v=journal.read(token)['version']
+                travel.set_offline(True)
+                traveler.reload()
+                expect(traveler.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
+                expect(traveler.get_by_text('Squat 2x5 @60 kg total · 2 bouts · total',exact=True)).to_be_visible()
+                assert traveler.locator('meta[name="fixture-nonce"]').get_attribute('content')==''
+                assert traveler.get_by_role('button',name='Record result',exact=True).count()==0
+                assert journal.read(token)['version']==v
+                # Close the page, then open a new page with no network.
+                traveler.close();traveler=travel.new_page();traveler.goto(url)
+                expect(traveler.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
+                travel.set_offline(False);click(traveler,'Reconnect and refresh');ready(traveler)
+                assert traveler.locator('meta[name="fixture-nonce"]').get_attribute('content')
+                assert journal.read(token)['version']==v
+                travel.close()
                 context.close();browser.close()
-            print('Durable browser checks passed: reload, draft, lost receipt, retry, stale tab, completion, recovery, narrow viewport, durable authoring, extra work, IndexedDB reload, atomic reservation and offline prescription reference')
+            print('Durable browser checks passed: reload, draft, lost receipt, retry, stale tab, completion, recovery, narrow viewport, durable authoring, extra work, IndexedDB reload, atomic reservation offline prescription reference and full offline shell reopening')
         finally:server.shutdown();server.server_close();thread.join(timeout=5)
 if __name__=='__main__':run()
