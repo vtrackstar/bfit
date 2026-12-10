@@ -30,9 +30,12 @@ export async function runSyntheticTests(){
  const r=report(),session=r.day.workout.sessions[0];
  const packet=makeOfflinePacket(device,r,session.id,now);ok(packet.baseVersion===4&&packet.lines[0].bouts===2);
  ok(!JSON.stringify(packet).includes("attempts"));reject(()=>makeOfflinePacket({...device,subject:"fixture-other"},r,session.id,now));reject(()=>makeOfflinePacket(device,{...r,paused:[date]},session.id,now));reject(()=>makeOfflinePacket(device,{...r,drafts:[{sessionId:session.id}]},session.id,now));
- download();reject(download);reject(()=>record(1));append("start");reject(()=>append("start"));
+ download();reject(download);ok(current.packet.sequence.length===2);reject(()=>batchTransition(device,{...current,packet:{...current.packet,sequence:[current.packet.sequence[0],current.packet.sequence[0]]}},{type:"read"}));
+ reject(()=>apply({type:"discard-empty",confirmed:false}));apply({type:"discard-empty",confirmed:true});ok(current===null);
+ download();reject(()=>record(1));apply({type:"pause-local"});ok(current.localPaused);reject(()=>append("start"));reject(()=>apply({type:"resume-local",confirmed:false}));apply({type:"resume-local",confirmed:true});append("start");reject(()=>append("start"));
+ apply({type:"pause-local"});reject(()=>record(1));apply({type:"resume-local",confirmed:true});ok(!current.localPaused);
  reject(()=>record(1,{reps:-5}));reject(()=>record(1,{reps:5,unexpected:1}));reject(()=>record(1,{reps:0}));reject(()=>record(1,{reps:5.5}));reject(()=>record(1,{reps:5},"skipped"));
- record(1);reject(()=>record(1));reject(()=>append("close",{completion:"completed"}));
+ record(1);reject(()=>apply({type:"discard-empty",confirmed:true}));reject(()=>record(1));reject(()=>append("close",{completion:"completed"}));
  now+=86400001;reject(()=>record(2));now-=86400001;record(2,{reps:5,load:61,strength_direct_set:1});append("close",{completion:"completed"});reject(()=>record(2));
  ok(report().ledger.attemptHeads.length===0&&history.length===4);
  ok(current.commands.map(c=>c.expectedVersion).join(",")==="4,5,6,7");ok((await sync(false)).status==="review"&&calls===0);
