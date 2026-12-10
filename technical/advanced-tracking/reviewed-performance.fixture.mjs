@@ -7,15 +7,20 @@ function makePerformance(engine,scope,benchmarkReport){
  const deny=reason=>({status:"review",reason,writeAuthorized:false});
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
  const metric=(a,k)=>a.metrics.find(m=>m.key===k)?.value??null;
- function lookup(a){
-  const s=engine.report().sessions?.find(s=>s.id===a.session);
-  const session=s&&engine.view(s.date).sessions?.find(x=>x.id===s.id),line=session?.lines.find(l=>l.id===a.line);
-  return line?{session,line,date:s.date}:null;
+ function snapshot(){
+  const s=engine.performanceSnapshot();
+  if(s.status!=="fixture-performance-snapshot"||s.scope.tenant!==scope.tenant||s.scope.subject!==scope.subject)return null;
+  return {...s,index:new Map(s.contexts.map(x=>[JSON.stringify([x.sessionId,x.lineId]),x]))};
+ }
+ function lookup(a,s){
+  const x=s?.index.get(JSON.stringify([a.session,a.line]));
+  return x?{session:{kind:x.kind},line:{context:x.context},date:x.date}:null;
  }
  function candidate(a,x){
   if(!x||a.tenant!==scope.tenant||a.subject!==scope.subject)return null;
   const c=x.line.context;
   if(a.kind==="jump")return {metric:"jump_mark",unit:"m",direction:"higher",value:metric(a,"jump_mark"),environment:c.environment??"unspecified"};
+  if(a.kind==="strength"&&c.setType==="working"&&["total-external","per-implement"].includes(c.loadConvention)&&Number.isSafeInteger(metric(a,"reps"))&&metric(a,"reps")>0)return {metric:"load",unit:"kg",direction:"higher",value:metric(a,"load"),environment:"unspecified",reps:metric(a,"reps")};
   if(a.kind==="sprint"&&["gates","video","hand"].includes(c.timing)){
    const fly=c.timedZoneM!==undefined;
    const matches=fly?metric(a,"timed_zone")===c.timedZoneM&&metric(a,"run_in")===c.runInM:metric(a,"distance")===c.distanceM;
@@ -24,22 +29,22 @@ function makePerformance(engine,scope,benchmarkReport){
   return null;
  }
  function review({attemptId,confirmed,conditions}={}){
-  const a=engine.report().attemptHeads?.find(x=>x.id===attemptId);
+  const s=snapshot(),a=s?.attemptHeads.find(x=>x.id===attemptId);
   if(!a||confirmed!==true||!["matched","changed"].includes(conditions))return deny("review the current result");
-  const x=lookup(a),p=candidate(a,x);
+  const x=lookup(a,s),p=candidate(a,x);
   if(!p||a.status!=="completed"||p.value===null||p.value<=0)return deny("no completed measured benchmark");
   if(conditions==="matched"&&p.matches===false)return deny("measured sprint distance differs from assigned protocol");
   reviews.set(a.id,conditions);return {status:"fixture-reviewed",writeAuthorized:false};
  }
  function report(){
-  const ledger=engine.report();if(ledger.status!=="fixture-report"||!id(scope.tenant)||!id(scope.subject))return deny("scope");
+  const ledger=snapshot();if(!ledger||!id(scope.tenant)||!id(scope.subject))return deny("scope");
   const protocols=new Map(),records=[],details=[];
   for(const a of ledger.attemptHeads){
    if(a.tenant!==scope.tenant||a.subject!==scope.subject)return deny("scope mismatch");
-   const x=lookup(a),p=candidate(a,x);if(!p||a.status==="skipped")continue;
+   const x=lookup(a,ledger),p=candidate(a,x);if(!p||a.status==="skipped")continue;
    const wind=metric(a,"wind"),windClass=a.kind!=="jump"?"not-recorded":p.environment==="indoor"?"indoor":wind===null?"unknown-wind":wind>2?"wind-aided":"within-threshold";
    const category=x.session.kind==="competition"?"competition":"training";
-   const protocol=`${a.protocol}-${category}-${p.metric.replaceAll("_","-")}-${windClass}`;
+   const protocol=`${a.protocol}-${category}-${p.metric.replaceAll("_","-")}-${windClass}${p.reps?`-reps-${p.reps}`:""}`;
    if(!id(protocol))return deny("protocol length");
    const validity=a.status==="invalid"?"invalid":a.status==="completed"&&reviews.get(a.id)==="matched"&&p.value>0&&p.matches!==false&&(a.kind!=="jump"||p.environment==="indoor"||wind!==null)?"valid":"pending";
    if(!protocols.has(protocol))protocols.set(protocol,{id:protocol,version:1,metric:p.metric,unit:p.unit,direction:p.direction,context:a.protocol});
