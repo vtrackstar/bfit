@@ -24,3 +24,6 @@ No blanket expiry of synchronized active workout history. Questionnaire/training
 
 ## Release gates
 Secure credential delivery, actual restricted TLS handshake, live locked entry, actual all-family hosted synchronization/recovery, privacy/backup and actual device closed beta remain mandatory. Current QA history and consent untouched. No new expense.
+
+## Actual API exposure qualification — December 10
+Hosted QA session context run 48634589692/jobs 149467405630 and 149467618382 both passed. Actual authenticated zero-row queries against both private schema profiles returned the required 406/PGRST106 (not exposed), with no identity/training records returned. Two independent login sessions and revoked-session rejection passed. This establishes actual Data API schema exclusion at the observed configuration, not permanent protection if exposed schemas change. Legacy direct metadata ACL removal remains a staged defense-in-depth change, not necessary to address an observed public route. Retain until exact consumer review and coordinated sandbox-only change, then requalify. Security advisor warning leaked-password protection is Pro-only per https://supabase.com/docs/guides/auth/password-security; no upgrade approved. Existing forced RLS and grants unchanged.
