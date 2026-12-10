@@ -15,6 +15,10 @@ function buildDay(parse){
   return {raw,kind:"plyometric",context:{exercise:exercise.toLowerCase(),basis:basis??null,contactsPerRep:c?+c:null},segments:[{count:+a,reps:+b,role:"work"}],planned:{repetitions:reps,contacts:c&&reps!==null?reps*+c:null},warnings,status:warnings.length?"review":"candidate",actual:null,assignmentAuthorized:false};
  }
  function station(raw,rounds){
+  const explicit=raw.match(/^(.{1,100})\s+x\s*(\d+)\s+per round (total|per side)$/i);
+  if(explicit&&rounds&&positive(+explicit[2])){
+   const [,exercise,reps,basis]=explicit;return {raw,kind:"bodyweight-repetitions",context:{exercise:exercise.toLowerCase(),basis:basis.toLowerCase()},segments:[{count:rounds,reps:+reps,role:"work"}],planned:{repetitions:rounds*+reps*(basis.toLowerCase()==="per side"?2:1)},warnings:[],status:"candidate",actual:null,assignmentAuthorized:false};
+  }
   const m=raw.match(/^(.{1,100})\s+x\s*(\d+)\s+per round$/i);
   if(m&&positive(+m[2]))return {raw,kind:"station",context:{exercise:m[1],basis:"per round"},planned:{repetitions:rounds?rounds*+m[2]:null},warnings:rounds?["confirm exercise identity and repetition basis"]:["group rounds missing"],status:"review",actual:null,assignmentAuthorized:false};
   const p=plyo(raw)??parse(raw);
