@@ -13,7 +13,7 @@ self.addEventListener("fetch",event=>{
  const r=event.request,u=new URL(r.url);
  if(r.method!=="GET"||u.origin!==self.location.origin||u.search)return;
  if(r.mode==="navigate"&&u.pathname==="/"){
-  event.respondWith((async()=>{try{return await fetch(r);}catch{const page=await (await caches.open(CACHE)).match("/offline-workout.fixture.html");return page??Response.error();}})());return;
+  event.respondWith((async()=>{try{if(self.navigator.onLine===false)throw Error('offline');return await fetch(new Request(r,{cache:'no-store'}));}catch{const page=await (await caches.open(CACHE)).match("/offline-workout.fixture.html");return page??Response.error();}})());return;
  }
  if(ASSETS.includes(u.pathname)&&r.mode!=="navigate")event.respondWith((async()=>{const cached=await (await caches.open(CACHE)).match(u.pathname);return cached??fetch(r);})());
 });
