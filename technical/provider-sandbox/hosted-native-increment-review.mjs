@@ -17,7 +17,7 @@ import {buildStrengthReplayModule} from "./strength-replay-source.mjs";
 const hash=x=>createHash("sha256").update(x).digest("hex");
 assert(process.env.CI==="true"&&process.env.BFIT_SERVER_NATIVE_REVIEW==="1");
 const raw=readFileSync(0);assert(raw.length<=8000000);
-const {base,packet,fixtureNow}=JSON.parse(raw),b=packet.binding;
+const {base,packet,fixtureNow,runningObservation}=JSON.parse(raw),b=packet.binding;
 assert(Number.isSafeInteger(fixtureNow)&&Math.abs(fixtureNow-Date.now())<=90*86400000);
 // Match the fixed browser fixture timezone, never a caller-supplied zone.
 process.env.TZ="America/New_York";
@@ -98,8 +98,48 @@ try{
   // stderr is reserved for sanitized audit metadata; stdout remains JSON.
   console.error("INDEPENDENT_PISTOL_JOURNAL_REPLAY_PASS; denials=3; release_admission=false");
  }
+ if(key==="bfit-first-5k-dev-v1"){
+  const prior=new Map(base.rows).get(key),candidate=changed[0][1];
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const d=new Date(fixtureNow),today=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+  const engine=globalThis.BFit5K;
+  assert(engine&&typeof engine.next==="function"&&typeof engine.log==="function");
+  function replay(observation,entry,recoveryDay=today){
+   try{
+    if(!observation||!same(observation.answers,{recovery:"normal",symptoms:"none"}))return null;
+    const saved=structuredClone(observation.pendingSnapshot),old=JSON.parse(prior),p=saved?.pending;
+    if(!p||saved.active||old.active||old.pending||old.state.paused||saved.state.paused||old.state.returnEpoch!==undefined||saved.state.returnEpoch!==undefined)return null;
+    if(!Number.isSafeInteger(p.record?.day)||recoveryDay<=p.record.day||p.record.day-old.state.lastDay<2||p.record.completed!==false||p.record.check?.effort!=="incomplete"||p.record.check?.recovery!=="unknown"||p.record.check?.symptoms!=="none")return null;
+    // Restrict to the actual qualified unmeasured, incomplete practice flow.
+    if(!p.details||p.details.measurement!==null||p.details.paceMeasurement||p.details.partialAssessment||p.details.assessment||p.details.representative!==false||p.details.pacePracticeSec!==0)return null;
+    if(p.record.totalSec<=0||p.record.mainSec<0||p.record.runSec<0||p.record.runSec>p.record.mainSec||p.record.mainSec>p.record.totalSec||p.record.longestBout>p.record.runSec)return null;
+    const decision=engine.next(structuredClone(old.state),structuredClone(old.state.history),p.record.day,{recovery:"normal",symptoms:"none",hardActivityToday:false,assessmentRequested:false,paceRequested:false});
+    const {state,...prescription}=decision;
+    if(!decision.workout||!same(state,saved.state)||!same(prescription,p.decision))return null;
+    // Native snapshot validator also checks the pending record against its
+    // prescription, quantities and prior history. Pending is not completed.
+    const diagnostic={schema:1,revision:base.revision,quarantined:false,rows:base.rows.map(([k,v])=>[k,k===key?JSON.stringify(saved):v])};
+    const proof=reviewNative(diagnostic).native.guides.find(g=>g.guide==="first-5k");
+    if(proof?.status!=="native-valid"||proof.interrupted!==true||proof.safety!=="no-recorded-hold")return null;
+    p.record.check.recovery=observation.answers.recovery;p.record.check.symptoms=observation.answers.symptoms;
+    saved.state=engine.log(saved.state,p.record,p.decision,p.details);saved.pending=null;
+    if(!same(saved.state.history.at(-1),entry)||saved.state.history.at(-1).completed!==false||!same(saved.state.history.slice(0,-1),old.state.history))return null;
+    return JSON.stringify(saved);
+   }catch{return null;}
+  }
+  const review=(next,observation=runningObservation,day=today)=>reviewMilestoneTransition({key,prior,next,replayNative:({entry})=>replay(observation,entry,day),fictional:true});
+  assert.equal((await review(candidate)).status,"milestone-transition-reviewed","independent running pending/recovery replay");
+  const bad=JSON.parse(candidate);bad.state.history.at(-1).completed=true;
+  assert.equal((await review(JSON.stringify(bad))).status,"review-required");
+  assert.equal((await review(candidate,runningObservation,runningObservation.pendingSnapshot.pending.record.day)).status,"review-required");
+  const changed=structuredClone(runningObservation);changed.pendingSnapshot.pending.decision.workout.totalSec++;
+  assert.equal((await review(candidate,changed)).status,"review-required");
+  const symptoms=structuredClone(runningObservation);symptoms.answers.symptoms="sharp";
+  assert.equal((await review(candidate,symptoms)).status,"review-required");
+  console.error("INDEPENDENT_RUNNING_RECOVERY_REPLAY_PASS; denials=4; release_admission=false");
+ }else assert(runningObservation===undefined,"unexpected running observation");
  // Python transaction additionally applies exact family continuity and the
- // existing milestone replay receipt. Other milestone replays still depend
- // on the trusted browser harness. This process never authorizes uploads.
+ // existing milestone replay receipt. Independent replay is limited to the
+ // qualified fixture scopes and never authorizes uploads.
  console.log(JSON.stringify({status:"server-increment-reviewed",baseDigest:b.baseDigest,candidateDigest:b.candidateDigest,sourceDigest:b.sourceDigest,scope:b.scope,key,releaseAdmission:false}));
 }finally{globalThis.Date=RealDate;rmSync(temp,{recursive:true,force:true});}

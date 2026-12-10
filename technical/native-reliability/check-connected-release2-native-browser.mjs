@@ -310,7 +310,10 @@ async function replay_first_5k(p,snapshot,origin){
  assert.equal(review.status,"milestone-transition-reviewed",review.reason);
  const altered=JSON.parse(next);altered.state.history.at(-1).completed=true;
  assert.equal((await reviewMilestoneTransition({key,prior,next:JSON.stringify(altered),replayNative,fictional:true})).status,"review-required");
- return async q=>{const proof=await reviewMilestoneTransition({...q,replayNative,fictional:true});return proof.status==="milestone-transition-reviewed"?{...proof,derived:JSON.stringify(expected)}:proof;};
+ const transition=async q=>{const proof=await reviewMilestoneTransition({...q,replayNative,fictional:true});return proof.status==="milestone-transition-reviewed"?{...proof,derived:JSON.stringify(expected)}:proof;};
+ // Raw pending observation only; no derived candidate or browser proof flag.
+ transition.runningObservation={pendingSnapshot:preRecovery,answers:{recovery:"normal",symptoms:"none"}};
+ return transition;
 }
 const cases=[
  {id:"first-push-up",key:"bfit-first-pushup-v1",status:["saved-training","review-next-step"],run:async p=>{
@@ -570,7 +573,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    // Exercise the existing native validators independently in a separate Node
    // process before the durable transaction. No caller-supplied proof flag.
    if(process.env.BFIT_SERVER_NATIVE_REVIEW==="1"){
-    const independent=JSON.parse(execFileSync("node",["technical/provider-sandbox/hosted-native-increment-review.mjs"],{input:JSON.stringify({base,packet,fixtureNow:await one.p.evaluate(()=>Date.now())}),encoding:"utf8",timeout:30000,maxBuffer:1024*1024}));
+    const independent=JSON.parse(execFileSync("node",["technical/provider-sandbox/hosted-native-increment-review.mjs"],{input:JSON.stringify({base,packet,fixtureNow:await one.p.evaluate(()=>Date.now()),...(transition?.runningObservation?{runningObservation:transition.runningObservation}:{})}),encoding:"utf8",timeout:30000,maxBuffer:1024*1024}));
     assert.equal(independent.status,"server-increment-reviewed");assert.equal(independent.baseDigest,reviewed.binding.baseDigest);assert.equal(independent.candidateDigest,reviewed.binding.candidateDigest);assert.equal(independent.scope,scope);
     packet.independentReview=independent;
    }
