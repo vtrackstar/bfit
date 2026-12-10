@@ -119,6 +119,13 @@ export function reviewOfflineConflict(scope,batch,reports){
  });
  return {status:"fixture-conflict-review",version,rows,acknowledged:batch.receipts.length,pending:batch.commands.length-batch.receipts.length};
 }
+export function exportOfflineRecovery(scope,batch,now){
+ validate(batch,scope);
+ if(!time(now)||!batch.commands.length)fail("no saved local actions");
+ const value={format:"fixture-pending-recovery-v1",scope:copy(scope),exportedAt:now,acknowledged:batch.receipts.length,pending:batch.commands.length-batch.receipts.length,batch:copy(batch),importAuthorized:false,trainingAuthorized:false};
+ if(JSON.stringify(value).length>2000000)fail("recovery file too large");
+ return value;
+}
 export function archiveOfflineConflict(scope,batch,{reports,review,confirmed,now}={}){
  if(confirmed!==true||!time(now))fail("explicit archive confirmation required");
  const latest=reviewOfflineConflict(scope,batch,reports);
