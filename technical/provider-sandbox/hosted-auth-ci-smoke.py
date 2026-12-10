@@ -12,6 +12,8 @@ EDGE=BASE+"/functions/v1/bfit-auth-qualification"
 SESSION=BASE+"/rest/v1/rpc/bfit_qa_session_active"
 SYNC=BASE+"/rest/v1/rpc/bfit_qa_sync_probe"
 NATIVE=BASE+"/rest/v1/rpc/bfit_qa_native_probe"
+ENROLL=BASE+"/rest/v1/rpc/bfit_account_enroll"
+CONSENT=BASE+"/rest/v1/rpc/bfit_account_initialize_consent"
 MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
 HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
@@ -26,7 +28,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -88,6 +90,10 @@ def negative():
     for t in (None,"a.b.c"):
         code,_=sync_call(t,str(uuid.uuid4()))
         require(code in (401,403),"sync-unauthorized")
+    for t in (None,"a.b.c"):
+        for url,payload in ((ENROLL,{"p_explicit":True}),(CONSENT,{"p_account":str(uuid.uuid4())})):
+            code,_=request("POST",url,token=t,payload=payload)
+            require(code in (401,403),"account-rpc-unauthorized")
     print("HOSTED_NEGATIVE_PASS")
 
 def positive():
@@ -112,6 +118,21 @@ def positive():
         code,active=request("POST",SESSION,token=token,payload={},read=True)
         require(code==200 and active is True,"active-session-row")
         print("actual-session-row-active: passed")
+        require(request("POST",ENROLL,token=token,payload={"p_explicit":False},read=True)==(200,HOLD),"enrollment-explicit")
+        code,enrolled=request("POST",ENROLL,token=token,payload={"p_explicit":True},read=True)
+        print("actual-account-enrollment: HTTP "+str(code),flush=True)
+        require(code==200 and isinstance(enrolled,dict),"enrollment-response")
+        aid=enrolled.get("accountId")
+        require(isinstance(aid,str) and str(uuid.UUID(aid))==aid,"enrollment-account-id")
+        require(enrolled=={"status":"account-ready","accountId":aid,"revision":1,"uploadAuthorized":False,"releaseAdmission":False},"enrollment-boundary")
+        require(request("POST",ENROLL,token=token,payload={"p_explicit":True},read=True)==(200,enrolled),"enrollment-idempotent")
+        require(request("POST",CONSENT,token=token,payload={"p_account":str(uuid.uuid4())},read=True)==(200,HOLD),"consent-foreign-account")
+        expected_consent={"status":"consent-initialized","enabled":False,"revision":0,"epoch":1,"releaseAdmission":False}
+        for _ in range(2):
+            code,v=request("POST",CONSENT,token=token,payload={"p_account":aid},read=True)
+            print("actual-disabled-consent: HTTP "+str(code),flush=True)
+            require(code==200 and v==expected_consent,"consent-initialization")
+        print("actual-enrollment-idempotent-and-disabled-consent: passed")
         require(sync_call(token,rid,revision=1)==(200,HOLD),"sync-stale-revision")
         require(sync_call(token,rid,marker={"kind":"not-allowed"})==(200,HOLD),"sync-invalid-marker")
         probe_started=True
@@ -140,6 +161,10 @@ def positive():
         code,v=sync_call(token,rid)
         require((code==200 and v==HOLD) or code in (401,403),"revoked-sync-write")
         print("actual-sync-after-logout: denied")
+        for url,payload in ((ENROLL,{"p_explicit":True}),(CONSENT,{"p_account":aid})):
+            code,v=request("POST",url,token=token,payload=payload,read=True)
+            require((code==200 and v==HOLD) or code in (401,403),"revoked-account-operation")
+        print("actual-account-operations-after-logout: denied")
         print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
         if token and probe_started:
