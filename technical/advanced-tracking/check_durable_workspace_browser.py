@@ -177,6 +177,7 @@ def run():
                 assert 'name="fixture-nonce" content=""' in assets['html']
                 v=journal.read(token)['version']
                 travel.set_offline(True)
+                assert traveler.evaluate('navigator.onLine') is False
                 traveler.reload()
                 expect(traveler.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
                 expect(traveler.get_by_text('Squat 2x5 @60 kg total · 2 bouts · total',exact=True)).to_be_visible()
