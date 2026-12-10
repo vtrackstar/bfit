@@ -36,3 +36,24 @@ assert.equal(viewTimer(s,86400002).status,"clock-review");
 assert.throws(()=>createTimer({...identity,epoch:2},[{kind:"rest",ms:1}]));
 assert.throws(()=>createTimer(identity,[{kind:"rest",ms:0}]));
 console.log("Durable guidance timer boundary checks passed");
+
+import {timerStoreTransition} from "./durable-guidance-timer-store.fixture.mjs";
+const storage=(current,action)=>timerStoreTransition(identity,current,action);
+let stored=storage(null,{type:"create",phases:[{kind:"rest",ms:5000}]});
+assert.equal(stored.revision,0);
+assert.throws(()=>storage(stored,{type:"create",phases:[{kind:"rest",ms:5000}]}));
+stored=storage(stored,{type:"start",revision:0,now:1000});
+let recovered=storage(JSON.parse(JSON.stringify(stored)),{type:"read"});
+assert.deepEqual(recovered,stored);
+assert.equal(viewTimer(recovered,3000).remaining,3000);
+assert.throws(()=>storage(recovered,{type:"pause",revision:0,now:3000}));
+assert.throws(()=>timerStoreTransition({...identity,device:"fixture-other"},recovered,{type:"read"}));
+for(const bad of [{format:2},{anchor:null},{status:"unknown"},{index:9},{revision:-1},{elapsed:-1}]){
+ assert.throws(()=>storage({...recovered,...bad},{type:"read"}));
+}
+recovered=storage(recovered,{type:"pause",revision:1,now:3000});
+assert.equal(viewTimer(recovered,9000).remaining,3000);
+assert.throws(()=>storage(recovered,{type:"delete",revision:2}));
+assert.throws(()=>storage(recovered,{type:"delete",revision:1,confirmed:true}));
+assert.equal(storage(recovered,{type:"delete",revision:2,confirmed:true}),null);
+console.log("Timer store transition checks passed");
