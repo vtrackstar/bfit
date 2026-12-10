@@ -59,3 +59,13 @@ export function timerRegistryAction(scope,current,batch,action,now){
  }
  return {registry:next,result};
 }
+
+// Call only after the existing batch reducer accepts clear with all receipts and readback.
+// Never delete a different packet's timers, and never touch workout records.
+export function clearAcceptedPacketTimers(scope,current,batch){
+ const p=eligible(batch)?.packet;
+ if(!p||!batch.sealed||batch.conflict!==null||!batch.commands.length||batch.receipts.length!==batch.commands.length)fail('packet not reconciled');
+ const registry=check(scope,current),packet='fixture-packet-'+p.baseVersion+'-'+p.downloadedAt;
+ registry.entries=registry.entries.filter(e=>e.timer.identity.packet!==packet||e.timer.identity.session!==p.sessionId);
+ return registry;
+}
