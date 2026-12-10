@@ -118,4 +118,7 @@ def rehearse_reviewed_writer(native_key,native_ticket,observed,base,packet,now):
     if os.environ.get("BFIT_PRIVATE_NATIVE_SIGNED_WRITER")=="1":
         from .private_native_signed_writer_fixture import rehearse
         result.update(rehearse(key,ticket,mapped,history,new,now))
+    if os.environ.get("BFIT_ROTATED_NATIVE_TRUSTED_SYNC")=="1":
+        from .rotated_native_trusted_sync_fixture import rehearse
+        result.update(rehearse(key,ticket,mapped,history,new,now))
     return result
