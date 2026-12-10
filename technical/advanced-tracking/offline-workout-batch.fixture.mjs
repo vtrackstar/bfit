@@ -1,4 +1,4 @@
-// Fictional offline workout batch. Separate prototype, not connected to the existing online outbox.
+// Fictional offline workout batch. Shares the outbox transaction store for exclusive local ownership.
 import {checkAttempt} from "./attempt-contract.mjs";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
@@ -20,7 +20,10 @@ export function makeOfflinePacket(scope,report,sessionId,now){
   return {id:l.id,protocol:l.protocol,kind:l.kind,basis:l.basis,bouts:l.bouts,raw:l.raw,fields:l.loggingFields.map(f=>({key:f.key,unit:f.unit,required:f.required===true})),omitLastRest:l.context?.kind==="endurance"&&l.context.finalRecovery===false};
  });
  if(new Set(lines.map(l=>l.id)).size!==lines.length||lines.reduce((n,l)=>n+l.bouts,0)>limit-2)fail("batch capacity");
- return {format:1,scope:copy(scope),baseVersion:report.version,date:report.day.date,sessionId,wasStarted:s.status.lifecycle==="started",downloadedAt:now,lines};
+ const sequence=s.sequence?.map(t=>({lineId:t.lineId,bout:t.bout,round:t.round??null}))??[];
+ const expected=new Set(lines.flatMap(l=>Array.from({length:l.bouts},(_,i)=>boutKey(l.id,i+1))));
+ if(sequence.length!==expected.size||sequence.some(t=>!expected.delete(boutKey(t.lineId,t.bout))))fail("sequence");
+ return {format:1,scope:copy(scope),baseVersion:report.version,date:report.day.date,sessionId,title:s.title,wasStarted:s.status.lifecycle==="started",downloadedAt:now,lines,sequence};
 }
 function inspect(packet,commands){
  const p=packet,s=p.scope;if(!scopeOK(s)||p.format!==1||!time(p.baseVersion)||!iso(p.date)||!id(p.sessionId)||!time(p.downloadedAt)||!Array.isArray(p.lines)||!Array.isArray(commands)||commands.length>limit||p.baseVersion+commands.length>1000)fail("batch shape");
@@ -71,6 +74,7 @@ export function batchTransition(scope,current,action){
  }
  if(!current)fail("no downloaded session");
  const next=copy(current),p=next.packet;
+ if(action.type==="discard-empty"){if(next.commands.length||next.sealed||action.confirmed!==true)fail("only unused download can be discarded");return null;}
  if(action.type==="append"){
   if(next.sealed||!time(action.now)||action.now<p.downloadedAt||action.now-p.downloadedAt>age||!id(action.id)||!action.fields||typeof action.fields!=="object"||Array.isArray(action.fields)||["id","epoch","expectedVersion","type","date","sessionId"].some(k=>Object.hasOwn(action.fields,k)))fail("offline packet expired or sealed");
   next.commands.push({id:action.id,epoch:scope.epoch,expectedVersion:p.baseVersion+next.commands.length,type:action.kind,date:p.date,sessionId:p.sessionId,...copy(action.fields)});
@@ -106,10 +110,10 @@ export async function syncOfflineBatch({scope,store,transport,confirmed}){
  }catch{return {status:"held",reason:"Retain pending batch; retry exact next command or review."};}
 }
 export function createOfflineBatchStore(scope,{indexedDB:factory=globalThis.indexedDB}={}){
- if(!scopeOK(scope))fail("scope");const k=JSON.stringify([scope.tenant,scope.subject,scope.device,scope.epoch]);
+ if(!scopeOK(scope))fail("scope");const onlineKey=JSON.stringify([scope.tenant,scope.subject,scope.device,scope.epoch]),k="offline-batch:"+onlineKey;
  async function apply(action){
-  const db=await new Promise((resolve,reject)=>{const r=factory.open("bfit-fixture-offline-batch-v1",1);r.onupgradeneeded=()=>r.result.createObjectStore("batches");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("blocked"));});
-  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("batches","readwrite"),store=tx.objectStore("batches"),r=store.get(k);let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error("aborted"));r.onsuccess=()=>{try{result=batchTransition(scope,r.result??null,action);if(action.type!=="read"){if(result===null)store.delete(k);else store.put(result,k);}}catch(e){error=e;tx.abort();}};});}finally{db.close();}
+  const db=await new Promise((resolve,reject)=>{const r=factory.open("bfit-workspace-fixture-outbox-v1",1);r.onupgradeneeded=()=>r.result.createObjectStore("pending");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("blocked"));});
+  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k);let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error("aborted"));r.onsuccess=()=>{const batch=r.result??null,q=store.get(onlineKey);q.onsuccess=()=>{try{if(action.type==="download"&&q.result!=null)fail("Resolve online pending save first");if(batch&&q.result!=null)fail("Conflicting local ownership");result=batchTransition(scope,batch,action);if(action.type!=="read"){if(result===null)store.delete(k);else store.put(result,k);}}catch(e){error=e;tx.abort();}};};});}finally{db.close();}
  }
  return {apply,read:()=>apply({type:"read"})};
 }
