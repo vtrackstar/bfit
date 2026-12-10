@@ -43,5 +43,20 @@ export function runSyntheticTests(){
  reject("revise-day",{date:d2,priorRevision:3,raw:next,resolutions:[],rows:rows(d2,next),confirmed:true});
  accept("record",{date:d2,sessionId:t.id,lineId:t.lines[0].id,bout:1,status:"completed",values:{reps:5,load:65,strength_direct_set:1},correctionId:null});
  ok(read(d2).ledger.attemptHeads.length===2&&read(d2).day.priorRevisions.length===2);
+ // Retiring the first comparison protocol must not rename a later athlete's existing benchmark.
+ history.length=0;
+ accept("setup",{plan:{id:"fixture-plan",label:"Anchor test",mode:"cycle",start:d1,end:d2,cycles:[]}});
+ for(const [date,text] of [[d1,raw],[d2,raw.replace("60 kg","65 kg")]]){
+  accept("save-day",{date,raw:text});accept("review-day",{date,resolutions:[]});accept("assign-day",{date,rows:rows(date,text),confirmed:true});
+ }
+ const later=read(d2).day.workout.sessions[0],early=read(d1).day.workout.sessions[0];
+ accept("start",{date:d2,sessionId:later.id});
+ accept("record",{date:d2,sessionId:later.id,lineId:later.lines[0].id,bout:1,status:"completed",values:{reps:5,load:65,strength_direct_set:1},correctionId:null});
+ accept("benchmark",{attemptId:read(d2).ledger.attemptHeads[0].id,conditions:"matched",confirmed:true});
+ const before=read(d2).performance;ok(before.details[0].protocol.startsWith(early.lines[0].protocol+"-"));
+ const changed=raw.replace("Squat","Deadlift");
+ accept("revise-day",{date:d1,priorRevision:1,raw:changed,resolutions:[],rows:rows(d1,changed).map(x=>({...x,exercise:"fixture-deadlift",setup:{...x.setup,sourceExercise:"deadlift"}})),confirmed:true});
+ ok(JSON.stringify(read(d2).performance)===JSON.stringify(before),"retired anchor remains stable");
+ ok(read(d1).day.workout.sessions[0].lines[0].context.exercise==="fixture-deadlift");
  return n;
 }
