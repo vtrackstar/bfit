@@ -28,7 +28,7 @@ try{
  assert.equal(replayStrength("bfit-first-pullup-v1","{}",{},Date.now()),null);
  // Exact unique extraction must reject a modified source boundary, not fall
  // back to a duplicate implementation or execute the original page script.
- assert.throws(()=>buildStrengthReplayModule(p=>p.endsWith("first-pull-up/native-transaction-controller.js")?"":read(p)));
+ assert.throws(()=>buildStrengthReplayModule(p=>p.startsWith("milestones/first-pull-up/")?"":read(p)));
  assert.throws(()=>buildStrengthReplayModule(p=>p==="app/native-recovery-review.mjs"?"":read(p)));
  console.log(JSON.stringify({audit:"sealed-strength-source-import-pass",sourceSeal:seal,sourceBytes:Buffer.byteLength(source),fullTransitionQualification:false,releaseAdmission:false}));
 }finally{rmSync(temp,{recursive:true,force:true});}

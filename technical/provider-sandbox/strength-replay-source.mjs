@@ -3,19 +3,22 @@
 // Only the explicit native decision/validation functions are retained.
 import assert from "node:assert/strict";
 export function buildStrengthReplayModule(read){
- const lines=(raw,prefixes)=>prefixes.map(prefix=>{
-  const a=raw.split("\n").filter(l=>l.startsWith(prefix));assert.equal(a.length,1,prefix);return a[0];
- }).join("\n");
+ // The sealed page and controller can retain different portions of the
+ // native script. Inspect both verified files, select exactly one distinct
+ // matching definition, and reject any ambiguous alternative.
+ const unique=(candidates,label)=>{
+  const found=[...new Set(candidates.filter(Boolean))];
+  assert.equal(found.length,1,label);return found[0];
+ };
+ const lines=(sources,prefixes)=>prefixes.map(prefix=>unique(sources.flatMap(raw=>raw.split("\n").map(l=>l.trimStart()).filter(l=>l.startsWith(prefix))),prefix)).join("\n");
  const slice=(raw,start,end)=>{const i=raw.indexOf(start),j=raw.indexOf(end,i+1);assert(i>=0&&j>i&&raw.split(start).length===2,start);return raw.slice(i,j);};
- // The assembly pipeline moves workout scripts from source HTML into the
- // sealed native-transaction-controller.js files. Do not extract from the
- // page shell. The existing generated recovery module retains the original
- // pure validation declarations, including the exact native method constants.
- const push=read("milestones/first-push-up/native-transaction-controller.js"),pull=read("milestones/first-pull-up/native-transaction-controller.js");
+ const sources=guide=>[read("milestones/"+guide+"/index.html"),read("milestones/"+guide+"/native-transaction-controller.js")];
+ const push=sources("first-push-up"),pull=sources("first-pull-up");
  const validators=read("app/native-recovery-review.mjs");
  const pushValid=slice(validators,"const pushValid=(()=>{","return validState;})();").replace("const pushValid=(()=>{","");
  const pullValid=slice(validators,"const pullValid=(()=>{","return valid;})();").replace("const pullValid=(()=>{","");
- const pushCore=pushValid+"\n"+slice(push,"function decide(plan,r){","function validState(");
+ const decide=unique(push.flatMap(raw=>[...raw.matchAll(/^\s*function decide\(plan,r\)\{[\s\S]*?^\}\s*$/gm)].map(m=>m[0].trim())),"native push-up decide");
+ const pushCore=pushValid+"\n"+decide;
  const pullCore=pullValid+"\n"+lines(pull,["function workoutPlan(","function advance("]);
  return `// Generated native strength replay; independent diagnostic only.
 const push=(()=>{\n${pushCore}\nreturn {validState,decide};})();

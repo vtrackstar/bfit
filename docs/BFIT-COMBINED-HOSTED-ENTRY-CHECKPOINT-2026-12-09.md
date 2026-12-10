@@ -118,3 +118,6 @@ Mobile run 48580278013 failed at missing const KEY in the assembled Pull-Up HTML
 
 ### December 10 — close replay qualification trigger gap
 Correction 75e55ee passed four workflows but did not trigger the mobile workflow: strength-replay-source.mjs was missing from path filters. Added exact strength-replay filter and separate secret-free sealed-review-source job to fetch/verify exact public source, extract/import strength replay, reject missing extraction boundaries, and build portable/deployment closure before full browser qualification. This accelerates source-format feedback without accessing account history or changing release admission. Existing full browser tests remain mandatory. No live changes; new job pending.
+
+### December 10 — fast source check exposed mixed native script placement
+Fast sealed-review-source job 149283808646 failed at the exact Push-Up decide extraction. The earlier HTML-only attempt reached Pull-Up const KEY, so Push-Up code is not necessarily in the extracted controller. Use both hash-verified page and controller, require one distinct native definition, retain exact generated recovery validation closures, and fail on ambiguous or absent source. Missing-source negative now removes both Pull-Up paths. No programming logic edits, deployment, or live data changes. New fast and full qualification pending.
