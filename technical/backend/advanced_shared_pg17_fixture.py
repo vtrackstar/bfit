@@ -1,7 +1,7 @@
 """CI-only PostgreSQL rehearsal. Never a hosted schema, endpoint or writer."""
 import json, os
 import psycopg
-from .advanced_shared_history_fixture import apply_event
+from .advanced_shared_history_fixture import reconstruct
 from .nine_family_server_preflight import raw_digest
 DSN="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
 def qualify(anchor,events,state,rival):
@@ -28,12 +28,12 @@ def qualify(anchor,events,state,rival):
             with db.transaction():
                 a=head(s,True)
                 if e["scope"]!=s or e["generation"]!=a["generation"] or raw_digest(e)!=trusted_digest:raise ValueError("scope or digest")
-                intent=e["command"]["id"]
+                intent=e["domain"]+":"+ (e["command"]["id"] if e["domain"]=="advanced-command" else e["intent"])
                 old=db.execute("SELECT body,digest FROM fixture_event WHERE tenant=%s AND subject=%s AND intent=%s",(*key(s),intent)).fetchone()
                 if old:
                     if old!=(enc(e),trusted_digest):raise ValueError("changed retry")
                     return "exact-retry"
-                b=apply_event(a,e,expected_event_digest=trusted_digest)
+                b=reconstruct(a,e,expected_event_digest=trusted_digest)
                 db.execute("INSERT INTO fixture_event VALUES (%s,%s,%s,%s,%s,%s)",(*key(s),e["revision"],intent,enc(e),trusted_digest))
                 if fail:raise RuntimeError("simulated interrupted append")
                 cur=db.execute("UPDATE fixture_head SET revision=%s,body=%s,digest=%s WHERE tenant=%s AND subject=%s AND generation=%s AND revision=%s AND digest=%s",(b["revision"],enc(b),raw_digest(b),*key(s),a["generation"],a["revision"],raw_digest(a)))
@@ -57,6 +57,6 @@ def qualify(anchor,events,state,rival):
         deny(lambda:append(s,events[-1],"0"*64))
         saved=db.execute("SELECT body,digest FROM fixture_event WHERE tenant=%s AND subject=%s ORDER BY revision",key(s)).fetchall()
         restored=anchor
-        for body,digest in saved:restored=apply_event(restored,json.loads(body),expected_event_digest=digest)
-        assert restored==state and restored["native"]==anchor["native"] and count(s)==len(events)
-    print("PG17 synthetic transaction: 10 appends, exact retry, 5 denials, interrupted append rollback, isolated rival, exact reconstruction")
+        for body,digest in saved:restored=reconstruct(restored,json.loads(body),expected_event_digest=digest)
+        assert restored==state and restored["native"]==state["native"] and restored["native"][0]==anchor["native"][0] and count(s)==len(events)
+    print("PG17 synthetic transaction: 11 mixed appends, exact retry, 5 denials, interrupted append rollback, isolated rival, exact reconstruction")
