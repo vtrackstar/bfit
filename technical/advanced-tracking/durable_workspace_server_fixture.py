@@ -5,12 +5,16 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
-from workspace_journal_fixture import WorkspaceJournal
+from workspace_journal_fixture import WorkspaceJournal, run_bridge
 
 ROOT=Path(__file__).resolve().parent
 DAY='2027-09-01'
 SCOPE=dict(tenant='fixture-team',subject='fixture-owner',epoch=1)
 ASSETS={'/durable-workout-ui.fixture.mjs':'text/javascript',
+        '/durable-workout-editor.fixture.mjs':'text/javascript',
+        '/guided-context.fixture.mjs':'text/javascript',
+        '/multisession-day.fixture.mjs':'text/javascript',
+        '/prescription-interpreter.fixture.mjs':'text/javascript',
         '/durable-workspace-client.fixture.mjs':'text/javascript',
         '/personal-training.fixture.css':'text/css',
         '/unified-workout.fixture.css':'text/css'}
@@ -66,7 +70,7 @@ def create_server(path,*,fictional=False):
             try:return self.reply(200,journal.report(token,date=q['date'][0]))
             except (PermissionError,ValueError):return self.reply(403,dict(status='unavailable'))
         def do_POST(self):
-            if self.path!='/fixture/command' or not self.authorized() or self.headers.get('Origin')!=f'http://127.0.0.1:{self.server.server_port}' or self.headers.get_content_type()!='application/json':
+            if self.path not in ('/fixture/command','/fixture/preview') or not self.authorized() or self.headers.get('Origin')!=f'http://127.0.0.1:{self.server.server_port}' or self.headers.get_content_type()!='application/json':
                 return self.reply(403,dict(status='unavailable'))
             try:
                 size=int(self.headers.get('Content-Length','-1'))
@@ -75,6 +79,15 @@ def create_server(path,*,fictional=False):
                 if not isinstance(c,dict):raise ValueError('command')
             except (ValueError,TypeError):return self.reply(400,dict(status='unavailable'))
             try:
+                if self.path=='/fixture/preview':
+                    # Read-only validation with the same scoped history and version as a real command.
+                    with journal.tx() as db:
+                        a=journal._resolve(db,token)
+                        scope={k:a[k] for k in ('tenant','subject','epoch')}
+                        if c.get('expectedVersion')!=a['version']:
+                            return self.reply(409,dict(status='review',reason='Refresh saved records before preview.'))
+                        result=run_bridge(scope,journal._history(db,a),c)
+                        return self.reply(200,result)
                 r=journal.append(token,c)
                 return self.reply(200,dict(**r,scope=SCOPE,commandId=c['id']))
             except PermissionError:return self.reply(403,dict(status='unavailable'))
