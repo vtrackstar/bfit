@@ -29,7 +29,7 @@ function program(v,out){
   if(opts.length){const lab=el("label","Resolve line "+l.sourceLine),sel=el("select");sel.append(el("option","Choose…",{value:""}));for(const o of opts)sel.append(el("option",o,{value:o}));lab.append(sel);n.append(lab);choices.push([l.sourceLine,sel]);}
  }
  n.append(b("Confirm interpretation",()=>act(m.reviewProgram(choices.filter(([,s])=>s.value).map(([line,s])=>({line,choice:s.value}))),"Interpretation reviewed. Confirm exercise context next.")));
- if(p.review){
+ if(p.review&&!p.preview){
   const reviewed=p.review.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
   const forms=[];
   function pick(parent,label,options){const l=el("label",label),i=el("select");i.append(el("option","Choose…",{value:""}));for(const o of options)i.append(el("option",friendly(o),{value:o}));l.append(i);parent.append(l);return i;}
@@ -47,7 +47,7 @@ function program(v,out){
   }
   if(supported)n.append(b("Preview generated workout",()=>{const rows=forms.map(f=>f());if(rows.some(x=>!x))return say("Complete every context field.");const r=m.previewProgram(rows);if(r.status!=="fixture-executable-preview")return say(r.reason);say("Preview ready. Confirm separately.");render(true);}));
  }
- if(p.preview){const c=card("Reviewed workout preview");for(const s of p.preview.sessions){c.append(el("p",p.preview.sessionMeta.find(x=>x.id===s.id).title+" · "+s.lines.reduce((n,l)=>n+l.bouts,0)+" bouts"));for(const l of s.lines){const a=p.preview.catalog.find(x=>x.lineId===l.id);c.append(el("p",a.raw+" · "+l.basis+" · "+l.bouts+" bouts"));}}c.append(b("Confirm and generate workouts",()=>act(m.generateProgram(p.preview.token,true),"Sample workouts generated.")));n.append(c);}
+ if(p.preview){const c=card("Reviewed workout preview");for(const s of p.preview.sessions){c.append(el("p",p.preview.sessionMeta.find(x=>x.id===s.id).title+" · "+s.lines.reduce((n,l)=>n+l.bouts,0)+" bouts"));for(const l of s.lines){const a=p.preview.catalog.find(x=>x.lineId===l.id);c.append(el("p",a.raw+" · "+l.basis+" · "+l.bouts+" bouts"),el("p",Object.entries(a.context).filter(([k])=>k!=="kind").map(([k,val])=>friendly(k)+": "+(val===null?"unspecified":typeof val==="string"?friendly(val):String(val))).join(" · ")));}}c.append(actions(b("Back to context review",()=>act(m.discardPreview())),b("Confirm and generate workouts",()=>act(m.generateProgram(p.preview.token,true),"Sample workouts generated."))));n.append(c);}
  out.append(n);
 }
 let tick=null;
