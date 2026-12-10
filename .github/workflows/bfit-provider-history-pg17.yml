@@ -55,7 +55,6 @@ jobs:
       - name: Qualify private signed session fence with synthetic state
         run: python -m unittest -v technical.backend.test_private_session_fence_fixture technical.backend.test_private_signed_append_fixture
       - name: Qualify actual restricted private service login and reuse
-        if: github.ref_name == 'candidate/private-service-connection-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_service_connection_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
