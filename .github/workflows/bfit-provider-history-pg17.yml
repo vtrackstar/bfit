@@ -75,13 +75,10 @@ jobs:
       - name: Qualify distinct private restore-copy review
         run: python -m unittest -v technical.backend.test_private_history_restore_fixture
       - name: Qualify bounded Unicode codec near byte limit
-        if: github.ref_name == 'candidate/bounded-history-codec-2026-12-10' || github.ref_name == 'candidate/private-history-erasure-2026-12-10' || github.ref_name == 'candidate/private-backup-reconciliation-2026-12-10'
         run: python -m unittest -v technical.backend.test_bounded_history_codec_candidate
       - name: Qualify private history erasure and expiry rollback
-        if: github.ref_name == 'candidate/private-history-erasure-2026-12-10' || github.ref_name == 'candidate/private-backup-reconciliation-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_history_erasure_fixture
       - name: Qualify independent signed deletion-ledger backup reconciliation
-        if: github.ref_name == 'candidate/private-backup-reconciliation-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_backup_reconciliation_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
