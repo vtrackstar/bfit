@@ -1,0 +1,44 @@
+// Fixture only. No credentials, local storage, write actions or external requests.
+const $=id=>document.getElementById(id);
+const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const labels={completedSessions:"Completed sessions",partialSessions:"Partial sessions",missedSessions:"Missed sessions",unresolvedSessions:"Unresolved sessions",completedAttemptHeads:"Completed attempts",recordedAttemptHeads:"Recorded attempts"};
+const family={"bfit-first-pushup-v1":"Your First Push-Up","bfit-weekend-warrior-v1":"Weekend Warrior"};
+const metric={load:"Load",jump_mark:"Jump distance",elapsed:"Elapsed time",reps:"Repetitions",distance:"Distance",hold:"Hold time"};
+let data;
+function render(days){
+ const p=data.periods[String(days)];
+ $("dates").textContent=p.startDate+" to "+p.endDate+" · confirmed revision "+p.revision;
+ $("metrics").replaceChildren(...Object.entries(labels).map(([k,v])=>{const e=make("div",undefined,"metric");e.append(make("span",v),make("strong",String(p.advanced[k])));return e;}));
+ $("calendar").replaceChildren(...p.calendar.map(d=>{
+  const state=d.coverage==="no-assigned-session"?"No session":d.unresolvedSessions?"Unresolved":d.completedSessions===d.assignedSessions?"Completed":d.missedSessions===d.assignedSessions?"Missed":"Partial / mixed";
+  const e=make("li");e.dataset.status=state==="Completed"?"completed":"other";e.append(make("strong",d.date.slice(5)),make("div",state));return e;
+ }));
+ $("native").replaceChildren(...p.native.map(x=>make("p",(family[x.family]??x.family)+": "+(x.periodCompletedVisits===null?"Period totals unavailable":String(x.periodCompletedVisits)))));
+ document.querySelectorAll("[data-period]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.period)===days)));
+ const select=$("series"),old=select.value;
+ select.replaceChildren(...data.trends[String(days)].series.map((s,i)=>{const e=make("option",(metric[s.metric]??s.metric)+" · "+s.unit+" · comparison "+(i+1));e.value=s.protocol+"@"+s.version;return e;}));
+ if([...select.options].some(e=>e.value===old))select.value=old;
+ select.disabled=!select.options.length;
+ renderChart(days);
+}
+function renderChart(days){
+ const s=data.trends[String(days)].series.find(s=>s.protocol+"@"+s.version===$("series").value);
+ $("chart").replaceChildren();$("measurements").replaceChildren();
+ if(!s){$("comparison").textContent="No comparable measurements available.";return;}
+ $("comparison").textContent="Window best: "+(s.windowBest===null?"Not available":s.windowBest+" "+s.unit)+" · "+s.validWindowCount+" reviewed measurements. "+s.allHistoryPending+" pending across all history.";
+ if(!s.points.length){$("chart").append(make("p","No reviewed measurements in this period."));return;}
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("viewBox","0 0 320 150");svg.setAttribute("class","chart");svg.setAttribute("role","img");svg.setAttribute("aria-label","Daily best reviewed "+(metric[s.metric]??s.metric)+"; values in the table below");
+ const vals=s.points.map(p=>p.value),lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1;
+ const start=Date.parse(data.trends[String(days)].startDate),end=Date.parse(data.trends[String(days)].endDate);
+ for(const p of s.points){const x=15+290*(Date.parse(p.date)-start)/(end-start||1),y=hi===lo?75:15+120*(hi-p.value)/span;const dot=document.createElementNS(ns,"circle");dot.setAttribute("cx",x);dot.setAttribute("cy",y);dot.setAttribute("r","4");dot.setAttribute("fill","currentColor");svg.append(dot);}
+ $("chart").append(svg);
+ const table=make("table"),cap=make("caption","Daily best reviewed measurements"),thead=make("thead"),header=make("tr"),body=make("tbody");for(const v of ["Date","Best ("+s.unit+")","Observations"]){const h=make("th",v);h.scope="col";header.append(h);}thead.append(header);table.append(cap,thead,body);
+ for(const p of s.points){const tr=make("tr");for(const v of [p.date,String(p.value),String(p.observations)])tr.append(make("td",v));body.append(tr);}
+ $("measurements").append(table);
+}
+function valid(d){if(!d||d.format!==1)return false;const p=d.periods?.["7"];if(!p)return false;return [7,28].every(n=>{const a=d.periods?.[n],b=d.trends?.[n];return a?.status==="fixture-training-period"&&b?.status==="fixture-progression"&&a.days===n&&a.calendar?.length===n&&a.pendingIncluded===false&&b.pendingIncluded===false&&a.writeAuthorized===false&&b.writeAuthorized===false&&a.revision===p.revision&&b.revision===p.revision&&a.generation===p.generation&&b.generation===p.generation&&JSON.stringify(a.scope)===JSON.stringify(p.scope)&&JSON.stringify(b.scope)===JSON.stringify(p.scope)&&a.digest===p.digest&&b.digest===p.digest&&a.startDate===b.startDate&&a.endDate===b.endDate;});}
+try{
+ const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit"});if(!r.ok)throw Error("data missing");data=await r.json();if(!valid(data))throw Error("data mismatch");
+ let days=7;render(days);document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{days=Number(b.dataset.period);render(days);}));$("series").addEventListener("change",()=>renderChart(days));$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
+}catch{$("dashboard").hidden=true;$("status").textContent="Training summary unavailable. No records were changed.";}
