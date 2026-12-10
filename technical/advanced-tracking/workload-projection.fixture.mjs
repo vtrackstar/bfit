@@ -13,13 +13,14 @@ function buildProjection(attempt){
  const key=r=>JSON.stringify([r.plan,r.session,r.line,r.bout]);
  function project(input){
   try{
-   const {scope,plan,revision,from,to,rows,observations,complete}=input??{};
-   if(!exact(scope,["tenant","subject"])||!id(scope.tenant)||!id(scope.subject)||!id(plan)||!Number.isSafeInteger(revision)||revision<1||!date(from)||!date(to)||from>to||complete!==true||!Array.isArray(rows)||rows.length>10000||!Array.isArray(observations))return deny("invalid fixture snapshot");
+   const {scope,plan,revision,from,to,rows,observations,complete,extraLines=[]}=input??{};
+   if(!exact(scope,["tenant","subject"])||!id(scope.tenant)||!id(scope.subject)||!id(plan)||!Number.isSafeInteger(revision)||revision<1||!date(from)||!date(to)||from>to||complete!==true||!Array.isArray(rows)||rows.length>10000||!Array.isArray(observations)||!Array.isArray(extraLines)||extraLines.length>10000)return deny("invalid fixture snapshot");
+   const extras=new Map();for(const e of extraLines){if(!e||!id(e.sessionId)||!id(e.line?.id)||!id(e.line?.protocol)||!Number.isSafeInteger(e.line?.bouts)||e.line.bouts<1||!["extra-set","extra-exercise","substitution"].includes(e.reason)||extras.has(e.line.id))return deny("invalid extra line registry");extras.set(e.line.id,e);}
    const heads=attempt.observationHeads(observations,scope),actuals=new Map(heads.map(a=>[key(a),a]));
    const seen=new Set(),ids=new Set(),lineMeta=new Map(),sessionDates=new Map(),bins=new Map(),daily=new Map(),sessions=new Map(),details=[],held=[];
-   const getBin=(map,k,r)=>{let b=map.get(k);if(!b){b={measure:r.measure,unit:r.unit,context:r.context,role:r.role,planned:0,externalReported:0,actualKnownSubtotal:null,plannedRows:0,externalRows:0,comparableRows:0,unloggedRows:0,noncomparableRows:0,unsupportedActualRows:0,precisionHeldRows:0};map.set(k,b);}return b;};
+   const getBin=(map,k,r)=>{let b=map.get(k);if(!b){b={measure:r.measure,unit:r.unit,context:r.context,role:r.role,planned:0,externalReported:0,actualKnownSubtotal:null,plannedRows:0,externalRows:0,comparableRows:0,unloggedRows:0,noncomparableRows:0,unsupportedActualRows:0,precisionHeldRows:0,extraRows:0,extraComparableRows:0,extraKnownSubtotal:null,extraUnloggedRows:0,extraNoncomparableRows:0};map.set(k,b);}return b;};
    for(const r of rows){
-    if(!exact(r,["id","tenant","subject","plan","revision","session","line","bout","date","measure","unit","amount","role","context","source","kind","basis","protocol","mapping","actualMetric"])||![r.id,r.session,r.line,r.protocol,r.mapping,r.context].every(id)||r.tenant!==scope.tenant||r.subject!==scope.subject||r.plan!==plan||r.revision!==revision||!Number.isSafeInteger(r.bout)||r.bout<1||!date(r.date)||r.date<from||r.date>to||!Object.hasOwn(units,r.measure)||units[r.measure]!==r.unit||!quantity(r.amount,r.unit)||r.amount===0||!["develop","maintain","practice"].includes(r.role)||!["planned","external"].includes(r.source)||!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(r.kind)||!["total","per-side","left","right","not-applicable"].includes(r.basis)||ids.has(r.id))return deny("invalid exposure or duplicate id");
+    if(!exact(r,["id","tenant","subject","plan","revision","session","line","bout","date","measure","unit","amount","role","context","source","kind","basis","protocol","mapping","actualMetric"])||![r.id,r.session,r.line,r.protocol,r.mapping,r.context].every(id)||r.tenant!==scope.tenant||r.subject!==scope.subject||r.plan!==plan||r.revision!==revision||!Number.isSafeInteger(r.bout)||r.bout<1||!date(r.date)||r.date<from||r.date>to||!Object.hasOwn(units,r.measure)||units[r.measure]!==r.unit||(r.source==="actual-only"?r.amount!==null:!quantity(r.amount,r.unit)||r.amount===0)||!["develop","maintain","practice"].includes(r.role)||!["planned","external","actual-only"].includes(r.source)||!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(r.kind)||!["total","per-side","left","right","not-applicable"].includes(r.basis)||ids.has(r.id))return deny("invalid exposure or duplicate id");
     ids.add(r.id);
     const physical=key(r),measureKey=JSON.stringify([physical,r.measure]);
     if(seen.has(measureKey))return deny("duplicate physical exposure");
@@ -27,8 +28,10 @@ function buildProjection(attempt){
     const meta=JSON.stringify([r.date,r.kind,r.basis,r.protocol,r.source]);
     if(lineMeta.has(physical)&&lineMeta.get(physical)!==meta)return deny("conflicting physical context");lineMeta.set(physical,meta);
     if(sessionDates.has(r.session)&&sessionDates.get(r.session)!==r.date)return deny("session date conflict");sessionDates.set(r.session,r.date);
+    const extra=extras.get(r.line);
+    if(r.source==="actual-only"?(!extra||extra.sessionId!==r.session||extra.line.protocol!==r.protocol||extra.line.kind!==r.kind||extra.line.basis!==r.basis||r.bout>extra.line.bouts||r.actualMetric===null):Boolean(extra))return deny("extra line requires actual-only reviewed mapping");
     const rule=rules[r.measure];
-    if(r.actualMetric!==null&&["strength_direct_sets","hypertrophy_direct_sets","isometric_sets","braking_trials","reactive_agility"].includes(r.measure)&&r.amount!==1)return deny("qualifying set or trial must be one explicit physical bout");
+    if(r.source!=="actual-only"&&r.actualMetric!==null&&["strength_direct_sets","hypertrophy_direct_sets","isometric_sets","braking_trials","reactive_agility"].includes(r.measure)&&r.amount!==1)return deny("qualifying set or trial must be one explicit physical bout");
     if(r.actualMetric!==null&&(!rule||r.actualMetric!==rule[0]||!rule[1].includes(r.kind)))return deny("unreviewed metric adapter");
     if(r.source==="external"&&r.actualMetric!==null)return deny("external actual link requires separate review");
     const actual=actuals.get(physical);
@@ -37,22 +40,23 @@ function buildProjection(attempt){
     if(!daily.has(r.date))daily.set(r.date,new Map());if(!sessions.has(r.session))sessions.set(r.session,new Map());
     const targets=[getBin(bins,k,r),getBin(daily.get(r.date),k,r),getBin(sessions.get(r.session),k,r)];
     let actualStatus="not-applicable",actualAmount=null;
-    if(r.source==="planned"){
+    if(r.source==="planned"||r.source==="actual-only"){
      if(r.actualMetric===null)actualStatus="unsupported";
      else if(!actual)actualStatus="unlogged";
      else if(actual.revision!==revision||actual.protocol!==r.protocol||actual.basis!==r.basis||actual.kind!==r.kind||!["completed","partial"].includes(actual.status))actualStatus="noncomparable";
      else {const value=attempt.metricValue(actual,r.actualMetric);if(value===null)actualStatus="unlogged";else if(!quantity(value,r.unit))actualStatus="noncomparable";else {actualStatus="comparable";actualAmount=value;}}
     }
-    const precisionHeld=!Number.isSafeInteger(r.amount)||(actualAmount!==null&&!Number.isSafeInteger(actualAmount));
+    const precisionHeld=(r.amount!==null&&!Number.isSafeInteger(r.amount))||(actualAmount!==null&&!Number.isSafeInteger(actualAmount));
     if(precisionHeld)held.push(r.id);
     for(const b of targets){
      if(r.source==="external"){b.externalReported+=r.amount;b.externalRows++;}
+     else if(r.source==="actual-only"){b.extraRows++;if(actualStatus==="comparable"){b.extraComparableRows++;b.extraKnownSubtotal=(b.extraKnownSubtotal??0)+actualAmount;}else if(actualStatus==="unlogged")b.extraUnloggedRows++;else b.extraNoncomparableRows++;}
      else {b.planned+=r.amount;b.plannedRows++;if(actualStatus==="comparable"){b.comparableRows++;b.actualKnownSubtotal=(b.actualKnownSubtotal??0)+actualAmount;}else if(actualStatus==="unlogged")b.unloggedRows++;else if(actualStatus==="unsupported")b.unsupportedActualRows++;else b.noncomparableRows++;}
      if(precisionHeld)b.precisionHeldRows++;
     }
-    details.push({id:r.id,session:r.session,date:r.date,measure:r.measure,source:r.source,plannedAmount:r.source==="planned"?r.amount:null,externalAmount:r.source==="external"?r.amount:null,actualStatus,actualAmount,legacyPrecisionHeld:precisionHeld});
+    details.push({id:r.id,session:r.session,date:r.date,measure:r.measure,source:r.source,plannedAmount:r.source==="planned"?r.amount:null,externalAmount:r.source==="external"?r.amount:null,actualStatus,actualAmount,extraReason:extra?.reason??null,legacyPrecisionHeld:precisionHeld});
    }
-   const finish=m=>[...m.values()].map(b=>({...b,coverage:b.plannedRows===0?"no-planned-rows":b.comparableRows===b.plannedRows?"all-mapped-rows-observed":b.comparableRows?"partial":"none",actualCompleteTotal:b.plannedRows>0&&b.comparableRows===b.plannedRows?b.actualKnownSubtotal:null}));
+   const finish=m=>[...m.values()].map(b=>({...b,coverage:b.plannedRows===0?"no-planned-rows":b.comparableRows===b.plannedRows?"all-mapped-rows-observed":b.comparableRows?"partial":"none",actualCompleteTotal:b.plannedRows>0&&b.comparableRows===b.plannedRows?b.actualKnownSubtotal:null,extraCoverage:b.extraRows===0?"no-extra-rows":b.extraComparableRows===b.extraRows?"all-mapped-rows-observed":b.extraComparableRows?"partial":"none",extraCompleteTotal:b.extraRows>0&&b.extraComparableRows===b.extraRows?b.extraKnownSubtotal:null}));
    return {status:"fixture-projection",plan,revision,from,to,metrics:finish(bins),daily:[...daily.entries()].map(([date,m])=>({date,metrics:finish(m)})),sessions:[...sessions.entries()].map(([session,m])=>({session,metrics:finish(m)})),details,precisionHeldCount:held.length,unmatchedObservationCount:heads.filter(a=>!lineMeta.has(key(a))).length,writeAuthorized:false,trainingAuthorized:false,legacyAdmissionAuthorized:false};
   }catch{return deny("invalid observation history or projection");}
  }
