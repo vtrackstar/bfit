@@ -1,0 +1,95 @@
+"""Actual sandbox HTTPS smoke, not a mock. No customer data or privileged keys.
+Never emit tokens, credentials, user identifiers, bodies, or raw exceptions.
+The positive stage requires a dedicated, preverified fictional test account.
+"""
+import json,os,re,ssl,sys,urllib.request,urllib.error
+
+BASE="https://plymigufepnnlzgybpuh.supabase.co"
+KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"  # Public client key, not a credential for privileged access.
+AUTH=BASE+"/auth/v1"
+EDGE=BASE+"/functions/v1/bfit-auth-qualification"
+MAX=65536
+class Hold(Exception):pass
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):return None
+ctx=ssl.create_default_context()
+ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),urllib.request.HTTPSHandler(context=ctx))
+
+def require(ok,stage):
+    if not ok:raise Hold(stage)
+
+def request(method,url,*,token=None,payload=None,read=False):
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE),"fixed-destination")
+    h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
+    if token is not None:
+        require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
+        h["Authorization"]="Bearer "+token
+    data=None
+    if payload is not None:
+        h["Content-Type"]="application/json";data=json.dumps(payload).encode()
+    req=urllib.request.Request(url,headers=h,data=data,method=method)
+    try:
+        with opener.open(req,timeout=10) as resp:
+            require(resp.geturl()==url,"redirect")
+            if not read:return resp.status,None
+            require("application/json" in resp.headers.get("Content-Type",""),"content-type")
+            raw=resp.read(MAX+1);require(len(raw)<=MAX,"response-bound")
+            obj=json.loads(raw);require(isinstance(obj,dict),"response-shape")
+            return resp.status,obj
+    except urllib.error.HTTPError as e:
+        return e.code,None
+
+def negative():
+    for stage,url,method,token in (
+        ("auth-no-token",AUTH+"/user","GET",None),
+        ("auth-invalid-token",AUTH+"/user","GET","a.b.c"),
+        ("edge-no-token",EDGE,"POST",None),
+        ("edge-invalid-token",EDGE,"POST","a.b.c")):
+        status,_=request(method,url,token=token)
+        require(status in (401,403),stage)
+        print(stage+": denied")
+    print("HOSTED_NEGATIVE_PASS")
+
+def positive():
+    email=os.environ.pop("BFIT_SANDBOX_TEST_EMAIL","")
+    password=os.environ.pop("BFIT_SANDBOX_TEST_PASSWORD","")
+    require(bool(email and password),"disposable-credentials-not-configured")
+    require(bool(re.fullmatch(r"bfit-qa-[a-z0-9._-]+@example\.(?:com|org|net)",email)),"fictional-email-required")
+    require(len(password)>=16,"disposable-password-policy")
+    token=None;refresh=None;logout_ok=False
+    try:
+        code,s=request("POST",AUTH+"/token?grant_type=password",payload={"email":email,"password":password},read=True)
+        require(code==200 and s,"login")
+        token=s.get("access_token");refresh=s.get("refresh_token")
+        require(isinstance(token,str) and isinstance(refresh,str) and bool(refresh),"login-token-shape")
+        code,u=request("GET",AUTH+"/user",token=token,read=True)
+        require(code==200 and u and u.get("email")==email and u.get("role")=="authenticated" and u.get("is_anonymous") is False and u.get("email_confirmed_at"),"verified-test-account")
+        print("actual-password-login: passed")
+        code,v=request("POST",EDGE,token=token,read=True)
+        require(code==200 and v=={"authenticationVerified":True,"sessionRevocationVerified":False,"releaseAdmission":False,"trainingWrites":False},"hosted-endpoint")
+        print("actual-hosted-endpoint: passed")
+        code,_=request("POST",AUTH+"/logout?scope=local",token=token)
+        require(code in (200,204),"logout")
+        logout_ok=True
+        code,_=request("POST",AUTH+"/token?grant_type=refresh_token",payload={"refresh_token":refresh})
+        require(code in (400,401,403),"refresh-revocation")
+        print("actual-logout-and-refresh-rejection: passed")
+        # Access-token validity may outlive logout. Never confuse this with session row revocation.
+        code,_=request("POST",EDGE,token=token)
+        require(code in (200,401,403),"post-logout-edge")
+        print("post-logout-access-token: "+("still-accepted" if code==200 else "denied"))
+        print("HOSTED_POSITIVE_PASS; strict_session_revocation_verified=false; release_admission=false")
+    finally:
+        if token and not logout_ok:
+            code,_=request("POST",AUTH+"/logout?scope=local",token=token)
+            require(code in (200,204),"cleanup-unconfirmed")
+
+if __name__=="__main__":
+    try:
+        require(len(sys.argv)==2 and sys.argv[1] in ("negative","positive"),"stage")
+        (negative if sys.argv[1]=="negative" else positive)()
+    except Hold as e:
+        print("HOSTED_QUALIFICATION_HOLD: "+str(e));sys.exit(1)
+    except Exception:
+        print("HOSTED_QUALIFICATION_HOLD: transport-or-response-error");sys.exit(1)
