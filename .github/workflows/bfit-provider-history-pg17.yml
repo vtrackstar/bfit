@@ -65,18 +65,14 @@ jobs:
       - name: Qualify combined native writer structural smoke
         run: python -m unittest -v technical.backend.test_rotated_native_trusted_sync_fixture
       - name: Qualify locked provider-shaped session and admission window
-        if: github.ref_name == 'candidate/provider-locked-session-context-2026-12-10' || github.ref_name == 'candidate/receipt-consent-epoch-fence-2026-12-10' || github.ref_name == 'candidate/private-history-export-2026-12-10' || github.ref_name == 'candidate/private-history-restore-2026-12-10'
         run: |
           python -m unittest -v technical.backend.test_provider_locked_session_context_fixture
           node technical/provider-sandbox/check-hosted-admission-window-candidate.mjs
       - name: Qualify retry receipt across changed consent authority
-        if: github.ref_name == 'candidate/receipt-consent-epoch-fence-2026-12-10' || github.ref_name == 'candidate/private-history-export-2026-12-10' || github.ref_name == 'candidate/private-history-restore-2026-12-10'
         run: python -m unittest -v technical.backend.test_receipt_consent_epoch_fixture
       - name: Qualify distinct private all-scope history export
-        if: github.ref_name == 'candidate/private-history-export-2026-12-10' || github.ref_name == 'candidate/private-history-restore-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_history_export_fixture
       - name: Qualify distinct private restore-copy review
-        if: github.ref_name == 'candidate/private-history-restore-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_history_restore_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
