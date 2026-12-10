@@ -16,7 +16,7 @@ const transport={
 const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1};
 const outbox=createWorkspaceOutbox({...scope,device:"fixture-browser"});
 const deviceScope={...scope,device:"fixture-browser"},batchStore=createOfflineBatchStore(deviceScope);
-let batch=null,batchUnavailable=false;
+let batch=null,batchUnavailable=false,travelSession=null,travelDate="2027-09-03",travelChoices=[];
 const cache=createPrescriptionCache({...scope,device:"fixture-browser"});
 const client=createDurableClient({transport,scope,outbox,cache,newId:()=>"fixture-"+crypto.randomUUID()});
 const $=id=>document.getElementById(id),el=(tag,t=null,attrs={})=>{const n=document.createElement(tag);if(t!==null)n.textContent=t;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -36,7 +36,23 @@ function render(){
  $("nav").replaceChildren(...["Today","Program","Workout","Progress","Recovery"].map(t=>{const b=button(t,()=>{tab=t;render();},blocked||t==="Workout"&&!selectedSession);if(t===tab)b.setAttribute("aria-current","page");return b;}));
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(batchUnavailable){out.append(el("p","Local workout storage needs review. No writes enabled."),button("Reload saved records",()=>location.reload()));return;}
- if(batch){renderOfflineSession({batch,out,el,card,button,act:action,offlineShell,sync:async()=>{const result=await syncOfflineBatch({scope:deviceScope,store:batchStore,transport,confirmed:true});if(result.status==="synced"){date=batch.packet.date;tab="Today";selectedSession=null;await client.read(date);}return result.status==="conflict"?{...result,reason:"Server conflict. Pending entries retained."}:result;},append:async(kind,fields)=>{await batchStore.apply({type:"append",kind,fields,id:"fixture-"+crypto.randomUUID(),now:Date.now()});return {status:"local-saved"};},pause:async()=>{await batchStore.apply({type:'pause-local'});return {status:'local-saved'};},resume:async()=>{await batchStore.apply({type:'resume-local',confirmed:true});return {status:'local-saved'};},discard:async()=>{await batchStore.apply({type:"discard-empty",confirmed:true});await client.read(batch.packet.date);return {status:"local-saved"};},reopen:()=>location.reload()});return;}
+ if(batch){
+  const all=[{packet:batch.packet,localPaused:batch.localPaused},...(batch.additional??[])];
+  const selected=all.find(x=>x.packet.sessionId===travelSession)??all[0],p=selected.packet;
+  travelSession=p.sessionId;
+  const n=card("Downloaded travel workouts");
+  n.append(el("p",all.length+" of 7 sessions downloaded · "+batch.commands.length+" local actions · "+batch.receipts.length+" acknowledged"));
+  n.append(el("p","Up to seven days of local capture per travel download. Synchronization sends all saved actions in order and releases all downloads, including unused ones."));
+  const lab=el("label","Downloaded session"),sel=el("select",null,{"aria-label":"Downloaded session"});
+  for(const x of all){const q=x.packet;sel.append(el("option",q.date+" · "+q.title,{value:q.sessionId}));}sel.value=p.sessionId;sel.addEventListener("change",()=>{travelSession=sel.value;render();});lab.append(sel);n.append(lab);
+  if(!offlineShell&&!batch.sealed&&batch.packet.captureDays===7&&all.length<7){
+   const dl=el("label","Additional workout date"),ds=el("select",null,{"aria-label":"Additional workout date"});for(const d of ["2027-09-01","2027-09-02","2027-09-03"])ds.append(el("option",d,{value:d}));ds.value=travelDate;ds.addEventListener("change",()=>{travelDate=ds.value;travelChoices=[];render();});dl.append(ds);n.append(dl,button("Find additional workouts",()=>action(async()=>{const fresh=await transport.read(travelDate);if(fresh.version!==batch.packet.baseVersion){travelChoices=[];return {status:"review",reason:"Saved version changed. Synchronize or review the existing trip first."};}travelChoices=(fresh.day.workout.sessions??[]).filter(x=>!all.some(y=>y.packet.sessionId===x.id)&&["scheduled","started"].includes(x.status.lifecycle)).map(x=>({id:x.id,title:x.title}));return {status:"local-saved"};},"Additional workout search complete.")));
+   for(const x of travelChoices)n.append(button("Download additional session — "+x.title,()=>action(async()=>{const fresh=await transport.read(travelDate);await batchStore.apply({type:"download-additional",report:fresh,sessionId:x.id,now:Date.now()});travelSession=x.id;travelChoices=[];return {status:"local-saved"};},"Additional workout downloaded.")));
+  }
+  out.append(n);
+  const local={...batch,packet:p,localPaused:selected.localPaused,commands:batch.commands.filter(c=>c.sessionId===p.sessionId),receipts:batch.receipts.filter(r=>batch.commands.some(c=>c.sessionId===p.sessionId&&c.id===r.commandId))};
+  renderOfflineSession({batch:local,tripCommands:batch.commands.length,out,el,card,button,act:action,offlineShell,sync:async()=>{const result=await syncOfflineBatch({scope:deviceScope,store:batchStore,transport,confirmed:true});if(result.status==="synced"){date=p.date;tab="Today";selectedSession=null;travelSession=null;travelChoices=[];await client.read(date);}return result.status==="conflict"?{...result,reason:"Server conflict. Pending entries retained."}:result;},append:async(kind,fields)=>{await batchStore.apply({type:"append",sessionId:p.sessionId,kind,fields,id:"fixture-"+crypto.randomUUID(),now:Date.now()});return {status:"local-saved"};},pause:async()=>{await batchStore.apply({type:"pause-local",sessionId:p.sessionId});return {status:"local-saved"};},resume:async()=>{await batchStore.apply({type:"resume-local",sessionId:p.sessionId,confirmed:true});return {status:"local-saved"};},discard:async()=>{const remaining=await batchStore.apply({type:"discard-empty",sessionId:p.sessionId,confirmed:true});travelSession=null;travelChoices=[];if(!remaining)await client.read(p.date);return {status:"local-saved"};},reopen:()=>location.reload()});return;
+ }
  if(st.pending){
   const n=card(st.status==="conflict"?"Another change needs review":"Save status");
   n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"A pending save was kept in this browser. The result is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type),el("pre",JSON.stringify(st.pending.command,null,2),{class:"workspace-source"}));
@@ -59,7 +75,7 @@ function render(){
  if(paused)out.append(el("p","Sample logging paused. Resume is not medical clearance."));
  if(tab==="Today"){
   if(!sessions.length)out.append(el("p",day.source.candidate?.dayType==="rest"?"Planned rest day.":"No assigned workouts."));
-  for(const s of sessions){const n=card(s.title);n.append(el("p",s.status.completedBouts+"/"+s.status.plannedBouts+" prescribed bouts completed"),button("Open workout",()=>{selectedSession=s.id;step=Math.max(0,s.sequence.findIndex(t=>!s.lines.find(l=>l.id===t.lineId).attempts.some(a=>a.bout===t.bout)));tab="Workout";render();}));if(!offlineShell&&!paused&&["scheduled","started"].includes(s.status.lifecycle))n.append(button("Download session for offline logging",()=>action(async()=>{const fresh=await transport.read(date);if(fresh.version!==r.version)return {status:"review",reason:"Refresh before downloading."};await batchStore.apply({type:"download",report:fresh,sessionId:s.id,now:Date.now()});return {status:"local-saved"};},"Workout downloaded. Local logging only.")));out.append(n);}
+  for(const s of sessions){const n=card(s.title);n.append(el("p",s.status.completedBouts+"/"+s.status.plannedBouts+" prescribed bouts completed"),button("Open workout",()=>{selectedSession=s.id;step=Math.max(0,s.sequence.findIndex(t=>!s.lines.find(l=>l.id===t.lineId).attempts.some(a=>a.bout===t.bout)));tab="Workout";render();}));if(!offlineShell&&!paused&&["scheduled","started"].includes(s.status.lifecycle))n.append(button("Download session for offline logging",()=>action(async()=>{const fresh=await transport.read(date);if(fresh.version!==r.version)return {status:"review",reason:"Refresh before downloading."};await batchStore.apply({type:"download",report:fresh,sessionId:s.id,now:Date.now(),captureDays:7});return {status:"local-saved"};},"Workout downloaded. Local logging only.")));out.append(n);}
  }else if(tab==="Program"){
   editor.program(r,out);
  }else if(tab==="Workout"&&s){
