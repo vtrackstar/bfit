@@ -1,0 +1,33 @@
+name: Advanced shell origin-loss qualification
+on:
+  push:
+    branches: [test/advanced-shell-origin-loss-2026-12-10]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    defaults:
+      run:
+        working-directory: technical/advanced-tracking
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Install pinned browser dependency
+        run: |
+          python3 -m venv /tmp/bfit-browser-venv
+          /tmp/bfit-browser-venv/bin/python -m pip install playwright==1.51.0
+          /tmp/bfit-browser-venv/bin/python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Execute unchanged durable workout scenarios
+        env:
+          BFIT_BROWSER: ${{ matrix.browser }}
+        run: /tmp/bfit-browser-venv/bin/python check_durable_workspace_browser.py
