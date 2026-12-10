@@ -9,6 +9,7 @@ on:
       - 'technical/backend/test_hosted_sync_postgres_restore.py'
       - 'technical/backend/*hosted_session_projection_candidate.py'
       - 'technical/backend/*hosted_session_sync_rehearsal.py'
+      - 'technical/provider-sandbox/*edge-auth-boundary-candidate.mjs'
       - '.github/workflows/bfit-hosted-sync-admission.yml'
 permissions:
   contents: read
@@ -58,3 +59,15 @@ jobs:
         run: python3 -m pip install 'psycopg[binary]==3.2.9'
       - run: python3 -m unittest -v technical.backend.test_hosted_session_projection_candidate
       - run: python3 -m unittest -v technical.backend.test_hosted_session_sync_rehearsal
+  edge-auth-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: node --test technical/provider-sandbox/test-edge-auth-boundary-candidate.mjs
