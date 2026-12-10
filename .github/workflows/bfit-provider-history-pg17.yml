@@ -57,13 +57,10 @@ jobs:
       - name: Qualify actual restricted private service login and reuse
         run: python -m unittest -v technical.backend.test_private_service_connection_fixture
       - name: Qualify purpose-separated signing key rotation
-        if: github.ref_name == 'candidate/private-key-rotation-2026-12-10' || github.ref_name == 'candidate/private-concurrent-fences-2026-12-10' || github.ref_name == 'candidate/private-server-clock-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_key_rotation_fixture technical.backend.test_rotated_private_transaction_fixture
       - name: Qualify concurrent restricted connections and revocation ordering
-        if: github.ref_name == 'candidate/private-concurrent-fences-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_concurrent_fences_fixture
       - name: Qualify database-owned clock and final expiry rollback
-        if: github.ref_name == 'candidate/private-server-clock-2026-12-10'
         run: python -m unittest -v technical.backend.test_trusted_private_clock_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
