@@ -1,5 +1,6 @@
 """Loopback-only fictional browser harness. Never deploy or use real records."""
 import json
+import hashlib
 import secrets
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,7 +11,8 @@ from workspace_journal_fixture import WorkspaceJournal, run_bridge
 ROOT=Path(__file__).resolve().parent
 DAY='2027-09-01'
 SCOPE=dict(tenant='fixture-team',subject='fixture-owner',epoch=1)
-ASSETS={'/durable-workout-ui.fixture.mjs':'text/javascript',
+ASSETS={'/offline-workout.fixture.html':'text/html; charset=utf-8',
+        '/durable-workout-ui.fixture.mjs':'text/javascript',
         '/workspace-prescription-cache.fixture.mjs':'text/javascript',
         '/workspace-outbox.fixture.mjs':'text/javascript',
         '/durable-workout-editor.fixture.mjs':'text/javascript',
@@ -44,6 +46,9 @@ def create_server(path,*,fictional=False):
     token=journal.issue(SCOPE['tenant'],SCOPE['subject'],fictional=True)
     seed(journal,token)
     nonce=secrets.token_hex(32)
+    worker=(ROOT/'workspace-shell-worker.fixture.js').read_text()
+    build=hashlib.sha256(worker.encode()+b''.join((ROOT/p[1:]).read_bytes() for p in sorted(ASSETS))).hexdigest()[:24]
+    worker=worker.replace('__SHELL_BUILD__',build).encode()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def reply(self,status,body,kind='application/json'):
@@ -52,7 +57,7 @@ def create_server(path,*,fictional=False):
             self.send_header('Cache-Control','no-store')
             self.send_header('X-Content-Type-Options','nosniff')
             self.send_header('Referrer-Policy','no-referrer')
-            self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+            self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
             self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
         def host_ok(self):
             return self.headers.get('Host')==f'127.0.0.1:{self.server.server_port}'
@@ -64,6 +69,8 @@ def create_server(path,*,fictional=False):
             if u.path=='/' and not u.query:
                 page=(ROOT/'durable-workout.fixture.html').read_text().replace('__FIXTURE_NONCE__',nonce)
                 return self.reply(200,page.encode(),'text/html; charset=utf-8')
+            if u.path=='/workspace-shell-worker.fixture.js' and not u.query:
+                return self.reply(200,worker,'text/javascript')
             if u.path in ASSETS and not u.query:
                 return self.reply(200,(ROOT/u.path[1:]).read_bytes(),ASSETS[u.path])
             if u.path!='/fixture/report' or not self.authorized():return self.reply(403,dict(status='unavailable'))
