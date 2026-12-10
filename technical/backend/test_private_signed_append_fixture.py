@@ -1,9 +1,10 @@
 """Private signed atomic append + historical readback, synthetic transport only."""
-import copy,json,os,secrets,unittest
+import copy,json,os,secrets,unittest,hashlib,hmac
 from psycopg.types.json import Jsonb
 from psycopg.errors import InsufficientPrivilege
 from .store import connect
 from .hosted_increment_admission_ticket import issue
+from .hosted_increment_admission_contract import matches
 from .test_hosted_increment_admission_ticket import envelope
 from .test_private_session_fence_fixture import ROOT,SCHEMA,OWNER,ENTRY,A,B,S,X,Y
 from .test_all_scope_delta_transport_candidate import compact,definition
@@ -15,7 +16,7 @@ class PrivateSignedAppend(unittest.TestCase):
     def test_all_scope_private_transaction(self):
         key=secrets.token_bytes(32);seal="c"*64
         seed=[[k,compact({"note":"start 🏃 café","history":[]})] for k in sorted(KEYS)]
-        rows=copy.deepcopy(seed);history=[compact(seed)];denials=0
+        rows=copy.deepcopy(seed);history=[compact(seed)];denials=0;receipt_denials=0;receipts=[]
         with connect() as db,db.transaction(force_rollback=True):
             db.execute("SET LOCAL statement_timeout='10s'")
             db.execute("SET LOCAL lock_timeout='5s'")
@@ -29,6 +30,13 @@ class PrivateSignedAppend(unittest.TestCase):
                 db.execute(definition(source,name))
             for file in ("sql_admission_ticket_fixture.sql","private_session_fence_fixture.sql","all_scope_delta_transport_candidate.sql","private_signed_append_fixture.sql"):
                 db.execute((ROOT/"candidates"/file).read_text())
+            # Exact reviewed verifier source, separate read domain. No caller can sign.
+            verifier=(ROOT/"candidates/sql_admission_ticket_fixture.sql").read_text()
+            self.assertEqual(verifier.count("bfit_admission_fixture.verify_ticket("),2)
+            self.assertEqual(verifier.count("bfit-fixture-hosted-increment-admission-v1"),1)
+            verifier=verifier.replace("bfit_admission_fixture.verify_ticket(","bfit_admission_fixture.verify_receipt_ticket(").replace("bfit-fixture-hosted-increment-admission-v1","bfit-fixture-hosted-retry-readback-v1")
+            db.execute(verifier)
+            db.execute((ROOT/"candidates/private_receipt_readback_fixture.sql").read_text())
             db.execute("INSERT INTO "+SCHEMA+".key_slot VALUES (true,%s,%s)",(key,seal))
             for sub,account in ((A,X),(B,Y)):
                 db.execute("INSERT INTO "+SCHEMA+".subject_state VALUES (%s,true,false,false,NULL,'authenticated')",(sub,))
@@ -46,6 +54,20 @@ class PrivateSignedAppend(unittest.TestCase):
                 return db.execute("SELECT count(*) n FROM "+SCHEMA+".event").fetchone()["n"]
             def read(account,rev):
                 return db.execute("SELECT "+SCHEMA+".recover(%s,%s) raw",(account,rev)).fetchone()["raw"]
+            def read_ticket(e):
+                fresh=dict(e,issuedAt=3000,expiresAt=4000)
+                self.assertTrue(matches(fresh,fresh,3001))
+                raw=b"bfit-fixture-hosted-retry-readback-v1\x00"+json.dumps(fresh,sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode("ascii")
+                return dict(envelope=fresh,tag=hmac.new(key,raw,hashlib.sha256).hexdigest())
+            def receipt(t,rev,intent,digest,now=3001,account=X):
+                db.execute("SET LOCAL ROLE "+ENTRY)
+                try:
+                    return db.execute("SELECT "+SCHEMA+".receipt_fixture(%s,%s,%s,%s,%s,%s) r",(Jsonb(t),account,intent,rev,digest,now)).fetchone()["r"]
+                finally:db.execute("RESET ROLE")
+            def receipt_deny(t,rev,intent,digest,now=3001,account=X):
+                nonlocal receipt_denials
+                self.assertEqual(receipt(t,rev,intent,digest,now,account),dict(status="review-required",releaseAdmission=False))
+                receipt_denials+=1
             for i,(family,_) in enumerate(seed):
                 rev=i+1;new=copy.deepcopy(rows)
                 new[i][1]=compact({"note":"start 🏃 café","history":["done"]})
@@ -63,9 +85,24 @@ class PrivateSignedAppend(unittest.TestCase):
                 deny(t=issue(key,dict(e,scope=other),1001,review=lambda _:True))
                 multi=copy.deepcopy(new);multi[(i+1)%9][1]=compact({"history":["unexpected"]})
                 deny(t=issue(key,dict(e,candidateDigest=raw_digest(multi)),1001,review=lambda _:True),p=compact(multi))
+                rt=read_ticket(e)
+                receipt_deny(rt,rev+1,intent,e["candidateDigest"]) # not committed yet
+                self.assertEqual(call(rt,rev,intent,payload,now=3001,final_now=3002),dict(status="review-required",releaseAdmission=False))
+                self.assertEqual(state(),old_state);self.assertEqual(count(),old_count);receipt_denials+=1
                 self.assertEqual(call(ticket,rev,intent,payload),dict(status="fixture-committed",revision=rev+1,digest=e["candidateDigest"],releaseAdmission=False))
                 old_state=state();old_count=count()
-                deny() # no second mutation; exact retry receipt is a separate gate
+                deny() # append remains strictly mutation-only
+                want=dict(status="fixture-replay-noop",revision=rev+1,digest=e["candidateDigest"],releaseAdmission=False)
+                self.assertEqual(receipt(rt,rev+1,intent,e["candidateDigest"]),want)
+                self.assertEqual(receipt(rt,rev+1,intent,e["candidateDigest"]),want)
+                receipts.append((rt,rev+1,intent,e["candidateDigest"],want))
+                receipt_deny(ticket,rev+1,intent,e["candidateDigest"],now=1001) # valid write-domain signature, wrong purpose
+                receipt_deny(rt,rev+1,intent,e["candidateDigest"],now=4000)
+                receipt_deny(rt,rev+1,intent,"0"*64)
+                receipt_deny(rt,rev+1,intent,e["candidateDigest"],account=Y)
+                receipt_deny(rt,rev+1,"fixture-rival",e["candidateDigest"])
+                receipt_deny(dict(rt,tag="0"*64),rev+1,intent,e["candidateDigest"])
+                self.assertEqual(state(),old_state);self.assertEqual(count(),old_count)
                 rows=new;history.append(payload)
                 self.assertEqual(count(),rev)
                 for n,raw in enumerate(history,1):self.assertEqual(read(X,n),raw)
@@ -82,7 +119,25 @@ class PrivateSignedAppend(unittest.TestCase):
                         db.execute("SET LOCAL ROLE "+role)
                         db.execute("SELECT "+SCHEMA+".append_fixture(NULL,NULL,NULL,NULL,NULL,NULL,NULL)")
                 denials+=1
+            # Older committed receipts remain available after later revisions.
+            for rt,n,intent,digest,want in receipts:
+                self.assertEqual(receipt(rt,n,intent,digest),want)
+            rt,n,intent,digest,want=receipts[0]
+            for table,assignment in (("account_state","consent_enabled=false"),("account_state","epoch=4"),("subject_state","deleted=true"),("session_state","not_after=3001"),("account_state","digest=repeat('0',64)"),("event","fingerprint=repeat('0',64)")):
+                with db.transaction(force_rollback=True):
+                    db.execute("UPDATE "+SCHEMA+"."+table+" SET "+assignment)
+                    receipt_deny(rt,n,intent,digest)
+                self.assertEqual(receipt(rt,n,intent,digest),want)
+            for role in ("anon","authenticated","service_role"):
+                with self.assertRaises(InsufficientPrivilege):
+                    with db.transaction():
+                        db.execute("SET LOCAL ROLE "+role)
+                        db.execute("SELECT "+SCHEMA+".receipt_fixture(NULL,NULL,NULL,NULL,NULL,NULL)")
+                receipt_denials+=1
+            self.assertEqual(count(),9)
             self.assertEqual(denials,70)
+            self.assertEqual(receipt_denials,81)
         with connect() as db:
             self.assertIsNone(db.execute("SELECT to_regnamespace(%s) n",(SCHEMA,)).fetchone()["n"])
         print(json.dumps(dict(audit="private-signed-all-scope-append-fixture",scopes=9,transitions=9,recoveredRevisions=10,denials=denials,rivalPreserved=True,finalExpiryRollback=True,privateEntryOnly=True,rollback=True,actualNativeOrigin=False,hostedWriteEnabled=False,releaseAdmission=False)))
+        print(json.dumps(dict(audit="private-receipt-readback-fixture",scopes=9,receipts=9,denials=receipt_denials,domainSeparated=True,olderReceiptsPreserved=True,duplicateEffects=0,rollback=True,hostedWriteEnabled=False,releaseAdmission=False)))
