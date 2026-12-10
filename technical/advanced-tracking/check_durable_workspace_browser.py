@@ -176,6 +176,7 @@ def run():
                 assert '/' not in assets['urls'] and not any(x.startswith('/fixture/') for x in assets['urls'])
                 assert 'name="fixture-nonce" content=""' in assets['html']
                 v=journal.read(token)['version']
+                server.fixture_network_available=False
                 travel.set_offline(True)
                 assert traveler.evaluate('navigator.onLine') is False
                 traveler.reload()
@@ -187,6 +188,7 @@ def run():
                 # Close the page, then open a new page with no network.
                 traveler.close();traveler=travel.new_page();traveler.goto(url)
                 expect(traveler.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
+                server.fixture_network_available=True
                 travel.set_offline(False);click(traveler,'Reconnect and refresh');ready(traveler)
                 assert traveler.locator('meta[name="fixture-nonce"]').get_attribute('content')
                 assert journal.read(token)['version']==v
