@@ -43,20 +43,25 @@ def run():
                 timer()
                 assert journal.report(token,date=date)==before
                 click('Start interval timer');click('Today');click('Open workout')
-                expect(page.get_by_text('Timer idle',exact=True)).to_be_visible()
+                expect(page.get_by_text('Timer paused',exact=True)).to_be_visible()
+                click('Stop interval timer')
                 click('Today')
                 click('Prepare offline opening')
                 expect(page.locator('#shell-status')).to_have_text('Offline opening prepared on this browser.',timeout=20000)
                 click('Download session for offline logging');msg('Workout downloaded. Local logging only.')
                 timer()
+                click('Start interval timer');click('Pause interval timer')
                 server.fixture_network_available=False;ctx.set_offline(True)
                 page.reload();expect(page.get_by_role('heading',name='Downloaded workout — offline logging')).to_be_visible(timeout=20000)
                 assert page.locator('meta[name="fixture-nonce"]').get_attribute('content')==''
-                timer()
+                expect(page.get_by_text('Timer paused',exact=True)).to_be_visible()
+                expect(page.get_by_text('Previous timer checkpoint restored paused. Resume only when ready.')).to_be_visible()
+                click('Stop interval timer');timer()
                 click('Start interval timer');click('Pause local logging');msg('Local logging paused.')
                 assert page.get_by_role('heading',name='Reviewed interval timer').count()==0
                 click('Resume local logging');msg('Local logging resumed.')
-                expect(page.get_by_text('Timer idle',exact=True)).to_be_visible()
+                expect(page.get_by_text('Timer paused',exact=True)).to_be_visible()
+                click('Stop interval timer')
                 assert journal.report(token,date=date)==before
                 assert not before['ledger']['attemptHeads']
                 ctx.close();browser.close()
