@@ -371,6 +371,7 @@ jobs:
           BFIT_NATIVE_ADMISSION_WRITER: '1'
           BFIT_NATIVE_ORIGIN_TRANSPORT: '1'
           BFIT_REQUEST_CLOCK_NATIVE_ORIGIN: '1'
+          BFIT_SQL_NATIVE_ADMISSION_WRITER: '1'
         run: |
           node technical/provider-sandbox/build-portable-native-review.mjs
           node technical/provider-sandbox/build-portable-increment-replay-candidate.mjs
@@ -383,7 +384,7 @@ jobs:
           python -m py_compile technical/backend/run_native_origin_transport_parity.py
           node --check technical/provider-sandbox/check-portable-native-increment-origin.fixture.mjs
           python -m unittest technical.backend.test_hosted_native_admission_bridge_fixture
-          python -m py_compile technical/backend/native_admission_writer_rehearsal.py technical/backend/run_native_admission_bridge_qualification.py
+          python -m py_compile technical/backend/native_admission_writer_rehearsal.py technical/backend/run_native_admission_bridge_qualification.py technical/backend/sql_admission_writer_fixture.py
           node --check technical/combined-qualification/durable-initial-http-fixture.mjs
           python -m py_compile technical/backend/run_actual_native_initial_roundtrip.py
           node technical/native-reliability/check-connected-release2-native-browser.mjs
