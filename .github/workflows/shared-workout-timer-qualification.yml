@@ -1,0 +1,36 @@
+name: Shared workout timer qualification
+on:
+  push:
+    branches: [test/advanced-workout-current-timer-context-2026-12-10]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/advanced-tracking/check-durable-guidance-timer.fixture.mjs
+      - run: node technical/advanced-tracking/check-guidance-timer-current-context.fixture.mjs
+      - run: node --input-type=module -e "import {runSyntheticTests} from './technical/advanced-tracking/check-offline-workout-batch.fixture.mjs'; console.log(await runSyntheticTests(), 'offline batch assertions passed')"
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      BFIT_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m venv /tmp/bfit-shared-timer
+      - run: /tmp/bfit-shared-timer/bin/pip install playwright==1.51.0
+      - run: /tmp/bfit-shared-timer/bin/python -m playwright install --with-deps "$BFIT_BROWSER"
+      - run: /tmp/bfit-shared-timer/bin/python technical/advanced-tracking/check_guidance_timer_shared_browser.py
