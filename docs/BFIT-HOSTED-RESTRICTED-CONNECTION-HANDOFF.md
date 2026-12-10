@@ -19,3 +19,10 @@ The connected tools currently cannot securely set repository or Edge Function se
 
 ## Current boundary
 No provisioned credentials, no real pooler connection, no app deployment, no account/history or consent changes. ECAS checkpoint is source of truth.
+
+## December 10 final pre-provisioning gate
+Actual hosted rollback-only dry run created the exact proposed NOLOGIN role, set role logging and read-only/timeout defaults, then checked catalog ACLs. Intentional P0001 rollback marker: private_table_access=0 bfit_rpc_access=0 memberships=0 schema_create=0 settings_verified=1. Follow-up count=0. No role or secrets persist. This proves catalog compatibility, not effective settings after connecting through Supavisor. No global grants changed.
+
+The actual job now requires an explicit manual workflow_dispatch on feature/bfit-combined-account-offline-2026-12-09 and BFIT_HOSTED_TLS_PROBE_ENABLED=1, after the workflow is made available for dispatch. A routine push cannot activate the credentialed job. GitHub requires workflow_dispatch definition on default branch; if absent there, use the pre-reviewed candidate's existing push-gated workflow only after a deliberate owner-approved opt-in, or an explicit approved default-branch workflow-only change; do not merge app code to default just to dispatch. Keep flag off until that path is verified.
+
+Owner setup should be limited to safe credential provisioning; assistant can prepare restricted NOLOGIN role after readiness and verify metadata. Never reset or share existing postgres password solely for the probe. Credential/CA secret names in this document remain exact. CA hash on Windows PowerShell: (Get-FileHash -Algorithm SHA256 -LiteralPath 'path-to-downloaded-ca.pem').Hash.ToLowerInvariant(). Use the same PEM bytes in the Actions secret, not re-encoded text. Confirm no added spend. After secure provisioning, validate actual connection and settings twice, then revoke/remove dedicated credential and probe role, with sanitized cleanup evidence. Do not authorize hosted writes on the basis of this probe alone.
