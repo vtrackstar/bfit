@@ -2,13 +2,16 @@
 Never emit tokens, credentials, user identifiers, bodies, or raw exceptions.
 The positive stage requires a dedicated, preverified fictional test account.
 """
-import json,os,re,ssl,sys,urllib.request,urllib.error
+import json,os,re,ssl,sys,uuid,urllib.request,urllib.error
 
 BASE="https://plymigufepnnlzgybpuh.supabase.co"
 KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"  # Public client key, not a credential for privileged access.
 AUTH=BASE+"/auth/v1"
 EDGE=BASE+"/functions/v1/bfit-auth-qualification"
 SESSION=BASE+"/rest/v1/rpc/bfit_qa_session_active"
+SYNC=BASE+"/rest/v1/rpc/bfit_qa_sync_probe"
+MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
+HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
 class Hold(Exception):pass
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -21,7 +24,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -53,6 +56,12 @@ def request(method,url,*,token=None,payload=None,read=False):
                 print("edge gateway classification: unavailable",flush=True)
         return e.code,None
 
+def sync_packet(rid,operation="commit",revision=0,marker=None):
+    return {"p_operation":operation,"p_request_id":rid,"p_expected_revision":revision,"p_payload":MARKER if marker is None else marker}
+
+def sync_call(token,rid,operation="commit",revision=0,marker=None):
+    return request("POST",SYNC,token=token,payload=sync_packet(rid,operation,revision,marker),read=True)
+
 def negative():
     rejected=[]
     for stage,url,method,token in (
@@ -73,6 +82,9 @@ def negative():
         status,_=request("POST",SESSION,token=t,payload={})
         print(stage+": HTTP "+str(status),flush=True)
         require(status in (401,403),"session-rpc-unauthorized")
+    for t in (None,"a.b.c"):
+        code,_=sync_call(t,str(uuid.uuid4()))
+        require(code in (401,403),"sync-unauthorized")
     print("HOSTED_NEGATIVE_PASS")
 
 def positive():
@@ -81,7 +93,7 @@ def positive():
     require(bool(email and password),"disposable-credentials-not-configured")
     require(bool(re.fullmatch(r"bfit-qa-[a-z0-9._-]+@example\.(?:com|org|net)",email)),"fictional-email-required")
     require(len(password)>=16,"disposable-password-policy")
-    token=None;refresh=None;logout_ok=False
+    token=None;refresh=None;logout_ok=False;rid=str(uuid.uuid4());probe_started=False
     try:
         code,s=request("POST",AUTH+"/token?grant_type=password",payload={"email":email,"password":password},read=True)
         require(code==200 and s,"login")
@@ -97,6 +109,18 @@ def positive():
         code,active=request("POST",SESSION,token=token,payload={},read=True)
         require(code==200 and active is True,"active-session-row")
         print("actual-session-row-active: passed")
+        require(sync_call(token,rid,revision=1)==(200,HOLD),"sync-stale-revision")
+        require(sync_call(token,rid,marker={"kind":"not-allowed"})==(200,HOLD),"sync-invalid-marker")
+        probe_started=True
+        require(sync_call(token,rid)==(200,{"status":"committed","revision":1,"releaseAdmission":False}),"sync-commit")
+        require(sync_call(token,rid)==(200,{"status":"replay-noop","revision":1,"releaseAdmission":False}),"sync-idempotence")
+        require(sync_call(token,rid,"read")== (200,{"status":"readback","revision":1,"payload":MARKER,"releaseAdmission":False}),"sync-readback")
+        require(sync_call(token,str(uuid.uuid4()))==(200,HOLD),"sync-competing-request")
+        require(sync_call(token,str(uuid.uuid4()),"read")==(200,HOLD),"sync-foreign-request")
+        require(sync_call(token,rid,"cleanup")== (200,{"status":"cleaned","releaseAdmission":False}),"sync-cleanup")
+        probe_started=False
+        require(sync_call(token,rid,"read")==(200,HOLD),"sync-cleanup-readback")
+        print("actual-fictional-sync-commit-readback-replay-conflict-cleanup: passed")
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
         require(code in (200,204),"logout")
         logout_ok=True
@@ -110,8 +134,14 @@ def positive():
         code,active=request("POST",SESSION,token=token,payload={},read=True)
         require((code==200 and active is False) or code in (401,403),"revoked-session-row")
         print("actual-session-after-logout: denied")
+        code,v=sync_call(token,rid)
+        require((code==200 and v==HOLD) or code in (401,403),"revoked-sync-write")
+        print("actual-sync-after-logout: denied")
         print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
+        if token and probe_started:
+            try:sync_call(token,rid,"cleanup")
+            except Exception:pass
         if token and not logout_ok:
             code,_=request("POST",AUTH+"/logout?scope=local",token=token)
             require(code in (200,204),"cleanup-unconfirmed")
