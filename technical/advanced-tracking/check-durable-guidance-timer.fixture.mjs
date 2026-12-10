@@ -57,3 +57,23 @@ assert.throws(()=>storage(recovered,{type:"delete",revision:2}));
 assert.throws(()=>storage(recovered,{type:"delete",revision:1,confirmed:true}));
 assert.equal(storage(recovered,{type:"delete",revision:2,confirmed:true}),null);
 console.log("Timer store transition checks passed");
+
+import {bindDownloadedTimer} from "./guidance-timer-workout-binding.fixture.mjs";
+const scope={tenant:"fixture-team",subject:"fixture-owner",device:"fixture-device",epoch:1};
+const packet={scope,baseVersion:4,downloadedAt:1000,captureDays:7,sessionId:"fixture-session",wasStarted:true,lines:[{id:"fixture-line"}],sequence:[{lineId:"fixture-line",bout:1},{lineId:"fixture-line",bout:2}]};
+const batch={packet,localPaused:false,sealed:false,conflict:null,commands:[]};
+const binding={scope,batch,sessionId:packet.sessionId,lineId:"fixture-line",bout:1,timerId:"fixture-timer",phases:[{kind:"rest",ms:5000}],now:2000};
+const bound=bindDownloadedTimer(binding);
+assert.equal(bound.identity.packet,"fixture-packet-4-1000");
+assert.equal(bound.identity.bout,1);
+assert.notEqual(bindDownloadedTimer({...binding,batch:{...batch,packet:{...packet,baseVersion:5}}}).identity.packet,bound.identity.packet);
+for(const patch of [{sealed:true},{conflict:{}},{localPaused:true},{packet:{...packet,wasStarted:false}},{commands:[{sessionId:packet.sessionId,type:"close"}]},{commands:[{sessionId:packet.sessionId,type:"record",lineId:"fixture-line",bout:1}]},{packet:{...packet,scope:{...scope,subject:"fixture-other"}}},{additional:[{packet,localPaused:false}]}]){
+ assert.throws(()=>bindDownloadedTimer({...binding,batch:{...batch,...patch}}));
+}
+for(const patch of [{bout:3},{lineId:"fixture-missing"},{now:999},{now:1000+7*86400000+1},{sessionId:"fixture-missing"}]){
+ assert.throws(()=>bindDownloadedTimer({...binding,...patch}));
+}
+const second={...packet,sessionId:"fixture-second"};
+assert.equal(bindDownloadedTimer({...binding,sessionId:second.sessionId,batch:{...batch,localPaused:true,additional:[{packet:second,localPaused:false}]}}).identity.session,second.sessionId);
+assert.equal(bindDownloadedTimer({...binding,batch:{...batch,commands:[{sessionId:packet.sessionId,type:"record",lineId:"fixture-line",bout:2}]}}).identity.bout,1);
+console.log("Workout-specific timer binding checks passed");
