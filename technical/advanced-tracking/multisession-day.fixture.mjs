@@ -12,7 +12,7 @@ function buildDay(parse){
   if(!positive(+a)||!positive(+b)||(c&&!positive(+c)))return null;
   const reps=basis?+a*+b*(basis==="per side"?2:1):null;
   const warnings=[];if(!basis)warnings.push("confirm repetition count basis");if(!c)warnings.push("contacts unspecified; do not infer from repetitions");
-  return {raw,kind:"plyometric",context:{exercise:exercise.toLowerCase(),basis:basis??null,contactsPerRep:c?+c:null},planned:{repetitions:reps,contacts:c&&reps!==null?reps*+c:null},warnings,status:warnings.length?"review":"candidate",actual:null,assignmentAuthorized:false};
+  return {raw,kind:"plyometric",context:{exercise:exercise.toLowerCase(),basis:basis??null,contactsPerRep:c?+c:null},segments:[{count:+a,reps:+b,role:"work"}],planned:{repetitions:reps,contacts:c&&reps!==null?reps*+c:null},warnings,status:warnings.length?"review":"candidate",actual:null,assignmentAuthorized:false};
  }
  function station(raw,rounds){
   const m=raw.match(/^(.{1,100})\s+x\s*(\d+)\s+per round$/i);
