@@ -139,7 +139,29 @@ def run():
                   return {success:results.filter(x=>x.status==='fulfilled').length,failed:results.filter(x=>x.status==='rejected').length,pending:!!saved,isolated:isolated===null};
                 }""")
                 assert result==dict(success=1,failed=1,pending=True,isolated=True)
+                # Previously loaded plans remain available without the report API.
+                page.get_by_label('Sample date').select_option('2027-09-01');ready(page)
+                page.get_by_label('Sample date').select_option('2027-09-03');ready(page)
+                page.route('**/fixture/report?*',lambda route:route.abort())
+                click(page,'Refresh saved records')
+                expect(page.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
+                expect(page.get_by_text('Read-only. Actual results, recovery and pending changes are not included. This may be outdated.')).to_be_visible()
+                assert page.get_by_role('button',name='Record result',exact=True).count()==0
+                page.get_by_label('Cached sample date').select_option('2027-09-01')
+                expect(page.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
+                expect(page.get_by_text('Squat 2x5 @60 kg total · 2 bouts · total',exact=True)).to_be_visible()
+                # Shell still served locally; this tests report outage after a reload, not offline app-shell loading.
+                page.reload()
+                expect(page.get_by_role('heading',name='Offline workout reference')).to_be_visible(timeout=15000)
+                page.unroute('**/fixture/report?*')
+                click(page,'Reconnect and refresh');ready(page)
+                click(page,'Clear offline reference')
+                expect(page.locator('#message')).to_have_text('Offline reference cleared.',timeout=15000)
+                page.route('**/fixture/report?*',lambda route:route.abort())
+                click(page,'Refresh saved records')
+                expect(page.get_by_role('button',name='Reload saved records')).to_be_visible(timeout=15000)
+                assert page.get_by_role('heading',name='Offline workout reference').count()==0
                 context.close();browser.close()
-            print('Durable browser checks passed: reload, draft, lost receipt, retry, stale tab, completion, recovery, narrow viewport, durable authoring, extra work, IndexedDB reload and atomic reservation')
+            print('Durable browser checks passed: reload, draft, lost receipt, retry, stale tab, completion, recovery, narrow viewport, durable authoring, extra work, IndexedDB reload, atomic reservation and offline prescription reference')
         finally:server.shutdown();server.server_close();thread.join(timeout=5)
 if __name__=='__main__':run()
