@@ -11,7 +11,7 @@ def replace(source,old,new):
 
 CLOCK="floor(extract(epoch from clock_timestamp())*1000)::bigint"
 
-def install(db,*,trusted_clock=False,bind_receipt_authority=False,history_export=False):
+def install(db,*,trusted_clock=False,bind_receipt_authority=False,history_export=False,history_restore=False):
     ci_only()
     require(db.info.dbname=="bfit_synthetic" and db.info.host in ("127.0.0.1","::1"),"local fixture required")
     root=ROOT/"candidates"
@@ -30,7 +30,16 @@ def install(db,*,trusted_clock=False,bind_receipt_authority=False,history_export
         require(rotation.count("('append','receipt')")==2,"key purposes changed")
         rotation=rotation.replace("('append','receipt')","('append','receipt','export')")
         rotation=replace(rotation," ELSE\n  IF NOT bfit_admission_fixture.verify_receipt_ticket", " ELSIF p_purpose='export' THEN\n  IF NOT bfit_admission_fixture.verify_export_ticket(k.material,t,p_observed,p_now) THEN RETURN false; END IF;\n ELSE\n  IF NOT bfit_admission_fixture.verify_receipt_ticket")
+    if history_restore:
+        require(history_export and trusted_clock,"restore requires qualified export and clock")
+        restore_verifier=export_verifier.replace("verify_export_ticket","verify_restore_ticket").replace("bfit-fixture-history-export-v1","bfit-fixture-history-restore-v1").replace("fixture-history-export-v1","fixture-history-restore-v1")
+        db.execute(restore_verifier)
+        require(rotation.count("('append','receipt','export')")==2,"restore purpose anchors changed")
+        rotation=rotation.replace("('append','receipt','export')","('append','receipt','export','restore')")
+        rotation=replace(rotation," ELSIF p_purpose='export' THEN"," ELSIF p_purpose='restore' THEN\n  IF NOT bfit_admission_fixture.verify_restore_ticket(k.material,t,p_observed,p_now) THEN RETURN false; END IF;\n ELSIF p_purpose='export' THEN")
     db.execute(rotation)
+    if history_restore:
+        db.execute("GRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_restore_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_key_owner")
     if history_export:
         db.execute("GRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_export_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_key_owner")
     session=(root/"private_session_fence_fixture.sql").read_text()
@@ -78,6 +87,8 @@ def install(db,*,trusted_clock=False,bind_receipt_authority=False,history_export
     db.execute(receipt)
     if history_export:
         db.execute((root/"private_history_export_fixture.sql").read_text())
+    if history_restore:
+        db.execute((root/"private_history_restore_fixture.sql").read_text())
     # No alternate path through the original raw verifier or old key slot.
     require(db.execute("SELECT to_regclass(%s) IS NULL ok",(SCHEMA+".key_slot",)).fetchone()["ok"],"legacy key slot present")
     for role in ("bfit_fixture_session_owner","bfit_fixture_service_entry"):
