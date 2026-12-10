@@ -1,7 +1,7 @@
 // Fixture build only. Use request-local time in the exact qualified portable
 // native and routine validators. No global Date, process TZ or engine mutation.
 import assert from "node:assert/strict";
-import {readFileSync,writeFileSync,lstatSync,mkdirSync,copyFileSync} from "node:fs";
+import {readFileSync,writeFileSync,lstatSync,mkdirSync} from "node:fs";
 import {join,dirname} from "node:path";
 import {createHash} from "node:crypto";
 assert(process.env.CI==="true"&&process.env.BFIT_SERVER_NATIVE_REVIEW==="1"&&process.env.RUNNER_TEMP);
@@ -26,7 +26,7 @@ function wrap(path,s,func,exports){
  for(const name of exports)code=change(code,"export function "+name+"(","function "+name+"(");
  assert(!/^\s*(?:import|export)\s/m.test(code));
  // Reject unreviewed implicit clocks rather than allow a hidden fallback.
- assert(!/\b(?:Date\.now\s*\(|new Date\s*\(\s*\)|getFullYear\s*\(|getMonth\s*\(|getDate\s*\(|globalThis\.Date)\b/.test(code.replace(/^\s*\/\/.*$/gm,"")),"unexpected implicit clock");
+ assert(!/\b(?:Date\.now\s*\(|new Date\s*\(\s*\)|getFullYear\s*\(|getMonth\s*\(|getDate\s*\(|globalThis\.Date)/.test(code.replace(/^\s*\/\/.*$/gm,"")),"unexpected implicit clock");
  const output=imports.join("\n")+"\nimport {makeReviewClock} from \"../request-clock.mjs\";\nexport function "+func+"(epochMs){\n const clock=makeReviewClock(epochMs);\n"+code+"\n return Object.freeze({"+exports.join(",")+"});\n}\n";
  changes.push({path,originalSha256:sha(sources.get(path)),candidateSha256:sha(output)});
  sources.set(path,output);
