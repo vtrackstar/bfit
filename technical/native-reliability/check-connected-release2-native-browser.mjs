@@ -1,7 +1,7 @@
 // Actual public-candidate UI journeys, isolated contexts. No storage seeding,
 // no production writes. Each family reports independently; all must pass.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright";
 import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
 import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
@@ -812,6 +812,12 @@ async function aggregate(name,kind){
      assert.equal(lifecycle.revisions,11);assert.equal(lifecycle.records,9);assert(lifecycle.pausedExportExact&&lifecycle.deletionReviewBlocked&&lifecycle.cloudHistoryPreserved);
      assert.deepEqual(await getSnapshot(p),snapshot,"account lifecycle does not erase local guest records");
      assert.deepEqual(await local.cacheFingerprint(p),cacheBefore);
+     if(process.env.BFIT_HOSTED_NATIVE_CAPTURE==="1"){
+      assert(httpDurable&&process.env.CI==="true"&&process.env.RUNNER_TEMP&&name==="chromium");
+      const payload=JSON.stringify(exported.record.payload);assert(Buffer.byteLength(payload)<=262144);
+      writeFileSync(process.env.RUNNER_TEMP+"/bfit-native-qa-rows.json",payload,{flag:"wx",mode:0o600});
+      console.log(JSON.stringify({audit:"native-provider-input-captured",records:9,bytes:Buffer.byteLength(payload),sha256:digest(payload),fictional:true}));
+     }
      console.log(JSON.stringify({audit:"combined-native-account-lifecycle",...lifecycle,originalDeviceAndCacheExact:true}));
      console.log(JSON.stringify({audit:"combined-http-to-restored-increment-chain",initialRevision:1,finalRevision:11,records:9,additionalBlobs:10,sourceAuthorityAndCacheExact:true,...destination,scope:"HTTP first link; private intercepted restore and CI-only PostgreSQL increments; no live provider"}));
     }

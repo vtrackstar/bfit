@@ -2,7 +2,8 @@
 Never emit tokens, credentials, user identifiers, bodies, or raw exceptions.
 The positive stage requires a dedicated, preverified fictional test account.
 """
-import json,os,re,ssl,sys,uuid,urllib.request,urllib.error
+import hashlib,json,os,re,ssl,sys,uuid,urllib.request,urllib.error
+from pathlib import Path
 
 BASE="https://plymigufepnnlzgybpuh.supabase.co"
 KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"  # Public client key, not a credential for privileged access.
@@ -10,6 +11,7 @@ AUTH=BASE+"/auth/v1"
 EDGE=BASE+"/functions/v1/bfit-auth-qualification"
 SESSION=BASE+"/rest/v1/rpc/bfit_qa_session_active"
 SYNC=BASE+"/rest/v1/rpc/bfit_qa_sync_probe"
+NATIVE=BASE+"/rest/v1/rpc/bfit_qa_native_probe"
 MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
 HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
@@ -24,7 +26,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -38,7 +40,8 @@ def request(method,url,*,token=None,payload=None,read=False):
             require(resp.geturl()==url,"redirect")
             if not read:return resp.status,None
             require("application/json" in resp.headers.get("Content-Type",""),"content-type")
-            raw=resp.read(MAX+1);require(len(raw)<=MAX,"response-bound")
+            limit=1048576 if url==NATIVE else MAX
+            raw=resp.read(limit+1);require(len(raw)<=limit,"response-bound")
             obj=json.loads(raw);require(type(obj) is bool if url==SESSION else isinstance(obj,dict),"response-shape")
             return resp.status,obj
     except urllib.error.HTTPError as e:
@@ -146,10 +149,81 @@ def positive():
             code,_=request("POST",AUTH+"/logout?scope=local",token=token)
             require(code in (200,204),"cleanup-unconfirmed")
 
+def native_positive():
+    require(os.environ.get("CI")=="true" and os.environ.get("BFIT_HOSTED_NATIVE_CAPTURE")=="1","native-ci-only")
+    email=os.environ.pop("BFIT_SANDBOX_TEST_EMAIL","");password=os.environ.pop("BFIT_SANDBOX_TEST_PASSWORD","")
+    require(email=="bfit-qa-test@example.com" and len(password)>=16,"native-test-credentials")
+    temp=os.environ.get("RUNNER_TEMP","");require(bool(temp),"native-temp")
+    path=Path(temp)/"bfit-native-qa-rows.json"
+    require(path.is_file() and not path.is_symlink(),"native-capture-file")
+    with path.open("rb") as f:raw=f.read(262145)
+    require(1<=len(raw)<=262144,"native-input-bound")
+    payload=raw.decode("utf-8");rows=json.loads(payload)
+    keys={"bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1","bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"}
+    require(isinstance(rows,list) and len(rows)==9 and all(isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and isinstance(x[1],str) for x in rows),"native-row-shape")
+    require({x[0] for x in rows}==keys,"native-keys")
+    for k,v in rows:
+        obj=json.loads(v);require(isinstance(obj,dict) or (k=="bfit-mobility-draft-v1" and isinstance(obj,list)),"native-value-shape")
+    h=hashlib.sha256(raw).hexdigest();rid=str(uuid.uuid4());sessions=[];active=[];started=False
+    def call(t,op="commit",r=rid,rev=0,p=None):
+        return request("POST",NATIVE,token=t,payload={"p_operation":op,"p_request_id":r,"p_expected_revision":rev,"p_payload":p},read=True)
+    def login():
+        code,s=request("POST",AUTH+"/token?grant_type=password",payload={"email":email,"password":password},read=True)
+        require(code==200 and s,"native-login")
+        t=s.get("access_token");r=s.get("refresh_token")
+        require(isinstance(t,str) and isinstance(r,str) and bool(r),"native-tokens")
+        sessions.append((t,r));active.append(t)
+        code,u=request("GET",AUTH+"/user",token=t,read=True)
+        require(code==200 and u and u.get("email")==email and u.get("role")=="authenticated" and u.get("is_anonymous") is False and u.get("email_confirmed_at"),"native-identity")
+        require(request("POST",SESSION,token=t,payload={},read=True)==(200,True),"native-session-active")
+        return t
+    def logout(t):
+        code,_=request("POST",AUTH+"/logout?scope=local",token=t)
+        require(code in (200,204),"native-logout")
+        active.remove(t)
+        r=next(r for a,r in sessions if a==t)
+        code,_=request("POST",AUTH+"/token?grant_type=refresh_token",payload={"refresh_token":r})
+        require(code in (400,401,403),"native-refresh-revoked")
+    expected={"revision":1,"digest":h,"releaseAdmission":False}
+    try:
+        for t in (None,"a.b.c"):
+            code,_=call(t,p=payload);require(code in (401,403),"native-unauthorized")
+        first=login()
+        require(call(first,p="[]")== (200,HOLD),"native-invalid-shape")
+        require(call(first,rev=1,p=payload)==(200,HOLD),"native-stale-revision")
+        started=True
+        require(call(first,p=payload)==(200,{"status":"committed",**expected}),"native-commit")
+        require(call(first,p=payload)==(200,{"status":"replay-noop",**expected}),"native-replay")
+        require(call(first,p=payload+" ")==(200,HOLD),"native-changed-bytes")
+        require(call(first,r=str(uuid.uuid4()),p=payload)==(200,HOLD),"native-conflicting-intent")
+        second=login();require(first!=second,"native-separate-session")
+        logout(first)
+        code,v=call(first,"read")
+        require((code==200 and v==HOLD) or code in (401,403),"native-revoked-read")
+        code,v=call(first,p=payload)
+        require((code==200 and v==HOLD) or code in (401,403),"native-revoked-write")
+        require(call(second,"read",r=str(uuid.uuid4()))==(200,HOLD),"native-wrong-receipt")
+        require(call(second,"read")== (200,{"status":"readback","payload":payload,**expected}),"native-exact-second-session-readback")
+        require(call(second,"cleanup")== (200,{"status":"cleaned","releaseAdmission":False}),"native-cleanup")
+        started=False
+        require(call(second,"read")== (200,HOLD),"native-cleanup-readback")
+        logout(second)
+        print("HOSTED_NATIVE_PASS; exact_nine_records=true; separate_session_readback=true; revoked_access_denied=true; cleanup=true; release_admission=false")
+    finally:
+        if started:
+            for t in reversed(active):
+                try:
+                    if call(t,"cleanup")== (200,{"status":"cleaned","releaseAdmission":False}):break
+                except Exception:pass
+        for t in list(active):
+            try:logout(t)
+            except Exception:print("HOSTED_NATIVE_CLEANUP_HOLD")
+        path.unlink(missing_ok=True)
+
 if __name__=="__main__":
     try:
-        require(len(sys.argv)==2 and sys.argv[1] in ("negative","positive"),"stage")
-        (negative if sys.argv[1]=="negative" else positive)()
+        require(len(sys.argv)==2 and sys.argv[1] in ("negative","positive","native"),"stage")
+        {"negative":negative,"positive":positive,"native":native_positive}[sys.argv[1]]()
     except Hold as e:
         print("HOSTED_QUALIFICATION_HOLD: "+str(e));sys.exit(1)
     except Exception:
