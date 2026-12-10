@@ -8,7 +8,7 @@ export function createDurableEditor({el,button,card,say,preview,write}){
   const inputs=spec.fields.map(f=>{
    const label=el("label",f.label+(f.optional?" (optional)":"")),i=el(f.type==="select"?"select":"input",null,f.type==="number"?{type:"number",step:"any",min:String(f.min),max:String(f.max)}:f.type==="label"?{type:"text",maxlength:"50"}:{});
    if(f.type==="select"){i.append(el("option","Choose…",{value:""}));for(const o of f.options)i.append(el("option",friendly(o),{value:o}));}
-   label.append(i);n.append(label);return [f.key,i];
+   i.setAttribute("aria-label",f.label+(f.optional?" (optional)":""));label.append(i);n.append(label);return [f.key,i];
   });
   return ()=>buildContext(line,Object.fromEntries(inputs.map(([k,i])=>[k,i.value])));
  }
