@@ -19,6 +19,7 @@ HISTORY_LINK=BASE+"/rest/v1/rpc/bfit_qa_history_link"
 HISTORY_READ=BASE+"/rest/v1/rpc/bfit_qa_history_read"
 HISTORY_APPEND=BASE+"/rest/v1/rpc/bfit_qa_history_append"
 HISTORY_EXPORT=BASE+"/rest/v1/rpc/bfit_qa_history_export"
+RESTORE=BASE+"/rest/v1/rpc/bfit_qa_restore_review"
 MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
 HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
@@ -33,7 +34,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND,HISTORY_EXPORT),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND,HISTORY_EXPORT,RESTORE),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -47,7 +48,7 @@ def request(method,url,*,token=None,payload=None,read=False):
             require(resp.geturl()==url,"redirect")
             if not read:return resp.status,None
             require("application/json" in resp.headers.get("Content-Type",""),"content-type")
-            limit=1048576 if url in (NATIVE,HISTORY_READ,HISTORY_EXPORT) else MAX
+            limit=1048576 if url in (NATIVE,HISTORY_READ,HISTORY_EXPORT,RESTORE) else MAX
             raw=resp.read(limit+1);require(len(raw)<=limit,"response-bound")
             obj=json.loads(raw);require(type(obj) is bool if url==SESSION else isinstance(obj,dict),"response-shape")
             return resp.status,obj
@@ -155,6 +156,55 @@ def qa_increment(token,aid):
         if current["lifecycle"]=="paused":
             control_step(token,aid,"resume",current,"active",False)
 
+def qa_restore(token,aid,payload,email,password):
+    device=str(uuid.uuid4());observed=hashlib.sha256(b"fictional-empty-destination-observation").hexdigest();digest=hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    def call(t,s,op="preview",handle=None,explicit=None,account=None,observation=None,dev=None,head=None):
+        return request("POST",RESTORE,token=t,payload={"p_account":account or aid,"p_operation":op,"p_identity_revision":s["identityRevision"],"p_consent_revision":s["consentRevision"],"p_epoch":s["epoch"],"p_revision":2,"p_digest":head or digest,"p_device":dev or device,"p_observation_digest":observation or observed,"p_handle":handle,"p_explicit":op!="preview" if explicit is None else explicit},read=True)
+    initial=control_state(token,aid);require(initial["lifecycle"]=="active" and initial["enabled"] is False,"restore-initial")
+    second=None
+    try:
+        require(call(token,initial)==(200,HOLD),"restore-disabled")
+        enabled=control_step(token,aid,"enable-sync",initial,"active",True)
+        for t in (None,"a.b.c"):
+            code,_=call(t,enabled);require(code in (401,403),"restore-unauthorized")
+        require(call(token,enabled,account=str(uuid.uuid4()))==(200,HOLD),"restore-foreign")
+        require(call(token,enabled,head="0"*64)==(200,HOLD),"restore-stale-head")
+        def preview(s):
+            code,v=call(token,s)
+            require(code==200 and isinstance(v,dict) and isinstance(v.get("reviewDigest"),str) and re.fullmatch("[0-9a-f]{64}",v["reviewDigest"]) and v=={"status":"restore-preview","reviewDigest":v["reviewDigest"],"revision":2,"digest":digest,"recordCount":9,"expiresInSeconds":120,"destinationVerified":False,"restoreAuthorized":False,"releaseAdmission":False},"restore-preview")
+            return v["reviewDigest"]
+        old=preview(enabled);handle=preview(enabled);require(old!=handle,"restore-nonce")
+        require(call(token,enabled,"confirm",old)==(200,HOLD),"restore-superseded")
+        require(call(token,enabled,"confirm",handle,explicit=False)==(200,HOLD),"restore-explicit")
+        require(call(token,enabled,"confirm",handle,observation="f"*64)==(200,HOLD),"restore-changed-observation")
+        require(call(token,enabled,"confirm",handle,dev=str(uuid.uuid4()))==(200,HOLD),"restore-changed-device")
+        code,s=request("POST",AUTH+"/token?grant_type=password",payload={"email":email,"password":password},read=True)
+        require(code==200 and isinstance(s,dict) and isinstance(s.get("access_token"),str),"restore-second-login")
+        second=s["access_token"]
+        require(second!=token and request("POST",SESSION,token=second,payload={},read=True)==(200,True),"restore-second-session")
+        require(call(second,enabled,"confirm",handle)==(200,HOLD),"restore-session-binding")
+        code,_=request("POST",AUTH+"/logout?scope=local",token=second);require(code in (200,204),"restore-second-logout");second=None
+        require(call(token,enabled,"cancel",handle)==(200,{"status":"restore-review-cancelled","releaseAdmission":False}),"restore-cancel")
+        require(call(token,enabled,"confirm",handle)==(200,HOLD),"restore-cancel-replay")
+        handle=preview(enabled)
+        paused=control_step(token,aid,"pause",enabled,"paused",False)
+        require(call(token,paused,"confirm",handle)==(200,HOLD),"restore-paused")
+        resumed=control_step(token,aid,"resume",paused,"active",False)
+        again=control_step(token,aid,"enable-sync",resumed,"active",True)
+        require(call(token,again,"confirm",handle)==(200,HOLD),"restore-epoch-fence")
+        handle=preview(again)
+        expected={"status":"restore-copy-reviewed","record":{"revision":2,"digest":digest,"payload":payload},"destinationVerified":False,"localRecordsChanged":False,"restoreAuthorized":False,"applyAuthorized":False,"trainingAuthorized":False,"releaseAdmission":False}
+        require(call(token,again,"confirm",handle)==(200,expected),"restore-confirm-exact")
+        require(call(token,again,"confirm",handle)==(200,HOLD),"restore-confirm-replay")
+        print("HOSTED_RESTORE_REVIEW_PASS; current_chain=true; separate_session_denied=true; cancellation=true; stale_epoch_denied=true; one_time=true; restore_authorized=false")
+        return call,again,handle
+    finally:
+        if second:
+            code,_=request("POST",AUTH+"/logout?scope=local",token=second);require(code in (200,204),"restore-second-cleanup")
+        s=control_state(token,aid)
+        if s["lifecycle"]=="active" and s["enabled"]:s=control_step(token,aid,"pause",s,"paused",False)
+        if s["lifecycle"]=="paused":control_step(token,aid,"resume",s,"active",False)
+
 def negative():
     rejected=[]
     for stage,url,method,token in (
@@ -256,6 +306,7 @@ def positive():
         require(sync_call(token,rid,"read")==(200,HOLD),"sync-cleanup-readback")
         print("actual-fictional-sync-commit-readback-replay-conflict-cleanup: passed")
         append_call,append_state,append_payload,append_parent,export_call,export_state=qa_increment(token,aid)
+        restore_call,restore_state,restore_handle=qa_restore(token,aid,append_payload,email,password)
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
         require(code in (200,204),"logout")
         logout_ok=True
@@ -281,6 +332,8 @@ def positive():
         require((code==200 and v==HOLD) or code in (401,403),"increment-revoked-session")
         code,v=export_call(token,export_state)
         require((code==200 and v==HOLD) or code in (401,403),"export-revoked-session")
+        code,v=restore_call(token,restore_state,"confirm",restore_handle)
+        require((code==200 and v==HOLD) or code in (401,403),"restore-revoked-session")
         print("actual-account-operations-after-logout: denied")
         print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
