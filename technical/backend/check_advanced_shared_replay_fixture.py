@@ -119,3 +119,25 @@ if os.environ.get("BFIT_ADVANCED_PG17")=="1":
     contender=make_event(race_base,binding,candidate=candidate,trusted_scope=dict(**scope,verified=True,sessionActive=True),trusted_control=dict(**scope,consentEnabled=True,safetyClear=True,version=len(race_history)),trusted_replay=dict(binding=binding,scope=scope,version=len(race_history)+1,semanticValid=True,historyPreserved=True),trusted_head=dict(scope=scope,generation=race_base["generation"],revision=race_base["revision"],digest=raw_digest(race_base)),command=command,fictional=True)
     assert contender["baseDigest"]==winner["baseDigest"]
     qualify_concurrent(race_base,winner,contender,rival)
+
+from .advanced_shared_recovery_fixture import recover,review_copy
+
+head=dict(scope=scope,generation=state["generation"],revision=state["revision"],digest=raw_digest(state))
+chain=dict(anchorDigest=raw_digest(anchor),eventDigests=[raw_digest(e) for e in events])
+account=dict(scope=scope,generation=state["generation"],identityRevision=1,sessionActive=True,verified=True,lifecycle="active",syncEnabled=False)
+args=dict(trusted_head=head,trusted_chain=chain,trusted_account=account,fictional=True,purpose="training-export")
+export=review_copy(anchor,events,**args)
+assert export["writeAuthorized"] is False and export["restoreAuthorized"] is False
+assert recover(export["anchor"],export["events"],trusted_head=head,trusted_chain=chain)==state
+preview=review_copy(anchor,events,**{**args,"purpose":"restore-review"})
+assert preview["advancedCommands"]==len(history) and preview["nativeRecords"]==len(native) and "events" not in preview and "anchor" not in preview
+denials=0
+for patch in (dict(fictional=False),dict(purpose="apply"),dict(trusted_account={**account,"lifecycle":"deletion-review"}),dict(trusted_account={**account,"sessionActive":False}),dict(trusted_account={**account,"verified":False}),dict(trusted_account={**account,"generation":2}),dict(trusted_account={**account,"scope":{**scope,"subject":"fixture-rival"}}),dict(trusted_head={**head,"revision":head["revision"]-1}),dict(trusted_chain={**chain,"anchorDigest":"0"*64}),dict(trusted_chain={**chain,"eventDigests":["0"*64,*chain["eventDigests"][1:]]})):
+    try:review_copy(anchor,events,**{**args,**patch})
+    except ValueError:denials+=1
+    else:raise AssertionError("invalid recovery accepted")
+try:review_copy(anchor,events[:-1],**args)
+except ValueError:denials+=1
+else:raise AssertionError("truncated recovery accepted")
+assert denials==11
+print("Mixed history recovery: paused-sync export, metadata-only restore review, exact reconstruction, 11 denials")
