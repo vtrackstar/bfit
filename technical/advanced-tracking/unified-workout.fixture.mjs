@@ -2,18 +2,19 @@
 import {createAuthor} from "./program-authoring.fixture.mjs";
 import {createFixtureExecution} from "./reviewed-execution.fixture.mjs";
 import {createPerformance} from "./reviewed-performance.fixture.mjs";
-function createUnified(author,engine,performance,days){
+import {createIntervalTimer} from "./generated-logger-timer.fixture.mjs";
+function createUnified(author,engine,performance,days,timerFactory=createIntervalTimer){
  const copy=x=>JSON.parse(JSON.stringify(x)),deny=reason=>({status:"review",reason}),ok=()=>({status:"fixture-updated"});
- const recovery=new Map(),drafts=new Map(),paused=new Set(),dates=days.slice().sort();let date=dates[0],tab="Today",sessionId=null,stepIndex=0;
+ const recovery=new Map(),drafts=new Map(),paused=new Set(),programDrafts=new Map(),previews=new Map(),dates=days.slice().sort(),interval=timerFactory(engine);let rest=null,timerDate=null;let date=dates[0],tab="Today",sessionId=null,stepIndex=0;
  const fields=(l,bout)=>l.loggingFields.filter(f=>!(l.context.kind==="endurance"&&l.context.finalRecovery===false&&bout===l.bouts&&f.key==="rest"));
  const current=()=>{const s=engine.view(date).sessions?.find(x=>x.id===sessionId),step=s?.sequence[stepIndex],line=s?.lines.find(l=>l.id===step?.lineId);return {s,step,line};};
  const key=(s,step)=>JSON.stringify([s.id,step.lineId,step.bout]);
  function navigate(next,dateChoice=date){
   if(!["Today","Program","Workout","Progress","Recovery"].includes(next)||!dates.includes(dateChoice))return deny("Choose a sample date and screen.");
   if(next==="Workout"&&(date!==dateChoice||!current().s))return deny("Choose a workout first.");
-  if(date!==dateChoice){date=dateChoice;sessionId=null;stepIndex=0;}tab=next;return ok();
+  if(date!==dateChoice){stopTimer();date=dateChoice;sessionId=null;stepIndex=0;}tab=next;return ok();
  }
- function openSession(id){const s=engine.view(date).sessions?.find(x=>x.id===id);if(!s)return deny("Choose a workout for this date.");sessionId=id;stepIndex=Math.max(0,s.sequence.findIndex(st=>!s.lines.find(l=>l.id===st.lineId).attempts.some(a=>a.bout===st.bout)));tab="Workout";return ok();}
+ function openSession(id){const s=engine.view(date).sessions?.find(x=>x.id===id);if(!s)return deny("Choose a workout for this date.");if(sessionId!==id)stopTimer();sessionId=id;stepIndex=Math.max(0,s.sequence.findIndex(st=>!s.lines.find(l=>l.id===st.lineId).attempts.some(a=>a.bout===st.bout)));tab="Workout";return ok();}
  function goStep(i){const {s}=current();if(!s||!Number.isSafeInteger(i)||i<0||i>=s.sequence.length)return deny("Choose a valid step.");stepIndex=i;return ok();}
  function edit({status,values}={}){
   const {s,step,line}=current();if(!line||!["completed","partial","skipped","invalid"].includes(status)||!values||typeof values!=="object"||Array.isArray(values)||Object.keys(values).some(k=>!fields(line,step.bout).some(f=>f.key===k))||Object.values(values).some(v=>typeof v!=="string"||v.length>32))return deny("Check the entry.");
@@ -26,15 +27,62 @@ function createUnified(author,engine,performance,days){
   const r=engine.record({date,sessionId:s.id,lineId:line.id,bout:step.bout,status:d.status,values,correctionId:d.correctionId});if(r.status==="fixture-applied")drafts.delete(k);return r;
  }
  function start(){const {s}=current();if(!s||paused.has(date))return deny("Workout is paused or not selected.");return engine.command("start",{sessionId:s.id});}
- function close(completion){const {s}=current();if(!s)return deny("Choose a workout.");if(s.sequence.some(st=>drafts.has(key(s,st))))return deny("Save or discard unfinished entries first.");return engine.command("close",{sessionId:s.id,completion});}
- function pause(){paused.add(date);return ok();}
+ function close(completion){const {s}=current();if(!s)return deny("Choose a workout.");if(s.sequence.some(st=>drafts.has(key(s,st))))return deny("Save or discard unfinished entries first.");const r=engine.command("close",{sessionId:s.id,completion});if(r.status==="fixture-applied")stopTimer();return r;}
+ function pause(){paused.add(date);stopTimer();return ok();}
  function resume(confirmed){if(confirmed!==true)return deny("Review the pause before resuming sample logging.");paused.delete(date);return ok();}
  function saveRecovery(input){if(!input||Object.keys(input).sort().join(",")!=="fatigue,sleep,soreness"||!(input.sleep===null||typeof input.sleep==="number"&&Number.isFinite(input.sleep)&&input.sleep>=0&&input.sleep<=24)||![input.fatigue,input.soreness].every(v=>v===null||Number.isInteger(v)&&v>=1&&v<=5)||Object.values(input).every(v=>v===null))return deny("Check recovery measurements.");recovery.set(date,{...copy(input),revision:(recovery.get(date)?.revision??0)+1});return ok();}
+ function editProgram(raw){
+  if(engine.view(date).sessions?.length)return deny("Assigned workouts are locked; revision reconciliation is not available yet.");
+  if(typeof raw!=="string"||raw.length>16000||raw.split(/\r?\n/).length>200)return deny("Check draft length.");
+  const old=programDrafts.get(date);programDrafts.set(date,{raw,version:old?.version??author.view().version});previews.delete(date);return ok();
+ }
+ function discardProgram(){programDrafts.delete(date);previews.delete(date);return ok();}
+ function saveProgram(){
+  const d=programDrafts.get(date);if(!d||engine.view(date).sessions?.length)return deny("Choose an unassigned draft.");
+  const r=author.save({localDate:date,raw:d.raw,expectedVersion:d.version});if(!r.ok)return deny(r.message);
+  programDrafts.delete(date);previews.delete(date);return ok();
+ }
+ function reviewProgram(resolutions=[]){
+  if(programDrafts.has(date)||engine.view(date).sessions?.length)return deny("Save the unassigned draft first.");
+  const p=author.preview(date),r=author.review({localDate:date,expectedVersion:p.version,dayRevision:p.dayRevision,raw:p.raw,confirmed:true,resolutions});previews.delete(date);return r.ok?ok():deny(r.message);
+ }
+ function previewProgram(reviewRows){
+  if(programDrafts.has(date)||paused.has(date)||engine.view(date).sessions?.length)return deny("Save and review an unassigned day first.");
+  const r=engine.prepare({date,reviewRows});if(r.status!=="fixture-executable-preview"){previews.delete(date);return r;}previews.set(date,r);return copy(r);
+ }
+ function generateProgram(token,confirmed){
+  const p=previews.get(date);
+  if(!p||token!==p.token||confirmed!==true||programDrafts.has(date)||paused.has(date))return deny("Confirm the current workout preview.");
+  const r=engine.admit({date,token,confirmed});if(r.status==="fixture-assigned"){previews.delete(date);return ok();}return r;
+ }
+ const validClock=n=>Number.isSafeInteger(n)&&n>=0;
+ function stopTimer(){interval.stop();rest=null;timerDate=null;return {status:"idle"};}
+ function timerView(now){
+  if(timerDate===null)return {status:"idle"};
+  if(timerDate!==date||paused.has(date)){return stopTimer();}
+  if(!rest)return interval.view(now);
+  if(!validClock(now)||now<rest.last)return deny("Clock needs review.");
+  if(engine.view(date).sessions?.find(s=>s.id===rest.sessionId)?.status.lifecycle!=="started")return stopTimer();
+  if(rest.status==="running"){rest.remaining=Math.max(0,rest.remaining-(now-rest.last));if(!rest.remaining)rest.status="finished";}
+  rest.last=now;return {status:rest.status,role:"rest",secondsRemaining:Math.ceil(rest.remaining/1000),trainingLogged:false};
+ }
+ function startTimer({mode,seconds,now}={}){
+  const {s,line}=current();if(!s||!line||s.status.lifecycle!=="started"||paused.has(date)||!validClock(now))return deny("Choose an active workout.");
+  const prior=timerView(now);if(["running","paused","review"].includes(prior.status))return deny("Stop the current timer first.");
+  stopTimer();
+  if(mode==="interval"){
+   const r=interval.start({date,sessionId:s.id,lineId:line.id,now});if(r.status==="running")timerDate=date;return r;
+  }
+  if(mode!=="rest"||!Number.isSafeInteger(seconds)||seconds<1||seconds>7200)return deny("Enter rest seconds between 1 and 7200.");
+  rest={sessionId:s.id,status:"running",remaining:seconds*1000,last:now};timerDate=date;return timerView(now);
+ }
+ function pauseTimer(now){const t=timerView(now);if(t.status!=="running")return deny("Timer not running.");if(!rest)return interval.pause(now);rest.status="paused";return timerView(now);}
+ function resumeTimer(now){const t=timerView(now);if(t.status!=="paused")return deny("Timer not paused.");if(!rest)return interval.resume(now);rest.status="running";return timerView(now);}
  function view(){const p=author.preview(date),v=engine.view(date),{s,step,line}=current(),prev=line?.attempts.find(a=>a.bout===step.bout),d=step?drafts.get(key(s,step)):null;
-  return copy({status:"fixture-unified",sample:true,persisted:false,date,tab,paused:paused.has(date),draftCount:drafts.size,calendar:dates.map(date=>{const p=author.preview(date);return {date,kind:p.saved?p.candidate.dayType:"unplanned"};}),source:p.raw??"",sessions:v.sessions??[],recovery:recovery.get(date)??null,workload:engine.workload(date),selected:s&&step&&line?{sessionId:s.id,title:s.title,lifecycle:s.status.lifecycle,step:stepIndex+1,total:s.sequence.length,round:step.round,group:line.group,side:line.basis,segmentRole:line.segmentRole,raw:line.raw,kind:line.kind,context:line.context,bout:step.bout,fields:fields(line,step.bout),previous:prev??null,draft:d??null}:null,performance:tab==="Progress"?performance.report():null,trainingAuthorized:false});
+  return copy({status:"fixture-unified",sample:true,persisted:false,date,tab,paused:paused.has(date),draftCount:drafts.size,calendar:dates.map(date=>{const p=author.preview(date);return {date,kind:p.saved?p.candidate.dayType:"unplanned"};}),source:p.raw??"",program:{saved:p.saved??false,assigned:!!v.sessions?.length,version:p.version,dayRevision:p.dayRevision??null,draft:programDrafts.get(date)?.raw??null,review:p.review??null,candidate:p.candidate??null,preview:previews.get(date)??null},sessions:v.sessions??[],recovery:recovery.get(date)??null,workload:engine.workload(date),selected:s&&step&&line?{sessionId:s.id,title:s.title,lifecycle:s.status.lifecycle,step:stepIndex+1,total:s.sequence.length,round:step.round,group:line.group,side:line.basis,segmentRole:line.segmentRole,raw:line.raw,kind:line.kind,context:line.context,bout:step.bout,fields:fields(line,step.bout),previous:prev??null,draft:d??null}:null,performance:tab==="Progress"?performance.report():null,trainingAuthorized:false});
  }
  const reviewBenchmark=(attemptId,conditions)=>performance.review({attemptId,conditions,confirmed:true});
- return {view,navigate,openSession,goStep,edit,discard,save,start,close,pause,resume,saveRecovery,reviewBenchmark};
+ return {view,navigate,openSession,goStep,edit,discard,save,start,close,pause,resume,saveRecovery,reviewBenchmark,editProgram,discardProgram,saveProgram,reviewProgram,previewProgram,generateProgram,startTimer,timerView,pauseTimer,resumeTimer,stopTimer};
 }
 export const createUnifiedWorkout=createUnified;
 function seed(makeAuthor,makeExecution,makePerformance,makeUnified){
