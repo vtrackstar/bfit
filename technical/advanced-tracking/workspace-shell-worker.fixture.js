@@ -1,6 +1,6 @@
 // Fictional loopback-only offline shell. Never cache authenticated HTML or API responses.
 const CACHE="bfit-fixture-shell-__SHELL_BUILD__";
-const ASSETS=["/offline-workout.fixture.html","/durable-workout-ui.fixture.mjs","/workspace-prescription-cache.fixture.mjs","/workspace-outbox.fixture.mjs","/durable-workout-editor.fixture.mjs","/guided-context.fixture.mjs","/multisession-day.fixture.mjs","/prescription-interpreter.fixture.mjs","/durable-workspace-client.fixture.mjs","/personal-training.fixture.css","/unified-workout.fixture.css"];
+const ASSETS=["/offline-workout.fixture.html","/durable-workout-ui.fixture.mjs","/workspace-prescription-cache.fixture.mjs","/workspace-outbox.fixture.mjs","/offline-workout-batch.fixture.mjs","/offline-workout-ui.fixture.mjs","/attempt-contract.mjs","/durable-workout-editor.fixture.mjs","/guided-context.fixture.mjs","/multisession-day.fixture.mjs","/prescription-interpreter.fixture.mjs","/durable-workspace-client.fixture.mjs","/personal-training.fixture.css","/unified-workout.fixture.css"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  try{await cache.addAll(ASSETS.map(path=>new Request(path,{cache:"reload"})));}catch(e){await caches.delete(CACHE);throw e;}
