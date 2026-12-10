@@ -47,6 +47,7 @@ def negative():
         ("edge-no-token",EDGE,"POST",None),
         ("edge-invalid-token",EDGE,"POST","a.b.c")):
         status,_=request(method,url,token=token)
+        print(stage+": HTTP "+str(status),flush=True)
         require(status in (401,403),stage)
         print(stage+": denied")
     print("HOSTED_NEGATIVE_PASS")
