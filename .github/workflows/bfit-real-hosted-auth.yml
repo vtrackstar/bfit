@@ -32,3 +32,5 @@ jobs:
           BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
           BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
         run: python3 technical/provider-sandbox/hosted-auth-ci-smoke.py positive
+
+# Requalify hosted login following owner credential setup.
