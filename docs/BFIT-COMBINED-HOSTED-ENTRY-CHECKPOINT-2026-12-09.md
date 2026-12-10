@@ -79,3 +79,6 @@ Live run 48504430044 all three jobs passed; all five workflows at 82e8617 passed
 
 ### December 10 — independent incremental validation bridge
 All five workflows at 424fdb0 passed. Added separate sealed-package Node process reviewing exact native base/candidate, source and revision digest, safety/attempt evidence, and routine continuity before existing local durable transaction in actual browser family-chain qualification. Existing trusted browser milestone replay and Python exact family continuity remain mandatory; no deployed production replay service or live write permission expansion. This is CI-only cross-process qualification, not an authenticated hosted append endpoint. New tests pending. No live data changed.
+
+### December 10 — next-stage admission framework staged in parallel
+Defined trusted server-only envelope, atomic writer/review boundary, nine-scope mapping and fail-closed fixture binding tests. No provider changes or new grants. Current native regression remains separate; framework does not authenticate or sign admissions, deploy an endpoint, or replace independent milestone replay. See docs/BFIT-HOSTED-INCREMENT-ADMISSION-FRAMEWORK.md.

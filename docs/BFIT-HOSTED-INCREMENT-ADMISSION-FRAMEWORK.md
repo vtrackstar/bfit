@@ -1,0 +1,21 @@
+# Hosted native increment admission — staged contract
+
+Status: framework only. No new endpoint, credentials, grants, migration or customer admission.
+Reuse the existing account lock 58241029, identity and consent revisions, raw-string event format, immutable anchor and current history readback. Never accept a browser's claim that a native review passed.
+
+## Request and authority
+The user supplies account, intent, expected revision/digest, explicit confirmation, proposed nine canonical raw-string records and necessary native observation evidence. Resolve verified subject and live session independently. The pinned QA subject is the only hosted admission until separately qualified. Never accept client timestamps as server freshness, role claims as operator approval or derived prescription as proof of progression.
+
+Trusted service retrieves current base via the existing owner-scoped reader; verifies exact bytes, nine keys, one changed family, independently evaluates native semantics and replay, and builds a short-lived bound admission envelope. For running, retain pending/recovery observation separately from the final snapshot; do not infer it from finalized history. For pistol, replay journal dispatch. For push-up and pull-up, derive next prescription using the sealed original engine. For routine changes, require exact prior records and one qualified append. Review cannot permit training or deployment.
+
+## Commit boundary
+Use an independently authenticated narrowly privileged server identity, not a browser-accessible reviewer flag or service-role key in the client. A server-only admission must bind subject, session, account, intent, expected revision, base digest, candidate digest, scope, identity revision, consent revision, epoch, validator seal and expiry. No token or raw training payload in logs. Verify exact admission and current live session within the existing locked writer transaction; recheck lifecycle, consent, epoch and head before consuming the admission atomically with the event/head update. Reject stale or foreign intent; exact committed retry may return readback only. Preserve existing Weekend Warrior QA path until replacement qualifies. Do not allow the existing public append wrapper to bypass trusted validation for expanded scopes.
+
+## Deployment gates
+1. Current separate-process regression passes; independently derive all milestone replays without trusting a submitted derived record.
+2. Choose supported restricted server-to-database identity after verifying provider capabilities; no broad role or new spend by default.
+3. Test private review and writer boundaries in isolated PostgreSQL: absent/forged/expired/replayed admission, wrong subject/session/epoch, wrong validator seal, different candidate bytes, concurrent commits, rollback and exact readback.
+4. Test on a separate disposable hosted history, not the retained revision-2 account history. Qualify each of nine scopes and older revision recovery; prove revocation/deletion fence and export remain intact.
+5. Complete privacy and backup/operator review, release admission and CBT deployment. Public guest release remains unchanged.
+
+Limits: the existing QA chain is capped at 16 revisions and 262144 bytes; these are qualification limits, not a production retention policy. Do not silently truncate or overwrite history. No customer access until final release gates.
