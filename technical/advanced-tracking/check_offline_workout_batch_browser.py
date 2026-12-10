@@ -94,11 +94,25 @@ def run():
                 if engine!='webkit':ctx.set_offline(False)
                 click(page,'Reconnect and reopen');local(page)
                 assert page.locator('meta[name="fixture-nonce"]').get_attribute('content')
+                timer_ids=page.evaluate("""async()=> {
+                    const {createOfflineBatchStore}=await import('/offline-workout-batch.fixture.mjs');
+                    const store=createOfflineBatchStore({tenant:'fixture-team',subject:'fixture-owner',device:'fixture-browser',epoch:1});
+                    const b=await store.read();
+                    return [0,1].map(i=>'fixture-guide-'+b.packet.baseVersion+'-'+b.packet.downloadedAt+'-'+i);
+                }""")
+                def saved_timers():
+                    return page.evaluate("""async(ids)=>{
+                        const {createOfflineBatchStore}=await import('/offline-workout-batch.fixture.mjs');
+                        const store=createOfflineBatchStore({tenant:'fixture-team',subject:'fixture-owner',device:'fixture-browser',epoch:1});
+                        return Promise.all(ids.map(timerId=>store.timer({type:'read',timerId})));
+                    }""",timer_ids)
+                assert all(t and t['blocked'] for t in saved_timers())
                 server.fixture_lose_next_receipt=True
                 click(page,'Confirm and synchronize offline workout')
                 expect(page.get_by_role('button',name='Retry offline synchronization')).to_be_visible(timeout=20000)
                 assert journal.read(token)['version']==v+1
                 assert not server.fixture_lose_next_receipt
+                assert all(t and t['blocked'] for t in saved_timers())
                 page.reload();local(page)
                 click(page,'Retry offline synchronization');message(page,'Offline workout synchronized.')
                 report=journal.report(token,date='2027-09-01')
@@ -106,6 +120,7 @@ def run():
                 assert report['ledger']['sessions'][0]['completion']=='completed'
                 assert report['day']['workload']['metrics'][0]['actualKnownSubtotal']==2
                 expect(page.get_by_text('2/2 prescribed bouts completed')).to_be_visible()
+                assert saved_timers()==[None,None]
                 ctx.close();browser.close()
             print(f'Offline batch {engine} checks passed: timers, pause/reload, input preservation, ownership, post-commit missing receipt, ordered sync and workload; outage mode: '+('server 503 (not hard-offline)' if engine=='webkit' else 'hard-offline'))
         finally:
