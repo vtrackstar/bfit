@@ -39,7 +39,7 @@ def request(method,url,*,token=None,payload=None,read=False):
             return resp.status,obj
     except urllib.error.HTTPError as e:
         # Report only recognized gateway classifications, never response contents.
-        if url==EDGE and token in (None,"a.b.c"):
+        if url==EDGE:
             try:
                 raw=e.read(4097)
                 obj=json.loads(raw) if len(raw)<=4096 else {}
@@ -85,6 +85,7 @@ def positive():
         require(code==200 and u and u.get("email")==email and u.get("role")=="authenticated" and u.get("is_anonymous") is False and u.get("email_confirmed_at"),"verified-test-account")
         print("actual-password-login: passed")
         code,v=request("POST",EDGE,token=token,read=True)
+        print("actual-hosted-endpoint: HTTP "+str(code),flush=True)
         require(code==200 and v=={"authenticationVerified":True,"sessionRevocationVerified":False,"releaseAdmission":False,"trainingWrites":False},"hosted-endpoint")
         print("actual-hosted-endpoint: passed")
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
