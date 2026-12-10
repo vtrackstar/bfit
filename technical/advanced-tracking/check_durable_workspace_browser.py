@@ -1,5 +1,6 @@
 """Local synthetic browser checks, no external account or real records."""
 import tempfile
+import os
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -12,7 +13,9 @@ def run():
         url=f'http://127.0.0.1:{server.server_port}/'
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch()
+                engine=os.environ.get('BFIT_BROWSER','chromium')
+                if engine not in ('chromium','firefox','webkit'): raise ValueError('unsupported browser')
+                browser=getattr(p,engine).launch()
                 context=browser.new_context(viewport={'width':390,'height':844})
                 page=context.new_page()
                 def ready(page):expect(page.locator('#message')).to_have_text('Saved records loaded.',timeout=15000)
