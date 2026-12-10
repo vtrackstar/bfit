@@ -2,6 +2,9 @@ name: Shared workout timer qualification
 on:
   push:
     branches: [test/advanced-workout-current-timer-context-2026-12-10]
+concurrency:
+  group: shared-workout-timer-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -34,3 +37,4 @@ jobs:
       - run: /tmp/bfit-shared-timer/bin/pip install playwright==1.51.0
       - run: /tmp/bfit-shared-timer/bin/python -m playwright install --with-deps "$BFIT_BROWSER"
       - run: /tmp/bfit-shared-timer/bin/python technical/advanced-tracking/check_guidance_timer_shared_browser.py
+      - run: /tmp/bfit-shared-timer/bin/python technical/advanced-tracking/check_offline_workout_batch_browser.py
