@@ -13,6 +13,7 @@ def run():
     require(os.environ.get("BFIT_NATIVE_DURABLE_REHEARSAL")=="1" and os.environ.get("CI")=="true","CI-only harness")
     raw=sys.stdin.buffer.read(1_000_001);require(len(raw)<=1_000_000,"fixture input limit")
     q=json.loads(raw)
+    independent=q.pop("independentReview",None) if isinstance(q,dict) else None
     require((exact(q,("kind","binding","consentIdentity","snapshot","admission","rows","explicit")) or exact(q,("kind","binding","consentIdentity","snapshot","admission","rows","explicit","milestoneReplay"))) and q["kind"]=="fictional-native-increment-v1" and q["explicit"] is True,"explicit fixture scope")
     b,s,a,p=q["binding"],q["snapshot"],q["admission"],q["rows"]
     base_revision=b["baseRevision"]
@@ -48,6 +49,9 @@ def run():
     require(original["inventory"][0]["snapshotDigest"]==a["sourceDigest"] and old["latestRevision"] in ([base_revision,base_revision+1] if mode else [base_revision]) and old["inventory"][base_revision-1]["snapshotDigest"]==b["baseDigest"],"account revision changed")
     def blobs():
         with connect() as db:return db.execute("SELECT count(*) n FROM bfit_synthetic.app_training_sync_blob WHERE tenant=%s AND owner_id=%s",(tenant,owner)).fetchone()["n"]
+    if independent is not None:
+        changed=[k for k,v in p if dict(prior).get(k)!=v]
+        require(len(changed)==1 and independent==dict(status="server-increment-reviewed",baseDigest=b["baseDigest"],candidateDigest=b["candidateDigest"],sourceDigest=b["sourceDigest"],scope=b["scope"],key=changed[0],releaseAdmission=False),"independent native review binding mismatch")
     count=blobs()
     def proof(e,previous,next):
         ok=e["binding"]==b and previous==prior and next==projected

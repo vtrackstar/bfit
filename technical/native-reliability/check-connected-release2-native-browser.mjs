@@ -566,7 +566,15 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    const confirmed=await nativeConsentThroughView(browser,consent,{kind:"increment",verifyUnchanged:async()=>assert.deepEqual(await inspect(one.p),observed)});
    assert.deepEqual(confirmed.binding,reviewed.binding);
    console.log(JSON.stringify({audit:"actual-native-family-consent-view",key,baseRevision:base.revision,records:9,explicitConsent:true,sourceUnchanged:true,uploadAuthorized:false}));
-   const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify({kind:"fictional-native-increment-v1",binding:confirmed.binding,consentIdentity:confirmed.identity,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true,...(milestoneReplay?{milestoneReplay}:{})}),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
+   const packet={kind:"fictional-native-increment-v1",binding:confirmed.binding,consentIdentity:confirmed.identity,snapshot:observed.snapshot,admission:admitted.admission,rows:reviewed.rows,explicit:true,...(milestoneReplay?{milestoneReplay}:{})};
+   // Exercise the existing native validators independently in a separate Node
+   // process before the durable transaction. No caller-supplied proof flag.
+   if(process.env.BFIT_SERVER_NATIVE_REVIEW==="1"){
+    const independent=JSON.parse(execFileSync("node",["technical/provider-sandbox/hosted-native-increment-review.mjs"],{input:JSON.stringify({base,packet,fixtureNow:await one.p.evaluate(()=>Date.now())}),encoding:"utf8",timeout:30000,maxBuffer:1024*1024}));
+    assert.equal(independent.status,"server-increment-reviewed");assert.equal(independent.baseDigest,reviewed.binding.baseDigest);assert.equal(independent.candidateDigest,reviewed.binding.candidateDigest);assert.equal(independent.scope,scope);
+    packet.independentReview=independent;
+   }
+   const saved=JSON.parse(execFileSync("python",["-m","technical.backend.run_actual_native_increment_roundtrip"],{input:JSON.stringify(packet),encoding:"utf8",timeout:30000,maxBuffer:10*1024*1024}));
    assert.equal(saved.latest.latestRevision,base.revision+1);assert.equal(saved.additionalBlobs,1);
    assert.deepEqual(saved.parent.record.payload,head.latest.record.payload);assert.deepEqual(saved.older.record.payload,record.payload);
    assert.deepEqual(saved.latest.record.payload,reviewed.rows);

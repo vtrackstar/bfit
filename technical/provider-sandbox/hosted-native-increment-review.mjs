@@ -1,0 +1,43 @@
+// Separate CI process verifies exact native records and continuity using sealed
+// program validators. Milestone replay is still independently derived in the
+// trusted browser harness; this is not a deployed production verifier.
+import assert from "node:assert/strict";
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
+import {join,dirname,resolve} from "node:path";
+import {tmpdir} from "node:os";
+import {pathToFileURL} from "node:url";
+import {createHash} from "node:crypto";
+import {reviewFreshLocalSource} from "../app-integration/fresh-local-source-review.fixture.mjs";
+import {describeConnectedNativeEvidence} from "../app-integration/connected-native-family-report.mjs";
+import {nineSnapshotDigest} from "../app-integration/nine-family-bound-consent.fixture.mjs";
+import {reviewNineFamilySync} from "../app-integration/nine-family-sync-review.fixture.mjs";
+import {connectedMilestoneKeys} from "../app-integration/connected-family-coverage.mjs";
+const hash=x=>createHash("sha256").update(x).digest("hex");
+assert(process.env.CI==="true"&&process.env.BFIT_SERVER_NATIVE_REVIEW==="1");
+const raw=readFileSync(0);assert(raw.length<=8000000);
+const {base,packet,fixtureNow}=JSON.parse(raw),b=packet.binding;
+assert(Number.isSafeInteger(fixtureNow)&&Math.abs(fixtureNow-Date.now())<=90*86400000);
+const RealDate=Date;
+globalThis.Date=new Proxy(RealDate,{construct(t,a){return Reflect.construct(t,a.length?a:[fixtureNow]);},apply(){return new RealDate(fixtureNow).toString();},get(t,k,r){return k==="now"?()=>fixtureNow:Reflect.get(t,k,r);}});
+const root=resolve("combined-guest-release2-source"),temp=mkdtempSync(join(tmpdir(),"bfit-increment-review-"));
+try{
+ const inv=readFileSync(join(root,"app/package-inventory.json"));assert.equal(hash(inv),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
+ const entries=JSON.parse(inv).entries;assert.equal(entries.length,95);const seen=new Set();
+ for(const e of entries){assert(typeof e.path==="string"&&!seen.has(e.path)&&e.path.split("/").every(x=>x&&x!=="."&&x!=="..")&&!e.path.includes("\\")&&!e.path.includes(":")&&!e.path.endsWith("package.json"));seen.add(e.path);const bytes=readFileSync(join(root,e.path));assert.equal(bytes.length,e.bytes);assert.equal(hash(bytes),e.sha256);const dest=join(temp,e.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,bytes,{flag:"wx"});}
+ writeFileSync(join(temp,"package.json"),'{"type":"module"}',{flag:"wx"});
+ Object.defineProperty(globalThis,"location",{value:Object.freeze(new URL("https://bfit-app.trainwithbfit.workers.dev/bfit/app/destination-record-review.html"))});
+ Object.defineProperty(globalThis,"isSecureContext",{value:true});
+ const {reviewNativeSnapshot}=await import(pathToFileURL(join(temp,"app/native-recovery-review.mjs")).href);
+ const {reviewRoutineSemantics}=await import(pathToFileURL(join(temp,"app/routine-record-review.mjs")).href);
+ const reviewNative=s=>({native:reviewNativeSnapshot(s),routines:reviewRoutineSemantics(s)});
+ assert.equal(await nineSnapshotDigest(base),b.baseDigest);
+ const local=await reviewFreshLocalSource({observation:{status:"ready",snapshot:packet.snapshot},subject:b.subject,reviewNative});
+ assert.equal(local.status,"local-candidate-reviewed");assert.equal(local.sourceDigest,b.sourceDigest);assert.deepEqual(local.candidate.rows,packet.rows);
+ const next={...local.candidate,revision:base.revision+1};assert.equal(await nineSnapshotDigest(next),b.localDigest);assert.equal(hash(JSON.stringify({subject:b.subject,rows:next.rows})),b.candidateDigest);
+ const changed=next.rows.filter(([k,v])=>new Map(base.rows).get(k)!==v);assert.equal(changed.length,1);const key=changed[0][0];
+ for(const s of [base,next]){const p=reviewNative(s),r=describeConnectedNativeEvidence(s,p.native,p.routines);assert.equal(r.attempt,"absent");assert.equal(r.safetyRows,0);assert(r.families.every(f=>f.present&&!f.recoveryRequired&&["native-valid","semantic-checks-passed"].includes(f.status)));}
+ if(!connectedMilestoneKeys.includes(key)){const q=await reviewNineFamilySync({base,local:next,remote:base,expectedSubject:b.subject,consent:{subject:b.subject,explicit:true,scope:"self-training-records"}},reviewNative);assert.equal(q.status,"nine-family-candidate-reviewed");assert.deepEqual(q.rows,next.rows);}
+ // Python transaction additionally applies exact family continuity and the
+ // existing milestone replay receipt. This process never authorizes uploads.
+ console.log(JSON.stringify({status:"server-increment-reviewed",baseDigest:b.baseDigest,candidateDigest:b.candidateDigest,sourceDigest:b.sourceDigest,scope:b.scope,key,releaseAdmission:false}));
+}finally{globalThis.Date=RealDate;rmSync(temp,{recursive:true,force:true});}
