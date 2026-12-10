@@ -1,5 +1,6 @@
+import {mountOfflineTimer} from './offline-guidance-timer-ui.fixture.mjs';
 // Offline session view. Only explicitly saved local entries count; server acceptance is separate.
-export function renderOfflineSession({batch,out,el,card,button,act,offlineShell,sync,append,discard,pause,resume,reopen}){
+export function renderOfflineSession({batch,out,el,card,button,act,offlineShell,sync,append,discard,pause,resume,reopen,timerStore}){
  const p=batch.packet,n=card("Downloaded workout — offline logging"),records=batch.commands.filter(c=>c.type==="record"),started=p.wasStarted||batch.commands.some(c=>c.type==="start"),closed=batch.commands.some(c=>c.type==="close");
  const expired=Date.now()<p.downloadedAt||Date.now()-p.downloadedAt>86400000;
  const locked=batch.sealed||expired;
@@ -20,6 +21,7 @@ export function renderOfflineSession({batch,out,el,card,button,act,offlineShell,
    const inputs=l.fields.filter(x=>!(l.omitLastRest&&t.bout===l.bouts&&x.key==="rest")).map(x=>{const label=el("label",x.key+" ("+x.unit+")"),input=el("input",null,{type:"number",step:"any",inputmode:"decimal","aria-label":"Offline "+x.key+" "+(i+1)});label.append(input);f.append(label);return [x.key,input];});
    f.addEventListener("submit",e=>{e.preventDefault();const values={};if(status.value!=="skipped")for(const [k,v] of inputs){if(v.value!=="")values[k]=Number(v.value);}act(()=>append("record",{lineId:l.id,bout:t.bout,status:status.value,values,correctionId:null}),"Result saved locally — pending synchronization.");});
    f.append(el("button","Save offline result "+(i+1),{type:"submit"}));section.append(f);
+   if(timerStore)mountOfflineTimer({section,el,button,store:timerStore,batch,index:i,target:t});
   }else section.append(el("p","Not recorded locally."));
   n.append(section);
  }
