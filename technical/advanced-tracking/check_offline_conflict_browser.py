@@ -64,6 +64,15 @@ def run():
                 assert len(archive['batch']['commands'])==4 and archive['review']['pending']==4
                 assert len(archive['batch']['receipts'])==0
                 assert archive['review']['rows'][1]['classification']=='matching-value-unconfirmed'
+                # Explicit deletion only removes the selected local copy, not database or exported file.
+                before=journal.report(token,date=date)
+                expect(page.get_by_role('button',name='Delete local recovery archive')).to_be_disabled()
+                page.get_by_label('I understand this deletes only this local recovery copy').check()
+                click('Delete local recovery archive');message('Local recovery archive deleted. Server records unchanged.')
+                assert journal.report(token,date=date)==before
+                page.reload();message('Saved records loaded.')
+                assert page.get_by_role('heading',name='Local recovery archives').count()==0
+                assert archive['review']['pending']==4
                 # No duplicate history, ordinary logging can now continue deliberately.
                 click('Open workout')
                 expect(page.get_by_text('Step 2 of 2')).to_be_visible()
