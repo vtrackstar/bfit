@@ -26,30 +26,47 @@ export function createGuidanceTimer(line){
  function pause(now){tick(now);if(status==="running")status="paused";return snapshot();}
  function resume(now){if(status!=="paused")return snapshot();tick(now);if(status==="paused")status="running";return snapshot();}
  function stop(){status="stopped";return snapshot();}
- return {start,tick,pause,resume,stop,snapshot};
+ function checkpoint(){return {elapsed,plan:JSON.stringify(steps)};}
+ function restore(value,now){if(status!=="idle"||!stamp(now)||!value||value.plan!==JSON.stringify(steps)||!stamp(value.elapsed)||value.elapsed>=total)return false;elapsed=value.elapsed;last=now;status="paused";return true;}
+ return {start,tick,pause,resume,stop,snapshot,checkpoint,restore};
 }
 // One visible timer per workspace. Leaving view stops it; hiding tab pauses it.
-export function createTimerPanel({el,button}){
+export function createTimerPanel({el,button,scratch}){
  let dispose=()=>{};
  function clear(){dispose();dispose=()=>{};}
- function mount(line,parent){
+ function mount(line,parent,target){
   if(!intervalPlan(line))return;
   const n=el("section"),title=el("h3","Reviewed interval timer"),display=el("p",null,{"aria-live":"off","data-interval-display":""}),status=el("p",null,{"role":"status"}),timer=createGuidanceTimer(line);
-  n.append(title,el("p","Guidance only. Record actual results separately. Leaving this workout screen or reloading stops the timer; hiding the page pauses it."),display,status);
+  n.append(title,el("p","Guidance only. Record actual results separately. Leaving the screen or hiding the page pauses the timer. A saved checkpoint can be restored paused; time away is not counted."),display,status);
   const now=()=>Math.floor(performance.now());
-  let previous="",handle=null;
+  let previous="",handle=null,lastSaved=-Infinity;
+  const recovered=scratch&&target?scratch.get("timer",target):{ok:false,value:null};let expected=recovered.value;
+  const note=el("p",null,{"role":"status"});n.append(note);
+  if(expected&&timer.restore(expected,now()))note.textContent="Previous timer checkpoint restored paused. Resume only when ready.";
+  else if(expected)note.textContent="Old timer checkpoint needs review. Stop to discard it.";
+  else if(!recovered.ok)note.textContent="Timer checkpoint storage unavailable.";
   const paint=v=>{
    display.textContent=(v.role??"Complete")+" · "+v.secondsRemaining+" s"+(v.step?" · interval "+v.step+"/"+v.total:"");
    if(previous!==v.status){status.textContent="Timer "+v.status;previous=v.status;}
    start.disabled=!["idle","stopped","finished"].includes(v.status);pause.disabled=v.status!=="running";resume.disabled=v.status!=="paused";stop.disabled=!["running","paused"].includes(v.status);
    if(v.status!=="running"&&handle!==null){clearInterval(handle);handle=null;}
   };
-  const run=()=>{if(handle===null)handle=setInterval(()=>paint(timer.tick(now())),200);};
-  const start=button("Start interval timer",()=>{paint(timer.start(now()));run();}),pause=button("Pause interval timer",()=>paint(timer.pause(now()))),resume=button("Resume interval timer",()=>{paint(timer.resume(now()));if(timer.snapshot().status==="running")run();}),stop=button("Stop interval timer",()=>paint(timer.stop()));
+  const save=(force=false)=>{
+   if(!scratch||!target)return;
+   const v=timer.snapshot(),t=now();
+   if(["running","paused"].includes(v.status)){
+    if(!force&&t-lastSaved<5000)return;
+    const value=timer.checkpoint(),r=scratch.put("timer",target,value,expected);
+    if(r.ok){expected=value;lastSaved=t;}else note.textContent="Timer checkpoint not saved. Another view or storage may need review.";
+   }else if(expected){const r=scratch.remove("timer",target,expected);if(r.ok)expected=null;else note.textContent="Timer checkpoint could not be cleared.";}
+  };
+  const run=()=>{if(handle===null)handle=setInterval(()=>{paint(timer.tick(now()));save();},1000);};
+  const start=button("Start interval timer",()=>{paint(timer.start(now()));save(true);run();}),pause=button("Pause interval timer",()=>{paint(timer.pause(now()));save(true);}),resume=button("Resume interval timer",()=>{paint(timer.resume(now()));save(true);if(timer.snapshot().status==="running")run();}),stop=button("Stop interval timer",()=>{paint(timer.stop());save(true);});
   n.append(start,pause,resume,stop);parent.append(n);paint(timer.snapshot());
-  const hidden=()=>{if(document.hidden&&timer.snapshot().status==="running")paint(timer.pause(now()));};
-  document.addEventListener("visibilitychange",hidden);
-  const old=dispose;dispose=()=>{old();timer.stop();if(handle!==null)clearInterval(handle);document.removeEventListener("visibilitychange",hidden);};
+  const suspend=()=>{if(timer.snapshot().status==="running")paint(timer.pause(now()));save(true);};
+  const hidden=()=>{if(document.hidden)suspend();};
+  document.addEventListener("visibilitychange",hidden);window.addEventListener("pagehide",suspend);
+  const old=dispose;dispose=()=>{old();suspend();if(handle!==null)clearInterval(handle);document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",suspend);};
  }
  return {mount,clear};
 }
@@ -59,5 +76,5 @@ export function runSyntheticTests(){
  ok(intervalPlan(line).length===3);ok(intervalPlan({...line,context:{...line.context,finalRecovery:true}}).length===4);
  ok(intervalPlan({...line,context:{...line.context,restSeconds:0}})===null);ok(intervalPlan({...line,bouts:1001})===null);
  ok(intervalPlan({bouts:2,timer:line.context}).length===3);
- const t=createGuidanceTimer(line);ok(t.snapshot().status==="idle");ok(t.start(1000).secondsRemaining===30);ok(t.tick(31000).role==="recovery");ok(t.pause(41000).secondsRemaining===50);ok(t.tick(61000).secondsRemaining===50);ok(t.resume(61000).status==="running");ok(t.tick(111000).role==="work");ok(t.tick(141000).status==="finished");ok(t.snapshot().trainingLogged===false);ok(t.start(200000).secondsRemaining===30);ok(t.tick(199999).status==="stopped");ok(t.resume(200000).status==="stopped");ok(t.start(200001).status==="running");ok(t.stop().status==="stopped");ok(t.tick(999999).trainingLogged===false);return n;
+ const t=createGuidanceTimer(line);ok(t.snapshot().status==="idle");ok(t.start(1000).secondsRemaining===30);ok(t.tick(31000).role==="recovery");ok(t.pause(41000).secondsRemaining===50);ok(t.tick(61000).secondsRemaining===50);ok(t.resume(61000).status==="running");ok(t.tick(111000).role==="work");ok(t.tick(141000).status==="finished");ok(t.snapshot().trainingLogged===false);ok(t.start(200000).secondsRemaining===30);ok(t.tick(199999).status==="stopped");ok(t.resume(200000).status==="stopped");ok(t.start(200001).status==="running");ok(t.stop().status==="stopped");ok(t.tick(999999).trainingLogged===false);const restored=createGuidanceTimer(line);const a=createGuidanceTimer(line);a.start(1000);a.tick(11000);const cp=a.checkpoint();ok(restored.restore(cp,100000));ok(restored.snapshot().status==="paused"&&restored.snapshot().secondsRemaining===20);ok(restored.tick(900000).secondsRemaining===20);ok(restored.resume(900000).status==="running");ok(restored.tick(920000).role==="recovery");ok(!createGuidanceTimer({...line,bouts:3}).restore(cp,0));ok(!createGuidanceTimer(line).restore({...cp,elapsed:999999},0));return n;
 }
