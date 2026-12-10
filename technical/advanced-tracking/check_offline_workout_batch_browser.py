@@ -40,6 +40,11 @@ def run():
                 server.fixture_network_available=False;ctx.set_offline(True)
                 page.reload();local(page)
                 assert page.locator('meta[name="fixture-nonce"]').get_attribute('content')==''
+                click(page,'Pause local logging');message(page,'Local logging paused.')
+                page.reload();local(page)
+                expect(page.get_by_role('button',name='Resume local logging')).to_be_visible()
+                assert page.get_by_role('button',name='Start downloaded workout').count()==0
+                click(page,'Resume local logging');message(page,'Local logging resumed.')
                 click(page,'Start downloaded workout');message(page,'Start saved locally.')
                 page.get_by_label('Offline reps 1',exact=True).fill('5')
                 page.get_by_label('Offline load 1',exact=True).fill('60')
