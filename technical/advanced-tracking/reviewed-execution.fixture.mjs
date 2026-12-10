@@ -1,0 +1,125 @@
+// Narrow isolated execution rehearsal. Not a real identity allocator, clinical clearance or production writer.
+import {createAuthor} from "./program-authoring.fixture.mjs";
+import * as ledger from "./workout-ledger.fixture.mjs";
+import * as projection from "./workload-projection.fixture.mjs";
+function createExecution(author,ledger,projection,grant){
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ const exact=(o,ks)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+ const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
+ const deny=reason=>({status:"review",reason,writeAuthorized:false,trainingAuthorized:false});
+ const scope={tenant:grant.tenant,subject:grant.subject};
+ const allowed=grant.active===true&&grant.actor===grant.subject&&grant.scope==="fixture-self-log"&&[grant.tenant,grant.subject].every(id)&&grant.epoch===1;
+ let state=ledger.init(grant),seq=0;
+ const admitted=new Map(),pending=new Map(),contexts=new Map();
+ // Stable context token assigned by service to canonical typed fields; no caller-supplied protocol.
+ function contextKey(c){return JSON.stringify(c);}
+ function validateLine(l,r){
+  const p=l.interpretation;
+  if(!exact(r,["draftLineId","exercise","role","quality","setup","basis","confirmed"])||r.draftLineId!==l.id||!id(r.exercise)||!["develop","maintain","practice"].includes(r.role)||r.confirmed!==true||r.basis!=="total"||p.status!=="candidate"||p.segments?.length!==1)return null;
+  const seg=p.segments[0];if(!Number.isSafeInteger(seg.count)||seg.count<1||seg.count>1000||!Number.isFinite(seg.dose?.normalized)||seg.dose.normalized<=0)return null;
+  const num=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
+  if(p.kind==="sprint"&&r.quality==="acceleration"&&exact(r.setup,["modality","gradePercent","sledKg","start","timing","effort"])&&["hill","sled","flat"].includes(r.setup.modality)&&r.setup.modality===p.context.method&&p.context.intensity===null&&["standing","three-point","blocks"].includes(r.setup.start)&&["none","hand","gates","video"].includes(r.setup.timing)&&["max-intent","submax-intent"].includes(r.setup.effort)){
+   const {modality,gradePercent,sledKg,start,timing,effort}=r.setup;
+   if(!(modality==="hill"?num(gradePercent,.01,45)&&sledKg===null:modality==="sled"?gradePercent===0&&num(sledKg,.01,500):gradePercent===0&&sledKg===null))return null;
+   const ctx={exercise:r.exercise,kind:"sprint",quality:r.quality,basis:r.basis,modality,gradePercent,sledKg,start,timing,effort,distanceM:seg.dose.normalized};
+   return {ctx,bouts:seg.count,kind:"sprint",basis:r.basis,role:r.role,metric:"distance",unit:"meters",measure:"acceleration_distance",amount:seg.dose.normalized};
+  }
+  if(p.kind==="isometric"&&r.quality==="strength"&&p.context.basis==="total"&&p.context.intensity?.reference==="mvc"&&exact(r.setup,["mode","jointAngleDeg","intensityReference","targetPercent","position"])&&["yielding","overcoming"].includes(r.setup.mode)&&num(r.setup.jointAngleDeg,0,180)&&r.setup.intensityReference==="mvc"&&r.setup.targetPercent===p.context.intensity.percent&&id(r.setup.position)){
+   const ctx={exercise:r.exercise,kind:"isometric",quality:r.quality,basis:r.basis,mode:r.setup.mode,jointAngleDeg:r.setup.jointAngleDeg,intensityReference:"mvc",targetPercent:r.setup.targetPercent,position:r.setup.position,holdSeconds:seg.dose.normalized};
+   return {ctx,bouts:seg.count,kind:"isometric",basis:r.basis,role:r.role,metric:"hold",unit:"seconds",measure:"isometric_hold",amount:seg.dose.normalized};
+  }
+  return null;
+ }
+ function prepare({date,reviewRows}={}){
+  if(!allowed)return deny("scope");
+  const p=author.preview(date),plan=author.view().plan?.id;
+  if(!p.ok||!p.saved||!p.review||p.review.dayRevision!==p.dayRevision||p.review.raw!==p.raw||p.candidate.status!=="candidate"||p.candidate.dayType!=="training-candidate"||!id(plan)||!Array.isArray(reviewRows))return deny("current reviewed training draft required");
+  const old=admitted.get(p.dayId);if(old)return deny("existing occurrence needs explicit revision reconciliation");
+  const lines=p.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
+  if(!lines.length||lines.length!==reviewRows.length||new Set(reviewRows.map(r=>r?.draftLineId)).size!==lines.length||p.candidate.sessions.some(s=>s.blocks.some(b=>b.type!=="ordinary")))return deny("every ordinary line requires explicit reviewed context");
+  const resolved=lines.map(l=>({line:l,review:reviewRows.find(r=>r?.draftLineId===l.id)})).map(x=>({...x,mapping:validateLine(x.line,x.review)}));
+  if(resolved.some(x=>!x.mapping)||resolved.reduce((n,x)=>n+x.mapping.bouts,0)>1000)return deny("unsupported or incomplete typed mapping");
+  const previous=pending.get(p.dayId);
+  const evidence={dayRevision:p.dayRevision,raw:p.raw,reviewRows:copy(reviewRows)};
+  if(previous&&JSON.stringify(previous.evidence)===JSON.stringify(evidence))return copy(previous.preview);
+  const localContexts=new Map(contexts);let next=seq;
+  const allocate=prefix=>`fixture-${prefix}-${++next}`;
+  const sessionDefs=[],rows=[],catalog=[];
+  for(const [i,s] of p.candidate.sessions.entries()){
+   const sid=allocate("occ"),ls=[];
+   for(const [j,l] of s.blocks.flatMap(b=>b.lines).entries()){
+    const x=resolved.find(x=>x.line.id===l.id).mapping,k=contextKey(x.ctx);
+    let protocol=localContexts.get(k);if(!protocol){protocol=allocate("protocol");localContexts.set(k,protocol);}
+    const lid=allocate("line");ls.push({id:lid,order:j+1,kind:x.kind,basis:x.basis,protocol,bouts:x.bouts});
+    catalog.push({lineId:lid,draftLineId:l.id,raw:l.raw,context:copy(x.ctx),protocol,role:x.role});
+    for(let bout=1;bout<=x.bouts;bout++)rows.push({id:allocate("exposure"),...scope,plan,revision:p.dayRevision,session:sid,line:lid,bout,date,measure:x.measure,unit:x.unit,amount:x.amount,role:x.role,context:protocol,source:"planned",kind:x.kind,basis:x.basis,protocol,mapping:"fixture-reviewed-v1",actualMetric:x.metric});
+   }
+   sessionDefs.push({id:sid,plan,revision:p.dayRevision,date,order:i+1,kind:"training",lines:ls});
+  }
+  const token=allocate("review");
+  const preview={status:"fixture-executable-preview",token,dayId:p.dayId,date,revision:p.dayRevision,raw:p.raw,sessions:sessionDefs,rows,catalog,writeAuthorized:false,trainingAuthorized:false};
+  seq=next;for(const [k,v] of localContexts)contexts.set(k,v);
+  pending.set(p.dayId,{evidence,preview:copy(preview)});return copy(preview);
+ }
+ function admit({date,token,confirmed}={}){
+  if(!allowed||confirmed!==true)return deny("explicit confirmation required");
+  const p=author.preview(date),entry=pending.get(p.dayId);
+  if(!p.ok||!p.review||!entry||entry.preview.token!==token||p.dayRevision!==entry.evidence.dayRevision||p.raw!==entry.evidence.raw||admitted.has(p.dayId))return deny("stale or already admitted draft");
+  let next=state,serial=seq;
+  for(const session of entry.preview.sessions){
+   const result=ledger.execute(next,grant,{id:`fixture-command-${++serial}`,epoch:grant.epoch,expectedVersion:next.version,type:"assign",session});
+   if(result.status!=="fixture-applied")return deny("assignment conflict");
+   next=result.state;
+  }
+  state=next;seq=serial;admitted.set(p.dayId,copy(entry.preview));pending.delete(p.dayId);
+  return {status:"fixture-assigned",sessions:copy(entry.preview.sessions),writeAuthorized:false,trainingAuthorized:false};
+ }
+ function command(type,extra){
+  if(!allowed||!["start","log","correct","close"].includes(type))return deny("unsupported fixture command");
+  const r=ledger.execute(state,grant,{...extra,id:`fixture-command-${++seq}`,epoch:grant.epoch,expectedVersion:state.version,type});
+  if(r.status!=="fixture-applied")return deny(r.reason);state=r.state;return {status:"fixture-applied",writeAuthorized:false,trainingAuthorized:false};
+ }
+ function workload(date){
+  if(!allowed)return deny("scope");
+  const v=[...admitted.values()].find(x=>x.date===date);if(!v)return deny("no admitted day");
+  const sessionIds=new Set(v.sessions.map(s=>s.id));
+  return projection.project({scope,plan:v.sessions[0].plan,revision:v.revision,from:date,to:date,rows:copy(v.rows),observations:state.attempts.filter(a=>sessionIds.has(a.session)),complete:true});
+ }
+ return {prepare,admit,command,workload,report:()=>allowed?ledger.report(state,grant):deny("scope")};
+}
+export const createFixtureExecution=(author,grant)=>createExecution(author,ledger,projection,grant);
+function tests(create,makeAuthor,ledger,projection){
+ const author=makeAuthor(),grant={tenant:"fixture-team",subject:"fixture-person",actor:"fixture-person",scope:"fixture-self-log",active:true,epoch:1},date="2027-01-04";
+ const raw="Session 1: Track\n2 x 10m hill sprint\n2 x 10m sled sprint\nSession 2: Strength\n3x30s ISO total @70% MVC";
+ author.setup({id:"fixture-plan",label:"Sample",mode:"cycle",start:date,end:"2027-01-10",cycles:[]});
+ author.save({localDate:date,raw,expectedVersion:1});
+ const p=author.preview(date),lines=p.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
+ const base={role:"develop",basis:"total",confirmed:true};
+ const rows=[{...base,draftLineId:lines[0].id,exercise:"fixture-hill",quality:"acceleration",setup:{modality:"hill",gradePercent:5,sledKg:null,start:"standing",timing:"gates",effort:"max-intent"}},{...base,draftLineId:lines[1].id,exercise:"fixture-sled",quality:"acceleration",setup:{modality:"sled",gradePercent:0,sledKg:15,start:"standing",timing:"gates",effort:"max-intent"}},{...base,draftLineId:lines[2].id,exercise:"fixture-iso",quality:"strength",setup:{mode:"yielding",jointAngleDeg:90,intensityReference:"mvc",targetPercent:70,position:"fixture-position"}}];
+ const m=create(author,ledger,projection,grant);let n=0;const ok=x=>{if(!x)throw Error("execution "+n);n++;};
+ const prep=(reviewRows=rows)=>m.prepare({date,reviewRows});
+ ok(prep().status==="review");author.review({localDate:date,expectedVersion:p.version,dayRevision:p.dayRevision,raw,confirmed:true});
+ ok(prep(rows.slice(0,2)).status==="review");
+ ok(prep([{...rows[0],setup:{...rows[0].setup,gradePercent:0}},...rows.slice(1)]).status==="review");
+ ok(prep([rows[0],{...rows[1],setup:{...rows[1].setup,sledKg:null}},rows[2]]).status==="review");
+ ok(prep([...rows.slice(0,2),{...rows[2],setup:{...rows[2].setup,targetPercent:95}}]).status==="review");
+ ok(prep([{...rows[0],quality:"max-velocity"},...rows.slice(1)]).status==="review");
+ const ready=prep();ok(ready.status==="fixture-executable-preview"&&ready.sessions.length===2&&ready.rows.length===7);
+ ok(ready.rows[0].protocol!==ready.rows[2].protocol);ok(prep().token===ready.token);ok(m.report().sessions.length===0);ok(m.admit({date,token:ready.token,confirmed:false}).status==="review");
+ const changed=prep([{...rows[0],setup:{...rows[0].setup,gradePercent:6}},...rows.slice(1)]);ok(changed.token!==ready.token);
+ ok(m.admit({date,token:ready.token,confirmed:true}).status==="review");
+ ok(m.admit({date,token:changed.token,confirmed:true}).status==="fixture-assigned");ok(m.report().sessions.length===2);ok(m.admit({date,token:changed.token,confirmed:true}).status==="review");
+ const w=m.workload(date);ok(w.metrics.length===3&&w.metrics[0].planned===20&&w.metrics[1].planned===20&&w.metrics[2].planned===90);
+ ok(w.metrics.every(x=>x.actualKnownSubtotal===null));
+ const s=changed.sessions[0],l=s.lines[0];ok(m.command("start",{sessionId:s.id}).status==="fixture-applied");
+ const a={id:"fixture-result",tenant:grant.tenant,subject:grant.subject,plan:s.plan,revision:s.revision,session:s.id,line:l.id,bout:1,kind:l.kind,basis:l.basis,protocol:l.protocol,status:"completed",metrics:[{key:"distance",value:9.5,unit:"m"}],supersedes:null};
+ ok(m.command("log",{attempt:{...a,protocol:changed.sessions[0].lines[1].protocol}}).status==="review");ok(m.command("log",{attempt:a}).status==="fixture-applied");
+ ok(m.workload(date).metrics[0].actualKnownSubtotal===9.5&&m.workload(date).metrics[0].actualCompleteTotal===null);
+ ok(m.command("correct",{attempt:{...a,id:"fixture-fix",supersedes:a.id,metrics:[{key:"distance",value:10,unit:"m"}]}}).status==="fixture-applied");
+ ok(m.workload(date).metrics[0].actualKnownSubtotal===10);
+ ok(prep().status==="review");author.save({localDate:date,raw:raw+"\n2 x 10m flat sprint",expectedVersion:author.view().version});ok(prep().status==="review");ok(m.workload(date).metrics[0].planned===20);
+ ok(!m.workload(date).legacyAdmissionAuthorized);
+ ok(create(author,ledger,projection,{...grant,active:false}).prepare({date,reviewRows:rows}).status==="review");
+ return n;
+}
+export const runSyntheticTests=()=>tests(createExecution,createAuthor,ledger,projection);
