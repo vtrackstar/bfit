@@ -34,6 +34,7 @@ hold({...r,commands:Array(21).fill(command)},o,"bound");
 hold({...r,commands:[{...command,epoch:2}]},o,"wrong epoch");
 hold({...r,commands:[{...command,type:"bogus"}]},o,"domain invalid");
 hold({...r,commands:[{...command,type:"resume"}]},o,"shared safety return");
+hold({...r,commands:[{id:command.id,epoch:1,expectedVersion:0,type:"pause",date:"2027-09-01"}]},o,"shared safety pause");
 const saved={...o,sharedRevision:13,advancedRevision:1,history:[command],receipt:{binding:a.binding,state:"committed",committedRevision:1}};
 const readback=reviewAdvancedAppend(r,saved,options);
 check(readback.status==="exact-committed-readback-candidate"&&!readback.writeAuthorized,"exact receipt");
