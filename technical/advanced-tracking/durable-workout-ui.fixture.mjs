@@ -1,3 +1,4 @@
+import {createWorkspaceOutbox} from "./workspace-outbox.fixture.mjs";
 import {createDurableClient} from "./durable-workspace-client.fixture.mjs";
 import {createDurableEditor} from "./durable-workout-editor.fixture.mjs";
 const nonce=document.querySelector('meta[name="fixture-nonce"]').content;
@@ -6,7 +7,9 @@ const transport={
  async read(date){const r=await fetch("/fixture/report?date="+encodeURIComponent(date),{headers,cache:"no-store"});if(!r.ok)throw Error("read");return r.json();},
  async append(command){const r=await fetch("/fixture/command",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(command),cache:"no-store"});if(!r.ok&&r.status!==409)throw Error("save");return r.json();}
 };
-const client=createDurableClient({transport,scope:{tenant:"fixture-team",subject:"fixture-owner",epoch:1},newId:()=>"fixture-"+crypto.randomUUID()});
+const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1};
+const outbox=createWorkspaceOutbox({...scope,device:"fixture-browser"});
+const client=createDurableClient({transport,scope,outbox,newId:()=>"fixture-"+crypto.randomUUID()});
 const $=id=>document.getElementById(id),el=(tag,t=null,attrs={})=>{const n=document.createElement(tag);if(t!==null)n.textContent=t;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const say=t=>$("message").textContent=t;
 let tab="Today",selectedSession=null,step=0,date="2027-09-01",running=false;
@@ -17,13 +20,13 @@ const write=(type,fields,version)=>action(()=>client.submit(type,fields,version)
 const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fields,expectedVersion)=>{const r=await fetch("/fixture/preview",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion,type,...fields}),cache:"no-store"});return r.json();}});
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
 function render(){
- const st=client.state(),r=st.snapshot,out=$("content");out.replaceChildren();$("heading").textContent=tab;
+ const st=client.state(),r=st.snapshot,out=$("content");if(st.date&&st.date!==date){date=st.date;selectedSession=null;step=0;tab="Today";}out.replaceChildren();$("heading").textContent=tab;
  const blocked=!!st.pending||!r||!["loaded","saved"].includes(st.status);
  $("nav").replaceChildren(...["Today","Program","Workout","Progress","Recovery"].map(t=>{const b=button(t,()=>{tab=t;render();},blocked||t==="Workout"&&!selectedSession);if(t===tab)b.setAttribute("aria-current","page");return b;}));
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(st.pending){
   const n=card(st.status==="conflict"?"Another change needs review":"Save status");
-  n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"The result of this save is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type),el("pre",JSON.stringify(st.pending.command,null,2),{class:"workspace-source"}));
+  n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"A pending save was kept in this browser. The result is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type),el("pre",JSON.stringify(st.pending.command,null,2),{class:"workspace-source"}));
   n.append(st.status==="conflict"?button("Review latest saved records",()=>action(()=>client.reviewConflict(true),"Latest state loaded; review before re-entering.")):button("Retry same save",()=>action(()=>client.retry(),"Saved state confirmed.")));
   out.append(n);return;
  }
