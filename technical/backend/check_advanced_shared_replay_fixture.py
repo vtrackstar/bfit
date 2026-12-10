@@ -3,6 +3,7 @@ import json, subprocess, sys
 from pathlib import Path
 from .advanced_shared_admission_fixture import review, PIN, HOLD
 from .nine_family_server_preflight import raw_digest, rows
+from .advanced_shared_history_fixture import make_event,apply_event
 root=Path(sys.argv[1]).resolve()
 assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()==PIN
 assert not subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],cwd=root,text=True).strip()
@@ -11,21 +12,32 @@ scope=dict(tenant="fixture-team",subject="fixture-owner",epoch=1)
 date="2027-09-01"
 history=[]
 native=[["bfit-first-pushup-v1",'{"completed":false}']]
+anchor=dict(format=1,scope=scope,generation=1,revision=3,native=native,advanced=[])
+state=anchor
+events=[]
 def replay(h,c=None,d=None):
     return json.loads(subprocess.check_output(["node",str(bridge)],input=json.dumps(dict(scope=scope,history=h,command=c,readDate=d)),text=True,timeout=15))
 def proposed(kind,**fields):
     return dict(id="fixture-command-"+str(len(history)+1),epoch=1,expectedVersion=len(history),type=kind,**fields)
-def evaluate(c):
+def evaluate(c,store=False):
+    global state
     checked=replay(history,c)
     if checked!=dict(status="fixture-validated",version=len(history)+1):return HOLD.copy()
     candidate=replay(history+[c])
     if candidate.get("status")!="fixture-workspace-report" or candidate.get("scope")!=scope or candidate.get("version")!=len(history)+1:return HOLD.copy()
     b=dict(build=PIN,**scope,baseVersion=len(history),commandId=c["id"],historyDigest=raw_digest(history),commandDigest=raw_digest(c),candidateDigest=raw_digest(candidate),nativeDigest=raw_digest(rows(native)))
     # Append-only replay preserves the exact history input. Historical attempts are checked below.
-    return review(b,trusted_scope=dict(**scope,verified=True,sessionActive=True),trusted_control=dict(**scope,consentEnabled=True,safetyClear=True,version=len(history)),trusted_replay=dict(binding=b,scope=scope,version=len(history)+1,semanticValid=True,historyPreserved=True),native_before=native,native_after=native,history=history,command=c,candidate=candidate,fictional=True)
+    args=dict(trusted_scope=dict(**scope,verified=True,sessionActive=True),trusted_control=dict(**scope,consentEnabled=True,safetyClear=True,version=len(history)),trusted_replay=dict(binding=b,scope=scope,version=len(history)+1,semanticValid=True,historyPreserved=True),native_before=native,native_after=native,history=history,command=c,candidate=candidate,fictional=True)
+    verdict=review(b,**args)
+    if store and verdict["status"]=="fixture-integration-reviewed":
+        head=dict(scope=scope,generation=state["generation"],revision=state["revision"],digest=raw_digest(state))
+        event=make_event(state,b,candidate=candidate,trusted_scope=args["trusted_scope"],trusted_control=args["trusted_control"],trusted_replay=args["trusted_replay"],trusted_head=head,command=c,fictional=True)
+        state=apply_event(state,event,expected_event_digest=raw_digest(event))
+        events.append(event)
+    return verdict
 def append(kind,**fields):
     c=proposed(kind,**fields)
-    assert evaluate(c)==dict(status="fixture-integration-reviewed",writeAuthorized=False,releaseAdmission=False),kind
+    assert evaluate(c,store=True)==dict(status="fixture-integration-reviewed",writeAuthorized=False,releaseAdmission=False),kind
     history.append(c)
 append("setup",plan=dict(id="fixture-plan",label="Synthetic week",mode="cycle",start=date,end="2027-09-07",cycles=[]))
 append("save-day",date=date,raw="Session 1: Strength\nSquat 2x5 @60 kg total")
@@ -52,4 +64,17 @@ assert len(report["ledger"]["attemptHeads"])==2
 assert report["ledger"]["sessions"][0]["completion"]=="completed"
 assert evaluate({**proposed("pause",date=date),"expectedVersion":0})==HOLD
 assert native==[["bfit-first-pushup-v1",'{"completed":false}']]
+assert state["advanced"]==history and state["native"]==native and state["revision"]==13
+restored=anchor
+for event in events:
+    restored=apply_event(restored,event,expected_event_digest=raw_digest(event))
+assert restored==state and replay(restored["advanced"],d=date)==report
+for altered in ({**events[0],"generation":2},{**events[0],"revision":99},{**events[0],"nextDigest":"0"*64},{**events[0],"command":{**events[0]["command"],"expectedVersion":8}}):
+    try:apply_event(anchor,altered,expected_event_digest=raw_digest(altered))
+    except ValueError:pass
+    else:raise AssertionError("corrupt event accepted")
+try:apply_event(state,events[0],expected_event_digest=raw_digest(events[0]))
+except ValueError:pass
+else:raise AssertionError("duplicate event accepted")
+print("Shared typed history: 10 events reconstructed, native rows unchanged, five reconstruction denials")
 print("Actual pinned advanced replay: 10 review-only commands, 4 semantic denials, prior result preserved; no write authorization")
