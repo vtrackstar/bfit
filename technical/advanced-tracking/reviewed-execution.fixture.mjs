@@ -130,7 +130,17 @@ function createExecution(author,ledger,projection,grant){
   const report=ledger.report(state,grant);
   return copy({status:"fixture-execution-view",date,sessions:v.sessions.map(s=>({...s,status:report.sessions.find(x=>x.id===s.id),lines:s.lines.map(l=>({...l,...v.catalog.find(c=>c.lineId===l.id),attempts:report.attemptHeads.filter(a=>a.session===s.id&&a.line===l.id).sort((a,b)=>a.bout-b.bout)}))})),writeAuthorized:false,trainingAuthorized:false});
  }
- return {prepare,admit,command,workload,view,report:()=>allowed?ledger.report(state,grant):deny("scope")};
+ function record({date,sessionId,lineId,bout,status,values,correctionId=null}={}){
+  const v=view(date),session=v.sessions?.find(s=>s.id===sessionId),line=session?.lines.find(l=>l.id===lineId);
+  if(!line||!Number.isSafeInteger(bout)||bout<1||bout>line.bouts||!["completed","partial","skipped","invalid"].includes(status)||!values||typeof values!=="object"||Array.isArray(values))return deny("review result");
+  const prior=line.attempts.find(a=>a.bout===bout);
+  if((prior?.id??null)!==correctionId)return deny("result changed; review latest measurement");
+  const fields=line.loggingFields.filter(f=>!(line.context.kind==="endurance"&&!line.context.finalRecovery&&bout===line.bouts&&f.key==="rest"));
+  if(Object.keys(values).some(k=>!fields.some(f=>f.key===k))||Object.values(values).some(v=>typeof v!=="number"||!Number.isFinite(v)))return deny("review measurement fields");
+  const metrics=fields.filter(f=>Object.hasOwn(values,f.key)).map(f=>({key:f.key,unit:f.unit,value:values[f.key]}));
+  return command(prior?"correct":"log",{attempt:{id:"fixture-generated-attempt-"+(++seq),...scope,plan:session.plan,revision:session.revision,session:session.id,line:line.id,bout,kind:line.kind,basis:line.basis,protocol:line.protocol,status,metrics,supersedes:correctionId}});
+ }
+ return {prepare,admit,command,record,workload,view,report:()=>allowed?ledger.report(state,grant):deny("scope")};
 }
 export const createFixtureExecution=(author,grant)=>createExecution(author,ledger,projection,grant);
 function tests(create,makeAuthor,ledger,projection){
