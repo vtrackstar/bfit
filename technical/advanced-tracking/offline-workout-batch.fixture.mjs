@@ -1,5 +1,6 @@
 // Fictional offline workout batch. Shares the outbox transaction store for exclusive local ownership.
 import {checkAttempt} from "./attempt-contract.mjs";
+import {intervalPlan} from "./workspace-guidance-timer.fixture.mjs";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
 const iso=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
@@ -20,7 +21,7 @@ export function makeOfflinePacket(scope,report,sessionId,now,captureDays=1){
  if(!s||!["scheduled","started"].includes(s.status?.lifecycle)||s.kind==="competition"||s.purpose==="competition"||report.drafts.some(x=>x.sessionId===sessionId)||!Array.isArray(s.lines)||!s.lines.length||s.lines.some(l=>l.extraReason||!Array.isArray(l.attempts)||l.attempts.length))fail("select unrecorded ordinary session without drafts or adjustments");
  const lines=s.lines.map(l=>{
   if(!id(l.id)||!id(l.protocol)||!Number.isSafeInteger(l.bouts)||l.bouts<1||l.bouts>limit||!Array.isArray(l.loggingFields)||!l.loggingFields.length||l.loggingFields.length>22||typeof l.raw!=="string"||l.raw.length>1000)fail("line");
-  return {id:l.id,protocol:l.protocol,kind:l.kind,basis:l.basis,bouts:l.bouts,raw:l.raw,fields:l.loggingFields.map(f=>({key:f.key,unit:f.unit,required:f.required===true})),omitLastRest:l.context?.kind==="endurance"&&l.context.finalRecovery===false};
+  return {id:l.id,protocol:l.protocol,kind:l.kind,basis:l.basis,bouts:l.bouts,raw:l.raw,fields:l.loggingFields.map(f=>({key:f.key,unit:f.unit,required:f.required===true})),omitLastRest:l.context?.kind==="endurance"&&l.context.finalRecovery===false,...(intervalPlan(l)?{timer:{kind:"endurance",workSeconds:l.context.workSeconds,restSeconds:l.context.restSeconds,finalRecovery:l.context.finalRecovery}}:{})};
  });
  if(new Set(lines.map(l=>l.id)).size!==lines.length||lines.reduce((n,l)=>n+l.bouts,0)>limit-2)fail("batch capacity");
  const sequence=s.sequence?.map(t=>({lineId:t.lineId,bout:t.bout,round:t.round??null}))??[];
@@ -30,7 +31,7 @@ export function makeOfflinePacket(scope,report,sessionId,now,captureDays=1){
 }
 function inspect(packet,commands){
  const p=packet,s=p.scope;if(!scopeOK(s)||p.format!==1||!time(p.baseVersion)||!iso(p.date)||!id(p.sessionId)||!time(p.downloadedAt)||!Array.isArray(p.lines)||!Array.isArray(commands)||commands.length>limit||p.baseVersion+commands.length>1000)fail("batch shape");
- if(![1,7].includes(p.captureDays??1)||typeof p.wasStarted!=="boolean"||typeof p.title!=="string"||p.title.length>200||!Array.isArray(p.sequence)||p.lines.length>98||p.lines.some(l=>!id(l.id)||!id(l.protocol)||!Number.isSafeInteger(l.bouts)||l.bouts<1||l.bouts>98||!Array.isArray(l.fields)))fail("packet fields");
+ if(![1,7].includes(p.captureDays??1)||typeof p.wasStarted!=="boolean"||typeof p.title!=="string"||p.title.length>200||!Array.isArray(p.sequence)||p.lines.length>98||p.lines.some(l=>!id(l.id)||!id(l.protocol)||!Number.isSafeInteger(l.bouts)||l.bouts<1||l.bouts>98||!Array.isArray(l.fields)||Object.hasOwn(l,"timer")&&(!intervalPlan(l)||!exact(l.timer,["kind","workSeconds","restSeconds","finalRecovery"])||l.omitLastRest!==(l.timer.finalRecovery===false))))fail("packet fields");
  const expected=new Set(p.lines.flatMap(l=>Array.from({length:l.bouts},(_,i)=>boutKey(l.id,i+1))));
  if(expected.size>98||expected.size!==p.lines.reduce((n,l)=>n+l.bouts,0)||p.sequence.length!==expected.size||p.sequence.some(t=>!expected.delete(boutKey(t.lineId,t.bout))))fail("packet sequence");
  const seen=new Set(),results=new Map();let started=p.wasStarted,closed=false;
@@ -192,15 +193,22 @@ export async function syncOfflineBatch({scope,store,transport,confirmed}){
   await store.apply({type:"clear",readVersion:version});return {status:"synced",accepted:batch.commands.length,version};
  }catch{return {status:"held",reason:"Retain pending batch; retry exact next command or review."};}
 }
+export function removeRecoveryArchive(scope,list,expected,confirmed){
+ if(!scopeOK(scope)||confirmed!==true||!Array.isArray(list)||list.length>5||list.some(x=>x.format!=="fixture-conflict-archive-v1"||!equal(x.scope,scope))||!expected||!equal(expected.scope,scope))fail("explicit scoped archive deletion required");
+ const matches=list.map((x,i)=>equal(x,expected)?i:-1).filter(i=>i>=0);
+ if(matches.length!==1)fail("archive changed or ambiguous");
+ return copy(list.filter((_,i)=>i!==matches[0]));
+}
 export function createOfflineBatchStore(scope,{indexedDB:factory=globalThis.indexedDB}={}){
  if(!scopeOK(scope))fail("scope");const onlineKey=JSON.stringify([scope.tenant,scope.subject,scope.device,scope.epoch]),k="offline-batch:"+onlineKey,archiveKey="offline-conflict-archives:"+onlineKey;
  async function apply(action){
   const db=await new Promise((resolve,reject)=>{const r=factory.open("bfit-workspace-fixture-outbox-v1",1);r.onupgradeneeded=()=>r.result.createObjectStore("pending");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("blocked"));});
-  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k);let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error("aborted"));r.onsuccess=()=>{const batch=r.result??null,q=store.get(onlineKey);q.onsuccess=()=>{try{if(["download","download-additional"].includes(action.type)&&q.result!=null)fail("Resolve online pending save first");if(batch&&q.result!=null)fail("Conflicting local ownership");if(action.type==="archives"||action.type==="archive-conflict"){
+  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k);let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error("aborted"));r.onsuccess=()=>{const batch=r.result??null,q=store.get(onlineKey);q.onsuccess=()=>{try{if(["download","download-additional"].includes(action.type)&&q.result!=null)fail("Resolve online pending save first");if(batch&&q.result!=null)fail("Conflicting local ownership");if(action.type==="archives"||action.type==="archive-conflict"||action.type==="delete-archive"){
  const a=store.get(archiveKey);a.onsuccess=()=>{try{
   const list=a.result??[];
   if(!Array.isArray(list)||list.length>5||list.some(x=>x.format!=="fixture-conflict-archive-v1"||!equal(x.scope,scope)))fail("archive needs review");
   if(action.type==="archives"){result=copy(list);return;}
+  if(action.type==="delete-archive"){const next=removeRecoveryArchive(scope,list,action.expectedArchive,action.confirmed);if(next.length)store.put(next,archiveKey);else store.delete(archiveKey);result=copy(next);return;}
   if(!batch||!equal(batch,action.expectedBatch)||list.length>=5)fail("batch changed or archive capacity reached");
   const archived=archiveOfflineConflict(scope,batch,action);
   const next=[...list,archived];if(JSON.stringify(next).length>5000000)fail("archive capacity reached");
