@@ -40,14 +40,14 @@ export function transition(scope,current,action){
  throw Error("unknown outbox action");
 }
 export function createWorkspaceOutbox(scope,{indexedDB:dbFactory=globalThis.indexedDB}={}){
- const key=scopeKey(scope);
+ const key=scopeKey(scope),batchKey="offline-batch:"+key;
  function open(){return new Promise((resolve,reject)=>{const q=dbFactory.open("bfit-workspace-fixture-outbox-v1",1);q.onupgradeneeded=()=>q.result.createObjectStore("pending");q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error("blocked"));});}
  async function run(action){
   const db=await open();
   try{return await new Promise((resolve,reject)=>{
    const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),q=store.get(key);let value,error;
    tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(error??tx.error??Error("aborted"));
-   q.onsuccess=()=>{try{value=transition(scope,q.result??null,action);if(action.type!=="read"){if(value===null)store.delete(key);else store.put(value,key);}}catch(e){error=e;tx.abort();}};
+   q.onsuccess=()=>{const online=q.result??null,b=store.get(batchKey);b.onsuccess=()=>{try{if(action.type==="reserve"&&b.result!=null)throw Error("Offline session owns this workspace.");value=transition(scope,online,action);if(action.type!=="read"){if(value===null)store.delete(key);else store.put(value,key);}}catch(e){error=e;tx.abort();}};};
   });}finally{db.close();}
  }
  return {read:()=>run({type:"read"}),reserve:(date,command)=>run({type:"reserve",date,command}),receipt:(id,receipt)=>run({type:"receipt",id,receipt}),conflict:(id,receipt)=>run({type:"conflict",id,receipt}),clear:(id,readVersion,confirmedConflict=false)=>run({type:"clear",id,readVersion,confirmedConflict})};
