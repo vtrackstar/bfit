@@ -38,9 +38,21 @@ def request(method,url,*,token=None,payload=None,read=False):
             obj=json.loads(raw);require(isinstance(obj,dict),"response-shape")
             return resp.status,obj
     except urllib.error.HTTPError as e:
+        # Report only recognized gateway classifications, never response contents.
+        if url==EDGE and token in (None,"a.b.c"):
+            try:
+                raw=e.read(4097)
+                obj=json.loads(raw) if len(raw)<=4096 else {}
+                fields=[obj.get(k) for k in ("code","error_code","message","msg","error")] if isinstance(obj,dict) else []
+                known={"missing authorization header","missing authorization","invalid jwt","jwt malformed","invalid token","invalid authorization header","missing bearer token","invalid jwt format","unauthorized","bad request"}
+                tags=[v.lower().strip() for v in fields if isinstance(v,str) and v.lower().strip() in known]
+                print("edge gateway classification: "+(",".join(tags) if tags else "unclassified"),flush=True)
+            except Exception:
+                print("edge gateway classification: unavailable",flush=True)
         return e.code,None
 
 def negative():
+    rejected=[]
     for stage,url,method,token in (
         ("auth-no-token",AUTH+"/user","GET",None),
         ("auth-invalid-token",AUTH+"/user","GET","a.b.c"),
@@ -48,8 +60,9 @@ def negative():
         ("edge-invalid-token",EDGE,"POST","a.b.c")):
         status,_=request(method,url,token=token)
         print(stage+": HTTP "+str(status),flush=True)
-        require(status in (401,403),stage)
-        print(stage+": denied")
+        if status not in (401,403):rejected.append(stage)
+        else:print(stage+": denied")
+    require(not rejected,"negative-contract:"+",".join(rejected))
     print("HOSTED_NEGATIVE_PASS")
 
 def positive():
