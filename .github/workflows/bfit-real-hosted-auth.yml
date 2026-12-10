@@ -38,3 +38,5 @@ jobs:
 # Recheck current secret values without printing credentials.
 
 # Requalify after disposable password rotation.
+
+# Qualify deployed sandbox endpoint version 2 after deployment.
