@@ -9,6 +9,7 @@ export function mountOfflineTimer({section,el,button,store,batch,index,target}){
  panel.append(el('h4','Optional guidance timer'),status,controls);
  section.append(panel);
  let state=null,busy=false,reading=false,interval=null,readError=false;
+ const feedback=el('p','',{role:'status'});panel.append(feedback);
  const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
  const paint=()=>{
   if(!panel.isConnected)return;
@@ -44,19 +45,26 @@ export function mountOfflineTimer({section,el,button,store,batch,index,target}){
   if(reading||busy&&!force||!panel.isConnected)return;
   reading=true;const old=JSON.stringify(state),error=readError;
   try{state=await store.timer({type:'read',timerId});readError=false;}catch{readError=true;}
-  finally{reading=false;paint();if(force||error!==readError||old!==JSON.stringify(state))updateControls();}
+  finally{reading=false;paint();if(force||error!==readError||old!==JSON.stringify(state))updateControls();schedule();}
  }
  async function mutate(action){
-  if(busy)return;busy=true;updateControls();
-  try{state=await store.timer({...action,timerId});readError=false;}catch{readError=true;}
+  if(busy||reading)return;busy=true;feedback.textContent='';updateControls();
+  try{state=await store.timer({...action,timerId});readError=false;}catch{readError=true;feedback.textContent='Timer action not saved. Review the current state.';}
   finally{busy=false;await refresh(true);}
  }
  let lastStatus=null;
- interval=setInterval(()=>{
-  if(!panel.isConnected){clearInterval(interval);return;}
-  if(document.visibilityState!=='visible')return;
-  if(state?.timer.status==='running'||state?.blocked){refresh();const v=state&&!state.blocked?viewTimer(state.timer,Date.now()).status:null;if(v!==lastStatus){lastStatus=v;updateControls();}}
- },1000);
- // No per-tick timer writes. Refresh on visible view, never auto-record a result.
- refresh(true);
+ function schedule(){
+  if(interval!==null){clearTimeout(interval);interval=null;}
+  if(!panel.isConnected||state?.timer.status!=='running'||state?.blocked)return;
+  interval=setTimeout(()=>{
+   if(!panel.isConnected)return;
+   if(document.visibilityState==='visible'){
+    const v=viewTimer(state.timer,Date.now()).status;
+    if(v!==lastStatus){lastStatus=v;updateControls();}
+    refresh();
+   }else schedule();
+  },1000);
+ }
+ // Initialize after the enclosing workout is attached. No periodic work for idle timers.
+ queueMicrotask(()=>refresh(true));
 }
