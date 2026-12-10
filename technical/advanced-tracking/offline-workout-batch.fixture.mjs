@@ -9,10 +9,13 @@ const scopeOK=s=>exact(s,["tenant","subject","device","epoch"])&&[s.tenant,s.sub
 const matches=(a,s)=>exact(a,["tenant","subject","epoch"])&&a.tenant===s.tenant&&a.subject===s.subject&&a.epoch===s.epoch;
 const limit=100;
 const age=24*60*60*1000;
+const tripLimit=400,sessionLimit=7;
+const duration=p=>age*(p.captureDays??1);
+const sessions=b=>[{packet:b.packet,localPaused:b.localPaused},...(b.additional??[])];
 const fail=msg=>{throw Error(msg);};
 const boutKey=(line,bout)=>JSON.stringify([line,bout]);
-export function makeOfflinePacket(scope,report,sessionId,now){
- if(!scopeOK(scope)||!time(now)||report?.status!=="fixture-workspace-report"||!matches(report.scope,scope)||!time(report.version)||report.version>1000||!iso(report.day?.date)||!id(sessionId)||!Array.isArray(report.paused)||report.paused.includes(report.day.date)||!Array.isArray(report.drafts))fail("packet scope or paused");
+export function makeOfflinePacket(scope,report,sessionId,now,captureDays=1){
+ if(![1,7].includes(captureDays)||!scopeOK(scope)||!time(now)||report?.status!=="fixture-workspace-report"||!matches(report.scope,scope)||!time(report.version)||report.version>1000||!iso(report.day?.date)||!id(sessionId)||!Array.isArray(report.paused)||report.paused.includes(report.day.date)||!Array.isArray(report.drafts))fail("packet scope or paused");
  const s=report.day.workout?.sessions?.find(x=>x.id===sessionId);
  if(!s||!["scheduled","started"].includes(s.status?.lifecycle)||s.kind==="competition"||s.purpose==="competition"||report.drafts.some(x=>x.sessionId===sessionId)||!Array.isArray(s.lines)||!s.lines.length||s.lines.some(l=>l.extraReason||!Array.isArray(l.attempts)||l.attempts.length))fail("select unrecorded ordinary session without drafts or adjustments");
  const lines=s.lines.map(l=>{
@@ -23,11 +26,11 @@ export function makeOfflinePacket(scope,report,sessionId,now){
  const sequence=s.sequence?.map(t=>({lineId:t.lineId,bout:t.bout,round:t.round??null}))??[];
  const expected=new Set(lines.flatMap(l=>Array.from({length:l.bouts},(_,i)=>boutKey(l.id,i+1))));
  if(sequence.length!==expected.size||sequence.some(t=>!expected.delete(boutKey(t.lineId,t.bout))))fail("sequence");
- return {format:1,scope:copy(scope),baseVersion:report.version,date:report.day.date,sessionId,title:s.title,wasStarted:s.status.lifecycle==="started",downloadedAt:now,lines,sequence};
+ return {format:1,scope:copy(scope),baseVersion:report.version,date:report.day.date,sessionId,title:s.title,wasStarted:s.status.lifecycle==="started",downloadedAt:now,captureDays,lines,sequence};
 }
 function inspect(packet,commands){
  const p=packet,s=p.scope;if(!scopeOK(s)||p.format!==1||!time(p.baseVersion)||!iso(p.date)||!id(p.sessionId)||!time(p.downloadedAt)||!Array.isArray(p.lines)||!Array.isArray(commands)||commands.length>limit||p.baseVersion+commands.length>1000)fail("batch shape");
- if(typeof p.wasStarted!=="boolean"||typeof p.title!=="string"||p.title.length>200||!Array.isArray(p.sequence)||p.lines.length>98||p.lines.some(l=>!id(l.id)||!id(l.protocol)||!Number.isSafeInteger(l.bouts)||l.bouts<1||l.bouts>98||!Array.isArray(l.fields)))fail("packet fields");
+ if(![1,7].includes(p.captureDays??1)||typeof p.wasStarted!=="boolean"||typeof p.title!=="string"||p.title.length>200||!Array.isArray(p.sequence)||p.lines.length>98||p.lines.some(l=>!id(l.id)||!id(l.protocol)||!Number.isSafeInteger(l.bouts)||l.bouts<1||l.bouts>98||!Array.isArray(l.fields)))fail("packet fields");
  const expected=new Set(p.lines.flatMap(l=>Array.from({length:l.bouts},(_,i)=>boutKey(l.id,i+1))));
  if(expected.size>98||expected.size!==p.lines.reduce((n,l)=>n+l.bouts,0)||p.sequence.length!==expected.size||p.sequence.some(t=>!expected.delete(boutKey(t.lineId,t.bout))))fail("packet sequence");
  const seen=new Set(),results=new Map();let started=p.wasStarted,closed=false;
@@ -58,8 +61,21 @@ function inspect(packet,commands){
  return {started,closed,recorded:results.size,completed:[...results.values()].filter(x=>x==="completed").length};
 }
 function validate(state,scope){
- if(!state||!exact(state,["packet","commands","receipts","sealed","conflict","localPaused"])||(!scopeOK(state.packet?.scope)||!["tenant","subject","device","epoch"].every(k=>state.packet.scope[k]===scope[k]))||typeof state.localPaused!=="boolean"||typeof state.sealed!=="boolean"||!Array.isArray(state.receipts)||state.receipts.length>state.commands.length)fail("invalid local batch");
- const summary=inspect(state.packet,state.commands);
+ if(!state||!(exact(state,["packet","commands","receipts","sealed","conflict","localPaused"])||exact(state,["packet","commands","receipts","sealed","conflict","localPaused","additional"]))||(!scopeOK(state.packet?.scope)||!["tenant","subject","device","epoch"].every(k=>state.packet.scope[k]===scope[k]))||typeof state.localPaused!=="boolean"||typeof state.sealed!=="boolean"||!Array.isArray(state.receipts)||state.receipts.length>state.commands.length)fail("invalid local batch");
+ const all=sessions(state),p=state.packet;
+ if(!Array.isArray(state.additional??[])||all.length>sessionLimit||!Array.isArray(state.commands)||state.commands.length>tripLimit||p.baseVersion+state.commands.length>1000||new Set(all.map(x=>x.packet.sessionId)).size!==all.length)fail("trip shape");
+ const days=all.map(x=>x.packet.date).sort();
+ if(Date.parse(days.at(-1))-Date.parse(days[0])>6*age)fail("trip date span");
+ const seen=new Set();
+ for(const [i,c] of state.commands.entries()){if(!c||!id(c.id)||seen.has(c.id)||c.expectedVersion!==p.baseVersion+i||!all.some(x=>x.packet.sessionId===c.sessionId&&x.packet.date===c.date))fail("trip command order");seen.add(c.id);}
+ let capacity=0;
+ for(const entry of all){
+  const q=entry.packet;if(!scopeOK(q.scope)||!["tenant","subject","device","epoch"].every(k=>q.scope[k]===scope[k])||q.baseVersion!==p.baseVersion||typeof entry.localPaused!=="boolean")fail("trip scope/version");
+  const commands=state.commands.filter(c=>c.sessionId===q.sessionId).map((c,i)=>({...c,expectedVersion:q.baseVersion+i}));
+  inspect(q,commands);capacity+=q.sequence.length+(q.wasStarted?1:2);
+ }
+ if(capacity>tripLimit||p.baseVersion+capacity>1000)fail("trip capacity");
+ const summary={sessions:all.length};
  for(const [i,r] of state.receipts.entries())if(!receiptOK(r,state.commands[i],scope))fail("receipt");
  if(state.conflict!==null){const c=state.commands[state.receipts.length];if(!c||!rejectionOK(state.conflict,c,scope))fail("conflict");}
  if(!state.sealed&&(state.receipts.length||state.conflict!==null))fail("unsealed synchronization");
@@ -73,16 +89,23 @@ export function batchTransition(scope,current,action){
  if(action.type==="read")return copy(current);
  if(action.type==="download"){
   if(current!==null)fail("existing batch needs reconciliation");
-  return {packet:makeOfflinePacket(scope,action.report,action.sessionId,action.now),commands:[],receipts:[],sealed:false,conflict:null,localPaused:false};
+  const created={packet:makeOfflinePacket(scope,action.report,action.sessionId,action.now,action.captureDays??1),commands:[],receipts:[],sealed:false,conflict:null,localPaused:false};validate(created,scope);return created;
  }
  if(!current)fail("no downloaded session");
- const next=copy(current),p=next.packet;
- if(action.type==="discard-empty"){if(next.commands.length||next.sealed||action.confirmed!==true)fail("only unused download can be discarded");return null;}
- if(action.type==="pause-local"){if(next.sealed)fail("sealed");next.localPaused=true;}
- else if(action.type==="resume-local"){if(next.sealed||!next.localPaused||action.confirmed!==true)fail("review pause");next.localPaused=false;}
+ const next=copy(current),all=sessions(next),entry=all.find(x=>x.packet.sessionId===(action.sessionId??next.packet.sessionId)),p=entry?.packet;
+ if(action.type==="download-additional"){
+  if(next.sealed||next.conflict||next.packet.captureDays!==7||action.report?.version!==next.packet.baseVersion)fail("travel download version changed");
+  const packet=makeOfflinePacket(scope,action.report,action.sessionId,action.now,7);
+  next.additional=[...(next.additional??[]),{packet,localPaused:false}];validate(next,scope);if(JSON.stringify(next).length>1000000)fail("trip size");return next;
+ }
+ if(!p&&!["seal","receipt","conflict","clear"].includes(action.type))fail("unknown downloaded session");
+ const setPaused=value=>{if(p===next.packet)next.localPaused=value;else entry.localPaused=value;};
+ if(action.type==="discard-empty"){if(next.commands.some(c=>c.sessionId===p.sessionId)||next.sealed||action.confirmed!==true)fail("only unused download can be discarded");const remaining=all.filter(x=>x.packet.sessionId!==p.sessionId);if(!remaining.length)return null;next.packet=remaining[0].packet;next.localPaused=remaining[0].localPaused;next.additional=remaining.slice(1);validate(next,scope);return next;}
+ if(action.type==="pause-local"){if(next.sealed)fail("sealed");setPaused(true);}
+ else if(action.type==="resume-local"){if(next.sealed||!entry.localPaused||action.confirmed!==true)fail("review pause");setPaused(false);}
  else if(action.type==="append"){
-  if(next.sealed||next.localPaused&&(action.kind==="start"||action.kind==="record"&&action.fields?.status!=="skipped")||!time(action.now)||action.now<p.downloadedAt||action.now-p.downloadedAt>age||!id(action.id)||!action.fields||typeof action.fields!=="object"||Array.isArray(action.fields)||["id","epoch","expectedVersion","type","date","sessionId"].some(k=>Object.hasOwn(action.fields,k)))fail("offline packet expired or sealed");
-  next.commands.push({id:action.id,epoch:scope.epoch,expectedVersion:p.baseVersion+next.commands.length,type:action.kind,date:p.date,sessionId:p.sessionId,...copy(action.fields)});
+  if(next.sealed||entry.localPaused&&(action.kind==="start"||action.kind==="record"&&action.fields?.status!=="skipped")||!time(action.now)||action.now<p.downloadedAt||action.now-p.downloadedAt>duration(p)||!id(action.id)||!action.fields||typeof action.fields!=="object"||Array.isArray(action.fields)||["id","epoch","expectedVersion","type","date","sessionId"].some(k=>Object.hasOwn(action.fields,k)))fail("offline packet expired or sealed");
+  next.commands.push({id:action.id,epoch:scope.epoch,expectedVersion:next.packet.baseVersion+next.commands.length,type:action.kind,date:p.date,sessionId:p.sessionId,...copy(action.fields)});
  }else if(action.type==="seal"){
   if(!next.commands.length||action.confirmed!==true)fail("confirm synchronization");next.sealed=true;
  }else if(action.type==="receipt"){
@@ -92,10 +115,10 @@ export function batchTransition(scope,current,action){
   if(!next.sealed||next.conflict!==null||!rejectionOK(action.receipt,next.commands[next.receipts.length]??{},scope))fail("conflict order");
   next.conflict=copy(action.receipt);
  }else if(action.type==="clear"){
-  if(!next.sealed||next.conflict!==null||next.receipts.length!==next.commands.length||!time(action.readVersion)||action.readVersion<p.baseVersion+next.commands.length)fail("pending work not reconciled");
+  if(!next.sealed||next.conflict!==null||next.receipts.length!==next.commands.length||!time(action.readVersion)||action.readVersion<next.packet.baseVersion+next.commands.length)fail("pending work not reconciled");
   return null;
  }else fail("action");
- validate(next,scope);if(JSON.stringify(next).length>500000)fail("batch too large");return next;
+ validate(next,scope);if(JSON.stringify(next).length>1000000)fail("batch too large");return next;
 }
 export async function syncOfflineBatch({scope,store,transport,confirmed}){
  if(confirmed!==true)return {status:"review",reason:"Confirm sync."};
@@ -109,16 +132,20 @@ export async function syncOfflineBatch({scope,store,transport,confirmed}){
    if(!receiptOK(r,c,scope))fail("unverified receipt");
    batch=await store.apply({type:"receipt",receipt:r});
   }
-  const r=await transport.read(batch.packet.date);
-  if(r?.status!=="fixture-workspace-report"||!matches(r.scope,scope)||r.day?.date!==batch.packet.date||!time(r.version)||r.version<batch.packet.baseVersion+batch.commands.length)fail("unverified readback");
-  await store.apply({type:"clear",readVersion:r.version});return {status:"synced",accepted:batch.commands.length,version:r.version};
+  let version=Infinity;
+  for(const date of [...new Set(sessions(batch).filter(x=>batch.commands.some(c=>c.sessionId===x.packet.sessionId)).map(x=>x.packet.date))]){
+   const r=await transport.read(date);
+   if(r?.status!=="fixture-workspace-report"||!matches(r.scope,scope)||r.day?.date!==date||!time(r.version)||r.version<batch.packet.baseVersion+batch.commands.length)fail("unverified readback");
+   version=Math.min(version,r.version);
+  }
+  await store.apply({type:"clear",readVersion:version});return {status:"synced",accepted:batch.commands.length,version};
  }catch{return {status:"held",reason:"Retain pending batch; retry exact next command or review."};}
 }
 export function createOfflineBatchStore(scope,{indexedDB:factory=globalThis.indexedDB}={}){
  if(!scopeOK(scope))fail("scope");const onlineKey=JSON.stringify([scope.tenant,scope.subject,scope.device,scope.epoch]),k="offline-batch:"+onlineKey;
  async function apply(action){
   const db=await new Promise((resolve,reject)=>{const r=factory.open("bfit-workspace-fixture-outbox-v1",1);r.onupgradeneeded=()=>r.result.createObjectStore("pending");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("blocked"));});
-  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k);let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error("aborted"));r.onsuccess=()=>{const batch=r.result??null,q=store.get(onlineKey);q.onsuccess=()=>{try{if(action.type==="download"&&q.result!=null)fail("Resolve online pending save first");if(batch&&q.result!=null)fail("Conflicting local ownership");result=batchTransition(scope,batch,action);if(action.type!=="read"){if(result===null)store.delete(k);else store.put(result,k);}}catch(e){error=e;tx.abort();}};};});}finally{db.close();}
+  try{return await new Promise((resolve,reject)=>{const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k);let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error("aborted"));r.onsuccess=()=>{const batch=r.result??null,q=store.get(onlineKey);q.onsuccess=()=>{try{if(["download","download-additional"].includes(action.type)&&q.result!=null)fail("Resolve online pending save first");if(batch&&q.result!=null)fail("Conflicting local ownership");result=batchTransition(scope,batch,action);if(action.type!=="read"){if(result===null)store.delete(k);else store.put(result,k);}}catch(e){error=e;tx.abort();}};};});}finally{db.close();}
  }
  return {apply,read:()=>apply({type:"read"})};
 }
