@@ -11,7 +11,7 @@ function makePerformance(engine,scope,benchmarkReport){
   const s=engine.performanceSnapshot();
   if(s.status!=="fixture-performance-snapshot"||s.scope.tenant!==scope.tenant||s.scope.subject!==scope.subject)return null;
   const strengthContexts=new Map();
-  for(const x of s.contexts){
+  for(const x of [...s.contexts,...(s.historicalContexts??[])].sort((a,b)=>Number(a.protocol.split('-').at(-1))-Number(b.protocol.split('-').at(-1)))){
    const c=x.context;
    if(c.kind!=="strength"||c.setType!=="working"||!["total-external","per-implement"].includes(c.loadConvention))continue;
    const {loadKg,reps,...context}=c,key=JSON.stringify(Object.keys(context).sort().map(k=>[k,context[k]]));
