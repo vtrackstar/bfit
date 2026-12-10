@@ -48,3 +48,40 @@ EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range OR untr
 END;
 $$;
 REVOKE ALL ON FUNCTION bfit_account.candidate_scope_delta(text,text,bigint),bfit_account.candidate_apply_scope_delta(text,jsonb,bigint) FROM PUBLIC;
+
+-- Pure contiguous-chain recovery. Inputs must come from an authenticated
+-- owner-scoped reader; this cannot authenticate history or authorize a write.
+CREATE FUNCTION bfit_account.candidate_recover_scope_chain(p_anchor jsonb,p_events jsonb,p_target bigint) RETURNS text
+LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
+DECLARE raw text; item jsonb; d jsonb; idx bigint:=1; n integer;
+BEGIN
+ IF p_target IS NULL OR p_target NOT BETWEEN 1 AND 16
+ OR jsonb_typeof(p_anchor) IS DISTINCT FROM 'object'
+ OR jsonb_typeof(p_events) IS DISTINCT FROM 'array'
+ OR octet_length(p_anchor::text)>1048576 OR octet_length(p_events::text)>4194304 THEN RETURN NULL; END IF;
+ SELECT count(*) INTO n FROM jsonb_object_keys(p_anchor);
+ IF n<>3 OR NOT(p_anchor ?& ARRAY['revision','digest','rows']) OR p_anchor->'revision' IS DISTINCT FROM '1'::jsonb
+ OR jsonb_typeof(p_anchor->'digest') IS DISTINCT FROM 'string' OR p_anchor->>'digest' !~ '^[0-9a-f]{64}$'
+ OR jsonb_array_length(p_events)<>p_target-1 THEN RETURN NULL; END IF;
+ raw:=bfit_account.qa_canonical_nine(p_anchor->'rows');
+ IF raw IS NULL OR encode(sha256(convert_to(raw,'UTF8')),'hex') IS DISTINCT FROM p_anchor->>'digest' THEN RETURN NULL; END IF;
+ FOR item IN SELECT value FROM jsonb_array_elements(p_events) LOOP
+  idx:=idx+1;
+  IF jsonb_typeof(item) IS DISTINCT FROM 'object' THEN RETURN NULL; END IF;
+  SELECT count(*) INTO n FROM jsonb_object_keys(item);
+  d:=item->'body';
+  IF n<>5 OR NOT(item ?& ARRAY['revision','baseDigest','nextDigest','fingerprint','body']) OR item->'revision' IS DISTINCT FROM to_jsonb(idx)
+   OR jsonb_typeof(d) IS DISTINCT FROM 'object'
+   OR item->'baseDigest' IS DISTINCT FROM d->'baseDigest'
+   OR item->'nextDigest' IS DISTINCT FROM d->'nextDigest'
+   OR jsonb_typeof(item->'fingerprint') IS DISTINCT FROM 'string'
+   OR item->>'fingerprint' IS DISTINCT FROM bfit_account.qa_delta_fingerprint(d) THEN RETURN NULL; END IF;
+  raw:=bfit_account.candidate_apply_scope_delta(raw,d,idx);
+  IF raw IS NULL THEN RETURN NULL; END IF;
+ END LOOP;
+ IF idx<>p_target THEN RETURN NULL; END IF;
+ RETURN raw;
+EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range OR untranslatable_character THEN RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION bfit_account.candidate_recover_scope_chain(jsonb,jsonb,bigint) FROM PUBLIC;
