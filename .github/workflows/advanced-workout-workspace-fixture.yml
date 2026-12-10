@@ -1,0 +1,41 @@
+name: Advanced workout workspace (isolated synthetic)
+on:
+  push:
+    branches: [feature/advanced-athlete-tracking-foundation]
+    paths:
+      - 'technical/advanced-tracking/**'
+      - '.github/workflows/advanced-workout-workspace-fixture.yml'
+permissions:
+  contents: read
+concurrency:
+  group: advanced-workout-workspace-fixture-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: technical/advanced-tracking
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Replay complete fictional workspace
+        run: node --input-type=module -e "import {runSyntheticTests} from './check-durable-workspace-replay.fixture.mjs'; console.log(runSyntheticTests(), 'workspace assertions passed')"
+      - name: SQLite workspace journal
+        run: python check_workspace_journal.py
+      - name: Requalify older workout-only journal and checkpoint
+        run: |
+          python check_workout_journal.py
+          python check_durable_workout_bridge.py
+          python check_durable_checkpoint.py
+      - name: Existing session adjustments and guided context
+        run: |
+          node --input-type=module -e "import {runSyntheticTests} from './check-session-adjustments.fixture.mjs'; console.log(runSyntheticTests(), 'adjustment assertions passed')"
+          node --input-type=module -e "import {runSyntheticTests} from './check-guided-context.fixture.mjs'; console.log(runSyntheticTests(), 'guided context assertions passed')"
+          node check-unified-editor-timer.mjs
