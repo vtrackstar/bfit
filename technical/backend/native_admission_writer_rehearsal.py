@@ -113,7 +113,6 @@ def rehearse_reviewed_writer(native_key,native_ticket,observed,base,packet,now):
         require(db.execute("SELECT to_regnamespace('bfit_training_candidate') IS NULL ok").fetchone()["ok"],"rollback schema leaked")
         require(not db.execute("SELECT 1 FROM pg_roles WHERE rolname='bfit_training_writer'").fetchone(),"rollback role leaked")
         if use_sql:require(db.execute("SELECT to_regnamespace('bfit_admission_fixture') IS NULL ok").fetchone()["ok"],"SQL verifier schema leaked")
-    if use_sql:
-        import sys
-        print("NATIVE_SQL_WRITER_FENCE_PASS; transition="+str(rev)+"; denials=8; rollback=true; hosted_write_enabled=false",file=sys.stderr)
-    return dict(writerDenials=8,exactRetryNoop=True,olderHistoryPreserved=True,rivalPreserved=True,rolledBack=True,hostedWriteEnabled=False)
+    result=dict(writerDenials=8,exactRetryNoop=True,olderHistoryPreserved=True,rivalPreserved=True,rolledBack=True,hostedWriteEnabled=False)
+    if use_sql:result["sqlSignatureCompared"]=True
+    return result
