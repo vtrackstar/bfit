@@ -85,3 +85,6 @@ Defined trusted server-only envelope, atomic writer/review boundary, nine-scope 
 
 ### December 10 — authenticated admission rehearsal
 Added CI-only domain-separated HMAC admission, exact current-state matching, 32-byte ephemeral test keys, atomic temporary-table consumption and rollback/replay regression. Temporary tables and fixed fixture adapters are intentionally not production authorization, shared multi-session storage or a deployed endpoint. Existing milestone replay, provider-role and all-family hosted qualification remain outstanding. No live grants or data changes.
+
+### December 10 — mobile regression correction and shared admission ledger rehearsal
+Four of five workflows at a3fc919 passed, including ticket PG17; installed-durable-http failed with Invalid diagnostic authority because native validators received an account envelope instead of schema-1 native diagnostic snapshot. Reused exact established browser adapter shape, preserving safety and all record checks. Extended admission fixture to shared isolated PostgreSQL schema, two concurrent independent connections and subsequent reconnect denial, rollback and exact one effect. No production schema, endpoint or credentials. Both changes pending qualification; postcommit live state reconstruction and real history transaction integration remain outstanding.

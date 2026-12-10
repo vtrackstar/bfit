@@ -25,25 +25,43 @@ class TicketTests(unittest.TestCase):
     def test_atomic_consumption(self):
         import psycopg
         key=secrets.token_bytes(32);e=envelope();t=issue(key,e,1001,review=lambda _:True)
-        with psycopg.connect(os.environ["BFIT_SYNTHETIC_DSN"],autocommit=True) as db:
-            db.execute("CREATE TEMP TABLE bfit_admission_consumed(account text,intent text,tag text,PRIMARY KEY(account,intent))")
-            db.execute("CREATE TEMP TABLE bfit_admission_effect(value int)")
-            def resolve(db):
-                db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241029))",(e["account"],))
-                return e.copy()
-            def append(db):
-                db.execute("INSERT INTO pg_temp.bfit_admission_effect VALUES (1)")
-                return "fixture-committed"
-            def fail(db):
-                append(db);raise RuntimeError("fixture interruption")
-            def call(fn=append,clock=lambda:1001):
-                return consume_and_append(db,key,t,resolve_locked=resolve,clock=clock,append=fn)
-            with self.assertRaises(RuntimeError):call(fail)
-            for name in ("bfit_admission_consumed","bfit_admission_effect"):
-                self.assertEqual(db.execute("SELECT count(*) FROM pg_temp."+name).fetchone()[0],0)
-            moments=iter((1001,2000))
-            with self.assertRaises(ValueError):call(clock=lambda:next(moments))
-            self.assertEqual(db.execute("SELECT count(*) FROM pg_temp.bfit_admission_effect").fetchone()[0],0)
-            self.assertEqual(call(),"fixture-committed")
-            with self.assertRaises(ValueError):call()
-            self.assertEqual(db.execute("SELECT count(*) FROM pg_temp.bfit_admission_effect").fetchone()[0],1)
+        from concurrent.futures import ThreadPoolExecutor
+        dsn=os.environ["BFIT_SYNTHETIC_DSN"]
+        with psycopg.connect(dsn,autocommit=True) as db:
+            if db.info.dbname!="bfit_synthetic" or db.info.host not in ("127.0.0.1","::1"):
+                raise ValueError("isolated database required")
+            db.execute("CREATE SCHEMA bfit_admission_fixture")
+            try:
+                db.execute("CREATE TABLE bfit_admission_fixture.consumed(account text,intent text,tag text,PRIMARY KEY(account,intent))")
+                db.execute("CREATE TABLE bfit_admission_fixture.effect(value int)")
+                def resolve(conn):
+                    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241029))",(e["account"],))
+                    return e.copy()
+                def append(conn):
+                    conn.execute("INSERT INTO bfit_admission_fixture.effect VALUES (1)")
+                    return "fixture-committed"
+                def fail(conn):
+                    append(conn);raise RuntimeError("fixture interruption")
+                def call(conn,fn=append,clock=lambda:1001):
+                    return consume_and_append(conn,key,t,resolve_locked=resolve,clock=clock,append=fn)
+                with self.assertRaises(RuntimeError):call(db,fail)
+                for name in ("consumed","effect"):
+                    self.assertEqual(db.execute("SELECT count(*) FROM bfit_admission_fixture."+name).fetchone()[0],0)
+                moments=iter((1001,2000))
+                with self.assertRaises(ValueError):call(db,clock=lambda:next(moments))
+                self.assertEqual(db.execute("SELECT count(*) FROM bfit_admission_fixture.effect").fetchone()[0],0)
+                def compete():
+                    with psycopg.connect(dsn,autocommit=True) as conn:
+                        try:return call(conn)
+                        except ValueError as exc:
+                            if str(exc)!="admission consumed":raise
+                            return "consumed"
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    results=list(pool.map(lambda _:compete(),range(2)))
+                self.assertCountEqual(results,["fixture-committed","consumed"])
+                with psycopg.connect(dsn,autocommit=True) as other:
+                    with self.assertRaisesRegex(ValueError,"admission consumed"):call(other)
+                self.assertEqual(db.execute("SELECT count(*) FROM bfit_admission_fixture.effect").fetchone()[0],1)
+                self.assertEqual(db.execute("SELECT count(*) FROM bfit_admission_fixture.consumed").fetchone()[0],1)
+            finally:
+                db.execute("DROP SCHEMA bfit_admission_fixture CASCADE")

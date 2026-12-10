@@ -50,8 +50,8 @@ def consume_and_append(db,key,ticket,*,resolve_locked,clock,append):
         if not verify(key,ticket,observed,clock()):
             raise ValueError("admission rejected")
         e=ticket["envelope"]
-        # Primary key prevents reuse even under concurrent transactions.
-        row=db.execute("INSERT INTO pg_temp.bfit_admission_consumed(account,intent,tag) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING RETURNING intent",(e["account"],e["intent"],ticket["tag"])).fetchone()
+        # Shared fixture ledger; same transaction as the simulated effect.
+        row=db.execute("INSERT INTO bfit_admission_fixture.consumed(account,intent,tag) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING RETURNING intent",(e["account"],e["intent"],ticket["tag"])).fetchone()
         if row is None:raise ValueError("admission consumed")
         result=append(db)
         if not verify(key,ticket,resolve_locked(db),clock()):

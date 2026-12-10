@@ -29,7 +29,13 @@ try{
  Object.defineProperty(globalThis,"isSecureContext",{value:true});
  const {reviewNativeSnapshot}=await import(pathToFileURL(join(temp,"app/native-recovery-review.mjs")).href);
  const {reviewRoutineSemantics}=await import(pathToFileURL(join(temp,"app/routine-record-review.mjs")).href);
- const reviewNative=s=>({native:reviewNativeSnapshot(s),routines:reviewRoutineSemantics(s)});
+ const reviewNative=s=>{
+  // Match the established browser diagnostic adapter; never pass account
+  // authority fields into the native diagnostic validators.
+  assert(s.quarantined===false&&Number.isSafeInteger(s.revision)&&Array.isArray(s.rows));
+  const snapshot={schema:1,revision:s.revision,quarantined:s.quarantined,rows:s.rows};
+  return {native:reviewNativeSnapshot(snapshot),routines:reviewRoutineSemantics(snapshot)};
+ };
  assert.equal(await nineSnapshotDigest(base),b.baseDigest);
  const local=await reviewFreshLocalSource({observation:{status:"ready",snapshot:packet.snapshot},subject:b.subject,reviewNative});
  assert.equal(local.status,"local-candidate-reviewed");assert.equal(local.sourceDigest,b.sourceDigest);assert.deepEqual(local.candidate.rows,packet.rows);
