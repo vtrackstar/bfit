@@ -45,3 +45,28 @@ class SQLTicketParity(unittest.TestCase):
             self.assertIsNone(db.execute("SELECT to_regnamespace('bfit_admission_fixture') n").fetchone()["n"])
         print(json.dumps({"audit":"sql-admission-ticket-fixture","scopes":9,"denials":denials,"rollback":True,"hostedWriteEnabled":False,"releaseAdmission":False}))
 
+
+    def test_restricted_writer_verifier(self):
+        from .sql_admission_writer_fixture import install,compare,SIGNATURE
+        key=secrets.token_bytes(32);e=envelope();t=issue(key,e,1001,review=lambda _:True)
+        with connect() as db,db.transaction(force_rollback=True):
+            for role in ("anon","authenticated","service_role","bfit_account_enroller","bfit_training_writer"):
+                db.execute("CREATE ROLE "+role+" NOLOGIN NOINHERIT NOBYPASSRLS")
+            install(db)
+            db.execute("SET LOCAL ROLE bfit_training_writer")
+            self.assertTrue(compare(db,key,t,e,1001))
+            self.assertFalse(compare(db,key,None,e,1001))
+            self.assertFalse(compare(db,key,t,e,2000))
+            self.assertFalse(compare(db,key,t,dict(e,epoch=4),1001))
+            self.assertFalse(compare(db,key,dict(t,tag="0"*64),e,1001))
+            db.execute("RESET ROLE")
+            from psycopg.errors import InsufficientPrivilege
+            for role in ("anon","authenticated","service_role","bfit_account_enroller"):
+                with self.assertRaises(InsufficientPrivilege):
+                    with db.transaction():
+                        db.execute("SET LOCAL ROLE "+role)
+                        db.execute("SELECT "+SIGNATURE.split("(")[0]+"(%s,%s,%s,%s)",(key,Jsonb(t),Jsonb(e),1001))
+        with connect() as db:
+            self.assertIsNone(db.execute("SELECT to_regnamespace('bfit_admission_fixture') n").fetchone()["n"])
+            self.assertFalse(db.execute("SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='bfit_training_writer') n").fetchone()["n"])
+        print('SQL_RESTRICTED_WRITER_VERIFIER_PASS; denials=8; rolled_back=true; hosted_write_enabled=false')
