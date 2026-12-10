@@ -38,7 +38,26 @@ function renderChart(days){
  $("measurements").append(table);
 }
 function valid(d){if(!d||d.format!==1)return false;const p=d.periods?.["7"];if(!p)return false;return [7,28].every(n=>{const a=d.periods?.[n],b=d.trends?.[n];return a?.status==="fixture-training-period"&&b?.status==="fixture-progression"&&a.days===n&&a.calendar?.length===n&&a.pendingIncluded===false&&b.pendingIncluded===false&&a.writeAuthorized===false&&b.writeAuthorized===false&&a.revision===p.revision&&b.revision===p.revision&&a.generation===p.generation&&b.generation===p.generation&&JSON.stringify(a.scope)===JSON.stringify(p.scope)&&JSON.stringify(b.scope)===JSON.stringify(p.scope)&&a.digest===p.digest&&b.digest===p.digest&&a.startDate===b.startDate&&a.endDate===b.endDate;});}
+function validWorkout(w,p){return w?.status==="fixture-workout-preview"&&w.writeAuthorized===false&&w.trainingAuthorized===false&&w.generation===p.generation&&w.revision===p.revision&&w.digest===p.digest&&JSON.stringify(w.scope)===JSON.stringify(p.scope)&&Array.isArray(w.sessions);}
+function openWorkout(){
+ const w=data.workout;
+ $("workout-date").textContent=w.date+" · "+(w.paused?"Paused":"Assigned");
+ const lines=[];
+ for(const s of w.sessions){
+  lines.push(make("h3",s.kind+" · "+s.lifecycle));
+  for(const l of s.lines){
+   const section=make("section");section.append(make("h4",l.raw),make("p",l.bouts+" prescribed bouts · "+l.recordedBouts+" recorded"));
+   section.append(make("p",l.previousDate?"Previous comparable results · "+l.previousDate:"No comparable previous results"));
+   const list=make("ul");
+   for(const a of l.previousAttempts)list.append(make("li","Bout "+a.bout+": "+a.metrics.map(m=>m.key+" "+m.value+" "+m.unit).join(" · ")));
+   section.append(list,make("p","Logging fields: "+l.fields.map(f=>f.key+" ("+f.unit+")").join(", ")));
+   lines.push(section);
+  }
+ }
+ $("workout-lines").replaceChildren(...lines);
+ $("dashboard").hidden=true;$("workout").hidden=false;$("workout-heading").focus();
+}
 try{
- const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit"});if(!r.ok)throw Error("data missing");data=await r.json();if(!valid(data))throw Error("data mismatch");
- let days=7;render(days);document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{days=Number(b.dataset.period);render(days);}));$("series").addEventListener("change",()=>renderChart(days));$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
+ const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit"});if(!r.ok)throw Error("data missing");data=await r.json();if(!valid(data)||!validWorkout(data.workout,data.periods["7"]))throw Error("data mismatch");
+ let days=7;render(days);document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{days=Number(b.dataset.period);render(days);}));$("series").addEventListener("change",()=>renderChart(days));$("open-workout").addEventListener("click",openWorkout);$("back-dashboard").addEventListener("click",()=>{$("workout").hidden=true;$("dashboard").hidden=false;$("open-workout").focus();});$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
 }catch{$("dashboard").hidden=true;$("status").textContent="Training summary unavailable. No records were changed.";}
