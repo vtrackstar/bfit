@@ -16,8 +16,30 @@ function createExecution(author,ledger,projection,grant){
  function validateLine(l,r){
   const p=l.interpretation;
   if(!exact(r,["draftLineId","exercise","role","quality","setup","basis","confirmed"])||r.draftLineId!==l.id||!id(r.exercise)||!["develop","maintain","practice"].includes(r.role)||r.confirmed!==true||r.basis!=="total"||p.status!=="candidate"||p.segments?.length!==1)return null;
-  const seg=p.segments[0];if(!Number.isSafeInteger(seg.count)||seg.count<1||seg.count>1000||!Number.isFinite(seg.dose?.normalized)||seg.dose.normalized<=0)return null;
+  const seg=p.segments[0];if(!Number.isSafeInteger(seg.count)||seg.count<1||seg.count>1000)return null;
   const num=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
+  const field=(key,unit,required=false)=>({key,unit,required});
+  const exposure=(measure,unit,metric,amount)=>({measure,unit,metric,amount});
+  const common={exercise:r.exercise,quality:r.quality,basis:r.basis};
+  if(p.kind==="loaded-repetitions"&&["strength","hypertrophy"].includes(r.quality)&&p.context.basis==="total"&&exact(r.setup,["sourceExercise","equipment","target","setType"])&&r.setup.sourceExercise===p.context.exercise&&id(r.setup.equipment)&&id(r.setup.target)&&["working","warmup"].includes(r.setup.setType)&&num(seg.reps,1,1000)){
+   const kind="strength",working=r.setup.setType==="working",measure=r.quality==="strength"?"strength_direct_sets":"hypertrophy_direct_sets",metric=r.quality==="strength"?"strength_direct_set":"hypertrophy_direct_set";
+   const ctx={...common,kind,sourceExercise:r.setup.sourceExercise,equipment:r.setup.equipment,target:r.setup.target,setType:r.setup.setType,reps:seg.reps,loadKg:p.context.load.value*(p.context.load.unit==="lb"?.45359237:1)};
+   return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count,loggingFields:[field("reps","repetitions",true),field("load","kg"),field("rpe","0-10"),...(working?[field(metric,"sets")]:[])],exposures:working?[exposure(measure,"sets",metric,1)]:[]};
+  }
+  if(p.kind==="jump-attempt"&&r.quality==="jump-technique"&&exact(r.setup,["event","surface","approachSteps","measurement"])&&["long-jump","triple-jump"].includes(r.setup.event)&&id(r.setup.surface)&&r.setup.approachSteps===p.context.approachSteps&&["tape","laser"].includes(r.setup.measurement)&&num(seg.reps,1,1000)){
+   const kind="jump",ctx={...common,kind,event:r.setup.event,surface:r.setup.surface,approachSteps:r.setup.approachSteps,measurement:r.setup.measurement};
+   return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count*seg.reps,loggingFields:[field("jump_mark","m",true),field("wind","m/s")],exposures:[]};
+  }
+  if(p.kind==="plyometric"&&r.quality==="plyometric"&&p.context.basis==="total"&&exact(r.setup,["sourceExercise","surface","contactsPerRep","contactConvention"])&&r.setup.sourceExercise===p.context.exercise&&id(r.setup.surface)&&r.setup.contactsPerRep===p.context.contactsPerRep&&["landings","ground-contacts"].includes(r.setup.contactConvention)&&num(seg.reps,1,1000)){
+   const kind="plyometric",ctx={...common,kind,sourceExercise:r.setup.sourceExercise,surface:r.setup.surface,contactsPerRep:r.setup.contactsPerRep,contactConvention:r.setup.contactConvention,reps:seg.reps};
+   return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count,loggingFields:[field("contacts","contacts",true),field("reps","repetitions")],exposures:[exposure("plyometric_contacts","contacts","contacts",seg.reps*r.setup.contactsPerRep)]};
+  }
+  if(p.kind==="running-interval"&&r.quality==="conditioning"&&exact(r.setup,["surface","effortReference","recovery","finalRecovery"])&&id(r.setup.surface)&&r.setup.effortReference==="perceived-effort"&&r.setup.recovery==="walk"&&typeof p.context.finalRecovery==="boolean"&&r.setup.finalRecovery===p.context.finalRecovery&&seg.steps?.length===2){
+   const kind="endurance",work=seg.steps[0].dose.normalized,rest=seg.steps[1].dose.normalized;
+   const ctx={...common,kind,surface:r.setup.surface,effortReference:r.setup.effortReference,recovery:r.setup.recovery,finalRecovery:r.setup.finalRecovery,workSeconds:work,restSeconds:rest};
+   return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count,loggingFields:[field("elapsed","s",true),field("rest","s"),field("distance","m"),field("rpe","0-10")],exposures:[exposure("conditioning_work","seconds","elapsed",work),{...exposure("conditioning_rest","seconds","rest",rest),omitLast:!r.setup.finalRecovery}]};
+  }
+  if(!Number.isFinite(seg.dose?.normalized)||seg.dose.normalized<=0)return null;
   if(p.kind==="sprint"&&r.quality==="acceleration"&&exact(r.setup,["modality","gradePercent","sledKg","start","timing","effort"])&&["hill","sled","flat"].includes(r.setup.modality)&&r.setup.modality===p.context.method&&p.context.intensity===null&&["standing","three-point","blocks"].includes(r.setup.start)&&["none","hand","gates","video"].includes(r.setup.timing)&&["max-intent","submax-intent"].includes(r.setup.effort)){
    const {modality,gradePercent,sledKg,start,timing,effort}=r.setup;
    if(!(modality==="hill"?num(gradePercent,.01,45)&&sledKg===null:modality==="sled"?gradePercent===0&&num(sledKg,.01,500):gradePercent===0&&sledKg===null))return null;
@@ -51,8 +73,8 @@ function createExecution(author,ledger,projection,grant){
     const x=resolved.find(x=>x.line.id===l.id).mapping,k=contextKey(x.ctx);
     let protocol=localContexts.get(k);if(!protocol){protocol=allocate("protocol");localContexts.set(k,protocol);}
     const lid=allocate("line");ls.push({id:lid,order:j+1,kind:x.kind,basis:x.basis,protocol,bouts:x.bouts});
-    catalog.push({lineId:lid,draftLineId:l.id,raw:l.raw,context:copy(x.ctx),protocol,role:x.role,loggingFields:x.kind==="sprint"?[{key:"distance",unit:"m",required:true},...(x.ctx.timing==="none"?[]:[{key:"elapsed",unit:"s",required:false}])]:[{key:"hold",unit:"s",required:true},{key:"rpe",unit:"0-10",required:false}]});
-    for(let bout=1;bout<=x.bouts;bout++)rows.push({id:allocate("exposure"),...scope,plan,revision:p.dayRevision,session:sid,line:lid,bout,date,measure:x.measure,unit:x.unit,amount:x.amount,role:x.role,context:protocol,source:"planned",kind:x.kind,basis:x.basis,protocol,mapping:"fixture-reviewed-v1",actualMetric:x.metric});
+    catalog.push({lineId:lid,draftLineId:l.id,raw:l.raw,context:copy(x.ctx),protocol,role:x.role,loggingFields:x.loggingFields??(x.kind==="sprint"?[{key:"distance",unit:"m",required:true},...(x.ctx.timing==="none"?[]:[{key:"elapsed",unit:"s",required:false}])]:[{key:"hold",unit:"s",required:true},{key:"rpe",unit:"0-10",required:false}])});
+    for(let bout=1;bout<=x.bouts;bout++)for(const m of (x.exposures??[{measure:x.measure,unit:x.unit,metric:x.metric,amount:x.amount}])){if(m.omitLast&&bout===x.bouts)continue;rows.push({id:allocate("exposure"),...scope,plan,revision:p.dayRevision,session:sid,line:lid,bout,date,measure:m.measure,unit:m.unit,amount:m.amount,role:x.role,context:protocol,source:"planned",kind:x.kind,basis:x.basis,protocol,mapping:"fixture-reviewed-v1",actualMetric:m.metric});}
    }
    sessionDefs.push({id:sid,plan,revision:p.dayRevision,date,order:i+1,kind:"training",lines:ls});
   }
@@ -79,6 +101,7 @@ function createExecution(author,ledger,projection,grant){
   if(type==="log"||type==="correct"){
    const a=extra?.attempt,v=[...admitted.values()].find(x=>x.sessions.some(s=>s.id===a?.session)),l=v?.catalog.find(l=>l.lineId===a?.line);
    if(!l||!Array.isArray(a.metrics)||a.metrics.some(m=>!l.loggingFields.some(f=>f.key===m.key&&f.unit===m.unit)))return deny("measurement not reviewed for this exercise");
+   if(l.context.kind==="endurance"&&!l.context.finalRecovery&&a.bout===v.sessions.flatMap(s=>s.lines).find(x=>x.id===a.line)?.bouts&&a.metrics.some(m=>m.key==="rest"))return deny("final recovery not prescribed; record separately");
    if(a.status==="completed"&&l.loggingFields.some(f=>f.required&&!a.metrics.some(m=>m.key===f.key&&typeof m.value==="number"&&m.value>0)))return deny("completed result requires measured work");
    if(a.status==="partial"&&!a.metrics.some(m=>l.loggingFields.some(f=>f.required&&f.key===m.key)&&m.value>0))return deny("partial result requires measured work");
   }
