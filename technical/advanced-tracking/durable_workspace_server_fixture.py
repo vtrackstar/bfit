@@ -64,6 +64,9 @@ def create_server(path,*,fictional=False):
         def authorized(self):
             return self.host_ok() and secrets.compare_digest(self.headers.get('X-Fixture-Nonce',''),nonce)
         def do_GET(self):
+            if not self.server.fixture_network_available:
+                self.close_connection=True
+                return
             if not self.host_ok():return self.reply(403,dict(status='unavailable'))
             u=urlsplit(self.path)
             if u.path=='/' and not u.query:
@@ -79,6 +82,9 @@ def create_server(path,*,fictional=False):
             try:return self.reply(200,journal.report(token,date=q['date'][0]))
             except (PermissionError,ValueError):return self.reply(403,dict(status='unavailable'))
         def do_POST(self):
+            if not self.server.fixture_network_available:
+                self.close_connection=True
+                return
             if self.path not in ('/fixture/command','/fixture/preview') or not self.authorized() or self.headers.get('Origin')!=f'http://127.0.0.1:{self.server.server_port}' or self.headers.get_content_type()!='application/json':
                 return self.reply(403,dict(status='unavailable'))
             try:
@@ -105,4 +111,5 @@ def create_server(path,*,fictional=False):
                 return self.reply(409,dict(status='rejected',scope=SCOPE,commandId=c.get('id')))
             except Exception:return self.reply(503,dict(status='unavailable'))
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    server.fixture_network_available=True
     return server,journal,token
