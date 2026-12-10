@@ -205,6 +205,41 @@ def qa_restore(token,aid,payload,email,password):
         if s["lifecycle"]=="active" and s["enabled"]:s=control_step(token,aid,"pause",s,"paused",False)
         if s["lifecycle"]=="paused":control_step(token,aid,"resume",s,"active",False)
 
+def qa_deletion_request(token,aid,append_call,payload,parent,export_call,restore_call):
+    # QA request fence only. No deletion or erasure is executed.
+    initial=control_state(token,aid)
+    require(initial["lifecycle"]=="active" and not initial["enabled"],"deletion-initial")
+    try:
+        before=control_step(token,aid,"enable-sync",initial,"active",True)
+        require(control_call(token,aid,"request-deletion",before,False)==(200,HOLD),"deletion-explicit")
+        require(control_call(token,aid,"request-deletion",initial)==(200,HOLD),"deletion-stale")
+        require(control_call(token,str(uuid.uuid4()),"request-deletion",before)==(200,HOLD),"deletion-foreign")
+        for t in (None,"a.b.c"):
+            code,_=control_call(t,aid,"request-deletion",before)
+            require(code in (401,403),"deletion-unauthorized")
+        pending=control_step(token,aid,"request-deletion",before,"deletion-review",False)
+        for op in ("enable-sync","pause","resume","request-deletion"):
+            require(control_call(token,aid,op,pending)==(200,HOLD),"deletion-fence-"+op)
+        require(request("POST",ENROLL,token=token,payload={"p_explicit":True},read=True)==(200,HOLD),"deletion-reenroll")
+        require(request("POST",HISTORY_READ,token=token,payload={"p_account":aid},read=True)==(200,HOLD),"deletion-read")
+        require(append_call(token,pending,payload,digest=parent)==(200,HOLD),"deletion-write")
+        require(export_call(token,pending)==(200,HOLD),"deletion-export")
+        require(restore_call(token,pending)==(200,HOLD),"deletion-restore")
+        require(control_call(token,aid,"cancel-qa-deletion",pending,False)==(200,HOLD),"deletion-reset-explicit")
+        paused=control_step(token,aid,"cancel-qa-deletion",pending,"paused",False)
+        require(control_call(token,aid,"cancel-qa-deletion",pending)==(200,HOLD),"deletion-reset-replay")
+        resumed=control_step(token,aid,"resume",paused,"active",False)
+        after=control_step(token,aid,"enable-sync",resumed,"active",True)
+        code,v=request("POST",HISTORY_READ,token=token,payload={"p_account":aid},read=True)
+        require(code==200 and v=={"status":"readback","revision":2,"digest":hashlib.sha256(payload.encode("utf-8")).hexdigest(),"payload":payload,"releaseAdmission":False},"deletion-history-retained")
+        print("HOSTED_DELETION_REQUEST_FENCE_PASS; explicit=true; history_retained=true; qa_reset_only=true; erasure=false; release_admission=false")
+        return pending
+    finally:
+        s=control_state(token,aid)
+        if s["lifecycle"]=="deletion-review":s=control_step(token,aid,"cancel-qa-deletion",s,"paused",False)
+        if s["lifecycle"]=="active" and s["enabled"]:s=control_step(token,aid,"pause",s,"paused",False)
+        if s["lifecycle"]=="paused":control_step(token,aid,"resume",s,"active",False)
+
 def negative():
     rejected=[]
     for stage,url,method,token in (
@@ -307,6 +342,7 @@ def positive():
         print("actual-fictional-sync-commit-readback-replay-conflict-cleanup: passed")
         append_call,append_state,append_payload,append_parent,export_call,export_state=qa_increment(token,aid)
         restore_call,restore_state,restore_handle=qa_restore(token,aid,append_payload,email,password)
+        deletion_state=qa_deletion_request(token,aid,append_call,append_payload,append_parent,export_call,restore_call)
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
         require(code in (200,204),"logout")
         logout_ok=True
@@ -334,6 +370,8 @@ def positive():
         require((code==200 and v==HOLD) or code in (401,403),"export-revoked-session")
         code,v=restore_call(token,restore_state,"confirm",restore_handle)
         require((code==200 and v==HOLD) or code in (401,403),"restore-revoked-session")
+        code,v=control_call(token,aid,"cancel-qa-deletion",deletion_state)
+        require((code==200 and v==HOLD) or code in (401,403),"deletion-revoked")
         print("actual-account-operations-after-logout: denied")
         print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
