@@ -208,3 +208,33 @@ try:period(anchor,events,**dash_args,end_date="2027-09-07",days=7)
 except ValueError:pass
 else:raise AssertionError("stale summary admitted")
 print("Training periods: 7/28-day calendar, unknown native date coverage, actual correction reopens session without double counting; six denials")
+
+from .advanced_shared_progression_fixture import trends
+def current_args():
+    return {**dash_args,"trusted_head":dict(scope=scope,generation=state["generation"],revision=state["revision"],digest=raw_digest(state)),"trusted_chain":dict(anchorDigest=raw_digest(anchor),eventDigests=[raw_digest(e) for e in events])}
+def trend():
+    return trends(anchor,events,**current_args(),end_date="2027-09-07",days=7)
+initial=trend()
+assert initial["series"] and all(not x["points"] and x["windowBest"] is None for x in initial["series"])
+heads=replay(history,d=date)["ledger"]["attemptHeads"]
+for attempt in heads:append("benchmark",attemptId=attempt["id"],conditions="matched",confirmed=True)
+reviewed=trend()
+series=next(x for x in reviewed["series"] if x["metric"]=="load")
+assert series["unit"]=="kg" and series["direction"]=="higher"
+assert series["points"]==[dict(date=date,value=61,observations=2)]
+assert series["windowBest"]==61 and series["validWindowCount"]==2
+assert reviewed["officialRecordCertified"] is False
+# Correction supersedes a reviewed benchmark; new result requires independent review.
+second=next(x for x in heads if x["bout"]==2)
+fix=result(2,58);fix["correctionId"]=second["id"]
+append("record",**fix)
+corrected=trend()
+series=next(x for x in corrected["series"] if x["metric"]=="load")
+assert series["windowBest"]==59 and series["validWindowCount"]==1 and series["allHistoryPending"]==1
+assert series["points"]==[dict(date=date,value=59,observations=1)]
+assert trends(anchor,events,**current_args(),end_date="2027-08-31",days=28)["series"][0]["windowBest"] is None
+for days in (0,31,True):
+    try:trends(anchor,events,**current_args(),end_date=date,days=days)
+    except ValueError:pass
+    else:raise AssertionError("invalid trend window")
+print("Progression charts: matched benchmark review, daily best, no false zero, actual correction invalidation, three window denials")
