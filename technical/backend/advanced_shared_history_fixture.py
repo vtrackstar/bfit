@@ -33,3 +33,25 @@ def apply_event(state,event,*,expected_event_digest):
     b=validate({**a,"revision":event["revision"],"advanced":a["advanced"]+[deepcopy(event["command"])]})
     if raw_digest(b)!=event["nextDigest"]:raise ValueError("reconstruction")
     return b
+
+def make_native_event(state,next_rows,*,intent,trusted_head,trusted_review,fictional=False):
+    from .history_delta_rehearsal import event as native_delta
+    a=validate(state)
+    if fictional is not True or not ident(intent) or a["revision"]>=2**53-1:raise ValueError("held")
+    if trusted_head!={"scope":a["scope"],"generation":a["generation"],"revision":a["revision"],"digest":raw_digest(a)}:raise ValueError("stale shared head")
+    n=rows(next_rows)
+    d=native_delta(a["native"],n,a["revision"]+1)
+    expected=dict(scope=a["scope"],generation=a["generation"],revision=a["revision"],intent=intent,baseDigest=raw_digest(a),nativeDigest=raw_digest(n),nativeScope=d["scope"],semanticReviewed=True,consentEnabled=True,safetyClear=True)
+    if trusted_review!=expected:raise ValueError("native review held")
+    b=validate({**a,"revision":a["revision"]+1,"native":n})
+    return dict(format=1,domain="native-delta",scope=a["scope"],generation=a["generation"],revision=b["revision"],baseDigest=raw_digest(a),nextDigest=raw_digest(b),intent=intent,delta=d)
+
+def reconstruct(state,event,*,expected_event_digest):
+    if isinstance(event,dict) and event.get("domain")=="advanced-command":
+        return apply_event(state,event,expected_event_digest=expected_event_digest)
+    from .history_delta_rehearsal import apply as native_apply
+    a=validate(state)
+    if not exact(event,("format","domain","scope","generation","revision","baseDigest","nextDigest","intent","delta")) or type(event["format"]) is not int or event["format"]!=1 or event["domain"]!="native-delta" or event["scope"]!=a["scope"] or not integer(event["generation"]) or event["generation"]!=a["generation"] or not integer(event["revision"]) or event["revision"]!=a["revision"]+1 or event["baseDigest"]!=raw_digest(a) or not ident(event["intent"]) or raw_digest(event)!=expected_event_digest:raise ValueError("native boundary")
+    b=validate({**a,"revision":event["revision"],"native":native_apply(a["native"],event["delta"],event["revision"])})
+    if raw_digest(b)!=event["nextDigest"]:raise ValueError("native reconstruction")
+    return b
