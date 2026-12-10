@@ -115,4 +115,7 @@ def rehearse_reviewed_writer(native_key,native_ticket,observed,base,packet,now):
         if use_sql:require(db.execute("SELECT to_regnamespace('bfit_admission_fixture') IS NULL ok").fetchone()["ok"],"SQL verifier schema leaked")
     result=dict(writerDenials=8,exactRetryNoop=True,olderHistoryPreserved=True,rivalPreserved=True,rolledBack=True,hostedWriteEnabled=False)
     if use_sql:result["sqlSignatureCompared"]=True
+    if os.environ.get("BFIT_PRIVATE_NATIVE_SIGNED_WRITER")=="1":
+        from .private_native_signed_writer_fixture import rehearse
+        result.update(rehearse(key,ticket,mapped,history,new,now))
     return result
