@@ -1,0 +1,43 @@
+"""Build rotation-aware private functions from the previously qualified fixture
+sources using exact anchored substitutions. CI only; no hosted migration.
+"""
+from .contracts import require
+from .history_shadow_rehearsal import ci_only
+from .test_private_session_fence_fixture import ROOT,SCHEMA
+
+def replace(source,old,new):
+    require(source.count(old)==1,"private rotation source anchor changed")
+    return source.replace(old,new)
+
+def install(db):
+    ci_only()
+    require(db.info.dbname=="bfit_synthetic" and db.info.host in ("127.0.0.1","::1"),"local fixture required")
+    root=ROOT/"candidates"
+    verifier=(root/"sql_admission_ticket_fixture.sql").read_text()
+    require(verifier.count("bfit_admission_fixture.verify_ticket(")==2 and verifier.count("bfit-fixture-hosted-increment-admission-v1")==1,"verifier source changed")
+    db.execute(verifier)
+    db.execute(verifier.replace("bfit_admission_fixture.verify_ticket(","bfit_admission_fixture.verify_receipt_ticket(").replace("bfit-fixture-hosted-increment-admission-v1","bfit-fixture-hosted-retry-readback-v1"))
+    db.execute((root/"private_key_rotation_fixture.sql").read_text())
+    session=(root/"private_session_fence_fixture.sql").read_text()
+    session=replace(session,"GRANT USAGE ON SCHEMA bfit_admission_fixture,extensions TO bfit_fixture_session_owner;\nGRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_session_owner;","GRANT USAGE ON SCHEMA bfit_key_rotation_fixture TO bfit_fixture_session_owner;\nGRANT EXECUTE ON FUNCTION bfit_key_rotation_fixture.check_key(text,jsonb,jsonb,bigint) TO bfit_fixture_session_owner;")
+    session=replace(session,"CREATE TABLE bfit_private_fence_fixture.key_slot(singleton boolean PRIMARY KEY CHECK(singleton), material bytea NOT NULL CHECK(octet_length(material)=32), seal text NOT NULL CHECK(seal ~ '^[0-9a-f]{64}$'));","CREATE TABLE bfit_private_fence_fixture.validator_state(singleton boolean PRIMARY KEY CHECK(singleton), seal text NOT NULL CHECK(seal ~ '^[0-9a-f]{64}$'));")
+    session=replace(session,"k bfit_private_fence_fixture.key_slot%ROWTYPE","k bfit_private_fence_fixture.validator_state%ROWTYPE")
+    session=replace(session," SELECT * INTO k FROM bfit_private_fence_fixture.key_slot WHERE singleton FOR SHARE;\n IF NOT FOUND OR NOT bfit_admission_fixture.verify_ticket(k.material,p_ticket,p_ticket->'envelope',p_now) THEN RETURN false; END IF;\n e:=p_ticket->'envelope';"," IF NOT bfit_key_rotation_fixture.check_key('append',p_ticket,p_ticket->'ticket'->'envelope',p_now) THEN RETURN false; END IF;\n SELECT * INTO k FROM bfit_private_fence_fixture.validator_state WHERE singleton FOR SHARE;\n IF NOT FOUND THEN RETURN false; END IF;\n e:=p_ticket->'ticket'->'envelope';")
+    session=replace(session,"RETURN bfit_admission_fixture.verify_ticket(k.material,p_ticket,observed,p_now);","RETURN bfit_key_rotation_fixture.check_key('append',p_ticket,observed,p_now);")
+    session=replace(session,"GRANT EXECUTE ON FUNCTION bfit_private_fence_fixture.check_session(jsonb,uuid,text,bigint,text,text,bigint) TO bfit_fixture_service_entry;","-- Entry may execute only append and receipt, not the internal session fence.")
+    db.execute(session)
+    db.execute((root/"all_scope_delta_transport_candidate.sql").read_text())
+    append=(root/"private_signed_append_fixture.sql").read_text()
+    require(append.count("p_ticket->'envelope'")==2,"append ticket anchors changed")
+    db.execute(append.replace("p_ticket->'envelope'","p_ticket->'ticket'->'envelope'"))
+    receipt=(root/"private_receipt_readback_fixture.sql").read_text()
+    receipt=replace(receipt,"GRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_receipt_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_session_owner;","-- Only keyring verifier access is required.")
+    receipt=replace(receipt,"k bfit_private_fence_fixture.key_slot%ROWTYPE","k bfit_private_fence_fixture.validator_state%ROWTYPE")
+    receipt=replace(receipt," SELECT * INTO k FROM bfit_private_fence_fixture.key_slot WHERE singleton FOR SHARE;\n IF NOT FOUND OR NOT bfit_admission_fixture.verify_receipt_ticket(k.material,p_ticket,p_ticket->'envelope',p_now) THEN RETURN hold; END IF;\n e:=p_ticket->'envelope';"," IF NOT bfit_key_rotation_fixture.check_key('receipt',p_ticket,p_ticket->'ticket'->'envelope',p_now) THEN RETURN hold; END IF;\n SELECT * INTO k FROM bfit_private_fence_fixture.validator_state WHERE singleton FOR SHARE;\n IF NOT FOUND THEN RETURN hold; END IF;\n e:=p_ticket->'ticket'->'envelope';")
+    receipt=replace(receipt,"bfit_admission_fixture.verify_receipt_ticket(k.material,p_ticket,observed,p_now)","bfit_key_rotation_fixture.check_key('receipt',p_ticket,observed,p_now)")
+    db.execute(receipt)
+    # No alternate path through the original raw verifier or old key slot.
+    require(db.execute("SELECT to_regclass(%s) IS NULL ok",(SCHEMA+".key_slot",)).fetchone()["ok"],"legacy key slot present")
+    for role in ("bfit_fixture_session_owner","bfit_fixture_service_entry"):
+        require(not db.execute("SELECT has_schema_privilege(%s,'bfit_admission_fixture','USAGE') ok",(role,)).fetchone()["ok"],"raw verifier schema exposed")
+    require(not db.execute("SELECT has_function_privilege('bfit_fixture_service_entry',%s,'EXECUTE') ok",(SCHEMA+".check_session(jsonb,uuid,text,bigint,text,text,bigint)",)).fetchone()["ok"],"internal session fence exposed")
