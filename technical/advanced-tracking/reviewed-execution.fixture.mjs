@@ -211,7 +211,7 @@ function createExecution(author,ledger,projection,grant){
   const contexts=[];
   for(const v of admitted.values()){
    const catalog=new Map(v.catalog.map(c=>[c.lineId,c]));
-   for(const s of v.sessions)for(const l of s.lines)contexts.push({sessionId:s.id,lineId:l.id,date:s.date,kind:s.kind,context:catalog.get(l.id).context});
+   for(const s of v.sessions)for(const l of s.lines)contexts.push({sessionId:s.id,lineId:l.id,date:s.date,kind:s.kind,protocol:l.protocol,context:catalog.get(l.id).context});
   }
   return copy({status:"fixture-performance-snapshot",scope,version:state.version,attemptHeads:report.attemptHeads,contexts});
  }
