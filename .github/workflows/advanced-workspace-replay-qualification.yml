@@ -1,0 +1,21 @@
+name: Advanced workspace replay qualification
+on:
+  push:
+    branches:
+      - test/advanced-workspace-replay-qualification-2026-12-10
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Execute exact deterministic workspace recovery suite
+        run: |
+          node --input-type=module -e 'import {runSyntheticTests} from "./technical/advanced-tracking/check-durable-workspace-replay.fixture.mjs"; const n=runSyntheticTests(); if(!Number.isSafeInteger(n)||n<30) throw Error("Missing assertion evidence"); console.log("ADVANCED_WORKSPACE_REPLAY_PASS assertions="+n+" releaseAdmission=false");'
