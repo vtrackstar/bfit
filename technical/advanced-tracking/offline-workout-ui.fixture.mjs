@@ -1,5 +1,5 @@
 // Offline session view. Only explicitly saved local entries count; server acceptance is separate.
-export function renderOfflineSession({batch,tripCommands=batch.commands.length,out,el,card,button,act,offlineShell,sync,append,discard,pause,resume,reopen}){
+export function renderOfflineSession({batch,timers,tripCommands=batch.commands.length,out,el,card,button,act,offlineShell,sync,append,discard,pause,resume,reopen}){
  const p=batch.packet,n=card("Downloaded workout — offline logging"),records=batch.commands.filter(c=>c.type==="record"),started=p.wasStarted||batch.commands.some(c=>c.type==="start"),closed=batch.commands.some(c=>c.type==="close");
  const expired=Date.now()<p.downloadedAt||Date.now()-p.downloadedAt>86400000*(p.captureDays??1);
  const locked=batch.sealed||expired;
@@ -10,6 +10,7 @@ export function renderOfflineSession({batch,tripCommands=batch.commands.length,o
  if(batch.localPaused)n.append(el("p","Local logging paused. Stop affected exercise if pain occurs; seek appropriate professional guidance. Resuming logging is not medical clearance."));
  if(!started&&!locked&&!batch.localPaused)n.append(button("Start downloaded workout",()=>act(()=>append("start",{}),"Start saved locally.")));
  if(!batch.commands.length&&!batch.sealed)n.append(button("Discard unused download",()=>act(discard,"Unused download removed.")));
+ if(started&&!closed&&!locked&&!batch.localPaused){const next=p.lines.find(l=>l.timer&&!records.some(c=>c.lineId===l.id));if(next)timers?.mount(next,n);}
  for(const [i,t] of p.sequence.entries()){
   const l=p.lines.find(x=>x.id===t.lineId),rec=records.find(x=>x.lineId===t.lineId&&x.bout===t.bout),section=el("section");
   section.append(el("h3","Step "+(i+1)+" · "+l.raw),el("p",l.basis+" · bout "+t.bout+(t.round?" · round "+t.round:"")));
