@@ -2,7 +2,7 @@
 // training upload, restore, or local-authority mutation. Credentials in memory only.
 const BASE="https://plymigufepnnlzgybpuh.supabase.co",KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA";
 const EMAIL="bfit-qa-test@example.com",MAX=1048576;
-const endpoints=Object.freeze({login:"/auth/v1/token?grant_type=password",user:"/auth/v1/user",logout:"/auth/v1/logout?scope=local",session:"/rest/v1/rpc/bfit_qa_session_active",enroll:"/rest/v1/rpc/bfit_account_enroll",control:"/rest/v1/rpc/bfit_account_control",history:"/rest/v1/rpc/bfit_qa_history_read"});
+const endpoints=Object.freeze({login:"/auth/v1/token?grant_type=password",user:"/auth/v1/user",logout:"/auth/v1/logout?scope=local",session:"/rest/v1/rpc/bfit_qa_session_active",enroll:"/rest/v1/rpc/bfit_account_enroll",control:"/rest/v1/rpc/bfit_account_control",history:"/rest/v1/rpc/bfit_qa_history_read",exportHistory:"/rest/v1/rpc/bfit_qa_history_export"});
 const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
 const token=x=>typeof x==="string"&&x.length>=20&&x.length<=8192&&/^[A-Za-z0-9_.-]+$/.test(x);
 const int=x=>Number.isSafeInteger(x)&&x>=0;
@@ -84,6 +84,19 @@ export function createHostedAccountClient(transport=fetch){
    const rows=JSON.parse(v.payload);check(Array.isArray(rows)&&rows.length===9&&new Set(rows.map(x=>x[0])).size===9&&rows.every(x=>Array.isArray(x)&&x.length===2&&known.has(x[0])&&typeof x[1]==="string"));
    // Return only metadata; no raw workout records, device writes, or recovery authority.
    return {status:"history-checked",revision:v.revision,recordCount:rows.length};
+  });},
+  exportHistory(explicit){return guarded(async()=>{
+   check(explicit===true&&state&&["active","paused"].includes(state.lifecycle)&&uuid(account));await session();
+   const before=structuredClone(state),r=await call("exportHistory",{p_account:account,p_identity_revision:before.identityRevision,p_consent_revision:before.consentRevision,p_epoch:before.epoch,p_explicit:true});
+   check(r.code===200);
+   if(exact(r.value,["status","releaseAdmission"])&&r.value.status==="no-history"&&r.value.releaseAdmission===false)return {status:"no-history"};
+   const v=r.value;check(exact(v,["status","format","scope","highWater","records","completeAccountExport","localRecordsChanged","releaseAdmission"])&&v.status==="export-ready"&&v.format==="bfit-qa-training-history-v1"&&v.scope==="synchronized-training-history-only"&&v.completeAccountExport===false&&v.localRecordsChanged===false&&v.releaseAdmission===false&&int(v.highWater)&&v.highWater>=1&&v.highWater<=16&&Array.isArray(v.records)&&v.records.length===v.highWater);
+   for(const [i,e] of v.records.entries()){
+    check(exact(e,["revision","digest","payload"])&&e.revision===i+1&&typeof e.payload==="string"&&/^[a-f0-9]{64}$/.test(e.digest)&&await digest(e.payload)===e.digest);
+    const rows=JSON.parse(e.payload);check(Array.isArray(rows)&&rows.length===9&&new Set(rows.map(x=>x[0])).size===9&&rows.every(x=>Array.isArray(x)&&x.length===2&&known.has(x[0])&&typeof x[1]==="string"));
+   }
+   const after=await inspect();check(Object.keys(before).every(k=>before[k]===after[k]));
+   return {status:"export-ready",data:v};
   });},
   signOut(){return guarded(signout);},
   forget(){clear();}

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {createServer} from "node:http";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 const email=process.env.BFIT_SANDBOX_TEST_EMAIL,password=process.env.BFIT_SANDBOX_TEST_PASSWORD;
 assert(process.env.CI==="true"&&email==="bfit-qa-test@example.com"&&typeof password==="string"&&password.length>=16,"dedicated QA credentials required");
 delete process.env.BFIT_SANDBOX_TEST_EMAIL;delete process.env.BFIT_SANDBOX_TEST_PASSWORD;
@@ -29,15 +30,30 @@ try{
  await page.getByRole("button",{name:"Connect BFit account"}).click();await state("Synchronization disabled");
  assert(await page.getByRole("button",{name:"Enable synchronization"}).isDisabled());
  await change("Enable synchronization","Synchronization enabled");
- await page.getByRole("button",{name:"Check saved history"}).click();await status("Saved history checked: 9 program records, revision 1.");
+ await page.getByRole("button",{name:"Check saved history"}).click();await status("Saved history checked: 9 program records, revision 2.");
  await change("Pause synchronization","Account paused");
  assert(await page.getByRole("button",{name:"Check saved history"}).isDisabled());
+ assert(await page.getByRole("button",{name:"Download history",exact:true}).isDisabled());
+ await page.locator("#exportConsent").check();
+ const downloaded=page.waitForEvent("download",{timeout:20000});
+ await page.getByRole("button",{name:"Download history",exact:true}).click();
+ const file=await downloaded;await status("Training history download requested");
+ assert.equal(file.suggestedFilename(),"bfit-training-history.json");
+ const exported=JSON.parse(readFileSync(await file.path(),"utf8"));
+ assert.equal(exported.scope,"synchronized-training-history-only");assert.equal(exported.completeAccountExport,false);assert.equal(exported.highWater,2);
+ assert.deepEqual(exported.records.map(x=>x.revision),[1,2]);
+ for(const r of exported.records)assert.equal(createHash("sha256").update(r.payload).digest("hex"),r.digest);
+ const first=new Map(JSON.parse(exported.records[0].payload)),second=new Map(JSON.parse(exported.records[1].payload));
+ assert.equal(first.size,9);assert.equal(second.size,9);
+ const k="bfit-weekend-warrior-v1";assert.deepEqual([...first.keys()].filter(x=>first.get(x)!==second.get(x)),[k]);
+ const v=JSON.parse(first.get(k));assert.equal(v.logs["1-1"].done,false);v.logs["1-1"].done=true;assert.deepEqual(v,JSON.parse(second.get(k)));
+ await file.delete();await state("Account paused");
  await change("Resume account","Synchronization disabled");
  assert(await page.getByRole("button",{name:"Check saved history"}).isDisabled());
  await page.getByRole("button",{name:"Sign out",exact:true}).click();await status("Signed out.");
  assert(await page.evaluate(()=>localStorage.length===0&&sessionStorage.length===0&&!document.querySelector("#password").value&&!document.querySelector("#email").value&&document.documentElement.scrollWidth<=innerWidth));
  assert.equal((await ctx.cookies()).length,0);assert.equal(errors,0);assert.equal(unexpected,0);
- console.log("ACTUAL_BROWSER_ACCOUNT_PASS; real_signin=true; durable_history_read=true; consent_controls=true; logout=true; guest_unchanged=true; release_admission=false");
+ console.log("ACTUAL_BROWSER_ACCOUNT_PASS; real_signin=true; durable_history_read=true; paused_history_download=true; exact_revision_chain=true; consent_controls=true; logout=true; guest_unchanged=true; release_admission=false");
 }finally{
  // Best-effort cleanup through the same verified UI. Never alter the durable history.
  try{if(await page.locator("#connection").isVisible()){

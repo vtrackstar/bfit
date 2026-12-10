@@ -18,6 +18,7 @@ CONTROL=BASE+"/rest/v1/rpc/bfit_account_control"
 HISTORY_LINK=BASE+"/rest/v1/rpc/bfit_qa_history_link"
 HISTORY_READ=BASE+"/rest/v1/rpc/bfit_qa_history_read"
 HISTORY_APPEND=BASE+"/rest/v1/rpc/bfit_qa_history_append"
+HISTORY_EXPORT=BASE+"/rest/v1/rpc/bfit_qa_history_export"
 MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
 HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
@@ -32,7 +33,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND,HISTORY_EXPORT),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -46,7 +47,7 @@ def request(method,url,*,token=None,payload=None,read=False):
             require(resp.geturl()==url,"redirect")
             if not read:return resp.status,None
             require("application/json" in resp.headers.get("Content-Type",""),"content-type")
-            limit=1048576 if url in (NATIVE,HISTORY_READ) else MAX
+            limit=1048576 if url in (NATIVE,HISTORY_READ,HISTORY_EXPORT) else MAX
             raw=resp.read(limit+1);require(len(raw)<=limit,"response-bound")
             obj=json.loads(raw);require(type(obj) is bool if url==SESSION else isinstance(obj,dict),"response-shape")
             return resp.status,obj
@@ -131,11 +132,22 @@ def qa_increment(token,aid):
         require(read(token)=={"status":"readback","payload":candidate,**expected},"increment-exact-readback")
         paused=control_step(token,aid,"pause",enabled,"paused",False)
         require(call(token,paused,candidate,digest=base)==(200,HOLD),"increment-paused")
+        def export(t,s,account=None,explicit=True):
+            return request("POST",HISTORY_EXPORT,token=t,payload={"p_account":account or aid,"p_identity_revision":s["identityRevision"],"p_consent_revision":s["consentRevision"],"p_epoch":s["epoch"],"p_explicit":explicit},read=True)
+        for t in (None,"a.b.c"):
+            code,_=export(t,paused);require(code in (401,403),"export-unauthorized")
+        require(export(token,enabled)==(200,HOLD),"export-stale")
+        require(export(token,paused,explicit=False)==(200,HOLD),"export-explicit")
+        require(export(token,paused,account=str(uuid.uuid4()))==(200,HOLD),"export-foreign")
+        export_value={"status":"export-ready","format":"bfit-qa-training-history-v1","scope":"synchronized-training-history-only","highWater":2,"records":[{"revision":1,"digest":base,"payload":parent},{"revision":2,"digest":target,"payload":candidate}],"completeAccountExport":False,"localRecordsChanged":False,"releaseAdmission":False}
+        require(export(token,paused)==(200,export_value),"export-paused-exact-chain")
         resumed=control_step(token,aid,"resume",paused,"active",False)
+        require(export(token,resumed)==(200,export_value),"export-disabled-exact-chain")
+        print("HOSTED_DURABLE_EXPORT_PASS; paused=true; sync_disabled=true; exact_chain=true; release_admission=false")
         require(call(token,resumed,candidate,digest=base)==(200,HOLD),"increment-resume-disabled")
         require(request("POST",HISTORY_READ,token=token,payload={"p_account":aid},read=True)==(200,HOLD),"increment-disabled-read")
         print("HOSTED_DURABLE_INCREMENT_PASS; native_weekend_completion=true; immutable_parent=true; replay_noop=true; conflicting_intent_denied=true; exact_readback=true; release_admission=false")
-        return call,enabled,candidate,base
+        return call,enabled,candidate,base,export,resumed
     finally:
         current=control_state(token,aid)
         if current["lifecycle"]=="active" and current["enabled"]:
@@ -243,7 +255,7 @@ def positive():
         probe_started=False
         require(sync_call(token,rid,"read")==(200,HOLD),"sync-cleanup-readback")
         print("actual-fictional-sync-commit-readback-replay-conflict-cleanup: passed")
-        append_call,append_state,append_payload,append_parent=qa_increment(token,aid)
+        append_call,append_state,append_payload,append_parent,export_call,export_state=qa_increment(token,aid)
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
         require(code in (200,204),"logout")
         logout_ok=True
@@ -267,6 +279,8 @@ def positive():
         require((code==200 and v==HOLD) or code in (401,403),"revoked-control-operation")
         code,v=append_call(token,append_state,append_payload,digest=append_parent)
         require((code==200 and v==HOLD) or code in (401,403),"increment-revoked-session")
+        code,v=export_call(token,export_state)
+        require((code==200 and v==HOLD) or code in (401,403),"export-revoked-session")
         print("actual-account-operations-after-logout: denied")
         print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
