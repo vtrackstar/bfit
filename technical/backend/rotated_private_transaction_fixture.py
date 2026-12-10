@@ -11,7 +11,7 @@ def replace(source,old,new):
 
 CLOCK="floor(extract(epoch from clock_timestamp())*1000)::bigint"
 
-def install(db,*,trusted_clock=False):
+def install(db,*,trusted_clock=False,bind_receipt_authority=False):
     ci_only()
     require(db.info.dbname=="bfit_synthetic" and db.info.host in ("127.0.0.1","::1"),"local fixture required")
     root=ROOT/"candidates"
@@ -42,6 +42,9 @@ def install(db,*,trusted_clock=False):
         append=replace(append," IF NOT bfit_private_fence_fixture.check_session(p_ticket,p_account,p_intent,p_revision,next_digest,scope,p_final_now)"," p_final_now:="+CLOCK+";\n IF p_final_now<p_now THEN RAISE EXCEPTION 'fixture rollback' USING ERRCODE='BF001'; END IF;\n IF NOT bfit_private_fence_fixture.check_session(p_ticket,p_account,p_intent,p_revision,next_digest,scope,p_final_now)")
         require(append.count("append_fixture(jsonb,uuid,text,bigint,text,bigint,bigint)")==2,"append grants changed")
         append=append.replace("append_fixture(jsonb,uuid,text,bigint,text,bigint,bigint)","append_fixture(jsonb,uuid,text,bigint,text)")
+    if bind_receipt_authority:
+        append=replace(append,"fingerprint text NOT NULL, PRIMARY KEY","fingerprint text NOT NULL, subject uuid NOT NULL, identity_revision bigint NOT NULL, consent_revision bigint NOT NULL, consent_epoch bigint NOT NULL, PRIMARY KEY")
+        append=replace(append,"INSERT INTO bfit_private_fence_fixture.event VALUES(p_account,p_revision+1,p_intent,d,fp);","INSERT INTO bfit_private_fence_fixture.event VALUES(p_account,p_revision+1,p_intent,d,fp,(p_ticket->'ticket'->'envelope'->>'subject')::uuid,(p_ticket->'ticket'->'envelope'->>'identityRevision')::bigint,(p_ticket->'ticket'->'envelope'->>'consentRevision')::bigint,(p_ticket->'ticket'->'envelope'->>'epoch')::bigint);")
     db.execute(append)
     receipt=(root/"private_receipt_readback_fixture.sql").read_text()
     receipt=replace(receipt,"GRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_receipt_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_session_owner;","-- Only keyring verifier access is required.")
@@ -55,6 +58,10 @@ def install(db,*,trusted_clock=False):
         receipt=replace(receipt," IF NOT bfit_key_rotation_fixture.check_key('receipt',p_ticket,observed,p_now)"," p_now:="+CLOCK+";\n IF p_now<started OR (s.not_after IS NOT NULL AND s.not_after<=p_now) THEN RETURN hold; END IF;\n IF NOT bfit_key_rotation_fixture.check_key('receipt',p_ticket,observed,p_now)")
         require(receipt.count("receipt_fixture(jsonb,uuid,text,bigint,text,bigint)")==2,"receipt grants changed")
         receipt=receipt.replace("receipt_fixture(jsonb,uuid,text,bigint,text,bigint)","receipt_fixture(jsonb,uuid,text,bigint,text)")
+    if bind_receipt_authority:
+        # A fresh read ticket is not permission to reinterpret an event
+        # committed under an earlier consent/identity lifecycle.
+        receipt=replace(receipt," IF NOT FOUND OR ev.body->>'nextDigest'"," IF NOT FOUND OR ev.subject IS DISTINCT FROM u.subject OR ev.identity_revision IS DISTINCT FROM a.identity_revision OR ev.consent_revision IS DISTINCT FROM a.consent_revision OR ev.consent_epoch IS DISTINCT FROM a.epoch OR ev.body->>'nextDigest'")
     db.execute(receipt)
     # No alternate path through the original raw verifier or old key slot.
     require(db.execute("SELECT to_regclass(%s) IS NULL ok",(SCHEMA+".key_slot",)).fetchone()["ok"],"legacy key slot present")
