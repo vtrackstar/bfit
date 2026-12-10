@@ -39,6 +39,27 @@ def qualify(anchor,events,state,rival):
                 cur=db.execute("UPDATE fixture_head SET revision=%s,body=%s,digest=%s WHERE tenant=%s AND subject=%s AND generation=%s AND revision=%s AND digest=%s",(b["revision"],enc(b),raw_digest(b),*key(s),a["generation"],a["revision"],raw_digest(a)))
                 if cur.rowcount!=1:raise ValueError("head changed")
                 return "appended"
+        def append_batch(s,items,expected_digests,fail_at=None):
+            # Fixture-only sealed batch: independently reviewed exact events, no auto-rebase.
+            if not isinstance(items,list) or not 1<=len(items)<=400 or len(items)!=len(expected_digests):raise ValueError("batch bounds")
+            if any(raw_digest(e)!=d or e["scope"]!=s for e,d in zip(items,expected_digests)):raise ValueError("batch binding")
+            if any(e["revision"]!=items[0]["revision"]+i or e["generation"]!=items[0]["generation"] for i,e in enumerate(items)):raise ValueError("batch sequence")
+            intents=[e["domain"]+":"+(e["command"]["id"] if e["domain"]=="advanced-command" else e["intent"]) for e in items]
+            if len(set(intents))!=len(items):raise ValueError("duplicate batch intent")
+            with db.transaction():
+                a=head(s,True)
+                if a["generation"]!=items[0]["generation"]:raise ValueError("batch generation")
+                existing=[db.execute("SELECT body,digest FROM fixture_event WHERE tenant=%s AND subject=%s AND intent=%s",(*key(s),i)).fetchone() for i in intents]
+                if any(x is not None for x in existing):
+                    if existing!=[(enc(e),d) for e,d in zip(items,expected_digests)]:raise ValueError("partial or changed batch retry")
+                    return "exact-batch-retry"
+                if items[0]["baseDigest"]!=raw_digest(a):raise ValueError("stale batch")
+                # Validate entire chain before the first insert, then commit all or roll back all.
+                for e,d in zip(items,expected_digests):a=reconstruct(a,e,expected_event_digest=d)
+                for i,(e,d) in enumerate(zip(items,expected_digests)):
+                    if append(s,e,d,fail=i==fail_at)!="appended":raise ValueError("batch append held")
+                if head(s)!=a:raise ValueError("batch readback mismatch")
+                return "batch-appended"
         def deny(fn,typ=ValueError):
             try:fn()
             except typ:return
@@ -49,7 +70,17 @@ def qualify(anchor,events,state,rival):
         assert head(s)==anchor and count(s)==0
         deny(lambda:append(rival["scope"],events[0],raw_digest(events[0])))
         deny(lambda:append(s,events[1],raw_digest(events[1])))
-        for e in events:assert append(s,e,raw_digest(e))=="appended"
+        first=events[:3];digests=[raw_digest(e) for e in first]
+        deny(lambda:append_batch(s,first,digests,fail_at=1),RuntimeError)
+        assert head(s)==anchor and count(s)==0
+        deny(lambda:append_batch(s,first,[*digests[:2],"0"*64]))
+        assert head(s)==anchor and count(s)==0
+        assert append_batch(s,first,digests)=="batch-appended"
+        assert append_batch(s,first,digests)=="exact-batch-retry"
+        deny(lambda:append_batch(s,events[:4],[raw_digest(e) for e in events[:4]]))
+        assert count(s)==3
+        for e in events[3:]:assert append(s,e,raw_digest(e))=="appended"
+        assert append_batch(s,first,digests)=="exact-batch-retry"
         assert head(s)==state and head(rival["scope"])==rival and count(s)==len(events) and count(rival["scope"])==0
         assert append(s,events[-1],raw_digest(events[-1]))=="exact-retry"
         changed={**events[-1],"nextDigest":"0"*64}
@@ -59,4 +90,5 @@ def qualify(anchor,events,state,rival):
         restored=anchor
         for body,digest in saved:restored=reconstruct(restored,json.loads(body),expected_event_digest=digest)
         assert restored==state and restored["native"]==state["native"] and restored["native"][0]==anchor["native"][0] and count(s)==len(events)
+    print("PG17 sealed batch: all-or-nothing three events, exact retry after later commits, three batch denials")
     print("PG17 synthetic transaction: 11 mixed appends, exact retry, 5 denials, interrupted append rollback, isolated rival, exact reconstruction")
