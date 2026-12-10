@@ -22,7 +22,7 @@ jobs:
       - run: python -m unittest -v technical.backend.test_hosted_restricted_connection_candidate
   actual-readonly:
     needs: config-only
-    if: vars.BFIT_HOSTED_TLS_PROBE_ENABLED == '1'
+    if: github.event_name == 'push' && github.ref_name == 'candidate/hosted-restricted-tls-probe-2026-12-10' && vars.BFIT_HOSTED_TLS_PROBE_ENABLED == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
