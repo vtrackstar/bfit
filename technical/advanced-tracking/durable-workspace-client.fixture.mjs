@@ -1,22 +1,31 @@
 // Isolated durable client. Transport must be scoped by server authority.
-export function createDurableClient({transport,scope,newId,outbox=null}){
+export function createDurableClient({transport,scope,newId,outbox=null,cache=null}){
  const copy=x=>JSON.parse(JSON.stringify(x)),sameScope=s=>s?.tenant===scope.tenant&&s?.subject===scope.subject&&s?.epoch===scope.epoch;
- let snapshot=null,pending=null,busy=false,status="not-loaded",date=null;
- const state=()=>copy({status,busy,date,snapshot,pending});
+ let snapshot=null,pending=null,busy=false,status="not-loaded",date=null,cachedDay=null,cacheBlocked=false;
+ const state=()=>copy({status,busy,date,snapshot,pending,cachedDay});
  const held=reason=>({status:"review",reason});
  function validReport(r,selected){return r?.status==="fixture-workspace-report"&&sameScope(r.scope)&&Number.isSafeInteger(r.version)&&r.version>=0&&(selected===null?r.day===null:r.day?.date===selected);}
  function restore(entry){
   pending={command:copy(entry.command),receipt:copy(entry.receipt)};
   date=entry.date;status=entry.conflict?"conflict":entry.receipt?"saved-refresh-required":"save-unconfirmed";
  }
+ async function remember(r){if(cache&&!cacheBlocked)try{await cache.remember(r);}catch{/* Online read remains authoritative. */}}
+ async function invalidateCache(){cachedDay=null;cacheBlocked=true;if(cache)try{await cache.clear();}catch{return false;}return true;}
  async function read(selected=date){
   if(busy||pending)return held("Resolve the pending save first.");
-  busy=true;
+  busy=true;cachedDay=null;date=selected;
   try{
    if(outbox){const entry=await outbox.read();if(entry){restore(entry);return held("Recovered a pending save. Review its status before continuing.");}}
-   const r=await transport.read(selected);
-   if(!validReport(r,selected)||snapshot&&r.version<snapshot.version){snapshot=null;status="held";return held("Workspace identity or version needs review.");}
-   snapshot=copy(r);date=selected;status="loaded";return {status:"loaded"};
+   let r;
+   try{r=await transport.read(selected);}catch(e){
+    if(e?.code==="offline"&&cache&&!cacheBlocked){
+     try{cachedDay=await cache.read(selected);}catch{cachedDay=null;}
+     if(cachedDay){snapshot=null;status="offline-cached";return {status:"offline-cached"};}
+    }else if(e?.code==="denied"){await invalidateCache();}
+    throw e;
+   }
+   if(!validReport(r,selected)||snapshot&&r.version<snapshot.version){await invalidateCache();snapshot=null;status="held";return held("Workspace identity or version needs review.");}
+   snapshot=copy(r);date=selected;status="loaded";await remember(r);return {status:"loaded"};
   }catch{snapshot=null;status="unavailable";return held("Workspace unavailable. No new save confirmed.");}
   finally{busy=false;}
  }
@@ -33,7 +42,7 @@ export function createDurableClient({transport,scope,newId,outbox=null}){
    const fresh=await transport.read(date);
    if(!validReport(fresh,date)||fresh.version<r.version)throw Error("readback");
    if(outbox)await outbox.clear(c.id,fresh.version);
-   snapshot=copy(fresh);pending=null;status="saved";return {status:"saved",version:r.version};
+   snapshot=copy(fresh);pending=null;status="saved";await remember(fresh);return {status:"saved",version:r.version};
   }catch{status=pending?.receipt?"saved-refresh-required":"save-unconfirmed";return held(pending?.receipt?"Save confirmed; reload the latest view.":"Save not confirmed. Retry the exact same request.");}
   finally{busy=false;}
  }
@@ -59,7 +68,7 @@ export function createDurableClient({transport,scope,newId,outbox=null}){
    const r=await transport.read(date);
    if(!validReport(r,date)||r.version<pending.receipt.version)throw Error("readback");
    if(outbox)await outbox.clear(pending.command.id,r.version);
-   snapshot=copy(r);pending=null;status="saved";return {status:"saved"};
+   snapshot=copy(r);pending=null;status="saved";await remember(r);return {status:"saved"};
   }catch{status="saved-refresh-required";return held("Save confirmed; view unavailable.");}
   finally{busy=false;}
  }
@@ -69,5 +78,6 @@ export function createDurableClient({transport,scope,newId,outbox=null}){
   if(outbox){busy=true;try{await outbox.clear(pending.command.id,null,true);}catch{return held("Queue changed; reload before continuing.");}finally{busy=false;}}
   pending=null;status="held";return read(date);
  }
- return {state,read,submit,retry,reviewConflict};
+ async function clearCache(){if(busy||pending)return held("Resolve the pending save first.");busy=true;try{const cleared=await invalidateCache();if(status==="offline-cached")status="unavailable";return cleared?{status:"cache-cleared"}:held("Local cache could not be cleared; offline access disabled in this open page.");}finally{busy=false;}}
+ return {state,read,submit,retry,reviewConflict,clearCache};
 }
