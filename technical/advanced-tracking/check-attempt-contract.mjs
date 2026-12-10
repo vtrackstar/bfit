@@ -1,0 +1,33 @@
+import * as contract from "./attempt-contract.mjs";
+function runFixtures(c){
+ const scope={tenant:"fixture-team",subject:"fixture-athlete"};
+ const base={...scope,id:"fixture-a",plan:"fixture-plan",revision:1,session:"fixture-session",line:"fixture-line",bout:1,kind:"sprint",status:"completed",basis:"total",protocol:"fixture-timed-zone",supersedes:null,metrics:[{key:"run_in",value:20,unit:"m"},{key:"timed_zone",value:30,unit:"m"},{key:"elapsed",value:3.2,unit:"s"}]};
+ let n=0;const ok=(v)=>{if(!v)throw Error("fixture assertion "+n);n++;};const rejects=f=>{let threw=false;try{f()}catch{threw=true}ok(threw);};
+ ok(c.checkAttempt(base,scope));ok(c.metricValue(base,"contacts")===null);
+ const fix={...base,id:"fixture-b",supersedes:base.id,metrics:[{key:"elapsed",value:3.1,unit:"s"}]};
+ ok(c.observationHeads([fix,base],scope)[0].id===fix.id);ok(c.observationHeads([base,fix],scope).length===1);
+ ok(Math.abs(c.compare(base,fix,"elapsed",scope)+0.1)<1e-9);
+ ok(c.compare(base,{...fix,protocol:"fixture-other"},"elapsed",scope)===null);
+ ok(c.compare(base,{...fix,status:"partial"},"elapsed",scope)===null);
+ ok(c.compare(base,fix,"timed_zone",scope)===null);
+ rejects(()=>c.checkAttempt({...base,subject:"fixture-other"},scope));
+ rejects(()=>c.checkAttempt({...base,metrics:[{key:"elapsed",value:3,unit:"m"}]},scope));
+ rejects(()=>c.checkAttempt({...base,metrics:[{key:"contacts",value:2.5,unit:"contacts"}]},scope));
+ rejects(()=>c.checkAttempt({...base,metrics:[{key:"rpe",value:11,unit:"0-10"}]},scope));
+ rejects(()=>c.checkAttempt({...base,metrics:[{key:"elapsed",value:NaN,unit:"s"}]},scope));
+ rejects(()=>c.checkAttempt({...base,status:"skipped"},scope));
+ rejects(()=>c.observationHeads([base,base],scope));
+ rejects(()=>c.observationHeads([base,{...base,id:"fixture-duplicate",revision:2}],scope));
+ rejects(()=>c.observationHeads([fix],scope));
+ rejects(()=>c.observationHeads([base,fix,{...fix,id:"fixture-c"}],scope));
+ rejects(()=>c.observationHeads([base,{...fix,subject:"fixture-other"}],scope));
+ rejects(()=>c.observationHeads([base,{...fix,bout:2}],scope));
+ rejects(()=>c.observationHeads([{...base,supersedes:fix.id},fix],scope));
+ const jump={...base,kind:"jump",protocol:"fixture-jump",metrics:[{key:"approach_steps",value:10,unit:"steps"},{key:"jump_mark",value:5.4,unit:"m"}]};
+ ok(c.checkAttempt(jump,scope));ok(c.compare(jump,{...jump,status:"invalid"},"jump_mark",scope)===null);
+ const strength={...base,kind:"strength",basis:"per-side",protocol:"fixture-split-squat",metrics:[{key:"reps",value:6,unit:"repetitions"},{key:"load",value:20,unit:"kg"}]};
+ ok(c.checkAttempt(strength,scope));ok(c.compare(strength,{...strength,basis:"total"},"reps",scope)===null);
+ ok(c.metricValue({...strength,metrics:[{key:"load",value:0,unit:"kg"}]},"load")===0);
+ return n;
+}
+console.log(`${runFixtures(contract)} synthetic assertions passed`);
