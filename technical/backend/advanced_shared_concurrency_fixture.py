@@ -9,7 +9,8 @@ from .nine_family_server_preflight import raw_digest
 
 def qualify_concurrent(base,winner,contender,rival):
     if os.environ.get("CI")!="true" or os.environ.get("BFIT_ADVANCED_PG17")!="1":raise RuntimeError("isolated CI only")
-    schema=sql.Identifier("fixture_race_"+uuid.uuid4().hex)
+    schema_name="fixture_race_"+uuid.uuid4().hex
+    schema=sql.Identifier(schema_name)
     head=sql.SQL("{}.head").format(schema);event=sql.SQL("{}.event").format(schema)
     enc=lambda v:json.dumps(v,ensure_ascii=False,separators=(",",":"),allow_nan=False)
     key=lambda s:(s["tenant"],s["subject"])
@@ -62,5 +63,5 @@ def qualify_concurrent(base,winner,contender,rival):
                 assert get(fresh,rival["scope"])==rival
                 assert fresh.execute(sql.SQL("SELECT count(*) FROM {}").format(event)).fetchone()[0]==1
         finally:admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
-        assert admin.execute("SELECT to_regnamespace(%s)",(schema.string,)).fetchone()[0] is None
+        assert admin.execute("SELECT to_regnamespace(%s)",(schema_name,)).fetchone()[0] is None
     print("PG17 independent connections: uncommitted isolation, owner lock observed, rival lock available, stale mixed command held, committed retry after reconnect, one event, cleanup passed")
