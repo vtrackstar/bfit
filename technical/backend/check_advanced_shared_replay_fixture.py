@@ -78,3 +78,9 @@ except ValueError:pass
 else:raise AssertionError("duplicate event accepted")
 print("Shared typed history: 10 events reconstructed, native rows unchanged, five reconstruction denials")
 print("Actual pinned advanced replay: 10 review-only commands, 4 semantic denials, prior result preserved; no write authorization")
+
+import os
+if os.environ.get("BFIT_ADVANCED_PG17")=="1":
+    from .advanced_shared_pg17_fixture import qualify
+    rival={**anchor,"scope":{**scope,"subject":"fixture-rival"}}
+    qualify(anchor,events,state,rival)
