@@ -52,10 +52,10 @@ test("expiry during provider request denied",async()=>{
 
 test("hosted empty stream accepted; declared or actual payload denied",async()=>{
  const f=fixture();
- await check(await f.run(req(token(),{body:""})),400); // zero-length chunk is not EOF
+ await check(await f.run(req(token(),{body:""})),200,true); // Node normalizes an empty string to EOF
  const empty=new ReadableStream({start(c){c.close();}});
  await check(await f.run(req(token(),{body:empty,duplex:"half",headers:{authorization:"Bearer "+token(),"content-length":"0"}})),200,true);
  await check(await f.run(req(token(),{body:"x",headers:{authorization:"Bearer "+token(),"content-length":"0"}})),400);
  await check(await f.run(req(token(),{headers:{authorization:"Bearer "+token(),"content-length":"1"}})),400);
- assert.equal(f.calls.length,1);
+ assert.equal(f.calls.length,2);
 });
