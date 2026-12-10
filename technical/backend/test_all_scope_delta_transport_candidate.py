@@ -54,5 +54,19 @@ class AllScopeTransportTests(unittest.TestCase):
                     self.assertIsNone(db.execute("SELECT bfit_account.candidate_apply_scope_delta(%s,%s,%s) raw",(a,Jsonb(bad),r)).fetchone()["raw"])
                 if e["key"]==weekend:
                     self.assertEqual(db.execute("SELECT bfit_account.qa_weekend_delta(%s,%s,%s) e",(a,b,r)).fetchone()["e"],e)
+            # Verify the new SQL chain reader against every immutable prior revision.
+            initial=dict(revision=1,digest=raw_digest(seed),rows=seed)
+            events=[dict(revision=j["event"]["revision"],baseDigest=j["event"]["baseDigest"],nextDigest=j["event"]["nextDigest"],fingerprint=j["fingerprint"],body=j["event"]) for j in js]
+            def recover(a,es,target):
+                return db.execute("SELECT bfit_account.candidate_recover_scope_chain(%s,%s,%s) raw",(Jsonb(a),Jsonb(es),target)).fetchone()["raw"]
+            self.assertEqual(recover(initial,[],1),compact(seed))
+            for i,q in enumerate(cases,1):
+                self.assertEqual(recover(initial,events[:i],i+1),q["next"])
+            self.assertIsNone(recover(initial,events[1:],10))
+            self.assertIsNone(recover(initial,[events[1],events[0],*events[2:]],10))
+            self.assertIsNone(recover(dict(initial,digest="0"*64),events,10))
+            self.assertIsNone(recover(initial,[dict(events[0],fingerprint="0"*64),*events[1:]],10))
+            self.assertIsNone(recover(initial,events,17))
+            self.assertIsNone(recover(initial,events,9))
             self.assertIsNone(db.execute("SELECT bfit_account.candidate_scope_delta(%s,%s,16) e",(compact(seed),compact(rows))).fetchone()["e"])
             self.assertIsNone(db.execute("SELECT bfit_account.candidate_scope_delta(%s,%s,17) e",(cases[0]["old"],cases[0]["next"])).fetchone()["e"])
