@@ -58,7 +58,7 @@ jobs:
         run: python -m unittest -v technical.backend.test_private_service_connection_fixture
       - name: Qualify purpose-separated signing key rotation
         if: github.ref_name == 'candidate/private-key-rotation-2026-12-10'
-        run: python -m unittest -v technical.backend.test_private_key_rotation_fixture
+        run: python -m unittest -v technical.backend.test_private_key_rotation_fixture technical.backend.test_rotated_private_transaction_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
     runs-on: ubuntu-24.04
