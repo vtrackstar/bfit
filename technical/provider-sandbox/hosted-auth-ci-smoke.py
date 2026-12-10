@@ -15,6 +15,8 @@ NATIVE=BASE+"/rest/v1/rpc/bfit_qa_native_probe"
 ENROLL=BASE+"/rest/v1/rpc/bfit_account_enroll"
 CONSENT=BASE+"/rest/v1/rpc/bfit_account_initialize_consent"
 CONTROL=BASE+"/rest/v1/rpc/bfit_account_control"
+HISTORY_LINK=BASE+"/rest/v1/rpc/bfit_qa_history_link"
+HISTORY_READ=BASE+"/rest/v1/rpc/bfit_qa_history_read"
 MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
 HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
@@ -29,7 +31,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -43,7 +45,7 @@ def request(method,url,*,token=None,payload=None,read=False):
             require(resp.geturl()==url,"redirect")
             if not read:return resp.status,None
             require("application/json" in resp.headers.get("Content-Type",""),"content-type")
-            limit=1048576 if url==NATIVE else MAX
+            limit=1048576 if url in (NATIVE,HISTORY_READ) else MAX
             raw=resp.read(limit+1);require(len(raw)<=limit,"response-bound")
             obj=json.loads(raw);require(type(obj) is bool if url==SESSION else isinstance(obj,dict),"response-shape")
             return resp.status,obj
@@ -232,7 +234,12 @@ def native_positive():
     require({x[0] for x in rows}==keys,"native-keys")
     for k,v in rows:
         obj=json.loads(v);require(isinstance(obj,dict) or (k=="bfit-mobility-draft-v1" and isinstance(obj,list)),"native-value-shape")
-    h=hashlib.sha256(raw).hexdigest();rid=str(uuid.uuid4());sessions=[];active=[];started=False
+    h=hashlib.sha256(raw).hexdigest();rid=str(uuid.uuid4());sessions=[];active=[];started=False;aid=None;control_started=False
+    durable=os.environ.get("BFIT_HOSTED_DURABLE_LINK")=="1"
+    def history_read(t,a):
+        return request("POST",HISTORY_READ,token=t,payload={"p_account":a},read=True)
+    def history_link(t,a,r,s,explicit=True):
+        return request("POST",HISTORY_LINK,token=t,payload={"p_account":a,"p_request":r,"p_identity_revision":s["identityRevision"],"p_consent_revision":s["consentRevision"],"p_epoch":s["epoch"],"p_explicit":explicit},read=True)
     def call(t,op="commit",r=rid,rev=0,p=None):
         return request("POST",NATIVE,token=t,payload={"p_operation":op,"p_request_id":r,"p_expected_revision":rev,"p_payload":p},read=True)
     def login():
@@ -257,6 +264,21 @@ def native_positive():
         for t in (None,"a.b.c"):
             code,_=call(t,p=payload);require(code in (401,403),"native-unauthorized")
         first=login()
+        if durable:
+            code,enrolled=request("POST",ENROLL,token=first,payload={"p_explicit":True},read=True)
+            require(code==200 and isinstance(enrolled,dict) and enrolled.get("status")=="account-ready","durable-account")
+            aid=enrolled["accountId"]
+            initial=control_state(first,aid)
+            require(initial["lifecycle"]=="active" and initial["enabled"] is False,"durable-disabled-baseline")
+            require(history_read(first,aid)==(200,HOLD),"durable-disabled-read")
+            require(history_link(first,aid,rid,initial)==(200,HOLD),"durable-disabled-link")
+            control_started=True
+            enabled=control_step(first,aid,"enable-sync",initial,"active",True)
+            require(history_read(first,aid)==(200,{"status":"no-history","releaseAdmission":False}),"durable-empty-destination")
+            require(history_link(first,aid,rid,enabled)==(200,HOLD),"durable-missing-probe")
+            for t in (None,"a.b.c"):
+                for code,_ in (history_read(t,aid),history_link(t,aid,rid,enabled)):
+                    require(code in (401,403),"durable-unauthorized")
         require(call(first,p="[]")== (200,HOLD),"native-invalid-shape")
         require(call(first,rev=1,p=payload)==(200,HOLD),"native-stale-revision")
         started=True
@@ -264,6 +286,14 @@ def native_positive():
         require(call(first,p=payload)==(200,{"status":"replay-noop",**expected}),"native-replay")
         require(call(first,p=payload+" ")==(200,HOLD),"native-changed-bytes")
         require(call(first,r=str(uuid.uuid4()),p=payload)==(200,HOLD),"native-conflicting-intent")
+        if durable:
+            require(history_link(first,aid,rid,enabled,False)==(200,HOLD),"durable-explicit")
+            require(history_link(first,aid,rid,initial)==(200,HOLD),"durable-stale-consent")
+            require(history_link(first,str(uuid.uuid4()),rid,enabled)==(200,HOLD),"durable-foreign-account")
+            require(history_link(first,aid,rid,enabled)==(200,{"status":"committed",**expected}),"durable-first-link")
+            require(history_link(first,aid,rid,enabled)==(200,{"status":"replay-noop",**expected}),"durable-first-link-retry")
+            require(history_read(first,aid)==(200,{"status":"readback","payload":payload,**expected}),"durable-first-readback")
+            print("actual-durable-head-anchor-receipt: passed")
         second=login();require(first!=second,"native-separate-session")
         logout(first)
         code,v=call(first,"read")
@@ -275,6 +305,23 @@ def native_positive():
         require(call(second,"cleanup")== (200,{"status":"cleaned","releaseAdmission":False}),"native-cleanup")
         started=False
         require(call(second,"read")== (200,HOLD),"native-cleanup-readback")
+        if durable:
+            require(history_read(second,aid)==(200,{"status":"readback","payload":payload,**expected}),"durable-separate-session-after-probe-cleanup")
+            require(history_read(second,str(uuid.uuid4()))==(200,HOLD),"durable-foreign-read")
+            code,v=history_read(first,aid)
+            require((code==200 and v==HOLD) or code in (401,403),"durable-revoked-read")
+            code,v=history_link(first,aid,rid,enabled)
+            require((code==200 and v==HOLD) or code in (401,403),"durable-revoked-link")
+            paused=control_step(second,aid,"pause",enabled,"paused",False)
+            require(history_read(second,aid)==(200,HOLD),"durable-paused-read")
+            resumed=control_step(second,aid,"resume",paused,"active",False)
+            require(history_read(second,aid)==(200,HOLD),"durable-resume-disabled")
+            again=control_step(second,aid,"enable-sync",resumed,"active",True)
+            require(history_read(second,aid)==(200,{"status":"readback","payload":payload,**expected}),"durable-history-preserved")
+            paused=control_step(second,aid,"pause",again,"paused",False)
+            control_step(second,aid,"resume",paused,"active",False)
+            control_started=False
+            print("HOSTED_DURABLE_FIRST_LINK_PASS; exact_nine_records=true; durable_head_anchor_receipt=true; separate_session=true; consent_disabled=true; release_admission=false")
         logout(second)
         print("HOSTED_NATIVE_PASS; exact_nine_records=true; separate_session_readback=true; revoked_access_denied=true; cleanup=true; release_admission=false")
     finally:
@@ -283,6 +330,15 @@ def native_positive():
                 try:
                     if call(t,"cleanup")== (200,{"status":"cleaned","releaseAdmission":False}):break
                 except Exception:pass
+        if control_started and aid is not None:
+            for t in reversed(active):
+                try:
+                    s=control_state(t,aid)
+                    if s["lifecycle"]=="active" and s["enabled"]:
+                        s=control_step(t,aid,"pause",s,"paused",False)
+                    if s["lifecycle"]=="paused":control_step(t,aid,"resume",s,"active",False)
+                    break
+                except Exception:print("HOSTED_DURABLE_CONTROL_CLEANUP_HOLD")
         for t in list(active):
             try:logout(t)
             except Exception:print("HOSTED_NATIVE_CLEANUP_HOLD")

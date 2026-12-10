@@ -257,6 +257,9 @@ jobs:
           node technical/native-reliability/check-connected-release2-native-browser.mjs
 
   installed-durable-http:
+    concurrency:
+      group: bfit-real-hosted-auth-sandbox
+      cancel-in-progress: false
     if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate
     runs-on: ubuntu-24.04
@@ -337,6 +340,7 @@ jobs:
       - name: Qualify real hosted persistence of exact native browser records
         env:
           BFIT_HOSTED_NATIVE_CAPTURE: '1'
+          BFIT_HOSTED_DURABLE_LINK: '1'
           BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
           BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
         run: python -I technical/provider-sandbox/hosted-auth-ci-smoke.py native
