@@ -1,4 +1,5 @@
 import {createDurableClient} from "./durable-workspace-client.fixture.mjs";
+import {createDurableEditor} from "./durable-workout-editor.fixture.mjs";
 const nonce=document.querySelector('meta[name="fixture-nonce"]').content;
 const headers={"X-Fixture-Nonce":nonce};
 const transport={
@@ -13,6 +14,7 @@ const card=title=>{const n=el("section",null,{class:"card"});n.append(el("h2",ti
 const button=(t,fn,disabled=false)=>{const n=el("button",t,{type:"button"});n.disabled=disabled;n.addEventListener("click",fn);return n;};
 const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved"].includes(r.status)?success:r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{running=false;render();}};
 const write=(type,fields,version)=>action(()=>client.submit(type,fields,version),"Saved to local test database.");
+const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fields,expectedVersion)=>{const r=await fetch("/fixture/preview",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion,type,...fields}),cache:"no-store"});return r.json();}});
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
 function render(){
  const st=client.state(),r=st.snapshot,out=$("content");out.replaceChildren();$("heading").textContent=tab;
@@ -21,7 +23,7 @@ function render(){
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(st.pending){
   const n=card(st.status==="conflict"?"Another change needs review":"Save status");
-  n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"The result of this save is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type),el("pre",JSON.stringify(st.pending.command.values??{},null,2),{class:"workspace-source"}));
+  n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"The result of this save is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type),el("pre",JSON.stringify(st.pending.command,null,2),{class:"workspace-source"}));
   n.append(st.status==="conflict"?button("Review latest saved records",()=>action(()=>client.reviewConflict(true),"Latest state loaded; review before re-entering.")):button("Retry same save",()=>action(()=>client.retry(),"Saved state confirmed.")));
   out.append(n);return;
  }
@@ -35,7 +37,7 @@ function render(){
   if(!sessions.length)out.append(el("p",day.source.candidate?.dayType==="rest"?"Planned rest day.":"No assigned workouts."));
   for(const s of sessions){const n=card(s.title);n.append(el("p",s.status.completedBouts+"/"+s.status.plannedBouts+" prescribed bouts completed"),button("Open workout",()=>{selectedSession=s.id;step=Math.max(0,s.sequence.findIndex(t=>!s.lines.find(l=>l.id===t.lineId).attempts.some(a=>a.bout===t.bout)));tab="Workout";render();}));out.append(n);}
  }else if(tab==="Program"){
-  const n=card("Saved program");n.append(el("pre",day.source.raw??"No program saved.",{class:"workspace-source"}),el("p","Program editing and generation remain in the separate prototype."));out.append(n);
+  editor.program(r,out);
  }else if(tab==="Workout"&&s){
   const t=s.sequence[step],l=s.lines.find(x=>x.id===t.lineId),target={date,sessionId:s.id,lineId:l.id,bout:t.bout},prev=l.attempts.find(a=>a.bout===t.bout),draft=r.drafts.find(x=>x.sessionId===s.id&&x.lineId===l.id&&x.bout===t.bout),n=card(s.title);
   n.append(el("p","Step "+(step+1)+" of "+s.sequence.length),el("p",l.raw),el("p",l.basis==="total"?"Total":l.basis+" side"));
@@ -55,7 +57,7 @@ function render(){
   }
   n.append(button("Previous step",()=>{step--;render();},step===0),button("Next step",()=>{step++;render();},step===s.sequence.length-1));
   if(s.status.lifecycle==="started")n.append(button("Finish completed",()=>write("close",{date,sessionId:s.id,completion:"completed"},r.version)),button("Finish partial",()=>write("close",{date,sessionId:s.id,completion:"partial"},r.version)));
-  out.append(n);
+  out.append(n);editor.adjustments(r,s,t,l,out);
  }else if(tab==="Progress"){
   const n=card("Saved performance and workload");for(const w of day.workload.metrics??[])n.append(el("p",w.measure+" · planned "+w.planned+" · observed "+(w.actualKnownSubtotal??"not logged")+" · extra "+(w.extraKnownSubtotal??"not logged")));
   for(const s of r.performance.series??[])n.append(el("p","Best reviewed: "+(s.best===null?"not established":s.best+" "+s.unit)));
