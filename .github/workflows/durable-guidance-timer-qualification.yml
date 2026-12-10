@@ -1,0 +1,19 @@
+name: Durable guidance timer qualification
+on:
+  push:
+    branches: [design/advanced-workout-timer-complex-offline-2026-12-10]
+    paths:
+      - 'technical/advanced-tracking/*guidance-timer*'
+      - '.github/workflows/durable-guidance-timer-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  timer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/advanced-tracking/check-durable-guidance-timer.fixture.mjs
