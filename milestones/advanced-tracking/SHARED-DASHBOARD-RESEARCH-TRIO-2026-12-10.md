@@ -1,0 +1,20 @@
+# Shared dashboard research trio — December 10, 2026
+Owner requested industry-standard audit and continued implementation. No production, pricing or real data changes.
+## Evidence
+- Saw et al. 2016 systematic review https://bjsm.bmj.com/content/50/5/281 : subjective wellness useful for monitoring training response; not individual injury prediction.
+- 2026 multidimensional narrative review https://pubmed.ncbi.nlm.nih.gov/41824225/ : select measures for intended decisions, account for within-athlete variability and measurement noise.
+- 2026 stress/recovery scoping review, 71 studies https://pubmed.ncbi.nlm.nih.gov/41795119/ : subjective and objective indicators are complementary, methods heterogeneous.
+- 2026 endurance load scoping review https://pubmed.ncbi.nlm.nih.gov/43083371/ : distinct exposure and response measures; limited evidence validating monitoring-triggered actions.
+Decision: separate planned/actual, external/internal load, observed attempts/session completion, subjective recovery and comparable benchmarks. No universal readiness or injury-risk score. Missing is unknown, not zero.
+## Industry
+- Hevy official previous values (all workouts or same routine), rest timers, RPE: https://help.hevyapp.com/hc/en-us/articles/36011896355479-How-to-Use-Previous-Workout-Values-to-Improve-Performance-in-Hevy and https://help.hevyapp.com/hc/en-us/articles/33106320824727-Everything-You-Need-to-Know-About-the-Hevy-App-2026-Features-Guide
+- Strong exercise detail and CSV export: https://help.strongapp.io/article/237-about-exercise-detail and https://help.strongapp.io/article/235-export-workout-data
+- TrainingPeaks structured strength, history and RIR/RPE: https://help.trainingpeaks.com/hc/en-us/articles/21397126893581-Using-the-Strength-Workout-Builder
+- ABC Trainerize assigned workout tracking and dashboards: https://help.trainerize.com/hc/en-us/articles/208688946-How-do-clients-and-trainers-track-workout-stats
+These are documentation comparisons, not hands-on UX or plan entitlement verification.
+## Community
+Anecdotal, not prevalence: restart loss https://www.reddit.com/r/Hevy/comments/1y4qn39/in_progress_workout_data_lost_on_reboot/ ; cross-device missing results https://www.reddit.com/r/strongapp/comments/1nejskg ; routine context https://www.reddit.com/r/Hevy/comments/1lt75gt ; fragmented aliases https://www.reddit.com/r/Hevy/comments/1vgzh3i/feature_request_merge_custom_exercise_history/ ; unilateral superset and actionability https://www.reddit.com/r/Hevy/comments/1xfqnkd/11_feature_suggestions_after_300_workouts_on_hevy/
+## Decisions and implementation
+Verified isolated dashboard workflow 48674126589 passed. Previous-performance fixture adds exact protocol/basis/kind and prior date filtering from pinned actual replay, returns all matching completed current attempt heads on latest matching date, no assumed same-day chronology, no pending data or training authorization. Candidate commits 960ab15a248c33fbd03922d968c529edca5445ac and 097069b97718974b51edfccc2a8f6b49d695b067; CI pending. No same-routine or stable alias registry production wiring yet.
+P0 acceptance: one authoritative account/safety/history path, pending/confirmed distinction, restart and exact retry, no auto-rebase, device and hosted qualification; readable previous values in active workout without leaving logger; no stale metrics after correction/deletion. P1: routine context selector, explicit comparable protocol labels, 7/28-day summaries and missing coverage, optional recovery display, calendar and simple charts, structured export; all linked to reviewed source. Never combine heterogeneous sets, visits, distance and check-ins into a universal workout total without a reviewed counting/deduplication policy. Support both beginner and advanced views; no extra mandatory input.
+Later: team/coaching dashboard, social, leaderboards and wearable integrations, nutrition after owner workout pilot. No claims of parity or superiority until direct device/user tests. Shared history fixture remains synthetic, not deployed; no second production writer. Coordinate via PR #128.
