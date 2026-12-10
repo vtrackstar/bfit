@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BFit · Training overview fixture</title>
+<style>
+:root{color-scheme:light dark;--surface:light-dark(#fff,#181a20);--ink:light-dark(#17202a,#f1f3f7);--muted:light-dark(#4c5967,#b5bfcb);--edge:light-dark(#c7cdd5,#4c535e);--accent:light-dark(#075b55,#7ce2d4)}
+*{box-sizing:border-box}body{font:1rem/1.5 system-ui,sans-serif;margin:0;background:var(--surface);color:var(--ink)}main{max-width:52rem;margin:auto;padding:1rem}h1{font-size:1.75rem}h2{font-size:1.25rem;margin-top:1.5rem}p{margin:.5rem 0}small,.muted{color:var(--muted)}fieldset{border:1px solid var(--edge);border-radius:.6rem;padding:.75rem}button,select{font:inherit;min-height:44px;max-width:100%;color:inherit;background:var(--surface);border:1px solid var(--edge);border-radius:.4rem;padding:.5rem}button[aria-pressed=true]{border:2px solid var(--accent);font-weight:700}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.metric{border:1px solid var(--edge);border-radius:.6rem;padding:.75rem;overflow-wrap:anywhere}.metric strong{display:block;font-size:1.55rem}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25rem;list-style:none;padding:0}.calendar li{border:1px solid var(--edge);border-radius:.3rem;min-height:3rem;padding:.15rem;text-align:center;font-size:.75rem;overflow-wrap:anywhere}.calendar li[data-status=completed]{border:2px solid var(--accent);font-weight:700}.controls{display:flex;flex-wrap:wrap;gap:.5rem}.chart{width:100%;height:auto;border:1px solid var(--edge);border-radius:.4rem}table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid var(--edge);padding:.5rem;overflow-wrap:anywhere}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:350px){.calendar li{font-size:.65rem}.metric{padding:.5rem}}
+</style></head><body><main>
+<a href="#overview">Skip to training overview</a>
+<header><p><strong>BFit Training</strong> · Development fixture</p><h1 id="overview">Training overview</h1><p>Confirmed fictional records only. Not connected to a live account.</p></header>
+<p id="status" role="status">Loading qualification data…</p>
+<section id="dashboard" hidden>
+<fieldset><legend>Summary period</legend><div class="controls"><button data-period="7" aria-pressed="true">7 days</button><button data-period="28" aria-pressed="false">28 days</button></div></fieldset>
+<p id="dates"></p><div class="metrics" id="metrics"></div>
+<h2>Training calendar</h2><p class="muted">No assigned session does not mean a missed workout.</p><ol class="calendar" id="calendar" aria-label="Training calendar"></ol>
+<h2>Guide-based training</h2><div id="native"></div>
+<h2>Exercise progression</h2><label for="series">Comparable measurement</label><br><select id="series"></select><p id="comparison"></p><div id="chart"></div><div id="measurements"></div>
+<p class="muted">Only reviewed comparable measurements contribute to progression. Missing values are not zero. Pending offline work is excluded.</p>
+</section></main><script type="module" src="./dashboard.mjs"></script></body></html>
