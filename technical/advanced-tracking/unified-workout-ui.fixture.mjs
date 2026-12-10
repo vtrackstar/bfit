@@ -1,4 +1,5 @@
 import {createSample} from "./unified-workout.fixture.mjs";
+import {contextSpec,buildContext} from "./guided-context.fixture.mjs";
 const m=createSample(),$=id=>document.getElementById(id);
 const el=(tag,text=null,attrs={})=>{const n=document.createElement(tag);if(text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const b=(label,fn,disabled=false)=>{const n=el("button",label,{type:"button"});n.disabled=disabled;n.addEventListener("click",fn);return n;};
@@ -11,8 +12,9 @@ function card(title){const n=el("section",null,{class:"card"});n.append(el("h2",
 function actions(...buttons){const n=el("div",null,{class:"workspace-actions"});n.append(...buttons);return n;}
 function recovery(v,out){const n=card("Recovery check-in"),f=el("form"),g=el("div",null,{class:"workspace-fields"});
  const spec=[["sleep","Sleep (hours)",0,24,"0.25"],["fatigue","Fatigue (1 low, 5 high)",1,5,"1"],["soreness","Soreness (1 low, 5 high)",1,5,"1"]];
- const entries=spec.map(([k,label,min,max,step])=>{const l=el("label",label),i=el("input",null,{type:"number",min:String(min),max:String(max),step,inputmode:"decimal"});i.value=v.recovery?.[k]??"";l.append(i);g.append(l);return [k,i];});
- f.append(g,el("p","Optional. Blank means not reported. No readiness score is calculated."),el("button","Save recovery",{type:"submit"}));f.addEventListener("submit",e=>{e.preventDefault();act(m.saveRecovery(Object.fromEntries(entries.map(([k,i])=>[k,i.value.trim()===""?null:Number(i.value)]))),"Recovery saved in this sample.");});n.append(f);out.append(n);
+ const entries=spec.map(([k,label,min,max,step])=>{const l=el("label",label),i=el("input",null,{type:"number",min:String(min),max:String(max),step,inputmode:"decimal"});i.value=v.recoveryDraft?.[k]??v.recovery?.[k]??"";l.append(i);g.append(l);return [k,i];});
+ const capture=()=>m.editRecovery(Object.fromEntries(entries.map(([k,i])=>[k,i.value])));for(const [,i] of entries)i.addEventListener("input",capture);
+ f.append(g,el("p","Optional. Blank means not reported. No readiness score is calculated."),el("button","Save recovery",{type:"submit"}));f.addEventListener("submit",e=>{e.preventDefault();act(m.saveRecovery(Object.fromEntries(entries.map(([k,i])=>[k,i.value.trim()===""?null:Number(i.value)]))),"Recovery saved in this sample.");});n.append(f,b("Discard recovery draft",()=>act(m.discardRecovery())));out.append(n);
 }
 function program(v,out){
  const n=card("Program editor"),p=v.program;
@@ -31,21 +33,20 @@ function program(v,out){
  n.append(b("Confirm interpretation",()=>act(m.reviewProgram(choices.filter(([,s])=>s.value).map(([line,s])=>({line,choice:s.value}))),"Interpretation reviewed. Confirm exercise context next.")));
  if(p.review&&!p.preview){
   const reviewed=p.review.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
-  const forms=[];
-  function pick(parent,label,options){const l=el("label",label),i=el("select");i.append(el("option","Choose…",{value:""}));for(const o of options)i.append(el("option",friendly(o),{value:o}));l.append(i);parent.append(l);return i;}
-  function entry(parent,label){const l=el("label",label),i=el("input",null,{type:"text",maxlength:"48",placeholder:"Enter label"});l.append(i);parent.append(l);return i;}
-  const token=x=>{const t=x.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return t?"fixture-"+t:null;};
-  let supported=reviewed.length>0;
-  for(const l of reviewed){const q=l.interpretation,c=el("fieldset");c.append(el("legend",l.raw));const role=pick(c,"Training intent",["develop","maintain","practice"]);
-   if(["loaded-repetitions","bodyweight-repetitions"].includes(q.kind)){
-    const quality=pick(c,"Primary quality",["strength","hypertrophy"]),equipment=entry(c,"Equipment or setup"),target=entry(c,"Direct training target"),setType=pick(c,"Set type",["working","warmup"]),load=q.kind==="loaded-repetitions"?pick(c,"Load convention",["total-external","per-implement"]):null;
-    forms.push(()=>{const e=token(q.context.exercise),eq=token(equipment.value),t=token(target.value);if(!e||!eq||!t||!quality.value||!role.value||!setType.value||load&&!load.value)return null;return {draftLineId:l.id,exercise:e,role:role.value,quality:quality.value,basis:q.context.basis==="per side"?"per-side":"total",confirmed:true,setup:{sourceExercise:q.context.exercise,equipment:eq,target:t,setType:setType.value,...(load?{loadConvention:load.value}:{})}};});
-   }else if(q.kind==="running-interval"){
-    const surface=entry(c,"Running surface");forms.push(()=>{const s=token(surface.value);return s&&role.value?{draftLineId:l.id,exercise:"fixture-run-walk",role:role.value,quality:"conditioning",basis:"total",confirmed:true,setup:{surface:s,effortReference:"perceived-effort",recovery:"walk",finalRecovery:q.context.finalRecovery}}:null;});
-   }else {supported=false;c.append(el("p","This exercise needs advanced context review, not yet available on this screen."));}
-   n.append(c);
+  const forms=[];let supported=reviewed.length>0;
+  for(const l of reviewed){
+   const c=el("fieldset");c.append(el("legend",l.raw));const spec=contextSpec(l);
+   if(!spec){supported=false;c.append(el("p","This prescription is not yet supported for execution. Keep the original text and review the unsupported details."));n.append(c);continue;}
+   const fields=spec.fields.map(f=>{
+    const label=el("label",f.label+(f.optional?" (optional)":"")),i=el(f.type==="select"?"select":"input",null,f.type==="number"?{type:"number",step:"any",min:String(f.min),max:String(f.max),inputmode:"decimal"}:f.type==="label"?{type:"text",maxlength:"50"}:{});
+    if(f.type==="select"){i.append(el("option","Choose…",{value:""}));for(const o of f.options)i.append(el("option",friendly(o),{value:o}));}
+    i.value=p.contextDrafts[l.id]?.[f.key]??"";label.append(i);c.append(label);return [f.key,i];
+   });
+   const collect=()=>Object.fromEntries(fields.map(([k,i])=>[k,i.value]));
+   for(const [,i] of fields)i.addEventListener(i.tagName==="SELECT"?"change":"input",()=>{const r=m.editContext(l.id,collect());say(good(r)?"Context draft kept in this page.":r.reason);});
+   forms.push(()=>buildContext(l,collect()));n.append(c);
   }
-  if(supported)n.append(b("Preview generated workout",()=>{const rows=forms.map(f=>f());if(rows.some(x=>!x))return say("Complete every context field.");const r=m.previewProgram(rows);if(r.status!=="fixture-executable-preview")return say(r.reason);say("Preview ready. Confirm separately.");render(true);}));
+  if(supported)n.append(b("Preview generated workout",()=>{const results=forms.map(f=>f());const bad=results.find(x=>x.status!=="fixture-context");if(bad)return say(bad.reason);const r=m.previewProgram(results.map(x=>x.row));if(r.status!=="fixture-executable-preview")return say(r.reason);say("Preview ready. Confirm separately.");render(true);}));
  }
  if(p.preview){const c=card("Reviewed workout preview");for(const s of p.preview.sessions){c.append(el("p",p.preview.sessionMeta.find(x=>x.id===s.id).title+" · "+s.lines.reduce((n,l)=>n+l.bouts,0)+" bouts"));for(const l of s.lines){const a=p.preview.catalog.find(x=>x.lineId===l.id);c.append(el("p",a.raw+" · "+l.basis+" · "+l.bouts+" bouts"),el("p",Object.entries(a.context).filter(([k])=>k!=="kind").map(([k,val])=>friendly(k)+": "+(val===null?"unspecified":typeof val==="string"?friendly(val):String(val))).join(" · ")));}}c.append(actions(b("Back to context review",()=>act(m.discardPreview())),b("Confirm and generate workouts",()=>act(m.generateProgram(p.preview.token,true),"Sample workouts generated."))));n.append(c);}
  out.append(n);
