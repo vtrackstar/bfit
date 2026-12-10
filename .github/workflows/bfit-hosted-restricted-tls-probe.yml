@@ -20,3 +20,46 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r technical/backend/requirements.txt
       - run: python -m unittest -v technical.backend.test_hosted_restricted_connection_candidate
+  actual-readonly:
+    needs: config-only
+    if: vars.BFIT_HOSTED_TLS_PROBE_ENABLED == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: bfit-real-hosted-auth-sandbox
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r technical/backend/requirements.txt
+      - name: Verify restricted hosted TLS connection and permissions
+        env:
+          BFIT_HOSTED_TLS_PROBE: '1'
+          BFIT_HOSTED_POOLER_HOST: ${{ vars.BFIT_HOSTED_POOLER_HOST }}
+          BFIT_HOSTED_CA_SHA256: ${{ vars.BFIT_HOSTED_CA_SHA256 }}
+          BFIT_HOSTED_CA_PEM: ${{ secrets.BFIT_HOSTED_CA_PEM }}
+          BFIT_HOSTED_PROBE_PASSWORD: ${{ secrets.BFIT_HOSTED_PROBE_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import os, pathlib, tempfile
+          from technical.backend.hosted_restricted_connection_candidate import run
+          try:
+              pem=os.environ.pop("BFIT_HOSTED_CA_PEM","")
+              if not 1<=len(pem.encode())<=65536:
+                  raise ValueError("CA unavailable")
+              with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as d:
+                  p=pathlib.Path(d)/"ca.pem"
+                  p.write_text(pem,encoding="utf-8")
+                  p.chmod(0o600)
+                  os.environ["BFIT_HOSTED_CA_FILE"]=str(p)
+                  for key in list(os.environ):
+                      if key.startswith("PG"):
+                          os.environ.pop(key,None)
+                  run()
+          except Exception:
+              raise SystemExit("HOSTED_RESTRICTED_TLS_PROBE_HOLD") from None
+          PY
