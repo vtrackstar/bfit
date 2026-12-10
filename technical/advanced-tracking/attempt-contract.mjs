@@ -1,11 +1,13 @@
 // Fictional advanced attempt bookkeeping; no storage, authorization or prescription logic.
 function createAttemptContract(){
- const units={reps:"repetitions",load:"kg",assistance:"kg",distance:"m",run_in:"m",timed_zone:"m",elapsed:"s",rest:"s",hold:"s",contacts:"contacts",approach_steps:"steps",jump_mark:"m",rpe:"0-10",heart_rate:"bpm",wind:"m/s"};
- const whole=new Set(["reps","contacts","approach_steps"]);
+ const units={reps:"repetitions",load:"kg",assistance:"kg",distance:"m",run_in:"m",timed_zone:"m",elapsed:"s",rest:"s",hold:"s",contacts:"contacts",approach_steps:"steps",jump_mark:"m",rpe:"0-10",heart_rate:"bpm",wind:"m/s",strength_direct_set:"sets",hypertrophy_direct_set:"sets",isometric_set:"sets",braking_trial:"trials",planned_cut_count:"cuts",reactive_trial:"trials"};
+ const countKinds={strength_direct_set:["strength"],hypertrophy_direct_set:["strength"],isometric_set:["isometric"],braking_trial:["agility"],planned_cut_count:["agility"],reactive_trial:["agility"]};
+ const singleBout=new Set(["strength_direct_set","hypertrophy_direct_set","isometric_set","braking_trial","reactive_trial"]);
+ const whole=new Set(["reps","contacts","approach_steps",...Object.keys(countKinds)]);
  const isId=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
  const statuses=new Set(["completed","partial","skipped","invalid"]);
  const contexts=new Set(["total","per-side","left","right","not-applicable"]);
- const kinds=new Set(["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","other"]);
+ const kinds=new Set(["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"]);
  const exact=(o,ks)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
  function checkAttempt(a,scope){
   if(!exact(scope,["tenant","subject"])||!isId(scope.tenant)||!isId(scope.subject))throw Error("invalid fixture scope");
@@ -13,6 +15,7 @@ function createAttemptContract(){
   const keys=new Set();
   for(const m of a.metrics){
    if(!exact(m,["key","value","unit"])||!Object.hasOwn(units,m.key)||keys.has(m.key)||m.unit!==units[m.key]||typeof m.value!=="number"||!Number.isFinite(m.value)||(m.key!=="wind"&&m.value<0)||(whole.has(m.key)&&!Number.isSafeInteger(m.value))||(m.key==="rpe"&&m.value>10))throw Error("invalid metric");
+   if(Object.hasOwn(countKinds,m.key)&&(!countKinds[m.key].includes(a.kind)||!["completed","partial"].includes(a.status)||(singleBout.has(m.key)&&m.value>1)||m.value>10000))throw Error("invalid qualifying count");
    keys.add(m.key);
   }
   if(a.status==="skipped"&&a.metrics.length)throw Error("skipped is not measured work");
