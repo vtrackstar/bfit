@@ -10,6 +10,7 @@ on:
       - 'technical/backend/*hosted_session_projection_candidate.py'
       - 'technical/backend/*hosted_session_sync_rehearsal.py'
       - 'technical/provider-sandbox/*edge-auth-boundary-candidate.mjs'
+      - 'technical/provider-sandbox/*provider-auth-http.mjs'
       - '.github/workflows/bfit-hosted-sync-admission.yml'
 permissions:
   contents: read
@@ -71,3 +72,4 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node --test technical/provider-sandbox/test-edge-auth-boundary-candidate.mjs
+      - run: node --test technical/provider-sandbox/test-provider-auth-http.mjs
