@@ -5,7 +5,7 @@ import {createPerformance} from "./reviewed-performance.fixture.mjs";
 import {createIntervalTimer} from "./generated-logger-timer.fixture.mjs";
 function createUnified(author,engine,performance,days,timerFactory=createIntervalTimer){
  const copy=x=>JSON.parse(JSON.stringify(x)),deny=reason=>({status:"review",reason}),ok=()=>({status:"fixture-updated"});
- const recovery=new Map(),drafts=new Map(),paused=new Set(),programDrafts=new Map(),previews=new Map(),contextDrafts=new Map(),recoveryDrafts=new Map(),dates=days.slice().sort(),interval=timerFactory(engine);let rest=null,timerDate=null;let date=dates[0],tab="Today",sessionId=null,stepIndex=0;
+ const recovery=new Map(),drafts=new Map(),paused=new Set(),programDrafts=new Map(),previews=new Map(),contextDrafts=new Map(),recoveryDrafts=new Map(),changeDrafts=new Map(),dates=days.slice().sort(),interval=timerFactory(engine);let rest=null,timerDate=null;let date=dates[0],tab="Today",sessionId=null,stepIndex=0;
  const fields=(l,bout)=>l.loggingFields.filter(f=>!(l.context.kind==="endurance"&&l.context.finalRecovery===false&&bout===l.bouts&&f.key==="rest"));
  const current=()=>{const s=engine.view(date).sessions?.find(x=>x.id===sessionId),step=s?.sequence[stepIndex],line=s?.lines.find(l=>l.id===step?.lineId);return {s,step,line};};
  const key=(s,step)=>JSON.stringify([s.id,step.lineId,step.bout]);
@@ -26,8 +26,45 @@ function createUnified(author,engine,performance,days,timerFactory=createInterva
   const values={};if(d.status!=="skipped")for(const [k,v] of Object.entries(d.values)){if(!v.trim())continue;if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(v.trim())||!Number.isFinite(Number(v)))return deny("Enter a valid number.");values[k]=Number(v);}
   const r=engine.record({date,sessionId:s.id,lineId:line.id,bout:step.bout,status:d.status,values,correctionId:d.correctionId});if(r.status==="fixture-applied")drafts.delete(k);return r;
  }
+ function changeDraft(){
+  const {s,step,line}=current();if(!s||!step||!line||line.extraReason)return null;
+  return changeDrafts.get(key(s,step))??null;
+ }
+ function editChange({reason,raw=""}={}){
+  const {s,step,line}=current();
+  if(!s||!step||!line||line.extraReason||s.status.lifecycle!=="started"||paused.has(date)||!["extra-exercise","substitution"].includes(reason)||typeof raw!=="string"||raw.length>1000)return deny("Choose an active prescribed bout and adjustment.");
+  engine.discardAdjustment(s.id);changeDrafts.set(key(s,step),{reason,raw,line:null,values:{},preview:null});return ok();
+ }
+ function inspectChange(){
+  const {s,step}=current(),d=changeDraft();
+  if(!d||!s||paused.has(date))return deny("Choose an adjustment.");
+  const r=engine.inspectAdjustment(date,d.raw);if(r.status!=="fixture-adjustment-draft")return r;
+  engine.discardAdjustment(s.id);changeDrafts.set(key(s,step),{...d,line:r.line,values:{},preview:null});return ok();
+ }
+ function editChangeContext(values){
+  const {s,step}=current(),d=changeDraft();if(!s||!d?.line||d.preview||!values||typeof values!=="object"||Array.isArray(values)||Object.keys(values).length>20||Object.values(values).some(v=>typeof v!=="string"||v.length>60))return deny("Review adjustment context.");
+  engine.discardAdjustment(s.id);changeDrafts.set(key(s,step),{...d,values:copy(values),preview:null});return ok();
+ }
+ function previewChange({reason,reviewRow}={}){
+  const {s,step,line}=current(),d=changeDraft();
+  if(!s||!step||!line||line.extraReason||paused.has(date)||s.status.lifecycle!=="started")return deny("Choose an active prescribed bout.");
+  if(reason==="substitution"&&drafts.has(key(s,step)))return deny("Save or discard the original result draft before replacing it.");
+  if(reason!=="extra-set"&&(!d?.line||d.reason!==reason))return deny("Review one new exercise first.");
+  const r=engine.prepareAdjustment({date,sessionId:s.id,lineId:line.id,bout:step.bout,reason,...(reason==="extra-set"?{}:{raw:d.raw,reviewRow})});
+  if(r.status!=="fixture-adjustment-preview"){if(d)changeDrafts.set(key(s,step),{...d,preview:null});return r;}
+  changeDrafts.set(key(s,step),{...(reason==="extra-set"?{reason,raw:"",line:null,values:{}}:d),preview:r});return ok();
+ }
+ function discardChange(){
+  const {s,step}=current();if(!s||!step)return deny("Choose a workout step.");
+  engine.discardAdjustment(s.id);changeDrafts.delete(key(s,step));return ok();
+ }
+ function confirmChange(token,confirmed){
+  const {s,step}=current(),d=changeDraft();if(!s||!step||!d?.preview||d.preview.token!==token||confirmed!==true||paused.has(date)||d.reason==="substitution"&&drafts.has(key(s,step)))return deny("Confirm the current adjustment first.");
+  const r=engine.admitAdjustment({sessionId:s.id,token,confirmed});if(r.status!=="fixture-applied")return r;
+  changeDrafts.delete(key(s,step));const updated=engine.view(date).sessions.find(x=>x.id===s.id);stepIndex=updated.sequence.findIndex(x=>x.lineId===r.lineId);return r;
+ }
  function start(){const {s}=current();if(!s||paused.has(date))return deny("Workout is paused or not selected.");return engine.command("start",{sessionId:s.id});}
- function close(completion){const {s}=current();if(!s)return deny("Choose a workout.");if(s.sequence.some(st=>drafts.has(key(s,st))))return deny("Save or discard unfinished entries first.");const r=engine.command("close",{sessionId:s.id,completion});if(r.status==="fixture-applied")stopTimer();return r;}
+ function close(completion){const {s}=current();if(!s)return deny("Choose a workout.");if(s.sequence.some(st=>drafts.has(key(s,st))||changeDrafts.has(key(s,st))))return deny("Save or discard unfinished entries and adjustments first.");const r=engine.command("close",{sessionId:s.id,completion});if(r.status==="fixture-applied")stopTimer();return r;}
  function pause(){paused.add(date);stopTimer();return ok();}
  function resume(confirmed){if(confirmed!==true)return deny("Review the pause before resuming sample logging.");paused.delete(date);return ok();}
  function saveRecovery(input){if(!input||Object.keys(input).sort().join(",")!=="fatigue,sleep,soreness"||!(input.sleep===null||typeof input.sleep==="number"&&Number.isFinite(input.sleep)&&input.sleep>=0&&input.sleep<=24)||![input.fatigue,input.soreness].every(v=>v===null||Number.isInteger(v)&&v>=1&&v<=5)||Object.values(input).every(v=>v===null))return deny("Check recovery measurements.");recovery.set(date,{...copy(input),revision:(recovery.get(date)?.revision??0)+1});recoveryDrafts.delete(date);return ok();}
@@ -92,10 +129,10 @@ function createUnified(author,engine,performance,days,timerFactory=createInterva
  function pauseTimer(now){const t=timerView(now);if(t.status!=="running")return deny("Timer not running.");if(!rest)return interval.pause(now);rest.status="paused";return timerView(now);}
  function resumeTimer(now){const t=timerView(now);if(t.status!=="paused")return deny("Timer not paused.");if(!rest)return interval.resume(now);rest.status="running";return timerView(now);}
  function view(){const p=author.preview(date),v=engine.view(date),{s,step,line}=current(),prev=line?.attempts.find(a=>a.bout===step.bout),d=step?drafts.get(key(s,step)):null;
-  return copy({status:"fixture-unified",sample:true,persisted:false,date,tab,paused:paused.has(date),draftCount:drafts.size,calendar:dates.map(date=>{const p=author.preview(date);return {date,kind:p.saved?p.candidate.dayType:"unplanned"};}),source:p.raw??"",program:{saved:p.saved??false,assigned:!!v.sessions?.length,version:p.version,dayRevision:p.dayRevision??null,draft:programDrafts.get(date)?.raw??null,review:p.review??null,candidate:p.candidate??null,preview:previews.get(date)??null,contextDrafts:readContext(p)},sessions:v.sessions??[],recovery:recovery.get(date)??null,recoveryDraft:recoveryDrafts.get(date)??null,workload:engine.workload(date),selected:s&&step&&line?{sessionId:s.id,title:s.title,lifecycle:s.status.lifecycle,step:stepIndex+1,total:s.sequence.length,round:step.round,group:line.group,side:line.basis,segmentRole:line.segmentRole,raw:line.raw,kind:line.kind,context:line.context,bout:step.bout,fields:fields(line,step.bout),previous:prev??null,draft:d??null}:null,performance:tab==="Progress"?performance.report():null,trainingAuthorized:false});
+  return copy({status:"fixture-unified",sample:true,persisted:false,date,tab,paused:paused.has(date),draftCount:drafts.size,calendar:dates.map(date=>{const p=author.preview(date);return {date,kind:p.saved?p.candidate.dayType:"unplanned"};}),source:p.raw??"",program:{saved:p.saved??false,assigned:!!v.sessions?.length,version:p.version,dayRevision:p.dayRevision??null,draft:programDrafts.get(date)?.raw??null,review:p.review??null,candidate:p.candidate??null,preview:previews.get(date)??null,contextDrafts:readContext(p)},sessions:v.sessions??[],recovery:recovery.get(date)??null,recoveryDraft:recoveryDrafts.get(date)??null,workload:engine.workload(date),selected:s&&step&&line?{sessionId:s.id,title:s.title,lifecycle:s.status.lifecycle,step:stepIndex+1,total:s.sequence.length,round:step.round,group:line.group,side:line.basis,segmentRole:line.segmentRole,raw:line.raw,kind:line.kind,extraReason:line.extraReason??null,replacesLineId:line.replacesLineId??null,replacesBout:line.replacesBout??null,change:changeDraft(),context:line.context,bout:step.bout,fields:fields(line,step.bout),previous:prev??null,draft:d??null}:null,performance:tab==="Progress"?performance.report():null,trainingAuthorized:false});
  }
  const reviewBenchmark=(attemptId,conditions)=>performance.review({attemptId,conditions,confirmed:true});
- return {view,navigate,openSession,goStep,edit,discard,save,start,close,pause,resume,saveRecovery,editRecovery,discardRecovery,editContext,reviewBenchmark,editProgram,discardProgram,saveProgram,reviewProgram,previewProgram,discardPreview,generateProgram,startTimer,timerView,pauseTimer,resumeTimer,stopTimer};
+ return {view,navigate,openSession,goStep,edit,discard,save,start,close,editChange,inspectChange,editChangeContext,previewChange,discardChange,confirmChange,pause,resume,saveRecovery,editRecovery,discardRecovery,editContext,reviewBenchmark,editProgram,discardProgram,saveProgram,reviewProgram,previewProgram,discardPreview,generateProgram,startTimer,timerView,pauseTimer,resumeTimer,stopTimer};
 }
 export const createUnifiedWorkout=createUnified;
 function seed(makeAuthor,makeExecution,makePerformance,makeUnified){
