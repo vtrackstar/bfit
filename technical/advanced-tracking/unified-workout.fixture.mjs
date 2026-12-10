@@ -50,6 +50,7 @@ function createUnified(author,engine,performance,days,timerFactory=createInterva
   if(programDrafts.has(date)||paused.has(date)||engine.view(date).sessions?.length)return deny("Save and review an unassigned day first.");
   const r=engine.prepare({date,reviewRows});if(r.status!=="fixture-executable-preview"){previews.delete(date);return r;}previews.set(date,r);return copy(r);
  }
+ function discardPreview(){previews.delete(date);return ok();}
  function generateProgram(token,confirmed){
   const p=previews.get(date);
   if(!p||token!==p.token||confirmed!==true||programDrafts.has(date)||paused.has(date))return deny("Confirm the current workout preview.");
@@ -82,7 +83,7 @@ function createUnified(author,engine,performance,days,timerFactory=createInterva
   return copy({status:"fixture-unified",sample:true,persisted:false,date,tab,paused:paused.has(date),draftCount:drafts.size,calendar:dates.map(date=>{const p=author.preview(date);return {date,kind:p.saved?p.candidate.dayType:"unplanned"};}),source:p.raw??"",program:{saved:p.saved??false,assigned:!!v.sessions?.length,version:p.version,dayRevision:p.dayRevision??null,draft:programDrafts.get(date)?.raw??null,review:p.review??null,candidate:p.candidate??null,preview:previews.get(date)??null},sessions:v.sessions??[],recovery:recovery.get(date)??null,workload:engine.workload(date),selected:s&&step&&line?{sessionId:s.id,title:s.title,lifecycle:s.status.lifecycle,step:stepIndex+1,total:s.sequence.length,round:step.round,group:line.group,side:line.basis,segmentRole:line.segmentRole,raw:line.raw,kind:line.kind,context:line.context,bout:step.bout,fields:fields(line,step.bout),previous:prev??null,draft:d??null}:null,performance:tab==="Progress"?performance.report():null,trainingAuthorized:false});
  }
  const reviewBenchmark=(attemptId,conditions)=>performance.review({attemptId,conditions,confirmed:true});
- return {view,navigate,openSession,goStep,edit,discard,save,start,close,pause,resume,saveRecovery,reviewBenchmark,editProgram,discardProgram,saveProgram,reviewProgram,previewProgram,generateProgram,startTimer,timerView,pauseTimer,resumeTimer,stopTimer};
+ return {view,navigate,openSession,goStep,edit,discard,save,start,close,pause,resume,saveRecovery,reviewBenchmark,editProgram,discardProgram,saveProgram,reviewProgram,previewProgram,discardPreview,generateProgram,startTimer,timerView,pauseTimer,resumeTimer,stopTimer};
 }
 export const createUnifiedWorkout=createUnified;
 function seed(makeAuthor,makeExecution,makePerformance,makeUnified){
