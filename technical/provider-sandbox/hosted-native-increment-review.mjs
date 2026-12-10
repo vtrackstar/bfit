@@ -132,8 +132,8 @@ try{
   const bad=JSON.parse(candidate);bad.state.history.at(-1).completed=true;
   assert.equal((await review(JSON.stringify(bad))).status,"review-required");
   assert.equal((await review(candidate,runningObservation,runningObservation.pendingSnapshot.pending.record.day)).status,"review-required");
-  const changed=structuredClone(runningObservation);changed.pendingSnapshot.pending.decision.workout.totalSec++;
-  assert.equal((await review(candidate,changed)).status,"review-required");
+  const changedObservation=structuredClone(runningObservation);changedObservation.pendingSnapshot.pending.decision.workout.totalSec++;
+  assert.equal((await review(candidate,changedObservation)).status,"review-required");
   const symptoms=structuredClone(runningObservation);symptoms.answers.symptoms="sharp";
   assert.equal((await review(candidate,symptoms)).status,"review-required");
   console.error("INDEPENDENT_RUNNING_RECOVERY_REPLAY_PASS; denials=4; release_admission=false");
