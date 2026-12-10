@@ -27,6 +27,9 @@ export function makeOfflinePacket(scope,report,sessionId,now){
 }
 function inspect(packet,commands){
  const p=packet,s=p.scope;if(!scopeOK(s)||p.format!==1||!time(p.baseVersion)||!iso(p.date)||!id(p.sessionId)||!time(p.downloadedAt)||!Array.isArray(p.lines)||!Array.isArray(commands)||commands.length>limit||p.baseVersion+commands.length>1000)fail("batch shape");
+ if(typeof p.wasStarted!=="boolean"||typeof p.title!=="string"||p.title.length>200||!Array.isArray(p.sequence)||p.lines.length>98||p.lines.some(l=>!id(l.id)||!id(l.protocol)||!Number.isSafeInteger(l.bouts)||l.bouts<1||l.bouts>98||!Array.isArray(l.fields)))fail("packet fields");
+ const expected=new Set(p.lines.flatMap(l=>Array.from({length:l.bouts},(_,i)=>boutKey(l.id,i+1))));
+ if(expected.size>98||expected.size!==p.lines.reduce((n,l)=>n+l.bouts,0)||p.sequence.length!==expected.size||p.sequence.some(t=>!expected.delete(boutKey(t.lineId,t.bout))))fail("packet sequence");
  const seen=new Set(),results=new Map();let started=p.wasStarted,closed=false;
  for(const [i,c] of commands.entries()){
   if(!c||!id(c.id)||seen.has(c.id)||c.epoch!==s.epoch||c.expectedVersion!==p.baseVersion+i||c.date!==p.date||c.sessionId!==p.sessionId||closed)fail("command sequence");
@@ -55,7 +58,7 @@ function inspect(packet,commands){
  return {started,closed,recorded:results.size,completed:[...results.values()].filter(x=>x==="completed").length};
 }
 function validate(state,scope){
- if(!state||!exact(state,["packet","commands","receipts","sealed","conflict"])||(!scopeOK(state.packet?.scope)||!["tenant","subject","device","epoch"].every(k=>state.packet.scope[k]===scope[k]))||typeof state.sealed!=="boolean"||!Array.isArray(state.receipts)||state.receipts.length>state.commands.length)fail("invalid local batch");
+ if(!state||!exact(state,["packet","commands","receipts","sealed","conflict","localPaused"])||(!scopeOK(state.packet?.scope)||!["tenant","subject","device","epoch"].every(k=>state.packet.scope[k]===scope[k]))||typeof state.localPaused!=="boolean"||typeof state.sealed!=="boolean"||!Array.isArray(state.receipts)||state.receipts.length>state.commands.length)fail("invalid local batch");
  const summary=inspect(state.packet,state.commands);
  for(const [i,r] of state.receipts.entries())if(!receiptOK(r,state.commands[i],scope))fail("receipt");
  if(state.conflict!==null){const c=state.commands[state.receipts.length];if(!c||!rejectionOK(state.conflict,c,scope))fail("conflict");}
@@ -70,13 +73,15 @@ export function batchTransition(scope,current,action){
  if(action.type==="read")return copy(current);
  if(action.type==="download"){
   if(current!==null)fail("existing batch needs reconciliation");
-  return {packet:makeOfflinePacket(scope,action.report,action.sessionId,action.now),commands:[],receipts:[],sealed:false,conflict:null};
+  return {packet:makeOfflinePacket(scope,action.report,action.sessionId,action.now),commands:[],receipts:[],sealed:false,conflict:null,localPaused:false};
  }
  if(!current)fail("no downloaded session");
  const next=copy(current),p=next.packet;
  if(action.type==="discard-empty"){if(next.commands.length||next.sealed||action.confirmed!==true)fail("only unused download can be discarded");return null;}
- if(action.type==="append"){
-  if(next.sealed||!time(action.now)||action.now<p.downloadedAt||action.now-p.downloadedAt>age||!id(action.id)||!action.fields||typeof action.fields!=="object"||Array.isArray(action.fields)||["id","epoch","expectedVersion","type","date","sessionId"].some(k=>Object.hasOwn(action.fields,k)))fail("offline packet expired or sealed");
+ if(action.type==="pause-local"){if(next.sealed)fail("sealed");next.localPaused=true;}
+ else if(action.type==="resume-local"){if(next.sealed||!next.localPaused||action.confirmed!==true)fail("review pause");next.localPaused=false;}
+ else if(action.type==="append"){
+  if(next.sealed||next.localPaused&&(action.kind==="start"||action.kind==="record"&&action.fields?.status!=="skipped")||!time(action.now)||action.now<p.downloadedAt||action.now-p.downloadedAt>age||!id(action.id)||!action.fields||typeof action.fields!=="object"||Array.isArray(action.fields)||["id","epoch","expectedVersion","type","date","sessionId"].some(k=>Object.hasOwn(action.fields,k)))fail("offline packet expired or sealed");
   next.commands.push({id:action.id,epoch:scope.epoch,expectedVersion:p.baseVersion+next.commands.length,type:action.kind,date:p.date,sessionId:p.sessionId,...copy(action.fields)});
  }else if(action.type==="seal"){
   if(!next.commands.length||action.confirmed!==true)fail("confirm synchronization");next.sealed=true;
