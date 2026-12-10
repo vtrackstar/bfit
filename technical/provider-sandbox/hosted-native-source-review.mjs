@@ -39,8 +39,11 @@ async function loadNative(){
    const dest=join(temp,e.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,bytes,{flag:"wx"});
   }
   writeFileSync(join(temp,"package.json"),'{"type":"module"}',{flag:"wx"});
-  // Compatibility context only, never authentication.
-  Object.defineProperty(globalThis,"location",{value:Object.freeze(new URL(origin+"/bfit/app/app/index.html")),configurable:false});
+  // Match the hash-pinned host-bound file-review guard in the actual native
+  // package. This isolated CI process has no network, browser or write authority.
+  // Never derive these globals from a caller-supplied URL.
+  Object.defineProperty(globalThis,"location",{value:Object.freeze(new URL(origin+"/bfit/app/destination-record-review.html")),configurable:false});
+  Object.defineProperty(globalThis,"isSecureContext",{value:true,configurable:false});
   const {reviewNativeSnapshot}=await import(pathToFileURL(join(temp,"app/native-recovery-review.mjs")).href);
   const {reviewRoutineSemantics}=await import(pathToFileURL(join(temp,"app/routine-record-review.mjs")).href);
   assert.equal(typeof reviewNativeSnapshot,"function");assert.equal(typeof reviewRoutineSemantics,"function");
@@ -69,7 +72,7 @@ try{
  engine=await loadNative();
  const r=await reviewSource(packet,engine.reviewNative);
  if(r.status!=="server-native-source-reviewed"){
-  try{const proof=engine.reviewNative(packet.snapshot);console.log(JSON.stringify({audit:"server-native-hold",stage:r.stage||"binding-envelope",guides:proof.native.guides.map(g=>({guide:g.guide,status:g.status,safety:g.safety,interrupted:g.interrupted})),routines:proof.routines.records.map(g=>({key:g.key,status:g.semanticStatus,recoveryRequired:g.recoveryRequired})),attempt:proof.native.attempt}));}catch{console.log("server-native-hold: validator-runtime-error");}
+  try{const proof=engine.reviewNative(packet.snapshot);console.log(JSON.stringify({audit:"server-native-hold",stage:r.stage||"binding-envelope",guides:proof.native.guides.map(g=>({guide:g.guide,status:g.status,safety:g.safety,interrupted:g.interrupted})),routines:proof.routines.records.map(g=>({key:g.key,status:g.semanticStatus,recoveryRequired:g.recoveryRequired})),attempt:proof.native.attempt}));}catch(e){const allowed=["Private host-bound file review only","Local diagnostic only","Invalid diagnostic authority","Invalid diagnostic row","Diagnostic record limit"];console.log(JSON.stringify({audit:"server-native-runtime-hold",kind:e instanceof ReferenceError?"reference-error":e instanceof TypeError?"type-error":"review-error",guard:allowed.includes(e?.message)?e.message:"unclassified"}));}
  }
  assert.equal(r.status,"server-native-source-reviewed","independent semantic review");
  assert.equal(r.recordCount,9);assert.equal(r.digest,hash(rowsRaw));assert.equal(r.releaseAdmission,false);

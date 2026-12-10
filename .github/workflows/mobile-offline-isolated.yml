@@ -8,6 +8,7 @@ on:
       - 'technical/backend/**'
       - 'technical/app-integration/**'
       - 'technical/native-reliability/**'
+      - 'technical/provider-sandbox/hosted-native-source-review.mjs'
       - '.github/workflows/mobile-offline-isolated.yml'
 permissions:
   contents: read

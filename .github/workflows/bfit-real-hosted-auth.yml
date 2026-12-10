@@ -4,6 +4,8 @@ on:
     branches: [feature/bfit-combined-account-offline-2026-12-09]
     paths:
       - 'technical/provider-sandbox/hosted-auth-ci-smoke.py'
+      - 'technical/provider-sandbox/hosted-account*'
+      - '.github/workflows/bfit-actual-browser-account.yml'
       - '.github/workflows/bfit-real-hosted-auth.yml'
 permissions:
   contents: read
@@ -32,6 +34,13 @@ jobs:
           BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
           BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
         run: python3 technical/provider-sandbox/hosted-auth-ci-smoke.py positive
+
+  actual-browser:
+    needs: hosted-positive
+    uses: ./.github/workflows/bfit-actual-browser-account.yml
+    secrets:
+      BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
+      BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
 
 # Requalify hosted login following owner credential setup.
 

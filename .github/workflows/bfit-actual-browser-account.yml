@@ -1,15 +1,13 @@
-name: BFit actual browser account connection
+name: BFit actual browser account connection (serialized reusable job)
 on:
-  push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09]
-    paths:
-      - 'technical/provider-sandbox/hosted-account*'
-      - '.github/workflows/bfit-actual-browser-account.yml'
+  workflow_call:
+    secrets:
+      BFIT_SANDBOX_TEST_EMAIL:
+        required: true
+      BFIT_SANDBOX_TEST_PASSWORD:
+        required: true
 permissions:
   contents: read
-concurrency:
-  group: bfit-real-hosted-auth-sandbox
-  cancel-in-progress: false
 jobs:
   actual-browser:
     runs-on: ubuntu-24.04
