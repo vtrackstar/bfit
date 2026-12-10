@@ -3,14 +3,30 @@ on:
   push:
     branches: [test/bfit-advanced-shared-admission-2026-12-10]
     paths:
-      - 'technical/backend/*advanced_shared_admission_fixture.py'
+      - 'technical/backend/*advanced_shared_*fixture.py'
       - '.github/workflows/advanced-shared-admission-fixture.yml'
 permissions:
   contents: read
 jobs:
   boundary:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_synthetic
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      BFIT_ADVANCED_PG17: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,4 +41,5 @@ jobs:
           ref: 09d429916aa09f9af14b458bf7f9e02850722f83
           path: pinned-advanced
           persist-credentials: false
+      - run: python -m pip install -r technical/backend/requirements.txt
       - run: python -m technical.backend.check_advanced_shared_replay_fixture pinned-advanced
