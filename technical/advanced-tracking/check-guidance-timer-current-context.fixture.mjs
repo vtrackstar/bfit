@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {bindDownloadedTimer} from './guidance-timer-workout-binding.fixture.mjs';
+import {currentTimerContext,applyCurrentTimer,suspendBlockedTimer} from './guidance-timer-current-context.fixture.mjs';
+const scope={tenant:'fixture-team',subject:'fixture-owner',device:'fixture-device',epoch:1};
+const packet={scope,baseVersion:4,downloadedAt:1000,sessionId:'fixture-session',wasStarted:true,lines:[{id:'fixture-line'}],sequence:[{lineId:'fixture-line',bout:1},{lineId:'fixture-line',bout:2}]};
+const batch={packet,localPaused:false,sealed:false,conflict:null,commands:[]};
+const initial=bindDownloadedTimer({scope,batch,sessionId:packet.sessionId,lineId:'fixture-line',bout:1,timerId:'fixture-timer',phases:[{kind:'work',ms:5000}],now:2000});
+const apply=(timer,type,now,b=batch,s=scope,revision=timer.revision)=>applyCurrentTimer({scope:s,batch:b,timer,action:{type,now,revision}});
+let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const reject=f=>{assert.throws(f);n++};
+const t=apply(initial,'start',2000);
+eq(t.status,'running');eq(currentTimerContext({scope,batch,timer:t,now:3000}).view.remaining,4000);
+const p=apply(t,'pause',3000);eq(p.elapsed,1000);eq(apply(p,'resume',4000).status,'running');
+const cases=[null,{...batch,localPaused:true},{...batch,sealed:true},{...batch,conflict:{}},{...batch,packet:{...packet,baseVersion:5}},{...batch,packet:{...packet,downloadedAt:1001}},{...batch,packet:{...packet,wasStarted:false}},{...batch,packet:{...packet,sequence:[]}},{...batch,commands:[{sessionId:packet.sessionId,type:'close'}]},{...batch,commands:[{sessionId:packet.sessionId,type:'record',lineId:'fixture-line',bout:1}]},{...batch,additional:[{packet,localPaused:false}]}];
+for(const b of cases){eq(currentTimerContext({scope,batch:b,timer:t,now:3000}),{status:'blocked',view:null});reject(()=>apply(p,'resume',4000,b));}
+for(const k of ['tenant','subject','device','epoch']){const s={...scope,[k]:k==='epoch'?2:'fixture-other'};eq(currentTimerContext({scope:s,batch,timer:t,now:3000}).status,'blocked');reject(()=>apply(p,'resume',4000,batch,s));}
+eq(currentTimerContext({scope,batch,timer:t,now:86401001}).status,'blocked');reject(()=>apply(p,'resume',86401001));
+reject(()=>apply(p,'resume',4000,batch,scope,0));reject(()=>apply(p,'delete',4000));
+eq(currentTimerContext({scope,batch,timer:{...t,anchor:null},now:3000}).status,'blocked');
+eq(currentTimerContext({scope,batch:{...batch,commands:[{sessionId:packet.sessionId,type:'record',lineId:'fixture-line',bout:2}]},timer:t,now:3000}).status,'available');
+eq(t.status,'running');eq(t.revision,1);eq(initial.revision,0);
+const pausedBatch={...batch,localPaused:true};
+const held=suspendBlockedTimer({scope,batch:pausedBatch,timer:t,now:3000,revision:1});
+eq(held.status,'clock-review');eq(held.elapsed,0);eq(held.anchor,null);eq(held.revision,2);
+reject(()=>apply(held,'resume',4000));
+const reviewed=apply(held,'review',4000);eq(reviewed.status,'paused');eq(apply(reviewed,'resume',4001).anchor,4001);
+reject(()=>suspendBlockedTimer({scope,batch:pausedBatch,timer:t,now:3000,revision:0}));
+reject(()=>suspendBlockedTimer({scope:{...scope,subject:'fixture-other'},batch:pausedBatch,timer:t,now:3000,revision:1}));
+reject(()=>suspendBlockedTimer({scope,batch,timer:t,now:3000,revision:1}));
+reject(()=>suspendBlockedTimer({scope,batch:pausedBatch,timer:p,now:3000,revision:p.revision}));
+console.log(`${n} synthetic current-context assertions passed`);
