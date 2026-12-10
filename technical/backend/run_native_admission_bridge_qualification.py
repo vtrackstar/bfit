@@ -27,7 +27,11 @@ def run():
     for f,v in (("candidateDigest","0"*64),("baseDigest","0"*64),("session","fixture-rival-session"),("epoch",3),("expectedRevision",rev+1),("validatorSeal","0"*64)):
         require(not verify(key,t,dict(e,**{f:v}),now),"altered writer context")
     require(not verify(key,t,e,now+120000),"expired ticket accepted")
-    print(json.dumps(dict(status="fixture-native-admission-bridge-reviewed",scope=e["scope"],baseRevision=rev,denials=7,releaseAdmission=False,hostedWriteEnabled=False),separators=(",",":")))
+    result=dict(status="fixture-native-admission-bridge-reviewed",scope=e["scope"],baseRevision=rev,denials=7,releaseAdmission=False,hostedWriteEnabled=False)
+    if os.environ.get("BFIT_NATIVE_ADMISSION_WRITER")=="1":
+        from .native_admission_writer_rehearsal import rehearse_reviewed_writer
+        result["writer"]=rehearse_reviewed_writer(key,t,e,b,p,now)
+    print(json.dumps(result,separators=(",",":")))
 
 if __name__=="__main__":
     try:run()

@@ -473,8 +473,10 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   function qualifyAdmissionBridge(base,packet,fixtureNow,runningObservation=null){
    if(process.env.BFIT_NATIVE_ADMISSION_BRIDGE!=="1")return;
    assert.equal(process.env.BFIT_SERVER_NATIVE_REVIEW,"1");
-   const result=JSON.parse(execFileSync("python",["-m","technical.backend.run_native_admission_bridge_qualification"],{input:JSON.stringify({base,packet,fixtureNow,runningObservation}),encoding:"utf8",timeout:60000,maxBuffer:4096}));
-   assert.deepEqual(result,{status:"fixture-native-admission-bridge-reviewed",scope:packet.binding.scope,baseRevision:base.revision,denials:7,releaseAdmission:false,hostedWriteEnabled:false});
+   const result=JSON.parse(execFileSync("python",["-m","technical.backend.run_native_admission_bridge_qualification"],{input:JSON.stringify({base,packet,fixtureNow,runningObservation}),encoding:"utf8",timeout:90000,maxBuffer:4096}));
+   const expected={status:"fixture-native-admission-bridge-reviewed",scope:packet.binding.scope,baseRevision:base.revision,denials:7,releaseAdmission:false,hostedWriteEnabled:false};
+   if(process.env.BFIT_NATIVE_ADMISSION_WRITER==="1")expected.writer={writerDenials:8,exactRetryNoop:true,olderHistoryPreserved:true,rivalPreserved:true,rolledBack:true,hostedWriteEnabled:false};
+   assert.deepEqual(result,expected);
    bridgeScopes.add(result.scope);bridgeCount++;
   }
   const packet={kind:"fictional-native-increment-v1",binding:confirmedIncrement.binding,consentIdentity:confirmedIncrement.identity,snapshot:changed.snapshot,admission:admitted.admission,rows:increment.rows,explicit:true};
@@ -643,7 +645,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.equal(head.latest.latestRevision,11);
   if(process.env.BFIT_NATIVE_ADMISSION_BRIDGE==="1"){
    assert.equal(bridgeCount,10);assert.equal(bridgeScopes.size,9);
-   console.log(JSON.stringify({audit:"native-admission-bridge-all-nine",scopes:bridgeScopes.size,transitions:bridgeCount,denialsPerTransition:7,hostedWriteEnabled:false,releaseAdmission:false}));
+   console.log(JSON.stringify({audit:"native-admission-bridge-all-nine",scopes:bridgeScopes.size,transitions:bridgeCount,denialsPerTransition:7,writerRehearsal:process.env.BFIT_NATIVE_ADMISSION_WRITER==="1",writerDenialsPerTransition:process.env.BFIT_NATIVE_ADMISSION_WRITER==="1"?8:0,hostedWriteEnabled:false,releaseAdmission:false}));
   }
   if(rival){await rival.verify(head.latest.record);console.log(JSON.stringify({audit:"divergent-native-device-history-retained",accountRevision:11,localRivalPreserved:true,autoMerge:false,scope:"isolated private contexts"}));}
   const allProof=await reviewNative(one.p)({revision:11,quarantined:false,rows:head.latest.record.payload});
