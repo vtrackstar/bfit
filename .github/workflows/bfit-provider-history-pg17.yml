@@ -1,7 +1,7 @@
 name: Provider history PostgreSQL 17 compatibility
 on:
   push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10, candidate/isolated-native-replay-runtime-2026-12-10, candidate/hosted-sql-admission-verifier-2026-12-10, candidate/private-session-fence-2026-12-10, candidate/private-receipt-readback-2026-12-10, candidate/private-service-connection-2026-12-10, candidate/private-key-rotation-2026-12-10, candidate/private-concurrent-fences-2026-12-10, candidate/private-server-clock-2026-12-10, candidate/rotated-native-trusted-sync-2026-12-10, candidate/provider-locked-session-context-2026-12-10, candidate/receipt-consent-epoch-fence-2026-12-10, candidate/private-history-export-2026-12-10, candidate/private-history-restore-2026-12-10, candidate/bounded-history-codec-2026-12-10, candidate/private-history-erasure-2026-12-10, candidate/private-backup-reconciliation-2026-12-10]
+    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10, candidate/isolated-native-replay-runtime-2026-12-10, candidate/hosted-sql-admission-verifier-2026-12-10, candidate/private-session-fence-2026-12-10, candidate/private-receipt-readback-2026-12-10, candidate/private-service-connection-2026-12-10, candidate/private-key-rotation-2026-12-10, candidate/private-concurrent-fences-2026-12-10, candidate/private-server-clock-2026-12-10, candidate/rotated-native-trusted-sync-2026-12-10, candidate/provider-locked-session-context-2026-12-10, candidate/receipt-consent-epoch-fence-2026-12-10, candidate/private-history-export-2026-12-10, candidate/private-history-restore-2026-12-10, candidate/bounded-history-codec-2026-12-10, candidate/private-history-erasure-2026-12-10, candidate/private-backup-reconciliation-2026-12-10, candidate/hosted-connection-owner-handoff-2026-12-10]
     paths:
       - 'technical/provider-sandbox/**'
       - 'technical/backend/**'
@@ -80,6 +80,8 @@ jobs:
         run: python -m unittest -v technical.backend.test_private_history_erasure_fixture
       - name: Qualify independent signed deletion-ledger backup reconciliation
         run: python -m unittest -v technical.backend.test_private_backup_reconciliation_fixture
+      - name: Qualify fixed private entry transport
+        run: python -m unittest -v technical.backend.test_hosted_private_entry_candidate
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
     runs-on: ubuntu-24.04
