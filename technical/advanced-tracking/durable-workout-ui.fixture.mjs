@@ -21,12 +21,13 @@ function render(){
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(st.pending){
   const n=card(st.status==="conflict"?"Another change needs review":"Save status");
-  n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"The result of this save is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type));
+  n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"The result of this save is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type),el("pre",JSON.stringify(st.pending.command.values??{},null,2),{class:"workspace-source"}));
   n.append(st.status==="conflict"?button("Review latest saved records",()=>action(()=>client.reviewConflict(true),"Latest state loaded; review before re-entering.")):button("Retry same save",()=>action(()=>client.retry(),"Saved state confirmed.")));
   out.append(n);return;
  }
  if(!r){out.append(button("Reload saved records",()=>action(()=>client.read(date),"Saved records loaded.")));return;}
  const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(()=>client.read(date),"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
+ out.append(el("p","Use Save unfinished entry before leaving a result form. Unsaved typing is not durable."));
  const day=r.day,sessions=day.workout.sessions??[],paused=r.paused.includes(date),s=sessions.find(x=>x.id===selectedSession);
  out.append(button(paused?"Resume sample logging":"Pause sample logging",()=>write(paused?"resume":"pause",{date,...(paused?{confirmed:true}:{})},r.version)));
  if(paused)out.append(el("p","Sample logging paused. Resume is not medical clearance."));
