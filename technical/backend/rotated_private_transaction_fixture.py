@@ -11,7 +11,7 @@ def replace(source,old,new):
 
 CLOCK="floor(extract(epoch from clock_timestamp())*1000)::bigint"
 
-def install(db,*,trusted_clock=False,bind_receipt_authority=False):
+def install(db,*,trusted_clock=False,bind_receipt_authority=False,history_export=False):
     ci_only()
     require(db.info.dbname=="bfit_synthetic" and db.info.host in ("127.0.0.1","::1"),"local fixture required")
     root=ROOT/"candidates"
@@ -19,7 +19,20 @@ def install(db,*,trusted_clock=False,bind_receipt_authority=False):
     require(verifier.count("bfit_admission_fixture.verify_ticket(")==2 and verifier.count("bfit-fixture-hosted-increment-admission-v1")==1,"verifier source changed")
     db.execute(verifier)
     db.execute(verifier.replace("bfit_admission_fixture.verify_ticket(","bfit_admission_fixture.verify_receipt_ticket(").replace("bfit-fixture-hosted-increment-admission-v1","bfit-fixture-hosted-retry-readback-v1"))
-    db.execute((root/"private_key_rotation_fixture.sql").read_text())
+    rotation=(root/"private_key_rotation_fixture.sql").read_text()
+    if history_export:
+        require(trusted_clock,"export requires database clock")
+        import re
+        export_verifier=verifier.replace("bfit_admission_fixture.verify_ticket(","bfit_admission_fixture.verify_export_ticket(").replace("bfit-fixture-hosted-increment-admission-v1","bfit-fixture-history-export-v1")
+        export_verifier,n=re.subn(r"ARRAY\['restored-conditioning-outside-append-v1'.*?'restored-5k-finalized-session-v1'\]", "ARRAY['fixture-history-export-v1']",export_verifier)
+        require(n==1,"export scope anchor changed")
+        db.execute(export_verifier)
+        require(rotation.count("('append','receipt')")==2,"key purposes changed")
+        rotation=rotation.replace("('append','receipt')","('append','receipt','export')")
+        rotation=replace(rotation," ELSE\n  IF NOT bfit_admission_fixture.verify_receipt_ticket", " ELSIF p_purpose='export' THEN\n  IF NOT bfit_admission_fixture.verify_export_ticket(k.material,t,p_observed,p_now) THEN RETURN false; END IF;\n ELSE\n  IF NOT bfit_admission_fixture.verify_receipt_ticket")
+    db.execute(rotation)
+    if history_export:
+        db.execute("GRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_export_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_key_owner")
     session=(root/"private_session_fence_fixture.sql").read_text()
     session=replace(session,"GRANT USAGE ON SCHEMA bfit_admission_fixture,extensions TO bfit_fixture_session_owner;\nGRANT EXECUTE ON FUNCTION bfit_admission_fixture.verify_ticket(bytea,jsonb,jsonb,bigint) TO bfit_fixture_session_owner;","GRANT USAGE ON SCHEMA bfit_key_rotation_fixture TO bfit_fixture_session_owner;\nGRANT EXECUTE ON FUNCTION bfit_key_rotation_fixture.check_key(text,jsonb,jsonb,bigint) TO bfit_fixture_session_owner;")
     session=replace(session,"CREATE TABLE bfit_private_fence_fixture.key_slot(singleton boolean PRIMARY KEY CHECK(singleton), material bytea NOT NULL CHECK(octet_length(material)=32), seal text NOT NULL CHECK(seal ~ '^[0-9a-f]{64}$'));","CREATE TABLE bfit_private_fence_fixture.validator_state(singleton boolean PRIMARY KEY CHECK(singleton), seal text NOT NULL CHECK(seal ~ '^[0-9a-f]{64}$'));")
@@ -63,6 +76,8 @@ def install(db,*,trusted_clock=False,bind_receipt_authority=False):
         # committed under an earlier consent/identity lifecycle.
         receipt=replace(receipt," IF NOT FOUND OR ev.body->>'nextDigest'"," IF NOT FOUND OR ev.subject IS DISTINCT FROM u.subject OR ev.identity_revision IS DISTINCT FROM a.identity_revision OR ev.consent_revision IS DISTINCT FROM a.consent_revision OR ev.consent_epoch IS DISTINCT FROM a.epoch OR ev.body->>'nextDigest'")
     db.execute(receipt)
+    if history_export:
+        db.execute((root/"private_history_export_fixture.sql").read_text())
     # No alternate path through the original raw verifier or old key slot.
     require(db.execute("SELECT to_regclass(%s) IS NULL ok",(SCHEMA+".key_slot",)).fetchone()["ok"],"legacy key slot present")
     for role in ("bfit_fixture_session_owner","bfit_fixture_service_entry"):
