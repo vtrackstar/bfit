@@ -12,7 +12,7 @@ function buildInterpreter(){
   const intensity=(v,ref)=>{if(v===undefined)return null;const percent=Number(v);if(!Number.isFinite(percent)||percent<=0||percent>100)throw Error("intensity outside prototype range");if(!ref)warn("intensity reference unspecified");return {percent,reference:ref??null};};
   try{
    let m;
-   if((m=t.match(/^(\d+) x? ?(\d+(?:\.\d+)?) ?(s|min) (?:iso|isometric hold)(?: (per side|total))?(?: @ ?(\d+(?:\.\d+)?)%(?: (mvc|1rm|perceived effort))?)?$/))){
+   if((m=t.match(/^(\d+) ?x ?(\d+(?:\.\d+)?) ?(s|min) (?:iso|isometric hold)(?: (per side|total))?(?: @ ?(\d+(?:\.\d+)?)%(?: (mvc|1rm|perceived effort))?)?$/))){
     const [,count,v,u,basis,pct,ref]=m;if(!safe(+count))throw Error("count");const d=measure(v,u);p.kind="isometric";p.context={basis:basis??null,intensity:intensity(pct,ref),mode:null};if(!basis)warn("hold count basis unspecified");p.segments=[{count:+count,dose:d,role:"hold"}];p.planned.holdSeconds=basis?+count*d.normalized*(basis==="per side"?2:1):null;return done();
    }
    if((m=t.match(/^(\d+) ?x ?(?:flying )?(\d+(?:\.\d+)?) ?(m|yd)(?: fly| flying)?(?: (hill|sled|flat|band) sprint)?(?: @ ?(\d+(?:\.\d+)?)%(?: (max velocity|perceived effort|race pace))?)?$/))){
@@ -52,6 +52,6 @@ function tests(c){
  ok(p("1 x 10yd flat sprint").planned.distanceM===9.144);
  ok(p("2 x 3 jumps from 8 steps").planned.repetitions===6&&p("2 x 3 jumps from 8 steps").context.contactCount===null);
  ok(p("Trap bar deadlift 4x3 @315 lb").planned.repetitions===12);
- ok(p("6 x 10m sled push").kind==="unknown");ok(p("3 x 30s ISO total @150%").kind==="unknown");ok(p("0 x 10m flat sprint").kind==="unknown");ok(p("6 x 10m hill sprint extra text").kind==="unknown");ok(p("  8 x run-jog-walk ").raw==="  8 x run-jog-walk ");ok(p("x".repeat(1001)).status==="review");ok(p("4x10m").status==="review");return n;
+ ok(p("6 x 10m sled push").kind==="unknown");ok(p("3 x 30s ISO total @150%").kind==="unknown");ok(p("0 x 10m flat sprint").kind==="unknown");ok(p("6 x 10m hill sprint extra text").kind==="unknown");ok(p("  8 x run-jog-walk ").raw==="  8 x run-jog-walk ");ok(p("x".repeat(1001)).status==="review");ok(p("4x10m").status==="review");ok(p("3x30s ISO total @70% MVC").planned.holdSeconds===90);ok(p("3 30s ISO total @70% MVC").status==="review");return n;
 }
 export const runSyntheticTests=()=>tests({parse});
