@@ -31,6 +31,10 @@ function buildInterpreter(){
    if((m=t.match(/^(\d+(?:\.\d+)?) ?(mi|mile|miles|km|m) walk\/run$/))){p.kind="run-walk";const d=measure(m[1],m[2].startsWith("mile")?"mi":m[2]);p.segments=[{role:"mixed-walk-run",count:1,dose:d}];p.planned.distanceM=d.normalized;return done();}
    if((m=t.match(/^(\d+) ?x ?(\d+) (?:jumps?|attempts) from (\d+) steps$/))){if(!safe(+m[1])||!safe(+m[2])||!safe(+m[3]))throw Error("count");p.kind="jump-attempt";p.context={approachSteps:+m[3],contactCount:null};p.planned.repetitions=+m[1]*+m[2];p.segments=[{count:+m[1],reps:+m[2],role:"attempt"}];return done();}
    if((m=t.match(/^(.{1,100}) (\d+) ?x ?(\d+) @ ?(\d+(?:\.\d+)?) ?(lb|kg)(?: (total))?$/))){if(!safe(+m[2])||!safe(+m[3])||!Number.isFinite(+m[4])||+m[4]>10000)throw Error("dose");p.kind="loaded-repetitions";p.context={exercise:m[1],load:{value:+m[4],unit:m[5]},basis:m[6]??null};p.segments=[{count:+m[2],reps:+m[3],role:"work"}];p.planned.repetitions=+m[2]*+m[3];if(!m[6])warn("confirm exercise identity and rep basis");return done();}
+   if((m=t.match(/^(\d+) ?x ?(braking trials|reactive agility trials|planned cuts)(?: \((\d+) cuts per trial\))?$/))){
+    if(!safe(+m[1])||m[3]&&!safe(+m[3])||m[2]==="planned cuts"&&!m[3]||m[2]!=="planned cuts"&&m[3])throw Error("explicit trial and cut count required");
+    p.kind="agility";p.context={task:m[2],cutsPerTrial:m[3]?+m[3]:null};p.segments=[{count:+m[1],role:"trial"}];return done();
+   }
    warn("unsupported or mixed notation; preserve original and review");return p;
   }catch(e){const result=empty(raw);result.warnings=[e.message];return result;}
  }
