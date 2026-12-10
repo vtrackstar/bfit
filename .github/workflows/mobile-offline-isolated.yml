@@ -14,6 +14,7 @@ on:
       - 'technical/provider-sandbox/hosted-history-preflight/**'
       - 'technical/provider-sandbox/*hosted-native-preflight.mjs'
       - 'technical/provider-sandbox/build-hosted-native-deployment.mjs'
+      - 'technical/provider-sandbox/export-hosted-native-source-handoff.mjs'
       - 'technical/provider-sandbox/*strength-replay*.mjs'
       - '.github/workflows/mobile-offline-isolated.yml'
 permissions:
@@ -43,6 +44,7 @@ jobs:
           node technical/provider-sandbox/check-strength-replay-source.mjs
           node technical/provider-sandbox/build-portable-native-review.mjs
           node technical/provider-sandbox/build-hosted-native-deployment.mjs
+          node technical/provider-sandbox/export-hosted-native-source-handoff.mjs
   cohort:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
