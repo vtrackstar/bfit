@@ -20,9 +20,18 @@ async function main(){
   assert(r.status===200||r.status===204);active.delete(a);
  };
  const get=createHostedSessionContext({publishableKey:KEY});
+ // Probe API schema exposure without returning any identity or training row.
+ // 406/PGRST106 specifically proves the requested schema is not exposed.
+ const hidden=async(schema,table,authorization)=>{
+  const res=await fetch(BASE+"/rest/v1/"+table+"?select=account_id&limit=0",{method:"GET",headers:{apikey:KEY,authorization,"accept-profile":schema},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});
+  if(res.status!==406){await res.body?.cancel();throw Error("schema isolation not established");}
+  const text=await res.text();assert(text.length<=8192);const value=JSON.parse(text);assert.equal(value.code,"PGRST106");
+ };
+
  try{
   assert.equal(await get(null),null);assert.equal(await get("Bearer a.b.c"),null);
   const a=await login(),one=await get(a);assert(one?.context.qaSessionVerified===true);
+  await hidden('bfit_account','identity',a);await hidden('bfit_training_candidate','head',a);
   const b=await login(),two=await get(b);assert(two?.context.qaSessionVerified===true);
   assert(one.context.subject===two.context.subject&&one.context.session!==two.context.session);
   assert((await one.recheck())?.qaSessionVerified===true);
@@ -31,6 +40,7 @@ async function main(){
   assert((await two.recheck())?.qaSessionVerified===true);
   await logout(b);assert.equal(await two.recheck(),null);
   assert.equal(active.size,0);
+  console.log("HOSTED_PRIVATE_SCHEMA_EXPOSURE_PASS; two_schemas_denied=true; limit_zero=true; training_writes=false; release_admission=false");
   console.log("HOSTED_SAME_BEARER_SESSION_CONTEXT_PASS; independent_sessions=true; revoked_context_denied=true; training_writes=false; release_admission=false");
  }finally{for(const a of [...active])await logout(a);}
 }
