@@ -19,3 +19,6 @@ Use an independently authenticated narrowly privileged server identity, not a br
 5. Complete privacy and backup/operator review, release admission and CBT deployment. Public guest release remains unchanged.
 
 Limits: the existing QA chain is capped at 16 revisions and 262144 bytes; these are qualification limits, not a production retention policy. Do not silently truncate or overwrite history. No customer access until final release gates.
+
+## Isolated authenticated-ticket rehearsal
+`hosted_increment_admission_ticket.py` tests exact signed context, key mismatch, mutation, expiration and atomic consumption with an ephemeral fixture key and temporary PostgreSQL tables. The callback is a trusted fixture seam, not proof of real native validation. Single-connection replay tests do not establish cross-session concurrency; production must use a durable private shared ledger and reconstruct the precommit context under lock. No key distribution decision or production authorization yet.

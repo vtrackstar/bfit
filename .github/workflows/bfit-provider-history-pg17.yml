@@ -40,4 +40,4 @@ jobs:
       - run: python -m pip install -r technical/backend/requirements.txt
       - name: Verify isolated PostgreSQL major and candidate permissions
         run: |
-          python -m unittest technical.backend.test_provider_sandbox_schema technical.backend.test_provider_history_schema technical.backend.test_provider_pg17_catalog technical.backend.test_hosted_increment_admission_contract
+          python -m unittest technical.backend.test_provider_sandbox_schema technical.backend.test_provider_history_schema technical.backend.test_provider_pg17_catalog technical.backend.test_hosted_increment_admission_contract technical.backend.test_hosted_increment_admission_ticket

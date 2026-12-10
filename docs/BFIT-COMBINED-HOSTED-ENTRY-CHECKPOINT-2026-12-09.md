@@ -82,3 +82,6 @@ All five workflows at 424fdb0 passed. Added separate sealed-package Node process
 
 ### December 10 — next-stage admission framework staged in parallel
 Defined trusted server-only envelope, atomic writer/review boundary, nine-scope mapping and fail-closed fixture binding tests. No provider changes or new grants. Current native regression remains separate; framework does not authenticate or sign admissions, deploy an endpoint, or replace independent milestone replay. See docs/BFIT-HOSTED-INCREMENT-ADMISSION-FRAMEWORK.md.
+
+### December 10 — authenticated admission rehearsal
+Added CI-only domain-separated HMAC admission, exact current-state matching, 32-byte ephemeral test keys, atomic temporary-table consumption and rollback/replay regression. Temporary tables and fixed fixture adapters are intentionally not production authorization, shared multi-session storage or a deployed endpoint. Existing milestone replay, provider-role and all-family hosted qualification remain outstanding. No live grants or data changes.
