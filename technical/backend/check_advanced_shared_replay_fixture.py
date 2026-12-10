@@ -239,8 +239,24 @@ for days in (0,31,True):
     else:raise AssertionError("invalid trend window")
 print("Progression charts: matched benchmark review, daily best, no false zero, actual correction invalidation, three window denials")
 
+from .advanced_shared_workout_view_fixture import workout_view
+next_date="2027-09-02"
+append("copy-days",dates=[date],offset=1)
+append("review-day",date=next_date,resolutions=[])
+next_line=replay(history,d=next_date)["day"]["source"]["review"]["candidate"]["sessions"][0]["blocks"][0]["lines"][0]
+append("assign-day",date=next_date,rows=[{**row,"draftLineId":next_line["id"]}],confirmed=True)
+def scoped_day(s,h,d):
+    assert s==scope
+    return replay(h,d=d)
+workout=workout_view(anchor,events,**current_args(),date=next_date,replay_day=scoped_day)
+assert workout["sessions"][0]["lifecycle"]=="scheduled"
+wl=workout["sessions"][0]["lines"][0]
+assert wl["recordedBouts"]==0 and wl["bouts"]==2 and wl["previousDate"]==date
+assert sorted(m["value"] for x in wl["previousAttempts"] for m in x["metrics"] if m["key"]=="load")==[58,59]
+assert workout["trainingAuthorized"] is False and workout["writeAuthorized"] is False
+print("Assigned workout preview: actual copied prescription, exact corrected prior values, no automatic result or training authorization")
 if os.environ.get("BFIT_DASHBOARD_UI")=="1":
     output=Path("technical/advanced-dashboard-fixture/qualification-data.json")
     assert not output.exists()
-    payload=dict(format=1,periods={str(n):period(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)})
+    payload=dict(format=1,workout=workout,periods={str(n):period(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)})
     output.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
