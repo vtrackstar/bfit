@@ -57,6 +57,9 @@ def run():
         ok(j.append(token,{**initial,'commands':[setup]})['status']=='held')
         # Native state changes during domain validation cannot be ignored.
         workout=req(1,h,[start,record])
+        local_pause=req(9,h,[cmd(4,'pause',date=date)])
+        ok(j.append(token,local_pause)['status']=='held')
+        ok(snap(local_pause)['history']==h and snap(local_pause)['receipt'] is None)
         ok(j.append(token,workout,between=lambda:j.control(tenant,subject,'native-append'))['status']=='held')
         b=snap(workout);ok(b['history']==h and b['receipt'] is None and b['sharedRevision']==2)
         rejects(lambda:j.append(token,workout,fail_at='lost-response'),ConnectionError)
