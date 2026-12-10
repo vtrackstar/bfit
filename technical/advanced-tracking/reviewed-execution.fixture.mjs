@@ -39,7 +39,16 @@ function createExecution(author,ledger,projection,grant){
    const ctx={...common,kind,surface:r.setup.surface,effortReference:r.setup.effortReference,recovery:r.setup.recovery,finalRecovery:r.setup.finalRecovery,workSeconds:work,restSeconds:rest};
    return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count,loggingFields:[field("elapsed","s",true),field("rest","s"),field("distance","m"),field("rpe","0-10")],exposures:[exposure("conditioning_work","seconds","elapsed",work),{...exposure("conditioning_rest","seconds","rest",rest),omitLast:!r.setup.finalRecovery}]};
   }
+  if(p.kind==="agility"&&exact(r.setup,["task","surface","direction","stimulus","approachM"])&&id(r.setup.task)&&id(r.setup.surface)&&["left","right","mixed","straight"].includes(r.setup.direction)&&num(r.setup.approachM,0.1,100)&&((p.context.task==="braking trials"&&r.quality==="braking"&&r.setup.stimulus==="none")||(p.context.task==="planned cuts"&&r.quality==="planned-cod"&&r.setup.stimulus==="none")||(p.context.task==="reactive agility trials"&&r.quality==="reactive-agility"&&["visual","auditory","opponent"].includes(r.setup.stimulus)))){
+   const kind="agility",measure=r.quality==="braking"?"braking_trials":r.quality==="planned-cod"?"planned_cuts":"reactive_agility",metric=r.quality==="braking"?"braking_trial":r.quality==="planned-cod"?"planned_cut_count":"reactive_trial",unit=r.quality==="planned-cod"?"cuts":"trials";
+   const ctx={...common,kind,task:r.setup.task,surface:r.setup.surface,direction:r.setup.direction,stimulus:r.setup.stimulus,approachM:r.setup.approachM,cutsPerTrial:p.context.cutsPerTrial};
+   return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count,loggingFields:[field(metric,unit,true)],exposures:[exposure(measure,unit,metric,p.context.cutsPerTrial??1)]};
+  }
   if(!Number.isFinite(seg.dose?.normalized)||seg.dose.normalized<=0)return null;
+  if(p.kind==="flying-sprint"&&r.quality==="max-velocity"&&[null,"flat"].includes(p.context.method)&&p.context.intensity===null&&exact(r.setup,["surface","runInM","timing","effort"])&&id(r.setup.surface)&&num(r.setup.runInM,0.1,200)&&["gates","video","hand","none"].includes(r.setup.timing)&&r.setup.effort==="max-intent"){
+   const kind="sprint",ctx={...common,kind,modality:"flat",surface:r.setup.surface,runInM:r.setup.runInM,timedZoneM:seg.dose.normalized,timing:r.setup.timing,effort:r.setup.effort};
+   return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count,loggingFields:[field("timed_zone","m",true),field("run_in","m"),...(r.setup.timing==="none"?[]:[field("elapsed","s")])],exposures:[exposure("max_velocity_fast_zone","meters","timed_zone",seg.dose.normalized),exposure("sprint_run_in","meters","run_in",r.setup.runInM)]};
+  }
   if(p.kind==="sprint"&&r.quality==="acceleration"&&exact(r.setup,["modality","gradePercent","sledKg","start","timing","effort"])&&["hill","sled","flat"].includes(r.setup.modality)&&r.setup.modality===p.context.method&&p.context.intensity===null&&["standing","three-point","blocks"].includes(r.setup.start)&&["none","hand","gates","video"].includes(r.setup.timing)&&["max-intent","submax-intent"].includes(r.setup.effort)){
    const {modality,gradePercent,sledKg,start,timing,effort}=r.setup;
    if(!(modality==="hill"?num(gradePercent,.01,45)&&sledKg===null:modality==="sled"?gradePercent===0&&num(sledKg,.01,500):gradePercent===0&&sledKg===null))return null;
@@ -55,25 +64,26 @@ function createExecution(author,ledger,projection,grant){
  function prepare({date,reviewRows}={}){
   if(!allowed)return deny("scope");
   const p=author.preview(date),plan=author.view().plan?.id;
-  if(!p.ok||!p.saved||!p.review||p.review.dayRevision!==p.dayRevision||p.review.raw!==p.raw||p.candidate.status!=="candidate"||p.candidate.dayType!=="training-candidate"||!id(plan)||!Array.isArray(reviewRows))return deny("current reviewed training draft required");
+  if(!p.ok||!p.saved||!p.review||p.review.dayRevision!==p.dayRevision||p.review.raw!==p.raw||p.review.candidate?.status!=="candidate"||p.review.candidate?.dayType!=="training-candidate"||!id(plan)||!Array.isArray(reviewRows))return deny("current reviewed training draft required");
+  const candidate=p.review.candidate;
   const old=admitted.get(p.dayId);if(old)return deny("existing occurrence needs explicit revision reconciliation");
-  const lines=p.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
-  if(!lines.length||lines.length!==reviewRows.length||new Set(reviewRows.map(r=>r?.draftLineId)).size!==lines.length||p.candidate.sessions.some(s=>s.blocks.some(b=>b.type!=="ordinary")))return deny("every ordinary line requires explicit reviewed context");
+  const lines=candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
+  if(!lines.length||lines.length!==reviewRows.length||new Set(reviewRows.map(r=>r?.draftLineId)).size!==lines.length||candidate.sessions.some(s=>s.blocks.some(b=>b.type!=="ordinary")))return deny("every ordinary line requires explicit reviewed context");
   const resolved=lines.map(l=>({line:l,review:reviewRows.find(r=>r?.draftLineId===l.id)})).map(x=>({...x,mapping:validateLine(x.line,x.review)}));
   if(resolved.some(x=>!x.mapping)||resolved.reduce((n,x)=>n+x.mapping.bouts,0)>1000)return deny("unsupported or incomplete typed mapping");
   const previous=pending.get(p.dayId);
-  const evidence={dayRevision:p.dayRevision,raw:p.raw,reviewRows:copy(reviewRows)};
+  const evidence={dayRevision:p.dayRevision,raw:p.raw,resolutions:copy(p.review.resolutions),reviewRows:copy(reviewRows)};
   if(previous&&JSON.stringify(previous.evidence)===JSON.stringify(evidence))return copy(previous.preview);
   const localContexts=new Map(contexts);let next=seq;
   const allocate=prefix=>`fixture-${prefix}-${++next}`;
   const sessionDefs=[],rows=[],catalog=[];
-  for(const [i,s] of p.candidate.sessions.entries()){
+  for(const [i,s] of candidate.sessions.entries()){
    const sid=allocate("occ"),ls=[];
    for(const [j,l] of s.blocks.flatMap(b=>b.lines).entries()){
     const x=resolved.find(x=>x.line.id===l.id).mapping,k=contextKey(x.ctx);
     let protocol=localContexts.get(k);if(!protocol){protocol=allocate("protocol");localContexts.set(k,protocol);}
     const lid=allocate("line");ls.push({id:lid,order:j+1,kind:x.kind,basis:x.basis,protocol,bouts:x.bouts});
-    catalog.push({lineId:lid,draftLineId:l.id,raw:l.raw,context:copy(x.ctx),protocol,role:x.role,loggingFields:x.loggingFields??(x.kind==="sprint"?[{key:"distance",unit:"m",required:true},...(x.ctx.timing==="none"?[]:[{key:"elapsed",unit:"s",required:false}])]:[{key:"hold",unit:"s",required:true},{key:"rpe",unit:"0-10",required:false}])});
+    catalog.push({lineId:lid,draftLineId:l.id,raw:p.raw.split(/\r?\n/)[l.sourceLine-1],interpretedRaw:l.raw,context:copy(x.ctx),protocol,role:x.role,loggingFields:x.loggingFields??(x.kind==="sprint"?[{key:"distance",unit:"m",required:true},...(x.ctx.timing==="none"?[]:[{key:"elapsed",unit:"s",required:false}])]:[{key:"hold",unit:"s",required:true},{key:"rpe",unit:"0-10",required:false}])});
     for(let bout=1;bout<=x.bouts;bout++)for(const m of (x.exposures??[{measure:x.measure,unit:x.unit,metric:x.metric,amount:x.amount}])){if(m.omitLast&&bout===x.bouts)continue;rows.push({id:allocate("exposure"),...scope,plan,revision:p.dayRevision,session:sid,line:lid,bout,date,measure:m.measure,unit:m.unit,amount:m.amount,role:x.role,context:protocol,source:"planned",kind:x.kind,basis:x.basis,protocol,mapping:"fixture-reviewed-v1",actualMetric:m.metric});}
    }
    sessionDefs.push({id:sid,plan,revision:p.dayRevision,date,order:i+1,kind:"training",lines:ls});
@@ -86,7 +96,7 @@ function createExecution(author,ledger,projection,grant){
  function admit({date,token,confirmed}={}){
   if(!allowed||confirmed!==true)return deny("explicit confirmation required");
   const p=author.preview(date),entry=pending.get(p.dayId);
-  if(!p.ok||!p.review||!entry||entry.preview.token!==token||p.dayRevision!==entry.evidence.dayRevision||p.raw!==entry.evidence.raw||admitted.has(p.dayId))return deny("stale or already admitted draft");
+  if(!p.ok||!p.review||!entry||entry.preview.token!==token||p.dayRevision!==entry.evidence.dayRevision||p.raw!==entry.evidence.raw||JSON.stringify(p.review.resolutions)!==JSON.stringify(entry.evidence.resolutions)||admitted.has(p.dayId))return deny("stale or already admitted draft");
   let next=state,serial=seq;
   for(const session of entry.preview.sessions){
    const result=ledger.execute(next,grant,{id:`fixture-command-${++serial}`,epoch:grant.epoch,expectedVersion:next.version,type:"assign",session});
