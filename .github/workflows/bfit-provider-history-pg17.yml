@@ -81,7 +81,7 @@ jobs:
       - name: Qualify independent signed deletion-ledger backup reconciliation
         run: python -m unittest -v technical.backend.test_private_backup_reconciliation_fixture
       - name: Qualify fixed private entry transport
-        run: python -m unittest -v technical.backend.test_hosted_private_entry_candidate
+        run: python -m unittest -v technical.backend.test_hosted_private_entry_candidate technical.backend.test_stored_mixed_history_reader_candidate
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
     runs-on: ubuntu-24.04
