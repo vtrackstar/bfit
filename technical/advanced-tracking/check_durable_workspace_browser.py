@@ -99,7 +99,47 @@ def run():
                 page.reload();ready(page);page.get_by_label('Sample date').select_option('2027-09-03');ready(page)
                 click(page,'Open workout');click(page,'Next step')
                 expect(page.get_by_label('Repetitions',exact=True)).to_have_value('5')
+                # A real IndexedDB pending action survives reload before the server receives it.
+                click(page,'Recovery')
+                page.get_by_label('Sleep (hours)',exact=True).fill('8')
+                v=journal.read(token)['version']
+                page.route('**/fixture/command',lambda route:route.abort(),times=1)
+                click(page,'Save recovery')
+                expect(page.locator('#storage-state')).to_contain_text('save unconfirmed',timeout=15000)
+                assert journal.read(token)['version']==v
+                page.reload()
+                expect(page.locator('#storage-state')).to_contain_text('save unconfirmed',timeout=15000)
+                expect(page.get_by_text('Pending action: recovery')).to_be_visible()
+                click(page,'Retry same save')
+                expect(page.locator('#message')).to_have_text('Saved state confirmed.',timeout=15000)
+                assert journal.read(token)['version']==v+1
+                click(page,'Recovery')
+                expect(page.get_by_label('Sleep (hours)',exact=True)).to_have_value('8')
+                # Lost receipt AFTER commit, followed by a page reload; exact replay must not append again.
+                page.get_by_label('Sleep (hours)',exact=True).fill('7')
+                page.route('**/fixture/command',drop,times=1)
+                click(page,'Save recovery')
+                expect(page.locator('#storage-state')).to_contain_text('save unconfirmed',timeout=15000)
+                v=journal.read(token)['version']
+                page.reload()
+                expect(page.locator('#storage-state')).to_contain_text('save unconfirmed',timeout=15000)
+                click(page,'Retry same save')
+                expect(page.locator('#message')).to_have_text('Saved state confirmed.',timeout=15000)
+                assert journal.read(token)['version']==v
+                click(page,'Recovery')
+                expect(page.get_by_label('Sleep (hours)',exact=True)).to_have_value('7')
+                # Exercise the real transactional store with independent scopes and competing reservations.
+                result=page.evaluate("""async()=>{
+                  const {createWorkspaceOutbox}=await import('/workspace-outbox.fixture.mjs');
+                  const scope={tenant:'fixture-team',subject:'fixture-test-owner',device:'fixture-test-device',epoch:1};
+                  const a=createWorkspaceOutbox(scope),b=createWorkspaceOutbox(scope),other=createWorkspaceOutbox({...scope,subject:'fixture-other'});
+                  const date='2027-09-01',cmd={id:'fixture-a',epoch:1,expectedVersion:0,type:'pause',date};
+                  const results=await Promise.allSettled([a.reserve(date,cmd),b.reserve(date,{...cmd,id:'fixture-b'})]);
+                  const saved=await a.read(),isolated=await other.read();
+                  return {success:results.filter(x=>x.status==='fulfilled').length,failed:results.filter(x=>x.status==='rejected').length,pending:!!saved,isolated:isolated===null};
+                }""")
+                assert result==dict(success=1,failed=1,pending=True,isolated=True)
                 context.close();browser.close()
-            print('Durable browser checks passed: reload, draft, lost receipt, retry, stale tab, completion, recovery, narrow viewport, durable authoring and extra work')
+            print('Durable browser checks passed: reload, draft, lost receipt, retry, stale tab, completion, recovery, narrow viewport, durable authoring, extra work, IndexedDB reload and atomic reservation')
         finally:server.shutdown();server.server_close();thread.join(timeout=5)
 if __name__=='__main__':run()
