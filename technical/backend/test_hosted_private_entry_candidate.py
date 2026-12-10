@@ -98,3 +98,77 @@ class HostedPrivateEntryTest(unittest.TestCase):
         self.assertEqual(sum(s==APPEND for s,_ in d.calls),1)
         # No second append or misleading success after ambiguous commit.
         print("HOSTED_PRIVATE_ENTRY_UNKNOWN_COMMIT_FIXTURE_PASS; no_automatic_retry=true; network=false; release_admission=false")
+
+
+@unittest.skipUnless(os.environ.get("CI")=="true" and os.environ.get("BFIT_SYNTHETIC_DSN"),"disposable localhost PostgreSQL only")
+class HostedPrivateEntryPostgresTest(unittest.TestCase):
+    def test_actual_transaction_outcomes(self):
+        from .store import connect
+        from .history_shadow_rehearsal import ci_only
+        from psycopg import sql
+        ci_only()
+        # Deliberately faulty synthetic functions exercise the transport, not
+        # the actual signed entry or hosted login. Standard PostgreSQL image
+        # has no pgaudit extension; full nine-setting gate remains mock-tested.
+        local_settings={k:v for k,v in SETTINGS.items() if not k.startswith("pgaudit.")}
+        with connect() as db:
+            self.assertFalse(db.execute("SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=%s) present",(ROLE,)).fetchone()["present"])
+            self.assertFalse(db.execute("SELECT to_regnamespace('bfit_private_entry') IS NOT NULL present").fetchone()["present"])
+            db.prepare_threshold=None
+            installed=False
+            try:
+                with db.transaction():
+                    db.execute(sql.SQL("CREATE ROLE {} NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS").format(sql.Identifier(ROLE)))
+                    db.execute("CREATE SCHEMA bfit_private_entry")
+                    db.execute("REVOKE ALL ON SCHEMA bfit_private_entry FROM PUBLIC")
+                    db.execute("CREATE TABLE bfit_private_entry.effects(kind text NOT NULL)")
+                    db.execute("REVOKE ALL ON bfit_private_entry.effects FROM PUBLIC")
+                    db.execute("""CREATE FUNCTION bfit_private_entry.append_reviewed(jsonb,uuid,text,bigint,text) RETURNS jsonb
+                      LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+                      BEGIN
+                        INSERT INTO bfit_private_entry.effects VALUES ('append');
+                        IF $3='intent-hold' THEN RETURN '{"status":"review-required","releaseAdmission":false}'::jsonb; END IF;
+                        IF $3='intent-bad-result' THEN RETURN '{"status":"fixture-committed","revision":99,"releaseAdmission":false}'::jsonb; END IF;
+                        RETURN jsonb_build_object('status','fixture-committed','revision',$4+1,'digest',encode(sha256(convert_to($5,'UTF8')),'hex'),'releaseAdmission',false);
+                      END $$""")
+                    db.execute("""CREATE FUNCTION bfit_private_entry.read_receipt(jsonb,uuid,text,bigint,text) RETURNS jsonb
+                      LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+                      BEGIN
+                        INSERT INTO bfit_private_entry.effects VALUES ('receipt');
+                        RETURN jsonb_build_object('status','fixture-replay-noop','revision',$4,'digest',$5,'releaseAdmission',false);
+                      END $$""")
+                    db.execute("REVOKE ALL ON FUNCTION bfit_private_entry.append_reviewed(jsonb,uuid,text,bigint,text),bfit_private_entry.read_receipt(jsonb,uuid,text,bigint,text) FROM PUBLIC")
+                    db.execute(sql.SQL("GRANT USAGE ON SCHEMA bfit_private_entry TO {}").format(sql.Identifier(ROLE)))
+                    db.execute(sql.SQL("GRANT EXECUTE ON FUNCTION bfit_private_entry.append_reviewed(jsonb,uuid,text,bigint,text),bfit_private_entry.read_receipt(jsonb,uuid,text,bigint,text) TO {}").format(sql.Identifier(ROLE)))
+                installed=True
+                for k,v in local_settings.items():
+                    db.execute("SELECT set_config(%s,%s,false)",(k,v))
+                def effects():
+                    return [x["kind"] for x in db.execute("SELECT kind FROM bfit_private_entry.effects ORDER BY kind")]
+                def restricted(call):
+                    # Session-authorization simulation by the disposable
+                    # fixture admin; not an actual login or password test.
+                    db.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(ROLE)))
+                    try:
+                        with patch.dict(SETTINGS,local_settings,clear=True):return call()
+                    finally:
+                        db.execute("RESET SESSION AUTHORIZATION")
+                    self.fail("unreachable")
+                for intent in ("intent-hold","intent-bad-result"):
+                    t=copy.deepcopy(T);t["ticket"]["envelope"]["intent"]=intent
+                    self.assertEqual(restricted(lambda:append_reviewed(db,t,A,intent,1,PAYLOAD,fixture=True)),HOLD)
+                    self.assertEqual(effects(),[])
+                self.assertEqual(restricted(lambda:read_receipt(db,T,A,"intent-1",2,DIGEST,fixture=True))["status"],"fixture-replay-noop")
+                self.assertEqual(effects(),[])
+                self.assertEqual(restricted(lambda:append_reviewed(db,T,A,"intent-1",1,PAYLOAD,fixture=True))["status"],"fixture-committed")
+                self.assertEqual(effects(),["append"])
+                self.assertEqual(restricted(lambda:read_receipt(db,T,A,"intent-1",2,DIGEST,fixture=True))["status"],"fixture-replay-noop")
+                self.assertEqual(effects(),["append"])
+                self.assertEqual(db.info.transaction_status,TransactionStatus.IDLE)
+            finally:
+                if installed:
+                    with db.transaction():
+                        db.execute("DROP SCHEMA bfit_private_entry CASCADE")
+                        db.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(ROLE)))
+            self.assertFalse(db.execute("SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=%s) present",(ROLE,)).fetchone()["present"])
+        print("HOSTED_PRIVATE_ENTRY_PG_ROLLBACK_FIXTURE_PASS; actual_postgres=true; hold_effects=0; receipt_effects=0; append_effects=1; hosted_login=false; release_admission=false")
