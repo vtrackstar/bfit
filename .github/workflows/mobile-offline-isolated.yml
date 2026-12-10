@@ -333,14 +333,21 @@ jobs:
       - name: Qualify actual offline first-link with local durable HTTP
         env:
           BFIT_HOSTED_NATIVE_CAPTURE: '1'
+          BFIT_SERVER_NATIVE_REVIEW: '1'
         run: |
           node --check technical/combined-qualification/durable-initial-http-fixture.mjs
           python -m py_compile technical/backend/run_actual_native_initial_roundtrip.py
           node technical/native-reliability/check-connected-release2-native-browser.mjs
+      - name: Independently review actual native records in server process
+        env:
+          BFIT_SERVER_NATIVE_REVIEW: '1'
+          TZ: America/New_York
+        run: node technical/provider-sandbox/hosted-native-source-review.mjs
       - name: Qualify real hosted persistence of exact native browser records
         env:
           BFIT_HOSTED_NATIVE_CAPTURE: '1'
-          BFIT_HOSTED_DURABLE_LINK: '1'
+          # One-time durable first-link qualification is run 48491944993. No reseeding.
+          BFIT_HOSTED_DURABLE_LINK: '0'
           BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
           BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
         run: python -I technical/provider-sandbox/hosted-auth-ci-smoke.py native
