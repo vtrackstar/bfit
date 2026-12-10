@@ -1,0 +1,41 @@
+name: Hosted QA session context qualification
+on:
+  push:
+    branches: [candidate/hosted-session-context-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/*session-context*.mjs'
+      - '.github/workflows/bfit-hosted-session-context-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  mock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: node technical/provider-sandbox/check-hosted-session-context-candidate.mjs
+  actual-qa-readonly:
+    needs: mock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: bfit-real-hosted-auth-sandbox
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Verify existing QA account sessions without training mutations
+        env:
+          BFIT_HOSTED_SESSION_CONTEXT: '1'
+          BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
+          BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
+        run: node technical/provider-sandbox/check-hosted-session-context-live.mjs
