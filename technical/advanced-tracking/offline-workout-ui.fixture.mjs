@@ -1,7 +1,7 @@
 // Offline session view. Only explicitly saved local entries count; server acceptance is separate.
-export function renderOfflineSession({batch,out,el,card,button,act,offlineShell,sync,append,discard,pause,resume,reopen}){
+export function renderOfflineSession({batch,tripCommands=batch.commands.length,out,el,card,button,act,offlineShell,sync,append,discard,pause,resume,reopen}){
  const p=batch.packet,n=card("Downloaded workout — offline logging"),records=batch.commands.filter(c=>c.type==="record"),started=p.wasStarted||batch.commands.some(c=>c.type==="start"),closed=batch.commands.some(c=>c.type==="close");
- const expired=Date.now()<p.downloadedAt||Date.now()-p.downloadedAt>86400000;
+ const expired=Date.now()<p.downloadedAt||Date.now()-p.downloadedAt>86400000*(p.captureDays??1);
  const locked=batch.sealed||expired;
  n.append(el("h3",p.title+" · "+p.date),el("p","Saved on this browser only. No confirmed training credit until server synchronization."),el("p",records.length+" of "+p.sequence.length+" bouts recorded locally · "+batch.receipts.length+" of "+batch.commands.length+" commands acknowledged by server",{id:"offline-batch-count"}));
  if(expired)n.append(el("p","Download expired. Existing entries are retained; reconnect to synchronize."));
@@ -25,7 +25,7 @@ export function renderOfflineSession({batch,out,el,card,button,act,offlineShell,
  }
  if(started&&!closed&&!locked&&records.length){n.append(button("Finish offline completed",()=>act(()=>append("close",{completion:"completed"}),"Completion saved locally.")),button("Finish offline partial",()=>act(()=>append("close",{completion:"partial"}),"Partial completion saved locally.")));}
  if(offlineShell)n.append(button("Reconnect and reopen",reopen));
- else if(batch.commands.length&&!batch.conflict)n.append(button(batch.sealed?"Retry offline synchronization":"Confirm and synchronize offline workout",()=>act(sync,"Offline workout synchronized.")));
- if(batch.conflict)n.append(el("pre",JSON.stringify(batch.commands.slice(batch.receipts.length),null,2),{class:"workspace-source"}));
+ else if(tripCommands&&!batch.conflict)n.append(button(batch.sealed?"Retry offline synchronization":"Confirm and synchronize offline workout",()=>act(sync,"Offline workout synchronized.")));
+ if(batch.conflict)n.append(el("pre",JSON.stringify(batch.commands.filter(c=>!batch.receipts.some(r=>r.commandId===c.id)),null,2),{class:"workspace-source"}));
  n.append(el("p","Stop affected exercise if pain occurs. Offline logging is not training clearance. Unsaved typing is not retained."));out.append(n);
 }
