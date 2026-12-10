@@ -48,7 +48,9 @@ function buildDay(parse){
     group=null;const label=h[2]?`session ${Number(h[2])}`:h[1].toLowerCase();
     if(h[2]&&!positive(Number(h[2])))return fail("invalid session number");
     if(labels.has(label))return fail("duplicate session label");
-    labels.add(label);current={id:`${dayId}-s${sessions.length+1}`,label,title:h[4]??h[1],timeOfDay:h[3]?.toLowerCase()??(/^(am|pm)$/i.test(h[1])?h[1].toLowerCase():null),sourceLine:i+1,blocks:[],actual:null};sessions.push(current);continue;
+    labels.add(label);const fullTitle=h[4]??h[1],tag=fullTitle.match(/\s*\[(competition|pre-meet|recovery)\]$/i),title=tag?fullTitle.slice(0,tag.index).trim():fullTitle;
+    if(!title)return fail("session title required");
+    current={id:`${dayId}-s${sessions.length+1}`,label,title,purpose:tag?tag[1].toLowerCase():"training",timeOfDay:h[3]?.toLowerCase()??(/^(am|pm)$/i.test(h[1])?h[1].toLowerCase():null),sourceLine:i+1,blocks:[],actual:null};sessions.push(current);continue;
    }
    if(!current){warn(i+1,"line before session header");continue;}
    const g=t.match(/^(superset|circuit)(?:\s+([a-z0-9_-]{1,20}))?\s*:\s*(\d+)\s+rounds$/i);
