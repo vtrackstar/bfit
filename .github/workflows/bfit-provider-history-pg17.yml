@@ -63,7 +63,6 @@ jobs:
       - name: Qualify database-owned clock and final expiry rollback
         run: python -m unittest -v technical.backend.test_trusted_private_clock_fixture
       - name: Qualify combined native writer structural smoke
-        if: github.ref_name == 'candidate/rotated-native-trusted-sync-2026-12-10'
         run: python -m unittest -v technical.backend.test_rotated_native_trusted_sync_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
