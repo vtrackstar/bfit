@@ -1,7 +1,7 @@
 name: Provider history PostgreSQL 17 compatibility
 on:
   push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10]
+    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10, candidate/isolated-native-replay-runtime-2026-12-10]
     paths:
       - 'technical/provider-sandbox/**'
       - 'technical/backend/**'
@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   rollback-only-schema-and-roles:
-    if: github.ref_name != 'candidate/portable-increment-review-2026-12-10'
+    if: github.ref_name != 'candidate/portable-increment-review-2026-12-10' && github.ref_name != 'candidate/isolated-native-replay-runtime-2026-12-10'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     services:
@@ -89,3 +89,20 @@ jobs:
           assert.equal(globalThis.BFitPistolJournal,pistol);assert.equal(globalThis.BFit5K,running);
           console.log('PORTABLE_REPLAY_BUILD_IMPORT_PASS; missing_evidence_denied=true; shared_clock_unchanged=true; actual_native_replay=false; release_admission=false');
           NODE
+  isolated-replay-runtime-fixture:
+    if: github.ref_name == 'candidate/isolated-native-replay-runtime-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      BFIT_SERVER_NATIVE_REVIEW: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          node --check technical/provider-sandbox/isolated-native-replay-runtime.fixture.mjs
+          node technical/provider-sandbox/check-isolated-native-replay-runtime.fixture.mjs
