@@ -40,8 +40,26 @@ def run(base,next_rows):
         for role in ("anon","authenticated","service_role","bfit_account_enroller"):
             require(not db.execute("SELECT pg_has_role(%s,'bfit_training_writer','MEMBER') AS member",(role,)).fetchone()["member"],"public writer membership")
         db.execute("SET LOCAL ROLE bfit_training_writer")
-        def call(req=r,session_check=lambda _:active,native=True,interrupt=False):
-            return append(db,req,token,config,lambda *a,**k:proof,session_check,lambda:1000,lambda req,old,new,p:native and req==r and old==base and new==next_rows and p==proof,fictional=True,interrupt=interrupt)
+        # Bind the authenticated fixture admission to actual reconstructed
+        # history inside the existing restricted writer transaction. Its
+        # immutable unique event intent is the durable consumption receipt.
+        # This uses synthetic reviewer/session authority, never live keys.
+        import secrets
+        from .hosted_increment_admission_ticket import issue,verify as verify_ticket
+        from .training_sync_snapshot import digest
+        key=secrets.token_bytes(32)
+        def envelope(req,old,new,p):
+            return dict(subject=p["sub"],session=p["session_id"],account=req["account"],intent=req["intent"],
+                expectedRevision=req["expectedRevision"],baseDigest=digest(old),candidateDigest=digest(new),
+                scope=req["delta"]["scope"],identityRevision=req["identityRevision"],consentRevision=req["consentRevision"],
+                epoch=req["epoch"],validatorSeal="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564",
+                issuedAt=900000,expiresAt=1020000)
+        observed=envelope(r,base,next_rows,proof)
+        ticket=issue(key,observed,1000000,review=lambda e:e==observed)
+        def call(req=r,session_check=lambda _:active,native=True,interrupt=False,admission=ticket,review_clock=1000000):
+            def review(req,old,new,p):
+                return native and verify_ticket(key,admission,envelope(req,old,new,p),review_clock)
+            return append(db,req,token,config,lambda *a,**k:proof,session_check,lambda:1000,review,fictional=True,interrupt=interrupt)
         def denied(fn,reason):
             try:fn()
             except Hold as exc:
@@ -52,12 +70,22 @@ def run(base,next_rows):
         denied(lambda:call(dict(r,generation=1)),"generation mismatch")
         denied(lambda:call(session_check=lambda _:dict(active,active=False)),"current verified session required")
         denied(lambda:call(native=False),"native review required")
+        denied(lambda:call(admission=None),"native review required")
+        denied(lambda:call(admission=dict(ticket,tag="0"*64)),"native review required")
+        denied(lambda:call(review_clock=1020000),"native review required")
+        for field,value in (("session","fixture-other-session"),("candidateDigest","0"*64),("epoch",3),("validatorSeal","0"*64),("intent","fixture-other-intent")):
+            rival_ticket=issue(key,dict(observed,**{field:value}),1000000,review=lambda _:True)
+            denied(lambda:call(admission=rival_ticket),"native review required")
         denied(lambda:call(interrupt=True),"intentional append interruption")
         calls=[]
         def revoked(_):
             calls.append(1);return active if len(calls)==1 else dict(active,active=False)
         denied(lambda:call(session_check=revoked),"current verified session required")
         require(call()["status"]=="committed" and call()["status"]=="replay-noop","commit/replay")
+        # Exact existing event replay is readback only, even without a new
+        # review ticket; it remains behind the normal current session fence.
+        require(call(admission=None)["status"]=="replay-noop","exact receipt readback")
+        print("FIXTURE_AUTHENTICATED_HISTORY_ADMISSION_PASS; exact_event_receipt=true; new_write_requires_ticket=true; rollback=true; release_admission=false")
         denied(lambda:call(dict(r,intent="fixture-rival")),"stale history")
         require(db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==0,"binding leaked")
         db.execute("RESET ROLE")
@@ -74,4 +102,4 @@ def run(base,next_rows):
         role_binding_rehearsal(db)
         from .run_provider_history_erasure_rehearsal import run as erasure_rehearsal
         erasure_rehearsal(db,root)
-    print(json.dumps(dict(audit="provider-history-transaction-candidate",nativeOriginRevisions=2,exactAppend=True,replayNoop=True,denials=8,sessionRechecked=True,ownerIsolation=True,transactionRollback=True,roleMembershipAbsent=True,realProviderSession=False,actualNativeReview=False,hostedWriteEnabled=False,releaseAdmission=False)))
+    print(json.dumps(dict(audit="provider-history-transaction-candidate",nativeOriginRevisions=2,exactAppend=True,replayNoop=True,denials=16,sessionRechecked=True,ownerIsolation=True,transactionRollback=True,roleMembershipAbsent=True,realProviderSession=False,actualNativeReview=False,hostedWriteEnabled=False,releaseAdmission=False)))
