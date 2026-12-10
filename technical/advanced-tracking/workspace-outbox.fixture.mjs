@@ -15,7 +15,7 @@ function validCommand(c,s){
 }
 const scopeMatches=(r,s)=>exact(r?.scope,["tenant","subject","epoch"])&&r.scope.tenant===s.tenant&&r.scope.subject===s.subject&&r.scope.epoch===s.epoch;
 function receiptValid(r,c,s){return exact(r,["status","scope","commandId","version"])&&["applied","replayed"].includes(r.status)&&scopeMatches(r,s)&&r.commandId===c.id&&r.version===c.expectedVersion+1;}
-function validEntry(e,s){return exact(e,["format","date","command","receipt","conflict"])&&e.format===1&&iso(e.date)&&validCommand(e.command,s)&&typeof e.conflict==="boolean"&&(!e.receipt||!e.conflict&&receiptValid(e.receipt,e.command,s))&&e.receipt!==undefined;}
+function validEntry(e,s){return exact(e,["format","date","command","receipt","conflict"])&&e.format===1&&iso(e.date)&&validCommand(e.command,s)&&typeof e.conflict==="boolean"&&(e.receipt===null||!e.conflict&&receiptValid(e.receipt,e.command,s));}
 export function transition(scope,current,action){
  scopeKey(scope);if(current!==null&&!validEntry(current,scope))throw Error("invalid stored command");
  if(action.type==="read")return copy(current);
