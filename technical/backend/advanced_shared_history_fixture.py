@@ -16,9 +16,10 @@ def validate(state):
     if any(not isinstance(c,dict) or not ident(c.get("id")) or type(c.get("expectedVersion")) is not int or c["expectedVersion"]!=i or type(c.get("epoch")) is not int or c["epoch"]!=s["epoch"] for i,c in enumerate(h)):raise ValueError("command")
     if len({c["id"] for c in h})!=len(h) or rows(state["native"])!=state["native"]:raise ValueError("duplicate or noncanonical rows")
     return deepcopy(state)
-def make_event(state,binding,*,candidate,trusted_scope,trusted_control,trusted_replay,command,fictional=False):
+def make_event(state,binding,*,candidate,trusted_scope,trusted_control,trusted_replay,trusted_head,command,fictional=False):
     a=validate(state)
     if fictional is not True or a["revision"]>=2**53-1 or len(a["advanced"])>=1000:raise ValueError("held")
+    if trusted_head!={"scope":a["scope"],"generation":a["generation"],"revision":a["revision"],"digest":raw_digest(a)}:raise ValueError("stale shared head")
     if any(binding.get(k)!=v for k,v in a["scope"].items()):raise ValueError("scope")
     checked=review(binding,trusted_scope=trusted_scope,trusted_control=trusted_control,trusted_replay=trusted_replay,native_before=a["native"],native_after=a["native"],history=a["advanced"],command=command,candidate=candidate,fictional=True)
     if checked["status"]!="fixture-integration-reviewed":raise ValueError("review")
