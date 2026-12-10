@@ -53,7 +53,6 @@ jobs:
       - name: Qualify SQL admission ticket in isolated rollback-only database
         run: python -m unittest -v technical.backend.test_sql_admission_ticket_fixture
       - name: Qualify private signed session fence with synthetic state
-        if: github.ref_name == 'candidate/private-session-fence-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_session_fence_fixture technical.backend.test_private_signed_append_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
