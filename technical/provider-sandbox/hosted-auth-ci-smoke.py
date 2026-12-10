@@ -10,6 +10,7 @@ KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"  # Public client key, not a
 AUTH=BASE+"/auth/v1"
 EDGE=BASE+"/functions/v1/bfit-auth-qualification"
 PREFLIGHT=BASE+"/functions/v1/bfit-history-preflight"
+NATIVE_PREFLIGHT=BASE+"/functions/v1/bfit-history-native-preflight"
 SESSION=BASE+"/rest/v1/rpc/bfit_qa_session_active"
 SYNC=BASE+"/rest/v1/rpc/bfit_qa_sync_probe"
 NATIVE=BASE+"/rest/v1/rpc/bfit_qa_native_probe"
@@ -35,7 +36,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,PREFLIGHT,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND,HISTORY_EXPORT,RESTORE),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,PREFLIGHT,NATIVE_PREFLIGHT,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND,HISTORY_EXPORT,RESTORE),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -273,6 +274,29 @@ def negative():
         require(code in (401,403),"control-unauthorized")
     print("HOSTED_NEGATIVE_PASS")
 
+def native_preflight(token,packet):
+    return request("POST",NATIVE_PREFLIGHT,token=token,payload=packet,read=True)
+
+def qualify_native_preflight(token,aid,packet,state,expected_payload):
+    # Separate read-only endpoint. The legacy preflight remains unchanged.
+    # Called only within the existing serialized disposable-account smoke,
+    # while explicit sync consent is active. Parent finally restores consent.
+    require(state["lifecycle"]=="active" and state["enabled"] is True,"native-preflight-consent")
+    before=request("POST",HISTORY_READ,token=token,payload={"p_account":aid},read=True)
+    require(before[0]==200 and before[1].get("status")=="readback" and before[1].get("revision")==packet["revision"] and before[1].get("digest")==packet["digest"] and before[1].get("payload")==expected_payload,"native-preflight-anchor")
+    expected={"status":"hosted-preflight-reviewed","sessionVerified":True,"historyVerified":True,"nativeSemanticsVerified":True,"uploadAuthorized":False,"releaseAdmission":False}
+    for _ in range(2):
+        require(native_preflight(token,packet)==(200,expected),"native-preflight-exact-positive")
+    for bad in (dict(packet,account=str(uuid.uuid4())),dict(packet,digest="0"*64),dict(packet,revision=1)):
+        require(native_preflight(token,bad)[0]==409,"native-preflight-mismatch")
+    for bad in (dict(packet,verified=True),dict(packet,revision=0),dict(packet,digest="malformed"),{"account":aid}):
+        require(native_preflight(token,bad)[0]==400,"native-preflight-shape")
+    for t in (None,"a.b.c"):
+        require(native_preflight(t,packet)[0] in (401,403),"native-preflight-unauthorized")
+    require(request("POST",HISTORY_READ,token=token,payload={"p_account":aid},read=True)==before,"native-preflight-history-unchanged")
+    require(control_state(token,aid)==state,"native-preflight-control-unchanged")
+    print("HOSTED_NATIVE_READONLY_PREFLIGHT_PASS; native_semantics=true; repeat=true; history_unchanged=true; writes=false")
+
 def positive():
     email=os.environ.pop("BFIT_SANDBOX_TEST_EMAIL","")
     password=os.environ.pop("BFIT_SANDBOX_TEST_PASSWORD","")
@@ -356,10 +380,12 @@ def positive():
             for bad in (dict(packet,account=str(uuid.uuid4())),dict(packet,digest="0"*64),dict(packet,revision=1)):
                 code,_=preflight(token,bad);require(code==409,"preflight-mismatch")
             code,_=preflight(token,dict(packet,verified=True));require(code==400,"preflight-extra")
+            qualify_native_preflight(token,aid,packet,state,append_payload)
         finally:
             state=control_state(token,aid)
             if state["lifecycle"]=="active" and state["enabled"]:state=control_step(token,aid,"pause",state,"paused",False)
             if state["lifecycle"]=="paused":control_step(token,aid,"resume",state,"active",False)
+        require(native_preflight(token,packet)[0]==409,"native-preflight-disabled-after")
         print("HOSTED_READONLY_PREFLIGHT_PASS; current_session=true; exact_history=true; native_semantics=false; writes=false")
 
         restore_call,restore_state,restore_handle=qa_restore(token,aid,append_payload,email,password)
@@ -377,6 +403,7 @@ def positive():
         code,active=request("POST",SESSION,token=token,payload={},read=True)
         require((code==200 and active is False) or code in (401,403),"revoked-session-row")
         print("actual-session-after-logout: denied")
+        require(native_preflight(token,packet)[0] in (401,403),"native-preflight-revoked")
         code,v=sync_call(token,rid)
         require((code==200 and v==HOLD) or code in (401,403),"revoked-sync-write")
         print("actual-sync-after-logout: denied")
