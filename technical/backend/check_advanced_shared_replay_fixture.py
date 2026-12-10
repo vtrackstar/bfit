@@ -62,6 +62,12 @@ else:raise AssertionError("native consent bypass")
 ne=make_native_event(state,native_next,intent="fixture-native-completion",trusted_head=head,trusted_review=native_review,fictional=True)
 state=reconstruct(state,ne,expected_event_digest=raw_digest(ne))
 events.append(ne)
+for invalid_head,invalid_review in [(head,native_review),({**head,"revision":state["revision"],"digest":raw_digest(state)},native_review)]:
+    try:make_native_event(state,native_next,intent="fixture-native-completion",trusted_head=invalid_head,trusted_review=invalid_review,fictional=True)
+    except Exception as err:
+        from .contracts import Hold
+        if not isinstance(err,(ValueError,Hold)):raise
+    else:raise AssertionError("stale native review accepted")
 assert state["advanced"]==history and state["native"]==native_next
 native=native_next
 assert evaluate(proposed("record",**result(1,61)))==HOLD
@@ -88,7 +94,7 @@ for altered in ({**events[0],"generation":2},{**events[0],"revision":99},{**even
 try:apply_event(state,events[0],expected_event_digest=raw_digest(events[0]))
 except ValueError:pass
 else:raise AssertionError("duplicate event accepted")
-print("Shared typed history: 10 advanced and one native event reconstructed, prior records preserved, six denials")
+print("Shared typed history: 10 advanced and one native event reconstructed, prior records preserved, eight denials")
 print("Actual pinned advanced replay: 10 review-only commands, 4 semantic denials, prior result preserved; no write authorization")
 
 import os
