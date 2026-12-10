@@ -296,7 +296,7 @@ jobs:
     if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -367,7 +367,11 @@ jobs:
         env:
           BFIT_HOSTED_NATIVE_CAPTURE: '1'
           BFIT_SERVER_NATIVE_REVIEW: '1'
+          BFIT_NATIVE_ADMISSION_BRIDGE: '1'
+          BFIT_NATIVE_ADMISSION_WRITER: '1'
         run: |
+          python -m unittest technical.backend.test_hosted_native_admission_bridge_fixture
+          python -m py_compile technical/backend/native_admission_writer_rehearsal.py technical/backend/run_native_admission_bridge_qualification.py
           node --check technical/combined-qualification/durable-initial-http-fixture.mjs
           python -m py_compile technical/backend/run_actual_native_initial_roundtrip.py
           node technical/native-reliability/check-connected-release2-native-browser.mjs
