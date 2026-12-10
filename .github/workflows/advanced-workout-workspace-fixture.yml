@@ -41,6 +41,8 @@ jobs:
           node check-unified-editor-timer.mjs
       - name: Durable client receipt and conflict tests
         run: node --input-type=module -e "import {runSyntheticTests} from './check-durable-workspace-client.fixture.mjs'; console.log(await runSyntheticTests(), 'durable client assertions passed')"
+      - name: Workspace outbox recovery
+        run: node --input-type=module -e "import {runSyntheticTests} from './check-workspace-outbox.fixture.mjs'; console.log(await runSyntheticTests(), 'workspace outbox assertions passed')"
       - name: Install isolated Chromium test dependency
         run: |
           python -m pip install playwright==1.51.0
