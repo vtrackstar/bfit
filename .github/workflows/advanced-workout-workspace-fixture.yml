@@ -47,6 +47,8 @@ jobs:
         run: node --input-type=module -e "import {runSyntheticTests} from './check-workspace-prescription-cache.fixture.mjs'; console.log(await runSyntheticTests(), 'offline cache assertions passed')"
       - name: Offline multi-result batch replay
         run: node --input-type=module -e "import {runSyntheticTests} from './check-offline-workout-batch.fixture.mjs'; console.log(await runSyntheticTests(), 'offline batch assertions passed')"
+      - name: Offline travel multi-session replay
+        run: node --input-type=module -e "import {runSyntheticTests} from './check-offline-travel.fixture.mjs'; console.log(await runSyntheticTests(), 'offline travel assertions passed')"
       - name: Install isolated Chromium test dependency
         run: |
           python -m pip install playwright==1.51.0
