@@ -51,7 +51,6 @@ jobs:
           node technical/provider-sandbox/check-all-scope-raw-delta-candidate.mjs
           python -m unittest -v technical.backend.test_all_scope_delta_transport_candidate
       - name: Qualify SQL admission ticket in isolated rollback-only database
-        if: github.ref_name == 'candidate/hosted-sql-admission-verifier-2026-12-10'
         run: python -m unittest -v technical.backend.test_sql_admission_ticket_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
