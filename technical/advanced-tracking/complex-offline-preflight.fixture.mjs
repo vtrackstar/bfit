@@ -27,8 +27,11 @@ export function previewComplexOfflineDay({scope,report,sessionIds,now}){
   sessionId:p.sessionId,title:p.title,wasStarted:p.wasStarted,
   bouts:p.sequence.length,
   maxCommands:p.sequence.length+(p.wasStarted?0:1)+1,
-  targets:p.sequence.map(t=>({sessionId:p.sessionId,lineId:t.lineId,bout:t.bout,round:t.round,
-    fields:p.lines.find(l=>l.id===t.lineId).fields.filter(f=>!(p.lines.find(l=>l.id===t.lineId).omitLastRest&&t.bout===p.lines.find(l=>l.id===t.lineId).bouts&&f.key==='rest')).map(f=>({key:f.key,unit:f.unit,required:f.required}))}))
+  targets:p.sequence.map(t=>{
+   const l=p.lines.find(l=>l.id===t.lineId);
+   return {sessionId:p.sessionId,lineId:t.lineId,bout:t.bout,round:t.round,kind:l.kind,basis:l.basis,protocol:l.protocol,
+    fields:l.fields.filter(f=>!(l.omitLastRest&&t.bout===l.bouts&&f.key==='rest')).map(f=>({key:f.key,unit:f.unit,required:f.required}))};
+  })
  }));
  const maximumCommands=rows.reduce((n,r)=>n+r.maxCommands,0);
  if(maximumCommands>100||report.version+maximumCommands>1000)fail('combined command budget');
