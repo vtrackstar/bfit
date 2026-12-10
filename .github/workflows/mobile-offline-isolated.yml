@@ -370,9 +370,15 @@ jobs:
           BFIT_NATIVE_ADMISSION_BRIDGE: '1'
           BFIT_NATIVE_ADMISSION_WRITER: '1'
           BFIT_NATIVE_ORIGIN_TRANSPORT: '1'
+          BFIT_REQUEST_CLOCK_NATIVE_ORIGIN: '1'
         run: |
           node technical/provider-sandbox/build-portable-native-review.mjs
           node technical/provider-sandbox/build-portable-increment-replay-candidate.mjs
+          node technical/provider-sandbox/build-request-clock-native-review-candidate.mjs
+          node technical/provider-sandbox/build-request-clock-milestone-replay-candidate.mjs
+          node technical/provider-sandbox/check-request-clock-native-review.fixture.mjs
+          node technical/provider-sandbox/check-isolated-native-replay-runtime.fixture.mjs
+          node --check technical/provider-sandbox/check-shared-request-clock-native-origin.fixture.mjs
           for file in "$RUNNER_TEMP"/bfit-portable-increment-replay-candidate/*.mjs; do node --check "$file"; done
           python -m py_compile technical/backend/run_native_origin_transport_parity.py
           node --check technical/provider-sandbox/check-portable-native-increment-origin.fixture.mjs
