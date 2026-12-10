@@ -102,3 +102,20 @@ if os.environ.get("BFIT_ADVANCED_PG17")=="1":
     from .advanced_shared_pg17_fixture import qualify
     rival={**anchor,"scope":{**scope,"subject":"fixture-rival"}}
     qualify(anchor,events,state,rival)
+    from .advanced_shared_concurrency_fixture import qualify_concurrent
+    # Both candidate events must share the exact old head, not merely the same revision.
+    race_base=anchor
+    native_index=next(i for i,e in enumerate(events) if e["domain"]=="native-delta")
+    for e in events[:native_index]:
+        race_base=reconstruct(race_base,e,expected_event_digest=raw_digest(e))
+    winner=events[native_index]
+    # Re-review the next advanced command against the original pre-native head.
+    command=events[native_index+1]["command"]
+    race_history=race_base["advanced"]
+    assert replay(race_history,command)==dict(status="fixture-validated",version=len(race_history)+1)
+    candidate=replay(race_history+[command])
+    assert candidate["status"]=="fixture-workspace-report"
+    binding=dict(build=PIN,**scope,baseVersion=len(race_history),commandId=command["id"],historyDigest=raw_digest(race_history),commandDigest=raw_digest(command),candidateDigest=raw_digest(candidate),nativeDigest=raw_digest(race_base["native"]))
+    contender=make_event(race_base,binding,candidate=candidate,trusted_scope=dict(**scope,verified=True,sessionActive=True),trusted_control=dict(**scope,consentEnabled=True,safetyClear=True,version=len(race_history)),trusted_replay=dict(binding=binding,scope=scope,version=len(race_history)+1,semanticValid=True,historyPreserved=True),trusted_head=dict(scope=scope,generation=race_base["generation"],revision=race_base["revision"],digest=raw_digest(race_base)),command=command,fictional=True)
+    assert contender["baseDigest"]==winner["baseDigest"]
+    qualify_concurrent(race_base,winner,contender,rival)
