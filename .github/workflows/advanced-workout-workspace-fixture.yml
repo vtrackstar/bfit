@@ -51,6 +51,8 @@ jobs:
         run: node --input-type=module -e "import {runSyntheticTests} from './check-offline-travel.fixture.mjs'; console.log(await runSyntheticTests(), 'offline travel assertions passed')"
       - name: Offline conflict review
         run: node --input-type=module -e "import {runSyntheticTests} from './check-offline-conflict.fixture.mjs'; console.log(await runSyntheticTests(), 'offline conflict assertions passed')"
+      - name: Reviewed workspace revisions
+        run: node --input-type=module -e "import {runSyntheticTests} from './check-workspace-revisions.fixture.mjs'; console.log(runSyntheticTests(), 'workspace revision assertions passed')"
       - name: Install isolated Chromium test dependency
         run: |
           python -m pip install playwright==1.51.0
@@ -61,3 +63,5 @@ jobs:
         run: python check_offline_workout_batch_browser.py
       - name: Offline conflict archive browser workflow
         run: python check_offline_conflict_browser.py
+      - name: Workspace revision browser workflow
+        run: python check_workspace_revision_browser.py
