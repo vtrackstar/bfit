@@ -189,6 +189,8 @@ jobs:
           node technical/combined-qualification/profile-sealed-resources.mjs combined-mobile-candidate
           node --check technical/combined-qualification/check-installed-resource-measurement.mjs
           node technical/combined-qualification/check-installed-resource-measurement.mjs
+          node --check technical/combined-qualification/check-installed-idle-activity.mjs
+          node technical/combined-qualification/check-installed-idle-activity.mjs
       - name: Stage approved visuals and native safety copy in separate sealed preview
         id: visual_preview
         if: ${{ !cancelled() && steps.sync_checkpoint.outputs.qualified == 'true' && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' }}
