@@ -10,10 +10,10 @@ function makeLedger(attempt){
  const scopeOf=g=>({tenant:g.tenant,subject:g.subject});
  const grantOk=g=>g&&g.active===true&&g.actor===g.subject&&[g.tenant,g.subject,g.actor].every(id)&&g.scope==="fixture-self-log"&&Number.isSafeInteger(g.epoch)&&g.epoch>0;
  const match=(s,g)=>s&&s.tenant===g.tenant&&s.subject===g.subject;
- const stateOk=(s,g)=>grantOk(g)&&match(s,g)&&s.epoch===g.epoch&&Number.isSafeInteger(s.version)&&s.version>=0&&Array.isArray(s.sessions)&&Array.isArray(s.attempts)&&Array.isArray(s.receipts);
+ const stateOk=(s,g)=>grantOk(g)&&match(s,g)&&s.epoch===g.epoch&&Number.isSafeInteger(s.version)&&s.version>=0&&Array.isArray(s.sessions)&&Array.isArray(s.attempts)&&Array.isArray(s.receipts)&&Array.isArray(s.extraLines);
  function init(grant){
   if(!grantOk(grant))return deny("invalid fixture grant");
-  return {status:"fixture-ledger",...scopeOf(grant),epoch:grant.epoch,version:0,sessions:[],attempts:[],receipts:[]};
+  return {status:"fixture-ledger",...scopeOf(grant),epoch:grant.epoch,version:0,sessions:[],attempts:[],receipts:[],extraLines:[]};
  }
  function validateSession(s){
   if(!exact(s,["id","plan","revision","date","order","kind","lines"])||![s.id,s.plan].every(id)||!Number.isSafeInteger(s.revision)||s.revision<1||!date(s.date)||!Number.isSafeInteger(s.order)||s.order<1||!["training","competition","recovery"].includes(s.kind)||!Array.isArray(s.lines)||s.lines.length<1||s.lines.length>200)throw Error("invalid session");
@@ -24,6 +24,8 @@ function makeLedger(attempt){
    seen.add(l.id);orders.add(l.order);
   }
  }
+ const history=(state,lineId)=>state.receipts.some(r=>(["assign","revise"].includes(r.command.type)&&r.command.session.lines.some(l=>l.id===lineId))||(r.command.type==="add-extra"&&r.command.line.id===lineId));
+ const resolveLine=(state,s,lineId)=>s?.lines.find(l=>l.id===lineId)??state.extraLines.find(l=>l.sessionId===s?.id&&l.line.id===lineId)?.line;
  function execute(state,grant,command){
   try{
    if(!stateOk(state,grant)||!command||!id(command.id)||command.epoch!==grant.epoch||!Number.isSafeInteger(command.expectedVersion)||command.expectedVersion<0)return deny("invalid fixture scope or command");
@@ -36,6 +38,7 @@ function makeLedger(attempt){
     const s=command.session;validateSession(s);
     if(next.sessions.some(x=>x.id===s.id))return deny("occurrence identity already exists");
     if(next.sessions.some(x=>x.date===s.date&&x.order===s.order))return deny("same-day order collision");
+    if(s.lines.some(l=>history(next,l.id)))return deny("line identity already reserved");
     // Stable IDs supplied by allocation layer, not date or display position.
     next.sessions.push({...copy(s),lifecycle:"scheduled",completion:null});
    }else if(command.type==="revise"){
@@ -44,31 +47,46 @@ function makeLedger(attempt){
     if(!old||old.lifecycle!=="scheduled"||next.attempts.some(a=>a.session===s.id)||s.plan!==old.plan||s.revision<=old.revision)return deny("started or invalid occurrence revision");
     if(next.sessions.some(x=>x.id!==s.id&&x.date===s.date&&x.order===s.order))return deny("same-day order collision");
     // Retained line IDs cannot silently change protocol, kind or counting basis.
-    for(const l of s.lines){const prev=old.lines.find(x=>x.id===l.id);if(prev&&(prev.kind!==l.kind||prev.basis!==l.basis||prev.protocol!==l.protocol))return deny("changed line identity requires new line");}
+    for(const l of s.lines){const prev=old.lines.find(x=>x.id===l.id);if(prev&&(prev.kind!==l.kind||prev.basis!==l.basis||prev.protocol!==l.protocol))return deny("changed line identity requires new line");if(!prev&&history(next,l.id))return deny("retired or foreign line identity");}
     next.sessions[i]={...copy(s),lifecycle:"scheduled",completion:null};
+   }else if(command.type==="add-extra"){
+    if(!exact(command,["id","epoch","expectedVersion","type","sessionId","line","reason","replacesLineId","replacesBout"]))return deny("invalid extra command");
+    const s=next.sessions.find(x=>x.id===command.sessionId),l=command.line;
+    if(!s||s.lifecycle!=="started"||!l||history(next,l.id)||!["extra-set","extra-exercise","substitution"].includes(command.reason))return deny("invalid extra occurrence");
+    validateSession({id:s.id,plan:s.plan,revision:s.revision,date:s.date,order:s.order,kind:s.kind,lines:[l]});
+    if(command.reason==="substitution"){
+     const original=s.lines.find(x=>x.id===command.replacesLineId);
+     if(!original||!Number.isSafeInteger(command.replacesBout)||command.replacesBout<1||command.replacesBout>original.bouts||l.bouts!==1)return deny("substitution needs one explicit planned bout");
+     if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===original.id&&x.replacesBout===command.replacesBout))return deny("duplicate substitution link");
+     if(attempt.observationHeads(next.attempts,scopeOf(grant)).some(a=>a.session===s.id&&a.line===original.id&&a.bout===command.replacesBout&&a.status!=="skipped"))return deny("original bout already performed");
+    }else if(command.replacesLineId!==null||command.replacesBout!==null)return deny("extra work cannot replace a planned bout");
+    next.extraLines.push({sessionId:s.id,line:copy(l),reason:command.reason,replacesLineId:command.replacesLineId,replacesBout:command.replacesBout});
    }else if(command.type==="start"){
     const s=next.sessions.find(x=>x.id===command.sessionId);
     if(!s||s.lifecycle!=="scheduled")return deny("session not scheduled");
     s.lifecycle="started";
    }else if(command.type==="log"){
     const a=command.attempt;attempt.checkAttempt(a,scopeOf(grant));
-    const s=next.sessions.find(x=>x.id===a.session),l=s?.lines.find(x=>x.id===a.line);
+    const s=next.sessions.find(x=>x.id===a.session),l=resolveLine(next,s,a.line);
     if(!s||!l||s.lifecycle!=="started"||a.plan!==s.plan||a.revision!==s.revision||a.kind!==l.kind||a.protocol!==l.protocol||a.basis!==l.basis||a.bout>l.bouts||a.supersedes!==null)return deny("attempt outside active assignment");
+    if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===a.line&&x.replacesBout===a.bout)&&a.status!=="skipped")return deny("substitution already linked; resolve original separately");
     next.attempts.push(copy(a));attempt.observationHeads(next.attempts,scopeOf(grant));
    }else if(command.type==="correct"){
     const a=command.attempt;attempt.checkAttempt(a,scopeOf(grant));
-    const s=next.sessions.find(x=>x.id===a.session),l=s?.lines.find(x=>x.id===a.line);
+    const s=next.sessions.find(x=>x.id===a.session),l=resolveLine(next,s,a.line);
     const heads=attempt.observationHeads(next.attempts,scopeOf(grant));
     const prev=heads.find(x=>x.id===a.supersedes);
     if(!s||!l||!["started","closed"].includes(s.lifecycle)||!prev||a.basis!==prev.basis||a.basis!==l.basis||a.revision!==s.revision||a.plan!==s.plan||a.bout>l.bouts)return deny("correction does not match current head");
+    if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===a.line&&x.replacesBout===a.bout)&&a.status!=="skipped")return deny("substitution already linked; resolve original separately");
     next.attempts.push(copy(a));attempt.observationHeads(next.attempts,scopeOf(grant));
     if(s.lifecycle==="closed"){s.lifecycle="started";s.completion=null;}
    }else if(command.type==="close"){
     const s=next.sessions.find(x=>x.id===command.sessionId);
     if(!s||!["started","scheduled"].includes(s.lifecycle)||!["completed","partial","missed"].includes(command.completion))return deny("invalid completion");
     const heads=attempt.observationHeads(next.attempts,scopeOf(grant)).filter(a=>a.session===s.id);
+    const prescribedHeads=heads.filter(a=>s.lines.some(l=>l.id===a.line));
     const planned=s.lines.reduce((n,l)=>n+l.bouts,0);
-    if(command.completion==="completed"&&(s.lifecycle!=="started"||heads.length!==planned||heads.some(a=>a.status!=="completed")))return deny("incomplete attempt coverage");
+    if(command.completion==="completed"&&(s.lifecycle!=="started"||prescribedHeads.length!==planned||prescribedHeads.some(a=>a.status!=="completed")))return deny("incomplete attempt coverage");
     if(command.completion==="missed"&&heads.some(a=>a.status!=="skipped"))return deny("observed work cannot be missed");
     if(command.completion==="partial"&&(s.lifecycle!=="started"||!heads.some(a=>["completed","partial","invalid"].includes(a.status))))return deny("partial requires recorded participation");
     s.lifecycle="closed";s.completion=command.completion;
@@ -85,7 +103,7 @@ function makeLedger(attempt){
   try{
    if(!stateOk(state,grant))return deny("scope");
    const heads=attempt.observationHeads(state.attempts,scopeOf(grant));
-   const sessions=state.sessions.map(s=>{const h=heads.filter(a=>a.session===s.id);return {id:s.id,date:s.date,kind:s.kind,lifecycle:s.lifecycle,completion:s.completion,plannedBouts:s.lines.reduce((n,l)=>n+l.bouts,0),observedBouts:h.length,completedBouts:h.filter(a=>a.status==="completed").length};});
+   const sessions=state.sessions.map(s=>{const h=heads.filter(a=>a.session===s.id),planned=h.filter(a=>s.lines.some(l=>l.id===a.line)),extra=h.filter(a=>!s.lines.some(l=>l.id===a.line));return {id:s.id,date:s.date,kind:s.kind,lifecycle:s.lifecycle,completion:s.completion,plannedBouts:s.lines.reduce((n,l)=>n+l.bouts,0),observedBouts:planned.length,completedBouts:planned.filter(a=>a.status==="completed").length,extraObservedBouts:extra.length,extraCompletedBouts:extra.filter(a=>a.status==="completed").length,extraLines:copy(state.extraLines.filter(l=>l.sessionId===s.id))};});
    const eligible=sessions.filter(s=>s.lifecycle!=="cancelled");
    const days=[...new Set(eligible.map(s=>s.date))].sort().map(date=>{const rows=eligible.filter(s=>s.date===date);return {date,scheduledSessions:rows.length,completedSessions:rows.filter(s=>s.completion==="completed").length,partialSessions:rows.filter(s=>s.completion==="partial").length,missedSessions:rows.filter(s=>s.completion==="missed").length,unresolvedSessions:rows.filter(s=>s.completion===null).length,status:rows.every(s=>s.completion==="completed")?"completed":rows.some(s=>s.completion===null)?"unresolved":rows.every(s=>s.completion==="missed")?"missed":"partial"};});
    return {status:"fixture-report",sessions,days,attemptHeads:copy(heads),writeAuthorized:false,trainingAuthorized:false};
@@ -117,7 +135,7 @@ function tests(c){
  apply(cmd("close",{sessionId:second.id,completion:"missed"}));ok(c.report(state,grant).days[0].status==="partial");ok(c.report(state,grant).days[0].missedSessions===1);
  reject(cmd("assign",{session:{...session,id:"fixture-session-four",order:4}}),{...grant,active:false});reject(cmd("assign",{session:{...session,id:"fixture-session-four",order:4}}),{...grant,epoch:2});
  ok(c.report(state,{...grant,subject:"fixture-other"}).status==="review");
- const third={...session,id:"fixture-session-three",order:4};apply(cmd("assign",{session:third}));apply(cmd("cancel",{sessionId:third.id}));ok(c.report(state,grant).days[0].scheduledSessions===2);
+ const third={...session,id:"fixture-session-three",order:4,lines:[{...line,id:"fixture-line-three"}]};apply(cmd("assign",{session:third}));apply(cmd("cancel",{sessionId:third.id}));ok(c.report(state,grant).days[0].scheduledSessions===2);
  ok(c.report(state,grant).trainingAuthorized===false);ok(state.attempts.length===3);
  return n;
 }
