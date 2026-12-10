@@ -90,5 +90,34 @@ def qualify(anchor,events,state,rival):
         restored=anchor
         for body,digest in saved:restored=reconstruct(restored,json.loads(body),expected_event_digest=digest)
         assert restored==state and restored["native"]==state["native"] and restored["native"][0]==anchor["native"][0] and count(s)==len(events)
+        # Erasure is a separately confirmed lifecycle operation. No real account is touched.
+        from .advanced_shared_erasure_fixture import erase_review,verify_tombstone
+        observed=dict(scope=s,generation=state["generation"],revision=state["revision"],digest=raw_digest(state))
+        account=dict(scope=s,generation=state["generation"],identityRevision=1,sessionActive=True,verified=True,lifecycle="deletion-review",syncEnabled=False,retentionHold=False)
+        review=dict(head=observed,identityRevision=1,purpose="erase-training",confirmed=True)
+        args=dict(trusted_head=observed,trusted_account=account,trusted_review=review,confirmed=True,fictional=True)
+        for patch in (dict(confirmed=False),dict(fictional=False),dict(trusted_account={**account,"retentionHold":True}),dict(trusted_account={**account,"syncEnabled":True}),dict(trusted_account={**account,"sessionActive":False}),dict(trusted_account={**account,"scope":rival["scope"]}),dict(trusted_head={**observed,"revision":0}),dict(trusted_review={**review,"identityRevision":2})):
+            deny(lambda:erase_review(state,**{**args,**patch}))
+        def erase(fail=False):
+            with db.transaction():
+                old=head(s,True)
+                empty=erase_review(old,**args)
+                db.execute("DELETE FROM fixture_event WHERE tenant=%s AND subject=%s",key(s))
+                if fail:raise RuntimeError("interrupted erasure")
+                assert db.execute("UPDATE fixture_head SET generation=%s,revision=0,body=%s,digest=%s WHERE tenant=%s AND subject=%s AND generation=%s AND revision=%s AND digest=%s",(empty["generation"],enc(empty),raw_digest(empty),*key(s),old["generation"],old["revision"],raw_digest(old))).rowcount==1
+                assert verify_tombstone(head(s),trusted_generation=empty["generation"])["trainingErased"] is True
+        deny(lambda:erase(True),RuntimeError)
+        assert head(s)==state and count(s)==len(events)
+        erase()
+        assert count(s)==0 and head(rival["scope"])==rival
+        deny(lambda:append(s,events[-1],raw_digest(events[-1])))
+        deny(lambda:append_batch(s,first,digests))
+        deny(lambda:erase())
+        assert verify_tombstone(head(s),trusted_generation=state["generation"]+1)["accountDeleted"] is False
+        from .advanced_shared_recovery_fixture import recover
+        empty=head(s)
+        empty_head=dict(scope=s,generation=empty["generation"],revision=0,digest=raw_digest(empty))
+        deny(lambda:recover(anchor,events,trusted_head=empty_head,trusted_chain=dict(anchorDigest=raw_digest(anchor),eventDigests=[raw_digest(e) for e in events])))
+    print("PG17 erasure: mixed history removed, generation advanced, interrupted delete rolled back, old append/batch/recovery rejected, rival preserved; 13 denials")
     print("PG17 sealed batch: all-or-nothing three events, exact retry after later commits, three batch denials")
     print("PG17 synthetic transaction: 11 mixed appends, exact retry, 5 denials, interrupted append rollback, isolated rival, exact reconstruction")
