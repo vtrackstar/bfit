@@ -33,8 +33,9 @@ def fingerprint(db):
         'accounts',(SELECT jsonb_agg(to_jsonb(a) ORDER BY subject) FROM bfit_sync_fixture.account a),
         'sessions',(SELECT jsonb_agg(to_jsonb(s) ORDER BY sid) FROM bfit_sync_fixture.session s),
         'receipts',(SELECT jsonb_agg(to_jsonb(r) ORDER BY subject,epoch,request_id) FROM bfit_sync_fixture.receipt r),
-        'schemaACL',(SELECT nspacl::text FROM pg_namespace WHERE nspname='bfit_sync_fixture'),
-        'functionACL',(SELECT proacl::text FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='bfit_sync_fixture' AND p.proname='attempt')
+        'schemaACL',(SELECT jsonb_agg(to_jsonb(a) ORDER BY a.grantor,a.grantee,a.privilege_type,a.is_grantable) FROM pg_namespace n CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a WHERE n.nspname='bfit_sync_fixture'),
+        'functionACL',(SELECT jsonb_agg(to_jsonb(a) ORDER BY a.grantor,a.grantee,a.privilege_type,a.is_grantable) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname='bfit_sync_fixture' AND p.proname='attempt'),
+        'tableACL',(SELECT jsonb_agg(jsonb_build_array(c.relname,to_jsonb(a)) ORDER BY c.relname,a.grantor,a.grantee,a.privilege_type,a.is_grantable) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a WHERE n.nspname='bfit_sync_fixture' AND c.relkind='r')
       )::text;
     """)
 
@@ -55,6 +56,9 @@ class BackupRestoreTest(unittest.TestCase):
         restore=run("pg_restore","-U","bfit_fixture","-d",RESTORED,"--exit-on-error","--single-transaction",data=backup)
         self.assertEqual(restore.returncode,0)
         self.assertEqual(fingerprint(RESTORED),before)
+        self.assertEqual(sql(RESTORED,"SELECT count(*) FROM pg_namespace n CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a WHERE n.nspname='bfit_sync_fixture' AND a.grantee=0;"),"0")
+        self.assertEqual(sql(RESTORED,"SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname='bfit_sync_fixture' AND a.grantee=0;"),"0")
+        self.assertEqual(sql(RESTORED,"SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a WHERE n.nspname='bfit_sync_fixture' AND c.relkind='r' AND a.grantee=0;"),"0")
         self.assertEqual(attempt(RESTORED),"review-required")
         sql(RESTORED,"UPDATE bfit_sync_fixture.session SET active=true;")
         self.assertEqual(attempt(RESTORED),"fixture-replay-noop")
