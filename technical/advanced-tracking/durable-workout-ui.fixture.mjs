@@ -4,9 +4,12 @@ import {createDurableClient} from "./durable-workspace-client.fixture.mjs";
 import {createDurableEditor} from "./durable-workout-editor.fixture.mjs";
 const nonce=document.querySelector('meta[name="fixture-nonce"]').content;
 const headers={"X-Fixture-Nonce":nonce};
+const offlineShell=!nonce;
+let shellReady=false,shellMessage="Offline opening not prepared.";
+async function prepareShell(){if(!nonce||!navigator.serviceWorker)return;try{await navigator.serviceWorker.register('/workspace-shell-worker.fixture.js');await navigator.serviceWorker.ready;await new Promise(resolve=>{if(navigator.serviceWorker.controller)return resolve();navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});});shellReady=true;shellMessage='Offline opening prepared on this browser.';}catch{shellMessage='Offline opening could not be prepared.';}const n=document.getElementById('shell-status');if(n)n.textContent=shellMessage;}
 const transport={
- async read(date){let r;try{r=await fetch("/fixture/report?date="+encodeURIComponent(date),{headers,cache:"no-store"});}catch{throw Object.assign(Error("network"),{code:"offline"});}if(!r.ok)throw Object.assign(Error("read"),{code:[401,403].includes(r.status)?"denied":"unavailable"});return r.json();},
- async append(command){const r=await fetch("/fixture/command",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(command),cache:"no-store"});if(!r.ok&&r.status!==409)throw Error("save");return r.json();}
+ async read(date){if(offlineShell)throw Object.assign(Error("offline shell"),{code:"offline"});let r;try{r=await fetch("/fixture/report?date="+encodeURIComponent(date),{headers,cache:"no-store"});}catch{throw Object.assign(Error("network"),{code:"offline"});}if(!r.ok)throw Object.assign(Error("read"),{code:[401,403].includes(r.status)?"denied":"unavailable"});return r.json();},
+ async append(command){if(offlineShell)throw Error("Reconnect with a fresh online page.");const r=await fetch("/fixture/command",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(command),cache:"no-store"});if(!r.ok&&r.status!==409)throw Error("save");return r.json();}
 };
 const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1};
 const outbox=createWorkspaceOutbox({...scope,device:"fixture-browser"});
@@ -23,13 +26,15 @@ const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fi
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
 function render(){
  const st=client.state(),r=st.snapshot,out=$("content");if(st.date&&st.date!==date){date=st.date;selectedSession=null;step=0;tab="Today";}out.replaceChildren();$("heading").textContent=tab;
+ out.append(el("p",offlineShell?"Offline shell · Reconnect to verify access.":shellMessage,{id:"shell-status"}));
+ if(!offlineShell&&!shellReady)out.append(button("Prepare offline opening",()=>{prepareShell();}));
  const blocked=!!st.pending||!r||!["loaded","saved"].includes(st.status);
  $("nav").replaceChildren(...["Today","Program","Workout","Progress","Recovery"].map(t=>{const b=button(t,()=>{tab=t;render();},blocked||t==="Workout"&&!selectedSession);if(t===tab)b.setAttribute("aria-current","page");return b;}));
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(st.pending){
   const n=card(st.status==="conflict"?"Another change needs review":"Save status");
   n.append(el("p",st.status==="conflict"?"Your requested change was rejected. Review the latest saved records before re-entering it.":st.pending.receipt?"The database confirmed your save. The refreshed view is unavailable.":"A pending save was kept in this browser. The result is unknown. Retry the same request, not a new entry."),el("p","Pending action: "+st.pending.command.type),el("pre",JSON.stringify(st.pending.command,null,2),{class:"workspace-source"}));
-  n.append(st.status==="conflict"?button("Review latest saved records",()=>action(()=>client.reviewConflict(true),"Latest state loaded; review before re-entering.")):button("Retry same save",()=>action(()=>client.retry(),"Saved state confirmed.")));
+  n.append(offlineShell?button("Reconnect and reopen",()=>location.reload()):st.status==="conflict"?button("Review latest saved records",()=>action(()=>client.reviewConflict(true),"Latest state loaded; review before re-entering.")):button("Retry same save",()=>action(()=>client.retry(),"Saved state confirmed.")));
   out.append(n);return;
  }
  if(st.cachedDay&&st.status==="offline-cached"){
@@ -37,9 +42,9 @@ function render(){
   n.append(el("p","Previously loaded prescription · version "+d.version+" · "+new Date(d.savedAt).toLocaleString()),el("p","Read-only. Actual results, recovery and pending changes are not included. This may be outdated."));
   const lab=el("label","Cached sample date"),sel=el("select");for(const day of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",day,{value:day}));sel.value=date;sel.addEventListener("change",()=>action(()=>client.read(sel.value),"Saved records loaded."));lab.append(sel);n.append(lab);
   for(const s of d.sessions){n.append(el("h3",s.title));for(const l of s.lines)n.append(el("p",l.raw+" · "+l.bouts+" bouts · "+l.basis+(l.rounds?" · "+l.rounds+" rounds":"")));}
-  n.append(el("pre",d.raw||"No saved prescription.",{class:"workspace-source"}),button("Reconnect and refresh",()=>action(()=>client.read(date),"Saved records loaded.")),button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));out.append(n);return;
+  n.append(el("pre",d.raw||"No saved prescription.",{class:"workspace-source"}),button("Reconnect and refresh",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")),button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));out.append(n);return;
  }
- if(!r){out.append(button("Reload saved records",()=>action(()=>client.read(date),"Saved records loaded.")));return;}
+ if(!r){out.append(button("Reload saved records",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")));return;}
  const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(()=>client.read(date),"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
  out.append(button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));
  out.append(el("p","Use Save unfinished entry before leaving a result form. Unsaved typing is not durable."));
