@@ -16,6 +16,13 @@ const sourceRoot=resolve("combined-guest-release2-source"),origin="https://bfit-
 const sizeLimit=8_000_000;
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// The browser harness explicitly advances the fictional calendar for next-day
+// running recovery. This clock seam is CI-only, never request/production time.
+const RealDate=Date;
+function fixtureClock(now){
+ assert(Number.isSafeInteger(now)&&Math.abs(now-RealDate.now())<=2*86400000,"bounded simulated fixture clock");
+ globalThis.Date=new Proxy(RealDate,{construct(target,args){return Reflect.construct(target,args.length?args:[now]);},apply(target,self,args){return new RealDate(now).toString();},get(target,key,receiver){return key==="now"?()=>now:Reflect.get(target,key,receiver);}});
+}
 function boundedFile(path,max){
  const s=lstatSync(path);assert(s.isFile()&&!s.isSymbolicLink()&&s.size<=max,"bounded regular input required");
  return readFileSync(path);
@@ -42,13 +49,14 @@ async function loadNative(){
 }
 async function reviewSource(packet,reviewNative){
  try{
-  if(!exact(packet,["snapshot","binding"])||!exact(packet.binding,["subject","tenant","epoch","intent","destinationRevision","destinationDigest","scope","sourceRevision","sourceDigest","localDigest","recordCount","retainedLocal"]))return deny();
+  if(!exact(packet,["snapshot","binding","fixtureNow"])||!exact(packet.binding,["subject","tenant","epoch","intent","destinationRevision","destinationDigest","scope","sourceRevision","sourceDigest","localDigest","recordCount","retainedLocal"]))return deny();
   const b=packet.binding;
   if(b.scope!=="initial-self-training-records"||b.destinationRevision!==0||b.recordCount!==9)return deny();
   const empty={subject:b.subject,revision:0,quarantined:false,rows:[]};
   if(await nineSnapshotDigest(empty)!==b.destinationDigest)return deny();
   const result=await reviewFreshLocalSource({observation:{status:"ready",snapshot:packet.snapshot},subject:b.subject,reviewNative});
-  if(result.status!=="local-candidate-reviewed"||result.sourceDigest!==b.sourceDigest||result.sourceRevision!==b.sourceRevision||!same(result.retainedLocal,b.retainedLocal)||result.candidate.rows.length!==b.recordCount||await nineSnapshotDigest(result.candidate)!==b.localDigest)return deny();
+  if(result.status!=="local-candidate-reviewed")return {...deny(),stage:"source-classification"};
+  if(result.sourceDigest!==b.sourceDigest||result.sourceRevision!==b.sourceRevision||!same(result.retainedLocal,b.retainedLocal)||result.candidate.rows.length!==b.recordCount||await nineSnapshotDigest(result.candidate)!==b.localDigest)return {...deny(),stage:"source-binding"};
   return {status:"server-native-source-reviewed",digest:hash(JSON.stringify(result.candidate.rows)),sourceDigest:b.sourceDigest,recordCount:b.recordCount,releaseAdmission:false,uploadAuthorized:false};
  }catch{return deny();}
 }
@@ -57,8 +65,12 @@ const packetPath=join(process.env.RUNNER_TEMP,"bfit-native-qa-source.json"),rows
 let engine;
 try{
  const packet=JSON.parse(boundedFile(packetPath,sizeLimit).toString("utf8")),rowsRaw=boundedFile(rowsPath,262144);
+ fixtureClock(packet.fixtureNow);
  engine=await loadNative();
  const r=await reviewSource(packet,engine.reviewNative);
+ if(r.status!=="server-native-source-reviewed"){
+  try{const proof=engine.reviewNative(packet.snapshot);console.log(JSON.stringify({audit:"server-native-hold",stage:r.stage||"binding-envelope",guides:proof.native.guides.map(g=>({guide:g.guide,status:g.status,safety:g.safety,interrupted:g.interrupted})),routines:proof.routines.records.map(g=>({key:g.key,status:g.semanticStatus,recoveryRequired:g.recoveryRequired})),attempt:proof.native.attempt}));}catch{console.log("server-native-hold: validator-runtime-error");}
+ }
  assert.equal(r.status,"server-native-source-reviewed","independent semantic review");
  assert.equal(r.recordCount,9);assert.equal(r.digest,hash(rowsRaw));assert.equal(r.releaseAdmission,false);
  let rejected=0;
@@ -76,4 +88,4 @@ try{
   const bad=structuredClone(packet);mutate(bad);assert.equal((await reviewSource(bad,engine.reviewNative)).status,"review-required");rejected++;
  }
  console.log(JSON.stringify({audit:"independent-server-native-source-review",sourceSeal:seal,records:r.recordCount,digest:r.digest,rejected,releaseAdmission:false}));
-}finally{if(engine)rmSync(engine.temp,{recursive:true,force:true});unlinkSync(packetPath);}
+}finally{globalThis.Date=RealDate;if(engine)rmSync(engine.temp,{recursive:true,force:true});unlinkSync(packetPath);}

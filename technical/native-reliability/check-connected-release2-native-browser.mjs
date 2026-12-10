@@ -816,7 +816,7 @@ async function aggregate(name,kind){
       assert(httpDurable&&process.env.CI==="true"&&process.env.RUNNER_TEMP&&name==="chromium");
       const payload=JSON.stringify(exported.record.payload);assert(Buffer.byteLength(payload)<=262144);
       writeFileSync(process.env.RUNNER_TEMP+"/bfit-native-qa-rows.json",payload,{flag:"wx",mode:0o600});
-      if(process.env.BFIT_SERVER_NATIVE_REVIEW==="1")writeFileSync(process.env.RUNNER_TEMP+"/bfit-native-qa-source.json",JSON.stringify({snapshot,binding:explicit.binding}),{flag:"wx",mode:0o600});
+      if(process.env.BFIT_SERVER_NATIVE_REVIEW==="1")writeFileSync(process.env.RUNNER_TEMP+"/bfit-native-qa-source.json",JSON.stringify({snapshot,binding:explicit.binding,fixtureNow:await p.evaluate(()=>Date.now())}),{flag:"wx",mode:0o600});
       console.log(JSON.stringify({audit:"native-provider-input-captured",records:9,bytes:Buffer.byteLength(payload),sha256:digest(payload),fictional:true}));
      }
      console.log(JSON.stringify({audit:"combined-native-account-lifecycle",...lifecycle,originalDeviceAndCacheExact:true}));
