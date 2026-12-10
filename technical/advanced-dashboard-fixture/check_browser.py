@@ -27,6 +27,18 @@ try:
         assert button.get_attribute("aria-pressed")=="true"
         assert page.locator("#calendar li").count()==28
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.get_by_role("button",name="View assigned workout").click()
+        page.locator("#workout").wait_for(state="visible")
+        assert page.locator("#dashboard").is_hidden()
+        assert page.locator("#workout-heading").evaluate("e=>e===document.activeElement")
+        assert "Previous comparable results · 2027-09-01" in page.locator("#workout-lines").inner_text()
+        assert "load 58 kg" in page.locator("#workout-lines").inner_text()
+        assert "load 59 kg" in page.locator("#workout-lines").inner_text()
+        assert "2 prescribed bouts · 0 recorded" in page.locator("#workout-lines").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.get_by_role("button",name="Back to overview").click()
+        assert page.locator("#open-workout").evaluate("e=>e===document.activeElement")
+        assert page.locator("#calendar li").count()==28
         page.emulate_media(color_scheme="dark")
         assert page.locator("#dashboard").is_visible()
         assert not errors
@@ -36,6 +48,13 @@ try:
         page.reload()
         page.get_by_text("Training summary unavailable. No records were changed.").wait_for()
         assert page.locator("#dashboard").is_hidden()
+        page.unroute("**/qualification-data.json")
+        raw["trends"]["28"]["revision"]-=1
+        raw["workout"]["revision"]+=1
+        page.route("**/qualification-data.json",lambda r:r.fulfill(status=200,json=raw))
+        page.reload()
+        page.get_by_text("Training summary unavailable. No records were changed.").wait_for()
+        assert page.locator("#workout").is_hidden()
         browser.close()
 finally:
     server.shutdown();server.server_close()
