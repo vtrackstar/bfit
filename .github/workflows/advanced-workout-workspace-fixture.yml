@@ -39,3 +39,11 @@ jobs:
           node --input-type=module -e "import {runSyntheticTests} from './check-session-adjustments.fixture.mjs'; console.log(runSyntheticTests(), 'adjustment assertions passed')"
           node --input-type=module -e "import {runSyntheticTests} from './check-guided-context.fixture.mjs'; console.log(runSyntheticTests(), 'guided context assertions passed')"
           node check-unified-editor-timer.mjs
+      - name: Durable client receipt and conflict tests
+        run: node --input-type=module -e "import {runSyntheticTests} from './check-durable-workspace-client.fixture.mjs'; console.log(await runSyntheticTests(), 'durable client assertions passed')"
+      - name: Install isolated Chromium test dependency
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Durable browser workspace
+        run: python check_durable_workspace_browser.py
