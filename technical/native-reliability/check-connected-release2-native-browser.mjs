@@ -480,6 +480,9 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
    if(process.env.BFIT_SQL_NATIVE_ADMISSION_WRITER==="1"){
     assert.equal(process.env.BFIT_NATIVE_ADMISSION_WRITER,"1");expected.writer.sqlSignatureCompared=true;
    }
+   if(process.env.BFIT_PRIVATE_NATIVE_SIGNED_WRITER==="1"){
+    assert.equal(process.env.BFIT_NATIVE_ADMISSION_WRITER,"1");Object.assign(expected.writer,{privateNativeDenials:12,privateNativeAppend:true,privateNativeReceipt:true,privateNativeRollback:true});
+   }
    assert.deepEqual(result,expected);
    bridgeScopes.add(result.scope);bridgeCount++;
    if(process.env.BFIT_NATIVE_ORIGIN_TRANSPORT==="1"){
@@ -660,6 +663,7 @@ async function rehearseNativeQuarantine(browser,sourcePage,accepted,record,stage
   assert.equal(head.latest.latestRevision,11);
   if(process.env.BFIT_NATIVE_ADMISSION_BRIDGE==="1"){
    assert.equal(bridgeCount,10);assert.equal(bridgeScopes.size,9);
+   if(process.env.BFIT_PRIVATE_NATIVE_SIGNED_WRITER==="1")console.log(JSON.stringify({audit:"private-native-signed-writer-all-nine",scopes:bridgeScopes.size,transitions:bridgeCount,denials:12*bridgeCount,readbackAfterWriteExpiry:true,duplicateEffects:0,rolledBack:true,hostedWriteEnabled:false,releaseAdmission:false}));
    if(process.env.BFIT_SQL_NATIVE_ADMISSION_WRITER==="1")console.log(JSON.stringify({audit:"native-sql-writer-fence-all-nine",scopes:bridgeScopes.size,transitions:bridgeCount,denials:8*bridgeCount,sqlPythonAgreement:true,finalExpiryFence:true,rolledBack:true,hostedWriteEnabled:false,releaseAdmission:false}));
    if(process.env.BFIT_NATIVE_ORIGIN_TRANSPORT==="1"){
     assert.equal(portableMilestones.size,4);assert.equal(originTransportCases.length,10);
