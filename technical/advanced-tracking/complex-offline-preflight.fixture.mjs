@@ -1,10 +1,12 @@
 // Read-only fictional multi-session admission preview. Does NOT reserve storage, authorize
 // logging, change the single-session allowlist, or generate executable replay commands.
 import {makeOfflinePacket,batchTransition} from './offline-workout-batch.fixture.mjs';
+import {checkAttempt} from './attempt-contract.mjs';
 const fail=m=>{throw Error(m);};
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,62}$/.test(x);
 const bytes=x=>new TextEncoder().encode(JSON.stringify(x)).length;
 export function previewComplexOfflineDay({scope,report,sessionIds,now}){
+ if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(now+86400000))fail('clock');
  if(!Array.isArray(sessionIds)||sessionIds.length<1||sessionIds.length>8||!sessionIds.every(id)||new Set(sessionIds).size!==sessionIds.length)fail('select distinct sessions');
  const sessions=report?.day?.workout?.sessions;
  if(!Array.isArray(sessions)||sessions.some(s=>!id(s?.id))||new Set(sessions.map(s=>s.id)).size!==sessions.length)fail('ambiguous source identity');
@@ -14,6 +16,11 @@ export function previewComplexOfflineDay({scope,report,sessionIds,now}){
   const packet=makeOfflinePacket(scope,report,s.id,now);
   // Reuse the current batch reducer's validation. Never broaden its eligibility.
   batchTransition(scope,{packet,commands:[],receipts:[],sealed:false,conflict:null,localPaused:false},{type:'read'});
+  for(const l of packet.lines){
+   if(!l.fields.length||l.fields.some(f=>typeof f.required!=='boolean'))fail('field shape');
+   // Validate metric vocabulary and modality using zero-valued synthetic shape probes only.
+   checkAttempt({id:'fixture-shape-probe',tenant:scope.tenant,subject:scope.subject,plan:'fixture-preflight-plan',revision:1,session:s.id,line:l.id,bout:1,kind:l.kind,status:'completed',basis:l.basis,protocol:l.protocol,metrics:l.fields.map(f=>({key:f.key,unit:f.unit,value:0})),supersedes:null},{tenant:scope.tenant,subject:scope.subject});
+  }
   return packet;
  });
  const rows=packets.map(p=>({
