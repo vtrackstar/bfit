@@ -2,7 +2,7 @@
 The fixed browser-to-provider identity mapping is synthetic, not live authentication.
 No hosted connection, key provisioning, migration or new storage authority.
 """
-import secrets
+import secrets,os
 from psycopg.types.json import Jsonb
 from .contracts import Hold,require
 from .store import connect
@@ -59,6 +59,10 @@ def rehearse_reviewed_writer(native_key,native_ticket,observed,base,packet,now):
             db.execute("CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{}'::jsonb $$")
             for schema in (MIGRATION,ENROLLMENT,root/"history_storage_candidate.sql",root/"history_writer_role_candidate.sql"):
                 db.execute(schema.read_text())
+            use_sql=os.environ.get("BFIT_SQL_NATIVE_ADMISSION_WRITER")=="1"
+            if use_sql:
+                from .sql_admission_writer_fixture import install,compare
+                install(db)
             db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
             for account in (X,Y):
                 db.execute("INSERT INTO bfit_training_candidate.consent VALUES (%s,true,1,2)",(account,))
@@ -75,7 +79,9 @@ def rehearse_reviewed_writer(native_key,native_ticket,observed,base,packet,now):
             def call(req=request,admission=ticket,tick=lambda:now,session=lambda _:active,interrupt=False):
                 def review(r,a,z,p):
                     envelope=dict(subject=p["sub"],session=p["session_id"],account=r["account"],intent=r["intent"],expectedRevision=r["expectedRevision"],baseDigest=raw_digest(a),candidateDigest=raw_digest(z),scope=r["delta"]["scope"],identityRevision=r["identityRevision"],consentRevision=r["consentRevision"],epoch=r["epoch"],validatorSeal=SEAL,issuedAt=now,expiresAt=now+120000)
-                    return verify_ticket(key,admission,envelope,tick())
+                    moment=tick()
+                    if use_sql:return compare(db,key,admission,envelope,moment)
+                    return verify_ticket(key,admission,envelope,moment)
                 return append(db,req,"fictional.provider.proof",config,lambda *a,**k:proof,session,lambda:1000,review,fictional=True,interrupt=interrupt)
             def denied(fn,reason):
                 try:fn()
@@ -106,4 +112,8 @@ def rehearse_reviewed_writer(native_key,native_ticket,observed,base,packet,now):
             require(db.execute("SELECT revision,digest FROM bfit_training_candidate.head WHERE account_id=%s",(Y,)).fetchone()==dict(revision=1,digest=first["digest"]),"rival changed")
         require(db.execute("SELECT to_regnamespace('bfit_training_candidate') IS NULL ok").fetchone()["ok"],"rollback schema leaked")
         require(not db.execute("SELECT 1 FROM pg_roles WHERE rolname='bfit_training_writer'").fetchone(),"rollback role leaked")
+        if use_sql:require(db.execute("SELECT to_regnamespace('bfit_admission_fixture') IS NULL ok").fetchone()["ok"],"SQL verifier schema leaked")
+    if use_sql:
+        import sys
+        print("NATIVE_SQL_WRITER_FENCE_PASS; transition="+str(rev)+"; denials=8; rollback=true; hosted_write_enabled=false",file=sys.stderr)
     return dict(writerDenials=8,exactRetryNoop=True,olderHistoryPreserved=True,rivalPreserved=True,rolledBack=True,hostedWriteEnabled=False)
