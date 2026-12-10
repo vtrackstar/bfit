@@ -19,10 +19,10 @@ export function transitionTimer(t,{type,revision,now}){
  if(t.format!==1||revision!==t.revision||!integer(now))throw Error("revision or clock");
  const v=viewTimer(t,now),n=clone(t);
  const change=(status,elapsed,anchor)=>Object.assign(n,{status,elapsed,anchor});
- if(type==="reset")change("idle",0,null);
+ if(type==="reset"){n.index=0;change("idle",0,null);}
  else if(type==="start"&&t.status==="idle")change("running",0,now);
- else if(type==="resume"&&t.status==="paused")change("running",t.elapsed,now);
- else if(type==="pause"&&t.status==="running"&&v.status!=="clock-review")change("paused",v.elapsed,null);
+ else if(type==="resume"&&t.status==="paused"&&(t.phases[t.index].ms===null||t.elapsed<t.phases[t.index].ms))change("running",t.elapsed,now);
+ else if(type==="pause"&&t.status==="running"&&v.status==="running")change("paused",v.elapsed,null);
  else if(type==="hold"&&t.status==="running"&&v.status==="clock-review")change("clock-review",t.elapsed,null);
  else if(type==="review"&&t.status==="clock-review")change("paused",t.elapsed,null);
  else if(type==="next"&&v.status==="expired"&&t.index+1<t.phases.length){n.index++;change("idle",0,null);}
