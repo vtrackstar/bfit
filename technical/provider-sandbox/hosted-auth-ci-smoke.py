@@ -8,6 +8,7 @@ BASE="https://plymigufepnnlzgybpuh.supabase.co"
 KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"  # Public client key, not a credential for privileged access.
 AUTH=BASE+"/auth/v1"
 EDGE=BASE+"/functions/v1/bfit-auth-qualification"
+SESSION=BASE+"/rest/v1/rpc/bfit_qa_session_active"
 MAX=65536
 class Hold(Exception):pass
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -20,7 +21,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -35,7 +36,7 @@ def request(method,url,*,token=None,payload=None,read=False):
             if not read:return resp.status,None
             require("application/json" in resp.headers.get("Content-Type",""),"content-type")
             raw=resp.read(MAX+1);require(len(raw)<=MAX,"response-bound")
-            obj=json.loads(raw);require(isinstance(obj,dict),"response-shape")
+            obj=json.loads(raw);require(type(obj) is bool if url==SESSION else isinstance(obj,dict),"response-shape")
             return resp.status,obj
     except urllib.error.HTTPError as e:
         # Report only recognized gateway classifications, never response contents.
@@ -68,6 +69,10 @@ def negative():
         if status not in allowed:rejected.append(stage)
         else:print(stage+": denied")
     require(not rejected,"negative-contract:"+",".join(rejected))
+    for stage,t in (("session-rpc-no-token",None),("session-rpc-invalid-token","a.b.c")):
+        status,_=request("POST",SESSION,token=t,payload={})
+        print(stage+": HTTP "+str(status),flush=True)
+        require(status in (401,403),"session-rpc-unauthorized")
     print("HOSTED_NEGATIVE_PASS")
 
 def positive():
@@ -89,6 +94,9 @@ def positive():
         print("actual-hosted-endpoint: HTTP "+str(code),flush=True)
         require(code==200 and v=={"authenticationVerified":True,"sessionRevocationVerified":False,"releaseAdmission":False,"trainingWrites":False},"hosted-endpoint")
         print("actual-hosted-endpoint: passed")
+        code,active=request("POST",SESSION,token=token,payload={},read=True)
+        require(code==200 and active is True,"active-session-row")
+        print("actual-session-row-active: passed")
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
         require(code in (200,204),"logout")
         logout_ok=True
@@ -99,7 +107,10 @@ def positive():
         code,_=request("POST",EDGE,token=token)
         require(code in (200,401,403),"post-logout-edge")
         print("post-logout-access-token: "+("still-accepted" if code==200 else "denied"))
-        print("HOSTED_POSITIVE_PASS; strict_session_revocation_verified=false; release_admission=false")
+        code,active=request("POST",SESSION,token=token,payload={},read=True)
+        require((code==200 and active is False) or code in (401,403),"revoked-session-row")
+        print("actual-session-after-logout: denied")
+        print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
         if token and not logout_ok:
             code,_=request("POST",AUTH+"/logout?scope=local",token=token)
