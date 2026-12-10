@@ -15,6 +15,13 @@ function buildDay(parse){
   return {raw,kind:"plyometric",context:{exercise:exercise.toLowerCase(),basis:basis??null,contactsPerRep:c?+c:null},segments:[{count:+a,reps:+b,role:"work"}],planned:{repetitions:reps,contacts:c&&reps!==null?reps*+c:null},warnings,status:warnings.length?"review":"candidate",actual:null,assignmentAuthorized:false};
  }
  function station(raw,rounds){
+  if(rounds&&/^per round:\s*/i.test(raw)){
+   const q=plyo(raw.replace(/^per round:\s*/i,""))??parse(raw.replace(/^per round:\s*/i,""));
+   if(q.status==="candidate"&&q.segments?.length===1&&q.segments[0].count===1&&["loaded-repetitions","bodyweight-repetitions","plyometric","isometric","mobility-active","mobility-static","throw","carry"].includes(q.kind)){
+    return {...q,raw,segments:[{...q.segments[0],count:rounds}],planned:Object.fromEntries(Object.entries(q.planned).map(([k,v])=>[k,v===null?null:v*rounds]))};
+   }
+   return {...q,raw,status:"review",warnings:[...q.warnings,"explicit per-round single-bout station required"]};
+  }
   const explicit=raw.match(/^(.{1,100})\s+x\s*(\d+)\s+per round (total|per side)$/i);
   if(explicit&&rounds&&positive(+explicit[2])){
    const [,exercise,reps,basis]=explicit;return {raw,kind:"bodyweight-repetitions",context:{exercise:exercise.toLowerCase(),basis:basis.toLowerCase()},segments:[{count:rounds,reps:+reps,role:"work"}],planned:{repetitions:rounds*+reps*(basis.toLowerCase()==="per side"?2:1)},warnings:[],status:"candidate",actual:null,assignmentAuthorized:false};
