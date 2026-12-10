@@ -124,7 +124,13 @@ function createExecution(author,ledger,projection,grant){
   const sessionIds=new Set(v.sessions.map(s=>s.id));
   return projection.project({scope,plan:v.sessions[0].plan,revision:v.revision,from:date,to:date,rows:copy(v.rows),observations:state.attempts.filter(a=>sessionIds.has(a.session)),complete:true});
  }
- return {prepare,admit,command,workload,report:()=>allowed?ledger.report(state,grant):deny("scope")};
+ function view(date){
+  if(!allowed)return deny("scope");
+  const v=[...admitted.values()].find(x=>x.date===date);if(!v)return deny("no admitted day");
+  const report=ledger.report(state,grant);
+  return copy({status:"fixture-execution-view",date,sessions:v.sessions.map(s=>({...s,status:report.sessions.find(x=>x.id===s.id),lines:s.lines.map(l=>({...l,...v.catalog.find(c=>c.lineId===l.id),attempts:report.attemptHeads.filter(a=>a.session===s.id&&a.line===l.id).sort((a,b)=>a.bout-b.bout)}))})),writeAuthorized:false,trainingAuthorized:false});
+ }
+ return {prepare,admit,command,workload,view,report:()=>allowed?ledger.report(state,grant):deny("scope")};
 }
 export const createFixtureExecution=(author,grant)=>createExecution(author,ledger,projection,grant);
 function tests(create,makeAuthor,ledger,projection){
