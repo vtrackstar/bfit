@@ -3,7 +3,7 @@ import json, subprocess, sys
 from pathlib import Path
 from .advanced_shared_admission_fixture import review, PIN, HOLD
 from .nine_family_server_preflight import raw_digest, rows
-from .advanced_shared_history_fixture import make_event,apply_event
+from .advanced_shared_history_fixture import make_event,apply_event,make_native_event,reconstruct
 root=Path(sys.argv[1]).resolve()
 assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()==PIN
 assert not subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],cwd=root,text=True).strip()
@@ -11,7 +11,7 @@ bridge=root/"technical/advanced-tracking/durable-workspace-bridge.fixture.mjs"
 scope=dict(tenant="fixture-team",subject="fixture-owner",epoch=1)
 date="2027-09-01"
 history=[]
-native=[["bfit-first-pushup-v1",'{"completed":false}']]
+native=[["bfit-first-pushup-v1",'{"completed":false}'],["bfit-weekend-warrior-v1",'{"logs":{"1-0":{"done":false,"note":"","mode":"Cardio"}}}']]
 anchor=dict(format=1,scope=scope,generation=1,revision=3,native=native,advanced=[])
 state=anchor
 events=[]
@@ -52,6 +52,18 @@ assert evaluate(proposed("record",**result(1,60)))==HOLD
 append("start",date=date,sessionId=s["id"])
 append("record",**result(1,60))
 first=replay(history,d=date)["ledger"]["attemptHeads"][0]
+# Interleave one existing native codec transition between actual advanced workout commands.
+native_next=[native[0],["bfit-weekend-warrior-v1",'{"logs":{"1-0":{"done":true,"note":"","mode":"Cardio"}}}']]
+head=dict(scope=scope,generation=state["generation"],revision=state["revision"],digest=raw_digest(state))
+native_review=dict(scope=scope,generation=state["generation"],revision=state["revision"],intent="fixture-native-completion",baseDigest=raw_digest(state),nativeDigest=raw_digest(native_next),nativeScope="restored-weekend-completed-append-v1",semanticReviewed=True,consentEnabled=True,safetyClear=True)
+try:make_native_event(state,native_next,intent="fixture-native-completion",trusted_head=head,trusted_review={**native_review,"consentEnabled":False},fictional=True)
+except ValueError:pass
+else:raise AssertionError("native consent bypass")
+ne=make_native_event(state,native_next,intent="fixture-native-completion",trusted_head=head,trusted_review=native_review,fictional=True)
+state=reconstruct(state,ne,expected_event_digest=raw_digest(ne))
+events.append(ne)
+assert state["advanced"]==history and state["native"]==native_next
+native=native_next
 assert evaluate(proposed("record",**result(1,61)))==HOLD
 append("pause",date=date)
 assert evaluate(proposed("record",**result(2,61)))==HOLD
@@ -63,11 +75,11 @@ assert first in report["ledger"]["attemptHeads"]
 assert len(report["ledger"]["attemptHeads"])==2
 assert report["ledger"]["sessions"][0]["completion"]=="completed"
 assert evaluate({**proposed("pause",date=date),"expectedVersion":0})==HOLD
-assert native==[["bfit-first-pushup-v1",'{"completed":false}']]
-assert state["advanced"]==history and state["native"]==native and state["revision"]==13
+assert native==native_next and anchor["native"][0]==native[0] and anchor["native"][1]!=native[1]
+assert state["advanced"]==history and state["native"]==native and state["revision"]==14
 restored=anchor
 for event in events:
-    restored=apply_event(restored,event,expected_event_digest=raw_digest(event))
+    restored=reconstruct(restored,event,expected_event_digest=raw_digest(event))
 assert restored==state and replay(restored["advanced"],d=date)==report
 for altered in ({**events[0],"generation":2},{**events[0],"revision":99},{**events[0],"nextDigest":"0"*64},{**events[0],"command":{**events[0]["command"],"expectedVersion":8}}):
     try:apply_event(anchor,altered,expected_event_digest=raw_digest(altered))
@@ -76,7 +88,7 @@ for altered in ({**events[0],"generation":2},{**events[0],"revision":99},{**even
 try:apply_event(state,events[0],expected_event_digest=raw_digest(events[0]))
 except ValueError:pass
 else:raise AssertionError("duplicate event accepted")
-print("Shared typed history: 10 events reconstructed, native rows unchanged, five reconstruction denials")
+print("Shared typed history: 10 advanced and one native event reconstructed, prior records preserved, six denials")
 print("Actual pinned advanced replay: 10 review-only commands, 4 semantic denials, prior result preserved; no write authorization")
 
 import os
