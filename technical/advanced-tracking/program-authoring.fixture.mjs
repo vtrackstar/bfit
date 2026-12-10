@@ -49,10 +49,25 @@ function createAuthoring(compile,summarize){
   const candidate=compile({dayId:d.id,localDate,raw:d.raw}),totals=candidate.dayId?summarize(candidate):null;
   return copy({ok:true,saved:true,version,dayRevision:d.revision,dayId:d.id,localDate,raw:d.raw,candidate,totals,review:reviews.get(d.id)??null,assignmentAuthorized:false});
  }
- function review({localDate,expectedVersion,dayRevision,raw,confirmed}={}){
+ function review({localDate,expectedVersion,dayRevision,raw,confirmed,resolutions=[]}={}){
   const p=preview(localDate);
-  if(!p.ok||!p.saved||expectedVersion!==version||dayRevision!==p.dayRevision||raw!==p.raw||confirmed!==true||p.candidate.status!=="candidate"||p.totals?.status!=="draft-projection")return deny("Resolve the flagged lines and review the current draft.");
-  const receipt={dayId:p.dayId,dayRevision,raw,reviewedVersion:version,kind:"fixture-interpretation-reviewed",assignmentAuthorized:false};
+  if(!p.ok||!p.saved||expectedVersion!==version||dayRevision!==p.dayRevision||raw!==p.raw||confirmed!==true||!Array.isArray(resolutions)||resolutions.length>200)return deny("Resolve the flagged lines and review the current draft.");
+  const source=p.raw.split(/\r?\n/),derived=source.slice(),seen=new Set();
+  const lines=p.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
+  for(const r of resolutions){
+   if(!exact(r,["line","choice"])||!Number.isSafeInteger(r.line)||seen.has(r.line))return deny("Review each line once.");
+   const l=lines.find(x=>x.sourceLine===r.line),q=l?.interpretation;
+   if(!q||q.status!=="review"||q.warnings.length!==1)return deny("Unsupported review resolution.");
+   const w=q.warnings[0];
+   if(q.kind==="loaded-repetitions"&&w==="confirm exercise identity and rep basis"&&r.choice==="total")derived[r.line-1]=source[r.line-1].trim()+" total";
+   else if(q.kind==="running-interval"&&w==="confirm whether final recovery is included"&&["include","omit"].includes(r.choice))derived[r.line-1]=source[r.line-1].trim()+"; "+r.choice+" final recovery";
+   else if(q.kind==="isometric"&&q.context.basis==="total"&&w==="intensity reference unspecified"&&r.choice==="mvc")derived[r.line-1]=source[r.line-1].trim()+" MVC";
+   else return deny("Unsupported review resolution.");
+   seen.add(r.line);
+  }
+  const candidate=compile({dayId:p.dayId,localDate,raw:derived.join("\n")});
+  if(candidate.status!=="candidate"||summarize(candidate).status!=="draft-projection")return deny("Resolve all flagged lines before reviewing.");
+  const receipt={dayId:p.dayId,dayRevision,raw,resolutions:copy(resolutions),candidate,reviewedVersion:version,kind:"fixture-interpretation-reviewed",assignmentAuthorized:false};
   reviews.set(p.dayId,receipt);return {ok:true,review:copy(receipt),assignmentAuthorized:false};
  }
  function view(){return copy({plan,version,days:[...days.values()].sort((a,b)=>a.localDate.localeCompare(b.localDate)).map(d=>({id:d.id,date:d.localDate,revision:d.revision,reviewed:reviews.has(d.id),dayType:compile({dayId:d.id,localDate:d.localDate,raw:d.raw}).dayType??"review"})),historyCount:history.length,sample:true,persisted:false,assignmentAuthorized:false});}
