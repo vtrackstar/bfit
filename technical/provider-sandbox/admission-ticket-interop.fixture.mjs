@@ -8,7 +8,9 @@ const SCOPES=new Set(["restored-conditioning-outside-append-v1","restored-50plus
 const exact=(e,fields)=>e!==null&&typeof e==="object"&&!Array.isArray(e)&&Object.keys(e).length===fields.length&&fields.every(k=>Object.hasOwn(e,k));
 const hex64=s=>typeof s==="string"&&/^[0-9a-f]{64}$/.test(s);
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
-const synthetic=s=>typeof s==="string"&&/^fixture-[A-Za-z0-9_-]{1,120}$/.test(s);
+// Exact identifiers from the rollback-only provider-history fixture; no arbitrary UUIDs.
+const fixtureUUIDs=new Set(["11111111-1111-4111-8111-111111111111","22222222-2222-4222-8222-222222222222","44444444-4444-4444-8444-444444444444","aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]);
+const synthetic=s=>typeof s==="string"&&(/^fixture-[A-Za-z0-9_-]{1,120}$/.test(s)||fixtureUUIDs.has(s));
 function valid(e,now){
  return exact(e,FIELDS)&&["subject","session","account","intent"].every(k=>synthetic(e[k]))&&["baseDigest","candidateDigest","validatorSeal"].every(k=>hex64(e[k]))&&SCOPES.has(e.scope)&&["expectedRevision","identityRevision","consentRevision","epoch","issuedAt","expiresAt"].every(k=>integer(e[k]))&&e.expectedRevision>=1&&e.identityRevision>=1&&e.epoch>=1&&integer(now)&&e.expiresAt>e.issuedAt&&e.expiresAt-e.issuedAt<=120000&&e.issuedAt<=now&&now<e.expiresAt;
 }

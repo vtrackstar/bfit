@@ -80,5 +80,9 @@ def append(db,request,token,config,verify,current,clock,review,*,fictional=False
             result="committed"
         after=resolve(token,config,verify,current,clock)
         require(after==p and identity(db,after,request)==before,"session changed")
+        # New effects must remain authorized through the final transaction fence.
+        # Exact committed retries are readback-only and require no new ticket.
+        if result=="committed":
+            require(review(request,old,new,after) is True,"native review expired or changed")
         bind(db,"","")
         return dict(status=result,revision=rev,digest=e["nextDigest"],productionEnabled=False)

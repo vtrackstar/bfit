@@ -55,10 +55,20 @@ def run(base,next_rows):
                 epoch=req["epoch"],validatorSeal="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564",
                 issuedAt=900000,expiresAt=1020000)
         observed=envelope(r,base,next_rows,proof)
-        ticket=issue(key,observed,1000000,review=lambda e:e==observed)
+        # Use a real cross-runtime signed fixture ticket in the actual local writer.
+        # The review evidence and clock remain synthetic, and no live key exists.
+        import os,subprocess
+        from pathlib import Path
+        script=Path(__file__).resolve().parents[1]/"provider-sandbox"/"admission-ticket-interop.fixture.mjs"
+        q=dict(operation="issue",key=key.hex(),envelope=observed,observed=observed,now=1000000,ticket=None)
+        proc=subprocess.run(["node",str(script)],input=json.dumps(q),text=True,capture_output=True,timeout=15,env={**os.environ,"BFIT_TICKET_INTEROP":"1"})
+        require(proc.returncode==0,"isolated WebCrypto issuance failed")
+        ticket=json.loads(proc.stdout)
+        require(ticket==issue(key,observed,1000000,review=lambda e:e==observed),"cross-runtime ticket mismatch")
         def call(req=r,session_check=lambda _:active,native=True,interrupt=False,admission=ticket,review_clock=1000000):
             def review(req,old,new,p):
-                return native and verify_ticket(key,admission,envelope(req,old,new,p),review_clock)
+                now=review_clock() if callable(review_clock) else review_clock
+                return native and verify_ticket(key,admission,envelope(req,old,new,p),now)
             return append(db,req,token,config,lambda *a,**k:proof,session_check,lambda:1000,review,fictional=True,interrupt=interrupt)
         def denied(fn,reason):
             try:fn()
@@ -77,6 +87,9 @@ def run(base,next_rows):
             rival_ticket=issue(key,dict(observed,**{field:value}),1000000,review=lambda _:True)
             denied(lambda:call(admission=rival_ticket),"native review required")
         denied(lambda:call(interrupt=True),"intentional append interruption")
+        # Valid before mutation, expired at the final fence: rollback event/head.
+        ticks=iter((1000000,1020000))
+        denied(lambda:call(review_clock=lambda:next(ticks)),"native review expired or changed")
         calls=[]
         def revoked(_):
             calls.append(1);return active if len(calls)==1 else dict(active,active=False)
@@ -85,7 +98,7 @@ def run(base,next_rows):
         # Exact existing event replay is readback only, even without a new
         # review ticket; it remains behind the normal current session fence.
         require(call(admission=None)["status"]=="replay-noop","exact receipt readback")
-        print("FIXTURE_AUTHENTICATED_HISTORY_ADMISSION_PASS; exact_event_receipt=true; new_write_requires_ticket=true; rollback=true; release_admission=false")
+        print("FIXTURE_AUTHENTICATED_HISTORY_ADMISSION_PASS; exact_event_receipt=true; new_write_requires_ticket=true; webcrypto_issued=true; expiry_at_commit_rollback=true; rollback=true; release_admission=false")
         denied(lambda:call(dict(r,intent="fixture-rival")),"stale history")
         require(db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==0,"binding leaked")
         db.execute("RESET ROLE")
