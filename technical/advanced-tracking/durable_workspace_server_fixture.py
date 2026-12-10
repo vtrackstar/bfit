@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parent
 DAY='2027-09-01'
 SCOPE=dict(tenant='fixture-team',subject='fixture-owner',epoch=1)
 ASSETS={'/durable-workout-ui.fixture.mjs':'text/javascript',
+        '/workspace-prescription-cache.fixture.mjs':'text/javascript',
         '/workspace-outbox.fixture.mjs':'text/javascript',
         '/durable-workout-editor.fixture.mjs':'text/javascript',
         '/guided-context.fixture.mjs':'text/javascript',
