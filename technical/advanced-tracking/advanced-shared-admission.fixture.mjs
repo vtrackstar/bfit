@@ -43,8 +43,8 @@ export function reviewAdvancedAppend(request,observed,{digest,replay=replayWorks
   const seen=new Set(o.history.map(c=>c.id));
   for(const [i,c] of r.commands.entries()){
    if(!c||!id(c.id)||seen.has(c.id)||c.epoch!==o.epoch||c.expectedVersion!==o.advancedRevision+i)return denied("duplicate or stale command");
-   // Native safety return and coached plan approval remain outside this domain.
-   if(c.type==="resume")return denied("shared safety return required");
+   // Shared safety actions must use the native authority; no second independent safety writer.
+   if(["pause","resume"].includes(c.type))return denied("shared safety action required");
    seen.add(c.id);
   }
   const history=[...o.history,...r.commands],after=replay({scope:scope(o),history});
