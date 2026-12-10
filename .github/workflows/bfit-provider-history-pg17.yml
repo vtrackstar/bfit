@@ -1,7 +1,7 @@
 name: Provider history PostgreSQL 17 compatibility
 on:
   push:
-    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10, candidate/isolated-native-replay-runtime-2026-12-10, candidate/hosted-sql-admission-verifier-2026-12-10, candidate/private-session-fence-2026-12-10, candidate/private-receipt-readback-2026-12-10, candidate/private-service-connection-2026-12-10, candidate/private-key-rotation-2026-12-10, candidate/private-concurrent-fences-2026-12-10, candidate/private-server-clock-2026-12-10, candidate/rotated-native-trusted-sync-2026-12-10, candidate/provider-locked-session-context-2026-12-10, candidate/receipt-consent-epoch-fence-2026-12-10, candidate/private-history-export-2026-12-10, candidate/private-history-restore-2026-12-10, candidate/bounded-history-codec-2026-12-10, candidate/private-history-erasure-2026-12-10]
+    branches: [feature/bfit-combined-account-offline-2026-12-09, candidate/hosted-all-scope-transport-2026-12-10, candidate/portable-increment-review-2026-12-10, candidate/isolated-native-replay-runtime-2026-12-10, candidate/hosted-sql-admission-verifier-2026-12-10, candidate/private-session-fence-2026-12-10, candidate/private-receipt-readback-2026-12-10, candidate/private-service-connection-2026-12-10, candidate/private-key-rotation-2026-12-10, candidate/private-concurrent-fences-2026-12-10, candidate/private-server-clock-2026-12-10, candidate/rotated-native-trusted-sync-2026-12-10, candidate/provider-locked-session-context-2026-12-10, candidate/receipt-consent-epoch-fence-2026-12-10, candidate/private-history-export-2026-12-10, candidate/private-history-restore-2026-12-10, candidate/bounded-history-codec-2026-12-10, candidate/private-history-erasure-2026-12-10, candidate/private-backup-reconciliation-2026-12-10]
     paths:
       - 'technical/provider-sandbox/**'
       - 'technical/backend/**'
@@ -75,11 +75,14 @@ jobs:
       - name: Qualify distinct private restore-copy review
         run: python -m unittest -v technical.backend.test_private_history_restore_fixture
       - name: Qualify bounded Unicode codec near byte limit
-        if: github.ref_name == 'candidate/bounded-history-codec-2026-12-10' || github.ref_name == 'candidate/private-history-erasure-2026-12-10'
+        if: github.ref_name == 'candidate/bounded-history-codec-2026-12-10' || github.ref_name == 'candidate/private-history-erasure-2026-12-10' || github.ref_name == 'candidate/private-backup-reconciliation-2026-12-10'
         run: python -m unittest -v technical.backend.test_bounded_history_codec_candidate
       - name: Qualify private history erasure and expiry rollback
-        if: github.ref_name == 'candidate/private-history-erasure-2026-12-10'
+        if: github.ref_name == 'candidate/private-history-erasure-2026-12-10' || github.ref_name == 'candidate/private-backup-reconciliation-2026-12-10'
         run: python -m unittest -v technical.backend.test_private_history_erasure_fixture
+      - name: Qualify independent signed deletion-ledger backup reconciliation
+        if: github.ref_name == 'candidate/private-backup-reconciliation-2026-12-10'
+        run: python -m unittest -v technical.backend.test_private_backup_reconciliation_fixture
   portable-replay-build-only:
     if: github.ref_name == 'candidate/portable-increment-review-2026-12-10'
     runs-on: ubuntu-24.04
