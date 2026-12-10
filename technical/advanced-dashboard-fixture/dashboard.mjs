@@ -58,6 +58,7 @@ function openWorkout(){
  $("dashboard").hidden=true;$("workout").hidden=false;$("workout-heading").focus();
 }
 try{
- const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit"});if(!r.ok)throw Error("data missing");data=await r.json();if(!valid(data)||!validWorkout(data.workout,data.periods["7"]))throw Error("data mismatch");
+ const nonce=document.querySelector('meta[name="overview-nonce"]')?.content;
+ const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit",headers:nonce?{"X-Overview-Nonce":nonce}:{}});if(!r.ok)throw Error("data missing");data=await r.json();if(!valid(data)||!validWorkout(data.workout,data.periods["7"]))throw Error("data mismatch");
  let days=7;render(days);document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{days=Number(b.dataset.period);render(days);}));$("series").addEventListener("change",()=>renderChart(days));$("open-workout").addEventListener("click",openWorkout);$("back-dashboard").addEventListener("click",()=>{$("workout").hidden=true;$("dashboard").hidden=false;$("open-workout").focus();});$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
 }catch{$("dashboard").hidden=true;$("status").textContent="Training summary unavailable. No records were changed.";}
