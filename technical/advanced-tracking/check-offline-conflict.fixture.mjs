@@ -1,4 +1,4 @@
-import {batchTransition,syncOfflineBatch,reviewOfflineConflict,archiveOfflineConflict,exportOfflineRecovery} from "./offline-workout-batch.fixture.mjs";
+import {batchTransition,syncOfflineBatch,reviewOfflineConflict,archiveOfflineConflict,exportOfflineRecovery,removeRecoveryArchive} from "./offline-workout-batch.fixture.mjs";
 import {replayWorkspace} from "./durable-workspace-replay.fixture.mjs";
 export async function runSyntheticTests(){
  const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1},device={...scope,device:"fixture-browser"},date="2027-09-01";let history=[],serial=0,n=0,batch=null,now=100000,lose=false;
@@ -42,5 +42,10 @@ export async function runSyntheticTests(){
  ok(JSON.stringify(archive.batch)===JSON.stringify(original)&&JSON.stringify(batch)===JSON.stringify(original));
  ok(report().ledger.attemptHeads.length===1&&report().ledger.sessions[0].completion===null);
  archive.batch.commands[1].values.load=999;ok(batch.commands[1].values.load===60);
+ const clean=archiveOfflineConflict(device,batch,{reports:[r],review,confirmed:true,now});
+ const second={...copy(clean),archivedAt:now+1};
+ reject(()=>removeRecoveryArchive(device,[clean,second],clean,false));reject(()=>removeRecoveryArchive({...device,subject:"fixture-other"},[clean],clean,true));
+ reject(()=>removeRecoveryArchive(device,[clean],second,true));reject(()=>removeRecoveryArchive(device,[clean,clean],clean,true));
+ const kept=removeRecoveryArchive(device,[clean,second],clean,true);ok(kept.length===1&&kept[0].archivedAt===now+1);ok(removeRecoveryArchive(device,[clean],clean,true).length===0);ok(clean.batch.commands.length===4&&batch.commands.length===4);
  return n;
 }
