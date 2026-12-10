@@ -17,6 +17,7 @@ CONSENT=BASE+"/rest/v1/rpc/bfit_account_initialize_consent"
 CONTROL=BASE+"/rest/v1/rpc/bfit_account_control"
 HISTORY_LINK=BASE+"/rest/v1/rpc/bfit_qa_history_link"
 HISTORY_READ=BASE+"/rest/v1/rpc/bfit_qa_history_read"
+HISTORY_APPEND=BASE+"/rest/v1/rpc/bfit_qa_history_append"
 MARKER={"kind":"fictional-workout-probe","completed":True,"reps":5}
 HOLD={"status":"review-required","releaseAdmission":False}
 MAX=65536
@@ -31,7 +32,7 @@ def require(ok,stage):
     if not ok:raise Hold(stage)
 
 def request(method,url,*,token=None,payload=None,read=False):
-    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ),"fixed-destination")
+    require(url in (AUTH+"/user",AUTH+"/token?grant_type=password",AUTH+"/token?grant_type=refresh_token",AUTH+"/logout?scope=local",EDGE,SESSION,SYNC,NATIVE,ENROLL,CONSENT,CONTROL,HISTORY_LINK,HISTORY_READ,HISTORY_APPEND),"fixed-destination")
     h={"apikey":KEY,"Accept":"application/json","Cache-Control":"no-store"}
     if token is not None:
         require(isinstance(token,str) and len(token)<=8192 and re.fullmatch(r"[A-Za-z0-9_.-]+",token),"token-shape")
@@ -87,6 +88,60 @@ def control_step(token,a,op,state,life,enabled):
     after=control_state(token,a)
     require(after==dict(expected,status="account-state"),"control-readback-"+op)
     return after
+
+def qa_increment(token,aid):
+    # One fixed, repeatable fictional completion, never auto-select another.
+    key="bfit-weekend-warrior-v1";visit="1-1"
+    rid="9f03e305-4360-4dcf-8e21-1b0c44925fd8"
+    def compact(x):return json.dumps(x,ensure_ascii=False,separators=(",",":"),allow_nan=False)
+    def hash_raw(x):return hashlib.sha256(x.encode("utf-8")).hexdigest()
+    def read(t):
+        code,v=request("POST",HISTORY_READ,token=t,payload={"p_account":aid},read=True)
+        require(code==200 and isinstance(v,dict) and v.get("status")=="readback" and v.get("releaseAdmission") is False and v.get("digest")==hash_raw(v["payload"]),"increment-read")
+        return v
+    def call(t,s,payload,*,rev=1,digest=None,account=None,intent=rid,explicit=True):
+        return request("POST",HISTORY_APPEND,token=t,payload={"p_account":account or aid,"p_intent":intent,"p_expected_revision":rev,"p_expected_digest":digest,"p_identity_revision":s["identityRevision"],"p_consent_revision":s["consentRevision"],"p_epoch":s["epoch"],"p_payload":payload,"p_explicit":explicit},read=True)
+    initial=control_state(token,aid)
+    require(initial["lifecycle"]=="active" and initial["enabled"] is False,"increment-disabled-baseline")
+    try:
+        enabled=control_step(token,aid,"enable-sync",initial,"active",True)
+        latest=read(token);require(latest["revision"] in (1,2),"increment-fixture-revision")
+        rows=json.loads(latest["payload"])
+        require(len(rows)==9 and len({x[0] for x in rows})==9,"increment-inventory")
+        old=json.loads(dict(rows)[key]);entry=old["logs"][visit]
+        require(entry["note"]=="" and not entry.get("interrupted") and entry["done"] is (latest["revision"]==2),"increment-blank-visit")
+        def variant(done,invalid=False):
+            r=json.loads(latest["payload"]);v=json.loads(dict(r)[key]);v["logs"][visit]["done"]=done
+            if invalid:v["logs"][visit]["note"]="Fictional unauthorized edit"
+            return compact([[k,compact(v) if k==key else raw] for k,raw in r])
+        parent=variant(False);candidate=variant(True);base=hash_raw(parent);target=hash_raw(candidate)
+        require(latest["payload"]==(parent if latest["revision"]==1 else candidate),"increment-exact-native-serialization")
+        expected={"revision":2,"digest":target,"releaseAdmission":False}
+        for t in (None,"a.b.c"):
+            code,_=call(t,enabled,candidate,digest=base);require(code in (401,403),"increment-unauthorized")
+        require(call(token,initial,candidate,digest=base)==(200,HOLD),"increment-stale-consent")
+        require(call(token,enabled,candidate,digest=base,explicit=False)==(200,HOLD),"increment-explicit")
+        require(call(token,enabled,candidate,digest=base,account=str(uuid.uuid4()))==(200,HOLD),"increment-foreign")
+        require(call(token,enabled,candidate,digest="0"*64)==(200,HOLD),"increment-wrong-parent")
+        require(call(token,enabled,variant(True,True),digest=base)==(200,HOLD),"increment-unrelated-edit")
+        require(call(token,enabled,parent,digest=base)==(200,HOLD),"increment-no-change")
+        require(call(token,enabled,candidate,digest=base)==(200,{"status":"committed" if latest["revision"]==1 else "replay-noop",**expected}),"increment-commit")
+        require(call(token,enabled,candidate,digest=base)==(200,{"status":"replay-noop",**expected}),"increment-replay")
+        require(call(token,enabled,candidate,digest=base,intent=str(uuid.uuid4()))==(200,HOLD),"increment-stale-competing")
+        require(read(token)=={"status":"readback","payload":candidate,**expected},"increment-exact-readback")
+        paused=control_step(token,aid,"pause",enabled,"paused",False)
+        require(call(token,paused,candidate,digest=base)==(200,HOLD),"increment-paused")
+        resumed=control_step(token,aid,"resume",paused,"active",False)
+        require(call(token,resumed,candidate,digest=base)==(200,HOLD),"increment-resume-disabled")
+        require(request("POST",HISTORY_READ,token=token,payload={"p_account":aid},read=True)==(200,HOLD),"increment-disabled-read")
+        print("HOSTED_DURABLE_INCREMENT_PASS; native_weekend_completion=true; immutable_parent=true; replay_noop=true; conflicting_intent_denied=true; exact_readback=true; release_admission=false")
+        return call,enabled,candidate,base
+    finally:
+        current=control_state(token,aid)
+        if current["lifecycle"]=="active" and current["enabled"]:
+            current=control_step(token,aid,"pause",current,"paused",False)
+        if current["lifecycle"]=="paused":
+            control_step(token,aid,"resume",current,"active",False)
 
 def negative():
     rejected=[]
@@ -188,6 +243,7 @@ def positive():
         probe_started=False
         require(sync_call(token,rid,"read")==(200,HOLD),"sync-cleanup-readback")
         print("actual-fictional-sync-commit-readback-replay-conflict-cleanup: passed")
+        append_call,append_state,append_payload,append_parent=qa_increment(token,aid)
         code,_=request("POST",AUTH+"/logout?scope=local",token=token)
         require(code in (200,204),"logout")
         logout_ok=True
@@ -209,6 +265,8 @@ def positive():
             require((code==200 and v==HOLD) or code in (401,403),"revoked-account-operation")
         code,v=control_call(token,aid)
         require((code==200 and v==HOLD) or code in (401,403),"revoked-control-operation")
+        code,v=append_call(token,append_state,append_payload,digest=append_parent)
+        require((code==200 and v==HOLD) or code in (401,403),"increment-revoked-session")
         print("actual-account-operations-after-logout: denied")
         print("HOSTED_POSITIVE_PASS; session_gate_verified=true; release_admission=false")
     finally:
