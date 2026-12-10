@@ -296,7 +296,7 @@ jobs:
     if: ${{ !cancelled() && github.ref_name == 'feature/bfit-combined-account-offline-2026-12-09' && needs.sealed-candidate.outputs.sync_qualified == 'true' }}
     needs: sealed-candidate
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -369,7 +369,13 @@ jobs:
           BFIT_SERVER_NATIVE_REVIEW: '1'
           BFIT_NATIVE_ADMISSION_BRIDGE: '1'
           BFIT_NATIVE_ADMISSION_WRITER: '1'
+          BFIT_NATIVE_ORIGIN_TRANSPORT: '1'
         run: |
+          node technical/provider-sandbox/build-portable-native-review.mjs
+          node technical/provider-sandbox/build-portable-increment-replay-candidate.mjs
+          for file in "$RUNNER_TEMP"/bfit-portable-increment-replay-candidate/*.mjs; do node --check "$file"; done
+          python -m py_compile technical/backend/run_native_origin_transport_parity.py
+          node --check technical/provider-sandbox/check-portable-native-increment-origin.fixture.mjs
           python -m unittest technical.backend.test_hosted_native_admission_bridge_fixture
           python -m py_compile technical/backend/native_admission_writer_rehearsal.py technical/backend/run_native_admission_bridge_qualification.py
           node --check technical/combined-qualification/durable-initial-http-fixture.mjs
@@ -380,7 +386,6 @@ jobs:
           BFIT_SERVER_NATIVE_REVIEW: '1'
           TZ: America/New_York
         run: |
-          node technical/provider-sandbox/build-portable-native-review.mjs
           node technical/provider-sandbox/check-portable-native-review.mjs
           node technical/provider-sandbox/check-hosted-native-preflight.mjs
           node technical/provider-sandbox/build-hosted-native-deployment.mjs
