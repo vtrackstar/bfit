@@ -45,6 +45,10 @@ function createExecution(author,ledger,projection,grant){
    const ctx={...common,kind,sourceExercise:r.setup.sourceExercise,equipment:r.setup.equipment,target:r.setup.target,setType:r.setup.setType,reps:seg.reps,loadKg:p.context.load.value*(p.context.load.unit==="lb"?.45359237:1)};
    return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count,loggingFields:[field("reps","repetitions",true),field("load","kg"),field("rpe","0-10"),...(working?[field(metric,"sets")]:[])],exposures:working?[exposure(measure,"sets",metric,1)]:[]};
   }
+  if(p.kind==="specialized-jump"&&r.quality==="jump-technique"&&r.basis==="total"&&exact(r.setup,["drill","surface","approachSteps","measurement","environment"])&&r.setup.drill===p.context.drill&&id(r.setup.surface)&&r.setup.approachSteps===p.context.approachSteps&&["tape","laser"].includes(r.setup.measurement)&&["indoor","outdoor"].includes(r.setup.environment)&&num(seg.reps,1,1000)){
+   const kind="jump",ctx={...common,kind,drill:r.setup.drill,surface:r.setup.surface,approachSteps:r.setup.approachSteps,measurement:r.setup.measurement,environment:r.setup.environment};
+   return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count*seg.reps,loggingFields:[field("jump_mark","m",true),...(r.setup.environment==="outdoor"?[field("wind","m/s")]:[])],exposures:[]};
+  }
   if(p.kind==="jump-attempt"&&r.quality==="jump-technique"&&exact(r.setup,["event","surface","approachSteps","measurement"])&&["long-jump","triple-jump"].includes(r.setup.event)&&id(r.setup.surface)&&r.setup.approachSteps===p.context.approachSteps&&["tape","laser"].includes(r.setup.measurement)&&num(seg.reps,1,1000)){
    const kind="jump",ctx={...common,kind,event:r.setup.event,surface:r.setup.surface,approachSteps:r.setup.approachSteps,measurement:r.setup.measurement};
    return {ctx,kind,basis:r.basis,role:r.role,bouts:seg.count*seg.reps,loggingFields:[field("jump_mark","m",true),field("wind","m/s")],exposures:[]};
@@ -112,9 +116,10 @@ function createExecution(author,ledger,projection,grant){
   if(previous&&JSON.stringify(previous.evidence)===JSON.stringify(evidence))return copy(previous.preview);
   const localContexts=new Map(contexts);let next=seq;
   const allocate=prefix=>`fixture-${prefix}-${++next}`;
-  const sessionDefs=[],rows=[],catalog=[];
+  const sessionDefs=[],rows=[],catalog=[],sessionMeta=[];
   for(const [i,s] of candidate.sessions.entries()){
    const sid=allocate("occ"),ls=[];
+   sessionMeta.push({id:sid,title:s.title,purpose:s.purpose});
    for(const b of s.blocks)for(const l of b.lines){
     for(const original of resolved.find(x=>x.line.id===l.id).mappings){
     for(const basis of (original.basis==="per-side"?["left","right"]:[original.basis])){
@@ -124,7 +129,7 @@ function createExecution(author,ledger,projection,grant){
     catalog.push({lineId:lid,draftLineId:l.id,segment:x.segment??null,segmentRole:x.segmentRole??null,group:b.type==="ordinary"?null:{id:b.id,type:b.type,rounds:b.rounds},raw:p.raw.split(/\r?\n/)[l.sourceLine-1],interpretedRaw:l.raw,context:copy(x.ctx),protocol,role:x.role,loggingFields:x.loggingFields??(x.kind==="sprint"?[{key:"distance",unit:"m",required:true},...(x.ctx.timing==="none"?[]:[{key:"elapsed",unit:"s",required:false}])]:[{key:"hold",unit:"s",required:true},{key:"rpe",unit:"0-10",required:false}])});
     for(let bout=1;bout<=x.bouts;bout++)for(const m of (x.exposures??[{measure:x.measure,unit:x.unit,metric:x.metric,amount:x.amount}])){if(m.omitLast&&bout===x.bouts)continue;rows.push({id:allocate("exposure"),...scope,plan,revision:p.dayRevision,session:sid,line:lid,bout,date,measure:m.measure,unit:m.unit,amount:m.amount,role:x.role,context:protocol,source:"planned",kind:x.kind,basis:x.basis,protocol,mapping:"fixture-reviewed-v1",actualMetric:m.metric});}
    }}}
-   sessionDefs.push({id:sid,plan,revision:p.dayRevision,date,order:i+1,kind:"training",lines:ls});
+   sessionDefs.push({id:sid,plan,revision:p.dayRevision,date,order:i+1,kind:s.purpose==="competition"?"competition":s.purpose==="recovery"?"recovery":"training",lines:ls});
   }
   // Presentation order only. A group header never creates an attempt or a workload row.
   const sequences=sessionDefs.map(s=>{
@@ -140,7 +145,7 @@ function createExecution(author,ledger,projection,grant){
    return {sessionId:s.id,steps};
   });
   const token=allocate("review");
-  const preview={status:"fixture-executable-preview",token,dayId:p.dayId,date,revision:p.dayRevision,raw:p.raw,sessions:sessionDefs,rows,catalog,sequences,writeAuthorized:false,trainingAuthorized:false};
+  const preview={status:"fixture-executable-preview",token,dayId:p.dayId,date,revision:p.dayRevision,raw:p.raw,sessions:sessionDefs,sessionMeta,rows,catalog,sequences,writeAuthorized:false,trainingAuthorized:false};
   seq=next;for(const [k,v] of localContexts)contexts.set(k,v);
   pending.set(p.dayId,{evidence,preview:copy(preview)});return copy(preview);
  }
@@ -179,7 +184,7 @@ function createExecution(author,ledger,projection,grant){
   if(!allowed)return deny("scope");
   const v=[...admitted.values()].find(x=>x.date===date);if(!v)return deny("no admitted day");
   const report=ledger.report(state,grant);
-  return copy({status:"fixture-execution-view",date,sessions:v.sessions.map(s=>({...s,status:report.sessions.find(x=>x.id===s.id),sequence:v.sequences.find(x=>x.sessionId===s.id).steps,lines:s.lines.map(l=>({...l,...v.catalog.find(c=>c.lineId===l.id),attempts:report.attemptHeads.filter(a=>a.session===s.id&&a.line===l.id).sort((a,b)=>a.bout-b.bout)}))})),writeAuthorized:false,trainingAuthorized:false});
+  return copy({status:"fixture-execution-view",date,sessions:v.sessions.map(s=>({...s,...v.sessionMeta.find(x=>x.id===s.id),status:report.sessions.find(x=>x.id===s.id),sequence:v.sequences.find(x=>x.sessionId===s.id).steps,lines:s.lines.map(l=>({...l,...v.catalog.find(c=>c.lineId===l.id),attempts:report.attemptHeads.filter(a=>a.session===s.id&&a.line===l.id).sort((a,b)=>a.bout-b.bout)}))})),writeAuthorized:false,trainingAuthorized:false});
  }
  function record({date,sessionId,lineId,bout,status,values,correctionId=null}={}){
   const v=view(date),session=v.sessions?.find(s=>s.id===sessionId),line=session?.lines.find(l=>l.id===lineId);
