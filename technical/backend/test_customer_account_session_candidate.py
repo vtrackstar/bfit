@@ -346,6 +346,45 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 db.execute("UPDATE bfit_training_candidate.event SET body=jsonb_set(body,'{newRaw}',to_jsonb(repeat('x',8388609))) WHERE revision=2")
                 self.assertEqual(history_call(history_snapshot),held)
             print("BFIT_CUSTOMER_NATIVE_HISTORY_READER_PASS; actual_postgres=true; exact_replay=true; rollback_only=true; hosted=false")
+            # New program initialization is separate from replacing an existing
+            # family. Keep prior exact records and reuse the same intent namespace.
+            db.execute((ROOT.parents[1]/"customer-native-family-addition-candidate.sql").read_text())
+            from technical.backend.customer_receipt_executor import _execute_receipt_locked
+            from technical.backend.customer_history_executor import _execute_history_locked
+            from technical.backend.customer_native_replay_review import canonical
+            with db.transaction(force_rollback=True):
+                c=db.execute("SELECT current_setting('fixture.jwt',true)::jsonb AS claims").fetchone()["claims"]
+                db.execute("SELECT set_config('request.jwt.claims','',true)")
+                prior=record(16)
+                addition=canonical(sorted(json.loads(prior)+[["bfit-first-pullup-v1",'{"history":[]}']]))
+                later=canonical(sorted(json.loads(record(17))+[["bfit-first-pullup-v1",'{"history":[]}']]))
+                add_intent=str(uuid4())
+                p=dict(operation="add-family",account=aid,request=add_intent,identityRevision=enabled["identityRevision"],consentRevision=enabled["consentRevision"],epoch=enabled["epoch"],explicit=True,sourceDigest="d"*64,baseRevision=17,baseDigest=sha(prior),priorRaw=prior,nextRaw=addition,nextDigest=sha(addition))
+                cmd={"claims":c,"review":p}
+                # Structural fixture only, no claim of real native initialization.
+                def run_write(command):
+                    with db.transaction():
+                        return _execute_write_locked(db,command,fixture_review(command))
+                for invalid in (dict(p,operation="increment"),dict(p,nextRaw=prior,nextDigest=sha(prior)),dict(p,nextRaw=later,nextDigest=sha(later))):
+                    with self.assertRaises(ControlHold):run_write(dict(cmd,review=invalid))
+                self.assertEqual(run_write(dict(cmd,review=dict(p,account=B))),held)
+                self.assertEqual(run_write(cmd),{"status":"committed","revision":18,"digest":sha(addition),"releaseAdmission":False})
+                self.assertEqual(run_write(cmd)["status"],"replay-noop")
+                next_cmd=dict(cmd,review=dict(p,operation="increment",baseRevision=18,baseDigest=sha(addition),priorRaw=addition,nextRaw=later,nextDigest=sha(later)))
+                self.assertEqual(run_write(next_cmd),held) # same intent cannot change operation
+                next_cmd["review"]["request"]=str(uuid4())
+                self.assertEqual(run_write(next_cmd)["status"],"committed")
+                with db.transaction():
+                    self.assertEqual(_execute_receipt_locked(db,{"claims":c,"name":"increment-receipt","args":[aid,add_intent,17,sha(prior),sha(addition),"d"*64]})["status"],"receipt-verified")
+                with db.transaction():
+                    recovered=_execute_history_locked(db,{"claims":c,"account":aid})
+                self.assertEqual(recovered["rows"],json.loads(later))
+                self.assertEqual(recovered["revision"],19)
+                self.assertEqual(recovered["digest"],sha(later))
+                self.assertEqual(db.execute("SELECT body->>'domain' AS domain FROM bfit_training_candidate.event WHERE revision=18").fetchone()["domain"],"customer-native-family-addition-v1")
+                for role in ("anon","authenticated","service_role",history_gateway,receipt_gateway):
+                    self.assertFalse(db.execute("SELECT has_function_privilege(%s,'bfit_account.customer_add_reviewed_native_family(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean)','EXECUTE') AS allowed",(role,)).fetchone()["allowed"])
+                print("BFIT_CUSTOMER_NEW_FAMILY_SQL_PASS; actual_postgres=true; structural_fixture=true; independent_replay=true; rollback_only=true; hosted=false")
             # Optional actual guest-browser source qualification, same disposable
             # database transaction. Packet is process-local CI evidence from
             # the sealed reviewer; never a customer-supplied proof API.
