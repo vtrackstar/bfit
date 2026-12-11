@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "status": "diagnostic-only",
+  "releaseAdmission": false,
+  "entries": [
+    "technical/nutrition/diary-preview.html",
+    "technical/nutrition/habit-preview.html"
+  ],
+  "assets": [
+    "assets/bfit-design.css",
+    "technical/nutrition/diary-preview.html",
+    "technical/nutrition/diary-preview.mjs",
+    "technical/nutrition/diary-core.mjs",
+    "technical/nutrition/diary-history.mjs",
+    "technical/nutrition/nutrition-core.mjs",
+    "technical/nutrition/habit-preview.html",
+    "technical/nutrition/habit-preview.mjs",
+    "technical/nutrition/habit-core.mjs",
+    "technical/nutrition/nutrition-habits.json"
+  ],
+  "optionalExistingNavigation": [
+    "./",
+    "guides/understanding-macros/"
+  ],
+  "exclude": [
+    "supporting-habits.draft.json",
+    "nutrition-local-adapter.mjs",
+    "nutrition-backup-review.mjs",
+    "diary-storage-contract.mjs",
+    "private records",
+    "test files",
+    "source workbooks",
+    "credentials"
+  ],
+  "notes": "Candidate preview asset closure only. Existing app packager/worker and explicit approved content required before activation. No new cache or worker."
+}
