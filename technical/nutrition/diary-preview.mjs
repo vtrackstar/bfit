@@ -16,9 +16,11 @@ const catalog=[
 // Fictional portion weights exercise the UI without admitting held USDA records.
 catalog[0].portions=[{id:"sample-cup",label:"1 cup, cooked",grams:160,evidence:"Fictional sample portion"}];
 catalog[1].portions=[{id:"sample-piece",label:"1 piece",grams:85,evidence:"Fictional sample portion"}];
-let state=empty(),selected=null,editing=null,editBaseline=null,seq=0,filter="all",searchLimit=30,lastRemoval=null;const favorite=new Set(),recipes=[];let ingredients=[],activeRecipeTemplate="",pendingRecipeTemplate=null;
+let state=empty(),selected=null,editing=null,editBaseline=null,seq=0,filter="all",searchLimit=30,lastRemoval=null;const favorite=new Set(),recipes=[];
+const favoriteKey=f=>JSON.stringify([f.id,f.version]);
+function readFavorites(bundle){favorite.clear();for(const f of bundle.nutrition.favorites??[])favorite.add(favoriteKey(f));}let ingredients=[],activeRecipeTemplate="",pendingRecipeTemplate=null;
 const shared=connectPreview("diary");let sharedVersion=shared?.read()??null;
-if(sharedVersion){state=sharedVersion.bundle.nutrition.diary;catalog.push(...sharedVersion.bundle.nutrition.customFoods);recipes.push(...sharedVersion.bundle.nutrition.recipes);}
+if(sharedVersion){readFavorites(sharedVersion.bundle);state=sharedVersion.bundle.nutrition.diary;catalog.push(...sharedVersion.bundle.nutrition.customFoods);recipes.push(...sharedVersion.bundle.nutrition.recipes);}
 const uid=()=>shared?"preview-"+crypto.randomUUID():"preview-"+(++seq);
 const dt=new Date();$("date").value=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,"0"),String(dt.getDate()).padStart(2,"0")].join("-");
 let activeDay=$("date").value,pendingNavigation=null;
@@ -27,7 +29,7 @@ const number=id=>{const v=$(id).value;return v.trim()===""?null:Number(v);};
 function sharedWrite(command){
  const r=shared.apply(sharedVersion.sharedRevision,sharedVersion.bundle.revision,command);
  if(!r.ok)throw Error(r.error||"shared-save");
- sharedVersion=shared.read();state=sharedVersion.bundle.nutrition.diary;
+ sharedVersion=shared.read();readFavorites(sharedVersion.bundle);state=sharedVersion.bundle.nutrition.diary;
 }
 const customFoods=()=>catalog.filter(f=>f.source.kind==="user-estimate");
 const act=(a,library=null)=>{if(shared)sharedWrite(library?{type:"diary-with-library",action:a,...library}:{type:"diary",action:a});else state=apply(state,state.revision,a);lastRemoval=null;render();};
@@ -35,7 +37,7 @@ function saveLibrary(foods,nextRecipes){if(shared)sharedWrite({type:"save-librar
 if(shared){
  const intro=document.querySelector("main > p");if(intro)intro.textContent="Combined sample. Use made-up information only. Switching sections keeps the sample; reloading the whole rehearsal clears it.";
  for(const a of document.querySelectorAll("main a[href]")){if(!a.getAttribute("href").startsWith("#")){a.target="_blank";a.rel="noopener noreferrer";}}
- window.addEventListener("bfit-sample-refresh",()=>{const next=shared.read();if(next.sharedRevision===sharedVersion.sharedRevision)return;const changed=JSON.stringify(next.bundle.nutrition.customFoods)!==JSON.stringify(sharedVersion.bundle.nutrition.customFoods)||JSON.stringify(next.bundle.nutrition.recipes)!==JSON.stringify(sharedVersion.bundle.nutrition.recipes);sharedVersion=next;state=next.bundle.nutrition.diary;if(changed){catalog.splice(4,catalog.length-4,...next.bundle.nutrition.customFoods);recipes.splice(0,recipes.length,...next.bundle.nutrition.recipes);refreshIngredients();refreshRecipes();}search();render();});
+ window.addEventListener("bfit-sample-refresh",()=>{const next=shared.read();if(next.sharedRevision===sharedVersion.sharedRevision)return;const changed=JSON.stringify(next.bundle.nutrition.customFoods)!==JSON.stringify(sharedVersion.bundle.nutrition.customFoods)||JSON.stringify(next.bundle.nutrition.recipes)!==JSON.stringify(sharedVersion.bundle.nutrition.recipes);sharedVersion=next;readFavorites(next.bundle);state=next.bundle.nutrition.diary;if(changed){catalog.splice(4,catalog.length-4,...next.bundle.nutrition.customFoods);recipes.splice(0,recipes.length,...next.bundle.nutrition.recipes);refreshIngredients();refreshRecipes();}search();render();});
 }
 function safe(fn){try{fn();}catch{status("Couldn't complete that action. Check the day, food and amount, then try again.");}}
 const normalize=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
@@ -58,7 +60,7 @@ function amountHint(f,prefix){
 function choose(f){selected=f;$("chosen").textContent=f.name+" — "+describeFood(f).detail;unitChoices(f,$("food-unit"));$("food-amount").value=defaultAmount(f,$("food-unit").value);amountHint(f,"food");}
 function search(){
  for(const [id,kind] of [["recent","recent"],["favorites","favorite"],["all-foods","all"]])$(id).setAttribute("aria-pressed",String(filter===kind));
- const pool=filter==="recent"?recentFoods(catalog,state.entries):filter==="favorite"?catalog.filter(f=>favorite.has(f.id)):catalog;
+ const pool=filter==="recent"?recentFoods(catalog,state.entries):filter==="favorite"?catalog.filter(f=>favorite.has(favoriteKey(f))):catalog;
  const result=searchPage(pool,$("query").value,{limit:Math.min(searchLimit,100),order:filter==="recent"?"input":"relevance"}),rows=result.rows;
  $("search-count").textContent=result.total?"Showing "+rows.length+" of "+result.total+" foods":"";
  $("more-foods").hidden=!result.hasMore||searchLimit>=100;
@@ -74,14 +76,15 @@ function search(){
   $("results").append(li);return;
  }
  for(const {food:f,detail} of rows){
-  const li=create("li"),pick=button(f.name,()=>{choose(f);$("food-amount").focus();}),fav=button(favorite.has(f.id)?"Remove favorite":"Add favorite",()=>{
-   favorite.has(f.id)?favorite.delete(f.id):favorite.add(f.id);search();
+  const li=create("li"),pick=button(f.name,()=>{choose(f);$("food-amount").focus();}),fav=button(favorite.has(favoriteKey(f))?"Remove favorite":"Add favorite",()=>{
+   const key=favoriteKey(f),value=!favorite.has(key);
+   if(shared){try{sharedWrite({type:"favorite",id:f.id,version:f.version,value});}catch{status("Could not save favorite. Try again.");return;}}else if(value)favorite.add(key);else favorite.delete(key);search();
    // Preserve keyboard position when the list is replaced; removing a favorite may hide its row.
    const replacement=Array.from($("results").querySelectorAll("button[data-favorite-id]")).find(b=>b.dataset.favoriteId===f.id);
    (replacement??$("favorites")).focus();
   });
-  fav.dataset.favoriteId=f.id;fav.setAttribute("aria-pressed",String(favorite.has(f.id)));
-  const info=create("p",detail,"muted");info.style.flexBasis="100%";info.style.margin="0";fav.disabled=$("mode").value!=="search";pick.disabled=fav.disabled;fav.setAttribute("aria-label",(favorite.has(f.id)?"Remove favorite: ":"Add favorite: ")+f.name);li.append(pick,fav,info);$("results").append(li);
+  fav.dataset.favoriteId=f.id;fav.setAttribute("aria-pressed",String(favorite.has(favoriteKey(f))));
+  const info=create("p",detail,"muted");info.style.flexBasis="100%";info.style.margin="0";fav.disabled=$("mode").value!=="search";pick.disabled=fav.disabled;fav.setAttribute("aria-label",(favorite.has(favoriteKey(f))?"Remove favorite: ":"Add favorite: ")+f.name);li.append(pick,fav,info);$("results").append(li);
  }
 }
 function itemName(x){return x.kind==="note"?x.text:x.kind==="recipe"?x.name:x.food.name;}
@@ -210,7 +213,7 @@ function renderLibrary(){
  for(const f of custom){
   const row=create("div",undefined,"entry"),use=button("Log this food",()=>{if(editing!==null){status("Save or cancel your current edit before logging another food.");$("cancel-edit").focus();return;}$("mode").value="search";setMode();choose(f);$("meal").focus();}),remove=button("Remove saved food",()=>safe(()=>{
     const index=catalog.findIndex(x=>x.id===f.id);if(index<0)throw Error("missing food");
-    saveLibrary(customFoods().filter(x=>x.id!==f.id),recipes);catalog.splice(index,1);favorite.delete(f.id);
+    saveLibrary(customFoods().filter(x=>x.id!==f.id),recipes);catalog.splice(index,1);favorite.delete(favoriteKey(f));
     if(selected?.id===f.id){selected=null;$("chosen").textContent="Choose a food to see its serving.";$("food-amount").value="";}
     refreshIngredients();search();renderLibrary();status("Saved food removed. Your logged foods and saved recipes are unchanged.");
   }));
