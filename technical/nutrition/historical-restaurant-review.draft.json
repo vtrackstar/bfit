@@ -1,0 +1,819 @@
+{
+  "schema": 1,
+  "releaseAdmission": false,
+  "source": "Original Fast Food Bank rows 6–131; no personal favorite flags or notes copied",
+  "counts": {
+    "direct-compared": 72,
+    "count-scaled-compared": 3,
+    "composite-compared": 1,
+    "pending": 50
+  },
+  "rows": [
+    {
+      "row": 6,
+      "brand": "Blaze Pizza",
+      "status": "pending",
+      "candidate": null,
+      "reason": "custom build; component calculator and portions need exact evidence"
+    },
+    {
+      "row": 7,
+      "brand": "Blaze Pizza",
+      "status": "pending",
+      "candidate": null,
+      "reason": "custom build; component calculator and portions need exact evidence"
+    },
+    {
+      "row": 8,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-spicy-chicken-sandwich"
+    },
+    {
+      "row": 9,
+      "brand": "Publix",
+      "status": "pending",
+      "candidate": null,
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+    },
+    {
+      "row": 10,
+      "brand": "Raising Cane's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+    },
+    {
+      "row": 11,
+      "brand": "Waffle House",
+      "status": "composite-compared",
+      "candidate": null
+    },
+    {
+      "row": 12,
+      "brand": "Wingstop",
+      "status": "count-scaled-compared",
+      "candidate": "wingstop-classic-mango-habanero"
+    },
+    {
+      "row": 13,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 14,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 15,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 16,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 17,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 18,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 19,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 20,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 21,
+      "brand": "Burger King",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US explorer / recipe version and nutrient table needed"
+    },
+    {
+      "row": 22,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-sauce"
+    },
+    {
+      "row": 23,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-chicken-sandwich"
+    },
+    {
+      "row": 24,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-egg-white-grill"
+    },
+    {
+      "row": 25,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-grilled-chicken-sandwich"
+    },
+    {
+      "row": 26,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-grilled-nuggets-12"
+    },
+    {
+      "row": 27,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-grilled-nuggets-8"
+    },
+    {
+      "row": 28,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-mac-cheese-medium"
+    },
+    {
+      "row": 29,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-nuggets-12"
+    },
+    {
+      "row": 30,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-nuggets-8"
+    },
+    {
+      "row": 31,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-spicy-chicken-biscuit"
+    },
+    {
+      "row": 32,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-spicy-deluxe-pepper-jack"
+    },
+    {
+      "row": 33,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-waffle-fries-large"
+    },
+    {
+      "row": 34,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-waffle-fries-medium"
+    },
+    {
+      "row": 35,
+      "brand": "Chick-fil-A",
+      "status": "direct-compared",
+      "candidate": "cfa-waffle-fries-small"
+    },
+    {
+      "row": 36,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-barbacoa"
+    },
+    {
+      "row": 37,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-black-beans"
+    },
+    {
+      "row": 38,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-brown-rice"
+    },
+    {
+      "row": 39,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-carnitas"
+    },
+    {
+      "row": 40,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-cheese"
+    },
+    {
+      "row": 41,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-chicken"
+    },
+    {
+      "row": 42,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-chips-regular"
+    },
+    {
+      "row": 43,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-fajita-vegetables"
+    },
+    {
+      "row": 44,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-flour-tortilla-burrito"
+    },
+    {
+      "row": 45,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-tomato-salsa"
+    },
+    {
+      "row": 46,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-guacamole"
+    },
+    {
+      "row": 47,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-pinto-beans"
+    },
+    {
+      "row": 48,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-corn-salsa"
+    },
+    {
+      "row": 49,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-sour-cream"
+    },
+    {
+      "row": 50,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-steak"
+    },
+    {
+      "row": 51,
+      "brand": "Chipotle",
+      "status": "direct-compared",
+      "candidate": "chipotle-white-rice"
+    },
+    {
+      "row": 52,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-farmhouse-hash"
+    },
+    {
+      "row": 53,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-market-hash"
+    },
+    {
+      "row": 54,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-million-dollar-potatoes"
+    },
+    {
+      "row": 55,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-pesto-chicken-power-bowl"
+    },
+    {
+      "row": 56,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-power-breakfast-bowl"
+    },
+    {
+      "row": 57,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-power-wrap"
+    },
+    {
+      "row": 58,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-traditional-breakfast"
+    },
+    {
+      "row": 59,
+      "brand": "First Watch",
+      "status": "direct-compared",
+      "candidate": "firstwatch-tri-athlete"
+    },
+    {
+      "row": 60,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 61,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 62,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 63,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 64,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 65,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 66,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 67,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 68,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 69,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 70,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 71,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 72,
+      "brand": "McDonald's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+    },
+    {
+      "row": 73,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-beijing-beef"
+    },
+    {
+      "row": 74,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-broccoli-beef"
+    },
+    {
+      "row": 75,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-chicken-egg-roll"
+    },
+    {
+      "row": 76,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-chow-mein"
+    },
+    {
+      "row": 77,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-cream-cheese-rangoon-3"
+    },
+    {
+      "row": 78,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-fried-rice"
+    },
+    {
+      "row": 79,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-grilled-teriyaki-chicken"
+    },
+    {
+      "row": 80,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-honey-sesame-chicken-breast"
+    },
+    {
+      "row": 81,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-kung-pao-chicken"
+    },
+    {
+      "row": 82,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-mushroom-chicken"
+    },
+    {
+      "row": 83,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-orange-chicken"
+    },
+    {
+      "row": 84,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-super-greens-base"
+    },
+    {
+      "row": 85,
+      "brand": "Panda Express",
+      "status": "direct-compared",
+      "candidate": "panda-white-steamed-rice"
+    },
+    {
+      "row": 86,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-biscuit"
+    },
+    {
+      "row": 87,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-cajun-fries-regular"
+    },
+    {
+      "row": 88,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-tenders-3-classic-or-spicy"
+    },
+    {
+      "row": 89,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-tenders-5-classic-or-spicy"
+    },
+    {
+      "row": 90,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-chicken-sandwich-classic"
+    },
+    {
+      "row": 91,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-mashed-potatoes-gravy-regular"
+    },
+    {
+      "row": 92,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-red-beans-rice-regular"
+    },
+    {
+      "row": 93,
+      "brand": "Popeyes",
+      "status": "direct-compared",
+      "candidate": "popeyes-chicken-sandwich-spicy"
+    },
+    {
+      "row": 94,
+      "brand": "Publix",
+      "status": "pending",
+      "candidate": null,
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+    },
+    {
+      "row": 95,
+      "brand": "Publix",
+      "status": "pending",
+      "candidate": null,
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+    },
+    {
+      "row": 96,
+      "brand": "Publix",
+      "status": "pending",
+      "candidate": null,
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+    },
+    {
+      "row": 97,
+      "brand": "Publix",
+      "status": "pending",
+      "candidate": null,
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+    },
+    {
+      "row": 98,
+      "brand": "Raising Cane's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+    },
+    {
+      "row": 99,
+      "brand": "Raising Cane's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+    },
+    {
+      "row": 100,
+      "brand": "Raising Cane's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+    },
+    {
+      "row": 101,
+      "brand": "Raising Cane's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+    },
+    {
+      "row": 102,
+      "brand": "Raising Cane's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+    },
+    {
+      "row": 103,
+      "brand": "Raising Cane's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+    },
+    {
+      "row": 104,
+      "brand": "Subway",
+      "status": "pending",
+      "candidate": null,
+      "reason": "archived Fresh Melt versus standard configuration unresolved"
+    },
+    {
+      "row": 105,
+      "brand": "Subway",
+      "status": "pending",
+      "candidate": null,
+      "reason": "archived Fresh Melt versus standard configuration unresolved"
+    },
+    {
+      "row": 106,
+      "brand": "Subway",
+      "status": "pending",
+      "candidate": null,
+      "reason": "archived Fresh Melt versus standard configuration unresolved"
+    },
+    {
+      "row": 107,
+      "brand": "Subway",
+      "status": "pending",
+      "candidate": null,
+      "reason": "archived Fresh Melt versus standard configuration unresolved"
+    },
+    {
+      "row": 108,
+      "brand": "Subway",
+      "status": "pending",
+      "candidate": null,
+      "reason": "archived Fresh Melt versus standard configuration unresolved"
+    },
+    {
+      "row": 109,
+      "brand": "Subway",
+      "status": "pending",
+      "candidate": null,
+      "reason": "archived Fresh Melt versus standard configuration unresolved"
+    },
+    {
+      "row": 110,
+      "brand": "Waffle House",
+      "status": "direct-compared",
+      "candidate": "wafflehouse-scrambled-eggs-2"
+    },
+    {
+      "row": 111,
+      "brand": "Waffle House",
+      "status": "direct-compared",
+      "candidate": "wafflehouse-bacon-egg-cheese-hashbrown-bowl"
+    },
+    {
+      "row": 112,
+      "brand": "Waffle House",
+      "status": "direct-compared",
+      "candidate": "wafflehouse-bacon-3"
+    },
+    {
+      "row": 113,
+      "brand": "Waffle House",
+      "status": "direct-compared",
+      "candidate": "wafflehouse-classic-waffle"
+    },
+    {
+      "row": 114,
+      "brand": "Waffle House",
+      "status": "direct-compared",
+      "candidate": "wafflehouse-hashbrowns-regular"
+    },
+    {
+      "row": 115,
+      "brand": "Waffle House",
+      "status": "direct-compared",
+      "candidate": "wafflehouse-texas-toast"
+    },
+    {
+      "row": 116,
+      "brand": "Waffle House",
+      "status": "direct-compared",
+      "candidate": "wafflehouse-white-toast-2"
+    },
+    {
+      "row": 117,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 118,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 119,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 120,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 121,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 122,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 123,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 124,
+      "brand": "Wendy's",
+      "status": "pending",
+      "candidate": null,
+      "reason": "current US full nutrient table unavailable; non-US PDFs not substitutes"
+    },
+    {
+      "row": 125,
+      "brand": "Wingstop",
+      "status": "count-scaled-compared",
+      "candidate": "wingstop-boneless-mango-habanero"
+    },
+    {
+      "row": 126,
+      "brand": "Wingstop",
+      "status": "direct-compared",
+      "candidate": "wingstop-sandwich-mango-habanero"
+    },
+    {
+      "row": 127,
+      "brand": "Wingstop",
+      "status": "direct-compared",
+      "candidate": "wingstop-fried-corn-regular"
+    },
+    {
+      "row": 128,
+      "brand": "Wingstop",
+      "status": "direct-compared",
+      "candidate": "wingstop-voodoo-fries-regular"
+    },
+    {
+      "row": 129,
+      "brand": "Wingstop",
+      "status": "direct-compared",
+      "candidate": "wingstop-ranch-dip"
+    },
+    {
+      "row": 130,
+      "brand": "Wingstop",
+      "status": "direct-compared",
+      "candidate": "wingstop-seasoned-fries-regular"
+    },
+    {
+      "row": 131,
+      "brand": "Wingstop",
+      "status": "count-scaled-compared",
+      "candidate": "wingstop-tender-mango-habanero"
+    }
+  ]
+}
