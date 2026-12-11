@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
+import {encodeCandidate as portableEncode} from "./portable-mixed-codec-candidate.mjs";
 import {createHostedMixedWorkoutReview} from "./hosted-mixed-workout-review-candidate.mjs";
 const BASE="https://plymigufepnnlzgybpuh.supabase.co",KEY="sb_publishable_fixture_123456789",A="11111111-1111-4111-8111-111111111111",S="44444444-4444-4444-8444-444444444444",X="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const hashRaw=v=>createHash("sha256").update(v).digest("hex");
@@ -24,8 +25,9 @@ const loadVerifiedHead=async b=>{loadCalls++;assert.deepEqual(b,{account:X,subje
 let corruptCodec=false;
 const encodeCandidate=async input=>{
  const result=JSON.parse(execFileSync("python",["-c","import sys,json; from technical.backend.advanced_shared_provider_head_loader_fixture import candidate_bytes; print(json.dumps(candidate_bytes(**{'state_raw': (v:=json.load(sys.stdin))['stateRaw'], 'commands_raw':v['commandsRaw']})))"],{input:JSON.stringify(input),encoding:"utf8",timeout:15000}));
- if(corruptCodec)result.digest="0".repeat(64);
- return result;
+ const portable=await portableEncode(input);assert.deepEqual(portable,result);
+ if(corruptCodec)portable.digest="0".repeat(64);
+ return portable;
 };
 const review=createHostedMixedWorkoutReview({publishableKey:KEY,fetcher,clock:()=>t,qaAccount:X,qaSubject:A,loadVerifiedHead,encodeCandidate});
 const command={id:"fixture-command-one",epoch:1,expectedVersion:0,type:"setup",plan:{id:"fixture-plan",label:"Synthetic",mode:"season",start:"2027-09-01",end:"2027-09-07",cycles:[{id:"fixture-cycle",label:"Week",kind:"week",start:"2027-09-01",end:"2027-09-07"}]}};
