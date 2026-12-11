@@ -78,6 +78,8 @@ def qualify_restore(db,account,subject,rival,revision,digest,submit,inventory):
         except CheckViolation:pass
         else:raise AssertionError("restore without read")
         db.execute("UPDATE "+G+" SET restore_enabled=true")
+        # Check the gate itself, not only a previously committed stale append.
+        assert db.execute("SELECT bfit_mixed_gate_fixture.allowed(%s,%s,'read'), bfit_mixed_gate_fixture.allowed(%s,%s,'write'), bfit_mixed_gate_fixture.allowed(%s,%s,'restore')",(account,subject,account,subject,account,subject)).fetchone()==(True,False,True)
         assert review(aid=rival)==HOLD
         prior=review()
         assert prior["status"]=="restore-preview" and prior["restoreAuthorized"] is False
@@ -87,6 +89,9 @@ def qualify_restore(db,account,subject,rival,revision,digest,submit,inventory):
         assert done["status"]=="restore-copy-reviewed" and done["applyAuthorized"] is False and done["trainingAuthorized"] is False
         assert review("confirm",handle,True)==HOLD
         assert submit()==HOLD and inventory()==before
+        prior=review()
+        assert review("cancel",prior["reviewDigest"],True)["status"]=="restore-review-cancelled"
+        assert review("confirm",prior["reviewDigest"],True)==HOLD
         prior=review()
         db.execute("UPDATE "+G+" SET restore_enabled=false")
         assert review("cancel",prior["reviewDigest"],True)==HOLD
