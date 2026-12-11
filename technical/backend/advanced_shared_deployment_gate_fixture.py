@@ -78,13 +78,20 @@ def qualify_gate(db,signed,submit):
             except ValueError:pass
             else:raise AssertionError("destructive reverse")
         assert read()==baseline
-        # Rehearse reverse on a disposable legacy-only state in a savepoint,
-        # never on a committed mixed history. Preserve all old table objects.
-        with db.transaction(force_rollback=True):
-            db.execute("DELETE FROM bfit_training_candidate.event WHERE account_id=%s AND body->>'format'='mixed-history-v1'",(X,))
-            before=db.execute("SELECT account_id,revision,digest FROM bfit_training_candidate.head ORDER BY account_id").fetchall()
-            reverse(db)
-            assert db.execute("SELECT account_id,revision,digest FROM bfit_training_candidate.head ORDER BY account_id").fetchall()==before
-            assert db.execute("SELECT to_regprocedure('public.bfit_fixture_portable_append(text,text,text)') IS NULL").fetchone()[0]
-        assert read()==baseline
     print("MIXED_SQL_ACTIVATION_GATE_PASS; default_deny=true; separate_read_write=true; reverse_guard=true; synthetic_only=true")
+
+def qualify_reverse(db):
+    local(db)
+    # Run only on an actually legacy-only fixture before first transition.
+    def snapshot():
+        return {t:db.execute("SELECT to_jsonb(v) FROM bfit_training_candidate."+t+" v ORDER BY to_jsonb(v)::text").fetchall() for t in ("head","anchor","event","initial_receipt","consent","restore_review","erasure_receipt")}
+    before=snapshot()
+    with db.transaction(force_rollback=True):
+        install(db)
+        reverse(db)
+        assert snapshot()==before
+        for name,sig in SIGS.items():
+            assert db.execute("SELECT to_regprocedure(%s) IS NULL",("public.bfit_"+name+"("+sig+")",)).fetchone()[0]
+        assert db.execute("SELECT to_regnamespace('bfit_mixed_gate_fixture') IS NULL AND to_regnamespace('bfit_mixed_key_fixture') IS NULL").fetchone()[0]
+    assert snapshot()==before
+    print("MIXED_SQL_REVERSE_PASS; untouched_legacy_history=true; no_cascade=true; synthetic_only=true")
