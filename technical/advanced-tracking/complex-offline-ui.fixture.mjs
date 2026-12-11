@@ -1,5 +1,6 @@
+import {mountOfflineTimer} from './offline-guidance-timer-ui.fixture.mjs';
 // Synthetic multi-session offline screen, not a production feature flag or authorization.
-export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync,reopen,offlineShell,selected,onSelect}){
+export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync,reopen,offlineShell,selected,onSelect,timerStore}){
  const p=envelope.package,commands=p.entries.map(e=>e.command),n=card('Downloaded training day — offline logging');
  const expired=Date.now()<p.downloadedAt||Date.now()>p.downloadedAt+86400000;
  const locked=p.sealed||expired||envelope.clockHeld||envelope.dayPaused;
@@ -34,6 +35,7 @@ export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync
    const inputs=fields.map(x=>{const lab=el('label',x.key+' ('+x.unit+')'),v=el('input',null,{type:'number',step:'any',inputmode:'decimal','aria-label':'Complex '+x.key+' '+(i+1)});lab.append(v);f.append(lab);return [x.key,v];});
    f.addEventListener('submit',e=>{e.preventDefault();const values={};if(status.value!=='skipped')for(const [k,v] of inputs)if(v.value!=='')values[k]=Number(v.value);append('record',{lineId:l.id,bout:t.bout,status:status.value,values,correctionId:null});});
    f.append(el('button','Save complex result '+(i+1),{type:'submit'}));step.append(f);
+   if(timerStore)mountOfflineTimer({section:step,el,button,store:{timer:a=>timerStore.timer({...a,packageId:p.packageId})},batch:{packet:s},index:i,target:t,timerIdentity:p.packageId+'-timer-'+p.packets.indexOf(s)+'-'+i,allowDelete:false});
   }else step.append(el('p','Not recorded locally.'));
   section.append(step);
  }
@@ -45,6 +47,6 @@ export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync
  if(!p.entries.length&&!p.sealed)n.append(button('Discard unused training day',()=>mutate('discard-empty',{confirmed:true})));
  if(offlineShell)n.append(button('Reconnect and reopen',reopen));
  else if(p.entries.length&&!p.conflict)n.append(button(p.sealed?'Retry training day synchronization':'Confirm and synchronize training day',()=>act(sync,'Training day synchronized.')));
- n.append(el('p','Complex-session timers and offline corrections are not available in this fixture.'));
+ n.append(el('p','Optional timers are guidance only, not recorded results. Offline corrections are not available.'));
  out.append(n);
 }
