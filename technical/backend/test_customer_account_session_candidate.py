@@ -305,6 +305,50 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 self.assertEqual(run(command([aid,"pause",enabled["identityRevision"],enabled["consentRevision"],enabled["epoch"],True])),held)
                 self.assertEqual(db.execute("SELECT current_user=session_user AS clean, current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
                 self.assertEqual(execute_customer_control(db,command(inspect)),held) # no borrowed transaction
+                # Full cross-language HTTP -> verified claim projection ->
+                # parameterized restricted PostgreSQL executor -> HTTP response.
+                # Child has fictional credentials only and no DSN or network.
+                import subprocess,select,shutil
+                node=shutil.which("node")
+                self.assertIsNotNone(node,"Node runtime required for integrated contract")
+                def bridge(payload,c=verified):
+                    path=Path(__file__).with_name("customer_control_http_bridge.fixture.mjs")
+                    with subprocess.Popen([node,str(path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env={"BFIT_CONTROL_BRIDGE_FIXTURE":"1"}) as child:
+                        def send(value):
+                            child.stdin.write((json.dumps(value,separators=(",",":"))+"\\n").encode())
+                            child.stdin.flush()
+                        def receive():
+                            self.assertTrue(select.select([child.stdout],[],[],15)[0],"fixture response deadline")
+                            data=child.stdout.readline(16384)
+                            self.assertTrue(data and len(data)<16384)
+                            return json.loads(data)
+                        try:
+                            send({"claims":c,"payload":payload,"now":fresh_t})
+                            response=receive()
+                            if response["kind"]=="execute":
+                                projection=response["command"]
+                                self.assertEqual(set(projection["claims"]),set(verified))
+                                send(run(projection))
+                                response=receive()
+                            child.stdin.close()
+                            self.assertEqual(child.wait(timeout=10),0)
+                            self.assertEqual(response["kind"],"response")
+                            self.assertEqual(response["cache"],"no-store")
+                            self.assertFalse(response["body"]["releaseAdmission"])
+                            return response
+                        finally:
+                            if child.poll() is None:child.kill();child.wait(timeout=5)
+                got=bridge({"operation":"inspect","account":aid},dict(verified,user_metadata={"role":"admin"}))
+                self.assertEqual((got["status"],got["invoked"],got["body"]["lifecycle"]),(200,1,"paused"))
+                got=bridge({"operation":"inspect","account":B})
+                self.assertEqual((got["status"],got["invoked"],got["body"]),(409,1,held))
+                got=bridge({"operation":"inspect","account":aid},dict(verified,session_id=B))
+                self.assertEqual((got["status"],got["invoked"],got["body"]),(409,1,held))
+                got=bridge({"operation":"inspect","account":aid},dict(verified,iat=fresh_t-301))
+                self.assertEqual((got["status"],got["invoked"]),(401,0))
+                got=bridge({"operation":"append","account":aid})
+                self.assertEqual((got["status"],got["invoked"]),(400,0))
+                print("BFIT_CUSTOMER_CONTROL_HTTP_SQL_BRIDGE_PASS; fictional_provider=true; real_postgres=true; rollback_only=true; hosted=false")
                 db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
                 self.assertEqual(run(command(inspect)),held)
             print("BFIT_CUSTOMER_CONTROL_EXECUTOR_PASS; actual_postgres=true; rollback_only=true; provider_claims=simulated; hosted=false")
