@@ -2,11 +2,12 @@
 import {normalizeFood} from "./nutrition-core.mjs";
 const fail=x=>{throw Error(x)};
 const date=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x+"T00:00:00Z").toISOString().slice(0,10)===x;
+const release=x=>date(x)||(typeof x==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x));
 const fields={1003:["protein_g","g"],1004:["fat_g","g"],1005:["carbs_g","g"],1079:["fiber_g","g"],1093:["sodium_mg","mg"],1008:["kcal","kcal"],2047:["kcal","kcal"],2048:["kcal","kcal"]};
 const supported=["Foundation","SR Legacy","Survey (FNDDS)"];
 export function stageFood(row){
  // Input is explicitly prepared from a versioned official extract by a reviewer, not raw API JSON.
- if(!row||!Number.isSafeInteger(row.fdcId)||row.fdcId<=0||!supported.includes(row.dataType)||!date(row.releaseDate)||!date(row.publicationDate)||typeof row.description!=="string"||!row.description.trim()||!["raw","cooked","as-sold","prepared","unknown"].includes(row.state)||row.basisGrams!==100||!Array.isArray(row.nutrients)||row.nutrients.length>300)fail("invalid-extract");
+ if(!row||!Number.isSafeInteger(row.fdcId)||row.fdcId<=0||!supported.includes(row.dataType)||!release(row.releaseDate)||!date(row.publicationDate)||typeof row.description!=="string"||!row.description.trim()||!["raw","cooked","as-sold","prepared","unknown"].includes(row.state)||row.basisGrams!==100||!Array.isArray(row.nutrients)||row.nutrients.length>300)fail("invalid-extract");
  if(![1008,2047,2048,null].includes(row.energyNutrientId))fail("energy-choice");
  if(row.dataType!=="Foundation"&&row.energyNutrientId!==1008&&row.energyNutrientId!==null)fail("energy-method-review");
  const seen=new Set(),values={kcal:null,protein_g:null,carbs_g:null,fat_g:null,fiber_g:null,sodium_mg:null};
@@ -27,6 +28,6 @@ export function stageFood(row){
 export function stageBatch(rows){
  if(!Array.isArray(rows)||rows.length>10000)fail("batch");
  const seen=new Set(),out=[];
- for(const row of rows){const item=stageFood(row),key=item.food.id+":"+item.food.version;if(seen.has(key))fail("duplicate-record");seen.add(key);out.push(item);}
+ for(const row of rows){const item=stageFood(row),key=item.food.id;if(seen.has(key))fail("duplicate-record");seen.add(key);out.push(item);}
  return out;
 }
