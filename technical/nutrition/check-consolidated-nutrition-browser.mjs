@@ -86,6 +86,16 @@ try{
  const row=JSON.parse(after.rows.find(r=>r[0]===key)[1]);
  assert.equal(row.nutrition.diary.entries[0].item.nutrients.kcal,89);
  const preserved=s=>s.rows.filter(([k])=>k!==key&&!k.startsWith("bfit-fixture-receipt:"));
+ // Confirm actual exported file, not merely the presence of a download button.
+ const downloadEvent=page.waitForEvent("download"),exportConfirm=page.waitForEvent("dialog"),exportClick=page.locator("#export-local-nutrition").click();
+ await (await exportConfirm).accept();await exportClick;
+ const downloaded=await downloadEvent;
+ assert.equal(downloaded.suggestedFilename(),"bfit-fictional-nutrition.json");
+ const exported=readFileSync(await downloaded.path(),"utf8");
+ assert(exported.includes("Bananas, raw"),"Current food snapshot missing from local export");
+ assert(!exported.includes("bfit-first-pushup-v1"),"Workout namespace leaked into nutrition export");
+ assert.deepEqual(await snapshot(),after,"Export must not alter local records");
+
  assert.deepEqual(preserved(after),preserved(before));
  await page.getByRole("link",{name:"Back to Nutrition",exact:true}).click();
  await page.getByRole("button",{name:"Train",exact:true}).click();
