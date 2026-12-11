@@ -50,8 +50,9 @@ function recipeEstimate(){
  try{
   const name=$("recipe-name").value.trim()||"Recipe";
   const y=number("recipe-yield"),e=number("recipe-eaten");
-  const whole=recipe(ingredients,y,y,name),one=recipe(ingredients,y,1,name),portion=recipe(ingredients,y,e,name);
-  for(const [label,item] of [["Whole recipe",whole],["One serving",one],["Your portion",portion]]){
+  const whole=recipe(ingredients,y,y,name),portion=recipe(ingredients,y,e,name);
+  const estimates=[["Whole recipe",whole]];if(y>=1)estimates.push(["One serving",recipe(ingredients,y,1,name)]);estimates.push(["Your portion",portion]);
+  for(const [label,item] of estimates){
    const section=create("div",undefined,"entry");section.append(create("h3",label),showTotals(summarize([item])));output.append(section);
   }
  }catch{output.append(create("p","Add ingredients and enter the number of servings to see an estimate.","muted"));}
