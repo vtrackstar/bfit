@@ -51,7 +51,7 @@ const summer={...clock,epochMinute:Date.parse("2026-07-10T12:00:00Z")/60000,loca
 assert.deepEqual(await review({...input,clock:summer}),eligible);
 // Shared engine's fold key is one local date + habit ID, not one key per UTC offset.
 // These are policy-only probes outside nutrition's actual quiet-hours restrictions.
-const foldPolicy={...policy,quietStart:180,quietEnd:240,habits:[{...policy.habits[0],minute:90,days:[0]}]};
+const foldPolicy={...policy,maxDaily:3,quietStart:180,quietEnd:240,habits:[{...policy.habits[0],minute:90,days:[0]}]};
 const foldClock={...clock,...fold1};
 const firstFold=reminderDecision(foldPolicy,foldClock);assert.equal(firstFold.send,true);
 assert.equal(reminderDecision(foldPolicy,{...foldClock,...fold2}).key,firstFold.key);
@@ -61,3 +61,9 @@ for(const iso of ["2026-03-08T06:59:00Z","2026-03-08T07:00:00Z","2026-03-08T07:3
  assert.equal(reminderDecision(gapPolicy,{...clock,...civil(iso)}).send,false);
 }
 console.log("PASS reminder civil time and history: DST gap/fold, midnight, fractional offset, invalid zone, history consistency and shared daily cap; no claim or delivery");
+
+const changedZone={...input,context:{...context,timeZoneRevision:2},policy:{...policy,timeZone:"America/Chicago"},clock:{...clock,timeZone:"America/Chicago",epochMinute:Date.parse("2026-12-11T14:00:00Z")/60000}};
+await deny(changedZone);
+const reconciled={...changedZone,clock:{...changedZone.clock,historyTimeZone:"America/Chicago",historyZoneRevision:2,zoneHistoryReconciled:true}};
+assert.deepEqual(await review(reconciled),eligible);
+await deny(input,reconciled);
