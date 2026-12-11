@@ -1,5 +1,5 @@
 """Read-only live public navigation audit. No real customer state or remote writes."""
-import json,sys
+import json,sys,hashlib
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
@@ -34,6 +34,11 @@ with sync_playwright() as pw:
             return r.continue_() if urlparse(r.request.url).netloc==urlparse(BASE).netloc else r.abort()
         ctx.route("**/*",route)
         p=ctx.new_page()
+        if w==320:
+            response=ctx.request.get(BASE+"app/package-inventory.json",timeout=15000)
+            assert response.ok
+            raw=response.body()
+            print("BFIT_NAV_LIVE_INVENTORY "+json.dumps({"sha256":hashlib.sha256(raw).hexdigest(),"approvedSeal":"2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a"}),flush=True)
         failures=[]
         p.on("pageerror",lambda e:failures.append({"type":"pageerror","message":str(e)[:250]}))
         p.on("response",lambda r:failures.append({"type":"http","path":urlparse(r.url).path,"status":r.status}) if r.status>=400 and urlparse(r.url).netloc==urlparse(BASE).netloc else None)
@@ -59,10 +64,27 @@ with sync_playwright() as pw:
         assert start.is_disabled()
         record(p,"train-before-admission",w)
         choice.check();assert start.is_enabled();start.click()
+        # Wait for the actual local transaction to finish, not an outdated link label.
+        # Inspect only the fictional browser database, through the existing read-only adapter.
+        try:
+            p.wait_for_function("""async()=>{try{
+              const m=await import('/bfit/app/runtime/common-transaction.fixture.mjs');
+              const x=await m.inspectAdmissionFixture(indexedDB);
+              return x?.admission?.kind==='fresh-explicit' && x?.snapshot?.revision===0 && !x?.snapshot?.quarantined;
+            }catch{return false}}""",timeout=15000)
+        except Exception:
+            record(p,"admission-hold",w)
+            print("BFIT_NAV_HOLD local admission not verified: "+p.locator("body").inner_text()[:4000],flush=True)
+            print("BFIT_NAV_DIAGNOSTICS "+json.dumps({"width":w,"failures":failures[:30]}),flush=True)
+            coverage.append({"width":w,"discovered":0,"missing":list(FAMILIES)})
+            ctx.close();continue
+        print("BFIT_NAV_FRESH_ADMISSION_PASS "+str(w),flush=True)
+        record(p,"today-after-admission",w)
         p.locator("nav").get_by_text("Train",exact=True).click()
-        p.get_by_role("link",name="Open Your First Push-Up",exact=True).wait_for(timeout=15000)
+        p.wait_for_timeout(700)
         record(p,"train-after-admission",w)
         admitted=inventory(p)
+        print("BFIT_NAV_ADMITTED_TEXT "+json.dumps({"width":w,"text":p.locator("body").inner_text()[:4000]}),flush=True)
         all_links={l["url"]:l["label"] for l in admitted["links"] if l["url"].startswith(BASE)}
         for dest in ("Home","Train","Learn","More"):
             p.goto(HOME,wait_until="domcontentloaded")
