@@ -9,7 +9,7 @@ import {createCustomerProviderAuth} from "./customer-provider-auth-adapter.mjs";
 import {createCustomerAuthRoutes} from "./customer-auth-routes-candidate.mjs";
 import {createCustomerEdgeService} from "./customer-edge-service-candidate.mjs";
 import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
-import {sha} from "./customer-edge-native-replay.mjs";
+import {sha,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const hold=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
 export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch}={}){
@@ -52,6 +52,26 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
   if(state.status!=="account-state")return hold();
   return new Response(JSON.stringify({status:"account-state",account:session.account,lifecycle:state.lifecycle,enabled:state.enabled,identityRevision:state.identityRevision,consentRevision:state.consentRevision,epoch:state.epoch,releaseAdmission:false}),{headers:{"content-type":"application/json","cache-control":"private, no-store","vary":"Cookie","referrer-policy":"no-referrer"}});
  };
+ // Only account-control consent is admitted here. No workout or nutrition
+ // payload may be authorized by this narrow confirmation route.
+ const controlConfirmation=async req=>{
+  if(req.method!=="POST"||req.headers.get("origin")!==ORIGIN||req.headers.get("sec-fetch-site")!=="same-origin"||req.headers.has("authorization")||new URL(req.url).search||req.headers.get("content-type")!=="application/json"||!req.body)return hold();
+  const cookie=(req.headers.get("cookie")??"").split(";").map(x=>x.trim()).filter(x=>x.split("=")[0].trim()==="__Host-bfit-customer");
+  if(cookie.length!==1||! /^__Host-bfit-customer=[a-f0-9]{64}$/.test(cookie[0]))return hold();
+  const reader=req.body.getReader();let bytes=0,raw="",timer;const decoder=new TextDecoder("utf-8",{fatal:true});
+  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("deadline")),1000);});
+  try{for(;;){const p=await Promise.race([reader.read(),deadline]);if(p.done)break;bytes+=p.value.length;if(bytes>1024)return hold();raw+=decoder.decode(p.value,{stream:true});}raw+=decoder.decode();}finally{clearTimeout(timer);void reader.cancel().catch(()=>{});reader.releaseLock();}
+  const v=strict(raw),keys=["operation","account","identityRevision","consentRevision","epoch","explicit"];
+  if(!v||Object.keys(v).length!==keys.length||!keys.every(k=>Object.hasOwn(v,k))||v.explicit!==true||!["enable-sync","pause","resume"].includes(v.operation))return hold();
+  const ref=await sha(cookie[0].split("=")[1]),session=await resolveSession(ref);
+  if(!session?.account||v.account!==session.account)return hold();
+  const current=await transactions.control({claims:session.claims,name:"control",args:[session.account,"inspect",null,null,null,false]});
+  if(current.status!=="account-state"||!["identityRevision","consentRevision","epoch"].every(k=>v[k]===current[k]))return hold();
+  if(v.operation==="enable-sync"&&(current.lifecycle!=="active"||current.enabled)||v.operation==="pause"&&current.lifecycle!=="active"||v.operation==="resume"&&current.lifecycle!=="paused")return hold();
+  const token=await confirmations.issue({sessionRef:ref,subject:session.claims.sub,session:session.claims.session_id,account:session.account,operation:v.operation,requestDigest:await sha(JSON.stringify(v))},{explicit:true,ttl:60});
+  if(!token)return hold();
+  return new Response(JSON.stringify({status:"confirmation-ready",confirmation:token,releaseAdmission:false}),{headers:{"content-type":"application/json","cache-control":"private, no-store","vary":"Cookie","referrer-policy":"no-referrer"}});
+ };
  const service=createCustomerEdgeService({enabled:true,transactions,resolveSession,consumeConfirmation:confirmations.consume,reviewNative,reviewTransition});
  const http=createCustomerEdgeHttp({enabled:true,service});
  return async req=>{
@@ -62,6 +82,7 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
    if(await admit(req)!==true)return hold();
    if(["/bfit/api/customer-auth/start","/bfit/api/customer-auth/callback"].includes(u.pathname))return auth(req);
    if(u.pathname==="/bfit/api/customer-auth/status")return accountStatus(req);
+   if(u.pathname==="/bfit/api/customer-auth/confirm-control")return controlConfirmation(req);
    if(u.pathname==="/bfit/api/customer-service")return http(req);
    return hold();
   }catch{return hold();}

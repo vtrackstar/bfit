@@ -3,7 +3,7 @@
 // The upstream must independently verify the proxy credential and admission.
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const UPSTREAM="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-customer-runtime";
-const ROUTES=new Map([["/bfit/api/customer-auth/start","POST"],["/bfit/api/customer-auth/callback","GET"],["/bfit/api/customer-auth/logout","POST"],["/bfit/api/customer-auth/status","POST"],["/bfit/api/customer-service","POST"]]);
+const ROUTES=new Map([["/bfit/api/customer-auth/start","POST"],["/bfit/api/customer-auth/callback","GET"],["/bfit/api/customer-auth/logout","POST"],["/bfit/api/customer-auth/status","POST"],["/bfit/api/customer-auth/confirm-control","POST"],["/bfit/api/customer-service","POST"]]);
 const HOLD=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
 export default {async fetch(req,env){
  const u=new URL(req.url);
