@@ -6,6 +6,8 @@ on:
       - 'technical/backend/*advanced_shared_*fixture.py'
       - 'technical/backend/build_mixed_sql_package.py'
       - 'technical/backend/qualify_mixed_sql_package_fixture.py'
+      - 'technical/backend/mixed_legacy_guard_package.py'
+      - 'technical/backend/qualify_mixed_legacy_guard_fixture.py'
       - '.github/workflows/advanced-shared-admission-fixture.yml'
       - 'technical/advanced-dashboard-fixture/**'
       - 'technical/advanced-tracking/**'
