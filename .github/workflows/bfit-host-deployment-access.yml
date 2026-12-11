@@ -1,0 +1,45 @@
+name: BFit deployment access readiness
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - '.github/workflows/bfit-host-deployment-access.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  authorization:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check existing deployment credential configuration without disclosure
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, re
+          token=os.environ.get("CF_TOKEN","")
+          account=os.environ.get("CF_ACCOUNT","")
+          print(json.dumps({"configuredToken":bool(token),"configuredAccount":bool(account)}))
+          if not token or not account:
+              print("Deployment credentials not available to this workflow under the conventional names.")
+              raise SystemExit(0)
+          if not re.fullmatch(r"[0-9a-fA-F]{32}",account):
+              print("Account identifier format could not be verified.")
+              raise SystemExit(0)
+          def check(path):
+              req=urllib.request.Request("https://api.cloudflare.com/client/v4/"+path,headers={"Authorization":"Bearer "+token,"Accept":"application/json"})
+              try:
+                  with urllib.request.urlopen(req,timeout=10) as r:
+                      v=json.load(r)
+                      return r.status, v.get("success") is True
+              except urllib.error.HTTPError as e:
+                  return e.code,False
+              except Exception:
+                  return 0,False
+          status,ok=check("user/tokens/verify")
+          print(json.dumps({"tokenVerificationHttp":status,"tokenVerified":ok}))
+          status,ok=check("accounts/"+account+"/workers/scripts/bfit-app/settings")
+          print(json.dumps({"existingWorkerReadHttp":status,"existingWorkerReadAuthorized":ok,"deploymentWriteAuthorized":"not tested","deployed":False}))
+          PY

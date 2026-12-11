@@ -103,6 +103,7 @@ jobs:
       - name: Join nutrition to the actual content-synchronized current guest runtime
         if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
         env:
+          HOME: /root
           BFIT_PACKAGE_ACCOUNT_UI: '1'
         run: |
           node technical/nutrition/usda-live-test-review.mjs --fixture
