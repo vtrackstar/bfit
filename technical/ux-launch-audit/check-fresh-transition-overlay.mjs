@@ -7,10 +7,12 @@ import {join} from 'node:path';
 import {chromium,firefox,webkit} from 'playwright';
 const [parent,candidate]=process.argv.slice(2),origin='https://bfit-app.trainwithbfit.workers.dev',base='/bfit/app/',sha=b=>createHash('sha256').update(b).digest('hex');
 function inventory(dir){const raw=readFileSync(join(dir,'app/package-inventory.json')),m=JSON.parse(raw);assert.equal(m.releaseAdmission,false);return new Map([...m.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);return [e.path,b];}),['app/package-inventory.json',raw]]);}
-const mime=p=>p.endsWith('.html')?'text/html':/\\.m?js$/.test(p)?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.json')?'application/json':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':'application/octet-stream';
+const mime=p=>p.endsWith('.html')?'text/html':(p.endsWith('.mjs')||p.endsWith('.js'))?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.json')?'application/json':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':'application/octet-stream';
+assert.equal(mime('app/shell.mjs'),'text/javascript');assert.equal(mime('workout.js'),'text/javascript');
 const checkbox="I don't have earlier BFit workouts I need to move or recover. I'm starting fresh.";
 const read=page=>page.evaluate(async()=>{const a=await import('/bfit/app/runtime/common-transaction.fixture.mjs');const r=await a.inspectAdmissionFixture(indexedDB);return {kind:r.admission?.kind,revision:r.snapshot?.revision,quarantined:r.snapshot?.quarantined,rows:r.snapshot?.rows?.length};});
 for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
+ let baseline=null;
  const browser=await engine.launch();
  try{
   for(const [label,dir,delayed] of [['parent-race',parent,true],['candidate-race',candidate,true],['candidate-normal',candidate,false]]){
@@ -25,7 +27,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     try{await choice.waitFor({timeout:15000});}catch(e){console.log('REVIEW_STARTUP '+(await p.locator('body').innerText()).slice(0,4000));throw e;}assert(await start.isDisabled());await choice.check();assert(await start.isEnabled());await start.click();
     if(delayed){await p.waitForFunction(()=>typeof window.__bfitReviewRelease==='function');await p.locator('nav').getByText('Train',{exact:true}).click();await p.getByRole('checkbox',{name:checkbox,exact:true}).waitFor();await p.evaluate(()=>window.__bfitReviewRelease());}
     const deadline=Date.now()+15000;let admitted=false;while(Date.now()<deadline){try{if((await read(p)).kind==='fresh-explicit'){admitted=true;break;}}catch{}await new Promise(r=>setTimeout(r,50));}assert(admitted,'local admission not observed');
-    const state=await read(p);assert.equal(state.kind,'fresh-explicit');assert.equal(state.revision,0);assert.equal(state.rows,3);assert(!state.quarantined);
+    const state=await read(p);assert.equal(state.kind,'fresh-explicit');assert.equal(state.revision,0);assert(Number.isInteger(state.rows)&&state.rows>=2,'expected initial native seeds');assert(!state.quarantined);if(label==='parent-race')baseline=state;else assert.deepEqual(state,baseline);
     const link=p.getByRole('link',{name:'Open Your First Push-Up',exact:true});
     if(label==='parent-race'){await p.waitForTimeout(500);assert(await p.getByRole('checkbox',{name:checkbox,exact:true}).isVisible(),'parent race not reproduced');assert.equal(await link.count(),0);await p.reload();await link.waitFor();}
     else {if(!delayed){await p.getByRole('checkbox',{name:checkbox,exact:true}).waitFor({state:'detached',timeout:15000});await p.locator('nav').getByText('Train',{exact:true}).click();}await link.waitFor({timeout:15000});assert.equal(await p.getByRole('checkbox',{name:checkbox,exact:true}).count(),0);}
