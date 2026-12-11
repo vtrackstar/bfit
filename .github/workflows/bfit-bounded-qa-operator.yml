@@ -15,6 +15,7 @@ on:
       - 'technical/provider-sandbox/check-bounded-qa-mutation-transport.py'
       - 'technical/provider-sandbox/bounded_qa_operator_session.py'
       - 'technical/provider-sandbox/check-bounded-qa-operator-session.py'
+      - 'technical/provider-sandbox/check-operator-session-postgres.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -37,3 +38,30 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-mutation-transport.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_operator_session.py technical/provider-sandbox/check-bounded-qa-operator-session.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-operator-session.py
+  postgres-session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-fixture-only
+          POSTGRES_DB: bfit_operator_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bfit_operator_ci"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: ci-fixture-only
+      PGDATABASE: bfit_operator_ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql --version
+      - run: python3 technical/provider-sandbox/check-operator-session-postgres.py
