@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import {DatabaseSync} from "node:sqlite";
 import {createEdgeConfirmationStore} from "../customer-edge-confirmation-store.mjs";
+import {createCustomerCredentialVault} from "../customer-credential-vault-candidate.mjs";
+import {createCustomerSessionResolver} from "../customer-session-resolver-candidate.mjs";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import postgres from "postgres";
@@ -34,6 +36,23 @@ const dir=mkdtempSync(join(root,"bfit-direct-confirmation-")),db=new DatabaseSyn
 const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)};}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
 const confirmations=createEdgeConfirmationStore({storage});
 let account=null,at=packet.fixtureClock,sessionLive=true;
+const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+const vault=createCustomerCredentialVault({storage,key});
+const enc=v=>Buffer.from(JSON.stringify(v)).toString("base64url");
+const authorization="Bearer "+enc({alg:"ES256"})+"."+enc(claims)+".fictional";
+let providerCalls=0,liveChecks=0;
+const resolver=createCustomerSessionResolver({enabled:true,vault,publishableKey:"sb_publishable_fixture-only",
+ fetcher:async(url,opts)=>{
+  assert.equal(url,"https://plymigufepnnlzgybpuh.supabase.co/auth/v1/user");
+  assert.equal(opts.headers.authorization,authorization);providerCalls++;
+  return new Response(JSON.stringify({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
+ },
+ verifyLive:async(b,c)=>{
+  liveChecks++;
+  const v=await transactions.control({claims:c,name:"control",args:[b.account,"inspect",null,null,null,false]});
+  return v.status==="account-state"&&["active","paused"].includes(v.lifecycle);
+ }
+});
 const source=async(who,body)=>reviewCustomerNativeSource({subject:who,snapshot:strict(body),reviewNative:createRequestSnapshotReview(at).reviewNative});
 const reviewTransition=async(e,body)=>{
  const v=strict(e),proof=await source(claims.sub,body);
@@ -42,11 +61,15 @@ const reviewTransition=async(e,body)=>{
  const r=await reviewMilestoneTransition({key:v.key,prior,next,replayNative:({prior,entry})=>replayStrength(v.key,prior,entry,at),fictional:true});
  return r.status==="milestone-transition-reviewed";
 };
-const service=createCustomerEdgeService({enabled:true,transactions,resolveSession:async token=>token===ref&&sessionLive?{account,claims}:null,consumeConfirmation:confirmations.consume,reviewNative:source,reviewTransition});
+const service=createCustomerEdgeService({enabled:true,transactions,resolveSession:async token=>token===ref&&sessionLive?(account===null?{account:null,claims}:await resolver(token)):null,consumeConfirmation:confirmations.consume,reviewNative:source,reviewTransition});
 const call=p=>service(ref,JSON.stringify(p));
 const confirm=async p=>{const ticket=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:p.operation,requestDigest:await sha(JSON.stringify(p))},{explicit:true});assert(ticket);return {...p,confirmation:ticket};};
 const enrolled=await call(await confirm({operation:"enroll",explicit:true}));assert.equal(enrolled.status,"account-ready");
 account=enrolled.accountId;
+const binding={ref,account,subject:claims.sub,session:claims.session_id,generation:0,issuedAt:claims.iat,expiresAt:claims.exp,localUntil:claims.exp+600};
+assert(await vault.create({binding,authorization,refreshToken:"fixture-direct-session-refresh-only"}));
+assert.deepEqual(await resolver(ref),{account,claims});
+assert(!readFileSync(join(dir,"confirmation.sqlite")).includes(Buffer.from(authorization)));
 const state=enrolled.consent;
 const enabled=await call(await confirm({operation:"enable-sync",account,identityRevision:state.identityRevision,consentRevision:state.consentRevision,epoch:state.epoch,explicit:true}));
 assert.equal(enabled.enabled,true);
@@ -70,7 +93,12 @@ assert.deepEqual(await call({...nextReceipt,account:claims.sub}),hold);
 assert.deepEqual(await call({...nextReceipt,claims}),hold);
 assert.deepEqual(await call(await confirm({...second,request:crypto.randomUUID()})),hold);
 assert.deepEqual(await call({operation:"inspect",account}),enabled.status==="control-applied"?{...enabled,status:"account-state"}:enabled);
-assert(await confirmations.revokeSession(ref));sessionLive=false;assert.deepEqual(await call(nextReceipt),hold);
+assert(providerCalls>0&&liveChecks===providerCalls);
+assert(await confirmations.revokeSession(ref));
+assert(await vault.revoke(ref));
+assert.equal(await resolver(ref),null);
+assert.deepEqual(await call(nextReceipt),hold);
+sessionLive=false;
 db.close();rmSync(dir,{recursive:true,force:true});
 assert.equal(new Set(lanes).size,4);
-console.log("BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS; pinned_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; session=simulated; confirmation=sqlite; hosted=false");
+console.log("BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS; pinned_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; bootstrap=simulated; provider=simulated; encrypted_session=sqlite; live_fence=postgres; confirmation=sqlite; hosted=false");
