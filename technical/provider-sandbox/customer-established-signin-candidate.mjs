@@ -32,7 +32,7 @@ export function createEstablishedSignIn({enabled=false,publishableKey,vault,acco
    if(!exact(flow,["verifier","expiresAtMs","kind"])||flow.kind!=="established-sign-in"||typeof flow.verifier!=="string"||!/^[A-Za-z0-9._~-]{43,128}$/.test(flow.verifier)||!Number.isSafeInteger(start)||!Number.isSafeInteger(flow.expiresAtMs)||start>=flow.expiresAtMs||flow.expiresAtMs-start>300000)return null;
    const response=await fetcher(BASE+"/auth/v1/token?grant_type=pkce",{method:"POST",headers:{apikey:publishableKey,"content-type":"application/json",accept:"application/json"},body:JSON.stringify({auth_code:input.code,code_verifier:flow.verifier}),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
    const v=await read(response);
-   if(!v||typeof v.access_token!=="string"||v.access_token.length>8192||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(v.access_token)||typeof v.refresh_token!=="string"||!/^[-_A-Za-z0-9]{16,512}$/.test(v.refresh_token)||v.token_type?.toLowerCase()!=="bearer"||clock()>=flow.expiresAtMs)return null;
+   if(!v||typeof v.access_token!=="string"||v.access_token.length>8192||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(v.access_token)||typeof v.refresh_token!=="string"||!/^(?:[a-z0-9]{12}|[A-Za-z0-9_-]{13,512})$/.test(v.refresh_token)||v.token_type?.toLowerCase()!=="bearer"||clock()>=flow.expiresAtMs)return null;
    const authorization="Bearer "+v.access_token;
    const proof=await authenticate(new Request(BASE+"/functions/v1/bfit-auth-qualification",{method:"POST",headers:{authorization}}));
    if(proof.status!==200)return null;
