@@ -249,6 +249,8 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False,mapp
             install_session(db)
             from .advanced_shared_inventory_transport_fixture import qualify_inventory
             qualify_inventory(db,snap)
+            from .advanced_shared_portable_sql_append_fixture import qualify_sql_append
+            qualify_sql_append(db,snap,reviewed["review"],reviewed["commandsRaw"],target["scope"])
             db.execute("SET LOCAL ROLE bfit_training_writer")
             qualify_append(db,snap,reviewed["review"],reviewed["commandsRaw"],target["scope"])
             db.execute("SET LOCAL ROLE bfit_training_reader")
