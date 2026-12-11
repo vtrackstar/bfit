@@ -33,4 +33,7 @@ jobs:
       - run: node ux-review/technical/ux-launch-audit/build-fresh-transition-overlay.mjs tracking-sealed-candidate fresh-transition-candidate
       - run: node technical/native-reliability/check-local-package-seal.mjs fresh-transition-candidate
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.64.0
-      - run: node ux-review/technical/ux-launch-audit/check-fresh-transition-overlay.mjs tracking-sealed-candidate fresh-transition-candidate
+      - name: Execute isolated fresh admission browser diagnostics
+        run: |
+          export HOME=/root
+          node ux-review/technical/ux-launch-audit/check-fresh-transition-overlay.mjs tracking-sealed-candidate fresh-transition-candidate
