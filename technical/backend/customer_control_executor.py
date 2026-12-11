@@ -119,3 +119,24 @@ def execute_customer_control(db,command):
     except Exception:
         # Caller must discard ambiguous/broken connections, never replay.
         return dict(HOLD)
+
+def verify_customer_renewal_eligibility(db,binding,claims):
+    """Private adapter for the renewal candidate's live eligibility callback.
+
+    Reuse the qualified owner-scoped inspect operation; no new SQL grants.
+    Account must exist, match verified subject/session, and remain active or
+    paused. Never enroll or enable sync as a side effect of renewal.
+    """
+    try:
+        need(shape(binding,("ref","account","subject","session","generation","issuedAt","expiresAt","localUntil")))
+        need(isinstance(binding["ref"],str) and re.fullmatch(r"[a-f0-9]{64}",binding["ref"]))
+        need(all(uid(binding[k]) for k in ("account","subject","session")))
+        need(binding["account"]!=binding["subject"])
+        need(all(uint(binding[k]) for k in ("generation","issuedAt","expiresAt","localUntil")))
+        need(shape(claims,CLAIMS) and claims["sub"]==binding["subject"] and claims["session_id"]==binding["session"])
+        need(uint(claims["iat"]) and uint(claims["exp"]) and claims["iat"]>binding["issuedAt"])
+        need(binding["localUntil"]>claims["iat"])
+        state=execute_customer_control(db,{"name":"control","claims":claims,"args":[binding["account"],"inspect",None,None,None,False]})
+        return consent(state,"account-state") and state["lifecycle"] in ("active","paused")
+    except Exception:
+        return False
