@@ -45,6 +45,7 @@ function numberToken(raw){
 export function parse(raw,{stored=true,limit=LIMIT}={}){
  if(typeof raw!=="string"||bytes(raw)>limit)fail();
  let p=0,nodes=0;
+ const numberPattern=/-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
  function ws(){while(p<raw.length&&/[ \r\n\t]/.test(raw[p]))p++;}
  function str(){
   const a=p++;while(p<raw.length){const c=raw[p++];if(c==="\\"){p++;continue;}if(c==='"'){const v=JSON.parse(raw.slice(a,p));return {t:"s",v};}}
@@ -65,7 +66,7 @@ export function parse(raw,{stored=true,limit=LIMIT}={}){
    return {t:"a",v};
   }
   for(const k of ["true","false","null"])if(raw.startsWith(k,p)){p+=k.length;return {t:"lit",v:k};}
-  const m=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(p));
+  numberPattern.lastIndex=p;const m=numberPattern.exec(raw);
   if(!m)fail();p+=m[0].length;return {t:"n",v:numberToken(m[0])};
  }
  const tree=value();ws();if(p!==raw.length)fail();
