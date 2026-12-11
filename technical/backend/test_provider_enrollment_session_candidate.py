@@ -88,12 +88,13 @@ class CurrentSessionEnrollmentTests(unittest.TestCase):
                 db.execute("DELETE FROM bfit_account.identity WHERE auth_subject=%s",(A,))
                 db.execute("CREATE SEQUENCE bfit_account.fixture_fence_calls")
                 db.execute("""CREATE OR REPLACE FUNCTION bfit_account.fixture_session_fence(subject uuid,sid uuid)
-                  RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $
-                    SELECT nextval('bfit_account.fixture_fence_calls'::regclass)=1 $""")
+                  RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $fixture$
+                    SELECT nextval('bfit_account.fixture_fence_calls'::regclass)=1 $fixture$""")
                 role("bfit_account_enroller")
                 self.assertEqual(run()["status"],"unavailable")
                 db.execute("RESET ROLE")
                 self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],0)
+                self.assertEqual(db.execute("SELECT last_value FROM bfit_account.fixture_fence_calls").fetchone()["last_value"],2,"both fences actually ran")
             db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
             role("bfit_account_enroller")
             self.assertEqual(run()["status"],"unavailable")
