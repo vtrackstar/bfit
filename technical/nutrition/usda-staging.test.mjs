@@ -10,3 +10,8 @@ for(const patch of [{basisGrams:1},{state:"assumed"},{releaseDate:"2026-02-30"},
 assert.throws(()=>stageBatch([row,row]));assert.equal(stageBatch([row,{...row,fdcId:2,state:"raw"}]).length,2);
 assert.deepEqual(item.food.portions,[]);
 console.log("21 USDA staging assertions passed; no source records admitted");
+
+assert.equal(stageFood({...row,releaseDate:"2026-04"}).food.version,"2026-04-2026-04-30-e2048");
+assert.throws(()=>stageFood({...row,releaseDate:"2026-13"}));
+assert.throws(()=>stageBatch([row,{...row,energyNutrientId:2047}]));
+console.log("3 release precision and duplicate food assertions passed");
