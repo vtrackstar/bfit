@@ -1,20 +1,45 @@
 // Pure compare-and-swap envelope; persistence adapter must execute in one transaction.
 import {prepareComplexPackage,complexTransition} from './complex-offline-recording.fixture.mjs';
 const copy=x=>JSON.parse(JSON.stringify(x));
+const time=x=>Number.isSafeInteger(x)&&x>=0;
 export function complexEnvelopeTransition(scope,current,action){
- const e=current??{format:1,revision:0,package:null};
- if(e.format!==1||!Number.isSafeInteger(e.revision)||e.revision<0||!Object.hasOwn(e,'package'))throw Error('invalid envelope');
- if(e.package!==null)complexTransition(scope,e.package,{type:'read'});
+ const e=current??{format:1,revision:0,package:null,dayPaused:false,clockHeld:false,lastObservedAt:null};
+ if(e.format!==1||!Number.isSafeInteger(e.revision)||e.revision<0||!Object.hasOwn(e,'package')||
+ typeof e.dayPaused!=='boolean'||typeof e.clockHeld!=='boolean'||!(e.lastObservedAt===null||time(e.lastObservedAt))||
+ (e.package===null&&(e.dayPaused||e.clockHeld||e.lastObservedAt!==null)))throw Error('invalid envelope');
+ if(e.package!==null){
+  complexTransition(scope,e.package,{type:'read'});
+  if(!time(e.lastObservedAt)||e.lastObservedAt<e.package.lastCaptureAt)throw Error('clock watermark');
+ }
  if(action.type==='read')return copy(e);
  if(action.expectedRevision!==e.revision||!Number.isSafeInteger(e.revision+1))throw Error('stale revision');
- let p;
+ let p=e.package,dayPaused=e.dayPaused,clockHeld=e.clockHeld,lastObservedAt=e.lastObservedAt;
  if(action.type==='prepare'){
-  if(e.package!==null)throw Error('pending package');
-  p=prepareComplexPackage({...action,scope});
+  if(p!==null)throw Error('pending package');
+  p=prepareComplexPackage({...action,scope});lastObservedAt=action.now;
  }else{
-  if(e.package===null)throw Error('no package');
-  p=complexTransition(scope,e.package,action);
+  if(p===null||action.packageId!==p.packageId)throw Error('no matching package');
+  if(action.type==='observe-clock'){
+   if(!time(action.now))throw Error('clock');
+   if(action.now<lastObservedAt)clockHeld=true;
+   else lastObservedAt=action.now;
+  }else if(action.type==='pause-day'){
+   if(p.sealed)throw Error('sealed');dayPaused=true;
+  }else if(action.type==='resume-day'){
+   if(p.sealed||!dayPaused||clockHeld||action.confirmed!==true)throw Error('review day safety pause');dayPaused=false;
+  }else if(action.type==='review-clock'){
+   if(p.sealed||!clockHeld||action.confirmed!==true||!time(action.now)||action.now<lastObservedAt||action.now>p.downloadedAt+86400000)throw Error('clock review denied');
+   clockHeld=false;lastObservedAt=action.now;
+  }else{
+   if(action.type==='append'){
+    if(!time(action.now)||action.now<lastObservedAt||clockHeld)throw Error('capture clock held');
+    if(dayPaused&&(action.kind==='start'||action.kind==='record'&&action.fields?.status!=='skipped'))throw Error('day safety paused');
+    lastObservedAt=action.now;
+   }
+   if(action.type==='resume'&&(dayPaused||clockHeld))throw Error('day or clock held');
+   p=complexTransition(scope,p,action);
+  }
  }
- // Keep revision watermark after clear to fence stale tabs and replacement packages.
- return {format:1,revision:e.revision+1,package:p};
+ if(p===null){dayPaused=false;clockHeld=false;lastObservedAt=null;}
+ return {format:1,revision:e.revision+1,package:p,dayPaused,clockHeld,lastObservedAt};
 }
