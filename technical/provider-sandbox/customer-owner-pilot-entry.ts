@@ -13,11 +13,11 @@ let instance:((r:Request)=>Promise<Response>)|null=null;
 let initializing:Promise<((r:Request)=>Promise<Response>)>|null=null;
 async function initialize(){
  const owner=env("BFIT_OWNER_PILOT_SUBJECT"),email=env("BFIT_OWNER_PILOT_EMAIL"),secret=env("BFIT_PROXY_SECRET"),vault=env("BFIT_CUSTOMER_VAULT_KEY"),flow=env("BFIT_CUSTOMER_FLOW_KEY"),ca=env("BFIT_CUSTOMER_DB_CA");
- if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(owner)||!/^\\S+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254||![secret,vault,flow].every(v=>/^[a-f0-9]{64}$/.test(v))||new Set([secret,vault,flow]).size!==3)throw Error("pilot not configured");
+ if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(owner)||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||![secret,vault,flow].every(v=>/^[a-f0-9]{64}$/.test(v))||new Set([secret,vault,flow]).size!==3)throw Error("pilot not configured");
  const key=await crypto.subtle.importKey("raw",hex(vault),{name:"AES-GCM"},false,["encrypt","decrypt"]);
  const flowKey=await crypto.subtle.importKey("raw",hex(flow),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const connectLane=createCustomerDenoDriver({enabled:true,Client,readLane:(lane:keyof typeof names)=>({host:"aws-2-us-east-1.pooler.supabase.com",port:6543,database:"postgres",user:names[lane]+"."+project,password:env("BFIT_CUSTOMER_DB_"+lane.toUpperCase()),ca})});
- const admit=async()=>env("BFIT_OWNER_PILOT_ENABLED")==="enabled"&&env("BFIT_OWNER_PILOT_SUBJECT")===owner&&env("BFIT_OWNER_PILOT_EMAIL")===email;
+ const admit=async()=>env("BFIT_OWNER_PILOT_ENABLED")==="enabled"&&env("BFIT_OWNER_PILOT_SUBJECT")===owner&&env("BFIT_OWNER_PILOT_EMAIL")===email&&env("BFIT_PROXY_SECRET")===secret&&env("BFIT_CUSTOMER_VAULT_KEY")===vault&&env("BFIT_CUSTOMER_FLOW_KEY")===flow;
  const runtime=createCustomerRuntime({enabled:true,connectLane,key,flowKey,publishableKey:env("BFIT_CUSTOMER_PUBLISHABLE_KEY"),admit,admitSubject:async(sub:string)=>sub===owner&&await admit(),admitEmail:async(candidate:string,kind:string)=>kind==="established-sign-in"&&candidate.toLowerCase()===email.toLowerCase()&&await admit(),allowFirstEnrollment:false,allowTrainingWrites:false,reviewNative:async()=>({status:"review-required",releaseAdmission:false}),reviewTransition:async()=>({status:"review-required",releaseAdmission:false})});
  return createCustomerProxyReceiver({enabled:true,secret,runtime});
 }
