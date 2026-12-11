@@ -1,0 +1,21 @@
+# Private owner training pilot — integration acceptance gate (2026-12-10 ET)
+
+This is an acceptance checklist, not a claim of live pilot readiness or authority to import real athlete data. Owner pilot first; actual Washed to World Class source must be verified privately. Ethan's Road to 50 Feet is a fictional sport-specific stress reference until source access and consent are established. Do not publish actual plans, health data, workout logs, credentials, client records or private spreadsheet content. No new subscriptions, provider spend or nutrition rollout.
+
+## Entry gates (main integration owner)
+- Fresh controlled integration branch, file-level reconciliation with current account/offline release, exact-head regression and rollback plan. Feature default off.
+- Verify real authenticated owner scope, RLS/server authorization on every read/write/sync, revocation/logout, expired grants, other account/device denial and safe local erasure/retention. No fixture nonce or hardcoded fixture identity in live path.
+- Confirm approved private source and exact populated version; map stable plan/day/session/line/bout IDs, units, side, effort, round, phase, periodization, prescription vs actual, missing vs zero, and review ambiguities. No fabricated exercise targets or benchmark history. Owner approval before assigning imported snapshot or allowing any sheet writeback.
+- Physical iOS and Android PWA: online download, airplane-mode reopen, draft and timer recovery, clock hold, device restart, storage eviction and quota/abort, sign out, reconnect and exact replay. Keep read-only or disabled when eligibility uncertain. WebKit service outage is not physical airplane mode.
+
+## Fictional representative acceptance cases
+1. A multi-session concurrent personal training day: reviewed sprint/strength/jump/interval/plyometric/mobility work; independent side/round identity and optional recovery. Supported mixed and grouped examples already qualified in fixture; unreviewed variants remain held.
+2. A sport-specific triple jump training week: distinguish acceleration vs maximum velocity, jump approaches, contacts and surfaces, phases/segments, technical and pre-meet work, rest, competition and benchmark context. Never silently map unsupported work, competition logging, invalid attempts, reactive/flying sprint variations, or offline corrections/substitutions. These are separate admission tests before widening.
+3. Plan vs actual: record completed/partial/skipped, no automatic credit for timer/draft/attendance, preserve unknowns, actual-only workload and per-side/protocol bins. Explicit reviewed correction online; export readback equals ledger; no unapproved overwrite.
+4. Offline: selected sessions under one queue, one active guide timer, explicit pause and review, clear after exact receipts plus verified readback. Simulate lost receipt, external concurrent edit and stale device, failed local transaction and expired download. Preserve unresolved suffix/drafts; no auto rebase. User can identify held records.
+5. Usability: at narrow screens and zoom, meaningful field labels and units, keyboard/screen reader focus, touch targets, readable safety status, visible progress; test session switching, draft recovery and conflict handling with owner. Unsaved typing still requires explicit save; do not advertise automatic persistence.
+6. Capacity: tested synthetic cap 8 sessions, 100 commands, 24-hour capture; do not widen without evidence. Measure real-device render/persistence latency and backend replay, not just Node reducer timing.
+7. Pilot success: owner confirms reviewed plan, successfully logs a representative week on private account, verifies actuals and exports, resolves a simulated conflict, and approves usability; repeat security/rollback checks before any wider activation. App-to-sheet writeback remains separate approval and qualification. Broader adult coach/group/org pilots are later roadmap stages, not release requirements.
+
+## Exit
+Document actual commit, environment, owner-approved source mapping, pass/fail evidence and open items. If live gates fail, keep advanced feature off while existing qualified release proceeds independently. No real pilot, data migration, billing or rollout performed in this fixture lane.
