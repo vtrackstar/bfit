@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const library=JSON.parse(readFileSync(new URL("./nutrition-habits.json",import.meta.url),"utf8"));
 import {chromium} from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import {spawn} from "node:child_process";
@@ -17,6 +19,27 @@ try{
   try{
    await page.clock.setFixedTime(new Date("2026-12-11T17:00:00Z"));await page.goto(url);await page.locator("#catalog details").last().waitFor({state:"visible"});
    assert.equal(await page.locator("#catalog details").count(),7);assert.equal(await page.locator("#catalog .habit").count(),34);await has("checklist","No habits scheduled");await has("practice-guidance","registered dietitian");await overflow();
+   if(width===390){
+    for(const detail of await page.locator("#catalog details").all())await detail.locator("summary").click();
+    let renderedFields=0;
+    for(const h of library.habits){
+     const trigger=button("Choose this habit: "+h.title);
+     await trigger.click();assert.equal(await el("choice-title").textContent(),h.title);renderedFields++;
+     assert.deepEqual(await el("choice-copy").locator("p").allTextContents(),[h.why,h.action,h.cue,h.easier,h.next]);renderedFields+=5;
+     await has("choice-safety",library.guidance.safety);
+     assert.equal(await el("practice-days").locator("input:checked").count(),7);
+     assert.equal(await page.evaluate(()=>document.activeElement.id),"choice-title");await overflow();
+     if(["nutrition-pack-meal","nutrition-prep-ingredient","nutrition-training-pack"].includes(h.id)){
+      const link=el("choice-copy").getByRole("link");
+      assert.equal(await link.count(),1);
+      assert.equal(await link.getAttribute("href"),h.id==="nutrition-prep-ingredient"?"https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety":"https://www.foodsafety.gov/keep-food-safe/food-safety-by-events-and-seasons");
+     }
+     await el("cancel-choice").click();assert.equal(await el("choose-form").isHidden(),true);assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
+    }
+    assert.equal(renderedFields,204);
+    for(const detail of await page.locator("#catalog details").all())await detail.locator("summary").click();
+    console.log("PASS all 34 habit selections, 204 rendered fields, safety links and cancel focus at 390px");
+   }
    await page.getByText("Shop and prepare (7)",{exact:true}).click();await button("Choose this habit: Pack a meal or snack").click();await has("choice-copy","Why practice this?");await has("choice-safety","medical advice");assert.equal(await page.evaluate(()=>document.activeElement.id),"choice-title");await overflow();
    for(const input of await el("practice-days").locator("input").all())await input.uncheck();
    await el("add-habit").click();await has("status","Choose at least one practice day");await el("practice-days").getByRole("checkbox",{name:"Friday"}).check();await el("practice-days").getByRole("checkbox",{name:"Saturday"}).check();
