@@ -20,6 +20,7 @@ on:
       - 'technical/provider-sandbox/customer-own-account-lookup-candidate.sql'
       - 'technical/provider-sandbox/customer-established-signin-candidate.mjs'
       - 'technical/provider-sandbox/customer-pkce-flow-store.mjs'
+      - 'technical/provider-sandbox/check-deno-edge-service.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-established-signin.mjs'
       - 'technical/provider-sandbox/customer-edge-confirmation-store.mjs'
       - 'technical/provider-sandbox/check-customer-edge-confirmation-store.mjs'
@@ -123,7 +124,10 @@ jobs:
       - name: Cache exact locked native Deno driver
         run: |
           echo "DENO_DIR=$RUNNER_TEMP/bfit-deno-cache" >> "$GITHUB_ENV"
-          DENO_DIR="$RUNNER_TEMP/bfit-deno-cache" deno cache --lock=technical/provider-sandbox/customer-deno-driver.lock --frozen technical/provider-sandbox/customer-edge-driver-lock/check-deno-edge-service.fixture.mjs
+          mkdir "$RUNNER_TEMP/bfit-native-service-source"
+          git archive HEAD technical/provider-sandbox technical/app-integration | tar -x -C "$RUNNER_TEMP/bfit-native-service-source"
+          cd "$RUNNER_TEMP/bfit-native-service-source"
+          DENO_DIR="$RUNNER_TEMP/bfit-deno-cache" deno cache --lock=technical/provider-sandbox/customer-deno-driver.lock --frozen technical/provider-sandbox/check-deno-edge-service.fixture.mjs
       - name: Verify exact public guest package and build private review closure
         run: |
           python3 technical/combined-qualification/fetch-release2-guest-source.py
