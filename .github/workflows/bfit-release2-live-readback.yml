@@ -1,0 +1,50 @@
+name: BFit Release 2 live readback
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - '.github/workflows/bfit-release2-live-readback.yml'
+permissions:
+  contents: read
+jobs:
+  exact-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '7fe36f484d69d80e9bb168f6b43cf0d8987c1711'
+          persist-credentials: false
+      - name: Reconstruct previously qualified Release 2; no deployment
+        run: |
+          test "$(git rev-parse HEAD)" = '7fe36f484d69d80e9bb168f6b43cf0d8987c1711'
+          node technical/native-reliability/prepare-cloudflare-final-version.mjs
+          node technical/native-reliability/prepare-tracking-host-overlay.mjs --rebuild
+          printf '%s  %s\n' '1fa04af9b52c17576ac01f82ffdbf6cfec07dd98db8d2452c5183321172aaad2' cloudflare-beta-handoff/host-readback-contract.json | sha256sum --check
+      - name: Check exact live assets, response headers and absent routes
+        env:
+          BFIT_FINAL_CANDIDATE: '1'
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const old='3233d08ae48e1df3562dbd072c2c8ae5e61f58b30db7eca1ee65591df4e42cee',seal='b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564';
+          const r=JSON.parse(readFileSync('cloudflare-beta-handoff/host-readback-contract.json'));
+          assert.equal(r.origin,'https://bfit-app.trainwithbfit.workers.dev');
+          assert.equal(r.basePath,'/bfit/app/');
+          assert.equal(r.entries.length,96);
+          assert.equal(r.forbiddenPaths.length,8);
+          assert.equal(r.candidateSeal,seal);
+          assert.equal(r.deploy,false);assert.equal(r.releaseAdmission,false);
+          const source=readFileSync('technical/native-reliability/check-cloudflare-beta-handoff.mjs','utf8');
+          assert.equal(source.split(old).length,2);assert.equal(source.split('assert.equal(map.size,90);').length,2);
+          const checker=source.replace(old,seal).replace('assert.equal(map.size,90);','assert.equal(map.size,96);');
+          // Original checker expects one script filename followed by --live.
+          const {writeFileSync}=await import('node:fs');
+          writeFileSync('release2-readback-review.mjs',checker);
+          const output=execFileSync(process.execPath,['release2-readback-review.mjs','--live'],{encoding:'utf8',timeout:300000});
+          const result=JSON.parse(output.trim());
+          assert.equal(result.checks,104);assert.equal(result.candidateSeal,seal);assert.equal(result.releaseAdmission,false);
+          console.log('BFIT_RELEASE2_EXACT_LIVE_READBACK_PASS '+JSON.stringify(result));
+          JS
