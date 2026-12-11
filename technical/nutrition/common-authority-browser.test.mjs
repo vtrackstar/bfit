@@ -103,6 +103,18 @@ try{
      return {winners:[w,n].filter(x=>x.ok).length,middleRevision:middle.snapshot.revision,retry:retried.ok,revision:final.snapshot.revision,entries:projectNutrition(final.snapshot,ctx).bundle.nutrition.diary.entries.length,workoutPreserved:final.snapshot.rows.find(([k])=>k===workoutKey)[1]===workoutValue};
     });
     assert.deepEqual(race,{winners:1,middleRevision:5,retry:true,revision:6,entries:3,workoutPreserved:true});
+    // Old authority must refuse a newer namespace without removing any records.
+    const compatibility=await page.evaluate(async()=>{
+     const legacy=await import("/.qa-upstream/technical/native-reliability/common-transaction.fixture.mjs");
+     const candidate=await import("/technical/nutrition/.common-authority-test-only.mjs");
+     const before=await candidate.inspectFixture(indexedDB);
+     const oldRead=await legacy.inspectFixture(indexedDB);
+     let oldWriteBlocked=false;
+     try{await legacy.mutateFixture(indexedDB,{expectedRevision:before.snapshot.revision,decide(s){s.setItem("bfit-workout-v1:fictional-coexistence","{}");return {ok:true};}});}catch{oldWriteBlocked=true;}
+     const after=await candidate.inspectFixture(indexedDB);
+     return {oldRead:oldRead.status,oldWriteBlocked,unchanged:JSON.stringify(before.snapshot)===JSON.stringify(after.snapshot)};
+    });
+    assert.deepEqual(compatibility,{oldRead:"invalid",oldWriteBlocked:true,unchanged:true});
     // Existing authority's recovery evidence is synthetic and full-snapshot only.
     const exported=await page.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs");return a.exportFixture(indexedDB,true);});
     assert.equal(exported.trainingAuthorized,false);
