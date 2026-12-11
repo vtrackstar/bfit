@@ -64,6 +64,23 @@ try{
      await page.getByRole("button",{name:"Close review"}).click();assert.equal(await output.textContent(),"");assert(await review.isDisabled());assert.equal(await date.inputValue(),"");
      await page.evaluate(()=>window.testLate());await date.fill("2027-09-01");await review.click();await page.getByRole("status").filter({hasText:"Checking saved training"}).waitFor();
      await page.evaluate(()=>window.testResolve());await page.getByRole("status").filter({hasText:"Review closed"}).waitFor();assert.equal(await output.textContent(),"");
+     // Fictional context only: qualify the view lifecycle in an actual browser.
+     const lifecycle=await page.evaluate(async({entry,fixture,plan})=>{
+      const {buildFictionalExport}=await import(fixture);
+      const {createScopedMixedReviewHost}=await import(entry);
+      const {exportResponse,trusted}=await buildFictionalExport(plan);
+      const now=Date.now();let notify,reads=0,removed=false;
+      const sample={...trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+60000,releaseAdmission:false};
+      const root=document.getElementById("root");
+      const host=createScopedMixedReviewHost({root,clock:()=>now,resolveContext:async()=>sample,loadVerifiedExport:async()=>{reads++;return exportResponse;},subscribe(fn){notify=fn;return ()=>{removed=true;};}});
+      const opened=await host.open();
+      const visible=!!root.querySelector("input");
+      notify();
+      const cleared=!root.querySelector("input");
+      host.dispose();
+      return {opened,visible,cleared,removed,reads};
+     },{entry,fixture,plan});
+     assert.deepEqual(lifecycle,{opened:true,visible:true,cleared:true,removed:true,reads:1});
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
      cases++;console.log(JSON.stringify({engine:name,width,verifiedReport:true,keyboard:true,clearOnError:true,lateResponseDenied:true,storageEmpty:true,hosted:false}));
