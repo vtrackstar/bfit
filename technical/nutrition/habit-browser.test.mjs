@@ -17,7 +17,7 @@ try{
   try{
    await page.clock.setFixedTime(new Date("2026-12-11T17:00:00Z"));await page.goto(url);await page.locator("#catalog details").last().waitFor({state:"visible"});
    assert.equal(await page.locator("#catalog details").count(),7);assert.equal(await page.locator("#catalog .habit").count(),34);await has("checklist","No habits scheduled");await has("practice-guidance","registered dietitian");await overflow();
-   await page.getByText("Shop and prepare (7)",{exact:true}).click();await button("Choose habit: Pack a meal or snack").click();await has("choice-copy","Why practice this?");await has("choice-safety","medical advice");assert.equal(await page.evaluate(()=>document.activeElement.id),"choice-title");await overflow();
+   await page.getByText("Shop and prepare (7)",{exact:true}).click();await button("Choose this habit: Pack a meal or snack").click();await has("choice-copy","Why practice this?");await has("choice-safety","medical advice");assert.equal(await page.evaluate(()=>document.activeElement.id),"choice-title");await overflow();
    for(const input of await el("practice-days").locator("input").all())await input.uncheck();
    await el("add-habit").click();await has("status","Choose at least one practice day");await el("practice-days").getByRole("checkbox",{name:"Friday"}).check();await el("practice-days").getByRole("checkbox",{name:"Saturday"}).check();
    await el("add-habit").click();await has("checklist","Not recorded");assert.equal(await page.evaluate(()=>document.activeElement.id),"day-title");
