@@ -140,3 +140,26 @@ def verify_customer_renewal_eligibility(db,binding,claims):
         return consent(state,"account-state") and state["lifecycle"] in ("active","paused")
     except Exception:
         return False
+
+
+def verify_customer_session_eligibility(db,binding,claims,clock=None):
+    """Established-session live fence; no enrollment or credential rotation.
+    Unlike renewal, the token timestamps must equal the vault binding.
+    The restricted inspect transaction independently checks live auth.sessions,
+    owner, lifecycle and release gate. No upload authority is implied.
+    """
+    try:
+        import time
+        now=(clock or time.time)()
+        need(shape(binding,("ref","account","subject","session","generation","issuedAt","expiresAt","localUntil")))
+        need(isinstance(binding["ref"],str) and re.fullmatch(r"[a-f0-9]{64}",binding["ref"]))
+        need(all(uid(binding[k]) for k in ("account","subject","session")) and binding["account"]!=binding["subject"])
+        need(all(uint(binding[k]) for k in ("generation","issuedAt","expiresAt","localUntil")) and binding["generation"]<9007199254740991)
+        need(binding["issuedAt"]<=now<min(binding["expiresAt"],binding["localUntil"]) and now-binding["issuedAt"]<=300)
+        need(0<binding["expiresAt"]-binding["issuedAt"]<=3600)
+        need(shape(claims,CLAIMS) and claims["sub"]==binding["subject"] and claims["session_id"]==binding["session"])
+        need(type(claims["iat"]) is int and type(claims["exp"]) is int and claims["iat"]==binding["issuedAt"] and claims["exp"]==binding["expiresAt"])
+        state=execute_customer_control(db,{"name":"control","claims":claims,"args":[binding["account"],"inspect",None,None,None,False]})
+        return consent(state,"account-state") and state["lifecycle"] in ("active","paused")
+    except Exception:
+        return False
