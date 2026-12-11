@@ -59,3 +59,67 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
             check()
             print("BFIT_CUSTOMER_SESSION_SQL_PASS; real_postgres=true; rollback_only=true; hosted=false")
+            # Reuse the actual identity/enrollment migration and reproduce the
+            # current hosted controller's restricted row/column policy contract.
+            db.execute((ROOT/"20261208000200_account_enrollment.sql").read_text())
+            db.execute("CREATE ROLE bfit_training_controller NOLOGIN NOINHERIT NOBYPASSRLS")
+            db.execute("CREATE SCHEMA bfit_training_candidate")
+            db.execute("CREATE TABLE bfit_training_candidate.consent(account_id uuid PRIMARY KEY REFERENCES bfit_account.identity,enabled boolean NOT NULL DEFAULT false,revision bigint NOT NULL,epoch bigint NOT NULL)")
+            db.execute("ALTER TABLE bfit_training_candidate.consent ENABLE ROW LEVEL SECURITY")
+            db.execute("ALTER TABLE bfit_training_candidate.consent FORCE ROW LEVEL SECURITY")
+            db.execute("REVOKE ALL ON bfit_training_candidate.consent FROM PUBLIC,anon,authenticated,service_role")
+            db.execute("GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_training_controller")
+            db.execute("GRANT SELECT(account_id,auth_subject,lifecycle,revision),UPDATE(lifecycle,revision) ON bfit_account.identity TO bfit_training_controller")
+            db.execute("GRANT SELECT,INSERT(account_id,enabled,revision,epoch),UPDATE(enabled,revision,epoch) ON bfit_training_candidate.consent TO bfit_training_controller")
+            identity_pred="auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid AND account_id=nullif(current_setting('bfit.training_account',true),'')::uuid"
+            db.execute("CREATE POLICY controller_identity_read ON bfit_account.identity FOR SELECT TO bfit_training_controller USING ("+identity_pred+")")
+            db.execute("CREATE POLICY controller_identity_update ON bfit_account.identity FOR UPDATE TO bfit_training_controller USING ("+identity_pred+") WITH CHECK ("+identity_pred+")")
+            consent_pred="account_id=nullif(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid)"
+            db.execute("CREATE POLICY controller_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_training_controller USING ("+consent_pred+")")
+            db.execute("CREATE POLICY controller_consent_update ON bfit_training_candidate.consent FOR UPDATE TO bfit_training_controller USING ("+consent_pred+") WITH CHECK ("+consent_pred+")")
+            db.execute("CREATE POLICY controller_consent_initialize ON bfit_training_candidate.consent FOR INSERT TO bfit_training_controller WITH CHECK ("+consent_pred+" AND enabled IS FALSE AND revision=0 AND epoch=1 AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.lifecycle='active' AND i.revision=1))")
+            db.execute((ROOT.parents[1]/"customer-account-control-candidate.sql").read_text())
+            def enroll(explicit=True):
+                return db.execute("SELECT bfit_account.customer_enroll(%s) AS result",(explicit,)).fetchone()["result"]
+            def control(aid,operation,prior=None,explicit=False):
+                revs=(None,None,None) if prior is None else tuple(prior[k] for k in ("identityRevision","consentRevision","epoch"))
+                return db.execute("SELECT bfit_account.customer_consent_control(%s::uuid,%s,%s,%s,%s,%s) AS result",(aid,operation,*revs,explicit)).fetchone()["result"]
+            for role in ("anon","authenticated","service_role"):
+                for signature in ("customer_enroll(boolean)","customer_consent_control(uuid,text,bigint,bigint,bigint,boolean)"):
+                    self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(role,"bfit_account."+signature)).fetchone()["allowed"])
+            held={"status":"review-required","releaseAdmission":False}
+            self.assertEqual(enroll(),held)
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+            check(A)
+            self.assertEqual(enroll(False),held)
+            first=enroll()
+            self.assertEqual(first["status"],"account-ready")
+            self.assertEqual(enroll(),first)
+            aid=first["accountId"];initial=first["consent"]
+            self.assertFalse(initial["enabled"])
+            self.assertEqual(initial["consentRevision"],0)
+            self.assertEqual(control(aid,"inspect"),initial)
+            self.assertEqual(control(B,"inspect"),held)
+            self.assertEqual(control(aid,"enable-sync",initial),held)
+            enabled=control(aid,"enable-sync",initial,True)
+            self.assertEqual(enabled["status"],"control-applied")
+            self.assertTrue(enabled["enabled"])
+            self.assertFalse(enabled["uploadAuthorized"])
+            self.assertEqual(control(aid,"pause",initial,True),held)
+            paused=control(aid,"pause",enabled,True)
+            self.assertEqual(paused["lifecycle"],"paused")
+            self.assertFalse(paused["enabled"])
+            self.assertEqual(enroll()["consent"]["lifecycle"],"paused")
+            resumed=control(aid,"resume",paused,True)
+            self.assertEqual(resumed["lifecycle"],"active")
+            self.assertFalse(resumed["enabled"])
+            deleted=control(aid,"request-deletion",resumed,True)
+            self.assertEqual(deleted["lifecycle"],"deletion-review")
+            self.assertEqual(enroll(),held)
+            self.assertEqual(control(aid,"enable-sync",deleted,True),held)
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],1)
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.consent").fetchone()["n"],1)
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+            self.assertEqual(control(aid,"inspect"),held)
+            print("BFIT_CUSTOMER_ENROLLMENT_CONTROL_PASS; real_postgres=true; rollback_only=true; hosted=false")
+
