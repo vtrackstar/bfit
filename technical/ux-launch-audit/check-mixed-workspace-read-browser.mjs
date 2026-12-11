@@ -118,6 +118,7 @@ try{
      await signIn.click();await accountCheck.click();await page.getByText("Account verified. Saving across devices is not available in this review.",{exact:true}).waitFor();
      await accountReview.click();await date.fill("2027-09-01");await review.click();await output.getByText("Sleep: 7.25 hours",{exact:true}).waitFor();
      await page.evaluate(()=>window.accountFixtureChanged());assert.equal(await output.count(),0);assert(await accountReview.isDisabled());
+     assert(await accountOut.isEnabled());await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
      await signIn.click();await accountCheck.click();await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
      await page.evaluate(()=>window.accountFixtureEmpty());
      await signIn.click();await accountCheck.click();await page.getByText("Account verified. No saved training history is available to review.",{exact:true}).waitFor();
@@ -180,6 +181,10 @@ try{
      assert.equal(logoutCalls,1);assert.equal(signed,false);
      await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
      await accountCheck.click();assert(await accountReview.isDisabled());
+     // Invalid context must not prevent clearing a potentially stale session.
+     assert(await accountOut.isEnabled());await accountOut.click();
+     await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
+     assert.equal(logoutCalls,2);
      await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
      privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
