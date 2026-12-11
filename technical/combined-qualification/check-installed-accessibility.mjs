@@ -12,7 +12,7 @@ const routes=[
  ["Conditioning","guides/build-your-conditioning/index.html"],["Keep Moving","guides/50-plus/progress/index.html"],
  ["Weekend Warrior","guides/weekend-warrior/index.html"],["Safety","app/safety-center.html"]
 ];
-const observations=[],readiness=[],shellNameReview=[];let keyboardChecks=0,downloadTargetChecks=0;
+const observations=[],readiness=[],shellNameReview=[],expandedChecks=[];let keyboardChecks=0,downloadTargetChecks=0;
 const snap=p=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
 // The shell's navigate() calls refresh({focus:true}). A hash change alone
 // is not proof that the redraw and deliberate content focus have finished.
@@ -25,7 +25,16 @@ async function ready(p,tab){
 async function homeReady(p){await p.goto(base+"app/index.html#home");await ready(p,"Home");await p.getByRole("button",{name:"View today",exact:true}).waitFor();}
 async function measure(p,engine,route,width){
  const findings=await p.evaluate(()=>{
-  const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("[hidden],[inert],[aria-hidden=true]");
+  const visible=e=>{
+   if(!e.getClientRects().length||getComputedStyle(e).visibility==="hidden"||e.closest("[hidden],[inert],[aria-hidden=true]"))return false;
+   // In a closed details only the first direct summary (and its content)
+   // is rendered/accessibly exposed; DOM rects alone are insufficient.
+   for(let d=e.closest("details:not([open])");d;d=d.parentElement?.closest("details:not([open])")){
+    const summary=[...d.children].find(x=>x.tagName==="SUMMARY");
+    if(e!==d&&(!summary||!summary.contains(e)))return false;
+   }
+   return true;
+  };
   const label=e=>{const ref=(e.getAttribute("aria-labelledby")||"").split(/\s+/).filter(Boolean).map(id=>document.getElementById(id)?.textContent||"").join(" ");return (ref||e.getAttribute("aria-label")||[...(e.labels||[])].map(l=>l.textContent).join(" ")||((e.tagName==="BUTTON"||e.tagName==="A"||e.tagName==="SUMMARY")?e.innerText:"")||e.getAttribute("title")||(e.type==="button"||e.type==="submit"?e.value:"")||"").trim();};
   const selector="button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[tabindex]";
   const all=[...document.querySelectorAll(selector)],controls=all.filter(e=>visible(e)&&!e.disabled&&e.tabIndex>=0);
@@ -89,6 +98,39 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
      }
     }
     await measure(p,engine,tab,width);
+    const expected=tab==="Today"||tab==="Train"?"Save training choice":tab==="More"?"Check how your browser saves records":null;
+    if(expected){
+     const target=p.getByRole("button",{name:expected,exact:true,includeHidden:true});
+     assert.equal(await target.count(),1,engine+" "+tab+" expanded button");
+     const details=target.locator("xpath=ancestor::details");
+     const opened=[];
+     for(let i=await details.count()-1;i>=0;i--){
+      const d=details.nth(i);
+      if(await d.getAttribute("open")===null){
+       const summary=d.locator(":scope > summary").first();
+       await summary.focus();
+       assert(await summary.evaluate(e=>document.activeElement===e));
+       await p.keyboard.press("Enter");
+       await p.waitForFunction(e=>e.open,await d.elementHandle());
+       opened.push(d);
+      }
+     }
+     const visibleTarget=p.getByRole("button",{name:expected,exact:true});
+     assert.equal(await visibleTarget.count(),1);
+     assert(await visibleTarget.isVisible());
+     const aria=await visibleTarget.ariaSnapshot();
+     assert(aria.includes(expected),engine+" "+tab+" expanded accessible name");
+     await visibleTarget.focus();
+     assert(await visibleTarget.evaluate(e=>document.activeElement===e),engine+" "+tab+" expanded focus");
+     // Do not submit training choice or change any workout records.
+     for(const d of opened.reverse()){
+      const summary=d.locator(":scope > summary").first();
+      await summary.focus();await p.keyboard.press("Enter");
+      await p.waitForFunction(e=>!e.open,await d.elementHandle());
+     }
+     assert.equal(await p.getByRole("button",{name:expected,exact:true}).count(),0);
+     expandedChecks.push({engine,tab,width,name:expected,keyboardExpanded:true,focus:true,collapsedHidden:true});
+    }
    }
    // A bounded forward Tab/Shift+Tab traversal of actual Home controls.
    await homeReady(p);const home=p.locator('button[data-tab="Home"]');await home.focus();assert(await home.evaluate(e=>document.activeElement===e),engine+" Home traversal starts at actual focus");
@@ -104,7 +146,16 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     // Bounded wait for a visible heading and at least one visible control.
     // Record unresolved readiness separately instead of silently ignoring it.
     try{await p.waitForFunction(()=>{
-     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("[hidden],[inert],[aria-hidden=true]");
+     const visible=e=>{
+   if(!e.getClientRects().length||getComputedStyle(e).visibility==="hidden"||e.closest("[hidden],[inert],[aria-hidden=true]"))return false;
+   // In a closed details only the first direct summary (and its content)
+   // is rendered/accessibly exposed; DOM rects alone are insufficient.
+   for(let d=e.closest("details:not([open])");d;d=d.parentElement?.closest("details:not([open])")){
+    const summary=[...d.children].find(x=>x.tagName==="SUMMARY");
+    if(e!==d&&(!summary||!summary.contains(e)))return false;
+   }
+   return true;
+  };
      return [...document.querySelectorAll("h1,h2,h3")].some(visible)&&[...document.querySelectorAll("a[href],button,input,summary,select,textarea")].some(visible);
     },null,{timeout:3000});readiness.push({engine,route:title,width,ready:true});}
     catch{readiness.push({engine,route:title,width,ready:false});}
@@ -116,4 +167,4 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
 }}finally{await server.close();}
 const findings=observations.filter(x=>x.candidateCount||x.scroll>x.viewport+2||!x.headings);
 console.log(JSON.stringify({audit:"installed-shell-accessible-name-review",observations:shellNameReview,releaseAdmission:false}));
-console.log(JSON.stringify({audit:"installed-keyboard-and-responsive-review",keyboardChecks,downloadTargetChecks,routeReadinessFailures:readiness.filter(x=>!x.ready),screens:observations.length,engines:3,findings:findings.length,observations:findings,scope:"bounded keyboard behavior and heuristic name/target/overflow review; not WCAG certification; manual review required",releaseAdmission:false}));
+console.log(JSON.stringify({audit:"installed-keyboard-and-responsive-review",keyboardChecks,downloadTargetChecks,expandedShellChecks:expandedChecks.length,routeReadinessFailures:readiness.filter(x=>!x.ready),screens:observations.length,engines:3,findings:findings.length,observations:findings,scope:"bounded keyboard behavior and heuristic name/target/overflow review; not WCAG certification; manual review required",releaseAdmission:false}));
