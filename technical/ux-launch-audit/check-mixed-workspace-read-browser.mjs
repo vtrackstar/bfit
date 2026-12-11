@@ -178,6 +178,7 @@ try{
      await accountCheck.waitFor({state:"visible"});
      await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check account"&&!x.disabled));
      assert.equal(logoutCalls,1);assert.equal(signed,false);
+     await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
      await accountCheck.click();assert(await accountReview.isDisabled());
      await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
      privateAccountHandler=null;
