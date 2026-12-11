@@ -5,13 +5,19 @@ if(location.hostname!=="127.0.0.1"||location.protocol!=="http:")$("unavailable")
 else{
  const date=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
  const persistent=new URLSearchParams(location.search).get("persistent")==="1";
- let session;
+ let session,referenceFoods=null;
+ const useReference=persistent&&new URLSearchParams(location.search).get("reference")==="1";
  if(persistent){
   try{
    const authority=await import("./.common-authority-test-only.mjs");
    const {openPersistentSession}=await import("./persistent-session.mjs");
    const data=await fetch("./nutrition-habits.json").then(r=>{if(!r.ok)throw Error("catalog");return r.json();});
-   const owner="full-fictional-session",ctx=()=>({owner,actor:owner,verified:true,fresh:true,nutritionEnabled:true,namespaceAdmitted:true,deletionPending:false,favoriteSchemaAdmitted:true,today:date(),catalog:data.habits,foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))});
+   if(useReference){
+    const reference=await fetch("./.usda-device-test-only.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("reference catalog");return r.json();});
+    if(reference.schema!==1||reference.status!=="diagnostic-reference-candidates"||reference.releaseAdmission!==false||!Array.isArray(reference.foods)||reference.foods.length!==125||new Set(reference.foods.map(f=>f.id)).size!==125||reference.foods.some(f=>f.source?.kind!=="reference"||!/^usda-\d+$/.test(f.id)))throw Error("reference catalog");
+    referenceFoods=reference.foods;
+   }
+   const owner="full-fictional-session",ctx=()=>({owner,actor:owner,verified:true,fresh:true,nutritionEnabled:true,namespaceAdmitted:true,deletionPending:false,favoriteSchemaAdmitted:true,today:date(),catalog:data.habits,foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))});
    const inspect=()=>authority.inspectFixture(indexedDB);
    let current=await inspect();
    if(current.status==="missing"){await authority.initializeFixture(indexedDB,true,[]);current=await inspect();}
@@ -27,7 +33,7 @@ else{
  const frames={diary:$("diary-frame"),habit:$("habit-frame")};
  window.bfitFullSample=Object.freeze({connect(child,domain){
   if(!Object.hasOwn(frames,domain)||frames[domain].contentWindow!==child)return null;
-  return Object.freeze({read:()=>session.read(),apply:(expected,revision,command,context)=>{
+  return Object.freeze({persistent,referenceFoods:domain==="diary"&&referenceFoods?structuredClone(referenceFoods):null,read:()=>session.read(),apply:(expected,revision,command,context)=>{
    const allowed=domain==="diary"?["diary","diary-with-library","save-library","favorite"]:["habit"];
    if(!allowed.includes(command?.type))return {ok:false,error:"wrong-domain"};
    return session.apply(expected,revision,command,{today:date(),catalog:context?.catalog,foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))});
