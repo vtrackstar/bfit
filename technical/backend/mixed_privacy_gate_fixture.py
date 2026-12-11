@@ -30,9 +30,14 @@ def stage(db,strict=True,role_switch=False):
     if role_switch:db.execute("SET LOCAL ROLE bfit_fixture_mixed_gate_owner")
     db.execute("ALTER TABLE "+G+" ADD COLUMN restore_enabled boolean NOT NULL DEFAULT false, ADD CONSTRAINT mixed_restore_requires_read CHECK(NOT restore_enabled OR read_enabled)")
     db.execute(g)
-    if role_switch:db.execute("RESET ROLE; SET LOCAL ROLE bfit_training_reader")
+    if role_switch:
+        db.execute("RESET ROLE")
+        assert not db.execute("SELECT has_schema_privilege('bfit_training_reader','bfit_account','CREATE')").fetchone()[0]
+        db.execute("GRANT CREATE ON SCHEMA bfit_account TO bfit_training_reader; SET LOCAL ROLE bfit_training_reader")
     db.execute(r)
-    if role_switch:db.execute("RESET ROLE")
+    if role_switch:
+        db.execute("RESET ROLE; REVOKE CREATE ON SCHEMA bfit_account FROM bfit_training_reader")
+        assert not db.execute("SELECT has_schema_privilege('bfit_training_reader','bfit_account','CREATE')").fetchone()[0]
 def qualify_catalog(db,admin,temp,restore):
     local(db)
     def acl():
