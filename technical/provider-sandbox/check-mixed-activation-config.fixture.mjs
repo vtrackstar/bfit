@@ -14,12 +14,14 @@ for(const patch of [{PUBLISHABLE_KEY:"service-role-secret"},{ACCOUNT:"invalid"},
 }
 reads=[];const ro=await handler({MODE:"read-only"});check(!reads.some(k=>/KEY_HEX|KID|WRITE_/.test(k)),"read-only no signer");check((await ro(req())).status===409,"read-only append");
 check((await ro(req({...JSON.parse(await req().text()),operation:"transition"}))).status===409,"read-only transition");
+check((await ro(req({operation:"restore-review",review:{operation:"preview",revision:2,digest:"0".repeat(64),device:valid.SUBJECT,observationDigest:"0".repeat(64),handle:null,explicit:false}}))).status===409,"read-only restore metadata denied");
 check(calls===0,"no network on denied requests");
 const h=await handler({});check((await h(req({},false))).status===401,"requires bearer");
 check((await h(req(undefined,"Bearer a.b.c"))).status===409,"malformed claims held");check(calls===0,"malformed claims rejected");
 check((await h(req())).status===409,"provider denies synthetic bearer");check(calls===1,"valid startup reaches provider");
 check((await ro(req({operation:"training-export",explicit:true}))).status===409,"read-only export reaches provider and is denied");check(calls===2,"privacy route preserved");
 now=time+60000;check((await h(req())).status===409,"expired");
+check((await h(req({operation:"restore-review",review:{operation:"preview",revision:2,digest:"0".repeat(64),device:valid.SUBJECT,observationDigest:"0".repeat(64),handle:null,explicit:false}}))).status===409,"expired restore metadata denied");
 now=time+1;check((await h(req())).status===409,"expiry latch");
 now=time;const backwards=await handler({});now=time-1;check((await backwards(req())).status===409,"clock rollback");now=time+1;check((await backwards(req())).status===409,"rollback latch");
 check(calls===2,"expiry and rollback write denials network-free");

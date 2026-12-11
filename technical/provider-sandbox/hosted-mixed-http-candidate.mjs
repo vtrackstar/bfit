@@ -27,6 +27,7 @@ export function createMixedHttp(config={}){
    const input=JSON.parse(raw);
    const isRestore=input&&Object.keys(input).length===2&&input.operation==="restore-review"&&Object.hasOwn(input,"review");
    const isExport=input&&Object.keys(input).length===2&&input.operation==="training-export"&&Object.hasOwn(input,"explicit");
+   if(isRestore&&(config.writeEnabled===false||(typeof config.writeAllowed==="function"&&config.writeAllowed()!==true)))return reply(409,hold());
    const result=isExport?await exportHistory(auth,{explicit:input.explicit}):isRestore?await restore(auth,input.review):await run(auth,input);
    return reply(["fixture-receipt-verified","restore-preview","restore-copy-reviewed","restore-review-cancelled","training-export-reviewed"].includes(result.status)?200:result.status==="outcome-unconfirmed"?202:409,result);
   }catch{return reply(400,hold());}

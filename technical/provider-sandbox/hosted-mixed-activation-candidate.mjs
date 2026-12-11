@@ -22,8 +22,8 @@ export async function createControlledMixedRuntime({readEnv=()=>undefined,fetche
   const publishableKey=get("PUBLISHABLE_KEY"),qaAccount=get("ACCOUNT"),qaSubject=get("SUBJECT");
   if(!/^sb_publishable_[A-Za-z0-9_-]{8,200}$/.test(publishableKey??"")||!UUID.test(qaAccount??"")||!UUID.test(qaSubject??""))return disabled();
   const config={enabled:true,publishableKey,qaAccount,qaSubject,fetcher,clock,writeEnabled:false};
-  // Read-only retains receipt/export/restore-review routes after write shutdown.
-  // Restore review may write bounded review metadata, never training history.
+  // Read-only retains receipt/export routes after write shutdown. Restore review
+  // changes metadata and requires the separately scoped write gate.
   if(mode==="read-only")return createMixedHttp(config);
   const start=int(get("WRITE_FROM_MS")),end=int(get("WRITE_UNTIL_MS")),now=clock();
   if(!Number.isSafeInteger(now)||start>now||now>=end||end-start>MAX_WRITE_WINDOW_MS)return disabled();
