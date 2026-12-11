@@ -1,0 +1,61 @@
+// Test-only adaptation of pinned upstream fixture; never installs a production writer.
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync,unlinkSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {spawn} from "node:child_process";
+import {setTimeout as sleep} from "node:timers/promises";
+import {chromium} from "playwright";
+const source=".qa-upstream/technical/native-reliability/common-transaction.fixture.mjs";
+const temporary="technical/nutrition/.common-authority-test-only.mjs";
+const bytes=readFileSync(source),hash=createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
+assert.equal(hash,"d956379e4112e4a45edc2f822ed29d5889fe3289","upstream changed: review contract");
+const text=bytes.toString("utf8"),anchor='||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);';
+const prefix='/^(bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/';
+assert.ok(text.includes(anchor)&&text.includes(prefix));
+const adapted='import {validateNutritionRow} from "./nutrition-authority-bridge.mjs";\n'+text.replace(prefix,'/^(bfit-nutrition-v1:|bfit-workout-v1:|bfit-paid-attempt-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/').replace(anchor,anchor+'if(pair[0].startsWith("bfit-nutrition-v1:"))validateNutritionRow(pair[0],pair[1]);');
+writeFileSync(temporary,adapted,{flag:"wx"});
+const url="http://127.0.0.1:8804",server=spawn("python3",["-m","http.server","8804","--bind","127.0.0.1"],{stdio:"ignore"});let browser;
+try{
+ let ready=false;for(let i=0;i<50;i++){try{if((await fetch(url+"/technical/nutrition/nutrition-preview.html")).ok){ready=true;break;}}catch{}await sleep(200);}assert.ok(ready);
+ browser=await chromium.launch({headless:true});
+ // Separate origins are not needed: independent browser contexts isolate the same diagnostic DB.
+ for(const mode of ["baseline","candidate"]){
+  const context=await browser.newContext(),page=await context.newPage();
+  try{
+   await page.goto(url+"/technical/nutrition/nutrition-preview.html");
+   const result=await page.evaluate(async mode=>{
+    const authority=await import(mode==="baseline"?"/.qa-upstream/technical/native-reliability/common-transaction.fixture.mjs":"/technical/nutrition/.common-authority-test-only.mjs");
+    const {prepareNutritionMutation,projectNutrition}=await import("/technical/nutrition/nutrition-authority-bridge.mjs");
+    const {note}=await import("/technical/nutrition/nutrition-core.mjs");
+    const ctx={owner:"fictional-owner",actor:"fictional-owner",verified:true,fresh:true,nutritionEnabled:true,namespaceAdmitted:true,deletionPending:false,today:"2026-12-11",catalog:[]};
+    const rid=n=>"12345678-1234-4123-8123-"+String(n).padStart(12,"0");
+    await authority.initializeFixture(indexedDB,true,[]);
+    const make=(expectedRevision,expectedBundleRevision,n,command)=>prepareNutritionMutation(ctx,{expectedRevision,expectedBundleRevision,receiptId:rid(n),...(command?{command}:{initialize:true})});
+    if(mode==="baseline"){
+     let rejected=false;try{await authority.mutateFixture(indexedDB,make(0,0,1));}catch{rejected=true;}
+     const s=await authority.inspectFixture(indexedDB);return {rejected,revision:s.snapshot.revision,rows:s.snapshot.rows.length};
+    }
+    const init=await authority.mutateFixture(indexedDB,make(0,0,1));
+    const command={type:"diary",action:{type:"add",entry:{id:"entry1",date:"2026-12-11",meal:"Lunch",item:note("Fictional private lunch")}}};
+    const [a,b]=await Promise.all([authority.mutateFixture(indexedDB,make(1,0,2,command)),authority.mutateFixture(indexedDB,make(1,0,3,{...command,action:{...command.action,entry:{...command.action.entry,id:"entry2"}}}))]);
+    const before=await authority.inspectFixture(indexedDB),rev=before.snapshot.revision;
+    const winning=a.ok?2:3;
+    const replay=await authority.mutateFixture(indexedDB,make(rev,1,winning,command));
+    let badRejected=false;try{await authority.mutateFixture(indexedDB,{expectedRevision:rev,decide(s){s.setItem("bfit-nutrition-v1:wrong-owner",before.snapshot.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"))[1]);return {ok:true};}});}catch{badRejected=true;}
+    const after=await authority.inspectFixture(indexedDB);
+    const shell=await authority.inspectShellFixture(indexedDB);
+    const own=projectNutrition(after.snapshot,ctx),other=projectNutrition(after.snapshot,{...ctx,owner:"other",actor:"other"});
+    const receipts=after.snapshot.rows.filter(([k])=>k.startsWith("bfit-fixture-receipt:")).map(([,v])=>JSON.parse(v));
+    return {init:init.ok,winners:[a,b].filter(x=>x.ok).length,revision:after.snapshot.revision,bundleRevision:own.bundle.revision,entries:own.bundle.nutrition.diary.entries.length,replayRejected:!replay.ok,badRejected,unchanged:JSON.stringify(before.snapshot)===JSON.stringify(after.snapshot),shellRows:shell.projection.rows.length,other:other.bundle,receiptActions:receipts.map(r=>r.action),privateLeak:JSON.stringify(receipts).includes("Fictional private lunch")};
+   },mode);
+   if(mode==="baseline")assert.deepEqual(result,{rejected:true,revision:0,rows:0});
+   else{
+    assert.deepEqual(result,{init:true,winners:1,revision:2,bundleRevision:1,entries:1,replayRejected:true,badRejected:true,unchanged:true,shellRows:0,other:null,receiptActions:["nutrition:initialize","nutrition:diary"],privateLeak:false});
+    await page.reload();
+    const retained=await page.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs");const s=await a.inspectFixture(indexedDB);return {revision:s.snapshot.revision,hasNutrition:s.snapshot.rows.some(([k])=>k==="bfit-nutrition-v1:fictional-owner")};});
+    assert.deepEqual(retained,{revision:2,hasNutrition:true});
+   }
+   console.log("PASS pinned common authority "+mode+"; fictional diagnostic records only");
+  }finally{await context.close();}
+ }
+}finally{if(browser)await browser.close();server.kill();unlinkSync(temporary);}
