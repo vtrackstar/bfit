@@ -35,6 +35,30 @@ def approved_evidence(raw,pin,now):
     require(all(integer(x) for x in (now,start,end)) and start<=now<end and 0<end-start<=3600000,"fresh bounded approval")
     return v
 
+def login_disposable(opener,password):
+    """One fixed-account password login, local memory only, no token output.
+    No retries or refresh. Any ambiguous provider outcome is HOLD.
+    Must be called only after approval, local prompts and dormant checks.
+    """
+    from urllib.request import Request
+    from bounded_qa_provider_readback import BASE,PUBLIC,EMAIL,JWT,UUID
+    require(isinstance(password,str) and 16<=len(password)<=512,"disposable password shape")
+    target=BASE+"/auth/v1/token?grant_type=password"
+    req=Request(target,method="POST",headers={"apikey":PUBLIC,"Content-Type":"application/json","Accept":"application/json"},
+                data=json.dumps({"email":EMAIL,"password":password},separators=(",",":")).encode())
+    try:
+        with opener.open(req,timeout=12) as response:
+            require(response.geturl()==target and response.status==200 and "application/json" in response.headers.get("Content-Type","").lower(),"disposable login response")
+            raw=response.read(65537)
+            require(len(raw)<=65536,"login response bound")
+            v=strict_json(raw)
+        require(isinstance(v,dict) and isinstance(v.get("user"),dict),"disposable login shape")
+        token=v.get("access_token")
+        require(isinstance(token,str) and len(token)<=8192 and JWT.fullmatch(token),"disposable token shape")
+        require(v["user"].get("email")==EMAIL and isinstance(v["user"].get("id"),str) and UUID.fullmatch(v["user"]["id"]),"disposable identity")
+        return token
+    except Exception:raise Hold("disposable login unconfirmed; inspect session state; no retry") from None
+
 def execute(db,api,opener,token,approval_raw,journal,*,confirmed=False):
     """Use only approved caller context; recheck approval against DB clock.
     Does not establish external evidence itself. No automatic retry.
@@ -101,7 +125,18 @@ def main():
         m=runpy.run_path(str(helper))
         api=m["SecretAPI"](getpass.getpass("Scoped secrets read/write PAT (local only): "))
         db=m["connect_local"](ca,True,getpass.getpass("Database password (local only): "))
-        token=getpass.getpass("Fresh disposable QA access JWT (local only): ")
+        # Before opening the one disposable session, repeat the pinned read-only
+        # zero-state and private secret namespace checks; no new owner preflight.
+        try:
+            db.rollback()
+            db.execute("SET TRANSACTION READ ONLY")
+            m["preflight"](db)
+            require(not any(n.startswith(("BFIT_MIXED_QA_","BFIT_MIXED_TRANSPORT_TEST_")) for n in api.names()),"empty namespace")
+        finally:db.rollback()
+        approved_evidence(approval_raw,APPROVAL_SHA256,int(time.time()*1000))
+        password=getpass.getpass("Existing disposable QA account password (local only): ")
+        try:token=login_disposable(api.opener,password)
+        finally:password=None
         result=execute(db,api,api.opener,token,approval_raw,journal,confirmed=True)
         db=None
         require(result==("JOURNEY_VERIFIED","RETIRED_READ_ONLY"),"unexpected result")
