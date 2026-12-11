@@ -4,6 +4,7 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/*mixed*'
+      - 'technical/provider-sandbox/*disabled-edge-smoke.py'
       - 'technical/provider-sandbox/hosted-session-context-candidate.mjs'
       - 'technical/provider-sandbox/hosted-admission-window-candidate.mjs'
       - 'technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs'
@@ -27,6 +28,8 @@ jobs:
       - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-mixed-activation-config.fixture.mjs
 
       - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-mixed-http-resource.fixture.mjs
+
+      - run: python3 technical/provider-sandbox/check-local-disabled-edge-smoke.py
 
       - name: Build exact disabled local Edge import graph
         run: |
