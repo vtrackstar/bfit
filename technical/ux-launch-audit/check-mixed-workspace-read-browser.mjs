@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createServer} from "node:http";
 import {chromium,firefox,webkit} from "playwright";
+import {createAccountServiceHttp} from "./account-service-http-candidate.mjs";
+import {buildFictionalExport} from "../provider-sandbox/attended-qa-fictional-export.fixture.mjs";
 const plan=JSON.parse(readFileSync("technical/provider-sandbox/attended-qa-fictional-plan.json","utf8"));
 const entry="/technical/ux-launch-audit/mixed-workspace-read-review.mjs";
 const fixture="/technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs";
@@ -22,8 +24,20 @@ function collect(path){
 collect(entry);collect(fixture);
 const service="/technical/ux-launch-audit/account-service-browser-candidate.mjs";collect(service);
 const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private fictional review</title><style>body{font:16px/1.5 system-ui;margin:16px}main{max-width:620px;margin:auto}label,button{display:block;margin:12px 0}button,input{font:inherit;min-height:44px;max-width:100%}button:focus-visible,input:focus-visible{outline:3px solid currentColor}</style><main id="root"></main></html>';
-const server=createServer((req,res)=>{
- const p=req.url;const body=req.method==="GET"&&(p==="/"?html:modules.get(p));
+let privateAccountHandler=null;
+const server=createServer(async(req,res)=>{
+ const p=req.url;
+ if(p.startsWith("/bfit/account/")&&privateAccountHandler){
+  try{
+   const chunks=[];let size=0;
+   for await(const part of req){size+=part.length;if(size>1024){res.writeHead(413);res.end();return;}chunks.push(part);}
+   const request=new Request(base+p,{method:req.method,headers:req.headers,...(req.method==="POST"?{body:Buffer.concat(chunks)}:{})});
+   const reply=await privateAccountHandler(request);
+   res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(Buffer.from(await reply.arrayBuffer()));
+  }catch{res.writeHead(500);res.end();}
+  return;
+ }
+ const body=req.method==="GET"&&(p==="/"?html:modules.get(p));
  res.writeHead(body?200:404,{"Content-Type":p==="/"? "text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});res.end(body||"Not found");
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -136,6 +150,37 @@ try{
       {kind:"start",method:"POST",body:{intent:"sign-in"}},
       {kind:"sign-out",method:"POST",body:{explicit:true}}
      ]);
+     // Run the actual mounted browser client through the actual HTTP handler
+     // on loopback. Session acquisition is fictional and server-local only.
+     await page.unroute("**/bfit/account/**");
+     const verifiedFixture=await buildFictionalExport(plan);
+     let signed=false,pending=false,historyReads=0,logoutCalls=0;
+     const localJSON=v=>new Response(JSON.stringify(v),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+     privateAccountHandler=createAccountServiceHttp({origin:base,session:{
+      async start(){pending=true;return localJSON({status:"sign-in-ready",releaseAdmission:false});},
+      async signIn(){if(!pending)return new Response("Unavailable",{status:409});pending=false;signed=true;return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});},
+      async resolveContext(){const now=Date.now();return signed?{...verifiedFixture.trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+30000,releaseAdmission:false}:null;},
+      async loadVerifiedExport(){historyReads++;return verifiedFixture.exportResponse;},
+      async signOut(){logoutCalls++;signed=false;return localJSON({status:"signed-out",releaseAdmission:false});}
+     }});
+     const mount=()=>page.evaluate(async service=>{
+      const {mountBrowserAccountReview}=await import(service);
+      mountBrowserAccountReview({root:document.getElementById("root"),returnToGuest(){}});
+     },service);
+     await mount();await accountCheck.click();assert(await accountReview.isDisabled());
+     await Promise.all([page.waitForURL("**/bfit/account/sign-in"),signIn.click()]);
+     assert(signed);await mount();await accountCheck.click();
+     await page.getByText("Account verified. Saving across devices is not available in this review.",{exact:true}).waitFor();
+     await accountReview.click();await date.fill("2027-09-01");await review.click();await output.getByText("Sleep: 7.25 hours",{exact:true}).waitFor();
+     assert.equal(historyReads,1);
+     await accountOut.click();await page.waitForFunction(()=>document.querySelector('button')&&!document.querySelector('[aria-label="Saved training review"]'));
+     assert.equal(await output.count(),0);
+     await accountCheck.waitFor({state:"visible"});
+     await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check account"&&!x.disabled));
+     assert.equal(logoutCalls,1);assert.equal(signed,false);
+     await accountCheck.click();assert(await accountReview.isDisabled());
+     await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
+     privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
      cases++;console.log(JSON.stringify({engine:name,width,verifiedReport:true,keyboard:true,clearOnError:true,lateResponseDenied:true,storageEmpty:true,hosted:false}));
