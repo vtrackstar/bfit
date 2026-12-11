@@ -9,7 +9,7 @@ export function stageFood(row){
  // Input is explicitly prepared from a versioned official extract by a reviewer, not raw API JSON.
  if(!row||!Number.isSafeInteger(row.fdcId)||row.fdcId<=0||!supported.includes(row.dataType)||!release(row.releaseDate)||!date(row.publicationDate)||typeof row.description!=="string"||!row.description.trim()||!["raw","cooked","as-sold","prepared","unknown"].includes(row.state)||row.basisGrams!==100||!Array.isArray(row.nutrients)||row.nutrients.length>300)fail("invalid-extract");
  if(![1008,2047,2048,null].includes(row.energyNutrientId))fail("energy-choice");
- if(row.dataType!=="Foundation"&&row.energyNutrientId!==1008&&row.energyNutrientId!==null)fail("energy-method-review");
+ if(!(row.dataType==="Foundation"?[2047,2048,null]:[1008,null]).includes(row.energyNutrientId))fail("energy-method-review");
  const seen=new Set(),values={kcal:null,protein_g:null,carbs_g:null,fat_g:null,fiber_g:null,sodium_mg:null};
  for(const n of row.nutrients){
   if(!n||!Number.isSafeInteger(n.nutrientId)||n.nutrientId<=0)fail("nutrient-id");
