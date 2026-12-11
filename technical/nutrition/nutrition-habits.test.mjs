@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const library=JSON.parse(readFileSync(new URL("./nutrition-habits.json",import.meta.url),"utf8"));
+assert.equal(library.schema,1);assert.equal(library.status,"draft");assert.equal(library.habits.length,34);
+const categories=new Set(["food-knowledge","eating-routine","variety","hydration","planning","training-food","reflection"]);
+const ids=new Set();
+for(const h of library.habits){
+ assert.match(h.id,/^nutrition-[a-z0-9-]+$/);assert.ok(!ids.has(h.id));ids.add(h.id);
+ assert.ok(categories.has(h.category));assert.equal(h.version,1);assert.equal(h.reviewStatus,"draft");assert.equal(h.defaultReminder,false);assert.equal(h.reminderCategory,"nutrition");
+ for(const key of ["categoryLabel","title","action","cue","easier","next"])assert.ok(typeof h[key]==="string"&&h[key].trim()===h[key]&&h[key].length>0&&h[key].length<=260,key+" "+h.id);
+ const copy=[h.title,h.action,h.cue,h.easier,h.next].join(" ");
+ assert.ok(!/\b(?:burn off|earn your food|cheat meal|detox|skip meals|fast for|calorie deficit|lose \d|drink \d|force yourself|bad food)\b/i.test(copy),h.id);
+}
+assert.equal(new Set(library.habits.map(h=>h.category)).size,7);
+console.log("34 nutrition templates passed structural/default checks; semantic review remains separate");
