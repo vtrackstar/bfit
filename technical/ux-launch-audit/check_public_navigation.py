@@ -43,40 +43,23 @@ with sync_playwright() as pw:
         record(p,"welcome",w)
         # Fresh fictional browser only; this is the real user's explicit admission.
         # Never do this on a returning user's device or replace a real record.
-        choice=p.get_by_label("I have no known previous BFit training records to move or recover. This is a fresh start.",exact=True)
+        # Actual public wording observed on 2026-12-11, not old candidate copy.
+        p.get_by_role("button",name="View today",exact=True).click()
+        choice=p.get_by_role("checkbox",name="I don't have earlier BFit workouts I need to move or recover. I'm starting fresh.",exact=True)
         start=p.get_by_role("button",name="Start saving workouts on this device",exact=True)
-        try:start.wait_for(timeout=8000)
+        try:choice.wait_for(timeout=15000)
         except Exception:
-            p.get_by_role("button",name="View today",exact=True).click()
-            try:start.wait_for(timeout=8000)
-            except Exception:pass
-        record(p,"setup-before-admission",w)
-        # Do not invent a hidden route or programmatically initialize the database.
-        # If the live beta no longer exposes explicit setup, retain evidence and hold.
-        if not choice.is_visible():
-            print("BFIT_NAV_HOLD current-clock explicit setup not visible: "+p.locator("body").inner_text()[:4000],flush=True)
+            record(p,"setup-hold",w)
+            print("BFIT_NAV_HOLD "+p.locator("body").inner_text()[:4000],flush=True)
             print("BFIT_NAV_DIAGNOSTICS "+json.dumps({"width":w,"failures":failures[:30]}),flush=True)
-            if w==390:
-                # Reproduce old fixture clock in a NEW isolated context, no actual
-                # record admission in diagnostic, never count it as a current pass.
-                old=browser.new_context(viewport={"width":390,"height":844},timezone_id="America/New_York",service_workers="block")
-                old.route("**/*",route)
-                q=old.new_page();q.clock.install(time=__import__("datetime").datetime(2026,12,7,23,tzinfo=__import__("datetime").timezone.utc))
-                q.goto(HOME,wait_until="domcontentloaded")
-                try:q.get_by_role("button",name="Start saving workouts on this device",exact=True).wait_for(timeout=8000)
-                except Exception:pass
-                print("BFIT_NAV_HISTORICAL_CLOCK_DIAGNOSTIC "+json.dumps({"setupVisible":q.get_by_role("button",name="Start saving workouts on this device",exact=True).is_visible(),"text":q.locator("body").inner_text()[:4000]}),flush=True)
-                record(q,"historical-clock-diagnostic",w);old.close()
-            p.locator("nav").get_by_text("Train",exact=True).click()
-            p.wait_for_timeout(300)
-            record(p,"train-admission-hold",w)
-            print("BFIT_NAV_HOLD train text: "+p.locator("body").inner_text()[:4000],flush=True)
             coverage.append({"width":w,"discovered":0,"missing":list(FAMILIES)})
             ctx.close();continue
+        record(p,"setup-before-admission",w)
         choice.wait_for(timeout=15000)
         assert start.is_disabled()
         record(p,"train-before-admission",w)
         choice.check();assert start.is_enabled();start.click()
+        p.locator("nav").get_by_text("Train",exact=True).click()
         p.get_by_role("link",name="Open Your First Push-Up",exact=True).wait_for(timeout=15000)
         record(p,"train-after-admission",w)
         admitted=inventory(p)
