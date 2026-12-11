@@ -31,3 +31,17 @@ for(const corrupt of [
  x=>x.schema="unknown"
 ]){const clone=structuredClone(c);corrupt(clone);assert.throws(()=>expandHistory(clone,owner));}
 console.log("PASS compact candidate lossless reconstruction, historical versions, unknown values, owner isolation and malformed references; no persistent migration");
+
+import {encodeAdaptiveHistory,decodeAdaptiveHistory} from "./compact-history-candidate.mjs";
+for(const kind of ["empty","repeated","unique"]){
+ const bundle=emptyBundle(owner);
+ if(kind!=="empty")bundle.nutrition.diary.entries=Array.from({length:1000},(_,i)=>({id:"adaptive-"+i,date:new Date(Date.UTC(2025,0,1+Math.floor(i/5))).toISOString().slice(0,10),meal:"Lunch",item:kind==="repeated"?old:note("Unique "+i)}));
+ const legacy=encodeBundle(bundle,owner),value=encodeAdaptiveHistory(bundle,owner);
+ assert(new TextEncoder().encode(value).length<=new TextEncoder().encode(legacy).length);
+ assert.equal(encodeBundle(decodeAdaptiveHistory(value,owner),owner),legacy);
+ assert.equal(encodeBundle(decodeAdaptiveHistory(legacy,owner),owner),legacy);
+ assert.throws(()=>decodeAdaptiveHistory(value,"wrong-owner"));
+ if(kind!=="repeated")assert.equal(value,legacy);
+ else assert.equal(JSON.parse(value).schema,"nutrition-history-candidate-1");
+}
+console.log("PASS adaptive archive never larger than legacy and canonical legacy compatibility");
