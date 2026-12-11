@@ -12,6 +12,9 @@ on:
       - 'technical/provider-sandbox/customer-edge-transaction-candidate.mjs'
       - 'technical/provider-sandbox/customer-edge-native-replay.mjs'
       - 'technical/provider-sandbox/customer-edge-review-binder.mjs'
+      - 'technical/provider-sandbox/customer-edge-service-candidate.mjs'
+      - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
+      - 'technical/provider-sandbox/customer-edge-driver-lock/**'
       - 'technical/provider-sandbox/check-customer-edge-native-replay.mjs'
       - 'technical/backend/customer_confirmation_store.py'
       - 'technical/backend/check_customer_confirmation_store.py'
@@ -52,6 +55,7 @@ jobs:
       BFIT_SERVER_NATIVE_REVIEW: '1'
       BFIT_CUSTOMER_SUBSET_SOURCE: '1'
       BFIT_CUSTOMER_SUBSET_SQL: '1'
+      BFIT_DIRECT_EDGE_SERVICE_FIXTURE: '1'
       BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -65,6 +69,31 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r technical/backend/requirements.txt
+      - name: Install locked direct driver
+        working-directory: technical/provider-sandbox/customer-edge-driver-lock
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enable TLS on disposable PostgreSQL service
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/bfit-subset-tls"
+          cd "$RUNNER_TEMP/bfit-subset-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout server.key -out server.crt 2>/dev/null
+          docker cp server.crt "$PG_CONTAINER":/tmp/bfit-server.crt
+          docker cp server.key "$PG_CONTAINER":/tmp/bfit-server.key
+          docker exec -u root "$PG_CONTAINER" sh -c 'chown postgres:postgres /tmp/bfit-server.* && chmod 600 /tmp/bfit-server.key'
+          docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl_cert_file='/tmp/bfit-server.crt'"
+          docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl_key_file='/tmp/bfit-server.key'"
+          docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl=on"
+          docker restart "$PG_CONTAINER"
+          for i in $(seq 1 30); do
+            if docker exec "$PG_CONTAINER" pg_isready -U bfit_fixture -d bfit_synthetic; then break; fi
+            sleep 1
+          done
+          test "$(docker exec "$PG_CONTAINER" psql -At -U bfit_fixture -d bfit_synthetic -c 'SHOW ssl')" = on
       - run: python -m technical.backend.check_customer_confirmation_store
       - run: node technical/provider-sandbox/check-customer-edge-native-replay.mjs
       - name: Verify exact public guest package and build private review closure
