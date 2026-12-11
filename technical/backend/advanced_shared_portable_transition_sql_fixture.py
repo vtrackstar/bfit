@@ -35,6 +35,10 @@ def qualify_transition(db,inv,commands,scope):
         db.execute("CREATE SCHEMA extensions");db.execute("CREATE EXTENSION pgcrypto WITH SCHEMA extensions")
         db.execute((root/"candidates/portable_mixed_append_fixture.sql").read_text())
         db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
+        db.execute((root/"candidates/mixed_history_export_fixture.sql").read_text())
+        db.execute((root/"candidates/mixed_restore_review_fixture.sql").read_text())
+        from .advanced_shared_deployment_gate_fixture import qualify_reverse
+        qualify_reverse(db)
         now=db.execute("SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint").fetchone()[0]
         key=secrets.token_bytes(32);kid="fixture-transition"
         db.execute("INSERT INTO bfit_mixed_key_fixture.keyring(kid,material,issue_from,issue_until,verify_until,purpose) VALUES (%s,%s,%s,%s,%s,'mixed-transition')",(kid,key,now-1000,now+60000,now+120000))
