@@ -16,3 +16,20 @@ const unavailable=createConnectedAccountClient(async()=>new Response(null,{statu
 assert.equal((await unavailable.status()).status,"unavailable");
 assert.equal((await unavailable.logout()).status,"logout-unconfirmed");
 console.log("Account transport contract passed; simulated responses only.");
+
+const before={status:"account-state",account:"12345678-1234-1234-1234-123456789abc",lifecycle:"active",enabled:false,identityRevision:1,consentRevision:0,epoch:1,releaseAdmission:false};
+const after={...before,enabled:true,identityRevision:2,consentRevision:1,epoch:2};
+const seen=[];
+const consentClient=createConnectedAccountClient(async(url,opts)=>{
+ seen.push(url);
+ const response=v=>new Response(JSON.stringify(v),{headers:{"content-type":"application/json"}});
+ if(url.endsWith("confirm-control")){assert.deepEqual(JSON.parse(opts.body),{operation:"enable-sync",account:before.account,identityRevision:1,consentRevision:0,epoch:1,explicit:true});return response({status:"confirmation-ready",confirmation:"a".repeat(64),releaseAdmission:false});}
+ if(url.endsWith("customer-service")){assert.equal(JSON.parse(opts.body).confirmation,"a".repeat(64));return response({...after,status:"control-applied"});}
+ assert(url.endsWith("status"));return response(after);
+});
+assert.equal((await consentClient.change("enable-sync",before,false)).status,"unavailable");
+assert.equal(seen.length,0);
+assert.deepEqual(await consentClient.change("enable-sync",before,true),after);
+assert.equal(seen.length,3);
+assert.equal((await unavailable.change("enable-sync",before,true)).status,"unavailable");
+console.log("Explicit consent and server readback contract passed; simulated responses only.");

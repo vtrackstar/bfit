@@ -4,10 +4,12 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/nutrition/**'
+      - 'technical/provider-sandbox/connected-account*'
       - '.github/workflows/combined-nutrition.yml'
   pull_request:
     paths:
       - 'technical/nutrition/**'
+      - 'technical/provider-sandbox/connected-account*'
       - '.github/workflows/combined-nutrition.yml'
   workflow_dispatch:
 permissions:
