@@ -6,7 +6,7 @@ import {createServer} from "node:http";
 import {mobileManager,managerPath} from "../mobile-offline/mobile-installation-adapter.mjs";
 export async function startInstalledConsentServer(){
  const root=process.env.BFIT_COMBINED_CANDIDATE_ROOT||"mobile-offline-candidate",dir=root+"/candidate",meta=JSON.parse(readFileSync(root+"/review.json","utf8")),prefix=meta.basePath;
- assert(["mobile-offline-candidate","combined-mobile-candidate","combined-visual-preview","combined-reading-upgrade-preview"].includes(root));
+ assert(["mobile-offline-candidate","combined-mobile-candidate","combined-visual-preview","combined-reading-upgrade-preview","combined-nutrition-current-candidate"].includes(root));
  const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
  assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.releaseAdmission,false);assert.equal(meta.deploy,false);assert.equal(prefix,"/bfit/app/");
  const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
@@ -32,7 +32,8 @@ export async function startInstalledConsentServer(){
   if(offlineWindow)servedDuringWindow++;
   if(privateFixture?.handle(req,res,u)||incrementFixture?.handle(req,res,u))return;
   const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
-  res.writeHead(b?200:404,{...meta.headers,"Content-Type":mime(p)});res.end(b||"Not found");
+  const headers={...meta.headers,"Content-Type":mime(p)};if(root==="combined-nutrition-current-candidate"&&p.startsWith("nutrition/")&&p.endsWith(".html")&&typeof headers["Content-Security-Policy"]==="string")headers["Content-Security-Policy"]=headers["Content-Security-Policy"].replace("frame-ancestors 'none'","frame-ancestors 'self'");
+  res.writeHead(b?200:404,headers);res.end(b||"Not found");
  });
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  const origin="http://127.0.0.1:"+server.address().port,base=origin+prefix;

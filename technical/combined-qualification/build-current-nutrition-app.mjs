@@ -1,0 +1,48 @@
+// Join the qualified nutrition UI to the content-synchronized current guest
+// package, not to an older diagnostic workout engine. CI-only sealed candidate.
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
+import {join,dirname} from "node:path";
+import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
+import {mobileManager} from "../mobile-offline/mobile-installation-adapter.mjs";
+const parent="combined-reading-upgrade-preview",source=parent+"/candidate",nutrition="consolidated-nutrition-rehearsal",out="combined-nutrition-current-candidate",dest=out+"/candidate",manifest="app/package-inventory.json";
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const load=dir=>{const raw=readFileSync(join(dir,manifest)),inv=JSON.parse(raw);assert.equal(inv.releaseAdmission,false);const files=new Map();for(const e of inv.entries){assert(!files.has(e.path)&&e.path.split("/").every(p=>p&&p!=="."&&p!==".."));const b=readFileSync(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256,e.path);files.set(e.path,b);}return {raw,files};};
+assert.equal(process.env.CI,"true");assert(!existsSync(out));
+const {raw,files}=load(source),review=JSON.parse(readFileSync(parent+"/review.json")),n=load(nutrition);
+assert.equal(hash(raw),review.candidateSeal);assert.equal(review.releaseAdmission,false);assert.equal(review.deploy,false);assert.equal(review.basePath,"/bfit/app/");
+const original=new Map(files),added=[],changed=new Set();
+const put=(p,b)=>{files.set(p,Buffer.isBuffer(b)?b:Buffer.from(b));changed.add(p);};
+const once=(s,a,b)=>{assert.equal(s.split(a).length,2,"Current runtime anchor: "+a);return s.replace(a,()=>b);};
+for(const [p,b] of n.files){
+ if(!p.startsWith("nutrition/")&&p!=="assets/bfit-design.css"&&!["app/account.html","account/connected-account-client.mjs","account/connected-account-ui.mjs"].includes(p))continue;
+ if(files.has(p)){assert.deepEqual(files.get(p),b,p);continue;}
+ const text=/\.(?:html|m?js)$/.test(p)?b.toString("utf8").replaceAll("https://vtrackstar.github.io/bfit/app-rehearsal/",review.origin+review.basePath).replaceAll("/bfit/app-rehearsal/",review.basePath).replaceAll("https://vtrackstar.github.io",review.origin):b;
+ put(p,text);added.push(p);
+}
+assert(added.includes("nutrition/full-session-preview.mjs")&&added.includes("app/account.html"));
+const path="runtime/common-transaction.fixture.mjs",old=files.get(path).toString("utf8");
+assert(old.includes("export async function")&&old.includes("bfit-fixture-receipt:"));
+let authority=once(old,'/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])','/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])');
+authority=once(authority,'||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);','||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);if(pair[0].startsWith("bfit-nutrition-v1:"))validateNutritionRow(pair[0],pair[1]);');
+put(path,'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\n'+authority);
+// No new database, no new seed, no modification of any existing native guide.
+const shellPath="app/shell.mjs";let shell=files.get(shellPath).toString("utf8");
+shell=once(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){const n=card("Nutrition records","Test local food and habit records. No account upload.");external(n,"Manage nutrition records","../nutrition/full-session-preview.html");const a=card("Account access","Account service is not activated in this private test.");external(a,"Account settings","./account.html");');
+put(shellPath,shell);
+const indexPath="app/index.html";let index=files.get(indexPath).toString("utf8");
+index=once(index,"</body>",'<aside aria-label="Nutrition"><p><a href="../nutrition/full-session-preview.html">Open nutrition</a></p><p>Start saving workouts on this device before opening the local nutrition test.</p></aside></body>');
+put(indexPath,index);
+const cohortPaths=[...review.cohort.entries.map(e=>e.path),...added.filter(p=>p.startsWith("nutrition/")||p==="assets/bfit-design.css")];
+const staged=Buffer.from(JSON.stringify({releaseAdmission:false,entries:[...files].map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}))})),inventorySha256=hash(staged);
+const cohort=buildMobileCohort({inventory:staged,inventorySha256,review:{inventorySha256,releaseAdmission:false,paths:cohortPaths},readBytes:p=>files.get(p)});
+for(const [p,b] of mobileManager({origin:review.origin,cohort}))put(p,b);
+for(const [p,b] of original){if(!changed.has(p)||p.startsWith("offline/")||p.startsWith("guides/")||p.startsWith("milestones/")||(p.startsWith("runtime/")&&p!==path))assert.deepEqual(files.get(p),b,p);}
+for(const [p,b] of files){const f=join(dest,p);mkdirSync(dirname(f),{recursive:true});writeFileSync(f,b,{flag:"wx"});if(changed.has(p)&&/\.m?js$/.test(p))execFileSync(process.execPath,["--check",f]);}
+const entries=[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)})),stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0)};
+writeFileSync(join(dest,manifest),JSON.stringify({scope:"private current guest + nutrition + reading candidate; not approved for deployment",releaseAdmission:false,stats,entries},null,2),{flag:"wx"});
+execFileSync(process.execPath,["technical/native-reliability/check-local-package-seal.mjs",dest],{stdio:"inherit"});
+writeFileSync(out+"/review.json",JSON.stringify({...review,parentSeal:review.candidateSeal,nutritionSourceSeal:hash(n.raw),candidateSeal:hash(readFileSync(join(dest,manifest))),cohort,stats,nutritionCloudSync:false,releaseAdmission:false,deploy:false,physicalInstallationVerified:false},null,2),{flag:"wx"});
+console.log(JSON.stringify({scope:"joined current app candidate",stats,added,cohortFiles:cohort.entries.length,releaseAdmission:false}));

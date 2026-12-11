@@ -100,6 +100,24 @@ jobs:
           node technical/combined-qualification/stage-approved-visual-transfer.mjs
           node technical/combined-qualification/build-sealed-visual-preview.mjs
           node technical/combined-qualification/build-reading-upgrade-preview.mjs
+      - name: Join nutrition to the actual content-synchronized current guest runtime
+        if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
+        env:
+          BFIT_PACKAGE_ACCOUNT_UI: '1'
+        run: |
+          node technical/nutrition/usda-live-test-review.mjs --fixture
+          node technical/nutrition/build-consolidated-nutrition.mjs consolidated-app-audit
+          node technical/combined-qualification/build-current-nutrition-app.mjs
+          node technical/combined-qualification/check-current-nutrition-app.mjs
+          rm technical/nutrition/.usda-device-test-only.json
+      - name: Retain joined current application candidate
+        if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-joined-current-app
+          path: combined-nutrition-current-candidate/
+          retention-days: 7
+          if-no-files-found: error
       - name: Retain updated content package for final customer integration
         if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
