@@ -1,6 +1,7 @@
 import {mountOfflineTimer} from './offline-guidance-timer-ui.fixture.mjs';
 // Synthetic multi-session offline screen, not a production feature flag or authorization.
 export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync,reopen,offlineShell,selected,onSelect,timerStore}){
+ const labels={reps:'Repetitions',load:'Load',elapsed:'Elapsed time',rest:'Recovery time',hold:'Hold time',distance:'Distance',contacts:'Ground contacts',jump_mark:'Jump mark',wind:'Wind',strength_direct_set:'Qualifying strength set (0 or 1)',hypertrophy_direct_set:'Qualifying hypertrophy set (0 or 1)',timed_zone:'Timed zone distance',run_in:'Run-in distance',rpe:'Perceived effort'};
  const p=envelope.package,commands=p.entries.map(e=>e.command),n=card('Downloaded training day — offline logging');
  const expired=Date.now()<p.downloadedAt||Date.now()>p.downloadedAt+86400000||envelope.lastObservedAt>p.downloadedAt+86400000;
  const drafts=envelope.drafts??[];
@@ -15,12 +16,14 @@ export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync
  if(!p.sealed)n.append(button(envelope.dayPaused?'Resume training day':'Pause training day',()=>mutate(envelope.dayPaused?'resume-day':'pause-day',envelope.dayPaused?{confirmed:true}:{},envelope.dayPaused?'Day logging resumed.':'Day logging paused.'),envelope.dayPaused&&(expired||envelope.clockHeld)));
  if(envelope.dayPaused)n.append(el('p','Training day paused. Stop affected exercise if pain occurs. Resume is not medical clearance.'));
  if(p.conflict)n.append(el('p','Server conflict. Pending entries retained; no automatic overwrite.'),el('pre',JSON.stringify(commands.slice(p.receipts.length),null,2),{class:'workspace-source'}));
+ const sessionNav=el('div',null,{class:'complex-session-nav',role:'group','aria-label':'Downloaded training sessions'});
  for(const [i,s] of p.packets.entries()){
   const c=commands.filter(x=>x.sessionId===s.sessionId),count=c.filter(x=>x.type==='record').length;
   const tab=button('Session '+(i+1)+' — '+s.title,()=>onSelect(s.sessionId));
   tab.setAttribute('aria-pressed',String(s.sessionId===selectedPacket.sessionId));
-  n.append(tab,el('p',count+' of '+s.sequence.length+' bouts recorded locally'));
+  const summary=el('div',null,{class:'complex-session-choice'});summary.append(tab,el('p',count+' of '+s.sequence.length+' bouts recorded locally'));sessionNav.append(summary);
  }
+ n.append(sessionNav);
  const s=selectedPacket,c=commands.filter(x=>x.sessionId===s.sessionId),started=s.wasStarted||c.some(x=>x.type==='start'),closed=c.some(x=>x.type==='close'),paused=p.paused.includes(s.sessionId);
  const section=el('section');section.append(el('h3',s.title),el('p',closed?'Session closed locally.':started?'Session started locally.':'Session not started.'));
  if(!p.sealed&&!closed)section.append(button(paused?'Resume this session':'Pause this session',()=>mutate(paused?'resume':'pause',{sessionId:s.sessionId,...(paused?{confirmed:true}:{})}),paused&&locked));
@@ -29,13 +32,13 @@ export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync
  for(const [i,t] of s.sequence.entries()){
   const l=s.lines.find(x=>x.id===t.lineId),r=c.find(x=>x.type==='record'&&x.lineId===t.lineId&&x.bout===t.bout);
   const draft=drafts.find(d=>d.sessionId===s.sessionId&&d.lineId===l.id&&d.bout===t.bout);
-  const step=el('section');step.append(el('h4','Step '+(i+1)+' · '+l.raw),el('p',l.basis+' · bout '+t.bout+(t.round?' · round '+t.round:'')));
+  const step=el('section',null,{class:'complex-workout-step'});step.append(el('h4','Step '+(i+1)+' · '+l.raw),el('p',l.basis+' · bout '+t.bout+(t.round?' · round '+t.round:'')));
   if(r)step.append(el('p',r.status+' · '+Object.entries(r.values).map(([k,v])=>k+': '+v+' '+(l.fields.find(f=>f.key===k)?.unit??'')).join(' · ')));
   else if(started&&!closed&&!locked&&!paused){
-   const f=el('form'),label=el('label','Result status'),status=el('select',null,{'aria-label':'Complex result status '+(i+1)});
+   const f=el('form',null,{class:'workspace-fields complex-result-form','aria-label':'Result for step '+(i+1)}),label=el('label','Result status'),status=el('select',null,{'aria-label':'Complex result status '+(i+1)});
    for(const x of ['completed','partial','skipped'])status.append(el('option',x,{value:x}));status.value=draft?.status??'completed';label.append(status);f.append(label);
    const fields=l.fields.filter(x=>!(l.omitLastRest&&t.bout===l.bouts&&x.key==='rest'));
-   const inputs=fields.map(x=>{const lab=el('label',x.key+' ('+x.unit+')'),v=el('input',null,{type:'number',step:'any',inputmode:'decimal','aria-label':'Complex '+x.key+' '+(i+1)});v.value=draft?.values[x.key]??'';lab.append(v);f.append(lab);return [x.key,v];});
+   const inputs=fields.map(x=>{const lab=el('label',(labels[x.key]??x.key.replaceAll('_',' '))+' ('+x.unit+')'),v=el('input',null,{type:'number',step:'any',inputmode:'decimal','aria-label':'Complex '+x.key+' '+(i+1)});v.value=draft?.values[x.key]??'';lab.append(v);f.append(lab);return [x.key,v];});
    f.addEventListener('submit',e=>{e.preventDefault();const values={};if(status.value!=='skipped')for(const [k,v] of inputs)if(v.value!=='')values[k]=Number(v.value);append('record',{lineId:l.id,bout:t.bout,status:status.value,values,correctionId:null});});
    f.append(button('Save unfinished entry '+(i+1),()=>mutate('save-draft',{draft:{sessionId:s.sessionId,lineId:l.id,bout:t.bout,status:status.value,values:Object.fromEntries(inputs.map(([k,v])=>[k,v.value]))}},'Unfinished entry saved locally.')),el('button','Save complex result '+(i+1),{type:'submit'}));step.append(f);
    if(timerStore)mountOfflineTimer({section:step,el,button,store:{timer:a=>timerStore.timer({...a,packageId:p.packageId})},batch:{packet:s},index:i,target:t,timerIdentity:p.packageId+'-timer-'+p.packets.indexOf(s)+'-'+i,allowDelete:false});
