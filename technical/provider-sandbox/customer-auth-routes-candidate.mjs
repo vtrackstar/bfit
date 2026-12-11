@@ -20,7 +20,7 @@ function response(status,cookies=[]){
  return new Response(null,{status,headers:h});
 }
 function back(cookies=[]){
- const h=headers();h.set("location",ORIGIN+"/bfit/");for(const c of cookies)h.append("set-cookie",c);
+ const h=headers();h.set("location",ORIGIN+"/bfit/app/app/account.html");for(const c of cookies)h.append("set-cookie",c);
  return new Response(null,{status:303,headers:h});
 }
 export function createCustomerAuthRoutes({enabled=false,signIn,vault,confirmations,flows,revokeProvider,beginProvider,admit=async()=>false}={}){
@@ -35,11 +35,11 @@ export function createCustomerAuthRoutes({enabled=false,signIn,vault,confirmatio
     if(u.search||req.headers.get("origin")!==ORIGIN||req.headers.get("sec-fetch-site")!=="same-origin"||req.headers.get("content-type")!=="application/json")return response(403);
     if(await admit(req)!==true)return response(503);
     const length=req.headers.get("content-length");
-    if(length!==null&&(!/^[1-9][0-9]{0,2}$/.test(length)||Number(length)>256))return response(400);
+    if(length!==null&&(!/^[1-9][0-9]{0,2}$/.test(length)||Number(length)>512))return response(400);
     if(!req.body)return response(400);
     const reader=req.body.getReader();let size=0,timer,parts=[];
     const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("body timeout")),1000);});
-    try{for(;;){const p=await Promise.race([reader.read(),deadline]);if(p.done)break;size+=p.value.length;if(size>256)return response(413);parts.push(p.value);}}
+    try{for(;;){const p=await Promise.race([reader.read(),deadline]);if(p.done)break;size+=p.value.length;if(size>512)return response(413);parts.push(p.value);}}
     finally{clearTimeout(timer);void reader.cancel().catch(()=>{});reader.releaseLock();}
     const bytes=new Uint8Array(size);let offset=0;for(const p of parts){bytes.set(p,offset);offset+=p.length;}
     const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));

@@ -18,7 +18,7 @@ export default {async fetch(req,env){
   const r=await fetch(UPSTREAM,{method:req.method,headers:h,body:req.method==="POST"?req.body:null,redirect:"manual",cache:"no-store"});
   const out=new Headers({"cache-control":"private, no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","vary":"Cookie"});
   const type=r.headers.get("content-type");if(type)out.set("content-type",type);
-  if(r.status===303){const dest=r.headers.get("location");if(dest!==ORIGIN+"/bfit/")return HOLD();out.set("location",dest);}
+  if(r.status===303){const dest=r.headers.get("location");if(dest!==ORIGIN+"/bfit/app/app/account.html")return HOLD();out.set("location",dest);}
   else if(r.status>=300&&r.status<400)return HOLD();
   for(const c of r.headers.getSetCookie()){if(!/^__Host-bfit-(?:flow|customer)=(?:[a-f0-9]{64})?; Max-Age=(?:0|300|3600); Path=\/; Secure; HttpOnly; SameSite=Lax$/.test(c))return HOLD();out.append("set-cookie",c);}
   return new Response(r.body,{status:r.status,headers:out});
