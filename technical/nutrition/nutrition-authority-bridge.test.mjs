@@ -47,3 +47,11 @@ const fav={expectedRevision:1,expectedBundleRevision:2,receiptId:"12345678-1234-
 assert.throws(()=>prepareNutritionMutation(ctx,fav));
 const allowed={...ctx,favoriteSchemaAdmitted:true,foodRefs:[{id:"sample-rice",version:"v1"}]};
 const prepared=prepareNutritionMutation(allowed,fav);assert.equal(prepared.receipt.action,"nutrition:favorite");assert.ok(!JSON.stringify(prepared.receipt).includes("sample-rice"));assert.equal(prepared.decide(storage).ok,true);assert.equal(projectNutrition(snap(),allowed).bundle.nutrition.schema,2);assert.deepEqual(projectNutrition(snap(),allowed).bundle.nutrition.favorites,[{id:"sample-rice",version:"v1"}]);
+
+const v2Bytes=store.get(key);
+assert.throws(()=>projectNutrition(snap(),ctx),/favorite-schema-unavailable/);
+const plain={...fav,expectedBundleRevision:3,command:{type:"diary",action:{type:"add",entry:{id:"n3",date:"2026-12-11",meal:"Lunch",item:note("Fictional next entry")}}}};
+assert.equal(prepareNutritionMutation(ctx,plain).decide(storage).ok,false);
+assert.equal(store.get(key),v2Bytes);
+assert.equal(prepareNutritionMutation(allowed,plain).decide(storage).ok,true);
+assert.equal(projectNutrition(snap(),allowed).bundle.nutrition.favorites.length,1);
