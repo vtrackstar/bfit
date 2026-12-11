@@ -69,6 +69,7 @@ jobs:
           python -m unittest -v technical.backend.test_provider_locked_session_context_fixture
           node technical/provider-sandbox/check-hosted-admission-window-candidate.mjs
           node technical/provider-sandbox/check-hosted-mixed-account-context-candidate.mjs
+          node technical/provider-sandbox/check-hosted-mixed-workout-review-candidate.mjs
       - name: Qualify retry receipt across changed consent authority
         run: python -m unittest -v technical.backend.test_receipt_consent_epoch_fixture
       - name: Qualify distinct private all-scope history export
