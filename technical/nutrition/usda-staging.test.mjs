@@ -15,3 +15,9 @@ assert.equal(stageFood({...row,releaseDate:"2026-04"}).food.version,"2026-04-202
 assert.throws(()=>stageFood({...row,releaseDate:"2026-13"}));
 assert.throws(()=>stageBatch([row,{...row,energyNutrientId:2047}]));
 console.log("3 release precision and duplicate food assertions passed");
+
+const threeMethods={...row,nutrients:[...row.nutrients,{nutrientId:1008,unit:"kcal",amount:98}]};
+assert.throws(()=>stageFood({...threeMethods,energyNutrientId:1008}),/energy-method-review/);
+assert.equal(stageFood({...threeMethods,energyNutrientId:2047}).food.nutrients.kcal,102);
+assert.equal(stageFood({...threeMethods,energyNutrientId:2048}).food.nutrients.kcal,99);
+assert.equal(stageFood({...threeMethods,energyNutrientId:null}).food.nutrients.kcal,null);
