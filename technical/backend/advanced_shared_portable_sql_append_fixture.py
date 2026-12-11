@@ -25,7 +25,16 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
     bad=json.loads(signed["envelopeRaw"]);bad["finalDigest"]="0"*64
     raw=json.dumps(bad,separators=(",",":"))
     bad_final=dict(signed,envelopeRaw=raw,tag=hmac.new(key,("bfit-qa-portable-advanced-append-v1\n"+raw).encode(),hashlib.sha256).hexdigest())
-    del packet,key
+    # Overlapping verification windows: old tickets remain verifiable after
+    # issuance cutoff, new key signs fresh tickets. Revoked keys never admit.
+    next_key=secrets.token_bytes(32);next_kid="fixture-portable-append-next"
+    db.execute("INSERT INTO bfit_mixed_key_fixture.keyring VALUES (%s,%s,%s,%s,%s,false)",(next_kid,next_key,now-1000,now+60000,now+120000))
+    rotated=json.loads(subprocess.check_output(["node",str(root/"check-portable-signed-append.fixture.mjs")],input=json.dumps(dict(packet,kid=next_kid,fixtureKey=next_key.hex())),text=True,timeout=30))
+    db.execute("UPDATE bfit_mixed_key_fixture.keyring SET issue_until=%s WHERE kid=%s",(now+1,kid))
+    post_cutoff=json.loads(signed["envelopeRaw"]);post_cutoff["issuedAt"]=now+1
+    raw=json.dumps(post_cutoff,separators=(",",":"))
+    late=dict(signed,envelopeRaw=raw,tag=hmac.new(key,("bfit-qa-portable-advanced-append-v1\n"+raw).encode(),hashlib.sha256).hexdigest())
+    del packet,key,next_key
     def claims_bind(c=claims):
         db.execute("SELECT set_config('request.jwt.claim.sub',%s,true),set_config('request.jwt.claims',%s,true)",(c["sub"],json.dumps(c)))
     def clear():
@@ -54,7 +63,12 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
         except InsufficientPrivilege:pass
         else:raise AssertionError("private permission")
     assert read()==before
-    assert submit(bad_final)==hold and read()==before
+    assert submit(bad_final)==hold and submit(late)==hold and read()==before
+    with db.transaction(force_rollback=True):
+        db.execute("UPDATE bfit_mixed_key_fixture.keyring SET revoked=true WHERE kid=%s",(kid,))
+        assert submit()==hold
+        assert submit(rotated)["status"]=="fixture-committed"
+    assert read()==before
     expected=candidate_bytes(snap["stateRaw"],commands_raw)
     with db.transaction(force_rollback=True):
         result=submit()
@@ -62,6 +76,11 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
         after,rs=read()
         assert after["stateRaw"]==expected["stateRaw"] and after["digest"]==expected["digest"] and review["batchId"] in rs
         assert submit()==hold and read()==(after,rs)
+        db.execute("SET LOCAL ROLE authenticated")
+        try:inventory=db.execute("SELECT public.bfit_fixture_mixed_inventory(%s,1,1,1)",(X,)).fetchone()[0]
+        finally:db.execute("RESET ROLE")
+        assert inventory["status"]=="qa-inventory"
+        subprocess.run(["node",str(root/"check-hosted-mixed-receipt.fixture.mjs")],input=json.dumps(dict(inventory=inventory,signed=signed)),text=True,timeout=30,check=True)
     assert read()==before
     clear();db.execute("SELECT set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claims','',true),set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
     print("PORTABLE_SIGNED_SQL_APPEND_PASS; actual_webcrypto=true; exact_readback=true; revoked_key_denied=true; synthetic_auth=true; release_admission=false")
