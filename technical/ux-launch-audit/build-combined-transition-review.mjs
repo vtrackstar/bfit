@@ -16,7 +16,14 @@ const changes=[
 ];
 const overlay='for(const [a,b] of '+JSON.stringify(changes)+')shell=once(shell,a,b);\n'+anchor;
 try{
- writeFileSync(path,original.replace(anchor,overlay));
+ const indexAnchor='replace(indexPath,index);';
+ assert.equal(original.split(indexAnchor).length,2);
+ // Two download action links were measured at 20px high in the installed
+ // candidate. Keep the change strictly inside the isolated shell and seal it
+ // before the cohort is generated. No native guide or authority changes.
+ const touchCSS='<style id="bfit-download-target-review">aside[aria-label="Offline downloads"] a{display:inline-flex;align-items:center;min-height:44px;padding-block:4px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}aside[aria-label="Offline downloads"] a:focus-visible{outline:2px solid currentColor;outline-offset:2px}</style>';
+ const indexOverlay='index=once(index,"</head>",'+JSON.stringify(touchCSS) + '+"</head>");\n'+indexAnchor;
+ writeFileSync(path,original.replace(anchor,overlay).replace(indexAnchor,indexOverlay));
  execFileSync(process.execPath,[path],{stdio:'inherit'});
 }finally{writeFileSync(path,original);}
 assert.equal(readFileSync(path,'utf8'),original);
@@ -25,5 +32,8 @@ assert.equal(r.sourceSeal,'b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c
 assert.equal(r.releaseAdmission,false);assert.equal(r.deploy,false);assert.equal(r.offlineTrainingAuthorized,false);
 const shell=readFileSync('combined-mobile-candidate/candidate/app/shell.mjs','utf8');
 for(const [a,b] of changes)assert(shell.includes(b));
+const index=readFileSync('combined-mobile-candidate/candidate/app/index.html','utf8');
+assert(index.includes('id="bfit-download-target-review"')&&index.includes('min-height:44px'));
+const cohortIndex=r.cohort.entries.find(e=>e.path==='app/index.html');assert(cohortIndex);assert.equal(cohortIndex.sha256,digest(index));
 const cohortShell=r.cohort.entries.find(e=>e.path==='app/shell.mjs');assert(cohortShell);assert.equal(cohortShell.sha256,digest(shell));
 console.log('BFIT_COMBINED_TRANSITION_REVIEW_BUILD_PASS '+JSON.stringify({source:r.sourceSeal,candidate:r.candidateSeal,cohortShell:cohortShell.sha256,sourceBuilderRestored:true,releaseAdmission:false,deploy:false}));

@@ -12,7 +12,7 @@ const routes=[
  ["Conditioning","guides/build-your-conditioning/index.html"],["Keep Moving","guides/50-plus/progress/index.html"],
  ["Weekend Warrior","guides/weekend-warrior/index.html"],["Safety","app/safety-center.html"]
 ];
-const observations=[];let keyboardChecks=0;
+const observations=[],readiness=[];let keyboardChecks=0,downloadTargetChecks=0;
 const snap=p=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
 // The shell's navigate() calls refresh({focus:true}). A hash change alone
 // is not proof that the redraw and deliberate content focus have finished.
@@ -63,6 +63,15 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
     // Existing shell intentionally focuses the main content after navigation.
     await p.waitForFunction(()=>document.activeElement===document.getElementById("screen"),{},{timeout:10000});
     assert.equal(new URL(p.url()).hash,"#"+tab.toLowerCase());keyboardChecks++;
+    // Only the newly reviewed shell candidate contains this opt-in style.
+    if(await p.locator('#bfit-download-target-review').count()){
+     const links=p.locator('aside[aria-label="Offline downloads"] a');
+     assert.equal(await links.count(),2);
+     for(const link of await links.all()){
+      const box=await link.boundingBox();assert(box&&box.height>=44&&box.width>=24,engine+" "+tab+" "+width+" download action size");
+      downloadTargetChecks++;
+     }
+    }
     await measure(p,engine,tab,width);
    }
    // A bounded forward Tab/Shift+Tab traversal of actual Home controls.
@@ -75,6 +84,14 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await p.setViewportSize({width,height:844});
    for(const [title,path] of routes){
     await p.goto(base+path);await p.waitForFunction(()=>document.body.innerText.trim().length>100);
+    // Do not count a blank/loading route as evidence of accessible content.
+    // Bounded wait for a visible heading and at least one visible control.
+    // Record unresolved readiness separately instead of silently ignoring it.
+    try{await p.waitForFunction(()=>{
+     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("[hidden],[inert],[aria-hidden=true]");
+     return [...document.querySelectorAll("h1,h2,h3")].some(visible)&&[...document.querySelectorAll("a[href],button,input,summary,select,textarea")].some(visible);
+    },null,{timeout:3000});readiness.push({engine,route:title,width,ready:true});}
+    catch{readiness.push({engine,route:title,width,ready:false});}
     await measure(p,engine,title,width);
    }
   }
@@ -82,4 +99,4 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
 }}finally{await server.close();}
 const findings=observations.filter(x=>x.candidateCount||x.scroll>x.viewport+2||!x.headings);
-console.log(JSON.stringify({audit:"installed-keyboard-and-responsive-review",keyboardChecks,screens:observations.length,engines:3,findings:findings.length,observations:findings,scope:"bounded keyboard behavior and heuristic name/target/overflow review; not WCAG certification; manual review required",releaseAdmission:false}));
+console.log(JSON.stringify({audit:"installed-keyboard-and-responsive-review",keyboardChecks,downloadTargetChecks,routeReadinessFailures:readiness.filter(x=>!x.ready),screens:observations.length,engines:3,findings:findings.length,observations:findings,scope:"bounded keyboard behavior and heuristic name/target/overflow review; not WCAG certification; manual review required",releaseAdmission:false}));
