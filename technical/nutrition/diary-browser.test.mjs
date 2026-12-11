@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {spawn} from "node:child_process";
+import {setTimeout as sleep} from "node:timers/promises";
+import AxeBuilder from "@axe-core/playwright";
+const url="http://127.0.0.1:8797/technical/nutrition/diary-preview.html";
+const server=spawn("python3",["-m","http.server","8797","--bind","127.0.0.1"],{stdio:"ignore"});
+let browser;
+try{
+ let ready=false;for(let i=0;i<50;i++){try{if((await fetch(url)).ok){ready=true;break;}}catch{}await sleep(200);}assert.ok(ready,"Preview server unavailable");
+ browser=await chromium.launch({headless:true});
+ for(const width of [320,390,768,1366]){
+  const context=await browser.newContext({viewport:{width,height:844}}),page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const el=id=>page.locator("#"+id),fill=(id,v)=>el(id).fill(String(v)),click=id=>el(id).click(),select=(id,v)=>el(id).selectOption(v),body=id=>el(id).innerText();
+  const contains=async(id,s)=>assert.ok((await body(id)).includes(s),id+" missing "+s);
+  const overflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)<=2,"Horizontal overflow "+width);
+  try{
+   await page.goto(url);await overflow();assert.equal(await el("show-numbers").isChecked(),false);
+   await fill("date","2026-12-11");await click("start-log");assert.equal(await page.evaluate(()=>document.activeElement.id),"meal");
+   await fill("note-name","Unknown homemade meal");await click("save-entry");await contains("history","Unknown homemade meal");assert.equal(await body("daily-total"),"");
+   await select("mode","custom");await fill("custom-name","Sample yogurt label");await select("basis-unit","g");await fill("basis",100);await fill("custom-amount",100);await fill("kcal",80);await fill("protein",8);await el("keep-custom").check();await click("save-entry");await contains("history","Sample yogurt label");
+   await select("mode","search");await fill("query","yogurt");await contains("results","Sample yogurt label");await page.getByRole("button",{name:"Sample yogurt label",exact:true}).click();await fill("food-amount",50);await click("save-entry");
+   await el("show-numbers").check();await contains("daily-total","120 kcal from known entries; total unknown");await contains("daily-total","Carbs: Not available");
+   await select("meal","Lunch");await select("mode","recipe");await fill("recipe-name","Sample rice and beans");await select("ingredient","sample-rice");await fill("ingredient-amount",200);await click("add-ingredient");await select("ingredient","sample-beans");await fill("ingredient-amount",2);await click("add-ingredient");await fill("recipe-yield",4);await fill("recipe-eaten",1);await el("keep-recipe").check();await overflow();await click("save-entry");await contains("history","Sample rice and beans");await contains("history","Calories: 130 kcal");
+   await select("recipe-template",{label:"Sample rice and beans"});await fill("recipe-eaten",2);await click("save-entry");await contains("history","Calories: 390 kcal");
+   await fill("saved-name","Sample lunch");await click("save-meal");await contains("saved-list","Sample lunch");await fill("date","2026-12-12");await page.getByRole("button",{name:"Copy to selected day and meal"}).click();await contains("history","Sample rice and beans");await contains("daily-total","Calories: 390 kcal");
+   await page.locator("#history .entry").first().getByRole("button",{name:"Edit",exact:true}).click();await fill("recipe-eaten",0.5);await click("save-entry");await contains("daily-total","Calories: 325 kcal");
+   await el("show-numbers").uncheck();assert.equal(await body("daily-total"),"");await overflow();
+   if(width===390){const a=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));}
+   await page.reload();assert.equal(await page.locator("#history .entry").count(),0);assert.equal(await page.evaluate(()=>localStorage.length),0);assert.deepEqual(errors,[]);
+   console.log("PASS sample diary, custom food, recipe and saved meal at "+width+"px");
+  }finally{await context.close();}
+ }
+}finally{if(browser)await browser.close();server.kill();}
