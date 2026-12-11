@@ -7,6 +7,8 @@ on:
       - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
       - 'technical/ux-launch-audit/account-service-browser-candidate.mjs'
       - 'technical/ux-launch-audit/account-service-http-candidate.mjs'
+      - 'technical/ux-launch-audit/account-review-session-candidate.mjs'
+      - 'technical/ux-launch-audit/check-account-review-session.mjs'
       - 'technical/ux-launch-audit/check-account-service-http.mjs'
       - 'technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs'
@@ -84,5 +86,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - name: Verify same-origin account service request and history contract
         run: node technical/ux-launch-audit/check-account-service-http.mjs
+      - name: Verify opaque session cookie and revocation boundary
+        run: node technical/ux-launch-audit/check-account-review-session.mjs
       - name: Verify actual history review across browsers and widths
         run: node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
