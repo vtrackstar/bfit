@@ -63,8 +63,8 @@ BEGIN
     INSERT INTO bfit_training_candidate.event(account_id,revision,intent,base_digest,next_digest,fingerprint,body)
       VALUES(p_account,next_rev,intent_value,p_base_digest,p_next_digest,fp,body_value);
     IF (next_rev-1)%16=0 THEN
-     INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body)
-       VALUES(p_account,next_rev,p_next_digest,jsonb_build_object('revision',next_rev,'digest',p_next_digest,'rows',new_rows));
+     INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body,event_revision)
+       VALUES(p_account,next_rev,p_next_digest,jsonb_build_object('revision',next_rev,'digest',p_next_digest,'rows',new_rows),next_rev);
     END IF;
     UPDATE bfit_training_candidate.head SET revision=next_rev,digest=p_next_digest
       WHERE account_id=p_account AND generation=0 AND revision=p_base_revision AND digest=p_base_digest;
