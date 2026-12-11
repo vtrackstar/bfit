@@ -16,7 +16,8 @@
     "technical/nutrition/habit-preview.html",
     "technical/nutrition/habit-preview.mjs",
     "technical/nutrition/habit-core.mjs",
-    "technical/nutrition/nutrition-habits.json"
+    "technical/nutrition/nutrition-habits.json",
+    "technical/nutrition/food-search.mjs"
   ],
   "optionalExistingNavigation": [
     "./",
@@ -30,7 +31,8 @@
     "private records",
     "test files",
     "source workbooks",
-    "credentials"
+    "credentials",
+    "source-reviewed-foods.draft.json"
   ],
   "notes": "Candidate preview asset closure only. Existing app packager/worker and explicit approved content required before activation. No new cache or worker."
 }
