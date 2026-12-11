@@ -30,6 +30,7 @@ jobs:
           node technical/nutrition/habit-core.test.mjs
           node --check technical/nutrition/habit-preview.mjs
           node technical/nutrition/diary-history.test.mjs
+          node technical/nutrition/nutrition-local-adapter.test.mjs
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 8
