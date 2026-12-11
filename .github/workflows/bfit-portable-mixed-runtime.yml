@@ -30,6 +30,10 @@ jobs:
 
       - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-mixed-http-resource.fixture.mjs
 
+      - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-mixed-nonsigning-canary.fixture.mjs
+
+      - run: deno check --no-remote technical/provider-sandbox/hosted-mixed-nonsigning-canary-entry.ts
+
       - run: python3 technical/provider-sandbox/check-local-disabled-edge-smoke.py
 
       - run: python3 technical/provider-sandbox/check-local-revoked-secret-canary.py
