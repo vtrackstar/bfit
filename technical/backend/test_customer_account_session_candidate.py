@@ -420,8 +420,50 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                     receipt_command={"claims":c,"name":"initial-receipt","args":[aid,request,proof["nextDigest"]]}
                     with db.transaction():
                         self.assertEqual(_execute_receipt_locked(db,receipt_command),held)
-                    with db.transaction():
-                        written=_execute_write_locked(db,command,review_exact)
+                    # Full service request assembly against actual rollback
+                    # database cores. Dedicated login wrappers are exercised
+                    # separately; here a CI-only lane shim preserves the
+                    # enclosing disposable transaction.
+                    from unittest.mock import patch
+                    from technical.backend import customer_service_candidate as service_module
+                    ref="a"*64; ticket="b"*64
+                    opened=[];tickets={}
+                    class Lane:
+                        def __init__(self,name):self.name=name;self.closed=False
+                        def close(self):self.closed=True
+                    def open_lane(name):
+                        handle=Lane(name);opened.append(handle);return handle
+                    def consume_confirmation(token,binding):
+                        return tickets.pop(token,None)==binding
+                    def attach_confirmation(request):
+                        tickets[ticket]={"sessionRef":ref,"subject":A,"session":S,"account":aid,"operation":request["operation"],"requestDigest":sha(encode_source(request))}
+                        return dict(request,confirmation=ticket)
+                    def invoke_receipt(handle,cmd):
+                        self.assertEqual(handle.name,"receipt")
+                        with db.transaction():return _execute_receipt_locked(db,cmd)
+                    def invoke_writer(*,enabled,review_exact):
+                        self.assertTrue(enabled)
+                        def execute(handle,cmd):
+                            self.assertEqual(handle.name,"writer")
+                            with db.transaction():return _execute_write_locked(db,cmd,review_exact)
+                        return execute
+                    svc=service_module.create_customer_service(enabled=True,resolve_session=lambda token:{"account":aid,"claims":c} if token==ref else None,consume_confirmation=consume_confirmation,connect_lane=open_lane,review_native=actual_proof,review_transition=lambda *_:False)
+                    def call_service(v):
+                        return svc(ref,encode_source(v))
+                    req={k:v for k,v in consent.items() if k not in ("subject","session")}
+                    req.update(operation="initial-link",source=encode_source(source))
+                    lookup={"operation":"initial-receipt","account":aid,"request":request,"nextDigest":proof["nextDigest"]}
+                    with patch.object(service_module,"create_customer_native_writer",invoke_writer),patch.object(service_module,"execute_customer_receipt",invoke_receipt):
+                        self.assertEqual(call_service(lookup),held)
+                        self.assertEqual(call_service(dict(req,confirmation=ticket)),held)
+                        self.assertEqual(call_service(dict(req,confirmation=ticket,claims=c)),held)
+                        self.assertEqual(call_service(dict(lookup,account=B)),held)
+                        confirmed=attach_confirmation(req)
+                        written=call_service(confirmed)
+                        self.assertEqual(call_service(confirmed),held)
+                        self.assertEqual(call_service(lookup),dict(written,status="receipt-verified"))
+                        self.assertTrue(all(x.closed for x in opened))
+                    print("BFIT_CUSTOMER_SERVICE_INITIAL_RECEIPT_PASS; actual_postgres_cores=true; native_worker=true; confirmation=simulated; dedicated_writer_login=false; hosted=false")
                     self.assertEqual(written,{"status":"committed","revision":1,"digest":proof["nextDigest"],"releaseAdmission":False})
                     with db.transaction():
                         self.assertEqual(_execute_write_locked(db,command,review_exact)["status"],"replay-noop")
