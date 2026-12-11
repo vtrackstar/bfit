@@ -29,7 +29,15 @@ export function decodeBundle(value,owner){
 // No coach assignment, sync, entitlement, or reminder sending is granted by this adapter.
 export function transition(raw,owner,expectedBundleRevision,command,{today,catalog=[],foodRefs=[]}={}){
  const s=normalizeBundle(raw,owner);
- const pruneLibrary=(previous,next)=>{if(next.schema!==2)return next;const removed=previous.customFoods.filter(f=>!next.customFoods.some(g=>g.id===f.id&&g.version===f.version));return {...next,favorites:next.favorites.filter(f=>!removed.some(g=>g.id===f.id&&g.version===f.version))};};
+ const pruneLibrary=(previous,next)=>{
+  for(const old of previous.customFoods){
+   const current=next.customFoods.find(f=>f.id===old.id&&f.version===old.version);
+   if(current&&JSON.stringify(current)!==JSON.stringify(old))fail("custom-food-version-conflict");
+  }
+  if(next.schema!==2)return next;
+  const removed=previous.customFoods.filter(f=>!next.customFoods.some(g=>g.id===f.id&&g.version===f.version));
+  return {...next,favorites:next.favorites.filter(f=>!removed.some(g=>g.id===f.id&&g.version===f.version))};
+ };
  if(s.revision!==expectedBundleRevision||s.revision>=Number.MAX_SAFE_INTEGER)fail("stale");
  if(!command||typeof command!=="object")fail("command");
  if(command.type==="diary"||command.type==="diary-with-library"){
