@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record. Popeyes November 2026 eight comparisons; Wingstop eight comparisons against undated manufacturer-hosted PDF, including three explicit count-scaled comparisons. Competing guide versions and current menu applicability remain held. Two fairlife flavor-specific held candidates; related historical row94 mapping remains unresolved, excluded from historical completed count. Official SR Legacy archive retrieved in bounded CI, verified pinned SHA256, 31 raw generic records staged including existing banana updated to direct archive evidence; 30 additional candidates, no historical mapping or public admission. Second archive batch: 47 source rows, 45 distinct additions, banana and avocado repeated identically. 15 exact descriptions unresolved. No historical mapping or publication. Third archive selection: 26 exact source records, 25 distinct additions, banana repeated identically. Discovered exact names/IDs in run 48838608637. No historical mapping or publication. Six October 2026 Subway standard six-inch candidates from official linked chart page 1 and footer page 4, compared with original rows 104–109; all differ, historical configuration unresolved; no completed mappings or publication.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record. Popeyes November 2026 eight comparisons; Wingstop eight comparisons against undated manufacturer-hosted PDF, including three explicit count-scaled comparisons. Competing guide versions and current menu applicability remain held. Two fairlife flavor-specific held candidates; related historical row94 mapping remains unresolved, excluded from historical completed count. Official SR Legacy archive retrieved in bounded CI, verified pinned SHA256, 31 raw generic records staged including existing banana updated to direct archive evidence; 30 additional candidates, no historical mapping or public admission. Second archive batch: 47 source rows, 45 distinct additions, banana and avocado repeated identically. 15 exact descriptions unresolved. No historical mapping or publication. Third archive selection: 26 exact source records, 25 distinct additions, banana repeated identically. Discovered exact names/IDs in run 48838608637. No historical mapping or publication. Six October 2026 Subway standard six-inch candidates from official linked chart page 1 and footer page 4, compared with original rows 104–109; all differ, historical configuration unresolved; no completed mappings or publication. Added 26 held Foundation Foods references from verified October 2026 archive run 48862820481; general Atwater energy 2047 selected consistently and alternative energy evidence retained. Source versions and prior SR Legacy records unchanged. No publication or historical mapping.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -12139,6 +12139,2472 @@
       },
       "historicalReferenceServing": "1 6-inch sub",
       "mappingNote": "Current standard recipe alternative only; original worksheet does not distinguish build, and prior indexed 2021 Fresh Melt configuration evidence is unresolved. Not a completed historical identity match. Source-listed nominal weight retained as label, not a mass conversion; customization and availability vary."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1105073/nutrients",
+      "food": {
+        "id": "usda-1105073",
+        "version": "2026-10-2020-04-01-e2047",
+        "name": "Bananas, overripe, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1105073",
+          "revision": "Foundation 2026-10 published 2020-04-01 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 85,
+          "protein_g": 0.73,
+          "carbs_g": 20.1,
+          "fat_g": 0.22,
+          "fiber_g": 1.7,
+          "sodium_mg": null
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1105073,
+          "nutrientId": 1003,
+          "sourceRowId": "13336918",
+          "rawAmount": "0.73",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1105073,
+          "nutrientId": 1004,
+          "sourceRowId": "13336901",
+          "rawAmount": "0.22",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1105073,
+          "nutrientId": 1005,
+          "sourceRowId": "13336919",
+          "rawAmount": "20.1",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1105073,
+          "nutrientId": 1008,
+          "sourceRowId": "13336921",
+          "rawAmount": "85.0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1105073,
+          "nutrientId": 1079,
+          "sourceRowId": "13336914",
+          "rawAmount": "1.7",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1105073,
+          "nutrientId": 2047,
+          "sourceRowId": "13338577",
+          "rawAmount": "85",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1105073,
+          "nutrientId": 2048,
+          "sourceRowId": "13338472",
+          "rawAmount": "77",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1105314/nutrients",
+      "food": {
+        "id": "usda-1105314",
+        "version": "2026-10-2020-04-01-e2047",
+        "name": "Bananas, ripe and slightly ripe, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1105314",
+          "revision": "Foundation 2026-10 published 2020-04-01 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 98,
+          "protein_g": 0.74,
+          "carbs_g": 23,
+          "fat_g": 0.29,
+          "fiber_g": 1.7,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1105314,
+          "nutrientId": 1003,
+          "sourceRowId": "13337400",
+          "rawAmount": "0.74",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1105314,
+          "nutrientId": 1004,
+          "sourceRowId": "13337406",
+          "rawAmount": "0.29",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1105314,
+          "nutrientId": 1005,
+          "sourceRowId": "13337384",
+          "rawAmount": "23.0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1105314,
+          "nutrientId": 1008,
+          "sourceRowId": "13337385",
+          "rawAmount": "97.0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1105314,
+          "nutrientId": 1079,
+          "sourceRowId": "13337393",
+          "rawAmount": "1.7",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1105314,
+          "nutrientId": 1093,
+          "sourceRowId": "13337397",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1105314,
+          "nutrientId": 2047,
+          "sourceRowId": "13338578",
+          "rawAmount": "98",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1105314,
+          "nutrientId": 2048,
+          "sourceRowId": "13338473",
+          "rawAmount": "88",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1750339/nutrients",
+      "food": {
+        "id": "usda-1750339",
+        "version": "2026-10-2020-10-30-e2047",
+        "name": "Apples, red delicious, with skin, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1750339",
+          "revision": "Foundation 2026-10 published 2020-10-30 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 61.7893,
+          "protein_g": 0.1875,
+          "carbs_g": 14.7817,
+          "fat_g": 0.2125,
+          "fiber_g": 2.043,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1750339,
+          "nutrientId": 1003,
+          "sourceRowId": "21115516",
+          "rawAmount": "0.1875",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750339,
+          "nutrientId": 1004,
+          "sourceRowId": "21115269",
+          "rawAmount": "0.2125",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750339,
+          "nutrientId": 1005,
+          "sourceRowId": "21115517",
+          "rawAmount": "14.7817",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750339,
+          "nutrientId": 1079,
+          "sourceRowId": "21115276",
+          "rawAmount": "2.043",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750339,
+          "nutrientId": 1093,
+          "sourceRowId": "21115257",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750339,
+          "nutrientId": 2047,
+          "sourceRowId": "21115518",
+          "rawAmount": "61.7893",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750339,
+          "nutrientId": 2048,
+          "sourceRowId": "21115519",
+          "rawAmount": "55.622745",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1750340/nutrients",
+      "food": {
+        "id": "usda-1750340",
+        "version": "2026-10-2020-10-30-e2047",
+        "name": "Apples, fuji, with skin, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1750340",
+          "revision": "Foundation 2026-10 published 2020-10-30 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 64.6609,
+          "protein_g": 0.1484375,
+          "carbs_g": 15.6511625,
+          "fat_g": 0.1625,
+          "fiber_g": 2.075,
+          "sodium_mg": 1.013
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1750340,
+          "nutrientId": 1003,
+          "sourceRowId": "21115520",
+          "rawAmount": "0.1484375",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750340,
+          "nutrientId": 1004,
+          "sourceRowId": "21115474",
+          "rawAmount": "0.1625",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750340,
+          "nutrientId": 1005,
+          "sourceRowId": "21115521",
+          "rawAmount": "15.6511625",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750340,
+          "nutrientId": 1079,
+          "sourceRowId": "21115481",
+          "rawAmount": "2.075",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750340,
+          "nutrientId": 1093,
+          "sourceRowId": "21115462",
+          "rawAmount": "1.013",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750340,
+          "nutrientId": 2047,
+          "sourceRowId": "21115522",
+          "rawAmount": "64.6609",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750340,
+          "nutrientId": 2048,
+          "sourceRowId": "21115523",
+          "rawAmount": "58.20306",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1750341/nutrients",
+      "food": {
+        "id": "usda-1750341",
+        "version": "2026-10-2020-10-30-e2047",
+        "name": "Apples, gala, with skin, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1750341",
+          "revision": "Foundation 2026-10 published 2020-10-30 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 60.9536,
+          "protein_g": 0.1328125,
+          "carbs_g": 14.7680875,
+          "fat_g": 0.15,
+          "fiber_g": 2.109,
+          "sodium_mg": 0.2788
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1750341,
+          "nutrientId": 1003,
+          "sourceRowId": "21115524",
+          "rawAmount": "0.1328125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750341,
+          "nutrientId": 1004,
+          "sourceRowId": "21115499",
+          "rawAmount": "0.15",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750341,
+          "nutrientId": 1005,
+          "sourceRowId": "21115525",
+          "rawAmount": "14.7680875",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750341,
+          "nutrientId": 1079,
+          "sourceRowId": "21115506",
+          "rawAmount": "2.109",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750341,
+          "nutrientId": 1093,
+          "sourceRowId": "21115487",
+          "rawAmount": "0.2788",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750341,
+          "nutrientId": 2047,
+          "sourceRowId": "21115526",
+          "rawAmount": "60.9536",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750341,
+          "nutrientId": 2048,
+          "sourceRowId": "21115527",
+          "rawAmount": "54.866865",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1750342/nutrients",
+      "food": {
+        "id": "usda-1750342",
+        "version": "2026-10-2020-10-30-e2047",
+        "name": "Apples, granny smith, with skin, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1750342",
+          "revision": "Foundation 2026-10 published 2020-10-30 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 58.8719,
+          "protein_g": 0.265625,
+          "carbs_g": 14.142975,
+          "fat_g": 0.1375,
+          "fiber_g": 2.514,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1750342,
+          "nutrientId": 1003,
+          "sourceRowId": "21115528",
+          "rawAmount": "0.265625",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750342,
+          "nutrientId": 1004,
+          "sourceRowId": "21115424",
+          "rawAmount": "0.1375",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750342,
+          "nutrientId": 1005,
+          "sourceRowId": "21115529",
+          "rawAmount": "14.142975",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750342,
+          "nutrientId": 1079,
+          "sourceRowId": "21115431",
+          "rawAmount": "2.514",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750342,
+          "nutrientId": 1093,
+          "sourceRowId": "21115412",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750342,
+          "nutrientId": 2047,
+          "sourceRowId": "21115530",
+          "rawAmount": "58.8719",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750342,
+          "nutrientId": 2048,
+          "sourceRowId": "21115531",
+          "rawAmount": "52.958085",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1750343/nutrients",
+      "food": {
+        "id": "usda-1750343",
+        "version": "2026-10-2020-10-30-e2047",
+        "name": "Apples, honeycrisp, with skin, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1750343",
+          "revision": "Foundation 2026-10 published 2020-10-30 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 60.034,
+          "protein_g": 0.1015625,
+          "carbs_g": 14.6819375,
+          "fat_g": 0.1,
+          "fiber_g": 1.721,
+          "sodium_mg": 0.1375
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1750343,
+          "nutrientId": 1003,
+          "sourceRowId": "21115532",
+          "rawAmount": "0.1015625",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750343,
+          "nutrientId": 1004,
+          "sourceRowId": "21115449",
+          "rawAmount": "0.1",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750343,
+          "nutrientId": 1005,
+          "sourceRowId": "21115533",
+          "rawAmount": "14.6819375",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750343,
+          "nutrientId": 1079,
+          "sourceRowId": "21115456",
+          "rawAmount": "1.721",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750343,
+          "nutrientId": 1093,
+          "sourceRowId": "21115437",
+          "rawAmount": "0.1375",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1750343,
+          "nutrientId": 2047,
+          "sourceRowId": "21115534",
+          "rawAmount": "60.034",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1750343,
+          "nutrientId": 2048,
+          "sourceRowId": "21115535",
+          "rawAmount": "54.033225",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1999632/nutrients",
+      "food": {
+        "id": "usda-1999632",
+        "version": "2026-10-2021-10-28-e2047",
+        "name": "Spinach, baby",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1999632",
+          "revision": "Foundation 2026-10 published 2021-10-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 26.602,
+          "protein_g": 2.851875,
+          "carbs_g": 2.406325,
+          "fat_g": 0.6188,
+          "fiber_g": 1.558,
+          "sodium_mg": 111.4
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1999632,
+          "nutrientId": 1003,
+          "sourceRowId": "24474188",
+          "rawAmount": "2.851875",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1999632,
+          "nutrientId": 1004,
+          "sourceRowId": "24470091",
+          "rawAmount": "0.6188",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1999632,
+          "nutrientId": 1005,
+          "sourceRowId": "24474189",
+          "rawAmount": "2.406325",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1999632,
+          "nutrientId": 1079,
+          "sourceRowId": "24470094",
+          "rawAmount": "1.558",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1999632,
+          "nutrientId": 1093,
+          "sourceRowId": "24470068",
+          "rawAmount": "111.4",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1999632,
+          "nutrientId": 2047,
+          "sourceRowId": "24474191",
+          "rawAmount": "26.602",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1999632,
+          "nutrientId": 2048,
+          "sourceRowId": "24474192",
+          "rawAmount": "20.72851125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/1999633/nutrients",
+      "food": {
+        "id": "usda-1999633",
+        "version": "2026-10-2021-10-28-e2047",
+        "name": "Spinach, mature",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 1999633",
+          "revision": "Foundation 2026-10 published 2021-10-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 27.63,
+          "protein_g": 2.90625,
+          "carbs_g": 2.64135,
+          "fat_g": 0.6044,
+          "fiber_g": 1.588,
+          "sodium_mg": 106.6
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 1999633,
+          "nutrientId": 1003,
+          "sourceRowId": "24474196",
+          "rawAmount": "2.90625",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1999633,
+          "nutrientId": 1004,
+          "sourceRowId": "24470123",
+          "rawAmount": "0.6044",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1999633,
+          "nutrientId": 1005,
+          "sourceRowId": "24474197",
+          "rawAmount": "2.64135",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1999633,
+          "nutrientId": 1079,
+          "sourceRowId": "24470126",
+          "rawAmount": "1.588",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1999633,
+          "nutrientId": 1093,
+          "sourceRowId": "24470100",
+          "rawAmount": "106.6",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 1999633,
+          "nutrientId": 2047,
+          "sourceRowId": "24474199",
+          "rawAmount": "27.63",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 1999633,
+          "nutrientId": 2048,
+          "sourceRowId": "24474200",
+          "rawAmount": "21.5796975",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2258586/nutrients",
+      "food": {
+        "id": "usda-2258586",
+        "version": "2026-10-2022-04-28-e2047",
+        "name": "Carrots, mature, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2258586",
+          "revision": "Foundation 2026-10 published 2022-04-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 47.9906,
+          "protein_g": 0.94125,
+          "carbs_g": 10.26755,
+          "fat_g": 0.3506,
+          "fiber_g": 3.095,
+          "sodium_mg": 86.65
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2258586,
+          "nutrientId": 1003,
+          "sourceRowId": "27791507",
+          "rawAmount": "0.94125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2258586,
+          "nutrientId": 1004,
+          "sourceRowId": "27791386",
+          "rawAmount": "0.3506",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2258586,
+          "nutrientId": 1005,
+          "sourceRowId": "27791508",
+          "rawAmount": "10.26755",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2258586,
+          "nutrientId": 1079,
+          "sourceRowId": "27791393",
+          "rawAmount": "3.095",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2258586,
+          "nutrientId": 1093,
+          "sourceRowId": "27791382",
+          "rawAmount": "86.65",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2258586,
+          "nutrientId": 2047,
+          "sourceRowId": "27791509",
+          "rawAmount": "47.9906",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2258586,
+          "nutrientId": 2048,
+          "sourceRowId": "27791510",
+          "rawAmount": "44.978589",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2258587/nutrients",
+      "food": {
+        "id": "usda-2258587",
+        "version": "2026-10-2022-04-28-e2047",
+        "name": "Carrots, baby, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2258587",
+          "revision": "Foundation 2026-10 published 2022-04-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 40.7723,
+          "protein_g": 0.805,
+          "carbs_g": 9.0787,
+          "fat_g": 0.1375,
+          "fiber_g": 2.694,
+          "sodium_mg": 62.66
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2258587,
+          "nutrientId": 1003,
+          "sourceRowId": "27791511",
+          "rawAmount": "0.805",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2258587,
+          "nutrientId": 1004,
+          "sourceRowId": "27791407",
+          "rawAmount": "0.1375",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2258587,
+          "nutrientId": 1005,
+          "sourceRowId": "27791512",
+          "rawAmount": "9.0787",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2258587,
+          "nutrientId": 1079,
+          "sourceRowId": "27791414",
+          "rawAmount": "2.694",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2258587,
+          "nutrientId": 1093,
+          "sourceRowId": "27791403",
+          "rawAmount": "62.66",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2258587,
+          "nutrientId": 2047,
+          "sourceRowId": "27791513",
+          "rawAmount": "40.7723",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2258587,
+          "nutrientId": 2048,
+          "sourceRowId": "27791514",
+          "rawAmount": "38.250983",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2346396/nutrients",
+      "food": {
+        "id": "usda-2346396",
+        "version": "2026-10-2022-10-28-e2047",
+        "name": "Oats, whole grain, rolled, old fashioned",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2346396",
+          "revision": "Foundation 2026-10 published 2022-10-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 381.626,
+          "protein_g": 13.49645,
+          "carbs_g": 68.65755,
+          "fat_g": 5.89,
+          "fiber_g": null,
+          "sodium_mg": 0.6675
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2346396,
+          "nutrientId": 1003,
+          "sourceRowId": "28912804",
+          "rawAmount": "13.49645",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346396,
+          "nutrientId": 1004,
+          "sourceRowId": "28912746",
+          "rawAmount": "5.89",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346396,
+          "nutrientId": 1005,
+          "sourceRowId": "28912805",
+          "rawAmount": "68.65755",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346396,
+          "nutrientId": 1093,
+          "sourceRowId": "28912731",
+          "rawAmount": "0.6675",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346396,
+          "nutrientId": 2047,
+          "sourceRowId": "28912806",
+          "rawAmount": "381.626",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346396,
+          "nutrientId": 2048,
+          "sourceRowId": "28912807",
+          "rawAmount": "378.866123",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2346397/nutrients",
+      "food": {
+        "id": "usda-2346397",
+        "version": "2026-10-2022-10-28-e2047",
+        "name": "Oats, whole grain, steel cut",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2346397",
+          "revision": "Foundation 2026-10 published 2022-10-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 381.248,
+          "protein_g": 12.51118,
+          "carbs_g": 69.75082,
+          "fat_g": 5.8,
+          "fiber_g": null,
+          "sodium_mg": 0.3113
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2346397,
+          "nutrientId": 1003,
+          "sourceRowId": "28912808",
+          "rawAmount": "12.51118",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346397,
+          "nutrientId": 1004,
+          "sourceRowId": "28912721",
+          "rawAmount": "5.8",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346397,
+          "nutrientId": 1005,
+          "sourceRowId": "28912809",
+          "rawAmount": "69.75082",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346397,
+          "nutrientId": 1093,
+          "sourceRowId": "28912706",
+          "rawAmount": "0.3113",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346397,
+          "nutrientId": 2047,
+          "sourceRowId": "28912810",
+          "rawAmount": "381.248",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346397,
+          "nutrientId": 2048,
+          "sourceRowId": "28912811",
+          "rawAmount": "379.2080612",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2346409/nutrients",
+      "food": {
+        "id": "usda-2346409",
+        "version": "2026-10-2022-10-28-e2047",
+        "name": "Strawberries, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2346409",
+          "revision": "Foundation 2026-10 published 2022-10-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 36.4,
+          "protein_g": 0.640625,
+          "carbs_g": 7.964375,
+          "fat_g": 0.22,
+          "fiber_g": null,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2346409,
+          "nutrientId": 1003,
+          "sourceRowId": "28912863",
+          "rawAmount": "0.640625",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346409,
+          "nutrientId": 1004,
+          "sourceRowId": "28912224",
+          "rawAmount": "0.22",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346409,
+          "nutrientId": 1005,
+          "sourceRowId": "28912864",
+          "rawAmount": "7.964375",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346409,
+          "nutrientId": 1093,
+          "sourceRowId": "28912211",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346409,
+          "nutrientId": 2047,
+          "sourceRowId": "28912865",
+          "rawAmount": "36.4",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346409,
+          "nutrientId": 2048,
+          "sourceRowId": "28912866",
+          "rawAmount": "32.66565",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2346411/nutrients",
+      "food": {
+        "id": "usda-2346411",
+        "version": "2026-10-2022-10-28-e2047",
+        "name": "Blueberries, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2346411",
+          "revision": "Foundation 2026-10 published 2022-10-28 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 63.8563,
+          "protein_g": 0.703125,
+          "carbs_g": 14.571775,
+          "fat_g": 0.3063,
+          "fiber_g": null,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2346411,
+          "nutrientId": 1003,
+          "sourceRowId": "28912873",
+          "rawAmount": "0.703125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346411,
+          "nutrientId": 1004,
+          "sourceRowId": "28912169",
+          "rawAmount": "0.3063",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346411,
+          "nutrientId": 1005,
+          "sourceRowId": "28912874",
+          "rawAmount": "14.571775",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346411,
+          "nutrientId": 1093,
+          "sourceRowId": "28912164",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2346411,
+          "nutrientId": 2047,
+          "sourceRowId": "28912875",
+          "rawAmount": "63.8563",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2346411,
+          "nutrientId": 2048,
+          "sourceRowId": "28912876",
+          "rawAmount": "57.384621",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2512380/nutrients",
+      "food": {
+        "id": "usda-2512380",
+        "version": "2026-10-2023-04-20-e2047",
+        "name": "Rice, brown, long grain, unenriched, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2512380",
+          "revision": "Foundation 2026-10 published 2023-04-20 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 365.518,
+          "protein_g": 7.25305,
+          "carbs_g": 76.68795,
+          "fat_g": 3.306,
+          "fiber_g": 3.021,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2512380,
+          "nutrientId": 1003,
+          "sourceRowId": "31222738",
+          "rawAmount": "7.25305",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2512380,
+          "nutrientId": 1004,
+          "sourceRowId": "31222562",
+          "rawAmount": "3.306",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2512380,
+          "nutrientId": 1005,
+          "sourceRowId": "31222739",
+          "rawAmount": "76.68795",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2512380,
+          "nutrientId": 1079,
+          "sourceRowId": "31222574",
+          "rawAmount": "3.021",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2512380,
+          "nutrientId": 1093,
+          "sourceRowId": "31222558",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2512380,
+          "nutrientId": 2047,
+          "sourceRowId": "31222740",
+          "rawAmount": "365.518",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2512380,
+          "nutrientId": 2048,
+          "sourceRowId": "31222741",
+          "rawAmount": "368.3584745",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2512381/nutrients",
+      "food": {
+        "id": "usda-2512381",
+        "version": "2026-10-2023-04-20-e2047",
+        "name": "Rice, white, long grain, unenriched, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2512381",
+          "revision": "Foundation 2026-10 published 2023-04-20 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 358.705,
+          "protein_g": 7.03885,
+          "carbs_g": 80.31315,
+          "fat_g": 1.033,
+          "fiber_g": 0.1488,
+          "sodium_mg": 0.4625
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2512381,
+          "nutrientId": 1003,
+          "sourceRowId": "31222742",
+          "rawAmount": "7.03885",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2512381,
+          "nutrientId": 1004,
+          "sourceRowId": "31222586",
+          "rawAmount": "1.033",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2512381,
+          "nutrientId": 1005,
+          "sourceRowId": "31222743",
+          "rawAmount": "80.31315",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2512381,
+          "nutrientId": 1079,
+          "sourceRowId": "31222598",
+          "rawAmount": "0.1488",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2512381,
+          "nutrientId": 1093,
+          "sourceRowId": "31222582",
+          "rawAmount": "0.4625",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2512381,
+          "nutrientId": 2047,
+          "sourceRowId": "31222744",
+          "rawAmount": "358.705",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2512381,
+          "nutrientId": 2048,
+          "sourceRowId": "31222745",
+          "rawAmount": "369.637321",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2644283/nutrients",
+      "food": {
+        "id": "usda-2644283",
+        "version": "2026-10-2023-10-26-e2047",
+        "name": "Lentils, dry",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2644283",
+          "revision": "Foundation 2026-10 published 2023-10-26 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 360.285,
+          "protein_g": 23.56875,
+          "carbs_g": 62.17125,
+          "fat_g": 1.925,
+          "fiber_g": null,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2644283,
+          "nutrientId": 1003,
+          "sourceRowId": "33293993",
+          "rawAmount": "23.56875",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2644283,
+          "nutrientId": 1004,
+          "sourceRowId": "33293920",
+          "rawAmount": "1.925",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2644283,
+          "nutrientId": 1005,
+          "sourceRowId": "33293994",
+          "rawAmount": "62.17125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2644283,
+          "nutrientId": 1093,
+          "sourceRowId": "33293916",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2644283,
+          "nutrientId": 2047,
+          "sourceRowId": "33293995",
+          "rawAmount": "360.285",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2644283,
+          "nutrientId": 2048,
+          "sourceRowId": "33293996",
+          "rawAmount": "350.9328",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2644285/nutrients",
+      "food": {
+        "id": "usda-2644285",
+        "version": "2026-10-2023-10-26-e2047",
+        "name": "Beans, black, canned, sodium added, drained and rinsed",
+        "state": "prepared",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2644285",
+          "revision": "Foundation 2026-10 published 2023-10-26 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 118.361,
+          "protein_g": 6.9125,
+          "carbs_g": 19.8135,
+          "fat_g": 1.273,
+          "fiber_g": null,
+          "sodium_mg": 217.9
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2644285,
+          "nutrientId": 1003,
+          "sourceRowId": "33294001",
+          "rawAmount": "6.9125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2644285,
+          "nutrientId": 1004,
+          "sourceRowId": "33293948",
+          "rawAmount": "1.273",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2644285,
+          "nutrientId": 1005,
+          "sourceRowId": "33294002",
+          "rawAmount": "19.8135",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2644285,
+          "nutrientId": 1093,
+          "sourceRowId": "33293944",
+          "rawAmount": "217.9",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2644285,
+          "nutrientId": 2047,
+          "sourceRowId": "33294003",
+          "rawAmount": "118.361",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2644285,
+          "nutrientId": 2048,
+          "sourceRowId": "33294004",
+          "rawAmount": "115.28233",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2646170/nutrients",
+      "food": {
+        "id": "usda-2646170",
+        "version": "2026-10-2023-10-26-e2047",
+        "name": "Chicken, breast, boneless, skinless, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2646170",
+          "revision": "Foundation 2026-10 published 2023-10-26 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 106.034,
+          "protein_g": 22.525,
+          "carbs_g": 0,
+          "fat_g": 1.934,
+          "fiber_g": null,
+          "sodium_mg": 65.75
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2646170,
+          "nutrientId": 1003,
+          "sourceRowId": "33295325",
+          "rawAmount": "22.525",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2646170,
+          "nutrientId": 1004,
+          "sourceRowId": "33295220",
+          "rawAmount": "1.934",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2646170,
+          "nutrientId": 1005,
+          "sourceRowId": "33295326",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2646170,
+          "nutrientId": 1093,
+          "sourceRowId": "33295214",
+          "rawAmount": "65.75",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2646170,
+          "nutrientId": 2047,
+          "sourceRowId": "33295327",
+          "rawAmount": "106.034",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2646170,
+          "nutrientId": 2048,
+          "sourceRowId": "33295328",
+          "rawAmount": "112.20227",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2646171/nutrients",
+      "food": {
+        "id": "usda-2646171",
+        "version": "2026-10-2023-10-26-e2047",
+        "name": "Chicken, thigh, boneless, skinless, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2646171",
+          "revision": "Foundation 2026-10 published 2023-10-26 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 144.07,
+          "protein_g": 18.6125,
+          "carbs_g": 0,
+          "fat_g": 7.916,
+          "fiber_g": null,
+          "sodium_mg": 62.33
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2646171,
+          "nutrientId": 1003,
+          "sourceRowId": "33295329",
+          "rawAmount": "18.6125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2646171,
+          "nutrientId": 1004,
+          "sourceRowId": "33295238",
+          "rawAmount": "7.916",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2646171,
+          "nutrientId": 1005,
+          "sourceRowId": "33295330",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2646171,
+          "nutrientId": 1093,
+          "sourceRowId": "33295232",
+          "rawAmount": "62.33",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2646171,
+          "nutrientId": 2047,
+          "sourceRowId": "33295331",
+          "rawAmount": "144.07",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2646171,
+          "nutrientId": 2048,
+          "sourceRowId": "33295332",
+          "rawAmount": "149.306475",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2684440/nutrients",
+      "food": {
+        "id": "usda-2684440",
+        "version": "2026-10-2024-04-18-e2047",
+        "name": "Fish, salmon, sockeye, wild caught, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2684440",
+          "revision": "Foundation 2026-10 published 2024-04-18 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 129.984,
+          "protein_g": 22.3,
+          "carbs_g": 0,
+          "fat_g": 4.936,
+          "fiber_g": null,
+          "sodium_mg": 53.3
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2684440,
+          "nutrientId": 1003,
+          "sourceRowId": "33829267",
+          "rawAmount": "22.3",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2684440,
+          "nutrientId": 1004,
+          "sourceRowId": "33829150",
+          "rawAmount": "4.936",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2684440,
+          "nutrientId": 1005,
+          "sourceRowId": "33829268",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2684440,
+          "nutrientId": 1093,
+          "sourceRowId": "33829146",
+          "rawAmount": "53.3",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2684440,
+          "nutrientId": 2047,
+          "sourceRowId": "33829270",
+          "rawAmount": "129.984",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2684440,
+          "nutrientId": 2048,
+          "sourceRowId": "33829271",
+          "rawAmount": "136.22202",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2684441/nutrients",
+      "food": {
+        "id": "usda-2684441",
+        "version": "2026-10-2024-04-18-e2047",
+        "name": "Fish, salmon, Atlantic, farm raised, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2684441",
+          "revision": "Foundation 2026-10 published 2024-04-18 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 197.294,
+          "protein_g": 20.31875,
+          "carbs_g": 0,
+          "fat_g": 13.11,
+          "fiber_g": null,
+          "sodium_mg": 49.49
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2684441,
+          "nutrientId": 1003,
+          "sourceRowId": "33829273",
+          "rawAmount": "20.31875",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2684441,
+          "nutrientId": 1004,
+          "sourceRowId": "33829168",
+          "rawAmount": "13.11",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2684441,
+          "nutrientId": 1005,
+          "sourceRowId": "33829274",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2684441,
+          "nutrientId": 1093,
+          "sourceRowId": "33829164",
+          "rawAmount": "49.49",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2684441,
+          "nutrientId": 2047,
+          "sourceRowId": "33829276",
+          "rawAmount": "197.294",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2684441,
+          "nutrientId": 2048,
+          "sourceRowId": "33829277",
+          "rawAmount": "203.10632",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2710824/nutrients",
+      "food": {
+        "id": "usda-2710824",
+        "version": "2026-10-2024-10-31-e2047",
+        "name": "Avocado, Hass, peeled, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2710824",
+          "revision": "Foundation 2026-10 published 2024-10-31 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 223.334,
+          "protein_g": 1.8125,
+          "carbs_g": 8.3235,
+          "fat_g": 20.31,
+          "fiber_g": null,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2710824,
+          "nutrientId": 1003,
+          "sourceRowId": "34494217",
+          "rawAmount": "1.8125",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2710824,
+          "nutrientId": 1004,
+          "sourceRowId": "34493627",
+          "rawAmount": "20.31",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2710824,
+          "nutrientId": 1005,
+          "sourceRowId": "34494218",
+          "rawAmount": "8.3235",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2710824,
+          "nutrientId": 1093,
+          "sourceRowId": "34493622",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2710824,
+          "nutrientId": 2047,
+          "sourceRowId": "34494219",
+          "rawAmount": "223.334",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2710824,
+          "nutrientId": 2048,
+          "sourceRowId": "34494220",
+          "rawAmount": "206.0493",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2779250/nutrients",
+      "food": {
+        "id": "usda-2779250",
+        "version": "2026-10-2026-10-29-e2047",
+        "name": "Rice, white, puffed",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2779250",
+          "revision": "Foundation 2026-10 published 2026-10-29 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 370.83,
+          "protein_g": 6.9375,
+          "carbs_g": 83.5875,
+          "fat_g": 0.97,
+          "fiber_g": 1.11,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2779250,
+          "nutrientId": 1003,
+          "sourceRowId": "35269277",
+          "rawAmount": "6.9375",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2779250,
+          "nutrientId": 1004,
+          "sourceRowId": "35268008",
+          "rawAmount": "0.97",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2779250,
+          "nutrientId": 1005,
+          "sourceRowId": "35269278",
+          "rawAmount": "83.5875",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2779250,
+          "nutrientId": 1079,
+          "sourceRowId": "35267948",
+          "rawAmount": "1.11",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2779250,
+          "nutrientId": 1093,
+          "sourceRowId": "35267955",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2779250,
+          "nutrientId": 2047,
+          "sourceRowId": "35269279",
+          "rawAmount": "370.83",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/2779255/nutrients",
+      "food": {
+        "id": "usda-2779255",
+        "version": "2026-10-2026-10-29-e2047",
+        "name": "Chickpeas, puffed",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 2779255",
+          "revision": "Foundation 2026-10 published 2026-10-29 energy 2047"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 402.28,
+          "protein_g": 23.375,
+          "carbs_g": 61.625,
+          "fat_g": 6.92,
+          "fiber_g": 9.012,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central Foundation Foods October 2026 archive",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+      "archiveSha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "sourceAcquisitionRun": 48862820481,
+      "sourceEvidence": [
+        {
+          "fdcId": 2779255,
+          "nutrientId": 1003,
+          "sourceRowId": "35269295",
+          "rawAmount": "23.375",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2779255,
+          "nutrientId": 1004,
+          "sourceRowId": "35268513",
+          "rawAmount": "6.92",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2779255,
+          "nutrientId": 1005,
+          "sourceRowId": "35269296",
+          "rawAmount": "61.625",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 2779255,
+          "nutrientId": 1079,
+          "sourceRowId": "35268453",
+          "rawAmount": "9.012",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2779255,
+          "nutrientId": 1093,
+          "sourceRowId": "35268460",
+          "rawAmount": "0.0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 2779255,
+          "nutrientId": 2047,
+          "sourceRowId": "35269297",
+          "rawAmount": "402.28",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        }
+      ],
+      "energyMethod": "Atwater general factor (2047)",
+      "mappingNote": "Separate exact Foundation reference; archive release differs from individual record publication date. Atwater general factor selected provisionally, alternatives retained. No automatic SR Legacy replacement, equivalent portion, cultivar or historical serving inference."
     }
   ]
 }
