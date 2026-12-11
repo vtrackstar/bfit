@@ -19,6 +19,7 @@ jobs:
       - run: node technical/advanced-tracking/check-complex-offline-sync-mixed.fixture.mjs
       - run: node technical/advanced-tracking/check-complex-offline-recording.fixture.mjs
       - run: node technical/advanced-tracking/check-complex-offline-preflight.fixture.mjs
+      - run: node technical/advanced-tracking/check-complex-guidance-timer-registry.fixture.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
