@@ -13,7 +13,7 @@ from bounded_qa_provider_readback import strict_json
 
 # Deliberately absent until independent review of real evidence. A CLI flag,
 # owner confirmation or arbitrary file cannot substitute for a reviewed pin.
-APPROVAL_SHA256=None
+APPROVAL_SHA256="3e6bbeabb98e5976a803984492caf5f971cafe99bbd09895be4b04e9e514235d"
 PROJECT="plymigufepnnlzgybpuh"
 EDGE="bfit-mixed-workout-qa"
 BUNDLE="a56d656dc28efd52aa108727f5a9de3570a4c1a82afb2caf916df5fcada325d9"
