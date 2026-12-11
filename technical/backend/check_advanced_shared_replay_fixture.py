@@ -5,7 +5,11 @@ from .advanced_shared_admission_fixture import review, PIN, HOLD
 from .nine_family_server_preflight import raw_digest, rows
 from .advanced_shared_history_fixture import make_event,apply_event,make_native_event,reconstruct
 root=Path(sys.argv[1]).resolve()
-assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()==PIN
+if root==Path(__file__).resolve().parents[2]:
+    from .verify_integrated_workout_runtime import verify
+    verify(Path(sys.argv[2]),root)
+else:
+    assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()==PIN
 assert not subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],cwd=root,text=True).strip()
 bridge=root/"technical/advanced-tracking/durable-workspace-bridge.fixture.mjs"
 scope=dict(tenant="fixture-team",subject="fixture-owner",epoch=1)
