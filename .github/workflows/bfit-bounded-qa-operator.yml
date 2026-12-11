@@ -26,6 +26,9 @@ on:
       - 'technical/provider-sandbox/check-bounded-qa-recovery-transport.py'
       - 'technical/provider-sandbox/bounded_qa_composed_operator.py'
       - 'technical/provider-sandbox/check-bounded-qa-composed-operator.py'
+      - 'technical/provider-sandbox/bounded_qa_finalization.py'
+      - 'technical/provider-sandbox/bounded_qa_journey.py'
+      - 'technical/provider-sandbox/check-bounded-qa-finalization.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -58,6 +61,8 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-recovery-transport.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_composed_operator.py technical/provider-sandbox/check-bounded-qa-composed-operator.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-composed-operator.py
+      - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_finalization.py technical/provider-sandbox/check-bounded-qa-finalization.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-finalization.py
   postgres-session:
     runs-on: ubuntu-latest
     timeout-minutes: 5
