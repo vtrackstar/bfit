@@ -11,6 +11,7 @@ on:
       - 'technical/backend/customer_edge_transaction_bridge.fixture.mjs'
       - 'technical/provider-sandbox/customer-edge-transaction-candidate.mjs'
       - 'technical/provider-sandbox/customer-edge-native-replay.mjs'
+      - 'technical/provider-sandbox/customer-edge-review-binder.mjs'
       - 'technical/provider-sandbox/check-customer-edge-native-replay.mjs'
       - 'technical/backend/customer_confirmation_store.py'
       - 'technical/backend/check_customer_confirmation_store.py'
