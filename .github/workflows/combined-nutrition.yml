@@ -69,3 +69,5 @@ jobs:
         run: node technical/nutrition/check-consolidated-nutrition-browser.mjs
       - name: Exercise real disconnected nutrition in existing training cohort
         run: node technical/nutrition/check-combined-nutrition-offline-browser.mjs
+      - name: Verify restricted asset server admission and denial
+        run: node technical/nutrition/restricted-asset-handler.test.mjs
