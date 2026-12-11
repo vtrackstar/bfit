@@ -6,7 +6,7 @@ const BASE="https://plymigufepnnlzgybpuh.supabase.co";
 const URL=BASE+"/auth/v1/token?grant_type=refresh_token";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX=/^[a-f0-9]{64}$/;
-const TOKEN=/^[A-Za-z0-9_-]{16,512}$/;
+const TOKEN=/^(?:[a-z0-9]{12}|[A-Za-z0-9_-]{13,512})$/;
 const JWT=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const exact=(v,keys)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
