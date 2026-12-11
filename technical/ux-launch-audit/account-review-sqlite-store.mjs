@@ -17,6 +17,8 @@ export function createSqliteAccountReviewStore({storage,clock=Date.now,capacity=
  txn(()=>{
   query("CREATE TABLE IF NOT EXISTS review_binding (handle_digest TEXT PRIMARY KEY NOT NULL CHECK(length(handle_digest)=64),provider_ref TEXT NOT NULL CHECK(length(provider_ref)=64),account_id TEXT NOT NULL,subject_id TEXT NOT NULL,session_id TEXT NOT NULL,expires_ms INTEGER NOT NULL CHECK(expires_ms>=0),CHECK(account_id<>subject_id)) STRICT");
   query("CREATE INDEX IF NOT EXISTS review_binding_expiry ON review_binding(expires_ms)");
+  query("CREATE UNIQUE INDEX IF NOT EXISTS review_binding_provider_once ON review_binding(provider_ref)");
+  query("CREATE UNIQUE INDEX IF NOT EXISTS review_binding_session_once ON review_binding(subject_id,session_id)");
  });
  function read(key,t){
   const rows=query(SELECT+" WHERE handle_digest=? AND expires_ms>?",key,t);
@@ -35,7 +37,7 @@ export function createSqliteAccountReviewStore({storage,clock=Date.now,capacity=
     pruneAt(t);
     const count=query("SELECT count(*) AS n FROM review_binding")[0]?.n;
     if(!Number.isSafeInteger(count)||count<0||count>=capacity)return false;
-    return query("INSERT INTO review_binding(handle_digest,provider_ref,account_id,subject_id,session_id,expires_ms) VALUES(?,?,?,?,?,?) ON CONFLICT(handle_digest) DO NOTHING RETURNING handle_digest",key,b.providerRef,b.account,b.subject,b.session,b.expiresAtMs).length===1;
+    return query("INSERT INTO review_binding(handle_digest,provider_ref,account_id,subject_id,session_id,expires_ms) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING handle_digest",key,b.providerRef,b.account,b.subject,b.session,b.expiresAtMs).length===1;
    });
   },
   async get(key){
