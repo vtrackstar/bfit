@@ -4,6 +4,8 @@ on:
     paths:
       - 'technical/provider-sandbox/bounded-qa-operator-core.py'
       - 'technical/provider-sandbox/check-bounded-qa-operator-core.py'
+      - 'technical/provider-sandbox/bounded-qa-journey.py'
+      - 'technical/provider-sandbox/check-bounded-qa-journey.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -16,3 +18,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m py_compile technical/provider-sandbox/bounded-qa-operator-core.py technical/provider-sandbox/check-bounded-qa-operator-core.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-operator-core.py
+      - run: python3 -m py_compile technical/provider-sandbox/bounded-qa-journey.py technical/provider-sandbox/check-bounded-qa-journey.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-journey.py
