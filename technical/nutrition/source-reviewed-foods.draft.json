@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -579,6 +579,621 @@
           "fat_g": 9,
           "fiber_g": 3,
           "sodium_mg": 600
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 154,
+      "sourceServingGrams": 188,
+      "historicalFastFoodRow": 8,
+      "historicalMacros": {
+        "kcal": 450,
+        "fat_g": 19,
+        "carbs_g": 45,
+        "protein_g": 28
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-spicy-chicken-sandwich",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Spicy Chicken Sandwich",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Spicy Chicken Sandwich",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich (188 g listed)"
+        },
+        "nutrients": {
+          "kcal": 450,
+          "fat_g": 18,
+          "carbs_g": 44,
+          "protein_g": 28,
+          "fiber_g": 1,
+          "sodium_mg": 1740
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 448,
+      "sourceServingGrams": 28,
+      "historicalFastFoodRow": 22,
+      "historicalMacros": {
+        "kcal": 140,
+        "fat_g": 13,
+        "carbs_g": 6,
+        "protein_g": 0
+      },
+      "mappingNote": "Historical packet compared to listed 28 g sauce serving; verify packet identity.",
+      "food": {
+        "id": "cfa-sauce",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Chick-fil-A Sauce",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Chick-fil-A Sauce",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed sauce serving (28 g listed)"
+        },
+        "nutrients": {
+          "kcal": 140,
+          "fat_g": 13,
+          "carbs_g": 6,
+          "protein_g": 0,
+          "fiber_g": 0,
+          "sodium_mg": 170
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 152,
+      "sourceServingGrams": 183,
+      "historicalFastFoodRow": 23,
+      "historicalMacros": {
+        "kcal": 420,
+        "fat_g": 18,
+        "carbs_g": 41,
+        "protein_g": 29
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-chicken-sandwich",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Chicken Sandwich",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Chicken Sandwich",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich (183 g listed)"
+        },
+        "nutrients": {
+          "kcal": 420,
+          "fat_g": 16,
+          "carbs_g": 41,
+          "protein_g": 29,
+          "fiber_g": 1,
+          "sodium_mg": 1470
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 113,
+      "sourceServingGrams": 172,
+      "historicalFastFoodRow": 24,
+      "historicalMacros": {
+        "kcal": 300,
+        "fat_g": 8,
+        "carbs_g": 29,
+        "protein_g": 27
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-egg-white-grill",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Egg White Grill",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Egg White Grill",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich (172 g listed)"
+        },
+        "nutrients": {
+          "kcal": 300,
+          "fat_g": 8,
+          "carbs_g": 29,
+          "protein_g": 27,
+          "fiber_g": 1,
+          "sodium_mg": 990
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 158,
+      "sourceServingGrams": 206,
+      "historicalFastFoodRow": 25,
+      "historicalMacros": {
+        "kcal": 390,
+        "fat_g": 11,
+        "carbs_g": 45,
+        "protein_g": 28
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-grilled-chicken-sandwich",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Grilled Chicken Sandwich",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Grilled Chicken Sandwich",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich (206 g listed)"
+        },
+        "nutrients": {
+          "kcal": 390,
+          "fat_g": 11,
+          "carbs_g": 45,
+          "protein_g": 28,
+          "fiber_g": 3,
+          "sodium_mg": 765
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 143,
+      "sourceServingGrams": 142,
+      "historicalFastFoodRow": 26,
+      "historicalMacros": {
+        "kcal": 200,
+        "fat_g": 4.5,
+        "carbs_g": 2,
+        "protein_g": 38
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-grilled-nuggets-12",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Grilled Nuggets (12 count)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Grilled Nuggets (12 count)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 order of 12 nuggets (142 g listed)"
+        },
+        "nutrients": {
+          "kcal": 200,
+          "fat_g": 4.5,
+          "carbs_g": 2,
+          "protein_g": 38,
+          "fiber_g": 0,
+          "sodium_mg": 660
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 142,
+      "sourceServingGrams": 95,
+      "historicalFastFoodRow": 27,
+      "historicalMacros": {
+        "kcal": 130,
+        "fat_g": 3,
+        "carbs_g": 1,
+        "protein_g": 25
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-grilled-nuggets-8",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Grilled Nuggets (8 count)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Grilled Nuggets (8 count)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 order of 8 nuggets (95 g listed)"
+        },
+        "nutrients": {
+          "kcal": 130,
+          "fat_g": 3,
+          "carbs_g": 1,
+          "protein_g": 25,
+          "fiber_g": 0,
+          "sodium_mg": 440
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 205,
+      "sourceServingGrams": 227,
+      "historicalFastFoodRow": 28,
+      "historicalMacros": {
+        "kcal": 450,
+        "fat_g": 29,
+        "carbs_g": 28,
+        "protein_g": 20
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-mac-cheese-medium",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Mac and Cheese (medium)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Mac and Cheese (medium)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 medium order (227 g listed)"
+        },
+        "nutrients": {
+          "kcal": 450,
+          "fat_g": 29,
+          "carbs_g": 28,
+          "protein_g": 20,
+          "fiber_g": 3,
+          "sodium_mg": 1190
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 138,
+      "sourceServingGrams": 170,
+      "historicalFastFoodRow": 29,
+      "historicalMacros": {
+        "kcal": 380,
+        "fat_g": 17,
+        "carbs_g": 16,
+        "protein_g": 40
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-nuggets-12",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Nuggets (12 count)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Nuggets (12 count)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 order of 12 nuggets (170 g listed)"
+        },
+        "nutrients": {
+          "kcal": 380,
+          "fat_g": 17,
+          "carbs_g": 16,
+          "protein_g": 40,
+          "fiber_g": 0,
+          "sodium_mg": 1820
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 137,
+      "sourceServingGrams": 113,
+      "historicalFastFoodRow": 30,
+      "historicalMacros": {
+        "kcal": 250,
+        "fat_g": 11,
+        "carbs_g": 11,
+        "protein_g": 27
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-nuggets-8",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Nuggets (8 count)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Nuggets (8 count)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 order of 8 nuggets (113 g listed)"
+        },
+        "nutrients": {
+          "kcal": 250,
+          "fat_g": 11,
+          "carbs_g": 11,
+          "protein_g": 27,
+          "fiber_g": 0,
+          "sodium_mg": 1210
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 99,
+      "sourceServingGrams": 153,
+      "historicalFastFoodRow": 31,
+      "historicalMacros": {
+        "kcal": 450,
+        "fat_g": 22,
+        "carbs_g": 44,
+        "protein_g": 19
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-spicy-chicken-biscuit",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Spicy Chicken Biscuit",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Spicy Chicken Biscuit",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 biscuit (153 g listed)"
+        },
+        "nutrients": {
+          "kcal": 450,
+          "fat_g": 22,
+          "carbs_g": 44,
+          "protein_g": 19,
+          "fiber_g": 3,
+          "sodium_mg": 1570
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 125,
+      "sourceServingGrams": 259,
+      "historicalFastFoodRow": 32,
+      "historicalMacros": {
+        "kcal": 540,
+        "fat_g": 26,
+        "carbs_g": 47,
+        "protein_g": 34
+      },
+      "mappingNote": "Historical cheese unspecified; compare standard Pepper Jack option only, mapping held.",
+      "food": {
+        "id": "cfa-spicy-deluxe-pepper-jack",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Spicy Deluxe Sandwich (Pepper Jack)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Spicy Deluxe Sandwich (Pepper Jack)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich with Pepper Jack (259 g listed)"
+        },
+        "nutrients": {
+          "kcal": 540,
+          "fat_g": 24,
+          "carbs_g": 46,
+          "protein_g": 34,
+          "fiber_g": 2,
+          "sodium_mg": 1890
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 196,
+      "sourceServingGrams": 179,
+      "historicalFastFoodRow": 33,
+      "historicalMacros": {
+        "kcal": 600,
+        "fat_g": 35,
+        "carbs_g": 65,
+        "protein_g": 7
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-waffle-fries-large",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Waffle Fries (large)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Waffle Fries (large)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 large order (179 g listed)"
+        },
+        "nutrients": {
+          "kcal": 600,
+          "fat_g": 35,
+          "carbs_g": 65,
+          "protein_g": 7,
+          "fiber_g": 7,
+          "sodium_mg": 340
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 195,
+      "sourceServingGrams": 125,
+      "historicalFastFoodRow": 34,
+      "historicalMacros": {
+        "kcal": 420,
+        "fat_g": 24,
+        "carbs_g": 45,
+        "protein_g": 5
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-waffle-fries-medium",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Waffle Fries (medium)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Waffle Fries (medium)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 medium order (125 g listed)"
+        },
+        "nutrients": {
+          "kcal": 420,
+          "fat_g": 24,
+          "carbs_g": 45,
+          "protein_g": 5,
+          "fiber_g": 5,
+          "sodium_mg": 240
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chick-fil-a.com/nutrition-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 194,
+      "sourceServingGrams": 96,
+      "historicalFastFoodRow": 35,
+      "historicalMacros": {
+        "kcal": 320,
+        "fat_g": 19,
+        "carbs_g": 35,
+        "protein_g": 4
+      },
+      "mappingNote": "Compare listed standard recipe and size; no per-piece or mass conversion inferred.",
+      "food": {
+        "id": "cfa-waffle-fries-small",
+        "version": "web-2026-12-11",
+        "name": "Chick-fil-A — Waffle Fries (small)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chick-fil-A US nutrition guide: Waffle Fries (small)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 small order (96 g listed)"
+        },
+        "nutrients": {
+          "kcal": 320,
+          "fat_g": 19,
+          "carbs_g": 35,
+          "protein_g": 4,
+          "fiber_g": 4,
+          "sodium_mg": 190
         }
       }
     }
