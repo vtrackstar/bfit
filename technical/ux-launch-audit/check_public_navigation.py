@@ -11,6 +11,8 @@ FAMILIES={
  "Glutes":"build-your-glutes","Mobility":"build-your-mobility","Conditioning":"build-your-conditioning",
  "Weekend Warrior":"weekend-warrior","Keep Moving 50+":"50-plus"}
 results=[]
+coverage=[]
+remote_mutations=[]
 def inventory(p):
     return p.evaluate("""()=>({heading:[...document.querySelectorAll('h1')].filter(e=>e.getClientRects().length).map(e=>e.innerText),
     width:innerWidth,scroll:document.documentElement.scrollWidth,
@@ -26,12 +28,28 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch()
     for w in (320,390,768,1366):
         ctx=browser.new_context(viewport={"width":w,"height":844},service_workers="block")
-        ctx.route("**/*",lambda r:r.continue_() if r.request.method in ("GET","HEAD") and urlparse(r.request.url).netloc==urlparse(BASE).netloc else r.abort())
+        def route(r):
+            if r.request.method not in ("GET","HEAD"):
+                remote_mutations.append(r.request.method);return r.abort()
+            return r.continue_() if urlparse(r.request.url).netloc==urlparse(BASE).netloc else r.abort()
+        ctx.route("**/*",route)
         p=ctx.new_page();response=p.goto(HOME,wait_until="domcontentloaded");assert response and response.ok
         p.get_by_role("heading",name="Welcome to BFit").wait_for(timeout=15000)
         record(p,"welcome",w)
-        all_links={}
-        for dest in ("Train","Learn","More"):
+        # Fresh fictional browser only; this is the real user's explicit admission.
+        # Never do this on a returning user's device or replace a real record.
+        p.locator("nav").get_by_text("Train",exact=True).click()
+        choice=p.get_by_label("I have no known previous BFit training records to move or recover. This is a fresh start.",exact=True)
+        start=p.get_by_role("button",name="Start saving workouts on this device",exact=True)
+        choice.wait_for(timeout=15000)
+        assert start.is_disabled()
+        record(p,"train-before-admission",w)
+        choice.check();assert start.is_enabled();start.click()
+        p.get_by_role("link",name="Open Your First Push-Up",exact=True).wait_for(timeout=15000)
+        record(p,"train-after-admission",w)
+        admitted=inventory(p)
+        all_links={l["url"]:l["label"] for l in admitted["links"] if l["url"].startswith(BASE)}
+        for dest in ("Home","Train","Learn","More"):
             p.goto(HOME,wait_until="domcontentloaded")
             nav=p.locator("nav").get_by_text(dest,exact=True)
             if nav.count()!=1:
@@ -40,12 +58,20 @@ with sync_playwright() as pw:
             data=record(p,dest.lower(),w)
             for l in data["links"]:
                 if l["url"].startswith(BASE):all_links[l["url"]]=l["label"]
+        # Progress must remain discoverable via the public Home or More action.
+        p.goto(HOME,wait_until="domcontentloaded")
+        progress=p.get_by_role("button",name="View my progress",exact=True)
+        progress.first.wait_for(timeout=15000);progress.first.click();p.wait_for_timeout(400)
+        record(p,"progress",w)
         # Navigate only routes actually discovered by the ordinary user path.
         found={}
         for family,needle in FAMILIES.items():
             candidates=[(u,l) for u,l in all_links.items() if needle in u.lower() or family.lower() in l.lower()]
+            # Prefer actual workout paths, not educational example weeks or same-page anchors.
+            candidates.sort(key=lambda x:(not x[1].lower().startswith("open "), "example-week" in x[0], "#" in x[0]))
             found[family]=[{"label":l,"url":u} for u,l in candidates[:6]]
         print("BFIT_NAV_FAMILY_DISCOVERY "+json.dumps({"width":w,"found":found}),flush=True)
+        coverage.append({"width":w,"discovered":sum(bool(v) for v in found.values()),"missing":[k for k,v in found.items() if not v]})
         if w==390:
             for index,(family,choices) in enumerate(found.items()):
                 if not choices:continue
@@ -59,4 +85,6 @@ with sync_playwright() as pw:
         ctx.close()
     browser.close()
 (OUT/"navigation.json").write_text(json.dumps(results,indent=2))
-print("BFIT_NAV_AUDIT_COMPLETE "+json.dumps({"screens":len(results),"overflow":[[x["screen"],x["viewport"]] for x in results if x["scroll"]>x["width"]+1],"remoteWrites":False,"releaseAdmission":False}),flush=True)
+print("BFIT_NAV_AUDIT_COMPLETE "+json.dumps({"screens":len(results),"overflow":[[x["screen"],x["viewport"]] for x in results if x["scroll"]>x["width"]+1],"coverage":coverage,"remoteWrites":False,"blockedRemoteMutationAttempts":len(remote_mutations),"releaseAdmission":False}),flush=True)
+assert not remote_mutations,"unexpected remote mutation request"
+assert all(x["discovered"]==9 for x in coverage),"family discovery needs review"
