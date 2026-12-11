@@ -6,6 +6,9 @@ on:
       - 'technical/provider-sandbox/check-bounded-qa-operator-core.py'
       - 'technical/provider-sandbox/bounded-qa-journey.py'
       - 'technical/provider-sandbox/check-bounded-qa-journey.py'
+      - 'technical/provider-sandbox/bounded_qa_provider_readback.py'
+      - 'technical/provider-sandbox/check-bounded-qa-provider-readback.py'
+      - 'technical/provider-sandbox/bounded_qa_operator_core.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -20,3 +23,5 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-operator-core.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded-qa-journey.py technical/provider-sandbox/check-bounded-qa-journey.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-journey.py
+      - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_provider_readback.py technical/provider-sandbox/check-bounded-qa-provider-readback.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-provider-readback.py
