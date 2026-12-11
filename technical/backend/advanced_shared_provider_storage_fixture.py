@@ -117,9 +117,19 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
             return current,receipts
         def insert(i,e,payload):
             db.execute("INSERT INTO "+SCHEMA+".event(account_id,revision,intent,base_digest,next_digest,fingerprint,body) VALUES (%s,%s,%s,%s,%s,%s,%s)",(X,e["revision"],i,e["baseDigest"],e["nextDigest"],raw_digest(payload),Jsonb(wrap(payload))))
+        def control():
+            # The existing account lifecycle controller takes this same account
+            # advisory lock. No writer grant to change consent or identity.
+            role=db.execute("SELECT current_user,current_setting('bfit.training_subject',true),current_setting('bfit.training_account',true)").fetchone()
+            if role!=("bfit_training_writer",A,X):raise ValueError("bound writer")
+            i=db.execute("SELECT account_id::text,auth_subject::text,lifecycle,revision FROM bfit_account.identity WHERE account_id=%s",(X,)).fetchone()
+            cv=db.execute("SELECT enabled,revision,epoch FROM "+SCHEMA+".consent WHERE account_id=%s",(X,)).fetchone()
+            if i!=(X,A,"active",1) or cv!=(True,1,1):raise ValueError("current consent or identity")
+            return i,cv
         def commit(es,r,fail=False):
             with db.transaction():
                 db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241029))",(X,))
+                authority=control()
                 if r!=seal(r["batchId"],es):raise ValueError("batch binding")
                 current,receipts=read()
                 if r["batchId"] in receipts:
@@ -137,7 +147,7 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
                     if fail and idx==2:raise RuntimeError("interrupted port")
                 if db.execute("UPDATE "+SCHEMA+".head SET revision=%s,digest=%s WHERE account_id=%s AND generation=%s AND revision=%s AND digest=%s",(candidate["revision"],raw_digest(candidate),X,original[1],original[0],original[2])).rowcount!=1:raise ValueError("CAS")
                 saved,actual=read()
-                if saved!=candidate or actual!={**receipts,r["batchId"]:r}:raise ValueError("readback")
+                if saved!=candidate or actual!={**receipts,r["batchId"]:r} or control()!=authority:raise ValueError("readback or authority")
                 return "committed"
         db.execute("SET LOCAL ROLE bfit_training_writer")
         db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
@@ -146,6 +156,17 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
             try:fn()
             except typ:return
             raise AssertionError("expected denial")
+        # Exercise the actual provider-shaped identity/consent rows, not a
+        # parallel mock account table. Changes are rolled back in savepoints.
+        for table,assignment in (("bfit_account.identity","lifecycle='paused'"),("bfit_account.identity","revision=2"),(SCHEMA+".consent","enabled=false"),(SCHEMA+".consent","revision=2"),(SCHEMA+".consent","epoch=2")):
+            with db.transaction(force_rollback=True):
+                db.execute("RESET ROLE")
+                db.execute("UPDATE "+table+" SET "+assignment+" WHERE account_id=%s",(X,))
+                db.execute("SET LOCAL ROLE bfit_training_writer")
+                deny(lambda:commit(first,r1))
+        with db.transaction(force_rollback=True):
+            db.execute("SELECT set_config('bfit.training_subject',%s,true)",(B,))
+            deny(lambda:commit(first,r1))
         deny(lambda:commit(first,r1,True),RuntimeError)
         assert head()==legacy_head and read()==(None,{})
         assert commit(first,r1)=="committed" and read()==(middle,{r1["batchId"]:r1})
@@ -153,6 +174,11 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
         assert read()==(middle,{r1["batchId"]:r1})
         assert commit(second,r2)=="committed" and read()==(target,{r1["batchId"]:r1,r2["batchId"]:r2})
         assert commit(first,r1)==commit(second,r2)=="exact-retry"
+        with db.transaction(force_rollback=True):
+            db.execute("RESET ROLE")
+            db.execute("UPDATE "+SCHEMA+".consent SET enabled=false WHERE account_id=%s",(X,))
+            db.execute("SET LOCAL ROLE bfit_training_writer")
+            deny(lambda:commit(first,r1))
         deny(lambda:commit(first[:-1],seal(r1["batchId"],first[:-1])))
         deny(lambda:commit(first,seal("fixture-provider-new-id",first)))
         deny(lambda:commit(second,{**r2,"baseDigest":"0"*64}))
