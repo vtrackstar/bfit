@@ -1,0 +1,26 @@
+name: BFit controlled hosted disabled smoke
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/ci-disabled-edge-smoke.py'
+      - '.github/workflows/bfit-controlled-disabled-edge-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-controlled-disposable-hosted-smoke
+  cancel-in-progress: false
+jobs:
+  disabled-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Approved disposable account, disabled endpoint only
+        env:
+          BFIT_PUBLIC_KEY: sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA
+          BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
+          BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
+        run: python3 technical/provider-sandbox/ci-disabled-edge-smoke.py
