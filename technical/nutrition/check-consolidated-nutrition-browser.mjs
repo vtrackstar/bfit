@@ -1,0 +1,58 @@
+// Exercise only sealed combined package bytes, on intercepted diagnostic HTTPS.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {chromium} from "playwright";
+const root="consolidated-nutrition-rehearsal",base="https://vtrackstar.github.io/bfit/app-rehearsal/";
+const inventory=JSON.parse(readFileSync(join(root,"app/package-inventory.json"),"utf8"));
+assert.equal(inventory.releaseAdmission,false);
+const paths=new Set(inventory.entries.map(e=>e.path));
+const browser=await chromium.launch();
+try{
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+ const missing=[],external=[],errors=[];
+ await context.route("**/*",route=>{
+  const url=route.request().url();
+  if(!url.startsWith(base)){external.push(url);return route.abort();}
+  const path=new URL(url).pathname.slice(new URL(base).pathname.length);
+  if(!paths.has(path)){missing.push(path);return route.abort();}
+  return route.fulfill({contentType:path.endsWith(".html")?"text/html":/\.m?js$/.test(path)?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":"application/octet-stream",body:readFileSync(join(root,path))});
+ });
+ const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
+ await page.goto(base+"app/index.html");
+ await page.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+ await page.getByRole("link",{name:"Open Your First Push-Up",exact:true}).waitFor();
+ const snapshot=()=>page.evaluate(async()=>{const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");const r=await a.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("authority");return r.snapshot;});
+ const before=await snapshot();
+ await page.getByRole("link",{name:"Open nutrition",exact:true}).click();
+ const diary=page.frameLocator("#diary-frame");
+ await diary.locator("#mode").selectOption("search");
+ await diary.locator("#query").fill("banana");
+ await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+ await diary.locator("#food-unit").selectOption("g");
+ await diary.locator("#food-amount").fill("100");
+ await diary.locator("#save-entry").click();
+ await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+ await page.reload();
+ await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+ const after=await snapshot(),key="bfit-nutrition-v1:full-fictional-session";
+ const row=JSON.parse(after.rows.find(r=>r[0]===key)[1]);
+ assert.equal(row.nutrition.diary.entries[0].item.nutrients.kcal,89);
+ const preserved=s=>s.rows.filter(([k])=>k!==key&&!k.startsWith("bfit-fixture-receipt:"));
+ assert.deepEqual(preserved(after),preserved(before));
+ await page.getByRole("link",{name:"Back to Nutrition",exact:true}).click();
+ await page.getByRole("button",{name:"Train",exact:true}).click();
+ for(const name of ["Your First Push-Up","Your First Pull-Up","Your First Pistol Squat","Your First 5K","Build Your Glutes","Build Your Mobility","Build Your Conditioning","Keep Moving 50+","Weekend Warrior"])await page.getByRole("link",{name:"Open "+name,exact:true}).waitFor();
+ await page.getByRole("button",{name:"More",exact:true}).click();
+ await page.getByRole("link",{name:"Manage nutrition records",exact:true}).click();
+ await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+ const confirmation=page.waitForEvent("dialog"),click=page.locator("#clear-local-nutrition").click();
+ await (await confirmation).accept();await click;
+ await page.getByText("Local nutrition records cleared.",{exact:true}).waitFor();
+ const cleared=await snapshot();
+ assert.deepEqual(preserved(cleared),preserved(before));
+ assert.equal(JSON.parse(cleared.rows.find(r=>r[0]===key)[1]).nutrition.diary.entries.length,0);
+ assert.deepEqual(missing,[]);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+ console.log("PASS sealed combined app navigation, USDA persistence, nine training entries and scoped deletion");
+ await context.close();
+}finally{await browser.close();}
