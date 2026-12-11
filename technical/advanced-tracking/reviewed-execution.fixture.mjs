@@ -11,7 +11,7 @@ function createExecution(author,ledger,projection,grant,compiler=compile){
  const scope={tenant:grant.tenant,subject:grant.subject};
  const allowed=grant.active===true&&grant.actor===grant.subject&&grant.scope==="fixture-self-log"&&[grant.tenant,grant.subject].every(id)&&grant.epoch===1;
  let state=ledger.init(grant),seq=0;
- const admitted=new Map(),pending=new Map(),contexts=new Map(),adjustments=new Map();
+ const admitted=new Map(),pending=new Map(),contexts=new Map(),adjustments=new Map(),revisionHistory=new Map();
  // Stable context token assigned by service to canonical typed fields; no caller-supplied protocol.
  function contextKey(c){return JSON.stringify(c);}
  function validateLine(l,r){
@@ -110,24 +110,26 @@ function createExecution(author,ledger,projection,grant,compiler=compile){
   }
   const m=validateLine(l,r);return m?[m]:null;
  }
- function prepare({date,reviewRows}={}){
+ function prepare({date,reviewRows,replaceRevision=null}={}){
   if(!allowed)return deny("scope");
   const p=author.preview(date),plan=author.view().plan?.id;
   if(!p.ok||!p.saved||!p.review||p.review.dayRevision!==p.dayRevision||p.review.raw!==p.raw||p.review.candidate?.status!=="candidate"||p.review.candidate?.dayType!=="training-candidate"||!id(plan)||!Array.isArray(reviewRows))return deny("current reviewed training draft required");
   const candidate=p.review.candidate;
-  const old=admitted.get(p.dayId);if(old)return deny("existing occurrence needs explicit revision reconciliation");
+  const old=admitted.get(p.dayId);
+  const revising=replaceRevision!==null;
+  if(revising?(!old||old.revision!==replaceRevision||p.dayRevision!==old.revision+1||candidate.sessions.length!==old.sessions.length||old.sessions.some((s,i)=>state.sessions.find(x=>x.id===s.id)?.lifecycle!=="scheduled"||state.attempts.some(a=>a.session===s.id)||state.extraLines.some(e=>e.sessionId===s.id)||candidate.sessions[i].title!==old.sessionMeta[i].title||candidate.sessions[i].purpose!==old.sessionMeta[i].purpose)):!!old)return deny("existing occurrence needs explicit revision reconciliation");
   const lines=candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
   if(!lines.length||lines.length!==reviewRows.length||new Set(reviewRows.map(r=>r?.draftLineId)).size!==lines.length||candidate.sessions.some(s=>s.blocks.some(b=>b.type!=="ordinary"&&(!b.lines.length||b.lines.some(l=>!["bodyweight-repetitions","loaded-repetitions","plyometric","isometric","mobility-active","mobility-static","throw","carry"].includes(l.interpretation.kind)||l.interpretation.segments?.[0]?.count!==b.rounds)))))return deny("every line requires explicit reviewed context and supported per-round station");
   const resolved=lines.map(l=>({line:l,review:reviewRows.find(r=>r?.draftLineId===l.id)})).map(x=>({...x,mappings:expand(x.line,x.review)}));
   if(resolved.some(x=>!x.mappings||x.mappings.some(m=>!m))||resolved.reduce((n,x)=>n+x.mappings.reduce((s,m)=>s+m.bouts*(m.basis==="per-side"?2:1),0),0)>1000)return deny("unsupported or incomplete typed mapping");
   const previous=pending.get(p.dayId);
-  const evidence={dayRevision:p.dayRevision,raw:p.raw,resolutions:copy(p.review.resolutions),reviewRows:copy(reviewRows)};
+  const evidence={replaceRevision,dayRevision:p.dayRevision,raw:p.raw,resolutions:copy(p.review.resolutions),reviewRows:copy(reviewRows)};
   if(previous&&JSON.stringify(previous.evidence)===JSON.stringify(evidence))return copy(previous.preview);
   const localContexts=new Map(contexts);let next=seq;
   const allocate=prefix=>`fixture-${prefix}-${++next}`;
   const sessionDefs=[],rows=[],catalog=[],sessionMeta=[];
   for(const [i,s] of candidate.sessions.entries()){
-   const sid=allocate("occ"),ls=[];
+   const sid=revising?old.sessions[i].id:allocate("occ"),ls=[];
    sessionMeta.push({id:sid,title:s.title,purpose:s.purpose});
    for(const b of s.blocks)for(const l of b.lines){
     for(const original of resolved.find(x=>x.line.id===l.id).mappings){
@@ -156,7 +158,7 @@ function createExecution(author,ledger,projection,grant,compiler=compile){
   const token=allocate("review");
   const preview={status:"fixture-executable-preview",token,dayId:p.dayId,date,revision:p.dayRevision,raw:p.raw,sessions:sessionDefs,sessionMeta,rows,catalog,sequences,writeAuthorized:false,trainingAuthorized:false};
   seq=next;for(const [k,v] of localContexts)contexts.set(k,v);
-  pending.set(p.dayId,{evidence,preview:copy(preview)});return copy(preview);
+  pending.set(p.dayId,{evidence,preview:copy(preview),ledgerVersion:state.version});return copy(preview);
  }
  function admit({date,token,confirmed}={}){
   if(!allowed||confirmed!==true)return deny("explicit confirmation required");
@@ -170,6 +172,24 @@ function createExecution(author,ledger,projection,grant,compiler=compile){
   }
   state=next;seq=serial;admitted.set(p.dayId,copy(entry.preview));pending.delete(p.dayId);
   return {status:"fixture-assigned",sessions:copy(entry.preview.sessions),writeAuthorized:false,trainingAuthorized:false};
+ }
+ function admitRevision({date,token,confirmed}={}){
+  if(!allowed||confirmed!==true)return deny("explicit revision confirmation required");
+  const p=author.preview(date),entry=pending.get(p.dayId),old=admitted.get(p.dayId);
+  if(!p.ok||!p.review||!old||!entry||entry.evidence.replaceRevision!==old.revision||entry.ledgerVersion!==state.version||entry.preview.token!==token||p.dayRevision!==old.revision+1||p.dayRevision!==entry.evidence.dayRevision||p.raw!==entry.evidence.raw||JSON.stringify(p.review.resolutions)!==JSON.stringify(entry.evidence.resolutions))return deny("stale revision");
+  let next=state,serial=seq;
+  for(const session of entry.preview.sessions){
+   const result=ledger.execute(next,grant,{id:"fixture-command-"+(++serial),epoch:grant.epoch,expectedVersion:next.version,type:"revise",session});
+   if(result.status!=="fixture-applied")return deny("revision conflict");
+   next=result.state;
+  }
+  const history=revisionHistory.get(p.dayId)??[];
+  revisionHistory.set(p.dayId,[...history,copy(old)]);
+  state=next;seq=serial;admitted.set(p.dayId,copy(entry.preview));pending.delete(p.dayId);
+  return {status:"fixture-revised",sessions:copy(entry.preview.sessions),writeAuthorized:false,trainingAuthorized:false};
+ }
+ function revisions(date){
+  const p=author.preview(date);return copy((revisionHistory.get(p.dayId)??[]).map(v=>({revision:v.revision,raw:v.raw,sessions:v.sessions,catalog:v.catalog,rows:v.rows,sequences:v.sequences,sessionMeta:v.sessionMeta})));
  }
  function inspectAdjustment(date,raw){
   if(!allowed||typeof raw!=="string"||raw.length>1000||/[\r\n]/.test(raw))return deny("Enter one explicit exercise prescription.");
@@ -271,9 +291,11 @@ function createExecution(author,ledger,projection,grant,compiler=compile){
    const catalog=new Map(v.catalog.map(c=>[c.lineId,c]));
    for(const s of v.sessions)for(const l of [...s.lines,...state.extraLines.filter(e=>e.sessionId===s.id).map(e=>e.line)])contexts.push({sessionId:s.id,lineId:l.id,date:s.date,kind:s.kind,protocol:l.protocol,context:catalog.get(l.id).context});
   }
-  return copy({status:"fixture-performance-snapshot",scope,version:state.version,attemptHeads:report.attemptHeads,contexts});
+  // Retired, unperformed prescriptions supply comparison anchors only, never attempts.
+  const historicalContexts=[...revisionHistory.values()].flatMap(versions=>versions.flatMap(v=>v.catalog.map(c=>({protocol:c.protocol,context:c.context}))));
+  return copy({status:"fixture-performance-snapshot",scope,version:state.version,attemptHeads:report.attemptHeads,contexts,historicalContexts});
  }
- return {prepare,admit,command,record,workload,view,performanceSnapshot,inspectAdjustment,prepareAdjustment,admitAdjustment,discardAdjustment,report:()=>allowed?ledger.report(state,grant):deny("scope")};
+ return {prepare,admit,admitRevision,revisions,command,record,workload,view,performanceSnapshot,inspectAdjustment,prepareAdjustment,admitAdjustment,discardAdjustment,report:()=>allowed?ledger.report(state,grant):deny("scope")};
 }
 export const createFixtureExecution=(author,grant)=>createExecution(author,ledger,projection,grant);
 function tests(create,makeAuthor,ledger,projection){
