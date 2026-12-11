@@ -34,13 +34,14 @@ try{
  // all other requests denied. This is not a service worker or installed offline test.
  const manifest=JSON.parse(readFileSync("technical/nutrition/offline-preview-assets.json","utf8"));
  const allowed=new Set(manifest.assets),served=new Set(),blocked=[];
- const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ for(const width of [320,390,768,1366]){
+ const isolated=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
  const offlinePage=await isolated.newPage(),offlineErrors=[];
  offlinePage.on("pageerror",e=>offlineErrors.push(e.message));
  try{
   await isolated.route("**/*",async route=>{
    const request=route.request(),u=new URL(request.url()),p=u.pathname.slice(1);
-   if(u.origin!=="http://127.0.0.1:8801"||request.method()!=="GET"||!allowed.has(p)){blocked.push(u.pathname);await route.abort();return;}
+   if(u.origin!=="http://127.0.0.1:8801"||request.method()!=="GET"||!allowed.has(p)){blocked.push({origin:u.origin,path:u.pathname,method:request.method()});await route.abort();return;}
    const ext=p.split(".").pop(),type={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",json:"application/json"}[ext];
    assert.ok(type);served.add(p);await route.fulfill({status:200,contentType:type,body:readFileSync(resolve(p))});
   });
@@ -59,8 +60,11 @@ try{
   await offlinePage.getByRole("link",{name:/^Review food history/}).click();
   assert.equal(await offlinePage.locator("#food-history-section").evaluate(e=>e.open),true);
   assert.deepEqual(offlineErrors,[]);
-  assert.ok(blocked.every(p=>p==="/favicon.ico"),JSON.stringify(blocked));
+  assert.ok(blocked.every(p=>p.origin==="http://127.0.0.1:8801"&&p.path==="/favicon.ico"&&p.method==="GET"),JSON.stringify(blocked));
+  assert.ok(await offlinePage.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)<=2,"closed asset overflow "+width);
+  assert.equal(await offlinePage.evaluate(()=>localStorage.length),0);
   assert.deepEqual([...served].sort(),[...allowed].sort());
-  console.log("PASS nutrition closed-asset rehearsal: "+served.size+" allowlisted files, no external runtime dependencies, no service worker or installed offline claim");
+  console.log("PASS nutrition closed-asset rehearsal: "+served.size+" allowlisted files at "+width+"px, no external runtime dependencies, no service worker or installed offline claim");
  }finally{await isolated.close();}
+ }
 }finally{if(browser)await browser.close();server.kill();}
