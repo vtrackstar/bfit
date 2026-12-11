@@ -26,7 +26,7 @@ export function createNutritionExportReview({readContext,inspectAuthority}={}){
   const bundle=validateNutritionRow(key,rows[0][1]);
   const raw=await createBackup(bundle,identity.owner),meta=await inspectBackup(raw,identity.owner,bundle);
   if(meta.status!=="identical"||!same(fence(await readContext()),identity))throw Error("owner access changed");
-  const summary={...identity,sharedRevision:s.revision,bundleRevision:bundle.revision,checksum:meta.checksum,foodEntries:meta.foodEntries,savedMeals:meta.savedMeals,customFoods:meta.customFoods,recipes:meta.recipes,habits:meta.habits,habitCheckIns:meta.habitCheckIns,scope:"current-local-nutrition-snapshot",unencrypted:true};
+  const summary={...identity,sharedRevision:s.revision,bundleRevision:bundle.revision,checksum:meta.checksum,foodEntries:meta.foodEntries,savedMeals:meta.savedMeals,customFoods:meta.customFoods,recipes:meta.recipes,favorites:meta.favorites,habits:meta.habits,habitCheckIns:meta.habitCheckIns,scope:"current-local-nutrition-snapshot",unencrypted:true};
   return {summary,raw};
  }
  return Object.freeze({
