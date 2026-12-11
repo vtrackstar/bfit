@@ -39,19 +39,12 @@ jobs:
               assert len(names)==1
               with z.open(names[0]) as src:
                   rows=list(csv.DictReader(io.TextIOWrapper(src,encoding='utf-8-sig',newline='')))
-          # Diagnostic exact-name discovery; no fuzzy selection or publication.
-          probes=[('apple',r'^Apples, raw'),('sweet-potato',r'^Sweet potato, raw'),('plantain',r'^Plantains?,'),('potato',r'^Potatoes,.*raw'),('brown-rice',r'^Rice, brown,.*cooked'),('oats',r'^(Oats|Cereals, oats,).*'),('soybeans',r'^Soybeans, mature seeds,.*cooked'),('raw-chicken-breast',r'^Chicken, broilers or fryers, breast,.*raw'),('tuna',r'^Fish, tuna, light,.*water'),('shrimp',r'^Crustaceans, shrimp,.*cooked'),('greek-yogurt',r'^Yogurt, Greek,.*plain'),('peanut-butter',r'^Peanut butter,.*smooth')]
-          import re
-          for label,pattern in probes:
-              hits=[{'fdcId':int(r['fdc_id']),'description':r['description']} for r in rows if r['data_type']=='sr_legacy_food' and re.search(pattern,r['description'],re.I)]
-              print('SOURCE_DESCRIPTION_OPTIONS',label,json.dumps(hits[:25],ensure_ascii=True,separators=(',',':')),'total',len(hits))
-          for name,state in wanted:
-              hits=[r for r in rows if r['data_type']=='sr_legacy_food' and r['description'].casefold()==name.casefold()]
-              if len(hits)!=1:
-                  print('SOURCE_NAME_REVIEW',name,len(hits))
-                  continue
-              r=hits[0]
-              manifest['records'].append({'fdcId':int(r['fdc_id']),'description':r['description'],'state':state,'energyNutrientId':1008})
+          # Exact IDs/descriptions observed in prior acquisition run 48838608637.
+          selected=[[171688,"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)","raw"],[168482,"Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)","raw"],[168199,"Plantains, green, fried","cooked"],[168200,"Plantains, yellow, fried, Latino restaurant","cooked"],[168215,"Plantains, green, raw","raw"],[168216,"Plantains, green, boiled","cooked"],[169130,"Plantains, yellow, raw","raw"],[169131,"Plantains, yellow, baked","cooked"],[170026,"Potatoes, flesh and skin, raw","raw"],[168875,"Rice, brown, medium-grain, cooked (Includes foods for USDA's Food Distribution Program)","cooked"],[169704,"Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)","cooked"],[173904,"Cereals, oats, regular and quick, not fortified, dry","as-sold"],[173905,"Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt","cooked"],[174299,"Soybeans, mature seeds, cooked, boiled, with salt","cooked"],[171474,"Chicken, broilers or fryers, breast, meat and skin, raw","raw"],[171509,"Chicken, broilers or fryers, breast, skinless, boneless, meat only, with added solution, raw","raw"],[171986,"Fish, tuna, light, canned in water, without salt, drained solids","as-sold"],[173709,"Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)","as-sold"],[171971,"Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)","cooked"],[175180,"Crustaceans, shrimp, cooked","cooked"],[170894,"Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)","as-sold"],[170903,"Yogurt, Greek, plain, lowfat","as-sold"],[171304,"Yogurt, Greek, plain, whole milk","as-sold"],[172470,"Peanut butter, smooth style, without salt","as-sold"],[174266,"Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)","as-sold"]]
+          for fid,name,state in selected:
+              hits=[r for r in rows if r['data_type']=='sr_legacy_food' and int(r['fdc_id'])==fid and r['description']==name]
+              assert len(hits)==1, 'source description changed'
+              manifest['records'].append({'fdcId':fid,'description':name,'state':state,'energyNutrientId':1008})
           (work/'manifest.json').write_text(json.dumps(manifest))
           print('OFFICIAL_ARCHIVE_RECEIVED',path.stat().st_size,manifest['sha256'])
           PY
@@ -61,7 +54,7 @@ jobs:
           import json,os
           from pathlib import Path
           data=json.loads((Path(os.environ['WORK'])/'staged.json').read_text())
-          assert data['releaseAdmission'] is False and 1<=len(data['records'])<=1
+          assert data['releaseAdmission'] is False and len(data['records'])==26
           print('OFFICIAL_BATCH_COUNT',len(data['records']))
           for r in data['records']:
               fid=int(r['food']['id'].split('-')[1])
