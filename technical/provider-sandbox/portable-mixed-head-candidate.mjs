@@ -85,3 +85,26 @@ export async function verifyInventory({account,subject,scope,head,anchors,events
  const report=replayWorkspace({scope,history:state.advanced});require(report.status==="fixture-workspace-report"&&report.version===state.advanced.length&&report.trainingAuthorized===false);
  return {snapshot:{account,subject,generation:head.generation,revision:head.revision,digest:head.digest,stateRaw},receipts};
 }
+
+// Existing hosted legacy scope is generation zero, revision 1..16,
+// exact initial anchor and Weekend Warrior blank-visit completion only.
+// Do not allow a mixed head to be reinterpreted as legacy.
+export async function verifyLegacyInventory({account,subject,head,anchors,events}){
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+ require(uuid.test(account??"")&&uuid.test(subject??"")&&exact(head,["revision","generation","digest"])&&nat(head.revision)&&head.revision>=1&&head.revision<=16&&head.generation===0&&HEX.test(head.digest??""));
+ require(Array.isArray(anchors)&&anchors.length===1&&Array.isArray(events)&&events.length===head.revision-1&&bytes(json([anchors,events]))<=LIMIT);
+ const a=anchors[0];require(exact(a,["revision","digest","body"])&&a.revision===1&&exact(a.body,["revision","digest","rows"])&&a.body.revision===1&&a.digest===a.body.digest&&await sha(json(a.body.rows))===a.digest);
+ let prior=a.body.rows,d=a.digest;const seen=new Set();
+ const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(json(["bfit-workspace-scope-v1",account,0]))).slice(0,48),epoch:1};
+ for(const [i,e] of events.entries()){
+  const rev=i+2;
+  require(exact(e,["revision","intent","baseDigest","nextDigest","fingerprint","body"])&&e.revision===rev&&typeof e.intent==="string"&&e.intent.length>0&&!seen.has(e.intent)&&e.baseDigest===d&&exact(e.body,DELTA)&&e.body.baseDigest===d&&e.body.nextDigest===e.nextDigest&&e.fingerprint===await sha(json(Object.fromEntries([...DELTA].sort().map(k=>[k,e.body[k]])))));
+  seen.add(e.intent);prior=await nativeDelta(prior,e.body,rev);d=e.nextDigest;
+ }
+ require(d===head.digest);
+ const state={format:1,scope,generation:0,revision:head.revision+1,native:prior,advanced:[]};
+ const stateRaw=json(state);validateState(parse(stateRaw));
+ const transition={domain:"mixed-format-transition",revision:state.revision,baseDigest:d,nextDigest:await sha(stateRaw),state};
+ const raw=json(transition);
+ return {snapshot:{account,subject,generation:0,revision:state.revision,digest:transition.nextDigest,stateRaw},transition:{revision:state.revision,intent:"fixture-format-transition",baseDigest:d,nextDigest:transition.nextDigest,fingerprint:await sha(raw),body:{format:"mixed-history-v1",raw}},legacyHead:structuredClone(head)};
+}
