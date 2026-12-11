@@ -20,6 +20,10 @@ function consent(v,status){
 function control(c){
  need(exact(c,["claims","name","args"])&&claimsOk(c.claims)&&Array.isArray(c.args));
  const a=c.args;
+ if(c.name==="own-account"){
+  need(a.length===0);
+  return {sql:"SELECT bfit_account.customer_own_account() AS result",args:[],ok:v=>isHold(v)||exact(v,["status","accountId","releaseAdmission"])&&v.status==="own-account-verified"&&uid(v.accountId)&&v.accountId!==c.claims.sub&&v.releaseAdmission===false};
+ }
  if(c.name==="enroll"){
   need(a.length===1&&a[0]===true);
   return {sql:"SELECT bfit_account.customer_enroll($1) AS result",args:a,ok:v=>isHold(v)||exact(v,["status","accountId","revision","consent","uploadAuthorized","releaseAdmission"])&&v.status==="account-ready"&&uid(v.accountId)&&uint(v.revision)&&consent(v.consent,"account-state")&&v.revision===v.consent.identityRevision&&["active","paused"].includes(v.consent.lifecycle)&&v.uploadAuthorized===false&&v.releaseAdmission===false};
