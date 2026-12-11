@@ -1,0 +1,34 @@
+name: BFit fresh transition candidate
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/ux-launch-audit/build-fresh-transition-overlay.mjs'
+      - 'technical/ux-launch-audit/check-fresh-transition-overlay.mjs'
+      - '.github/workflows/bfit-fresh-transition-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '7fe36f484d69d80e9bb168f6b43cf0d8987c1711'
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ux-review
+          persist-credentials: false
+      - name: Rebuild exact Release 2
+        run: |
+          node technical/native-reliability/prepare-cloudflare-final-version.mjs
+          node technical/native-reliability/prepare-tracking-host-overlay.mjs --rebuild
+          printf '%s  %s\n' '1fa04af9b52c17576ac01f82ffdbf6cfec07dd98db8d2452c5183321172aaad2' cloudflare-beta-handoff/host-readback-contract.json | sha256sum --check
+      - run: node ux-review/technical/ux-launch-audit/build-fresh-transition-overlay.mjs tracking-sealed-candidate fresh-transition-candidate
+      - run: node technical/native-reliability/check-local-package-seal.mjs fresh-transition-candidate
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.0
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node ux-review/technical/ux-launch-audit/check-fresh-transition-overlay.mjs tracking-sealed-candidate fresh-transition-candidate
