@@ -12,6 +12,7 @@ on:
       - 'technical/provider-sandbox/customer-native-increment-candidate.sql'
       - 'technical/provider-sandbox/customer-native-receipt-reader-candidate.sql'
       - 'technical/provider-sandbox/customer-native-history-reader-candidate.sql'
+      - 'technical/provider-sandbox/customer-native-write-gateway-candidate.sql'
       - 'technical/provider-sandbox/customer-account-gateway-role-candidate.sql'
       - '.github/workflows/connected-beta-baseline.yml'
 permissions:
