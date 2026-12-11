@@ -55,6 +55,19 @@ jobs:
         env:
           BFIT_LOCAL_TLS_FIXTURE: '1'
         run: node technical/provider-sandbox/customer-edge-driver-lock/check-real-driver.mjs
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.5.6
+      - name: Reset only disposable driver fixture
+        run: |
+          docker exec bfit-edge-tls psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c 'DROP TABLE public.bfit_tls_fixture_marker; DROP ROLE bfit_tls_fixture_login'
+      - name: Qualify the same locked TLS driver under Deno
+        env:
+          BFIT_LOCAL_TLS_FIXTURE: '1'
+        working-directory: technical/provider-sandbox/customer-edge-driver-lock
+        run: |
+          deno run --no-prompt --no-remote --node-modules-dir=manual --allow-env --allow-read="$RUNNER_TEMP/bfit-tls,." --allow-net=127.0.0.1:5432,localhost:5432 check-real-driver.mjs
+          echo BFIT_CUSTOMER_DENO_DIRECT_DRIVER_PASS
       - name: Remove disposable database
         if: always()
         run: docker rm -f bfit-edge-tls || true
