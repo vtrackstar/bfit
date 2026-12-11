@@ -62,6 +62,9 @@ def review_nutrition_lifecycle(*,context,coverage,inventory,nutrition_coverage,n
         for item in items:
             if item["class"]!=by_id[item["id"]]["class"] or item["version"]!=by_id[item["id"]]["version"]:
                 return denied("shared plan version mismatch")
+            record=by_id[item["id"]]
+            if item["disposition"]=="review-deletion" and (record["hold"]!="none" or record["needed"]!="no" or record["recipientScope"]=="unknown"):
+                return denied("shared plan would discard preserved evidence")
             if item["class"] in NUTRITION_CLASSES and item["reviewOn"] is not None:
                 return denied("nutrition retention rule not admitted")
         blocked=any(v=="unresolved" for v in [*coverage.values(),*nutrition_coverage.values()]) or any(i["disposition"]!="review-deletion" for i in items)
