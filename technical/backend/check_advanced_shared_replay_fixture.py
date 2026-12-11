@@ -39,7 +39,7 @@ def append(kind,**fields):
     c=proposed(kind,**fields)
     assert evaluate(c,store=True)==dict(status="fixture-integration-reviewed",writeAuthorized=False,releaseAdmission=False),kind
     history.append(c)
-append("setup",plan=dict(id="fixture-plan",label="Synthetic week",mode="cycle",start=date,end="2027-09-07",cycles=[]))
+append("setup",plan=dict(id="fixture-plan",label="Synthetic week",mode="season",start=date,end="2027-09-28",cycles=[dict(id="fixture-preparation",label="Preparation",kind="week",start=date,end="2027-09-07"),dict(id="fixture-development",label="Development",kind="week",start="2027-09-08",end="2027-09-14"),dict(id="fixture-taper",label="Reduced volume",kind="week",start="2027-09-15",end="2027-09-21"),dict(id="fixture-competition",label="Competition",kind="week",start="2027-09-22",end="2027-09-28")]))
 append("save-day",date=date,raw="Session 1: Strength\nSquat 2x5 @60 kg total")
 append("review-day",date=date,resolutions=[])
 line=replay(history,d=date)["day"]["source"]["review"]["candidate"]["sessions"][0]["blocks"][0]["lines"][0]
@@ -360,3 +360,57 @@ assert any(x["metric"]=="jump_mark" and x["windowBest"] is None and x["allHistor
 assert perf["officialRecordCertified"] is False
 assert recover(anchor,events,trusted_head=current_args()["trusted_head"],trusted_chain=current_args()["trusted_chain"])==state
 print("Athletic acceptance: concurrent speed and strength, pause/review, competition wind separation and foul, partial recovery session, exact history reconstruction")
+
+# Four explicit planning blocks, selected training dates, no real athlete data.
+from .advanced_shared_cycle_workload_fixture import cycle_workload
+def phase(id):return cycle_workload(anchor,events,**current_args(),cycle_id=id,replay_day=scoped_day)
+before_phase=phase("fixture-preparation")
+assert len(before_phase["days"])==7
+def workload_row(p,d,measure):
+    return next(m for x in p["days"] if x["date"]==d for m in x["metrics"] if m["measure"]==measure)
+fast=workload_row(before_phase,d3,"max_velocity_fast_zone")
+assert fast["planned"]==fast["actualCompleteTotal"]==20
+run_in=workload_row(before_phase,d3,"sprint_run_in")
+assert run_in["planned"]==run_in["actualCompleteTotal"]==40
+m=workload_row(before_phase,d5,"mobility_static")
+assert m["planned"]==60 and m["actualKnownSubtotal"]==30 and m["actualCompleteTotal"] is None
+dev,taper,comp="2027-09-08","2027-09-15","2027-09-22"
+dev_session,=assign_athletic_day(dev,"Session 1: Strength\nSquat 2x5 @65 kg total",[strength])
+start_athletic(dev,dev_session)
+for b in (1,2):log_athletic(dev,dev_session,dev_session["lines"][0],b,dict(reps=5,load=65,strength_direct_set=1))
+# Extra work remains separate from original prescription.
+append("adjust",date=dev,sessionId=dev_session["id"],lineId=dev_session["lines"][0]["id"],bout=2,reason="extra-set",raw=None,reviewRow=None,confirmed=True)
+dev_current=replay(history,d=dev)["day"]["workout"]["sessions"][0]
+extra=next(l for l in dev_current["lines"] if l["id"]!=dev_session["lines"][0]["id"])
+log_athletic(dev,dev_current,extra,1,dict(reps=5,load=65,strength_direct_set=1))
+close_athletic(dev,dev_current)
+reduced,=assign_athletic_day(taper,"Session 1: Strength\nSquat 2x5 @65 kg total",[strength])
+old_raw=replay(history,d=taper)["day"]["source"]["raw"]
+old_line=replay(history,d=taper)["day"]["source"]["review"]["candidate"]["sessions"][0]["blocks"][0]["lines"][0]
+append("revise-day",date=taper,priorRevision=1,raw="Session 1: Strength\nSquat 1x5 @65 kg total",resolutions=[],rows=[{**strength,"draftLineId":old_line["id"]}],confirmed=True)
+revised=replay(history,d=taper)["day"]
+assert revised["priorRevisions"][0]["raw"]==old_raw and revised["workout"]["sessions"][0]["id"]==reduced["id"]
+assert revised["workload"]["metrics"][0]["planned"]==1
+new_session=revised["workout"]["sessions"][0]
+start_athletic(taper,new_session)
+log_athletic(taper,new_session,new_session["lines"][0],1,dict(reps=5,load=65,strength_direct_set=1))
+close_athletic(taper,new_session)
+final_meet,=assign_athletic_day(comp,"Session 1: Meet [competition]\n1 x 1 full triple jump attempts from 16 steps",[jump])
+start_athletic(comp,final_meet)
+benchmark_athletic(log_athletic(comp,final_meet,final_meet["lines"][0],1,dict(jump_mark=12.4,wind=1.1)))
+close_athletic(comp,final_meet)
+development=workload_row(phase("fixture-development"),dev,"strength_direct_sets")
+assert development["planned"]==development["actualCompleteTotal"]==2 and development["extraCompleteTotal"]==1
+reduced_work=workload_row(phase("fixture-taper"),taper,"strength_direct_sets")
+assert reduced_work["planned"]==reduced_work["actualCompleteTotal"]==1
+assert phase("fixture-preparation")["days"]==before_phase["days"]
+assert phase("fixture-taper")["universalWorkloadTotal"] is None
+long_summary=period(anchor,events,**current_args(),end_date="2027-09-28",days=28)
+assert long_summary["calendar"][21]["completedSessions"]==1
+long_trend=trends(anchor,events,**current_args(),end_date="2027-09-28",days=28)
+assert next(x for x in long_trend["series"] if x["protocol"].endswith("-competition-jump-mark-within-threshold"))["windowBest"]==12.4
+try:phase("fixture-nonexistent")
+except ValueError:pass
+else:raise AssertionError("invalid cycle")
+assert recover(anchor,events,trusted_head=current_args()["trusted_head"],trusted_chain=current_args()["trusted_chain"])==state
+print("Four-block season: exact earlier workload preserved; planned, actual and extra volume separate; reviewed reduced prescription, competition progression, 28-day reconstruction")
