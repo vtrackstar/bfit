@@ -35,4 +35,22 @@ let denied=false;try{await verifyInventory({...inventory,events:events.slice(0,-
 for(const invalid of ['{"a":1,"a":2}','{"a":-0.0}','{"a":1.123456789012345}','{"a":1e-40}']){
  denied=false;try{parse(invalid);}catch{denied=true;}check(denied);
 }
-console.log("PORTABLE_DENO_QA_PASS; no_runtime_permissions=true; exact_bytes=true; actual_engine=true; release_admission=false");
+const {prepareAppend,signAppend}=await import("./portable-mixed-append-candidate.mjs");
+const extra={...recovery,id:"fixture-extra",expectedVersion:2,values:{sleep:7.25,fatigue:2,soreness:3}};
+const commandsRaw=json([extra]),candidate=await encodeCandidate({stateRaw:loaded.snapshot.stateRaw,commandsRaw});
+const review={status:"qa-workout-reviewed",batchId:"fixture-provider-next",baseRevision:4,baseDigest:currentDigest,candidateDigest:candidate.digest,commandDigest:candidate.commandDigest,build:PIN,writeAuthorized:false,releaseAdmission:false};
+const prepared=await prepareAppend({snapshot:loaded.snapshot,review,commandsRaw});
+check(prepared.finalRevision===5&&prepared.finalDigest===candidate.digest&&prepared.receipt.eventDigests.length===1);
+const context={account,subject,session:"44444444-4444-4444-8444-444444444444",identityRevision:1,consentRevision:1,consentEpoch:1,issuedAt:1000,expiresAt:31000,qaSessionVerified:true,writeAuthorized:false,releaseAdmission:false};
+const material=new Uint8Array(32).fill(7);
+const key=await crypto.subtle.importKey("raw",material,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+const verify=await crypto.subtle.importKey("raw",material,{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+const input={snapshot:loaded.snapshot,review,commandsRaw,context,recheck:async()=>context,key,kid:"fixture-key",clock:()=>2000};
+const signed=await signAppend(input);
+const tag=Uint8Array.from(signed.tag.match(/../g),v=>parseInt(v,16));
+check(await crypto.subtle.verify("HMAC",verify,tag,new TextEncoder().encode("bfit-qa-portable-advanced-append-v1\n"+signed.envelopeRaw)));
+check(JSON.parse(signed.envelopeRaw).bundleDigest===await sha(signed.bundleRaw)&&JSON.parse(signed.envelopeRaw).expiresAt===31000);
+for(const patch of [{recheck:async()=>({...context,consentEpoch:2})},{clock:()=>31000},{key:verify},{review:{...review,candidateDigest:"0".repeat(64)}}]){
+ denied=false;try{await signAppend({...input,...patch});}catch{denied=true;}check(denied);
+}
+console.log("PORTABLE_DENO_QA_PASS; no_runtime_permissions=true; exact_bytes=true; actual_engine=true; purpose_bound_signing=true; release_admission=false");
