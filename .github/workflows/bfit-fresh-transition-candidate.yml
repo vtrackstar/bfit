@@ -12,6 +12,7 @@ jobs:
   candidate:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -24,11 +25,12 @@ jobs:
           persist-credentials: false
       - name: Rebuild exact Release 2
         run: |
+          export HOME=/root
+          git config --global --add safe.directory "$(pwd -P)"
           node technical/native-reliability/prepare-cloudflare-final-version.mjs
           node technical/native-reliability/prepare-tracking-host-overlay.mjs --rebuild
           printf '%s  %s\n' '1fa04af9b52c17576ac01f82ffdbf6cfec07dd98db8d2452c5183321172aaad2' cloudflare-beta-handoff/host-readback-contract.json | sha256sum --check
       - run: node ux-review/technical/ux-launch-audit/build-fresh-transition-overlay.mjs tracking-sealed-candidate fresh-transition-candidate
       - run: node technical/native-reliability/check-local-package-seal.mjs fresh-transition-candidate
-      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.0
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.64.0
       - run: node ux-review/technical/ux-launch-audit/check-fresh-transition-overlay.mjs tracking-sealed-candidate fresh-transition-candidate
