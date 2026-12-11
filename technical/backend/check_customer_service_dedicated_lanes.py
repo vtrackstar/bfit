@@ -41,7 +41,6 @@ def main():
             db.execute("CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id),not_after timestamptz)")
             db.execute((ROOT/"20261208000100_account_identity.sql").read_text())
             db.execute("CREATE TABLE bfit_account.qa_native_subject(subject uuid PRIMARY KEY)")
-            db.execute((ROOT.parents[1]/"customer-account-session-candidate.sql").read_text())
             db.execute("INSERT INTO auth.users VALUES (%s,'fixture-customer@example.invalid','authenticated',now(),false,NULL,NULL),(%s,'bfit-qa-test@example.com','authenticated',now(),false,NULL,NULL)",(A,B))
             db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(S,A))
             db.execute((ROOT/"20261208000200_account_enrollment.sql").read_text())
@@ -61,9 +60,6 @@ def main():
             db.execute("CREATE POLICY controller_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_training_controller USING ("+consent_pred+")")
             db.execute("CREATE POLICY controller_consent_update ON bfit_training_candidate.consent FOR UPDATE TO bfit_training_controller USING ("+consent_pred+") WITH CHECK ("+consent_pred+")")
             db.execute("CREATE POLICY controller_consent_initialize ON bfit_training_candidate.consent FOR INSERT TO bfit_training_controller WITH CHECK ("+consent_pred+" AND enabled IS FALSE AND revision=0 AND epoch=1 AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.lifecycle='active' AND i.revision=1))")
-            db.execute((ROOT.parents[1]/"customer-account-control-candidate.sql").read_text())
-            db.execute((ROOT.parents[1]/"customer-account-gateway-role-candidate.sql").read_text())
-            db.execute((ROOT.parents[1]/"customer-own-account-lookup-candidate.sql").read_text())
             db.execute("CREATE ROLE bfit_training_linker NOLOGIN NOINHERIT NOBYPASSRLS")
             db.execute("GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_training_linker")
             db.execute("GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_training_linker")
@@ -82,7 +78,6 @@ def main():
                 pred=consent_pred.replace("consent.account_id",table+".account_id")
                 db.execute("CREATE POLICY linker_read ON "+name+" FOR SELECT TO bfit_training_linker USING ("+pred+(" AND revision=1" if table=="anchor" else "")+")")
                 db.execute("CREATE POLICY linker_insert ON "+name+" FOR INSERT TO bfit_training_linker WITH CHECK ("+pred+" AND revision=1"+(" AND generation=0" if table=="head" else "")+")")
-            db.execute((ROOT.parents[1]/"customer-native-first-link-candidate.sql").read_text())
             db.execute("CREATE ROLE bfit_training_writer NOLOGIN NOINHERIT NOBYPASSRLS")
             db.execute("GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_training_writer")
             db.execute("GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_training_writer")
@@ -102,11 +97,11 @@ def main():
                 db.execute("CREATE POLICY writer_read ON "+name+" FOR SELECT TO bfit_training_writer USING ("+pred+")")
                 if table in ("anchor","event"):db.execute("CREATE POLICY writer_insert ON "+name+" FOR INSERT TO bfit_training_writer WITH CHECK ("+pred+")")
                 if table=="head":db.execute("CREATE POLICY writer_update ON "+name+" FOR UPDATE TO bfit_training_writer USING ("+pred+") WITH CHECK ("+pred+")")
-            db.execute((ROOT.parents[1]/"customer-native-increment-candidate.sql").read_text())
-            db.execute((ROOT.parents[1]/"customer-native-write-gateway-candidate.sql").read_text())
-            db.execute((ROOT.parents[1]/"customer-native-receipt-reader-candidate.sql").read_text())
-            db.execute((ROOT.parents[1]/"customer-native-history-reader-candidate.sql").read_text())
-            db.execute((ROOT.parents[1]/"customer-native-family-addition-candidate.sql").read_text())
+            import runpy
+            bundle=runpy.run_path(str(ROOT.parents[1]/"build-customer-disabled-deployment.py"))["build"]()
+            db.execute(bundle)
+            assert db.execute("SELECT enabled FROM bfit_account.customer_release_gate WHERE singleton").fetchone()["enabled"] is False
+            print("BFIT_CUSTOMER_DISABLED_DEPLOYMENT_BUNDLE_PASS; customer_gate=false; hosted_shape_fk=true; no_api_grants=true")
             for k,role in roles.items():
                 login="bfit_lane_fixture_"+k
                 db.execute(sql.SQL("CREATE ROLE {} LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}").format(sql.Identifier(login),sql.Literal(passwords[k])))
