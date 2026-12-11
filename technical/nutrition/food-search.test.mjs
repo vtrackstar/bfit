@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {findFoods,describeFood,searchPage} from "./food-search.mjs";
 import {scaleFood,scaleServing} from "./nutrition-core.mjs";
 const data=JSON.parse(readFileSync(new URL("./source-reviewed-foods.draft.json",import.meta.url),"utf8"));
-assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,61);
+assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,77);
 const foods=data.records.map(r=>{assert.equal(r.releaseAdmission,false);assert.equal(r.reviewStatus,"hold");return r.food;});
 assert.equal(findFoods(foods,"cilantro lime white rice")[0].food.id,"chipotle-white-rice");
 assert.equal(findFoods(foods,"banana raw")[0].food.id,"usda-173944");
@@ -20,8 +20,8 @@ console.log("Held food candidate and search validation passed; no public food ad
 
 const recents=[foods[5],foods[0],foods[2]];
 assert.deepEqual(searchPage(recents,"",{order:"input"}).rows.map(x=>x.food.id),recents.map(x=>x.id));
-const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,61);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
-assert.equal(searchPage(foods,"",{limit:3,offset:58}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
+const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,77);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
+assert.equal(searchPage(foods,"",{limit:3,offset:74}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
 
 assert.equal(findFoods(foods,"burrito tortilla")[0].food.nutrients.kcal,320);
 assert.equal(findFoods(foods,"chips regular")[0].food.nutrients.kcal,540);
@@ -58,3 +58,16 @@ assert.equal(wh.filter(r=>Object.keys(r.historicalMacros).every(k=>r.historicalM
 const ids=["scrambled-eggs-2","classic-waffle","white-toast-2","hashbrowns-regular","bacon-3"];
 const components=ids.map(id=>wh.find(r=>r.food.id==="wafflehouse-"+id).food.nutrients);
 assert.deepEqual(["kcal","fat_g","carbs_g","protein_g","fiber_g","sodium_mg"].map(k=>components.reduce((n,r)=>n+r[k],0)),[1045,53,111,36,6,1921]);
+
+const popeyes=data.records.filter(r=>r.food.id.startsWith("popeyes-"));
+assert.equal(popeyes.length,8);assert.deepEqual(popeyes.map(r=>r.historicalFastFoodRow),Array.from({length:8},(_,i)=>86+i));
+assert.equal(popeyes.filter(r=>Object.keys(r.historicalMacros).every(k=>r.historicalMacros[k]===r.food.nutrients[k])).length,2);
+assert.equal(findFoods(foods,"popeyes tenders 3 pieces")[0].food.nutrients.kcal,390);
+const wingstop=data.records.filter(r=>r.food.id.startsWith("wingstop-"));
+assert.equal(wingstop.length,8);assert.equal(wingstop.filter(r=>r.historicalComparisonMultiplier>1).length,3);
+for(const r of wingstop){
+ const actual=scaleServing(r.food,r.historicalComparisonMultiplier,r.food.basis.unit).nutrients;
+ assert.ok(Object.keys(r.historicalMacros).every(k=>actual[k]===r.historicalMacros[k]),r.food.id);
+}
+assert.throws(()=>scaleServing(wingstop[0].food,5,"serving"));
+assert.equal(findFoods(foods,"wingstop ranch dip")[0].food.nutrients.sodium_mg,870);
