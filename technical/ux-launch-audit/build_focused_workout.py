@@ -28,11 +28,20 @@ def build(dest):
   step.append(el('summary','Step '+(i+1)+' · '+l.raw+(r?' · Saved':draft?' · Draft saved':'')),el('p',l.basis+' · effort '+t.bout+(t.round?' · round '+t.round:'')));""")
     s=patch(s,"   const inputs=fields.map(x=>{", """   // The reviewed template is authoritative. Only explicitly optional,
    // familiar extra metrics are tucked away. Unknown and required stay visible.
-   const extraKeys=new Set(['rpe','heart_rate','wind','rest','run_in','approach_steps','timed_zone']);
+   // Reviewed modality defaults: exposure/primary outcome fields remain visible.
+   // In particular, endurance rest is part of the work/recovery prescription.
+   const extrasByKind={
+    strength:['rpe','heart_rate','rest'], sprint:['rpe','heart_rate','wind','run_in','approach_steps'],
+    endurance:['rpe','heart_rate'], jump:['rpe','wind','approach_steps'],
+    plyometric:['rpe','heart_rate'], mobility:['rpe','heart_rate'],
+    isometric:['rpe','heart_rate'], throw:['rpe','wind'], skill:['rpe','heart_rate'],
+    circuit:['rpe','heart_rate'], agility:['rpe','heart_rate'], other:['rpe','heart_rate']
+   };
+   const extraKeys=new Set(extrasByKind[l.kind]??[]);
    const extra=el('details',null,{class:'focused-advanced'});
    const optional=fields.filter(x=>x.required===false&&extraKeys.has(x.key));
    extra.append(el('summary','Advanced options ('+optional.length+' optional '+(optional.length===1?'measurement':'measurements')+')'));
-   extra.append(el('p','Show extra tracking if useful. Leaving these blank does not record a zero.'));
+   extra.append(el('p','Show extra tracking if useful. Leaving these blank does not record a zero. Required measurements and the main results for this exercise stay visible.'));
    // This is a presentation preference only: fixed modality vocabulary,
    // no account identifiers, exercise history, metrics or storage of drafts.
    const kinds=new Set(['strength','sprint','endurance','jump','plyometric','mobility','isometric','throw','skill','circuit','agility','other']);
@@ -60,7 +69,19 @@ def build(dest):
 :root{color-scheme:dark;--paper:#0e151b;--ink:#eff5f9;--muted:#b7c7d4;--edge:#425464;--accent:#b5eacb;--on:#123c29}
 body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{border:1px solid var(--edge);border-radius:10px;margin:8px 0;padding:8px 12px}.complex-workout-step>summary{font-weight:650}.focused-advanced,.focused-timer{grid-column:1/-1;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;margin:6px 0}.focused-advanced summary,.focused-timer summary{color:var(--accent);font-weight:650}.focused-advanced label{margin:8px 0}.focused-preference{border-top:1px solid var(--edge);margin:8px 0;padding:8px 0}.focused-preference p{font-size:.9rem;color:var(--muted)}.focused-preference button{width:100%;font-size:.9rem}.focused-progress{font-weight:700;color:var(--accent)}.complex-result-form button[type=submit]{background:var(--accent);color:var(--on);font-weight:700}.complex-session-nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.complex-session-choice button{font-size:.875rem}
 """)
-    changed={p.name,css.name}
+    # Run the exact existing expanded athletic journey against this UI variant,
+    # changing only how a collapsed result is opened and the progress label.
+    check=dest/"check_expanded_athletic_offline_browser.py"
+    t=check.read_text()
+    t=patch(t,"                    page.get_by_label(f'Complex result status {i}',exact=True).select_option(status)", """                    step=page.locator('.complex-workout-step').nth(i-1)
+                    if step.get_attribute('open') is None:step.locator('summary').first.click()
+                    for k in values:
+                        field=page.get_by_label(f'Complex {k} {i}',exact=True)
+                        assert field.is_visible(),f'core field hidden: {k}'
+                    page.get_by_label(f'Complex result status {i}',exact=True).select_option(status)""")
+    t=t.replace("0 of 15 commands acknowledged","0 of 15 workout entries synced")
+    check.write_text(t)
+    changed={p.name,css.name,check.name}
     for file in SOURCE.iterdir():
         if file.is_file() and file.name not in changed:assert file.read_bytes()==(dest/file.name).read_bytes(),file.name
     print("FOCUSED_PRESENTATION_BUILD_PASS; original_runtime_unchanged=true; fixture_only=true")

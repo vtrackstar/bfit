@@ -83,6 +83,8 @@ with tempfile.TemporaryDirectory() as tmp:
             report=journal.report(token,date=DATE)
             assert journal.read(token)["version"]==version+2
             assert len(report["ledger"]["attemptHeads"])==1
+            # Presentation preferences never become recorded measurements.
+            assert any(c.get("type")=="record" and c.get("values",{}).get("rpe")==7 for c in journal.read(token)["commands"])
             print("FOCUSED_WORKOUT_UX_PASS "+json.dumps({"engine":engine,"metrics":metrics,"draftRecovered":True,"displayPreferenceReset":True,"replay":True,"releaseAdmission":False}))
             ctx.close();browser.close()
     finally:
