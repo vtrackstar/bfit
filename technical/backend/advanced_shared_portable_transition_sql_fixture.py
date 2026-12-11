@@ -34,6 +34,7 @@ def qualify_transition(db,inv,commands,scope):
         db.execute("GRANT EXECUTE ON FUNCTION bfit_account.qa_canonical_nine(jsonb),bfit_account.qa_weekend_delta(text,text,bigint),bfit_account.qa_delta_fingerprint(jsonb),bfit_account.qa_recover_history(uuid,bigint) TO bfit_training_writer,bfit_training_reader")
         db.execute("CREATE SCHEMA extensions");db.execute("CREATE EXTENSION pgcrypto WITH SCHEMA extensions")
         db.execute((root/"candidates/portable_mixed_append_fixture.sql").read_text())
+        db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
         now=db.execute("SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint").fetchone()[0]
         key=secrets.token_bytes(32);kid="fixture-transition"
         db.execute("INSERT INTO bfit_mixed_key_fixture.keyring(kid,material,issue_from,issue_until,verify_until,purpose) VALUES (%s,%s,%s,%s,%s,'mixed-transition')",(kid,key,now-1000,now+60000,now+120000))
@@ -84,4 +85,9 @@ def qualify_transition(db,inv,commands,scope):
                 db.execute("RESET ROLE");db.execute("SELECT set_config('bfit.training_subject','',true),set_config('bfit.training_account','',true)")
                 assert snap["digest"]==envelope["finalDigest"] and receipts["fixture-provider-transition"]["firstRevision"]==rev+2
                 assert submit(signed)==hold and inventory()==after
+                db.execute("SET LOCAL ROLE authenticated")
+                try:retrieved=db.execute("SELECT public.bfit_fixture_mixed_inventory(%s,1,1,1)",(X,)).fetchone()[0]
+                finally:db.execute("RESET ROLE")
+                assert retrieved["status"]=="qa-inventory"
+                subprocess.run(["node",str(root/"check-hosted-mixed-receipt.fixture.mjs")],input=json.dumps(dict(inventory=retrieved,signed=signed)),text=True,timeout=30,check=True)
         print("PORTABLE_FIRST_TRANSITION_SQL_PASS; nine_key_transport=true; legacy_revision_1_and_2=true; exact_native_preservation=true; separate_purpose=true; rollback=true; synthetic_only=true")
