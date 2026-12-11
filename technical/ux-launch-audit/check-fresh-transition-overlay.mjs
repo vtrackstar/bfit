@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {chromium,firefox,webkit} from 'playwright';
-const [parent,candidate]=process.argv.slice(2),origin='https://bfit-review.invalid',base='/bfit/app/',sha=b=>createHash('sha256').update(b).digest('hex');
+const [parent,candidate]=process.argv.slice(2),origin='https://bfit-app.trainwithbfit.workers.dev',base='/bfit/app/',sha=b=>createHash('sha256').update(b).digest('hex');
 function inventory(dir){const raw=readFileSync(join(dir,'app/package-inventory.json')),m=JSON.parse(raw);assert.equal(m.releaseAdmission,false);return new Map(m.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);return [e.path,b];}));}
 const mime=p=>p.endsWith('.html')?'text/html':/\\.m?js$/.test(p)?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.json')?'application/json':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':'application/octet-stream';
 const checkbox="I don't have earlier BFit workouts I need to move or recover. I'm starting fresh.";
@@ -19,7 +19,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith(base)||!['GET','HEAD'].includes(r.request().method()))return r.abort();const path=u.pathname.slice(base.length);let b=files.get(path);
      if(b&&delayed&&path==='app/shell.mjs'){const s=b.toString(),a='await admitFreshFixture(indexedDB,';assert.equal(s.split(a).length,2);b=Buffer.from(s.replace(a,"await new Promise(resolve=>{window.__bfitReviewRelease=resolve;});"+a));}
      return r.fulfill({status:b?200:404,contentType:b?mime(path):'text/plain',body:b??'Not found'});});
-    const p=await c.newPage();await p.goto(origin+base+'app/index.html');await p.getByRole('button',{name:'View today',exact:true}).click();
+    const p=await c.newPage();p.on('pageerror',e=>console.log('REVIEW_PAGE_ERROR '+String(e)));p.on('requestfailed',r=>console.log('REVIEW_REQUEST_FAILED '+new URL(r.url()).pathname+' '+r.failure()?.errorText));
+    await p.goto(origin+base+'app/index.html');try{await p.getByRole('button',{name:'View today',exact:true}).click({timeout:10000});}catch(e){console.log('REVIEW_STARTUP '+(await p.locator('body').innerText()).slice(0,4000));throw e;}
     const choice=p.getByRole('checkbox',{name:checkbox,exact:true}),start=p.getByRole('button',{name:'Start saving workouts on this device',exact:true});
     await choice.waitFor();assert(await start.isDisabled());await choice.check();assert(await start.isEnabled());await start.click();
     if(delayed){await p.waitForFunction(()=>typeof window.__bfitReviewRelease==='function');await p.locator('nav').getByText('Train',{exact:true}).click();await p.getByRole('checkbox',{name:checkbox,exact:true}).waitFor();await p.evaluate(()=>window.__bfitReviewRelease());}
@@ -27,7 +28,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     const state=await read(p);assert.equal(state.kind,'fresh-explicit');assert.equal(state.revision,0);assert.equal(state.rows,3);assert(!state.quarantined);
     const link=p.getByRole('link',{name:'Open Your First Push-Up',exact:true});
     if(label==='parent-race'){await p.waitForTimeout(500);assert(await p.getByRole('checkbox',{name:checkbox,exact:true}).isVisible(),'parent race not reproduced');assert.equal(await link.count(),0);await p.reload();await link.waitFor();}
-    else {if(!delayed){await p.getByRole('button',{name:'Explore training',exact:true}).first().waitFor();await p.locator('nav').getByText('Train',{exact:true}).click();}await link.waitFor({timeout:15000});assert.equal(await p.getByRole('checkbox',{name:checkbox,exact:true}).count(),0);}
+    else {if(!delayed){await p.getByRole('checkbox',{name:checkbox,exact:true}).waitFor({state:'detached',timeout:15000});await p.locator('nav').getByText('Train',{exact:true}).click();}await link.waitFor({timeout:15000});assert.equal(await p.getByRole('checkbox',{name:checkbox,exact:true}).count(),0);}
     for(const title of ['Your First Push-Up','Your First Pull-Up','Your First Pistol Squat','Your First 5K','Build Your Glutes','Build Your Mobility','Build Your Conditioning','Keep Moving 50+','Weekend Warrior'])assert(await p.getByRole('link',{name:'Open '+title,exact:true}).isVisible(),title);
     assert.deepEqual(await read(p),state);console.log('BFIT_FRESH_TRANSITION_CASE_PASS '+JSON.stringify({engine:name,label,delayed,revision:state.revision,families:9,deploy:false}));
    }finally{await c.close();}
