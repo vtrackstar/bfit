@@ -13,7 +13,7 @@ export function validateEnvelope(raw,expectedOwner){
  const diary=normalize(raw.diary),customFoods=raw.customFoods.map(canonicalFood);
  const recipes=raw.recipes.map(r=>{
   if(!r||!validId(r.id))fail("invalid-recipe-template");
-  const item=recheck({kind:"recipe",name:r.name,ingredients:r.ingredients,yieldServings:r.yieldServings,servingsEaten:1});
+  const item=recheck({kind:"recipe",name:r.name,ingredients:r.ingredients,yieldServings:r.yieldServings,servingsEaten:r.yieldServings});
   return {id:r.id,name:item.name,ingredients:item.ingredients,yieldServings:item.yieldServings};
  });
  for(const items of [customFoods,recipes])if(new Set(items.map(x=>x.id)).size!==items.length)fail("duplicate-id");
