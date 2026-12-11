@@ -431,6 +431,44 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                     self.assertFalse(readback["restoreAuthorized"])
                     self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.anchor WHERE account_id=%s",(aid,)).fetchone()["n"],1)
                     self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.event WHERE account_id=%s",(aid,)).fetchone()["n"],0)
+                    if "increment" in packet:
+                        from technical.backend.customer_increment_review import prepare_increment
+                        from technical.backend.customer_native_replay_review import ReviewHold
+                        following=packet["increment"]
+                        next_source,next_proof=following["snapshot"],following["proof"]
+                        observed=following["transition"]
+                        inc_consent=dict(consent,request=str(uuid4()),operation="increment",baseRevision=1,baseDigest=proof["nextDigest"],sourceRevision=next_proof["sourceRevision"],sourceDigest=next_proof["sourceDigest"],nextDigest=next_proof["nextDigest"])
+                        def read_history(cmd):
+                            with db.transaction():return _execute_history_locked(db,cmd)
+                        def next_review(subject,source_raw):
+                            self.assertEqual(subject,A)
+                            self.assertEqual(sha(source_raw),next_proof["sourceDigest"])
+                            return next_proof
+                        # Exact independent strength evidence from the same
+                        # isolated browser qualification, never a client flag.
+                        def transition_review(evidence,source_raw):
+                            e=json.loads(evidence)
+                            return e==dict(observed,subject=A,session=S,account=aid,operation="increment",baseRevision=1,baseDigest=proof["nextDigest"],nextDigest=next_proof["nextDigest"]) and source_raw==encode_source(next_source)
+                        def prepare_inc(conf=inc_consent,transition=transition_review):
+                            return prepare_increment(claims=c,consent=conf,source_json=encode_source(next_source),read_history=read_history,review_native=next_review,review_transition=transition)
+                        for conf,reviewer in ((dict(inc_consent,baseDigest="0"*64),transition_review),(dict(inc_consent,operation="add-family"),transition_review),(inc_consent,lambda *_:False)):
+                            with self.assertRaises(ReviewHold):prepare_inc(conf,reviewer)
+                        inc_cmd,inc_check=prepare_inc()
+                        changed=dict(inc_cmd,review=dict(inc_cmd["review"],request=str(uuid4())))
+                        with self.assertRaises(ControlHold):
+                            with db.transaction():_execute_write_locked(db,changed,inc_check)
+                        with db.transaction():
+                            self.assertEqual(_execute_write_locked(db,inc_cmd,inc_check),{"status":"committed","revision":2,"digest":next_proof["nextDigest"],"releaseAdmission":False})
+                        with db.transaction():
+                            self.assertEqual(_execute_write_locked(db,inc_cmd,inc_check)["status"],"replay-noop")
+                        with db.transaction():
+                            rec=_execute_receipt_locked(db,{"claims":c,"name":"increment-receipt","args":[aid,inc_consent["request"],1,proof["nextDigest"],next_proof["nextDigest"],next_proof["sourceDigest"]]})
+                        self.assertEqual(rec,{"status":"receipt-verified","revision":2,"digest":next_proof["nextDigest"],"releaseAdmission":False})
+                        recovered=read_history({"claims":c,"account":aid})
+                        self.assertEqual(recovered["rows"],json.loads(next_proof["nextRaw"]))
+                        self.assertEqual(recovered["revision"],2)
+                        with self.assertRaises(ReviewHold):prepare_inc()
+                        print("BFIT_CUSTOMER_ACTUAL_RECURRING_SQL_PASS; native_strength_replay=true; binder=true; actual_postgres=true; rollback_only=true; hosted=false")
                     foreign=dict(receipt_command,args=[B,request,proof["nextDigest"]])
                     with db.transaction():
                         self.assertEqual(_execute_receipt_locked(db,foreign),held)
