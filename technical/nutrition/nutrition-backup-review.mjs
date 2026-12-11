@@ -29,5 +29,5 @@ export async function inspectBackup(raw,owner,current=null){
   status=currentRaw===canonical?"identical":backup.revision<current.revision?"older-copy":backup.revision>current.revision?"newer-copy-review-required":"same-revision-conflict";
  }
  const n=backup.nutrition;
- return {status,revision:backup.revision,foodEntries:n.diary.entries.length,savedMeals:n.diary.savedMeals.length,customFoods:n.customFoods.length,recipes:n.recipes.length,favorites:n.favorites?.length??0,habits:backup.habits.habits.length,habitCheckIns:backup.habits.records.length,checksum:outer.sha256,restoreAuthorized:false,identityVerified:false,completeHistoryProven:false};
+ return {status,revision:backup.revision,nutritionSchema:n.schema,foodEntries:n.diary.entries.length,savedMeals:n.diary.savedMeals.length,customFoods:n.customFoods.length,recipes:n.recipes.length,favorites:n.favorites?.length??0,habits:backup.habits.habits.length,habitCheckIns:backup.habits.records.length,checksum:outer.sha256,restoreAuthorized:false,identityVerified:false,completeHistoryProven:false};
 }
