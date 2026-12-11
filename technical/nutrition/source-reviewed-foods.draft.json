@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -2118,6 +2118,314 @@
           "protein_g": 31,
           "fiber_g": 7,
           "sodium_mg": 840
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.wafflehouse.com/wp-content/uploads/2026/05/Menu-Nutritionals-2026-05-05.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Updated 05/05/26",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 110,
+      "historicalMacros": {
+        "kcal": 180,
+        "fat_g": 14,
+        "carbs_g": 2,
+        "protein_g": 12
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "2-egg order"
+      },
+      "mappingNote": "Source-listed portion only; optional toppings and condiments not included unless listed. No inferred per-piece conversion.",
+      "food": {
+        "id": "wafflehouse-scrambled-eggs-2",
+        "version": "may-2026",
+        "name": "Waffle House — Scrambled eggs (2 eggs)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Waffle House US chart page 1: Scrambled eggs (2 eggs)",
+          "revision": "Updated 05/05/26"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "2 eggs"
+        },
+        "nutrients": {
+          "kcal": 180,
+          "fat_g": 14,
+          "carbs_g": 2,
+          "protein_g": 12,
+          "fiber_g": 0,
+          "sodium_mg": 176
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.wafflehouse.com/wp-content/uploads/2026/05/Menu-Nutritionals-2026-05-05.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Updated 05/05/26",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 111,
+      "historicalMacros": {
+        "kcal": 795,
+        "fat_g": 49,
+        "carbs_g": 62,
+        "protein_g": 32
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "bowl"
+      },
+      "mappingNote": "Source-listed portion only; optional toppings and condiments not included unless listed. No inferred per-piece conversion.",
+      "food": {
+        "id": "wafflehouse-bacon-egg-cheese-hashbrown-bowl",
+        "version": "may-2026",
+        "name": "Waffle House — Bacon Egg & Cheese Hashbrown Bowl",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Waffle House US chart page 1: Bacon Egg & Cheese Hashbrown Bowl",
+          "revision": "Updated 05/05/26"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 bowl"
+        },
+        "nutrients": {
+          "kcal": 795,
+          "fat_g": 49,
+          "carbs_g": 62,
+          "protein_g": 32,
+          "fiber_g": 6,
+          "sodium_mg": 1531
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.wafflehouse.com/wp-content/uploads/2026/05/Menu-Nutritionals-2026-05-05.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Updated 05/05/26",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 112,
+      "historicalMacros": {
+        "kcal": 135,
+        "fat_g": 12,
+        "carbs_g": 0,
+        "protein_g": 9
+      },
+      "historicalServing": {
+        "quantity": 3,
+        "unit": "slices"
+      },
+      "mappingNote": "Source-listed portion only; optional toppings and condiments not included unless listed. No inferred per-piece conversion.",
+      "food": {
+        "id": "wafflehouse-bacon-3",
+        "version": "may-2026",
+        "name": "Waffle House — Bacon (3 slices)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Waffle House US chart page 1: Bacon (3 slices)",
+          "revision": "Updated 05/05/26"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "3 slices"
+        },
+        "nutrients": {
+          "kcal": 135,
+          "fat_g": 12,
+          "carbs_g": 0,
+          "protein_g": 9,
+          "fiber_g": 0,
+          "sodium_mg": 375
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.wafflehouse.com/wp-content/uploads/2026/05/Menu-Nutritionals-2026-05-05.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Updated 05/05/26",
+      "sourcePage": 3,
+      "historicalFastFoodRow": 113,
+      "historicalMacros": {
+        "kcal": 410,
+        "fat_g": 18,
+        "carbs_g": 55,
+        "protein_g": 8
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "waffle"
+      },
+      "mappingNote": "Source-listed portion only; optional toppings and condiments not included unless listed. No inferred per-piece conversion.",
+      "food": {
+        "id": "wafflehouse-classic-waffle",
+        "version": "may-2026",
+        "name": "Waffle House — Classic Waffle",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Waffle House US chart page 3: Classic Waffle",
+          "revision": "Updated 05/05/26"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 plain waffle"
+        },
+        "nutrients": {
+          "kcal": 410,
+          "fat_g": 18,
+          "carbs_g": 55,
+          "protein_g": 8,
+          "fiber_g": 2,
+          "sodium_mg": 870
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.wafflehouse.com/wp-content/uploads/2026/05/Menu-Nutritionals-2026-05-05.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Updated 05/05/26",
+      "sourcePage": 4,
+      "historicalFastFoodRow": 114,
+      "historicalMacros": {
+        "kcal": 190,
+        "fat_g": 7,
+        "carbs_g": 29,
+        "protein_g": 3
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "order"
+      },
+      "mappingNote": "Source-listed portion only; optional toppings and condiments not included unless listed. No inferred per-piece conversion.",
+      "food": {
+        "id": "wafflehouse-hashbrowns-regular",
+        "version": "may-2026",
+        "name": "Waffle House — Hashbrowns (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Waffle House US chart page 4: Hashbrowns (regular)",
+          "revision": "Updated 05/05/26"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 regular order"
+        },
+        "nutrients": {
+          "kcal": 190,
+          "fat_g": 7,
+          "carbs_g": 29,
+          "protein_g": 3,
+          "fiber_g": 3,
+          "sodium_mg": 240
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.wafflehouse.com/wp-content/uploads/2026/05/Menu-Nutritionals-2026-05-05.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Updated 05/05/26",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 115,
+      "historicalMacros": {
+        "kcal": 100,
+        "fat_g": 1,
+        "carbs_g": 19,
+        "protein_g": 3
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "slice"
+      },
+      "mappingNote": "Source-listed portion only; optional toppings and condiments not included unless listed. No inferred per-piece conversion.",
+      "food": {
+        "id": "wafflehouse-texas-toast",
+        "version": "may-2026",
+        "name": "Waffle House — Texas Toast",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Waffle House US chart page 1: Texas Toast",
+          "revision": "Updated 05/05/26"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 slice"
+        },
+        "nutrients": {
+          "kcal": 100,
+          "fat_g": 1,
+          "carbs_g": 19,
+          "protein_g": 3,
+          "fiber_g": 1,
+          "sodium_mg": 190
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.wafflehouse.com/wp-content/uploads/2026/05/Menu-Nutritionals-2026-05-05.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Updated 05/05/26",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 116,
+      "historicalMacros": {
+        "kcal": 130,
+        "fat_g": 2,
+        "carbs_g": 25,
+        "protein_g": 4
+      },
+      "historicalServing": {
+        "quantity": 2,
+        "unit": "slices"
+      },
+      "mappingNote": "Source-listed portion only; optional toppings and condiments not included unless listed. No inferred per-piece conversion.",
+      "food": {
+        "id": "wafflehouse-white-toast-2",
+        "version": "may-2026",
+        "name": "Waffle House — White Toast (2 slices)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Waffle House US chart page 1: White Toast (2 slices)",
+          "revision": "Updated 05/05/26"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "2 slices"
+        },
+        "nutrients": {
+          "kcal": 130,
+          "fat_g": 2,
+          "carbs_g": 25,
+          "protein_g": 4,
+          "fiber_g": 1,
+          "sodium_mg": 260
         }
       }
     }
