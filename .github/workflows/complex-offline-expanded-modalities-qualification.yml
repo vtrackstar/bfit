@@ -21,3 +21,23 @@ jobs:
       - run: node technical/advanced-tracking/check-mixed-modality-execution.mjs
       - run: node technical/advanced-tracking/check-complex-offline-sync-mixed.fixture.mjs
       - run: node technical/advanced-tracking/check-complex-guidance-timer-registry.fixture.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      BFIT_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m venv /tmp/bfit-complex
+      - run: /tmp/bfit-complex/bin/pip install playwright==1.51.0
+      - run: /tmp/bfit-complex/bin/python -m playwright install --with-deps "$BFIT_BROWSER"
+      - run: /tmp/bfit-complex/bin/python technical/advanced-tracking/check_complex_offline_persistent_browser.py
+      - run: /tmp/bfit-complex/bin/python technical/advanced-tracking/check_complex_offline_ui_browser.py
+      - run: /tmp/bfit-complex/bin/python technical/advanced-tracking/check_offline_workout_batch_browser.py
