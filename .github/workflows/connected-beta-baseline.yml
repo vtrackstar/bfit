@@ -8,6 +8,7 @@ on:
       - 'technical/provider-sandbox/supabase/migrations/**'
       - 'technical/provider-sandbox/customer-account-session-candidate.sql'
       - 'technical/provider-sandbox/customer-account-control-candidate.sql'
+      - 'technical/provider-sandbox/customer-native-first-link-candidate.sql'
       - '.github/workflows/connected-beta-baseline.yml'
 permissions:
   contents: read
