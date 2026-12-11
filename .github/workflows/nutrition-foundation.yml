@@ -58,6 +58,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
+      - name: Read pinned upstream common authority for isolated compatibility test
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fa1f16327f09442633daaa645ceefe1af47c0f62
+          path: .qa-upstream
+          persist-credentials: false
+          sparse-checkout: technical/native-reliability/common-transaction.fixture.mjs
+          sparse-checkout-cone-mode: false
       - name: Install existing locked browser test toolchain
         run: |
           test ! -e package.json && test ! -e package-lock.json
@@ -73,3 +81,4 @@ jobs:
           node technical/nutrition/nutrition-navigation-browser.test.mjs
           node technical/nutrition/shared-session-browser.test.mjs
           node technical/nutrition/full-session-browser.test.mjs
+          node technical/nutrition/common-authority-browser.test.mjs
