@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "project": "plymigufepnnlzgybpuh",
+  "function": "bfit-mixed-workout-qa",
+  "runtimeVersion": 2,
+  "verifyJwt": true,
+  "files": 28,
+  "bytes": 213239,
+  "bundle": "a56d656dc28efd52aa108727f5a9de3570a4c1a82afb2caf916df5fcada325d9",
+  "providerArchive": "f92c77e419f72ab4ada1f6d6b1af86e749fd96b2f37f81b4fb938d02a9b34b35",
+  "liveSmoke": 48844348031,
+  "anonymous": 401,
+  "authenticatedDisabled": 503,
+  "logout": true,
+  "postSmokeDormantCounts": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "freshDormantCounts": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "eligibleFictionalBaselines": 1,
+  "observedAtMs": 1797012903070,
+  "operatorSource": "6f22d86b5fa85d393ad5fa892ac1648c2495f048",
+  "operatorCI": 48845037459,
+  "operatorAssertions": 80,
+  "archiveGateAssertions": 93,
+  "assembledRehearsalAssertions": 119,
+  "referenceCommit": "1e5d9e64b12bef296e5c90b0d46ea9383d88b39f",
+  "limitations": "Hosted default denial and source readback verified; operator tests simulated. No real write, signing or customer release proof. Local bootstrap rechecks expiry, dormant state, namespace, exact disposable session and protected database pins."
+}
