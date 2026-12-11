@@ -39,6 +39,8 @@ try{
  const diary=page.frameLocator("#diary-frame");
  const layout=async()=>{for(const f of page.frames()){if(f.url()==="about:blank")continue;const q=await f.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));if(q.width>0)assert(q.scroll<=q.width+1,engine+" horizontal overflow "+f.url()+" "+JSON.stringify(q));}};
  await diary.locator("#mode").waitFor();await layout();
+ assert.equal(await page.locator("#nutrition-capacity").getAttribute("data-level"),"normal");
+ assert.equal(await page.locator("#nutrition-capacity").isVisible(),false);
  const accessibility=async()=>{
   const reports=[];
   for(const f of page.frames().filter(f=>f.url().includes("/nutrition/"))){
@@ -91,9 +93,28 @@ try{
  await page.getByRole("button",{name:"More",exact:true}).click();
  await page.getByRole("link",{name:"Manage nutrition records",exact:true}).click();
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+ // Seed a large fictional record via the same transactional authority, not raw IDB.
+ const seeded=await page.evaluate(async()=>{
+  const a=await import("/bfit/app-rehearsal/runtime/common-transaction.fixture.mjs");
+  const {encodeBundle,decodeBundle,nutritionCapacity}=await import("/bfit/app-rehearsal/nutrition/nutrition-local-adapter.mjs");
+  const {note}=await import("/bfit/app-rehearsal/nutrition/nutrition-core.mjs");
+  const owner="full-fictional-session",key="bfit-nutrition-v1:"+owner;
+  const current=await a.inspectFixture(indexedDB);
+  const bundle=decodeBundle(current.snapshot.rows.find(([k])=>k===key)[1],owner);
+  bundle.nutrition.diary.entries.push(...Array.from({length:4600},(_,i)=>({id:"capacity-fixture-"+i,date:new Date(Date.UTC(2024,0,1+Math.floor(i/5))).toISOString().slice(0,10),meal:"Lunch",item:note("Fictional capacity sample")})));
+  bundle.revision++;bundle.nutrition.diary.revision++;
+  const state=nutritionCapacity(bundle,owner);
+  const result=await a.mutateFixture(indexedDB,{expectedRevision:current.snapshot.revision,allowStaleSafety:false,receipt:{id:crypto.randomUUID(),action:"nutrition:capacity-test-fixture"},decide(storage){storage.setItem(key,encodeBundle(bundle,owner));return {ok:true};}});
+  return {ok:result.ok,level:state.level};
+ });
+ assert.deepEqual(seeded,{ok:true,level:"near-limit"});
+ await page.reload();
+ await page.locator("#nutrition-capacity[data-level=near-limit]").waitFor({state:"visible"});
  const confirmation=page.waitForEvent("dialog"),click=page.locator("#clear-local-nutrition").click();
  await (await confirmation).accept();await click;
  await page.getByText("Local nutrition records cleared.",{exact:true}).waitFor();
+ await page.locator("#nutrition-capacity[data-level=normal]").waitFor({state:"hidden"});
+ assert.equal(await page.locator("#nutrition-capacity").getAttribute("data-level"),"normal");
  const cleared=await snapshot();
  assert.deepEqual(preserved(cleared),preserved(before));
  assert.equal(JSON.parse(cleared.rows.find(r=>r[0]===key)[1]).nutrition.diary.entries.length,0);
