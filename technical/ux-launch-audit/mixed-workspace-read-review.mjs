@@ -187,7 +187,8 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  const clock=history.clock??Date.now;
  const host=createScopedMixedReviewHost({root:body,resolveContext:opts=>auth.resolveContext(opts),loadVerifiedExport:opts=>history.loadVerifiedExport(opts),subscribe:fn=>auth.subscribe(fn),clock});
  let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null,signingOut=false;
- function controls(){const blocked=busy||signingOut;signIn.disabled=blocked||connected;check.disabled=blocked;review.disabled=blocked||!connected||!hasHistory;signOut.disabled=blocked||!connected;guest.disabled=false;}
+ // A failed or expired context does not prove the upstream session is gone.
+ function controls(){const blocked=busy||signingOut;signIn.disabled=blocked||connected;check.disabled=blocked;review.disabled=blocked||!connected||!hasHistory;signOut.disabled=blocked;guest.disabled=signingOut;}
  function clearExpiry(){if(expiryTimer!==null){doc.defaultView.clearTimeout(expiryTimer);expiryTimer=null;}}
  function reset(message){generation++;busy=false;connected=false;hasHistory=false;clearExpiry();host.invalidate();status.textContent=message;controls();}
  function valid(c){
@@ -227,7 +228,7 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
   controls();
  };
  signOut.onclick=async()=>{
-  if(disposed||busy||signingOut||!connected)return;
+  if(disposed||busy||signingOut)return;
   reset("Signing out…");const g=generation;busy=true;signingOut=true;controls();
   try{const result=await auth.signOut();if(g===generation)status.textContent=result===true?"Signed out. Your device records are unchanged.":"Sign-out could not be confirmed. Account review is closed.";}
   catch{if(g===generation)status.textContent="Sign-out could not be confirmed. Account review is closed.";}
@@ -242,7 +243,7 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  });
  require(typeof unsubscribe==="function");
  function dispose(){if(disposed)return;disposed=true;generation++;connected=false;hasHistory=false;clearExpiry();host.dispose();unsubscribe();root.replaceChildren();}
- guest.onclick=()=>{dispose();returnToGuest();};
+ guest.onclick=()=>{if(signingOut)return;dispose();returnToGuest();};
  status.textContent="Sign in or keep training as a guest.";controls();
  return Object.freeze({dispose,inspect,releaseAdmission:false,trainingAuthorized:false});
 }
