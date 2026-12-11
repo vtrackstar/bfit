@@ -58,7 +58,17 @@ put("nutrition/full-preview-bridge.mjs",bridge);
 for(const name of ["full-session-preview.html","diary-preview.html","habit-preview.html"]){
  let html=get("nutrition/"+name).replaceAll("../../assets/","../assets/");
  html=html.replaceAll('href="./nutrition-preview.html"','href="./full-session-preview.html"');
- if(name==="full-session-preview.html")html=replace(html,'href="./full-session-preview.html"','href="../app/index.html#today"');
+ if(name==="full-session-preview.html"){
+  html=replace(html,'href="./full-session-preview.html">Back to Nutrition','href="../app/index.html#today">Back to Nutrition');
+  html=replace(html,'Made-up information only. Switch between the diary and habits without clearing the sample. Reloading this whole page clears all records. Nothing is stored or sent.','Private test only. Use fictional records. Food and habit entries are saved on this device. No account sync.');
+ }
+ if(name==="diary-preview.html"){
+  html=replace(html,'Sample diary. Use sample foods or made-up entries only. Changes disappear when you reload this page.','Test diary. Use fictional entries only. Records stay on this device.');
+  html=replace(html,'Food values are made-up examples for testing.','Reference food values are USDA estimates; custom entries are fictional for testing.');
+  html=replace(html,'The sample does not save records to your device or account.','Test records are stored locally, not synced to an account.');
+ }
+ if(name==="habit-preview.html")html=replace(html,'Sample only. Use made-up information. Nothing is saved after you reload, and no reminders are sent.','Private test only. Use fictional entries. Habits stay on this device. No reminders.');
+
  put("nutrition/"+name,html);
 }
 let shell=get("app/shell.mjs");
