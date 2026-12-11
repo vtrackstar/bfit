@@ -23,7 +23,9 @@ export function projectNutrition(snapshot,context){
  const key="bfit-nutrition-v1:"+owner;
  const rows=snapshot.rows.filter(r=>Array.isArray(r)&&r[0]===key);
  if(rows.length>1)fail("duplicate-nutrition");
- return {sharedRevision:snapshot.revision,bundle:rows.length?validateNutritionRow(key,rows[0][1]):null};
+ const bundle=rows.length?validateNutritionRow(key,rows[0][1]):null;
+ if(bundle?.nutrition.schema===2&&context.favoriteSchemaAdmitted!==true)fail("favorite-schema-unavailable");
+ return {sharedRevision:snapshot.revision,bundle};
 }
 // Constructs parameters for the existing mutateFixture(idb, params) or qualified successor.
 // No raw meal, habit, owner, date, or library payload is put into the receipt action.
@@ -35,10 +37,11 @@ export function prepareNutritionMutation(context,request){
  if(!initialize&&request.command.type==="favorite"&&context.favoriteSchemaAdmitted!==true)fail("favorite-schema-unavailable");
  // The context supplies reviewed habit catalog and trusted local date, not the request.
  const decide=decision({owner,expectedBundleRevision:request.expectedBundleRevision,command:structuredClone(request.command),initialize,today:context.today,catalog:structuredClone(context.catalog??[]),foodRefs:structuredClone(context.foodRefs??[])});
- const key="bfit-nutrition-v1:"+owner;
+ const key="bfit-nutrition-v1:"+owner,allowV2=context.favoriteSchemaAdmitted===true;
+ const validateAdmitted=value=>{const b=validateNutritionRow(key,value);if(b.nutrition.schema===2&&!allowV2)fail("favorite-schema-unavailable");return b;};
  return {expectedRevision:request.expectedRevision,allowStaleSafety:false,receipt:{id:request.receiptId,action:"nutrition:"+ (initialize?"initialize":operations[request.command.type])},decide(storage){
   // Never expose other account, workout, receipt, or safety keys to the adapter.
-  const scoped={getItem:k=>{if(k!==key)fail("out-of-scope");return storage.getItem(k);},setItem:(k,v)=>{if(k!==key)fail("out-of-scope");validateNutritionRow(k,v);storage.setItem(k,v);}};
+  const scoped={getItem:k=>{if(k!==key)fail("out-of-scope");const value=storage.getItem(k);if(value!==null)validateAdmitted(value);return value;},setItem:(k,v)=>{if(k!==key)fail("out-of-scope");validateAdmitted(v);storage.setItem(k,v);}};
   try{
    const result=decide(scoped);
    // Do not propagate raw errors from storage or data into shared receipts/logs.
