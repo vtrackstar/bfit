@@ -9,7 +9,7 @@ export function reviewPortions(record,sourceRows,selectedIds){
  if(!fid||food.basisGrams!==100||food.source.kind!=="reference"||!Array.isArray(sourceRows)||sourceRows.length>50||!Array.isArray(selectedIds)||selectedIds.length>12||new Set(selectedIds).size!==selectedIds.length)fail("portion-review");
  const byId=new Map();
  for(const r of sourceRows){
-  if(!r||!numericId(r.id)||r.fdc_id!==fid||byId.has(r.id))fail("portion-source-identity");
+  if(!r||!numericId(r.id)||r.fdc_id!==fid||r.measure_unit_id!=="9999"||byId.has(r.id))fail("portion-source-identity");
   byId.set(r.id,r);
  }
  const portions=[],evidence=[];
