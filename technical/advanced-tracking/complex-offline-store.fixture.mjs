@@ -11,14 +11,21 @@ export function createComplexOfflineStore(scope,{indexedDB:factory=globalThis.in
  async function run(action){
   const db=await open();
   try{return await new Promise((resolve,reject)=>{
-   const tx=db.transaction('pending','readwrite'),s=tx.objectStore('pending'),a=s.get(key),b=s.get(batchKey),t=s.get(timerKey),c=s.get(k);let result,error;
-   tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error??tx.error??Error('aborted'));
+   const tx=db.transaction('pending','readwrite'),s=tx.objectStore('pending'),a=s.get(key),b=s.get(batchKey),t=s.get(timerKey),c=s.get(k);let result,error,denied;
+   tx.oncomplete=()=>denied?reject(denied):resolve(result);tx.onabort=()=>reject(error??tx.error??Error('aborted'));
    c.onsuccess=()=>{try{
     const prior=complexEnvelopeTransition(scope,c.result??null,{type:'read'}),now=clock();
     if(!Number.isSafeInteger(now)||now<0)throw Error('clock');
     if((prior.package!==null||action.type==='prepare')&&(a.result!=null||b.result!=null))throw Error('Existing workspace owner');
-    // Capture time comes from the adapter, not a stale tab's payload.
-    const request=['prepare','append'].includes(action.type)?{...action,now}:action;
+    // Persist observed rollback before any capture or resume; allow read and reconciliation.
+    if(prior.package!==null&&now<prior.lastObservedAt&&!prior.clockHeld){
+     result=complexEnvelopeTransition(scope,prior,{type:'observe-clock',packageId:prior.package.packageId,expectedRevision:prior.revision,now});
+     s.put(result,k);
+     if(action.type!=='read')denied=Error('Clock changed; review saved state');
+     return;
+    }
+    // Capture/review time comes from the adapter, not a stale tab's payload.
+    const request=['prepare','append','observe-clock','review-clock'].includes(action.type)?{...action,now}:action;
     result=complexEnvelopeTransition(scope,prior,request);
     if(action.type!=='read'){
      if(action.type==='prepare'&&t.result!=null){
