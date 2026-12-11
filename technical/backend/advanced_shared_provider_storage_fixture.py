@@ -270,5 +270,8 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False,mapp
             assert independent_read()==(target,receipts)
         qualify_reader(db,read=independent_read,head=head,legacy=legacy,target=target,receipts=receipts)
         db.execute("RESET ROLE")
+        if mapped:
+            from .advanced_shared_operator_erasure_fixture import qualify_operator_erasure
+            qualify_operator_erasure(db)
         qualify_erasure(db,head=head,read=read,target=target,receipts=receipts,legacy_head=legacy_head)
     print("Provider table port: legacy revisions",legacy_head[0],";",len(items),"mixed events across two batches; prior receipt retry, both interruptions rolled back, changed retry denied, RLS rival denied, tamper and missing tail held; synthetic only")
