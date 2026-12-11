@@ -1,0 +1,32 @@
+name: BFit customer edge driver qualification
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
+      - 'technical/provider-sandbox/check-customer-edge-driver.mjs'
+      - '.github/workflows/bfit-customer-edge-driver.yml'
+permissions:
+  contents: read
+jobs:
+  offline-contract-and-lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: node technical/provider-sandbox/check-customer-edge-driver.mjs
+      - name: Resolve exact dependency lock without running dependency code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/bfit-driver-lock"
+          cd "$RUNNER_TEMP/bfit-driver-lock"
+          printf '%s\n' '{"name":"bfit-edge-driver-qualification","version":"1.0.0","private":true,"dependencies":{"postgres":"4.3.0"}}' > package.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org --fetch-retries=1 --fetch-timeout=15000
+          node -e 'const l=require("./package-lock.json"); const p=l.packages["node_modules/postgres"]; if(p.version!=="4.3.0"||!p.integrity?.startsWith("sha512-")||p.resolved!=="https://registry.npmjs.org/postgres/-/postgres-4.3.0.tgz")throw Error("lock mismatch"); console.log("BFIT_EDGE_DRIVER_LOCK_CANDIDATE",JSON.stringify(l));'
