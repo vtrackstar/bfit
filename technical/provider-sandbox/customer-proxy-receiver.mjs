@@ -2,7 +2,7 @@
 // The deployment must supply an independent pilot admission policy and native
 // reviewers. Disabled by default; never grants SQL release admission.
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
-const ROUTES=new Map([["/bfit/api/customer-auth/start","POST"],["/bfit/api/customer-auth/callback","GET"],["/bfit/api/customer-auth/logout","POST"],["/bfit/api/customer-service","POST"]]);
+const ROUTES=new Map([["/bfit/api/customer-auth/start","POST"],["/bfit/api/customer-auth/callback","GET"],["/bfit/api/customer-auth/logout","POST"],["/bfit/api/customer-auth/status","POST"],["/bfit/api/customer-service","POST"]]);
 const hold=(status=503)=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
 const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const equal=(a,b)=>{if(!hex(a)||!hex(b))return false;let d=0;for(let i=0;i<64;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
