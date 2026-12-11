@@ -11,6 +11,8 @@ on:
       - 'technical/provider-sandbox/bounded_qa_operator_core.py'
       - 'technical/provider-sandbox/bounded_qa_retirement_db.py'
       - 'technical/provider-sandbox/check-bounded-qa-retirement-db.py'
+      - 'technical/provider-sandbox/bounded_qa_mutation_transport.py'
+      - 'technical/provider-sandbox/check-bounded-qa-mutation-transport.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -29,3 +31,5 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-provider-readback.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_retirement_db.py technical/provider-sandbox/check-bounded-qa-retirement-db.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-retirement-db.py
+      - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_mutation_transport.py technical/provider-sandbox/check-bounded-qa-mutation-transport.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-mutation-transport.py
