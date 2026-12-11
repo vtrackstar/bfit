@@ -19,6 +19,7 @@ on:
       - 'technical/provider-sandbox/customer-session-resolver-candidate.mjs'
       - 'technical/provider-sandbox/customer-own-account-lookup-candidate.sql'
       - 'technical/provider-sandbox/customer-established-signin-candidate.mjs'
+      - 'technical/provider-sandbox/customer-pkce-flow-store.mjs'
       - 'technical/provider-sandbox/check-customer-established-signin.mjs'
       - 'technical/provider-sandbox/customer-edge-confirmation-store.mjs'
       - 'technical/provider-sandbox/check-customer-edge-confirmation-store.mjs'
