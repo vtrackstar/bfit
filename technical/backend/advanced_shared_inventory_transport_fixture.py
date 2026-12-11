@@ -46,7 +46,9 @@ def qualify_inventory(db,snapshot):
         db.execute("UPDATE bfit_account.identity SET lifecycle='paused',revision=2 WHERE account_id=%s",(X,))
         db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=2,epoch=2 WHERE account_id=%s",(X,))
         assert get(ir=2,cr=2,ep=2)==hold and export()==hold
-        assert export(ir=2,cr=2,ep=2)=={**expected,"identityRevision":2,"consentRevision":2,"consentEpoch":2}
+        paused=export(ir=2,cr=2,ep=2)
+        assert paused=={**expected,"identityRevision":2,"consentRevision":2,"consentEpoch":2}
+        subprocess.run(["node",str(root/"check-portable-mixed-export.fixture.mjs")],input=json.dumps(dict(active=expected,paused=paused,snapshot=snapshot)),text=True,timeout=30,check=True)
         db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
         assert export(ir=2,cr=2,ep=2)==hold
     with db.transaction(force_rollback=True):
