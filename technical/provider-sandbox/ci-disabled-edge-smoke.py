@@ -26,7 +26,8 @@ def auth(opener,route,method,key,token=None,body=None):
 CANARY="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-mixed-transport-canary"
 SESSION="https://plymigufepnnlzgybpuh.supabase.co/rest/v1/rpc/bfit_qa_session_active"
 def canary_call(opener,key,namespace,token=None):
-    headers={"apikey":key,"Content-Type":"application/json","Accept":"application/json"}
+    headers={"Content-Type":"application/json","Accept":"application/json"}
+    if key is not None:headers["apikey"]=key
     if token:headers["Authorization"]="Bearer "+token
     req=Request(CANARY,data=json.dumps({"namespace":namespace},separators=(",",":")).encode(),method="POST",headers=headers)
     try:
@@ -37,7 +38,11 @@ def canary_call(opener,key,namespace,token=None):
             raw=r.read(2049)
             if len(raw)>2048:raise Hold("canary response too large")
             if token is None:
-                if r.status!=401:raise Hold("canary anonymous gateway did not deny")
+                print("TRANSPORT_CANARY_DENIAL_STATUS "+("no-credentials" if key is None else "publishable-only")+"="+str(r.status),flush=True)
+                if key is None:
+                    if r.status not in (401,403):raise Hold("canary unauthenticated gateway did not deny")
+                elif r.status not in (401,403):
+                    if r.status!=409 or r.headers.get("Cache-Control","").lower()!="no-store" or json.loads(raw)!={"status":"review-required","releaseAdmission":False}:raise Hold("publishable-only request did not fail closed")
             else:
                 if r.status!=409 or r.headers.get("Cache-Control","").lower()!="no-store" or json.loads(raw)!={"status":"review-required","releaseAdmission":False}:raise Hold("canary no-config hold failed")
     except Hold:raise
@@ -59,6 +64,7 @@ def main():
     opener=s.transport()
     if s.verify(opener) is not False:raise Hold("anonymous smoke mismatch")
     namespace=secrets.token_hex(12)
+    canary_call(opener,None,namespace)
     canary_call(opener,key,namespace)
     print("TRANSPORT_CANARY_ANONYMOUS_DENIED",flush=True)
     code,raw=auth(opener,"token?grant_type=password","POST",key,body={"email":email,"password":password})
