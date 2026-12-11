@@ -38,6 +38,8 @@ on:
       - 'technical/provider-sandbox/bounded_qa_attended_plan.py'
       - 'technical/provider-sandbox/check-bounded-qa-assembled-rehearsal.py'
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
+      - 'technical/provider-sandbox/bounded_qa_recovery_journal.py'
+      - 'technical/provider-sandbox/check-bounded-qa-recovery-journal.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -80,6 +82,7 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-operator-assembly.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_attended_plan.py technical/provider-sandbox/check-bounded-qa-assembled-rehearsal.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-assembled-rehearsal.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-recovery-journal.py
   postgres-session:
     runs-on: ubuntu-latest
     timeout-minutes: 5

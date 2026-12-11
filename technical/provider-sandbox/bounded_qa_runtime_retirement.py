@@ -11,11 +11,15 @@ MODE=PREFIX+"MODE"
 PRIVACY=PREFIX+"PRIVACY_REVIEW"
 
 class RuntimeRetirement:
-    def __init__(self,api,lease,session_check,db_denial,probe):
+    def __init__(self,api,lease,session_check,db_denial,probe,journal=None):
         require(isinstance(lease,Lease) and all(callable(f) for f in (session_check,db_denial,probe)),"retirement scope")
         self.api=api;self.lease=lease;self.session_check=session_check
         self.db_denial=db_denial;self.probe=probe
         self.baseline=None;self.owned=set();self.mode=None
+        if journal is not None:
+            from bounded_qa_recovery_journal import RecoveryJournal
+            require(isinstance(journal,RecoveryJournal) and journal.lease==lease,"journal scope")
+        self.journal=journal
     def _check_session(self):
         require(self.session_check() is True,"exclusive session lost")
     def _safe(self,lease):
@@ -37,6 +41,7 @@ class RuntimeRetirement:
         require(self.baseline is None,"baseline already captured")
         names=self._names()
         require(not (names&ALL),"QA namespace occupied")
+        if self.journal is not None:self.journal.begin()
         self.baseline=frozenset(names)
         return True
     def record_attempt(self,names):
@@ -46,6 +51,7 @@ class RuntimeRetirement:
         names=set(names)
         require(names and names<=ALL and not names&self.baseline,"unowned secret name")
         require(not (self._names()&ALL)-self.owned,"unexpected QA names")
+        if self.journal is not None:self.journal.attempt(names)
         self.owned.update(names)
     def _inventory(self):
         names=self._names()

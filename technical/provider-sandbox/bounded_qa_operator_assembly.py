@@ -47,7 +47,7 @@ class NegativeChecks:
             require(code==409 and v==HOLD and self.readback.head()==head,"negative smoke")
         return True
 
-def assemble(session,readback,api,plans,approved_seals,device,observation,custody_check):
+def assemble(session,readback,api,plans,approved_seals,device,observation,custody_check,journal=None):
     require(isinstance(session,OperatorSession) and isinstance(readback,Readback),"adapter types")
     l=session.lease
     require(isinstance(l,Lease) and readback.db is session.db and (readback.account,readback.subject)==(l.account,l.subject),"shared lease")
@@ -65,7 +65,7 @@ def assemble(session,readback,api,plans,approved_seals,device,observation,custod
     baseline=readback.native_prefix()
     binding=ProbeBinding(readback,session)
     db=ActivationDB(session,binding.write_ready)
-    runtime=RuntimeRetirement(api,l,session.verify,db.verify_database_denial,binding)
+    runtime=RuntimeRetirement(api,l,session.verify,db.verify_database_denial,binding,journal=journal)
     mutation=MutationTransport(readback,l,sealed,session.scope_check)
     final=Finalization(db,readback,mutation,runtime,baseline)
     recovery=RecoveryTransport(readback,l,device,observation,final.review_scope,final.denial_scope)
