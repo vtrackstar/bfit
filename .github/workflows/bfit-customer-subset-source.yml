@@ -6,6 +6,8 @@ on:
       - 'technical/provider-sandbox/customer-native-source-subset-review.mjs'
       - 'technical/backend/customer_initial_link_review.py'
       - 'technical/backend/customer_increment_review.py'
+      - 'technical/backend/customer_native_review_worker.py'
+      - 'technical/provider-sandbox/customer-native-review-worker.fixture.mjs'
       - 'technical/provider-sandbox/build-portable-increment-replay-candidate.mjs'
       - 'technical/provider-sandbox/strength-replay-source.mjs'
       - 'technical/provider-sandbox/hosted-native-increment-review.mjs'
