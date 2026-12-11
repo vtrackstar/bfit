@@ -60,7 +60,15 @@ def build(dest):
    const inputs=fields.map(x=>{""")
     s=patch(s,"lab.append(v);f.append(lab);return [x.key,v];});","lab.append(v);(optional.includes(x)?extra:f).append(lab);return [x.key,v];});\n   if(optional.length)f.append(extra);")
     s=patch(s,"   if(timerStore)mountOfflineTimer({section:step,", """   if(timerStore){const timer=el('details',null,{class:'focused-timer'});timer.append(el('summary','Optional timer'));step.append(timer);mountOfflineTimer({section:timer,""")
-    s=patch(s,"allowDelete:false});","allowDelete:false});}")
+    s=patch(s,"allowDelete:false});", """allowDelete:false});
+    const timerStatus=timer.querySelector('#offline-timer-status-'+(i+1)),timerSummary=timer.querySelector('summary');
+    if(timerStatus&&timerSummary){
+     const showTimerStatus=()=>{timerSummary.textContent='Optional timer · '+timerStatus.textContent;};
+     showTimerStatus();
+     const observer=new MutationObserver(()=>{if(timer.isConnected)showTimerStatus();else observer.disconnect();});
+     observer.observe(timerStatus,{childList:true,characterData:true,subtree:true});
+    }
+   }""")
     # Keep original submit handlers, all inputs and all commands. Do not
     # automatically close an expanded step (unsaved text stays in its DOM).
     p.write_text(s)
@@ -81,7 +89,27 @@ body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{bord
                     page.get_by_label(f'Complex result status {i}',exact=True).select_option(status)""")
     t=t.replace("0 of 15 commands acknowledged","0 of 15 workout entries synced")
     check.write_text(t)
-    changed={p.name,css.name,check.name}
+    # Existing complex timer and interval journey: only adapt navigation and copy.
+    timercheck=dest/"check_complex_offline_ui_browser.py"
+    t=timercheck.read_text()
+    t=patch(t,"                def click(label):page.get_by_role('button',name=label,exact=True).click()", """                def click(label):
+                    target=page.get_by_role('button',name=label,exact=True,include_hidden=True)
+                    if not target.is_visible():
+                        ancestors=target.locator('xpath=ancestor::details')
+                        for index in reversed(range(ancestors.count())):
+                            panel=ancestors.nth(index)
+                            if panel.get_attribute('open') is None:panel.locator(':scope > summary').click()
+                    target.click()""")
+    t=patch(t,"                expect(page.get_by_text('completed · reps: 5 repetitions',exact=False)).to_be_visible()", """                page.locator('.complex-workout-step').first.locator(':scope > summary').click()
+                expect(page.get_by_text('completed · reps: 5 repetitions',exact=False)).to_be_visible()""")
+    t=patch(t,"                result(1,{'elapsed':29,'rest':61})", """                assert page.get_by_label('Complex elapsed 1',exact=True).is_visible()
+                assert page.get_by_label('Complex rest 1',exact=True).is_visible()
+                result(1,{'elapsed':29,'rest':61})""")
+    t=patch(t,"                result(1,{'jump_mark':5.6})", """                expect(page.locator('.focused-timer > summary').first).to_contain_text('Running')
+                result(1,{'jump_mark':5.6})""")
+    t=t.replace("0 of 12 commands acknowledged","0 of 12 workout entries synced")
+    timercheck.write_text(t)
+    changed={p.name,css.name,check.name,timercheck.name}
     for file in SOURCE.iterdir():
         if file.is_file() and file.name not in changed:assert file.read_bytes()==(dest/file.name).read_bytes(),file.name
     print("FOCUSED_PRESENTATION_BUILD_PASS; original_runtime_unchanged=true; fixture_only=true")

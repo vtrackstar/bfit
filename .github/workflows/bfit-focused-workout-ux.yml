@@ -29,6 +29,7 @@ jobs:
         run: |
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"technical/ux-launch-audit");from build_focused_workout import build;build(Path(sys.argv[1]))' "$RUNNER_TEMP/focused-expanded"
           python "$RUNNER_TEMP/focused-expanded/check_expanded_athletic_offline_browser.py"
+          python "$RUNNER_TEMP/focused-expanded/check_complex_offline_ui_browser.py"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
