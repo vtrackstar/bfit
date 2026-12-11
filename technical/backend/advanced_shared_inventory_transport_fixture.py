@@ -9,6 +9,7 @@ def qualify_inventory(db,snapshot):
     root=Path(__file__).resolve().parents[1]/"provider-sandbox"
     db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
     db.execute((root/"candidates/mixed_history_export_fixture.sql").read_text())
+    db.execute((root/"candidates/mixed_restore_review_fixture.sql").read_text())
     now=db.execute("SELECT floor(extract(epoch from clock_timestamp()))::bigint").fetchone()[0]
     claims=dict(sub=A,session_id=S,role="authenticated",aud="authenticated",iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",is_anonymous=False,iat=now,exp=now+120)
     def bind(p=claims):
@@ -55,6 +56,34 @@ def qualify_inventory(db,snapshot):
         db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=2 WHERE account_id=%s",(X,))
         assert export(ir=2)==hold
     assert get()==result and export()==expected
+    # Metadata review uses the existing table; no payload or apply authority.
+    def restore(op="preview",handle=None,explicit=False,observation="a"*64,device=B):
+        db.execute("SET LOCAL ROLE authenticated")
+        try:return db.execute("SELECT public.bfit_fixture_mixed_restore(%s,%s,1,1,1,%s,%s,%s,%s,%s,%s)",(X,op,snapshot["revision"],snapshot["digest"],device,observation,handle,explicit)).fetchone()[0]
+        finally:db.execute("RESET ROLE")
+    with db.transaction(force_rollback=True):
+        first=restore();second=restore()
+        assert first["status"]==second["status"]=="restore-preview" and first["reviewDigest"]!=second["reviewDigest"]
+        assert first["historyVerified"] is False and first["restoreAuthorized"] is False
+        h=second["reviewDigest"]
+        assert restore("confirm",first["reviewDigest"],True)==hold
+        assert restore("confirm",h,True,observation="b"*64)==hold
+        assert restore("confirm",h,False)==hold
+        with db.transaction(force_rollback=True):
+            db.execute("UPDATE bfit_training_candidate.restore_review SET body=jsonb_set(body,'{issuedAt}','0'::jsonb) WHERE account_id=%s",(X,))
+            assert restore("confirm",h,True)==hold
+        with db.transaction(force_rollback=True):
+            db.execute("UPDATE bfit_training_candidate.consent SET enabled=false WHERE account_id=%s",(X,))
+            assert restore("confirm",h,True)==hold
+        with db.transaction(force_rollback=True):
+            db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
+            assert restore("confirm",h,True)==hold
+        copy=restore("confirm",h,True)
+        assert copy["status"]=="restore-copy-reviewed" and copy["historyVerified"] is False and copy["applyAuthorized"] is False and "record" not in copy
+        assert restore("confirm",h,True)==hold
+        h=restore()["reviewDigest"];assert restore("cancel",h,True)["status"]=="restore-review-cancelled"
+        assert restore("confirm",h,True)==hold
+        assert get()==result
     subprocess.run(["node",str(root/"check-hosted-mixed-inventory.fixture.mjs")],input=json.dumps(dict(result=result,snapshot=snapshot)),text=True,timeout=30,check=True)
     db.execute("SELECT set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claims','',true),set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
     print("MIXED_INVENTORY_SQL_TRANSPORT_PASS; current_session=true; restricted_reader=true; synthetic_claims=true; writes=false")
