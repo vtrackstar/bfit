@@ -45,10 +45,15 @@ parent=replace(parent,'./.usda-device-test-only.json','./reference-candidates.js
 parent=replace(parent,'fetch("./reference-candidates.json",{cache:"no-store"})','fetch("./reference-candidates.json")');
 parent=replace(parent,'if(current.status==="missing"){await authority.initializeFixture(indexedDB,true,[]);current=await inspect();}','// Existing app initialization is required; never seed training here.');
 parent=replace(parent,'}else session=openSampleSession("full-fictional-session");','}');
+parent=replace(parent,'./diary-preview.html?shared=1','./diary-preview.html');
+parent=replace(parent,'./habit-preview.html?shared=1','./habit-preview.html');
 put("nutrition/full-session-preview.mjs",parent);
 let bridge=get("nutrition/full-preview-bridge.mjs");
 bridge=replace(bridge,'location.protocol!=="http:"||location.hostname!=="127.0.0.1"','location.origin!=="https://vtrackstar.github.io"||!location.pathname.startsWith("/bfit/app-rehearsal/nutrition/")');
 bridge=replace(bridge,'/technical/nutrition/full-session-preview.html','/bfit/app-rehearsal/nutrition/full-session-preview.html');
+// Exact parent origin, pathname and frame identity are still required. No
+// query variant may bypass the existing worker's exact URL allowlist.
+bridge=replace(bridge,'new URLSearchParams(location.search).get("shared")!=="1"','location.search!==""');
 put("nutrition/full-preview-bridge.mjs",bridge);
 for(const name of ["full-session-preview.html","diary-preview.html","habit-preview.html"]){
  let html=get("nutrition/"+name).replaceAll("../../assets/","../assets/");
