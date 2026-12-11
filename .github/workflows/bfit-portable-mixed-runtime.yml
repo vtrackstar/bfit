@@ -1,0 +1,22 @@
+name: BFit portable mixed runtime
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/*portable-mixed*'
+      - 'technical/advanced-tracking/**'
+      - '.github/workflows/bfit-portable-mixed-runtime.yml'
+permissions:
+  contents: read
+jobs:
+  deno-no-permissions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.5.6
+      - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-portable-mixed-deno.fixture.mjs
