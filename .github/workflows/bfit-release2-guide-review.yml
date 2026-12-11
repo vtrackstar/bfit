@@ -1,0 +1,24 @@
+name: BFit Release 2 guide review
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/ux-launch-audit/review-release2-guide.mjs'
+      - '.github/workflows/bfit-release2-guide-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node technical/ux-launch-audit/review-release2-guide.mjs "$RUNNER_TEMP/release2-guide-review"
+      - run: git diff --exit-code -- config/bfit-app-guide.json app-guide/index.html index.html start/index.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release2-guide-review
+          path: ${{ runner.temp }}/release2-guide-review
+          retention-days: 7
