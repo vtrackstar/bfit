@@ -40,6 +40,39 @@ try{
   await ui.getByText("Habit check-ins marked done: 1",{exact:true}).waitFor();
   console.log("PASS persistent diary and habit interface reload; fictional only");
  }finally{await uiContext.close();}
+ // USDA reference catalog is generated locally for this test, never published.
+ const refContext=await browser.newContext({viewport:{width:390,height:844}}),refPage=await refContext.newPage();
+ try{
+  await refPage.goto(url+"/technical/nutrition/full-session-preview.html?persistent=1&reference=1");
+  const diary=refPage.frameLocator("#diary-frame");
+  await diary.locator("#mode").selectOption("search");
+  await diary.locator("#query").fill("banana");
+  const name="Bananas, raw";
+  await diary.getByRole("button",{name:"Add favorite: "+name,exact:true}).click();
+  await diary.getByRole("button",{name:"Remove favorite: "+name,exact:true}).waitFor();
+  await diary.getByRole("button",{name,exact:true}).click();
+  await diary.locator("#food-unit").selectOption("g");
+  await diary.locator("#food-amount").fill("100");
+  await diary.locator("#save-entry").click();
+  await diary.locator("#history").getByText(name,{exact:true}).waitFor();
+  const saved=await refPage.evaluate(async()=>{
+   const a=await import("/technical/nutrition/.common-authority-test-only.mjs");
+   const s=await a.inspectFixture(indexedDB);
+   const bundle=JSON.parse(s.snapshot.rows.find(([k])=>k==="bfit-nutrition-v1:full-fictional-session")[1]);
+   const item=bundle.nutrition.diary.entries[0].item;
+   return {id:item.food.id,kcal:item.nutrients.kcal,favorites:bundle.nutrition.favorites.length};
+  });
+  assert.deepEqual(saved,{id:"usda-173944",kcal:89,favorites:1});
+  await refPage.reload();
+  await diary.locator("#history").getByText(name,{exact:true}).waitFor();
+  await diary.locator("#mode").selectOption("search");
+  await diary.locator("#favorites").click();
+  await diary.getByRole("button",{name:"Remove favorite: "+name,exact:true}).waitFor();
+  await diary.locator("#all-foods").click();
+  await diary.locator("#query").fill("chipotle");
+  await diary.getByText("No foods found. Try another name or write a food note.",{exact:true}).waitFor();
+  console.log("PASS USDA reference logging, favorites, reload and held restaurant exclusion");
+ }finally{await refContext.close();}
  // Separate origins are not needed: independent browser contexts isolate the same diagnostic DB.
  for(const mode of ["baseline","candidate"]){
   const context=await browser.newContext(),page=await context.newPage();
