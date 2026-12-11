@@ -17,7 +17,8 @@ const fetcher=async(url,o)=>{
  assert(url.endsWith("/bfit_fixture_mixed_inventory"));if(afterLoad)epoch++;
  return response(alter?{...inventory,...alter}:inventory);
 };
-const get=createMixedReceiptReview({publishableKey:KEY,qaAccount:account,qaSubject:subject,fetcher,clock:()=>1001000});
+const transition=e.purpose==="mixed-transition";
+const get=createMixedReceiptReview({publishableKey:KEY,qaAccount:account,qaSubject:subject,fetcher,clock:()=>1001000,transition});
 const input=Object.fromEntries(["batchId","baseRevision","baseDigest","finalRevision","finalDigest","bundleDigest"].map(k=>[k,e[k]]));
 const expected={status:"fixture-receipt-verified",batchId:e.batchId,revision:e.finalRevision,digest:e.finalDigest,writeAuthorized:false,releaseAdmission:false};
 const hold={status:"review-required",releaseAdmission:false};
@@ -31,6 +32,7 @@ active=false;assert.deepEqual(await get(authorization,input),hold);active=true;
 alter={events:inventory.events.slice(0,-1)};assert.deepEqual(await get(authorization,input),hold);alter=null;
 afterLoad=true;assert.deepEqual(await get(authorization,input),hold);afterLoad=false;epoch=inventory.consentEpoch;
 // Older committed advanced batch can be reconciled after later append.
+if(!transition){
 const older=inventory.events.map(v=>{try{return JSON.parse(v.body.raw).receipt;}catch{return null;}}).filter(v=>v&&v.finalRevision<e.finalRevision).at(-1);
 assert(older);
 const prior=inventory.events.filter(v=>v.revision>=older.firstRevision&&v.revision<=older.finalRevision);
@@ -38,4 +40,8 @@ assert(prior.every(v=>JSON.parse(v.body.raw).event.domain==="advanced-command"))
 const bundle=prior.map(v=>({revision:v.revision,intent:v.intent,baseDigest:v.baseDigest,nextDigest:v.nextDigest,fingerprint:v.fingerprint,body:{format:v.body.format,raw:v.body.raw}}));
 const oldInput={batchId:older.batchId,baseRevision:older.firstRevision-1,baseDigest:older.baseDigest,finalRevision:older.finalRevision,finalDigest:prior.at(-1).nextDigest,bundleDigest:await sha(JSON.stringify(bundle))};
 assert.equal((await get(authorization,oldInput)).status,"fixture-receipt-verified");
+}else{
+ const wrong=createMixedReceiptReview({publishableKey:KEY,qaAccount:account,qaSubject:subject,fetcher,clock:()=>1001000});
+ assert.deepEqual(await wrong(authorization,input),hold);
+}
 console.log("MIXED_RECEIPT_RECONCILIATION_PASS; fresh_session=true; exact_prior_receipt=true; no_write_ticket=true; writes=false");
