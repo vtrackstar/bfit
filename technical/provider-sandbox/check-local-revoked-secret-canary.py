@@ -1,0 +1,55 @@
+"""No provider calls; mock DB and official secret-store transport."""
+import importlib.util,pathlib,contextlib,io
+spec=importlib.util.spec_from_file_location("canary",pathlib.Path(__file__).with_name("local-revoked-secret-canary.py"))
+c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
+class Row:
+    def __init__(self,v):self.v=v
+    def fetchone(self):return self.v
+class DB:
+    def __init__(self,dormant=True):self.keys=[];self.dormant=dormant
+    def execute(self,q,args=()):
+        if "pg_try_advisory_xact_lock" in q:return Row((True,))
+        if "pg_get_functiondef" in q:return Row((c.GATE_SEAL,c.RESTORE_SEAL))
+        if "bfit_mixed_gate_fixture.admission" in q:return Row((0,0,0,0,0) if self.dormant else (1,0,0,0,0))
+        if "gen_random_bytes" in q:
+            assert "true,%s" in q and len(args)==2 and args[1] in c.PURPOSES
+            self.keys.append(args);return Row((bytes([len(self.keys)])*32,))
+        if "WHERE revoked AND kid" in q:return Row((len(self.keys),))
+        raise AssertionError("unexpected SQL")
+class API:
+    def __init__(self,fault=None,existing=()):self.store=set(existing);self.fault=fault;self.created=False
+    def names(self):return set(self.store)
+    def create(self,values):
+        self.created=True
+        assert len(values)==2 and all(k.startswith("BFIT_MIXED_TRANSPORT_TEST_") and len(v)==64 for k,v in values.items())
+        assert len(set(values.values()))==2
+        if self.fault=="before":raise c.Hold("before")
+        self.store.update(values)
+        if self.fault=="after":raise c.Hold("after")
+    def remove(self,names):
+        if self.fault=="cleanup":raise c.Hold("cleanup")
+        self.store.difference_update(names)
+suffix="0"*24;names,kids=c.identifiers(suffix)
+with contextlib.redirect_stdout(io.StringIO()) as captured:
+    for fault in (None,"before","after","cleanup"):
+        db=DB();api=API(fault,("UNRELATED",))
+        try:c.transfer(db,api,suffix)
+        except c.Hold:assert fault is not None
+        else:assert fault is None
+        assert len(db.keys)==2 and "UNRELATED" in api.store
+        assert bool(set(names)&api.store)==(fault=="cleanup")
+    api=API(existing=(names[0],));db=DB()
+    try:c.transfer(db,api,suffix)
+    except c.Hold:pass
+    else:raise AssertionError("occupied names")
+    assert not db.keys and not api.created
+    api=API();db=DB(False)
+    try:c.transfer(db,api,suffix)
+    except c.Hold:pass
+    else:raise AssertionError("active gate")
+    assert not db.keys and not api.created
+    assert "01"*32 not in captured.getvalue() and "02"*32 not in captured.getvalue()
+try:c.SecretAPI("sbp_classic_not_allowed")
+except c.Hold:pass
+else:raise AssertionError("classic token admitted")
+print("LOCAL_REVOKED_CANARY_FIXTURE_PASS; mock_only=true; no_credentials=true; no_network=true")

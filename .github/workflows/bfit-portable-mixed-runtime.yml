@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/provider-sandbox/*mixed*'
       - 'technical/provider-sandbox/*disabled-edge-smoke.py'
+      - 'technical/provider-sandbox/*revoked-secret-canary.py'
       - 'technical/provider-sandbox/hosted-session-context-candidate.mjs'
       - 'technical/provider-sandbox/hosted-admission-window-candidate.mjs'
       - 'technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs'
@@ -30,6 +31,8 @@ jobs:
       - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-mixed-http-resource.fixture.mjs
 
       - run: python3 technical/provider-sandbox/check-local-disabled-edge-smoke.py
+
+      - run: python3 technical/provider-sandbox/check-local-revoked-secret-canary.py
 
       - name: Build exact disabled local Edge import graph
         run: |
