@@ -1,0 +1,32 @@
+name: BFit owner account pilot package
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/customer-owner-pilot-entry.ts'
+      - 'technical/provider-sandbox/customer-runtime-composition.mjs'
+      - 'technical/provider-sandbox/build-owner-account-pilot.mjs'
+      - '.github/workflows/bfit-owner-account-pilot-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Assemble exact dependency graph for disabled owner-only endpoint
+        run: node technical/provider-sandbox/build-owner-account-pilot.mjs
+      - name: Retain deployment candidate without activating accounts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-owner-account-pilot
+          path: owner-account-pilot/
+          if-no-files-found: error
+          retention-days: 7
