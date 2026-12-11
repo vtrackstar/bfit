@@ -19,7 +19,9 @@ jobs:
         with:
           node-version: '22'
       - name: Verify restricted asset server admission and denial
-        run: node technical/nutrition/restricted-asset-handler.test.mjs
+        run: |
+          node technical/nutrition/restricted-asset-handler.test.mjs
+          node technical/nutrition/check-restricted-release-rollback.mjs
   combined:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
