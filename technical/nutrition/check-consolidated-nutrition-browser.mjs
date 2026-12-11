@@ -2,14 +2,15 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {chromium} from "playwright";
+import {chromium,firefox,webkit} from "playwright";
+const engine=process.env.BFIT_BROWSER||"chromium",type={chromium,firefox,webkit}[engine];assert(type,"Unknown browser");
 const root="consolidated-nutrition-rehearsal",base="https://vtrackstar.github.io/bfit/app-rehearsal/";
 const inventory=JSON.parse(readFileSync(join(root,"app/package-inventory.json"),"utf8"));
 assert.equal(inventory.releaseAdmission,false);
 const paths=new Set(inventory.entries.map(e=>e.path));
-const browser=await chromium.launch();
+const browser=await type.launch();
 try{
- const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+ const context=await browser.newContext({viewport:{width:320,height:740},serviceWorkers:"block",timezoneId:"America/New_York"});
  const missing=[],external=[],errors=[];
  await context.route("**/*",route=>{
   const url=route.request().url();
@@ -26,6 +27,8 @@ try{
  const before=await snapshot();
  await page.getByRole("link",{name:"Open nutrition",exact:true}).click();
  const diary=page.frameLocator("#diary-frame");
+ const layout=async()=>{for(const f of page.frames()){if(f.url()==="about:blank")continue;const q=await f.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));if(q.width>0)assert(q.scroll<=q.width+1,engine+" horizontal overflow "+f.url()+" "+JSON.stringify(q));}};
+ await diary.locator("#mode").waitFor();await layout();
  await diary.locator("#mode").selectOption("search");
  await diary.locator("#query").fill("banana");
  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
@@ -33,6 +36,7 @@ try{
  await diary.locator("#food-amount").fill("100");
  await diary.locator("#save-entry").click();
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+ await layout();
  await page.reload();
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
  const after=await snapshot(),key="bfit-nutrition-v1:full-fictional-session";
@@ -53,6 +57,6 @@ try{
  assert.deepEqual(preserved(cleared),preserved(before));
  assert.equal(JSON.parse(cleared.rows.find(r=>r[0]===key)[1]).nutrition.diary.entries.length,0);
  assert.deepEqual(missing,[]);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
- console.log("PASS sealed combined app navigation, USDA persistence, nine training entries and scoped deletion");
+ console.log(engine+" PASS sealed combined app navigation, USDA persistence, nine training entries and scoped deletion");
  await context.close();
 }finally{await browser.close();}
