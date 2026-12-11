@@ -9,8 +9,8 @@ const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const deny=reason=>({status:"review-required",reason,restoreAuthorized:false,applyAuthorized:false,sessionAuthorized:false,releaseAdmission:false});
 function fence(c){
- if(!c||!id(c.owner)||!id(c.tenant)||c.actor!==c.owner||c.verified!==true||c.fresh!==true||c.fictional!==true||c.recoveryReviewAdmitted!==true||c.accountFenced!==false||c.deletionPending!==false||c.independentFenceInventoryVerified!==true||!hex(c.fenceInventoryDigest)||!["verified-present","verified-never-created"].includes(c.recordHistory)||!rev(c.sessionEpoch)||!rev(c.controlRevision)||!rev(c.inventoryRevision)||!rev(c.accessGeneration))throw Error("recovery unavailable");
- return {owner:c.owner,tenant:c.tenant,sessionEpoch:c.sessionEpoch,controlRevision:c.controlRevision,inventoryRevision:c.inventoryRevision,accessGeneration:c.accessGeneration,fenceInventoryDigest:c.fenceInventoryDigest,recordHistory:c.recordHistory,favoriteSchemaAdmitted:c.favoriteSchemaAdmitted===true};
+ if(!c||!id(c.owner)||!id(c.tenant)||c.actor!==c.owner||c.verified!==true||c.fresh!==true||c.fictional!==true||c.recoveryReviewAdmitted!==true||c.accountFenced!==false||c.deletionPending!==false||c.independentFenceInventoryVerified!==true||!hex(c.fenceInventoryDigest)||!["verified-present","verified-empty-destination"].includes(c.destinationHistory)||!rev(c.sessionEpoch)||!rev(c.controlRevision)||!rev(c.inventoryRevision)||!rev(c.accessGeneration))throw Error("recovery unavailable");
+ return {owner:c.owner,tenant:c.tenant,sessionEpoch:c.sessionEpoch,controlRevision:c.controlRevision,inventoryRevision:c.inventoryRevision,accessGeneration:c.accessGeneration,fenceInventoryDigest:c.fenceInventoryDigest,destinationHistory:c.destinationHistory,favoriteSchemaAdmitted:c.favoriteSchemaAdmitted===true};
 }
 export function createNutritionRecoveryReview({readContext,inspectAuthority}={}){
  if(typeof readContext!=="function"||typeof inspectAuthority!=="function")throw Error("trusted adapters required");
@@ -21,8 +21,9 @@ export function createNutritionRecoveryReview({readContext,inspectAuthority}={})
   if(inspected?.status!=="ready"||s?.schema!==1||s.quarantined!==false||!rev(s.revision)||!Array.isArray(s.rows)||s.rows.length>10000)throw Error("authority unavailable");
   const rows=s.rows.filter(r=>Array.isArray(r)&&r[0]===key);
   if(rows.length>1||rows.some(r=>r.length!==2))throw Error("ambiguous owner record");
+  // Trusted destination history is distinct from the account-wide deletion fence inventory.
   const current=rows.length?validateNutritionRow(key,rows[0][1]):null;
-  if((current===null)!==(binding.recordHistory==="verified-never-created"))throw Error("history missing or inconsistent");
+  if((current===null)!==(binding.destinationHistory==="verified-empty-destination"))throw Error("history missing or inconsistent");
   const meta=await inspectBackup(raw,binding.owner,current);
   if((meta.nutritionSchema===2||current?.nutrition.schema===2)&&!binding.favoriteSchemaAdmitted)throw Error("schema unavailable");
   if(current&&meta.nutritionSchema<current.nutrition.schema)throw Error("schema downgrade");
