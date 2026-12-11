@@ -5,6 +5,8 @@ import hashlib
 from pathlib import Path
 from zipfile import ZipFile
 import unittest
+import json
+import subprocess
 spec=importlib.util.spec_from_file_location("extractor",Path(__file__).with_name("usda-csv-extract.py"))
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
@@ -28,6 +30,20 @@ class ExtractTests(unittest.TestCase):
         vals={n["nutrientId"]:n["amount"] for n in row["nutrients"]}
         self.assertEqual(vals,{1003:5,1004:0,1005:None,1008:99})
         self.assertEqual(result["evidence"][2]["rawAmount"],"1")
+    def test_end_to_end(self):
+        root=Path(self.tmp.name)
+        inp=root/"extracted.json";out=root/"staged.json"
+        inp.write_text(json.dumps(m.extract(self.archive,self.build())),encoding="utf-8")
+        cli=Path(__file__).with_name("usda-csv-stage.mjs")
+        cmd=["node",str(cli),str(inp),str(out)]
+        subprocess.run(cmd,check=True,capture_output=True,text=True)
+        result=json.loads(out.read_text(encoding="utf-8"))
+        self.assertFalse(result["releaseAdmission"])
+        self.assertEqual(result["records"][0]["food"]["nutrients"]["kcal"],99)
+        self.assertIsNone(result["records"][0]["food"]["nutrients"]["carbs_g"])
+        original=out.read_bytes()
+        self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+        self.assertEqual(out.read_bytes(),original)
     def test_hash(self):
         manifest=self.build();manifest["sha256"]="0"*64
         with self.assertRaises(ValueError):m.extract(self.archive,manifest)
