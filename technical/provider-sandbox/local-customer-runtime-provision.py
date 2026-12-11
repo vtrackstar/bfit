@@ -27,7 +27,7 @@ def request(url,method,headers,payload=None,status=200):
    if r.geturl()!=url or r.status!=status:raise Hold("unexpected response")
    out=r.read(262145)
    if len(out)>262144:raise Hold("response bound")
-   return json.loads(out) if out else None
+   return json.loads(out) if out and (method=="GET" or url!=API) else None
  except Exception:raise Hold("private request failed; no retry") from None
 class SecretAPI:
  def __init__(self,pat):
@@ -87,6 +87,12 @@ def provision(args):
  password=getpass.getpass("Existing database password (local only): ")
  with connect(ca,"postgres",password,5432) as db:
   password=None
+  if not db.execute("SELECT pg_try_advisory_lock(58241029,41211)").fetchone()[0]:raise Hold("provision lease unavailable")
+  try:provision_locked(db,api,ca,pem)
+  finally:
+   try:db.execute("SELECT pg_advisory_unlock(58241029,41211)")
+   except Exception:pass
+def provision_locked(db,api,ca,pem):
   with db.transaction():
    db.execute("SET TRANSACTION READ ONLY")
    subject=preflight(db)
@@ -98,7 +104,6 @@ def provision(args):
    attempted=True;api.create(values)
    if api.names()&NAMES!=set(values):raise Hold("secret metadata mismatch")
    with db.transaction():
-    if not db.execute("SELECT pg_try_advisory_xact_lock(58241029,41211)").fetchone()[0]:raise Hold("provision lease unavailable")
     preflight(db)
     for k,(login,_) in LANES.items():
      # SQL contains SCRAM verifier, not plaintext password. Never print either.
