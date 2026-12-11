@@ -133,3 +133,60 @@ qualification. Do not extend the fixed disposable QA routes to customers.
 Owner-dependent work remains the same: verify only missing local custody
 evidence, attended disposable hosted trial, physical-device review. No
 new owner setup, production changes, or additional costs from this batch.
+
+## Latest exact hosted-source and dormant database review
+
+Reviewed integration revision ffb8c744e75f044935b75cdd9c9cb6f86c477209.
+Portable workflow 48829829105 passed both jobs. Job 150140900501 recorded:
+HTTP 32 assertions; session 37; durable binding 27; QA provider 23;
+encrypted vault and assembled service 43; 12 browser-width cases.
+The assembled service uses real local SQLite and WebCrypto with fictional
+provider responses. Sign-in remains deliberately unavailable in its HTTP
+handler. It cannot be published as customer authentication or saving.
+
+Actual Supabase management readback: bfit-mixed-workout-qa is ACTIVE,
+version 1, verify_jwt=true, provider archive digest
+feeabe02c93f3775586be87bb7a595eb8bc8b739ab4b77fa5f9ccb3f2e3f1797.
+Compared contents of all 28 deployed source files against the exact revision
+above. 26 match exactly; the only differences are:
+- hosted-mixed-activation-candidate.mjs: current candidate adds nonextractable
+  HMAC key commitments, authenticated exact QA runtime status and window
+  rechecks. No key bytes are returned in the status response.
+- hosted-mixed-http-candidate.mjs: current candidate dispatches the exact
+  qa-runtime-status operation after existing request validation.
+
+Job 150140899766 rebuilt the candidate, 28 files / 213239 bytes, seal
+a56d656dc28efd52aa108727f5a9de3570a4c1a82afb2caf916df5fcada325d9;
+activation configuration and bounded body tests passed. No deployment.
+These are the expected two changes, not an unexplained source drift.
+**Version 1 does not contain the required runtime readiness proof.** The
+candidate must be deployed and its exact source/version independently
+re-read before approval can be pinned; current deployment evidence is
+insufficient to authorize the attended trial. Do not substitute the old
+version or relax proof checks. Do not expose signing material or reuse an
+expired approval. Confirm custody and exclusive local readiness first.
+
+Actual read-only SQL verification returned the exact three pinned function
+digests (gate 68086121e67cf4363fee943da860e78f4ad085d29766f377b12531a7424fac1f,
+restore fed6ad84c39c58c5a6c074fccc2d2ec1abd377a6382c52fc392f30a43fd46268,
+verifier 5e65ae4a06f50bae4119e1da8e1c3032a7b952726b22355687006dbe5b970c34).
+The precise preflight count tuple is (0,0,0,0,0,0): no mixed admission,
+keys, mixed-erasure-review rows, enabled consents, mixed-history events or
+active admitted QA sessions. All 13 tables inspected in account, training,
+mixed gate and key schemas have forced RLS and no anon/authenticated direct
+INSERT/UPDATE/DELETE privilege. A separate legacy training restore_review
+table has one consumed row, not an active review or the mixed-erasure
+review table tested by this preflight. Retain it; do not delete historical
+evidence. These observations do not establish private secret namespace or
+local result-log custody. Recheck at execution time, not merely on this date.
+
+Verified actual preparation workflow writes bfit-attended-qa.zip, matching
+the PowerShell handoff above. No repeat owner setup is required from these
+checks. Main remains 6fc4bc97613775114372e2332ca9838e2619fc96.
+Site workflow 48829829057 purpose journeys PASS, app guide fingerprint
+guard HOLD, First 5K browser skipped as a consequence. Do not bypass it.
+Actual customer sign-in, consent/writer generalization and final customer
+assembly are still not implemented end-to-end. The existing QA codec only
+supports its constrained fictional native history and mixed fixture scope.
+No public activation, live database mutation, secret change or additional
+expense occurred in this review.
