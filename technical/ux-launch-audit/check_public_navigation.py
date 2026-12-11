@@ -38,9 +38,21 @@ with sync_playwright() as pw:
         record(p,"welcome",w)
         # Fresh fictional browser only; this is the real user's explicit admission.
         # Never do this on a returning user's device or replace a real record.
-        p.locator("nav").get_by_text("Train",exact=True).click()
+        p.get_by_role("button",name="View today",exact=True).click()
         choice=p.get_by_label("I have no known previous BFit training records to move or recover. This is a fresh start.",exact=True)
         start=p.get_by_role("button",name="Start saving workouts on this device",exact=True)
+        p.wait_for_timeout(500)
+        record(p,"today-before-admission",w)
+        # Do not invent a hidden route or programmatically initialize the database.
+        # If the live beta no longer exposes explicit setup, retain evidence and hold.
+        if not choice.is_visible():
+            print("BFIT_NAV_HOLD explicit setup not visible from View today: "+p.locator("main").inner_text()[:3000],flush=True)
+            p.locator("nav").get_by_text("Train",exact=True).click()
+            p.wait_for_timeout(300)
+            record(p,"train-admission-hold",w)
+            print("BFIT_NAV_HOLD train text: "+p.locator("main").inner_text()[:3000],flush=True)
+            coverage.append({"width":w,"discovered":0,"missing":list(FAMILIES)})
+            ctx.close();continue
         choice.wait_for(timeout=15000)
         assert start.is_disabled()
         record(p,"train-before-admission",w)
