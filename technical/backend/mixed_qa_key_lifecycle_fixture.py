@@ -12,7 +12,7 @@ def qualify_keys(db,admin):
     if admin!="fixture_package_admin":raise ValueError("modeled administrator only")
     assert db.execute("SELECT count(*) FROM "+KEYRING).fetchone()[0]==0
     assert db.execute("SELECT count(*) FROM bfit_mixed_gate_fixture.admission").fetchone()[0]==0
-    before=db.execute("SELECT count(*) FROM bfit_training_candidate.consent WHERE enabled").fetchone()[0]
+    before=db.execute("SELECT count(*) FROM bfit_training_candidate.consent c JOIN bfit_account.identity i USING(account_id) JOIN bfit_account.qa_native_subject q ON q.subject=i.auth_subject WHERE c.enabled").fetchone()[0]
     assert before==0
     # These are fixed, public synthetic values, NEVER reusable credentials.
     ak,tk,rk=(bytes([n])*32 for n in (17,34,51))
@@ -73,7 +73,7 @@ def qualify_keys(db,admin):
             assert not verify(rotated,"advanced-append",rk) and not verify(transition,"mixed-transition",tk)
             assert db.execute("SELECT count(*) FROM "+KEYRING+" WHERE NOT revoked").fetchone()[0]==0
             assert db.execute("SELECT count(*) FROM bfit_mixed_gate_fixture.admission").fetchone()[0]==0
-            assert db.execute("SELECT count(*) FROM bfit_training_candidate.consent WHERE enabled").fetchone()[0]==0
+            assert db.execute("SELECT count(*) FROM bfit_training_candidate.consent c JOIN bfit_account.identity i USING(account_id) JOIN bfit_account.qa_native_subject q ON q.subject=i.auth_subject WHERE c.enabled").fetchone()[0]==0
             assert db.execute("DELETE FROM "+KEYRING+" WHERE kid IN (%s,%s,%s) AND revoked",(append,transition,rotated)).rowcount==3
             assert db.execute("SELECT count(*) FROM "+KEYRING).fetchone()[0]==0
         finally:
