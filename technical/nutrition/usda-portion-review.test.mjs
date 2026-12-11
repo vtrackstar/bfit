@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {reviewPortions} from "./usda-portion-review.mjs";
+import {scaleFood} from "./nutrition-core.mjs";
+const hash="b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0";
+const record={reviewStatus:"hold",releaseAdmission:false,archiveSha256:hash,food:{id:"usda-1",version:"fixture",name:"Fictional food",state:"cooked",source:{kind:"reference",record:"Synthetic source",revision:"Synthetic"},basisGrams:100,nutrients:{kcal:100,protein_g:5},portions:[]}};
+const row={id:"10",fdc_id:"1",amount:"0.5",modifier:"cup, chopped",gram_weight:"70",footnote:"",portion_description:""};
+const r=reviewPortions(record,[row],["10"]);assert.equal(r.releaseAdmission,false);assert.equal(r.food.version,"fixture-p1");assert.equal(r.food.portions[0].label,"0.5 cup, chopped");
+assert.equal(scaleFood(r.food,1,"srp-10").grams,70);assert.equal(scaleFood(r.food,2,"srp-10").nutrients.kcal,140);assert.equal(record.food.portions.length,0);
+assert.throws(()=>scaleFood(r.food,1,"cup"));
+for(const patch of [{fdc_id:"2"},{amount:""},{amount:"0"},{gram_weight:"0"},{gram_weight:"NaN"},{modifier:""},{footnote:"needs interpretation"},{portion_description:"additional details"}])assert.throws(()=>reviewPortions(record,[{...row,...patch}],["10"]));
+assert.throws(()=>reviewPortions(record,[row,row],["10"]));assert.throws(()=>reviewPortions(record,[row],["11"]));assert.throws(()=>reviewPortions(record,[row],["10","10"]));
+assert.throws(()=>reviewPortions({...record,releaseAdmission:true},[row],["10"]));
+console.log("SR Legacy portion review: exact measured amounts, no inferred cup/volume conversion, unknown qualifiers held");
