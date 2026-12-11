@@ -6,45 +6,49 @@ on:
 permissions:
   contents: read
 jobs:
-  official-sr-legacy:
+  official-foundation:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Inspect official food-specific portion evidence
+      - name: Review current Foundation exact food identities and energy methods
         shell: bash
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
           export WORK="$work"
-          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --max-filesize 16777216 --output "$work/source.zip" 'https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip'
+          export URL='https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip'
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --max-filesize 16777216 --output "$work/source.zip" "$URL"
           python3 - <<'PY'
-          import hashlib,json,os,csv,io
+          import hashlib,json,os,csv,io,re
           from pathlib import Path
           from zipfile import ZipFile
-          path=Path(os.environ['WORK'])/'source.zip'
+          work=Path(os.environ['WORK'])
+          path=work/'source.zip'
+          assert path.stat().st_size<=16*1024*1024
           digest=hashlib.sha256(path.read_bytes()).hexdigest()
-          assert digest=='b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0'
-          selected=set([173944,167759,167761,167762,168153,168389,168409,168421,168462,169097,169118,169124,169134,169228,169251,169260,169291,169308,169910,169926,169975,169985,169986,170379,170383,170393,170457,171705,171719,173044,174683,168250,168449,168463,168483,168484,168486,168878,168917,168928,169146,169229,169261,169967,169976,169999,170071,170072,170187,170287,170394,170397,170438,170567,171265,171287,171412,171413,171477,171496,172182,172388,172421,172429,172688,173424,173735,173757,174030,174031,174924,175167,175168,175177,175194,175200,168199,168200,168215,168216,168482,168875,169130,169131,169704,170026,170894,170903,171304,171474,171509,171688,171971,171986,172470,173709,173904,173905,174266,174299,175180])
+          print('FOUNDATION_ARCHIVE_RECEIVED',path.stat().st_size,digest)
           with ZipFile(path) as z:
+              infos=z.infolist()
+              assert len(infos)<=200 and sum(i.file_size for i in infos)<=96*1024*1024
               def read(name):
                   entries=[n for n in z.namelist() if n.rsplit('/',1)[-1]==name]
                   assert len(entries)==1
-                  with z.open(entries[0]) as raw:
-                      return list(csv.DictReader(io.TextIOWrapper(raw,encoding='utf-8-sig',newline='')))
-              portions=read('food_portion.csv')
-              units=read('measure_unit.csv')
-              print('PORTION_SCHEMA',json.dumps(list(portions[0])))
-              print('MEASURE_SCHEMA',json.dumps(list(units[0])))
-              print('PORTION_UNITS',json.dumps(units,separators=(',',':')))
-              count=0
-              for fid in sorted(selected):
-                  matches=[p for p in portions if int(p['fdc_id'])==fid]
-                  assert len(matches)<=50
-                  print('OFFICIAL_PORTION_ROWS',json.dumps({'fdcId':fid,'rows':matches},ensure_ascii=True,separators=(',',':')))
-                  count+=len(matches)
-              print('OFFICIAL_PORTION_COUNT',count,'foods',len(selected),'archive',digest)
+                  with z.open(entries[0]) as src:
+                      return list(csv.DictReader(io.TextIOWrapper(src,encoding='utf-8-sig',newline=''),strict=True))
+              food=read('food.csv')
+              nutrients=read('food_nutrient.csv')
+              # Discovery only; no fuzzy matching, no inferred preparation or automatic replacement.
+              patterns=r'^(Apples?,|Bananas?,|Avocados?,|Blueberries,|Strawberries,|Broccoli,|Carrots?,|Spinach,|Potatoes?,|Sweet potato,|Rice,|Beans,|Lentils,|Chickpeas,|Eggs?,|Chicken,|Yogurt,|Milk,|Oats,|Salmon,|Fish, salmon)'
+              ids={r['fdc_id']:r for r in food if r['data_type']=='foundation_food' and re.search(patterns,r['description'],re.I)}
+              energy={}
+              for row in nutrients:
+                  if row['fdc_id'] in ids and row['nutrient_id'] in ('1008','2047','2048'):
+                      energy.setdefault(row['fdc_id'],[]).append({k:row[k] for k in ('nutrient_id','amount')})
+              print('FOUNDATION_DISCOVERY_COUNT',len(ids))
+              for fid,row in sorted(ids.items(),key=lambda item:int(item[0]))[:160]:
+                  print('FOUNDATION_OPTION',json.dumps({'fdcId':int(fid),'description':row['description'],'publicationDate':row['publication_date'],'energy':energy.get(fid,[])},ensure_ascii=True,separators=(',',':')))
           PY
