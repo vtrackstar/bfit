@@ -1,3 +1,7 @@
+import {createComplexOfflineStore} from './complex-offline-store.fixture.mjs';
+import {syncComplexPackage} from './complex-offline-sync.fixture.mjs';
+import {renderComplexOffline} from './complex-offline-ui.fixture.mjs';
+import {previewComplexOfflineDay} from './complex-offline-preflight.fixture.mjs';
 import {createOfflineBatchStore,syncOfflineBatch} from "./offline-workout-batch.fixture.mjs";
 import {renderOfflineSession} from "./offline-workout-ui.fixture.mjs";
 import {createPrescriptionCache} from "./workspace-prescription-cache.fixture.mjs";
@@ -16,7 +20,9 @@ const transport={
 const scope={tenant:"fixture-team",subject:"fixture-owner",epoch:1};
 const outbox=createWorkspaceOutbox({...scope,device:"fixture-browser"});
 const deviceScope={...scope,device:"fixture-browser"},batchStore=createOfflineBatchStore(deviceScope);
-let batch=null,batchUnavailable=false;
+const complexStore=createComplexOfflineStore(deviceScope);
+let batch=null,complex=null,complexSelected=null,batchUnavailable=false;
+async function refreshLocal(){batch=await batchStore.read();complex=await complexStore.read();if(batch&&complex.package)throw Error('conflicting ownership');}
 const cache=createPrescriptionCache({...scope,device:"fixture-browser"});
 const client=createDurableClient({transport,scope,outbox,cache,newId:()=>"fixture-"+crypto.randomUUID()});
 const $=id=>document.getElementById(id),el=(tag,t=null,attrs={})=>{const n=document.createElement(tag);if(t!==null)n.textContent=t;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -24,18 +30,19 @@ const say=t=>$("message").textContent=t;
 let tab="Today",selectedSession=null,step=0,date="2027-09-01",running=false;
 const card=title=>{const n=el("section",null,{class:"card"});n.append(el("h2",title));return n;};
 const button=(t,fn,disabled=false)=>{const n=el("button",t,{type:"button"});n.disabled=disabled;n.addEventListener("click",fn);return n;};
-const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved","cache-cleared","local-saved","synced"].includes(r.status)?success:r.status==="offline-cached"?"Offline reference only. Reconnect before recording results.":r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{try{batch=await batchStore.read();batchUnavailable=false;}catch{batchUnavailable=true;}running=false;render();}};
-const write=(type,fields,version)=>action(async()=>{if(await batchStore.read())return {status:"review",reason:"Finish offline synchronization first."};return client.submit(type,fields,version);},"Saved to local test database.");
+const action=async(fn,success)=>{if(running)return;running=true;const inputs=[...document.querySelectorAll("button,input,select,textarea")];inputs.forEach(x=>x.disabled=true);say("Checking saved state…");try{const r=await fn();say(["loaded","saved","cache-cleared","local-saved","synced"].includes(r.status)?success:r.status==="offline-cached"?"Offline reference only. Reconnect before recording results.":r.reason??"Review required.");}catch{say("Workspace unavailable.");}finally{try{await refreshLocal();batchUnavailable=false;}catch{batchUnavailable=true;}running=false;render();}};
+const write=(type,fields,version)=>action(async()=>{if((await complexStore.read()).package||await batchStore.read())return {status:"review",reason:"Finish offline synchronization first."};return client.submit(type,fields,version);},"Saved to local test database.");
 const editor=createDurableEditor({el,button,card,say,write,preview:async(type,fields,expectedVersion)=>{const r=await fetch("/fixture/preview",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion,type,...fields}),cache:"no-store"});return r.json();}});
 const labels={reps:"Repetitions",load:"Load (kg)",rpe:"Perceived effort",strength_direct_set:"Qualifying strength set (0 or 1)",hypertrophy_direct_set:"Qualifying hypertrophy set (0 or 1)",elapsed:"Time (s)",hold:"Hold time (s)",distance:"Distance (m)"};
 function render(){
  const st=client.state(),r=st.snapshot,out=$("content");if(st.date&&st.date!==date){date=st.date;selectedSession=null;step=0;tab="Today";}out.replaceChildren();$("heading").textContent=tab;
  out.append(el("p",offlineShell?"Offline shell · Reconnect to verify access.":shellMessage,{id:"shell-status"}));
  if(!offlineShell&&!shellReady)out.append(button("Prepare offline opening",()=>{prepareShell();}));
- const blocked=batchUnavailable||!!batch||!!st.pending||!r||!["loaded","saved"].includes(st.status);
+ const blocked=batchUnavailable||!!complex?.package||!!batch||!!st.pending||!r||!["loaded","saved"].includes(st.status);
  $("nav").replaceChildren(...["Today","Program","Workout","Progress","Recovery"].map(t=>{const b=button(t,()=>{tab=t;render();},blocked||t==="Workout"&&!selectedSession);if(t===tab)b.setAttribute("aria-current","page");return b;}));
  out.append(el("p","Storage: "+st.status.replaceAll("-"," ")+" · version "+(r?.version??"unknown"),{id:"storage-state"}));
  if(batchUnavailable){out.append(el("p","Local workout storage needs review. No writes enabled."),button("Reload saved records",()=>location.reload()));return;}
+ if(complex?.package){const shown=complex;renderComplexOffline({envelope:shown,out,el,button,card,act:action,offlineShell,selected:complexSelected,onSelect:id=>{complexSelected=id;render();},apply:async(type,fields)=>{await complexStore.apply({type,packageId:shown.package.packageId,expectedRevision:shown.revision,...fields});if(type==='discard-empty'&&!offlineShell)await client.read(shown.package.date);return {status:'local-saved'};},sync:async()=>{const result=await syncComplexPackage({store:complexStore,transport,confirmed:true});if(result.status==='synced'){date=shown.package.date;tab='Today';selectedSession=null;await client.read(date);}return result.status==='conflict'?{...result,reason:'Server conflict. Pending entries retained.'}:result;},reopen:()=>location.reload()});return;}
  if(batch){renderOfflineSession({batch,out,el,card,button,timerStore:batchStore,act:action,offlineShell,sync:async()=>{const result=await syncOfflineBatch({scope:deviceScope,store:batchStore,transport,confirmed:true});if(result.status==="synced"){date=batch.packet.date;tab="Today";selectedSession=null;await client.read(date);}return result.status==="conflict"?{...result,reason:"Server conflict. Pending entries retained."}:result;},append:async(kind,fields)=>{await batchStore.apply({type:"append",kind,fields,id:"fixture-"+crypto.randomUUID(),now:Date.now()});return {status:"local-saved"};},pause:async()=>{await batchStore.apply({type:'pause-local'});return {status:'local-saved'};},resume:async()=>{await batchStore.apply({type:'resume-local',confirmed:true});return {status:'local-saved'};},discard:async()=>{await batchStore.apply({type:"discard-empty",confirmed:true});await client.read(batch.packet.date);return {status:"local-saved"};},reopen:()=>location.reload()});return;}
  if(st.pending){
   const n=card(st.status==="conflict"?"Another change needs review":"Save status");
@@ -51,13 +58,14 @@ function render(){
   n.append(el("pre",d.raw||"No saved prescription.",{class:"workspace-source"}),button("Reconnect and refresh",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")),button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));out.append(n);return;
  }
  if(!r){out.append(button("Reload saved records",()=>offlineShell?location.reload():action(()=>client.read(date),"Saved records loaded.")));return;}
- const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(async()=>{batch=await batchStore.read();if(batch)return {status:"local-saved"};return client.read(date);},"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
+ const dates=el("label","Sample date"),sel=el("select");for(const d of ["2027-09-01","2027-09-02","2027-09-03"])sel.append(el("option",d,{value:d}));sel.value=date;sel.addEventListener("change",()=>{date=sel.value;selectedSession=null;step=0;tab="Today";action(async()=>{await refreshLocal();if(batch||complex?.package)return {status:"local-saved"};return client.read(date);},"Saved records loaded.");});dates.append(sel);out.append(dates,button("Refresh saved records",()=>action(()=>client.read(date),"Saved records loaded.")));
  out.append(button("Clear offline reference",()=>action(()=>client.clearCache(),"Offline reference cleared.")));
  out.append(el("p","Use Save unfinished entry before leaving a result form. Unsaved typing is not durable."));
  const day=r.day,sessions=day.workout.sessions??[],paused=r.paused.includes(date),s=sessions.find(x=>x.id===selectedSession);
  out.append(button(paused?"Resume sample logging":"Pause sample logging",()=>write(paused?"resume":"pause",{date,...(paused?{confirmed:true}:{})},r.version)));
  if(paused)out.append(el("p","Sample logging paused. Resume is not medical clearance."));
  if(tab==="Today"){
+  if(!offlineShell&&!paused&&sessions.length>1){const ids=sessions.map(s=>s.id);let eligible=false;try{previewComplexOfflineDay({scope:deviceScope,report:r,sessionIds:ids,now:Date.now()});eligible=true;}catch{}if(eligible)out.append(button("Download training day for offline logging",()=>action(async()=>{const fresh=await transport.read(date);if(fresh.version!==r.version)return {status:"review",reason:"Refresh before downloading."};const e=await complexStore.read();await complexStore.apply({type:"prepare",expectedRevision:e.revision,report:fresh,sessionIds:ids,packageId:"fixture-"+crypto.randomUUID()});complexSelected=null;return {status:"local-saved"};},"Training day downloaded. Local logging only.")));}
   if(!sessions.length)out.append(el("p",day.source.candidate?.dayType==="rest"?"Planned rest day.":"No assigned workouts."));
   for(const s of sessions){const n=card(s.title);n.append(el("p",s.status.completedBouts+"/"+s.status.plannedBouts+" prescribed bouts completed"),button("Open workout",()=>{selectedSession=s.id;step=Math.max(0,s.sequence.findIndex(t=>!s.lines.find(l=>l.id===t.lineId).attempts.some(a=>a.bout===t.bout)));tab="Workout";render();}));if(!offlineShell&&!paused&&["scheduled","started"].includes(s.status.lifecycle))n.append(button("Download session for offline logging",()=>action(async()=>{const fresh=await transport.read(date);if(fresh.version!==r.version)return {status:"review",reason:"Refresh before downloading."};await batchStore.apply({type:"download",report:fresh,sessionId:s.id,now:Date.now()});return {status:"local-saved"};},"Workout downloaded. Local logging only.")));out.append(n);}
  }else if(tab==="Program"){
