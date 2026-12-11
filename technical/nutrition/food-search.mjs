@@ -28,7 +28,7 @@ function score(food,q,tokens){
  // A source badge or generic "not specified" metadata is not a food search term.
  const state=food.state==="unknown"?"":states[food.state];
  const terms=new Set([...words(name),...words(clean(state)),...alias.flatMap(a=>words(clean(a)))]);
- if(!tokens.every(t=>terms.has(t)||(t.length>=2&&[...terms].some(w=>w.startsWith(t)))))return null;
+ if(!tokens.every(t=>terms.has(t)||(t.length>=2&&!/^\d+$/.test(t)&&[...terms].some(w=>w.startsWith(t)))))return null;
  const exact=tokens.filter(t=>terms.has(t)).length;
  return {rank:!q?0:name===q?0:name.startsWith(q)?1:exact===tokens.length?2:3,missingExact:tokens.length-exact};
 }
