@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -515,6 +515,70 @@
           "fat_g": 22,
           "fiber_g": 6,
           "sodium_mg": 370
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-chips-regular",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Chips (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Chips (regular)",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 regular order (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 540,
+          "protein_g": 7,
+          "carbs_g": 73,
+          "fat_g": 25,
+          "fiber_g": 7,
+          "sodium_mg": 390
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-flour-tortilla-burrito",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Flour tortilla (burrito)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Flour tortilla (burrito)",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "piece",
+          "amount": 1,
+          "label": "1 burrito tortilla"
+        },
+        "nutrients": {
+          "kcal": 320,
+          "protein_g": 8,
+          "carbs_g": 50,
+          "fat_g": 9,
+          "fiber_g": 3,
+          "sodium_mg": 600
         }
       }
     }
