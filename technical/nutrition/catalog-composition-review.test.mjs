@@ -30,3 +30,20 @@ const rawBytes=bytes(compact),gzipBytes=gzipSync(compact).length,reviewBytes=byt
 assert.ok(rawBytes<reviewBytes);
 assert.ok(!compact.includes("sourceAcquisitionRun")&&!compact.includes("sourceEvidence")&&!compact.includes("historicalMacros"));
 console.log("CATALOG_RESOURCE_CANDIDATE "+JSON.stringify({records:r.records.length,rawBytes,gzipBytes,reviewBytes,releaseAdmission:false}));
+
+ // Source ordering and independent review must never turn a held record into a public one.
+const reversed=structuredClone(catalog);reversed.records.reverse();
+const reordered=composeHeldReview(reversed,portions,r.plan);
+assert.equal(reordered.plan.counts.records,r.plan.counts.records);
+assert.equal(reordered.plan.counts.eligible,0);
+assert.deepEqual(reordered.records.map(x=>x.food.id).sort(),r.records.map(x=>x.food.id).sort());
+const originalPortions=fingerprint(portions);
+composeHeldReview(catalog,portions,r.plan);
+assert.equal(fingerprint(portions),originalPortions);
+const duplicate=structuredClone(catalog);duplicate.records.push(structuredClone(duplicate.records[0]));
+assert.throws(()=>composeHeldReview(duplicate,portions));
+const wrongArchive=structuredClone(portions);wrongArchive.archiveSha256="0".repeat(64);
+assert.throws(()=>composeHeldReview(catalog,wrongArchive));
+const altered=structuredClone(catalog);altered.records[0].releaseAdmission=true;
+assert.throws(()=>composeHeldReview(altered,portions));
+console.log("PASS held catalog reorder, immutable portion evidence, duplicate identity, archive mismatch and admission refusal");
