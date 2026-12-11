@@ -20,6 +20,12 @@ export function normalizeBundle(raw,owner){
 export function encodeBundle(raw,owner){
  const value=JSON.stringify(normalizeBundle(raw,owner));if(new TextEncoder().encode(value).length>limit)fail("capacity");return value;
 }
+// Advisory only: a valid bundle can still hit other shared-authority or device limits.
+export function nutritionCapacity(raw,owner){
+ const bytes=new TextEncoder().encode(encodeBundle(raw,owner)).length,entries=raw.nutrition.diary.entries.length;
+ const ratio=Math.max(bytes/limit,entries/5000);
+ return {bytes,byteLimit:limit,entries,entryLimit:5000,level:ratio>=0.9?"near-limit":ratio>=0.75?"approaching":"normal"};
+}
 export function decodeBundle(value,owner){
  if(typeof value!=="string"||value.length>limit||new TextEncoder().encode(value).length>limit)fail("payload");
  let raw;try{raw=JSON.parse(value);}catch{fail("json");}
