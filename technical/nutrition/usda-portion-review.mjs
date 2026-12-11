@@ -1,5 +1,6 @@
 // Review-only SR Legacy portion adapter. No inference from another food, no release admission.
 import {normalizeFood,scaleFood} from "./nutrition-core.mjs";
+import {createHash} from "node:crypto";
 const fail=code=>{throw Error(code)};
 const decimal=s=>typeof s==="string"&&/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)&&Number.isFinite(Number(s))&&Number(s)>0;
 const numericId=s=>typeof s==="string"&&/^\d{1,20}$/.test(s);
@@ -23,7 +24,9 @@ export function reviewPortions(record,sourceRows,selectedIds){
   portions.push(portion);evidence.push(structuredClone(r));
  }
  // Adding portions changes the food version; saved diary snapshots retain old version and portions.
- const candidate=normalizeFood({...food,version:food.version+"-p1",portions});
+ // Distinct selections/weights/labels cannot silently share the old fixed -p1 version.
+ const digest=createHash("sha256").update(JSON.stringify(portions)).digest("hex").slice(0,24);
+ const candidate=normalizeFood({...food,version:food.version+"-p-"+digest,portions});
  for(const p of candidate.portions)scaleFood(candidate,1,p.id);
  return {status:"held-portion-candidate",releaseAdmission:false,food:candidate,sourceEvidence:evidence,priorVersion:food.version};
 }
