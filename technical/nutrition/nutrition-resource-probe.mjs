@@ -18,3 +18,23 @@ for(const size of [10,100,500,1000]){
  console.log("NUTRITION RESOURCE PROBE "+JSON.stringify({entries:size,bytes,medianEncodeMs:median("encodeMs"),medianDecodeMs:median("decodeMs"),samples:5}));
 }
 console.log("Synthetic Node timings only; no device battery, transaction, quota or production throughput measured.");
+
+ // Simulate a heavier mixed history, then verify that a rejected capacity
+ // mutation does not replace the previously committed record.
+import {decision} from "./nutrition-local-adapter.mjs";
+import {recipe} from "./nutrition-core.mjs";
+const ingredient=scaleServing(food,1,"serving");
+const rich=recipe(Array.from({length:8},()=>ingredient),4,1,"Synthetic mixed meal");
+const makeHistory=size=>{
+ const b=emptyBundle(owner);b.nutrition.diary.entries=Array.from({length:size},(_,i)=>({id:"history-"+i,date:new Date(Date.UTC(2026,0,1+Math.floor(i/5))).toISOString().slice(0,10),meal:"Lunch",item:i%10===0?rich:i%5===0?note("Synthetic note"):ingredient}));return b;
+};
+let lo=0,hi=5001;
+while(hi-lo>1){const mid=Math.floor((lo+hi)/2);try{encodeBundle(makeHistory(mid),owner);lo=mid;}catch(e){assert.match(e.message,/capacity|invalid-diary/);hi=mid;}}
+const atLimit=makeHistory(lo),value=encodeBundle(atLimit,owner);
+const storage=new Map([["bfit-nutrition-v1:"+owner,value],["workout-sentinel","unchanged"]]);
+const facade={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
+const start=performance.now();
+const result=decision({owner,expectedBundleRevision:0,command:{type:"diary",action:{type:"add",entry:{id:"over-limit",date:"2026-12-11",meal:"Lunch",item:rich}}}})(facade);
+assert.equal(result.ok,false);assert.equal(storage.get("bfit-nutrition-v1:"+owner),value);assert.equal(storage.get("workout-sentinel"),"unchanged");
+assert.equal(decodeBundle(value,owner).nutrition.diary.entries.length,lo);
+console.log("MIXED HISTORY CAPACITY "+JSON.stringify({entries:lo,approxDaysAtFiveEntriesPerDay:lo/5,bytes:new TextEncoder().encode(value).length,rejectedSaveMs:performance.now()-start,existingRecordsPreserved:true,scope:"Synthetic adapter boundary only"}));
