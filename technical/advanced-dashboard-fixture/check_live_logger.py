@@ -10,6 +10,7 @@ from durable_workspace_server_fixture import create_server,SCOPE,DAY
 from workspace_journal_fixture import run_bridge
 from technical.backend.advanced_shared_period_fixture import period
 from technical.backend.advanced_shared_progression_fixture import trends
+from technical.backend.advanced_shared_recovery_trends_fixture import recovery_trends
 from technical.backend.advanced_shared_workout_view_fixture import workout_view
 from technical.backend.nine_family_server_preflight import raw_digest
 UI=Path(__file__).resolve().parent
@@ -20,7 +21,7 @@ def data(journal,token):
     head=dict(scope=SCOPE,generation=1,revision=snap["version"],digest=raw_digest(anchor))
     account=dict(scope=SCOPE,generation=1,identityRevision=1,verified=True,sessionActive=True,lifecycle="active")
     args=dict(trusted_head=head,trusted_chain=dict(anchorDigest=head["digest"],eventDigests=[]),trusted_account=account,fictional=True,replay=lambda s,h:run_bridge(s,h))
-    return dict(format=1,workout=workout_view(anchor,[],**args,date=DAY,replay_day=lambda s,h,d:run_bridge(s,h,read_date=d)),periods={str(n):period(anchor,[],**args,end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,[],**args,end_date="2027-09-07",days=n) for n in (7,28)})
+    return dict(format=1,recovery={str(n):recovery_trends(anchor,[],**args,end_date="2027-09-07",days=n) for n in (7,28)},workout=workout_view(anchor,[],**args,date=DAY,replay_day=lambda s,h,d:run_bridge(s,h,read_date=d)),periods={str(n):period(anchor,[],**args,end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,[],**args,end_date="2027-09-07",days=n) for n in (7,28)})
 
 def run():
     with tempfile.TemporaryDirectory() as tmp:
