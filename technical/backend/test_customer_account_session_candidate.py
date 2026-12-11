@@ -267,6 +267,43 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 db.execute("UPDATE bfit_training_candidate.anchor SET body=jsonb_set(body,'{digest}',to_jsonb(%s::text)) WHERE revision=1",("0"*64,))
                 self.assertEqual(receipt_call(initial_lookup),held)
             print("BFIT_CUSTOMER_NATIVE_RECEIPT_READER_PASS; actual_postgres=true; read_only_owner=true; rollback_only=true; hosted=false")
+            # Independent head and bounded history snapshot under a read-only
+            # owner, exposed only to a distinct server-side history role.
+            db.execute((ROOT.parents[1]/"customer-native-history-reader-candidate.sql").read_text())
+            history_gateway="bfit_customer_history_gateway"
+            def history_call(fn):
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                try:return fn()
+                finally:db.execute("RESET ROLE")
+            def history_head(account=aid):
+                return db.execute("SELECT bfit_account.customer_history_head(%s::uuid) AS result",(account,)).fetchone()["result"]
+            def history_snapshot(account=aid,revision=17,expected=h["digest"]):
+                return db.execute("SELECT bfit_account.customer_history_snapshot(%s::uuid,%s,%s) AS result",(account,revision,expected)).fetchone()["result"]
+            head_result=history_call(history_head)
+            self.assertEqual(head_result,dict(h,status="head-verified",releaseAdmission=False))
+            packet=history_call(history_snapshot)
+            self.assertEqual(packet["status"],"snapshot-ready")
+            self.assertFalse(packet["releaseAdmission"])
+            self.assertEqual(replay(packet["head"],packet["anchors"],packet["events"],packet["initialReceipt"],trusted_revision=head_result["revision"],trusted_digest=head_result["digest"]),record(16))
+            self.assertEqual(history_call(lambda:history_head(B)),held)
+            self.assertEqual(history_call(lambda:history_snapshot(account=B)),held)
+            self.assertEqual(history_call(lambda:history_snapshot(revision=16)),held)
+            self.assertEqual(history_call(lambda:history_snapshot(expected="0"*64)),held)
+            for role in ("anon","authenticated","service_role","bfit_customer_receipt_gateway","bfit_training_writer","bfit_training_linker"):
+                for sig in ("customer_history_head(uuid)","customer_history_snapshot(uuid,bigint,text)"):
+                    self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(role,"bfit_account."+sig)).fetchone()["allowed"])
+            for role in ("bfit_customer_history_reader",history_gateway):
+                for table in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","bfit_training_candidate.head","bfit_training_candidate.anchor","bfit_training_candidate.event","bfit_training_candidate.initial_receipt"):
+                    self.assertFalse(db.execute("SELECT has_any_column_privilege(%s,%s,'INSERT,UPDATE') AS allowed",(role,table)).fetchone()["allowed"])
+                    self.assertFalse(db.execute("SELECT has_table_privilege(%s,%s,'DELETE,TRUNCATE,TRIGGER') AS allowed",(role,table)).fetchone()["allowed"])
+            self.assertFalse(db.execute("SELECT has_any_column_privilege(%s,'bfit_training_candidate.event','SELECT') AS allowed",(history_gateway,)).fetchone()["allowed"])
+            with db.transaction(force_rollback=True):
+                db.execute("DELETE FROM bfit_training_candidate.event WHERE revision=2")
+                self.assertEqual(history_call(history_snapshot),held)
+            with db.transaction(force_rollback=True):
+                db.execute("UPDATE bfit_training_candidate.event SET body=jsonb_set(body,'{newRaw}',to_jsonb(repeat('x',8388609))) WHERE revision=2")
+                self.assertEqual(history_call(history_snapshot),held)
+            print("BFIT_CUSTOMER_NATIVE_HISTORY_READER_PASS; actual_postgres=true; exact_replay=true; rollback_only=true; hosted=false")
             # Actual least-privilege gateway role, not a browser/public grant.
             db.execute((ROOT.parents[1]/"customer-account-gateway-role-candidate.sql").read_text())
             gateway="bfit_customer_control_gateway"
@@ -407,6 +444,7 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             self.assertEqual(append(),held)
             self.assertEqual(receipt_call(receipt)["status"],"receipt-verified")
             self.assertEqual(receipt_call(initial_lookup)["status"],"receipt-verified")
+            self.assertEqual(history_call(history_head)["status"],"head-verified")
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.anchor").fetchone()["n"],2)
             self.assertEqual(enroll()["consent"]["lifecycle"],"paused")
             resumed=control(aid,"resume",paused,True)
@@ -414,6 +452,8 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             self.assertFalse(resumed["enabled"])
             deleted=control(aid,"request-deletion",resumed,True)
             self.assertEqual(deleted["lifecycle"],"deletion-review")
+            self.assertEqual(history_call(history_head),held)
+            self.assertEqual(history_call(history_snapshot),held)
             self.assertEqual(receipt_call(initial_lookup),held)
             self.assertEqual(receipt_call(receipt),held)
             self.assertEqual(enroll(),held)
