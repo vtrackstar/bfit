@@ -1,0 +1,61 @@
+"""Local only. Synthetic key/session, actual restricted SQL transaction."""
+import os,json,secrets,subprocess
+from pathlib import Path
+from psycopg.errors import InsufficientPrivilege
+from .test_provider_sandbox_schema import A,B,X,Y
+from .test_private_session_fence_fixture import S
+from .advanced_shared_provider_head_loader_fixture import load,candidate_bytes
+def qualify_sql_append(db,snap,review,commands_raw,scope):
+    if os.environ.get("CI")!="true" or os.environ.get("BFIT_ADVANCED_PG17")!="1" or db.info.dbname!="bfit_synthetic" or db.info.host not in ("127.0.0.1","::1"):raise ValueError("isolated only")
+    root=Path(__file__).resolve().parents[1]/"provider-sandbox"
+    db.execute("CREATE SCHEMA extensions")
+    db.execute("CREATE EXTENSION pgcrypto WITH SCHEMA extensions")
+    db.execute((root/"candidates/portable_mixed_append_fixture.sql").read_text())
+    key=secrets.token_bytes(32);kid="fixture-portable-append"
+    now=db.execute("SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint").fetchone()[0]
+    db.execute("INSERT INTO bfit_mixed_key_fixture.keyring VALUES (%s,%s,%s,%s,%s,false)",(kid,key,now-1000,now+60000,now+120000))
+    sec=now//1000
+    claims=dict(sub=A,session_id=S,role="authenticated",aud="authenticated",iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",is_anonymous=False,iat=sec,exp=sec+120)
+    context=dict(account=X,subject=A,session=S,identityRevision=1,consentRevision=1,consentEpoch=1,issuedAt=now,expiresAt=now+30000,qaSessionVerified=True,writeAuthorized=False,releaseAdmission=False)
+    packet=dict(snapshot=snap,review=review,commandsRaw=commands_raw,context=context,kid=kid,now=now,fixtureKey=key.hex())
+    signed=json.loads(subprocess.check_output(["node",str(root/"check-portable-signed-append.fixture.mjs")],input=json.dumps(packet),text=True,timeout=30))
+    assert signed["releaseAdmission"] is False
+    del packet,key
+    def claims_bind(c=claims):
+        db.execute("SELECT set_config('request.jwt.claim.sub',%s,true),set_config('request.jwt.claims',%s,true)",(c["sub"],json.dumps(c)))
+    def clear():
+        db.execute("SELECT set_config('bfit.training_subject','',true),set_config('bfit.training_account','',true)")
+    def read():
+        db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
+        db.execute("SET LOCAL ROLE bfit_training_reader")
+        try:return load(db,account=X,subject=A,scope=scope,fictional=True)
+        finally:db.execute("RESET ROLE");clear()
+    def submit(p=signed):
+        db.execute("SET LOCAL ROLE authenticated")
+        try:return db.execute("SELECT public.bfit_fixture_portable_append(%s,%s,%s)",(p["envelopeRaw"],p["tag"],p["bundleRaw"])).fetchone()[0]
+        finally:db.execute("RESET ROLE")
+    clear();claims_bind();before=read()
+    hold=dict(status="review-required",releaseAdmission=False)
+    for patch in (dict(tag="0"*64),dict(bundleRaw="[]"),dict(envelopeRaw=signed["envelopeRaw"]+" ")):
+        assert submit(dict(signed,**patch))==hold
+    claims_bind(dict(claims,session_id=B));assert submit()==hold;claims_bind()
+    for sql,args in (("DELETE FROM auth.sessions WHERE id=%s",(S,)),("UPDATE bfit_training_candidate.consent SET enabled=false WHERE account_id=%s",(X,)),("UPDATE bfit_mixed_key_fixture.keyring SET revoked=true WHERE kid=%s",(kid,)),("UPDATE bfit_mixed_key_fixture.keyring SET issue_until=%s,verify_until=%s WHERE kid=%s",(now-500,now-100,kid))):
+        with db.transaction(force_rollback=True):
+            db.execute(sql,args);assert submit()==hold
+    for role,statement in (("anon","SELECT public.bfit_fixture_portable_append(NULL,NULL,NULL)"),("service_role","SELECT public.bfit_fixture_portable_append(NULL,NULL,NULL)"),("authenticated","SELECT material FROM bfit_mixed_key_fixture.keyring"),("authenticated","INSERT INTO bfit_training_candidate.event(account_id,revision) VALUES (NULL,999)")):
+        try:
+            with db.transaction():
+                db.execute("SET LOCAL ROLE "+role);db.execute(statement)
+        except InsufficientPrivilege:pass
+        else:raise AssertionError("private permission")
+    assert read()==before
+    expected=candidate_bytes(snap["stateRaw"],commands_raw)
+    with db.transaction(force_rollback=True):
+        result=submit()
+        assert result==dict(status="fixture-committed",revision=snap["revision"]+len(json.loads(commands_raw)),digest=expected["digest"],releaseAdmission=False)
+        after,rs=read()
+        assert after["stateRaw"]==expected["stateRaw"] and after["digest"]==expected["digest"] and review["batchId"] in rs
+        assert submit()==hold and read()==(after,rs)
+    assert read()==before
+    clear();db.execute("SELECT set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claims','',true),set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
+    print("PORTABLE_SIGNED_SQL_APPEND_PASS; actual_webcrypto=true; exact_readback=true; revoked_key_denied=true; synthetic_auth=true; release_admission=false")
