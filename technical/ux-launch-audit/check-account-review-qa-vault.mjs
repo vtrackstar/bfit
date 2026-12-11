@@ -7,6 +7,7 @@ import {join} from "node:path";
 import {createQaCredentialVault} from "./account-review-qa-vault.mjs";
 import {createQaReviewProvider} from "./account-review-qa-provider.mjs";
 import {assembleQaReviewService} from "./assembled-qa-review-service.mjs";
+import {createQaPkceExchange} from "./account-review-qa-pkce-exchange.mjs";
 import {buildFictionalExport} from "../provider-sandbox/attended-qa-fictional-export.fixture.mjs";
 const root=mkdtempSync(join(tmpdir(),"bfit-qa-vault-")),file=join(root,"fixture.sqlite");
 let db,now=1796990000000,n=0;
@@ -73,10 +74,32 @@ try{
  let service=assemble();
  const req=(route,body={},cookie)=>new Request(origin+path+route,{method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)});
  const admission=()=>new Request(origin+path+"context");
+ const code="dddddddd-dddd-4ddd-8ddd-dddddddddddd",verifier="a".repeat(64);
+ let exchanges=0,mode="good";
+ const exchangeFetcher=async(url,opts)=>{
+  if(url!==BASE+"/auth/v1/token?grant_type=pkce")return fetcher(url,opts);
+  exchanges++;assert.equal(opts.method,"POST");assert.equal(opts.redirect,"error");
+  assert.equal(opts.headers.authorization,undefined);
+  assert.deepEqual(JSON.parse(opts.body),{auth_code:code,code_verifier:verifier});
+  if(mode==="error")throw Error("uncertain exchange");
+  if(mode==="oversize")return json({data:"x".repeat(65537)});
+  if(mode==="cookie")return new Response(JSON.stringify({access_token:authorization.slice(7),token_type:"bearer",user:{id:subject}}),{headers:{"content-type":"application/json","set-cookie":"unexpected=1"}});
+  return json({access_token:authorization.slice(7),token_type:"bearer",refresh_token:"fictional-refresh-not-stored",user:{id:mode==="other"?account:subject}});
+ };
+ const exchange=createQaPkceExchange({publishableKey:"sb_publishable_fixture_only",qaSubject:subject,fetcher:exchangeFetcher,clock:()=>now});
+ const input={code,verifier,kind:"sign-in",expiresAtMs:now+60000};
+ ok(await exchange({...input,kind:"recover"})===null);ok(await exchange({...input,verifier:"short"})===null);
+ ok(await exchange({...input,expiresAtMs:now})===null);ok(exchanges===0);
+ for(const m of ["error","oversize","cookie","other"]){mode=m;const prior=exchanges;ok(await exchange(input)===null);ok(exchanges===prior+1);}
+ mode="good";active=false;ok(await exchange(input)===null);active=true;
+ const exchanged=await exchange(input);ok(JSON.stringify(exchanged)===JSON.stringify({authorization}));
+ ok(!JSON.stringify(exchanged).includes("fictional-refresh"));
+ console.log("BFIT_QA_PKCE_EXCHANGE_PASS; provider_fixture=true; hosted=false");
+
  ok(await service.admitVerifiedQaSession(admission(),{authorization})===null);
  let response=await service.handle(req("start",{intent:"sign-in"}));ok(response.status===409);
  response=await service.handle(req("context"));ok((await response.json()).status==="account-unavailable");
- const cookieHeader=await service.admitVerifiedQaSession(admission(),{authorization},{attended:true});
+ const cookieHeader=await service.admitVerifiedQaSession(admission(),exchanged,{attended:true});
  ok(typeof cookieHeader==="string"&&cookieHeader.includes("HttpOnly")&&!cookieHeader.includes(authorization));
  const cookie=cookieHeader.split(";")[0];
  ok(await service.admitVerifiedQaSession(admission(),{authorization},{attended:true})===null);
