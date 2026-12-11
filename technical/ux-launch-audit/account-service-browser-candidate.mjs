@@ -1,3 +1,4 @@
+import {mountAccountReviewScreen} from "./mixed-workspace-read-review.mjs";
 // Same-origin browser service boundary, review-only candidate.
 // The server must implement the routes and independently verify session,
 // ownership, CSRF and export provenance. No browser tokens or account selectors.
@@ -73,4 +74,19 @@ export function createAccountServiceBrowser({win=window,fetcher=win.fetch.bind(w
   win.removeEventListener("pagehide",pageHide);win.document.removeEventListener("visibilitychange",visible);
  }
  return Object.freeze({auth,history,dispose,releaseAdmission:false,trainingAuthorized:false});
+}
+
+// One private candidate entrypoint for the actual screen and service adapter.
+// A deployed, independently qualified server is still required.
+export function mountBrowserAccountReview({root,returnToGuest,win=root?.ownerDocument?.defaultView}={}){
+ if(typeof returnToGuest!=="function"||!win||root.ownerDocument.defaultView!==win)fail();
+ const service=createAccountServiceBrowser({win});
+ let screen=null,disposed=false;
+ function dispose(){
+  if(disposed)return;disposed=true;screen?.dispose();service.dispose();
+ }
+ try{
+  screen=mountAccountReviewScreen({root,auth:service.auth,history:service.history,returnToGuest:()=>{dispose();returnToGuest();}});
+  return Object.freeze({dispose,releaseAdmission:false,trainingAuthorized:false});
+ }catch(e){dispose();throw e;}
 }
