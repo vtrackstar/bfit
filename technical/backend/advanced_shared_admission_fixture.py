@@ -4,7 +4,7 @@ snapshot rows. A qualified replay is evidence for review, never write authorizat
 """
 from .nine_family_server_preflight import exact, integer, ident, hex_digest, rows, raw_digest
 
-PIN="09d429916aa09f9af14b458bf7f9e02850722f83"
+PIN="3affe93075c547b4ce5e3e52114ed76c3f7ce982"
 HOLD=dict(status="review-required",writeAuthorized=False,releaseAdmission=False)
 KEYS=("build","subject","tenant","epoch","baseVersion","commandId","historyDigest","commandDigest","candidateDigest","nativeDigest")
 def review(binding,*,trusted_scope,trusted_control,trusted_replay,native_before,native_after,history,command,candidate,fictional=False):
