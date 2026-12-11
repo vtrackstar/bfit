@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
+import {encodeCandidate as portableEncode} from "./portable-mixed-codec-candidate.mjs";
 import {createHostedMixedWorkoutReview} from "./hosted-mixed-workout-review-candidate.mjs";
 assert.equal(process.env.CI,"true");assert.equal(process.env.BFIT_ADVANCED_PG17,"1");
 const snapshot=JSON.parse(readFileSync(0,"utf8")),state=JSON.parse(snapshot.stateRaw);
@@ -23,7 +24,8 @@ const loadVerifiedHead=async b=>{
  assert.deepEqual(b,{account:X,subject:A,session:S,identityRevision:1,consentRevision:1,consentEpoch:1});
  return structuredClone(snapshot);
 };
-const encodeCandidate=async input=>JSON.parse(execFileSync("python",["-c","import sys,json; from technical.backend.advanced_shared_provider_head_loader_fixture import candidate_bytes; v=json.load(sys.stdin); print(json.dumps(candidate_bytes(v['stateRaw'],v['commandsRaw'])))"],{input:JSON.stringify(input),encoding:"utf8",timeout:15000}));
+const pythonEncode=async input=>JSON.parse(execFileSync("python",["-c","import sys,json; from technical.backend.advanced_shared_provider_head_loader_fixture import candidate_bytes; v=json.load(sys.stdin); print(json.dumps(candidate_bytes(v['stateRaw'],v['commandsRaw'])))"],{input:JSON.stringify(input),encoding:"utf8",timeout:15000}));
+const encodeCandidate=async input=>{const result=await portableEncode(input);assert.deepEqual(result,await pythonEncode(input));return result;};
 const review=createHostedMixedWorkoutReview({publishableKey:KEY,fetcher,clock:()=>1001000,qaAccount:X,qaSubject:A,loadVerifiedHead,encodeCandidate});
 const command={id:"fixture-post-storage-check",epoch:1,expectedVersion:state.advanced.length,type:"recovery",date:"2027-09-01",values:{sleep:7.25,fatigue:2,soreness:3}};
 const request={batchId:"fixture-provider-next-batch",baseRevision:snapshot.revision,baseDigest:snapshot.digest,commands:[command]};
