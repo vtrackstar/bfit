@@ -255,8 +255,25 @@ assert wl["recordedBouts"]==0 and wl["bouts"]==2 and wl["previousDate"]==date
 assert sorted(m["value"] for x in wl["previousAttempts"] for m in x["metrics"] if m["key"]=="load")==[58,59]
 assert workout["trainingAuthorized"] is False and workout["writeAuthorized"] is False
 print("Assigned workout preview: actual copied prescription, exact corrected prior values, no automatic result or training authorization")
+from .advanced_shared_recovery_trends_fixture import recovery_trends
+empty_recovery=recovery_trends(anchor,events,**current_args(),end_date="2027-09-07",days=7)
+assert all(x["reportedDays"]==0 and x["unreportedDays"]==7 and x["mean"] is None for x in empty_recovery["series"])
+assert evaluate(proposed("recovery",date=date,values=dict(sleep=None,fatigue=None,soreness=None)))==HOLD
+append("recovery",date=date,values=dict(sleep=7,fatigue=3,soreness=None))
+append("recovery",date=date,values=dict(sleep=8,fatigue=2,soreness=None))
+append("recovery",date=next_date,values=dict(sleep=None,fatigue=None,soreness=4))
+wellness=recovery_trends(anchor,events,**current_args(),end_date="2027-09-07",days=7)
+assert wellness["series"]==[dict(metric="sleep",unit="hours",points=[dict(date=date,value=8)],reportedDays=1,unreportedDays=6,mean=8),dict(metric="fatigue",unit="rating 1-5",points=[dict(date=date,value=2)],reportedDays=1,unreportedDays=6,mean=None),dict(metric="soreness",unit="rating 1-5",points=[dict(date=next_date,value=4)],reportedDays=1,unreportedDays=6,mean=None)]
+assert wellness["readinessScore"] is None and wellness["trainingAuthorized"] is False
+assert all(x["reportedDays"]==0 for x in recovery_trends(anchor,events,**current_args(),end_date="2027-08-31",days=7)["series"])
+for invalid in (dict(days=8,end_date=date),dict(days=7,end_date="not-date")):
+    try:recovery_trends(anchor,events,**current_args(),**invalid)
+    except ValueError:pass
+    else:raise AssertionError("invalid recovery window")
+print("Optional recovery: actual revised check-ins, per-field missing coverage, no composite readiness score, invalid requests denied")
+workout=workout_view(anchor,events,**current_args(),date=next_date,replay_day=scoped_day)
 if os.environ.get("BFIT_DASHBOARD_UI")=="1":
     output=Path("technical/advanced-dashboard-fixture/qualification-data.json")
     assert not output.exists()
-    payload=dict(format=1,workout=workout,periods={str(n):period(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)})
+    payload=dict(format=1,workout=workout,recovery={str(n):recovery_trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},periods={str(n):period(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)})
     output.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
