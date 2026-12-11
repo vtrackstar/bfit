@@ -1,0 +1,75 @@
+// Real browser qualification of private read-only review; no provider network,
+// customer records, auth token, deployment, storage or write authority.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createServer} from "node:http";
+import {chromium,firefox,webkit} from "playwright";
+const plan=JSON.parse(readFileSync("technical/provider-sandbox/attended-qa-fictional-plan.json","utf8"));
+const entry="/technical/ux-launch-audit/mixed-workspace-read-review.mjs";
+const fixture="/technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs";
+// Resolve only exact relative ESM imports from committed source, never serve
+// arbitrary repository files, credentials, fixture APIs or write routes.
+const modules=new Map();
+function collect(path){
+ if(modules.has(path))return;
+ assert(/^\/technical\/(?:ux-launch-audit|provider-sandbox|advanced-tracking)\/[a-zA-Z0-9_./-]+\.mjs$/.test(path));
+ assert(!path.split("/").includes(".."));
+ const source=readFileSync("."+path,"utf8");modules.set(path,source);
+ for(const m of source.matchAll(/(?:from\s*|import\s*)["'](\.[^"']+)["']/g)){
+  const next=new URL(m[1],"http://localhost"+path).pathname;collect(next);
+ }
+}
+collect(entry);collect(fixture);
+const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private fictional review</title><style>body{font:16px/1.5 system-ui;margin:16px}main{max-width:620px;margin:auto}label,button{display:block;margin:12px 0}button,input{font:inherit;min-height:44px;max-width:100%}button:focus-visible,input:focus-visible{outline:3px solid currentColor}</style><main id="root"></main></html>';
+const server=createServer((req,res)=>{
+ const p=req.url;const body=req.method==="GET"&&(p==="/"?html:modules.get(p));
+ res.writeHead(body?200:404,{"Content-Type":p==="/"? "text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});res.end(body||"Not found");
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const base="http://127.0.0.1:"+server.address().port;
+let cases=0;
+try{
+ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
+  const browser=await engine.launch();
+  try{
+   for(const width of [320,390,768,1200]){
+    const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
+    const page=await context.newPage();const errors=[],external=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    await page.route("**/*",r=>{if(new URL(r.request().url()).origin!==base){external.push("blocked");return r.abort();}return r.continue();});
+    try{
+     await page.goto(base);
+     await page.evaluate(async({entry,fixture,plan})=>{
+      const {buildFictionalExport}=await import(fixture);
+      const {createMixedWorkspaceReadReview,mountMixedWorkspaceReview}=await import(entry);
+      const {exportResponse,trusted}=await buildFictionalExport(plan);
+      const bridge=await createMixedWorkspaceReadReview(exportResponse,trusted);
+      let current=true;
+      const view=mountMixedWorkspaceReview({root:document.getElementById("root"),bridge,isCurrent:()=>current});
+      window.testClose=()=>{current=false;view.invalidate();};
+      window.testLate=()=>{
+       current=true;let settle;
+       const delayed={...bridge,read:()=>new Promise(r=>{settle=r;})};
+       const late=mountMixedWorkspaceReview({root:document.getElementById("root"),bridge:delayed,isCurrent:()=>current});
+       window.testResolve=async()=>{current=false;late.invalidate();settle(await bridge.read("2027-09-01"));};
+      };
+     },{entry,fixture,plan});
+     const date=page.getByLabel("Workout date"),review=page.getByRole("button",{name:"Review date"}),output=page.getByRole("region",{name:"Saved training review"});
+     await date.fill("2027-09-01");await review.focus();assert(await review.evaluate(e=>document.activeElement===e));await page.keyboard.press("Enter");
+     await output.getByText("Sleep: 7.25 hours",{exact:true}).waitFor();
+     assert(await output.getByText("Soreness: 3 / 5",{exact:true}).isVisible());
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await date.fill("2027-10-01");await review.click();await page.getByRole("status").filter({hasText:"could not be verified"}).waitFor();assert.equal(await output.textContent(),"");
+     await date.fill("2027-09-01");await review.click();await output.getByText("Sleep: 7.25 hours",{exact:true}).waitFor();
+     await page.getByRole("button",{name:"Close review"}).click();assert.equal(await output.textContent(),"");assert(await review.isDisabled());assert.equal(await date.inputValue(),"");
+     await page.evaluate(()=>window.testLate());await date.fill("2027-09-01");await review.click();await page.getByRole("status").filter({hasText:"Checking saved training"}).waitFor();
+     await page.evaluate(()=>window.testResolve());await page.getByRole("status").filter({hasText:"Review closed"}).waitFor();assert.equal(await output.textContent(),"");
+     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+     assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
+     cases++;console.log(JSON.stringify({engine:name,width,verifiedReport:true,keyboard:true,clearOnError:true,lateResponseDenied:true,storageEmpty:true,hosted:false}));
+    }finally{await context.close();}
+   }
+  }finally{await browser.close();}
+ }
+ assert.equal(cases,12);console.log("MIXED_READ_BROWSER_PASS; cases="+cases+"; private_fixture=true; hosted=false");
+}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
