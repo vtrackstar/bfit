@@ -5,6 +5,11 @@ on:
     paths:
       - 'technical/provider-sandbox/customer-native-source-subset-review.mjs'
       - 'technical/backend/customer_initial_link_review.py'
+      - 'technical/backend/customer_increment_review.py'
+      - 'technical/provider-sandbox/build-portable-increment-replay-candidate.mjs'
+      - 'technical/provider-sandbox/strength-replay-source.mjs'
+      - 'technical/provider-sandbox/hosted-native-increment-review.mjs'
+      - 'technical/app-integration/milestone-transition-review.fixture.mjs'
       - 'technical/backend/test_customer_account_session_candidate.py'
       - 'technical/backend/customer_*_executor.py'
       - 'technical/provider-sandbox/customer-native-*-candidate.sql'
@@ -55,6 +60,7 @@ jobs:
           cp -a combined-guest-release2-source account-release2-source
           node technical/provider-sandbox/build-portable-native-review.mjs
           node technical/provider-sandbox/build-request-clock-native-review-candidate.mjs
+          node technical/provider-sandbox/build-portable-increment-replay-candidate.mjs
       - name: Install pinned browser dependencies
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
