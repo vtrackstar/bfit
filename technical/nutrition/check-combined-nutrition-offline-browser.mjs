@@ -60,7 +60,8 @@ try{
  await habit.getByRole("button",{name:"Choose this habit: Pack a meal or snack"}).click();
  await habit.locator("#add-habit").click();
  await habit.getByRole("button",{name:"Mark done: Pack a meal or snack"}).click();
- await habit.getByText("Done",{exact:true}).first().waitFor();
+ await habit.locator("#status").getByText("Check-in recorded.",{exact:true}).waitFor();
+  await habit.getByRole("button",{name:"Mark done: Pack a meal or snack"}).and(habit.locator('[aria-pressed="true"]')).waitFor();
  await p.reload();await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
  await p.locator("#summary-tab").click();
  await p.getByText("Food entries today: 1",{exact:true}).waitFor();await p.getByText("Habit check-ins marked done: 1",{exact:true}).waitFor();
