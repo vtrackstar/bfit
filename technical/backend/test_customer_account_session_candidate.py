@@ -514,8 +514,22 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                         changed=dict(inc_cmd,review=dict(inc_cmd["review"],request=str(uuid4())))
                         with self.assertRaises(ControlHold):
                             with db.transaction():_execute_write_locked(db,changed,inc_check)
-                        with db.transaction():
-                            self.assertEqual(_execute_write_locked(db,inc_cmd,inc_check),{"status":"committed","revision":2,"digest":next_proof["nextDigest"],"releaseAdmission":False})
+                        def invoke_history(handle,cmd):
+                            self.assertEqual(handle.name,"history")
+                            with db.transaction():return _execute_history_locked(db,cmd)
+                        svc2=service_module.create_customer_service(enabled=True,resolve_session=lambda token:{"account":aid,"claims":c} if token==ref else None,consume_confirmation=consume_confirmation,connect_lane=open_lane,review_native=next_review,review_transition=transition_review)
+                        req2={k:v for k,v in inc_consent.items() if k not in ("subject","session")}
+                        req2["source"]=encode_source(next_source)
+                        lookup2={"operation":"increment-receipt","account":aid,"request":inc_consent["request"],"baseRevision":1,"baseDigest":proof["nextDigest"],"nextDigest":next_proof["nextDigest"],"sourceDigest":next_proof["sourceDigest"]}
+                        with patch.object(service_module,"execute_customer_history",invoke_history),patch.object(service_module,"create_customer_native_writer",invoke_writer),patch.object(service_module,"execute_customer_receipt",invoke_receipt):
+                            self.assertEqual(svc2(ref,encode_source(lookup2)),held)
+                            confirmed2=attach_confirmation(req2)
+                            result2=svc2(ref,encode_source(confirmed2))
+                            self.assertEqual(result2,{"status":"committed","revision":2,"digest":next_proof["nextDigest"],"releaseAdmission":False})
+                            self.assertEqual(svc2(ref,encode_source(confirmed2)),held)
+                            self.assertEqual(svc2(ref,encode_source(lookup2)),dict(result2,status="receipt-verified"))
+                            self.assertTrue(all(x.closed for x in opened))
+                        print("BFIT_CUSTOMER_SERVICE_RECURRING_PASS; actual_postgres_cores=true; native_worker=true; confirmation=simulated; dedicated_writer_login=false; hosted=false")
                         with db.transaction():
                             self.assertEqual(_execute_write_locked(db,inc_cmd,inc_check)["status"],"replay-noop")
                         with db.transaction():
