@@ -15,7 +15,7 @@ const a=inventory(baseline),b=inventory(combined),old=new Map(a.entries.map(e=>[
 assert.equal(next.size,b.entries.length);
 const added=b.entries.filter(e=>!old.has(e.path)),changed=b.entries.filter(e=>old.has(e.path)&&old.get(e.path).sha256!==e.sha256);
 assert.deepEqual(a.entries.filter(e=>!next.has(e.path)),[]);
-assert(added.every(e=>e.path.startsWith("nutrition/")));
+assert(added.every(e=>e.path.startsWith("nutrition/")||e.path==="assets/bfit-design.css"));
 assert.deepEqual(changed.map(e=>e.path).sort(),["app/shell.mjs","runtime/common-transaction.fixture.mjs"]);
 const rawDelta=b.stats.bytes-a.stats.bytes,gzipDelta=b.stats.gzipBytesEstimate-a.stats.gzipBytesEstimate;
 // Provisional budget for the current 125-food test cohort, not a future catalog cap.
