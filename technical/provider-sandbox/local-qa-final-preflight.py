@@ -56,18 +56,58 @@ def rehearsal(db,api,preflight,suffix):
             need(db.execute("SELECT pg_advisory_unlock(%s,%s)",LOCK).fetchone()==(True,))
             need(db.execute(CHECK_LOCK).fetchone()==(pid,False));db.rollback()
 
+
+def check_local_session(db,api,opener,token):
+    """Read-only account/session qualification, disabled endpoint and local
+    logout only. No signing keys, secret writes, consent or workout changes.
+    An unqualified token is never used to log out an unidentified account.
+    """
+    from urllib.request import Request
+    from bounded_qa_operator_assembly import qualify_local_session
+    from bounded_qa_provider_readback import BASE,PUBLIC,EDGE,HOLD
+    from bounded_qa_finalization import SESSION_COUNT
+    from bounded_qa_operator_session import ACTIVE
+    session,readback=qualify_local_session(db,opener,token,api)
+    try:
+        need(session.acquire() is True)
+        need(readback.head()==session.lease.baseline)
+        code,body=readback._post(EDGE,{"operation":"qa-runtime-status","expected":{"account":session.lease.account,"mode":"disabled"}},with_status=True)
+        need(code==503 and body==HOLD)
+        # Only the exact qualified disposable session, never global logout.
+        target=BASE+"/auth/v1/logout?scope=local"
+        req=Request(target,method="POST",headers={"apikey":PUBLIC,"Authorization":"Bearer "+token,"Accept":"application/json"})
+        with opener.open(req,timeout=12) as response:
+            need(response.geturl()==target and response.status in (200,204))
+        readback._token=None
+        def absent():
+            return db.execute(ACTIVE,(session.auth_session,session.lease.subject)).fetchone()==(0,) and db.execute(SESSION_COUNT).fetchone()==(0,)
+        need(session._read(absent) is True)
+    finally:
+        session.close()
+    need(session.closed)
+    return True
+
 def main():
     warnings.simplefilter("error",getpass.GetPassWarning)
     root=Path(__file__).resolve().parent
     db=None
     try:
+        need(sys.argv[1:] in ([],["--session-check"]))
+        session_check=sys.argv[1:]==["--session-check"]
         need(sys.stdin.isatty() and sys.stderr.isatty())
         path=root/"bfit-preflight.py";ca=root/"prod-ca-2021.crt"
         raw=path.read_bytes();need(ca.is_file() and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==BASE_BLOB)
         m=runpy.run_path(str(path))
-        need(input("Confirm exclusive local sandbox test (type VERIFIED NONSECRET ONLY): ")=="VERIFIED NONSECRET ONLY")
+        confirmation="VERIFIED DISPOSABLE SESSION ONLY" if session_check else "VERIFIED NONSECRET ONLY"
+        need(input("Confirm exclusive local sandbox test (type "+confirmation+"): ")==confirmation)
         api=m["SecretAPI"](getpass.getpass("Scoped secrets read/write PAT (local only): "))
         db=m["connect_local"](ca,True,getpass.getpass("Database password (local only): "))
+        if session_check:
+            token=getpass.getpass("Fresh disposable QA access JWT (local only): ")
+            need(check_local_session(db,api,api.opener,token) is True)
+            db=None
+            print("LOCAL_DISPOSABLE_SESSION_CHECK_PASS; activation=false; logout=verified",flush=True)
+            return 0
         control,result=rehearsal(db,api,m["preflight"],secrets.token_hex(12))
         db.close();db=None
         print("NONSECRET_LOG_CONTROL "+control,flush=True)
