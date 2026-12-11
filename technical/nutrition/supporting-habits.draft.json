@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "status": "draft-disabled",
+  "habits": [
+    {
+      "id": "support-1",
+      "version": 1,
+      "reminderCategory": "training",
+      "title": "Check your workout plan",
+      "action": "Look at your planned workout before heading out.",
+      "cue": "Before packing your gym bag.",
+      "easier": "Find the next workout.",
+      "next": "Check whether you have what you need.",
+      "why": "Knowing what's planned can make getting started easier.",
+      "reviewStatus": "draft",
+      "defaultReminder": false
+    },
+    {
+      "id": "support-2",
+      "version": 1,
+      "reminderCategory": "training",
+      "title": "Get your workout gear ready",
+      "action": "Put the gear you need for your planned workout somewhere easy to find.",
+      "cue": "When getting ready for tomorrow.",
+      "easier": "Set out one item.",
+      "next": "Pack the rest when it suits you.",
+      "why": "Preparing ahead can reduce the number of things you need to do before training.",
+      "reviewStatus": "draft",
+      "defaultReminder": false
+    },
+    {
+      "id": "support-3",
+      "version": 1,
+      "reminderCategory": "training",
+      "title": "Record your workout",
+      "action": "If you want to track your training, record what you actually did in your existing workout log.",
+      "cue": "After your workout.",
+      "easier": "Record the workout name.",
+      "next": "Add the details you want to keep.",
+      "why": "A record can help you remember what you did.",
+      "reviewStatus": "draft",
+      "defaultReminder": false
+    },
+    {
+      "id": "support-4",
+      "version": 1,
+      "reminderCategory": "recovery",
+      "title": "Make room for your planned rest",
+      "action": "Check your schedule and leave room for the rest already included in your training plan.",
+      "cue": "When looking at tomorrow's plans.",
+      "easier": "Find your planned rest time.",
+      "next": "Keep a backup time if plans change.",
+      "why": "Planning rest can help keep your existing training routine manageable.",
+      "reviewStatus": "draft",
+      "defaultReminder": false
+    },
+    {
+      "id": "support-5",
+      "version": 1,
+      "reminderCategory": "routine",
+      "title": "Get ready for tomorrow",
+      "action": "Choose one thing you can prepare today to make tomorrow easier.",
+      "cue": "Before you finish your day.",
+      "easier": "Choose one item or task.",
+      "next": "Get it ready if you have time.",
+      "why": "A small preparation can make a busy morning easier.",
+      "reviewStatus": "draft",
+      "defaultReminder": false
+    },
+    {
+      "id": "support-6",
+      "version": 1,
+      "reminderCategory": "reflection",
+      "title": "Review what worked today",
+      "action": "Think about one thing that made your day easier and one thing you might change.",
+      "cue": "At a time you choose.",
+      "easier": "Name one thing that helped.",
+      "next": "Choose one adjustment for tomorrow.",
+      "why": "A quick review can help you decide which routines are worth keeping.",
+      "reviewStatus": "draft",
+      "defaultReminder": false
+    }
+  ]
+}

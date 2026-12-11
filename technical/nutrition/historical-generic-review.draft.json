@@ -1,0 +1,1938 @@
+{
+  "schema": 1,
+  "status": "provisional-historical-reference-options",
+  "releaseAdmission": false,
+  "source": "Original Food Database A3:F168, generic rows only; mixed header g or mL or Qty, no individual unit field. No historical records marked completed.",
+  "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+  "counts": {
+    "rows": 59,
+    "completed": 0,
+    "unitUnresolved": 59,
+    "explicitPreparation": 5,
+    "volumeComparisonWithheld": 1
+  },
+  "rows": [
+    {
+      "row": 6,
+      "name": "Almonds",
+      "quantity": 28,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 160,
+        "fat_g": 14,
+        "carbs_g": 6,
+        "protein_g": 6
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-170567",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 162.12,
+            "fat_g": 13.9804,
+            "carbs_g": 6.034,
+            "protein_g": 5.922
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 7,
+      "name": "Apple",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 52,
+        "fat_g": 0.2,
+        "carbs_g": 14,
+        "protein_g": 0.3
+      },
+      "status": "provisional-options-only",
+      "reason": "Generic with-skin reference; cultivar and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-171688",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 52,
+            "fat_g": 0.17,
+            "carbs_g": 13.81,
+            "protein_g": 0.26
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 9,
+      "name": "Asparagus",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 20,
+        "fat_g": 0.2,
+        "carbs_g": 3.7,
+        "protein_g": 2.2
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168389",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 20,
+            "fat_g": 0.12,
+            "carbs_g": 3.88,
+            "protein_g": 2.2
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 10,
+      "name": "Avocado",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 160,
+        "fat_g": 15,
+        "carbs_g": 9,
+        "protein_g": 2
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-171705",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 160,
+            "fat_g": 14.66,
+            "carbs_g": 8.53,
+            "protein_g": 2
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 12,
+      "name": "Banana",
+      "quantity": 105,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 105,
+        "fat_g": 0.4,
+        "carbs_g": 27,
+        "protein_g": 1.3
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-173944",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 93.45,
+            "fat_g": 0.3465,
+            "carbs_g": 23.982,
+            "protein_g": 1.1445
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 19,
+      "name": "Broccoli",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 34,
+        "fat_g": 0.4,
+        "carbs_g": 7,
+        "protein_g": 3.7
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-170379",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 34,
+            "fat_g": 0.37,
+            "carbs_g": 6.64,
+            "protein_g": 2.82
+          }
+        },
+        {
+          "candidateId": "usda-169967",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 35,
+            "fat_g": 0.41,
+            "carbs_g": 7.18,
+            "protein_g": 2.38
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 20,
+      "name": "Brown Rice",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 111,
+        "fat_g": 0.9,
+        "carbs_g": 23,
+        "protein_g": 2.6
+      },
+      "status": "provisional-options-only",
+      "reason": "Cooked medium/long-grain options only; preparation and original unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168875",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 112,
+            "fat_g": 0.83,
+            "carbs_g": 23.51,
+            "protein_g": 2.32
+          }
+        },
+        {
+          "candidateId": "usda-169704",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 123,
+            "fat_g": 0.97,
+            "carbs_g": 25.58,
+            "protein_g": 2.74
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 21,
+      "name": "Brown Rice (Cooked)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 111,
+        "fat_g": 0.9,
+        "carbs_g": 23,
+        "protein_g": 2.6
+      },
+      "status": "provisional-options-only",
+      "reason": "Original explicitly cooked; grain type and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168875",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 112,
+            "fat_g": 0.83,
+            "carbs_g": 23.51,
+            "protein_g": 2.32
+          }
+        },
+        {
+          "candidateId": "usda-169704",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 123,
+            "fat_g": 0.97,
+            "carbs_g": 25.58,
+            "protein_g": 2.74
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 22,
+      "name": "Brussels Sprouts",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 43,
+        "fat_g": 0.3,
+        "carbs_g": 9,
+        "protein_g": 3.4
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-170383",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 43,
+            "fat_g": 0.3,
+            "carbs_g": 8.95,
+            "protein_g": 3.38
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 25,
+      "name": "Cabbage",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 25,
+        "fat_g": 0.1,
+        "carbs_g": 5.8,
+        "protein_g": 1.3
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169975",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 25,
+            "fat_g": 0.1,
+            "carbs_g": 5.8,
+            "protein_g": 1.28
+          }
+        },
+        {
+          "candidateId": "usda-169976",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 23,
+            "fat_g": 0.06,
+            "carbs_g": 5.51,
+            "protein_g": 1.27
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 27,
+      "name": "Carrot (Raw)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 41,
+        "fat_g": 0.2,
+        "carbs_g": 9.6,
+        "protein_g": 0.9
+      },
+      "status": "provisional-options-only",
+      "reason": "Preparation explicit in original name; exact original unit and variant remain unverified.",
+      "options": [
+        {
+          "candidateId": "usda-170393",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 41,
+            "fat_g": 0.24,
+            "carbs_g": 9.58,
+            "protein_g": 0.93
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 28,
+      "name": "Carrots",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 41,
+        "fat_g": 0.2,
+        "carbs_g": 9.6,
+        "protein_g": 0.9
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-170393",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 41,
+            "fat_g": 0.24,
+            "carbs_g": 9.58,
+            "protein_g": 0.93
+          }
+        },
+        {
+          "candidateId": "usda-170394",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 35,
+            "fat_g": 0.18,
+            "carbs_g": 8.22,
+            "protein_g": 0.76
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 30,
+      "name": "Cassava (Yuca)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 160,
+        "fat_g": 0.3,
+        "carbs_g": 38,
+        "protein_g": 1.4
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169985",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 160,
+            "fat_g": 0.28,
+            "carbs_g": 38.06,
+            "protein_g": 1.36
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 31,
+      "name": "Cauliflower",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 25,
+        "fat_g": 0.3,
+        "carbs_g": 5,
+        "protein_g": 1.9
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169986",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 25,
+            "fat_g": 0.28,
+            "carbs_g": 4.97,
+            "protein_g": 1.92
+          }
+        },
+        {
+          "candidateId": "usda-170397",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 23,
+            "fat_g": 0.45,
+            "carbs_g": 4.11,
+            "protein_g": 1.84
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 35,
+      "name": "Cherries",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 50,
+        "fat_g": 0.3,
+        "carbs_g": 12,
+        "protein_g": 1
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-171719",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 63,
+            "fat_g": 0.2,
+            "carbs_g": 16.01,
+            "protein_g": 1.06
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 38,
+      "name": "Chicken Breast",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 165,
+        "fat_g": 3.6,
+        "carbs_g": 0,
+        "protein_g": 31
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-171477",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 165,
+            "fat_g": 3.57,
+            "carbs_g": 0,
+            "protein_g": 31.02
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 40,
+      "name": "Chicken Thighs",
+      "quantity": 116,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 206,
+        "fat_g": 10,
+        "carbs_g": 0,
+        "protein_g": 26
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-172388",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 207.64,
+            "fat_g": 9.454,
+            "carbs_g": 0,
+            "protein_g": 28.7216
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 45,
+      "name": "Coconut Oil",
+      "quantity": 15,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 130,
+        "fat_g": 14,
+        "carbs_g": 0,
+        "protein_g": 0
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-171412",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 133.8,
+            "fat_g": 14.859,
+            "carbs_g": 0,
+            "protein_g": 0
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 48,
+      "name": "Cottage Cheese",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 98,
+        "fat_g": 4.3,
+        "carbs_g": 3.4,
+        "protein_g": 11.1
+      },
+      "status": "provisional-options-only",
+      "reason": "Original fat percentage unspecified; low-fat reference only, no equivalence.",
+      "options": [
+        {
+          "candidateId": "usda-172182",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 81,
+            "fat_g": 2.27,
+            "carbs_g": 4.76,
+            "protein_g": 10.45
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 50,
+      "name": "Cucumber",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 16,
+        "fat_g": 0.1,
+        "carbs_g": 3.6,
+        "protein_g": 0.7
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168409",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 15,
+            "fat_g": 0.11,
+            "carbs_g": 3.63,
+            "protein_g": 0.65
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 54,
+      "name": "Egg (Large)",
+      "quantity": 50,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 72,
+        "fat_g": 5,
+        "carbs_g": 0.4,
+        "protein_g": 6.3
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-171287",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 71.5,
+            "fat_g": 4.755,
+            "carbs_g": 0.36,
+            "protein_g": 6.28
+          }
+        },
+        {
+          "candidateId": "usda-173424",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 77.5,
+            "fat_g": 5.305,
+            "carbs_g": 0.56,
+            "protein_g": 6.29
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 56,
+      "name": "Eggplant",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 25,
+        "fat_g": 0.2,
+        "carbs_g": 6,
+        "protein_g": 1
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169228",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 25,
+            "fat_g": 0.18,
+            "carbs_g": 5.88,
+            "protein_g": 0.98
+          }
+        },
+        {
+          "candidateId": "usda-169229",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 35,
+            "fat_g": 0.23,
+            "carbs_g": 8.73,
+            "protein_g": 0.83
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 67,
+      "name": "Grapes",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 70,
+        "fat_g": 0.2,
+        "carbs_g": 18,
+        "protein_g": 0.7
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-174683",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 69,
+            "fat_g": 0.16,
+            "carbs_g": 18.1,
+            "protein_g": 0.72
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 68,
+      "name": "Greek Yogurt",
+      "quantity": 170,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 80,
+        "fat_g": 0,
+        "carbs_g": 6,
+        "protein_g": 14
+      },
+      "status": "provisional-options-only",
+      "reason": "Fat percentage, brand and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-170894",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 100.3,
+            "fat_g": 0.663,
+            "carbs_g": 6.12,
+            "protein_g": 17.323
+          }
+        },
+        {
+          "candidateId": "usda-170903",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 124.1,
+            "fat_g": 3.264,
+            "carbs_g": 6.698,
+            "protein_g": 16.915
+          }
+        },
+        {
+          "candidateId": "usda-171304",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 164.9,
+            "fat_g": 8.5,
+            "carbs_g": 6.766,
+            "protein_g": 15.3
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 72,
+      "name": "Ground Beef (90% lean)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 250,
+        "fat_g": 15,
+        "carbs_g": 0,
+        "protein_g": 26
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-174030",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 176,
+            "fat_g": 10,
+            "carbs_g": 0,
+            "protein_g": 20
+          }
+        },
+        {
+          "candidateId": "usda-174031",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 217,
+            "fat_g": 11.75,
+            "carbs_g": 0,
+            "protein_g": 26.11
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 75,
+      "name": "Guava",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 68,
+        "fat_g": 0.9,
+        "carbs_g": 17,
+        "protein_g": 1
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-173044",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 68,
+            "fat_g": 0.95,
+            "carbs_g": 14.32,
+            "protein_g": 2.55
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 80,
+      "name": "Hard Boiled Eggs",
+      "quantity": 50,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 77,
+        "fat_g": 5.3,
+        "carbs_g": 0.6,
+        "protein_g": 6.3
+      },
+      "status": "provisional-options-only",
+      "reason": "Preparation explicit in original name; exact original unit and variant remain unverified.",
+      "options": [
+        {
+          "candidateId": "usda-173424",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 77.5,
+            "fat_g": 5.305,
+            "carbs_g": 0.56,
+            "protein_g": 6.29
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 89,
+      "name": "Kale",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 49,
+        "fat_g": 0.9,
+        "carbs_g": 9,
+        "protein_g": 4.3
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168421",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 35,
+            "fat_g": 1.49,
+            "carbs_g": 4.42,
+            "protein_g": 2.92
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 92,
+      "name": "Kiwi",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 61,
+        "fat_g": 0.5,
+        "carbs_g": 15,
+        "protein_g": 1.1
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168153",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 61,
+            "fat_g": 0.52,
+            "carbs_g": 14.66,
+            "protein_g": 1.14
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 97,
+      "name": "Mango",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 60,
+        "fat_g": 0.4,
+        "carbs_g": 15,
+        "protein_g": 0.8
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169910",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 60,
+            "fat_g": 0.38,
+            "carbs_g": 14.98,
+            "protein_g": 0.82
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 100,
+      "name": "Milk (Whole)",
+      "quantity": 240,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 150,
+        "fat_g": 8,
+        "carbs_g": 12,
+        "protein_g": 8
+      },
+      "status": "provisional-options-only",
+      "reason": "Historical quantity may be volume; do not apply grams as mL.",
+      "options": [
+        {
+          "candidateId": "usda-171265",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": null
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 101,
+      "name": "Mushrooms",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 22,
+        "fat_g": 0.3,
+        "carbs_g": 3.3,
+        "protein_g": 3.1
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169251",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 22,
+            "fat_g": 0.34,
+            "carbs_g": 3.26,
+            "protein_g": 3.09
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 103,
+      "name": "Oats",
+      "quantity": 40,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 150,
+        "fat_g": 2.5,
+        "carbs_g": 27,
+        "protein_g": 5
+      },
+      "status": "provisional-options-only",
+      "reason": "Dry versus cooked reference options; original unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-173904",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 151.6,
+            "fat_g": 2.608,
+            "carbs_g": 27.08,
+            "protein_g": 5.26
+          }
+        },
+        {
+          "candidateId": "usda-173905",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 28.4,
+            "fat_g": 0.608,
+            "carbs_g": 4.8,
+            "protein_g": 1.016
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 104,
+      "name": "Oats (Rolled)",
+      "quantity": 40,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 150,
+        "fat_g": 2.5,
+        "carbs_g": 27,
+        "protein_g": 5
+      },
+      "status": "provisional-options-only",
+      "reason": "Regular/quick dry versus cooked options; original preparation and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-173904",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 151.6,
+            "fat_g": 2.608,
+            "carbs_g": 27.08,
+            "protein_g": 5.26
+          }
+        },
+        {
+          "candidateId": "usda-173905",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 28.4,
+            "fat_g": 0.608,
+            "carbs_g": 4.8,
+            "protein_g": 1.016
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 105,
+      "name": "Okra",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 33,
+        "fat_g": 0.2,
+        "carbs_g": 7.5,
+        "protein_g": 2
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169260",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 33,
+            "fat_g": 0.19,
+            "carbs_g": 7.45,
+            "protein_g": 1.93
+          }
+        },
+        {
+          "candidateId": "usda-169261",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 22,
+            "fat_g": 0.21,
+            "carbs_g": 4.51,
+            "protein_g": 1.87
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 106,
+      "name": "Orange",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 47,
+        "fat_g": 0.1,
+        "carbs_g": 12,
+        "protein_g": 0.9
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169097",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 47,
+            "fat_g": 0.12,
+            "carbs_g": 11.75,
+            "protein_g": 0.94
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 110,
+      "name": "Peanut Butter",
+      "quantity": 32,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 190,
+        "fat_g": 16,
+        "carbs_g": 7,
+        "protein_g": 8
+      },
+      "status": "provisional-options-only",
+      "reason": "Salted and unsalted generic options; product and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-172470",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 191.36,
+            "fat_g": 16.4352,
+            "carbs_g": 7.1392,
+            "protein_g": 7.1072
+          }
+        },
+        {
+          "candidateId": "usda-174266",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 191.36,
+            "fat_g": 16.4352,
+            "carbs_g": 7.1392,
+            "protein_g": 7.1072
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 112,
+      "name": "Pear",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 57,
+        "fat_g": 0.2,
+        "carbs_g": 15,
+        "protein_g": 0.4
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169118",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 57,
+            "fat_g": 0.14,
+            "carbs_g": 15.23,
+            "protein_g": 0.36
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 113,
+      "name": "Pear",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 57,
+        "fat_g": 0.2,
+        "carbs_g": 15,
+        "protein_g": 0.4
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169118",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 57,
+            "fat_g": 0.14,
+            "carbs_g": 15.23,
+            "protein_g": 0.36
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 115,
+      "name": "Pineapple",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 50,
+        "fat_g": 0.1,
+        "carbs_g": 13,
+        "protein_g": 0.5
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169124",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 50,
+            "fat_g": 0.12,
+            "carbs_g": 13.12,
+            "protein_g": 0.54
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 119,
+      "name": "Pomegranate",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 83,
+        "fat_g": 1.2,
+        "carbs_g": 19,
+        "protein_g": 1.7
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169134",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 83,
+            "fat_g": 1.17,
+            "carbs_g": 18.7,
+            "protein_g": 1.67
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 120,
+      "name": "Pomegranate",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 83,
+        "fat_g": 1.2,
+        "carbs_g": 19,
+        "protein_g": 1.7
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169134",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 83,
+            "fat_g": 1.17,
+            "carbs_g": 18.7,
+            "protein_g": 1.67
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 135,
+      "name": "Quinoa",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 120,
+        "fat_g": 1.9,
+        "carbs_g": 21.3,
+        "protein_g": 4.1
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168917",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 120,
+            "fat_g": 1.92,
+            "carbs_g": 21.3,
+            "protein_g": 4.4
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 139,
+      "name": "Salmon",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 208,
+        "fat_g": 13,
+        "carbs_g": 0,
+        "protein_g": 22
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-175167",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 208,
+            "fat_g": 13.42,
+            "carbs_g": 0,
+            "protein_g": 20.42
+          }
+        },
+        {
+          "candidateId": "usda-175168",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 206,
+            "fat_g": 12.35,
+            "carbs_g": 0,
+            "protein_g": 22.1
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 140,
+      "name": "Sapodilla (Chiku)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 83,
+        "fat_g": 1.1,
+        "carbs_g": 22,
+        "protein_g": 1
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-167759",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 83,
+            "fat_g": 1.1,
+            "carbs_g": 19.96,
+            "protein_g": 0.44
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 142,
+      "name": "Shrimp",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 99,
+        "fat_g": 0.3,
+        "carbs_g": 0.2,
+        "protein_g": 24
+      },
+      "status": "provisional-options-only",
+      "reason": "Cooked options differ; species, additives, preparation and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-171971",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 119,
+            "fat_g": 1.7,
+            "carbs_g": 1.52,
+            "protein_g": 22.78
+          }
+        },
+        {
+          "candidateId": "usda-175180",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 99,
+            "fat_g": 0.28,
+            "carbs_g": 0.2,
+            "protein_g": 23.98
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 144,
+      "name": "Soursop (Guanabana)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 66,
+        "fat_g": 0.3,
+        "carbs_g": 17,
+        "protein_g": 1
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-167761",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 66,
+            "fat_g": 0.3,
+            "carbs_g": 16.84,
+            "protein_g": 1
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 147,
+      "name": "Spinach",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 23,
+        "fat_g": 0.4,
+        "carbs_g": 3.6,
+        "protein_g": 2.9
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168462",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 23,
+            "fat_g": 0.39,
+            "carbs_g": 3.63,
+            "protein_g": 2.86
+          }
+        },
+        {
+          "candidateId": "usda-168463",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 23,
+            "fat_g": 0.26,
+            "carbs_g": 3.75,
+            "protein_g": 2.97
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 148,
+      "name": "Strawberries",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 32,
+        "fat_g": 0.3,
+        "carbs_g": 7.7,
+        "protein_g": 0.7
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-167762",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 32,
+            "fat_g": 0.3,
+            "carbs_g": 7.68,
+            "protein_g": 0.67
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 149,
+      "name": "Strawberries",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 32,
+        "fat_g": 0.3,
+        "carbs_g": 7.7,
+        "protein_g": 0.7
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-167762",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 32,
+            "fat_g": 0.3,
+            "carbs_g": 7.68,
+            "protein_g": 0.67
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 151,
+      "name": "Sweet Corn (Cooked)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 96,
+        "fat_g": 1.5,
+        "carbs_g": 19,
+        "protein_g": 3.4
+      },
+      "status": "provisional-options-only",
+      "reason": "Preparation explicit in original name; exact original unit and variant remain unverified.",
+      "options": [
+        {
+          "candidateId": "usda-169999",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 96,
+            "fat_g": 1.5,
+            "carbs_g": 20.98,
+            "protein_g": 3.41
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 152,
+      "name": "Sweet Plantains",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 150,
+        "fat_g": 0.3,
+        "carbs_g": 35,
+        "protein_g": 2
+      },
+      "status": "provisional-options-only",
+      "reason": "Yellow raw, baked and restaurant fried options; historical recipe/preparation and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169130",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 122,
+            "fat_g": 0.35,
+            "carbs_g": 31.89,
+            "protein_g": 1.3
+          }
+        },
+        {
+          "candidateId": "usda-169131",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 155,
+            "fat_g": 0.16,
+            "carbs_g": 41.37,
+            "protein_g": 1.52
+          }
+        },
+        {
+          "candidateId": "usda-168200",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 236,
+            "fat_g": 7.51,
+            "carbs_g": 40.77,
+            "protein_g": 1.42
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 153,
+      "name": "Sweet Potatoes",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 86,
+        "fat_g": 0.1,
+        "carbs_g": 20,
+        "protein_g": 1.6
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168482",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 86,
+            "fat_g": 0.05,
+            "carbs_g": 20.12,
+            "protein_g": 1.57
+          }
+        },
+        {
+          "candidateId": "usda-168483",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 90,
+            "fat_g": 0.15,
+            "carbs_g": 20.71,
+            "protein_g": 2.01
+          }
+        },
+        {
+          "candidateId": "usda-168484",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 76,
+            "fat_g": 0.14,
+            "carbs_g": 17.72,
+            "protein_g": 1.37
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 156,
+      "name": "Taro",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 142,
+        "fat_g": 0.1,
+        "carbs_g": 34,
+        "protein_g": 1.5
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169308",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 112,
+            "fat_g": 0.2,
+            "carbs_g": 26.46,
+            "protein_g": 1.5
+          }
+        },
+        {
+          "candidateId": "usda-168486",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 142,
+            "fat_g": 0.11,
+            "carbs_g": 34.6,
+            "protein_g": 0.52
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 157,
+      "name": "Tilapia (Cooked)",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 128,
+        "fat_g": 2.7,
+        "carbs_g": 0,
+        "protein_g": 26
+      },
+      "status": "provisional-options-only",
+      "reason": "Preparation explicit in original name; exact original unit and variant remain unverified.",
+      "options": [
+        {
+          "candidateId": "usda-175177",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 128,
+            "fat_g": 2.65,
+            "carbs_g": 0,
+            "protein_g": 26.15
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 159,
+      "name": "Tomatoes",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 18,
+        "fat_g": 0.2,
+        "carbs_g": 3.9,
+        "protein_g": 0.9
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-170457",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 18,
+            "fat_g": 0.2,
+            "carbs_g": 3.89,
+            "protein_g": 0.88
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 162,
+      "name": "Walnuts",
+      "quantity": 28,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 200,
+        "fat_g": 20,
+        "carbs_g": 4,
+        "protein_g": 5
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-170187",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "as-sold",
+          "comparisonIfGrams": {
+            "kcal": 183.12,
+            "fat_g": 18.2588,
+            "carbs_g": 3.8388,
+            "protein_g": 4.2644
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 166,
+      "name": "Zucchini",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 17,
+        "fat_g": 0.3,
+        "carbs_g": 3.1,
+        "protein_g": 1.2
+      },
+      "status": "provisional-options-only",
+      "reason": "Possible generic source, original preparation/variant and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-169291",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 17,
+            "fat_g": 0.32,
+            "carbs_g": 3.11,
+            "protein_g": 1.21
+          }
+        }
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "row": 168,
+      "name": "Sweet Potatoes",
+      "quantity": 100,
+      "historicalUnit": null,
+      "historicalMacros": {
+        "kcal": 86,
+        "fat_g": 0.1,
+        "carbs_g": 20,
+        "protein_g": 1.6
+      },
+      "status": "provisional-options-only",
+      "reason": "Multiple preparation options; exact historical identity and unit unresolved.",
+      "options": [
+        {
+          "candidateId": "usda-168482",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "raw",
+          "comparisonIfGrams": {
+            "kcal": 86,
+            "fat_g": 0.05,
+            "carbs_g": 20.12,
+            "protein_g": 1.57
+          }
+        },
+        {
+          "candidateId": "usda-168483",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 90,
+            "fat_g": 0.15,
+            "carbs_g": 20.71,
+            "protein_g": 2.01
+          }
+        },
+        {
+          "candidateId": "usda-168484",
+          "version": "2018-04-2019-04-01-e1008",
+          "preparation": "cooked",
+          "comparisonIfGrams": {
+            "kcal": 76,
+            "fat_g": 0.14,
+            "carbs_g": 17.72,
+            "protein_g": 1.37
+          }
+        }
+      ],
+      "releaseAdmission": false
+    }
+  ]
+}
