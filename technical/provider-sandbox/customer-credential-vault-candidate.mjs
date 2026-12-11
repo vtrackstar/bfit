@@ -11,7 +11,7 @@ const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys
 const valid=b=>exact(b,F)&&hex(b.ref)&&[b.account,b.subject,b.session].every(uuid)&&b.account!==b.subject&&[b.generation,b.issuedAt,b.expiresAt,b.localUntil].every(int)&&b.generation<Number.MAX_SAFE_INTEGER&&b.expiresAt>b.issuedAt&&b.expiresAt-b.issuedAt<=3600;
 const same=(a,b)=>valid(a)&&valid(b)&&F.every(k=>a[k]===b[k]);
 const auth=x=>typeof x==="string"&&x.length<=8200&&/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(x);
-const refresh=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{16,512}$/.test(x);
+const refresh=x=>typeof x==="string"&&/^(?:[a-z0-9]{12}|[A-Za-z0-9_-]{13,512})$/.test(x);
 const pair=v=>exact(v,["binding","authorization","refreshToken"])&&valid(v.binding)&&auth(v.authorization)&&refresh(v.refreshToken);
 const enc=new TextEncoder(),dec=new TextDecoder("utf-8",{fatal:true});
 const aad=b=>enc.encode(JSON.stringify(["bfit-customer-credential-v1",...F.map(k=>b[k])]));
