@@ -21,9 +21,12 @@ export async function createControlledMixedRuntime({readEnv=()=>undefined,fetche
   if(mode!=="read-only"&&mode!=="qa-write")return disabled();
   const publishableKey=get("PUBLISHABLE_KEY"),qaAccount=get("ACCOUNT"),qaSubject=get("SUBJECT");
   if(!/^sb_publishable_[A-Za-z0-9_-]{8,200}$/.test(publishableKey??"")||!UUID.test(qaAccount??"")||!UUID.test(qaSubject??""))return disabled();
-  const config={enabled:true,publishableKey,qaAccount,qaSubject,fetcher,clock,writeEnabled:false};
-  // Read-only retains receipt/export routes after write shutdown. Restore review
-  // changes metadata and requires the separately scoped write gate.
+  const privacy=get("PRIVACY_REVIEW");
+  if(privacy!==undefined&&privacy!==""&&privacy!=="disabled"&&privacy!=="enabled")return disabled();
+  // Independent opt-in for metadata review; staged SQL must separately admit it.
+  const config={enabled:true,publishableKey,qaAccount,qaSubject,fetcher,clock,writeEnabled:false,restoreAllowed:()=>privacy==="enabled"};
+  // Read-only retains receipt/export routes after write shutdown. Optional
+  // privacy-review mode changes only bounded metadata, never training history.
   if(mode==="read-only")return createMixedHttp(config);
   const start=int(get("WRITE_FROM_MS")),end=int(get("WRITE_UNTIL_MS")),now=clock();
   if(!Number.isSafeInteger(now)||start>now||now>=end||end-start>MAX_WRITE_WINDOW_MS)return disabled();

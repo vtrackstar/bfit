@@ -25,4 +25,18 @@ check((await h(req({operation:"restore-review",review:{operation:"preview",revis
 now=time+1;check((await h(req())).status===409,"expiry latch");
 now=time;const backwards=await handler({});now=time-1;check((await backwards(req())).status===409,"clock rollback");now=time+1;check((await backwards(req())).status===409,"rollback latch");
 check(calls===2,"expiry and rollback write denials network-free");
+// Independent privacy mode does not read signer material, and still requires
+// an authenticated provider session and separate SQL permission.
+now=time;reads=[];const privacy=await handler({MODE:"read-only",PRIVACY_REVIEW:"enabled"});
+check(!reads.some(k=>/KEY_HEX|KID|WRITE_/.test(k)),"privacy mode no signer");
+const review={operation:"restore-review",review:{operation:"preview",revision:2,digest:"0".repeat(64),device:valid.SUBJECT,observationDigest:"0".repeat(64),handle:null,explicit:false}};
+check((await privacy(req())).status===409,"privacy append held");
+check((await privacy(req(review))).status===409,"privacy denied by provider");
+check(calls===3,"privacy reaches provider");
+const separate=await handler({PRIVACY_REVIEW:"enabled"});
+now=time+60000;check((await separate(req())).status===409,"write expiry independent of privacy");
+check((await separate(req(review))).status===409,"privacy retained after expiry, provider denial");
+check(calls===4,"privacy transport survives write shutdown");
+const invalid=await handler({MODE:"read-only",PRIVACY_REVIEW:"true"});
+check((await invalid(req())).status===503,"invalid privacy config held");
 console.log("MIXED_ACTIVATION_CONFIG_PASS; synthetic_only=true; deployed=false; release_admission=false");
