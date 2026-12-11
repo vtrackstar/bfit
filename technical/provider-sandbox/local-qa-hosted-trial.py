@@ -5,7 +5,7 @@ result-log custody and exact isolated runtime deployment are verified. No
 command-line override, secret output, unattended execution or retry.
 Default build stops before credentials or network. No customer activation.
 """
-import hashlib, json, os, re, secrets, sys, uuid
+import hashlib, json, os, re, secrets, sys, time, uuid
 from pathlib import Path
 from bounded_qa_operator_core import require, Hold, integer, digest
 from bounded_qa_operator_assembly import qualify_local_session, run_attended
@@ -19,11 +19,16 @@ EDGE="bfit-mixed-workout-qa"
 BUNDLE="a56d656dc28efd52aa108727f5a9de3570a4c1a82afb2caf916df5fcada325d9"
 BASE_BLOB="d6252127953d040ee28bf1fcec211f5a3cb961ab"
 
+def helper_blob(raw):
+    # Git blob header uses one NUL byte, not a literal backslash and zero.
+    return hashlib.sha1(b"blob "+str(len(raw)).encode()+bytes((0,))+raw).hexdigest()
+
 def approved_evidence(raw,pin,now):
     require(digest(pin) and isinstance(raw,bytes) and len(raw)<=16384 and hashlib.sha256(raw).hexdigest()==pin,"reviewed evidence pin required")
-    v=strict_json(raw)
+    try:v=strict_json(raw)
+    except (ValueError,TypeError):raise Hold("reviewed evidence JSON") from None
     fields={"schema","project","function","bundle","runtimeVersion","custodyEvidence","deploymentEvidence","reviewedAtMs","expiresAtMs","activation","scope"}
-    require(isinstance(v,dict) and set(v)==fields and v["schema"]==1,"approval shape")
+    require(isinstance(v,dict) and set(v)==fields and type(v["schema"]) is int and v["schema"]==1,"approval shape")
     require((v["project"],v["function"],v["bundle"],v["scope"])==(PROJECT,EDGE,BUNDLE,"single-disposable-hosted-trial") and v["activation"] is True,"exact approval scope")
     require(type(v["runtimeVersion"]) is int and v["runtimeVersion"]>=1 and all(digest(v[k]) for k in ("custodyEvidence","deploymentEvidence")),"reviewed evidence references")
     start,end=v["reviewedAtMs"],v["expiresAtMs"]
@@ -35,6 +40,8 @@ def execute(db,api,opener,token,approval_raw,journal,*,confirmed=False):
     Does not establish external evidence itself. No automatic retry.
     """
     require(confirmed is True and digest(APPROVAL_SHA256),"reviewed attended approval")
+    # Reject missing, malformed or expired evidence BEFORE any bootstrap I/O.
+    approved_evidence(approval_raw,APPROVAL_SHA256,int(time.time()*1000))
     session,readback=qualify_local_session(db,opener,token,api)
     approval=approved_evidence(approval_raw,APPROVAL_SHA256,readback.now())
     # A short-lived reviewed approval must cover the entire bounded lease.
@@ -43,7 +50,9 @@ def execute(db,api,opener,token,approval_raw,journal,*,confirmed=False):
         return approval["reviewedAtMs"]<=now<approval["expiresAtMs"] and lease.deadline<=approval["expiresAtMs"] and approval["activation"] is True
     require(custody(session.lease),"approval window too short")
     device=str(uuid.uuid4())
-    # Fictional observation only: server review does not prove local destination.
+    # Synthetic binding for the QA metadata-only copy review, not a claim of
+    # destination inspection. RecoveryTransport requires destinationVerified,
+    # restoreAuthorized and applyAuthorized to remain false.
     observation=hashlib.sha256(("bfit-fictional-empty-review:"+device).encode()).hexdigest()
     return run_attended(session,readback,api,device,observation,custody,journal,confirmed=True)
 
@@ -81,7 +90,7 @@ def main():
         ca=root/"prod-ca-2021.crt";helper=root/"bfit-preflight.py"
         require(ca.is_file() and not ca.is_symlink(),"official CA required")
         raw=helper.read_bytes()
-        require(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\\0"+raw).hexdigest()==BASE_BLOB,"pinned local helper")
+        require(helper_blob(raw)==BASE_BLOB,"pinned local helper")
         # Use a separate private local journal directory, never the extracted
         # package or a shared/cloud folder. Windows ACLs must be reviewed locally.
         journal_root=Path(input("Verified private local journal directory: ").strip()).absolute()
