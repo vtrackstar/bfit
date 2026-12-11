@@ -81,3 +81,10 @@ jobs:
         run: node technical/nutrition/check-consolidated-nutrition-browser.mjs
       - name: Exercise real disconnected nutrition in existing training cohort
         run: node technical/nutrition/check-combined-nutrition-offline-browser.mjs
+      - name: Retain qualified diagnostic package (not a deployment)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-combined-nutrition-diagnostic
+          path: consolidated-nutrition-rehearsal/
+          if-no-files-found: error
+          retention-days: 7
