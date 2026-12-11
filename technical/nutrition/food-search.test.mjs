@@ -110,3 +110,18 @@ assert.equal(byId("usda-170894").nutrients.fat_g,0.39);assert.equal(byId("usda-1
 assert.equal(byId("usda-172470").nutrients.sodium_mg,17);assert.equal(byId("usda-174266").nutrients.sodium_mg,426);
 assert.equal(byId("usda-171971").nutrients.sodium_mg,null);
 assert.equal(byId("usda-175180").nutrients.fiber_g,null);
+
+assert.equal(findFoods(foods,"not a food").length,0);
+assert.equal(findFoods(foods,"food distribution program").length,0);
+assert.equal(findFoods(foods,"reference food").length,0);
+assert.equal(findFoods(foods,"yuca raw")[0].food.id,"usda-169985");
+assert.equal(findFoods(foods,"yuca cooked").length,0);
+assert.equal(findFoods(foods,"guanábana")[0].food.id,"usda-167761");
+assert.equal(findFoods(foods,"chikoo")[0].food.id,"usda-167759");
+assert.equal(findFoods(foods,"dasheen cooked")[0].food.id,"usda-168486");
+assert.equal(findFoods(foods,"chickfila chicken sandwich")[0].food.id,"cfa-chicken-sandwich");
+assert.ok(findFoods(foods,"oat not fortified").some(x=>x.food.id==="usda-173904"));
+assert.equal(findFoods(foods,"nugget 2").length,0);
+assert.equal(findFoods(foods,"banana raw")[0].food.name,"Bananas, raw");
+assert.equal(findFoods(foods,"apple raw")[0].food.name,byId("usda-171688").name);
+console.log("Word-prefix search and exact-reference alias regression passed; source identities retained");
