@@ -1,0 +1,46 @@
+{
+  "transition": [
+    "fixture-provider-bfit-attended-transition",
+    [
+      {
+        "id": "fixture-attended-setup",
+        "epoch": 1,
+        "expectedVersion": 0,
+        "type": "setup",
+        "plan": {
+          "id": "fixture-attended-plan",
+          "label": "Fictional QA",
+          "mode": "season",
+          "start": "2027-09-01",
+          "end": "2027-09-07",
+          "cycles": [
+            {
+              "id": "fixture-attended-cycle",
+              "label": "Week",
+              "kind": "week",
+              "start": "2027-09-01",
+              "end": "2027-09-07"
+            }
+          ]
+        }
+      }
+    ]
+  ],
+  "append": [
+    "fixture-provider-bfit-attended-append",
+    [
+      {
+        "id": "fixture-attended-recovery",
+        "epoch": 1,
+        "expectedVersion": 1,
+        "type": "recovery",
+        "date": "2027-09-01",
+        "values": {
+          "sleep": 7.25,
+          "fatigue": 2,
+          "soreness": 3
+        }
+      }
+    ]
+  ]
+}
