@@ -90,4 +90,6 @@ def qualify_transition(db,inv,commands,scope):
                 finally:db.execute("RESET ROLE")
                 assert retrieved["status"]=="qa-inventory"
                 subprocess.run(["node",str(root/"check-hosted-mixed-receipt.fixture.mjs")],input=json.dumps(dict(inventory=retrieved,signed=signed)),text=True,timeout=30,check=True)
+                prior={**retrieved,"head":before["head"],"anchors":before["anchors"],"events":before["events"]}
+                subprocess.run(["node",str(root/"check-hosted-mixed-orchestration.fixture.mjs")],input=json.dumps(dict(before=prior,after=retrieved,signed=signed,commands=commands)),text=True,timeout=40,check=True)
         print("PORTABLE_FIRST_TRANSITION_SQL_PASS; nine_key_transport=true; legacy_revision_1_and_2=true; exact_native_preservation=true; separate_purpose=true; rollback=true; synthetic_only=true")
