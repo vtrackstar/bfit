@@ -1,0 +1,23 @@
+// Local Deno only: no network or credentials.
+import {readBoundedMixedBody,createMixedHttp} from "./hosted-mixed-http-candidate.mjs";
+const check=(x,label)=>{if(!x)throw Error(label);};
+const enc=new TextEncoder();
+const stream=(...chunks)=>new ReadableStream({start(c){for(const b of chunks)c.enqueue(b);c.close();}});
+const text=enc.encode('{"label":"Café"}');
+const ok=await readBoundedMixedBody(stream(text.slice(0,13),text.slice(13)),String(text.length));
+check(ok.status===200&&ok.raw==='{"label":"Café"}',"split utf8");
+check((await readBoundedMixedBody(stream(text),"1")).status===400,"length mismatch");
+check((await readBoundedMixedBody(stream(text),"1048577")).status===413,"declared size");
+check((await readBoundedMixedBody(stream(new Uint8Array(1048577)),null)).status===413,"stream size");
+check((await readBoundedMixedBody(stream(Uint8Array.of(0xc3)),null)).status===400,"invalid utf8");
+let cancelled=false;
+const stalled=new ReadableStream({start(c){c.enqueue(enc.encode("{"));},cancel(){cancelled=true;return new Promise(()=>{});}});
+const held=await readBoundedMixedBody(stalled,null,25);
+check(held.status===408&&cancelled,"absolute deadline even if cancel stalls");
+const h=createMixedHttp({enabled:true,writeEnabled:false});
+const headers={"content-type":"application/json",authorization:"Bearer a.b.c"};
+const req=(url,extra={})=>new Request(url,{method:"POST",headers:{...headers,...extra},body:"{}"});
+check((await h(req("https://fixture.invalid/?debug=1"))).status===400,"query denied");
+check((await h(req("https://fixture.invalid/",{cookie:"test=fixture"}))).status===403,"cookie denied");
+check((await h(req("https://fixture.invalid/",{origin:"https://fixture.invalid"}))).status===403,"origin denied");
+console.log("MIXED_HTTP_RESOURCE_BOUND_PASS; absolute_body_deadline=true; size_bound=true; no_network=true");

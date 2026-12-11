@@ -26,6 +26,8 @@ jobs:
 
       - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-mixed-activation-config.fixture.mjs
 
+      - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-mixed-http-resource.fixture.mjs
+
       - name: Build exact disabled local Edge import graph
         run: |
           deno info --json technical/provider-sandbox/hosted-mixed-edge-entry-candidate.ts > "$RUNNER_TEMP/mixed-graph.json"
