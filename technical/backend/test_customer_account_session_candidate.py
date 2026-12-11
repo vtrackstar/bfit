@@ -4,6 +4,8 @@ from pathlib import Path
 from .store import connect
 from .test_provider_enrollment_session_candidate import A,B,S,ROOT
 
+_native_browser_packet=None  # only set by CI-only subprocess runner
+
 @unittest.skipUnless(os.environ.get("BFIT_SYNTHETIC_DSN"),"isolated PostgreSQL required")
 class CustomerSessionCandidateTests(unittest.TestCase):
     def test_customer_admission_is_private_and_disabled(self):
@@ -344,6 +346,62 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 db.execute("UPDATE bfit_training_candidate.event SET body=jsonb_set(body,'{newRaw}',to_jsonb(repeat('x',8388609))) WHERE revision=2")
                 self.assertEqual(history_call(history_snapshot),held)
             print("BFIT_CUSTOMER_NATIVE_HISTORY_READER_PASS; actual_postgres=true; exact_replay=true; rollback_only=true; hosted=false")
+            # Optional actual guest-browser source qualification, same disposable
+            # database transaction. Packet is process-local CI evidence from
+            # the sealed reviewer; never a customer-supplied proof API.
+            packet=_native_browser_packet
+            if packet is not None:
+                self.assertEqual(os.environ.get("CI"),"true")
+                self.assertEqual(os.environ.get("BFIT_CUSTOMER_SUBSET_SQL"),"1")
+                from technical.backend.customer_initial_link_review import prepare_initial_link,raw as encode_source
+                from technical.backend.customer_receipt_executor import _execute_receipt_locked
+                from technical.backend.customer_history_executor import _execute_history_locked
+                with db.transaction(force_rollback=True):
+                    # Replace only synthetic structural rows within this savepoint.
+                    for table in ("event","initial_receipt","anchor","head"):
+                        db.execute("DELETE FROM bfit_training_candidate."+table+" WHERE account_id=%s",(aid,))
+                    source,proof=packet["snapshot"],packet["proof"]
+                    self.assertEqual(proof["subject"],A)
+                    fresh=db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS n").fetchone()["n"]
+                    c=dict(claims,iat=fresh-1,exp=fresh+240)
+                    db.execute("SELECT set_config('fixture.jwt',%s,true)",(json.dumps(c),))
+                    db.execute("SELECT set_config('fixture.uid',%s,true)",(A,))
+                    db.execute("SELECT set_config('request.jwt.claims','',true)")
+                    request=str(uuid4())
+                    consent=dict(subject=A,session=S,account=aid,request=request,identityRevision=enabled["identityRevision"],consentRevision=enabled["consentRevision"],epoch=enabled["epoch"],sourceRevision=proof["sourceRevision"],sourceDigest=proof["sourceDigest"],nextDigest=proof["nextDigest"],explicit=True)
+                    def actual_proof(subject,source_raw):
+                        self.assertEqual(subject,A)
+                        self.assertEqual(sha(source_raw),proof["sourceDigest"])
+                        return proof
+                    command,review_exact=prepare_initial_link(claims=c,consent=consent,source_json=encode_source(source),review_native=actual_proof)
+                    receipt_command={"claims":c,"name":"initial-receipt","args":[aid,request,proof["nextDigest"]]}
+                    with db.transaction():
+                        self.assertEqual(_execute_receipt_locked(db,receipt_command),held)
+                    with db.transaction():
+                        written=_execute_write_locked(db,command,review_exact)
+                    self.assertEqual(written,{"status":"committed","revision":1,"digest":proof["nextDigest"],"releaseAdmission":False})
+                    with db.transaction():
+                        self.assertEqual(_execute_write_locked(db,command,review_exact)["status"],"replay-noop")
+                    with db.transaction():
+                        self.assertEqual(_execute_receipt_locked(db,receipt_command),dict(written,status="receipt-verified"))
+                    with db.transaction():
+                        readback=_execute_history_locked(db,{"claims":c,"account":aid})
+                    self.assertEqual(readback["rows"],json.loads(proof["nextRaw"]))
+                    self.assertEqual(readback["digest"],proof["nextDigest"])
+                    self.assertEqual(readback["revision"],1)
+                    self.assertFalse(readback["restoreAuthorized"])
+                    self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.anchor WHERE account_id=%s",(aid,)).fetchone()["n"],1)
+                    self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.event WHERE account_id=%s",(aid,)).fetchone()["n"],0)
+                    foreign=dict(receipt_command,args=[B,request,proof["nextDigest"]])
+                    with db.transaction():
+                        self.assertEqual(_execute_receipt_locked(db,foreign),held)
+                    db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+                    with db.transaction():
+                        self.assertEqual(_execute_receipt_locked(db,receipt_command),held)
+                    with db.transaction():
+                        self.assertEqual(_execute_write_locked(db,command,review_exact),held)
+                    self.assertEqual(db.execute("SELECT current_user=session_user AS clean,current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
+                    print("BFIT_CUSTOMER_BROWSER_SOURCE_SQL_ROUNDTRIP_PASS; records="+str(proof["recordCount"])+"; actual_postgres=true; native_proof=sealed_browser_fixture; rollback_only=true; hosted=false")
             # Actual least-privilege gateway role, not a browser/public grant.
             db.execute((ROOT.parents[1]/"customer-account-gateway-role-candidate.sql").read_text())
             gateway="bfit_customer_control_gateway"
