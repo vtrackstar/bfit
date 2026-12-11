@@ -13,6 +13,10 @@ const flags="; Path=/; Secure; HttpOnly; SameSite=Strict";
 const clear=COOKIE+"=; Max-Age=0"+flags;
 const json=(status,body,cookie)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"private, no-store","vary":"Cookie","x-content-type-options":"nosniff","referrer-policy":"no-referrer",...(cookie?{"set-cookie":cookie}:{})}});
 const hold=()=>({status:"review-required",releaseAdmission:false});
+function hasReviewCookie(req){
+ const raw=req.headers.get("cookie")||"";
+ return raw.length>8192||raw.split(";").some(x=>x.trim().split("=")[0].trim()===COOKIE);
+}
 function tokenOf(req){
  const raw=req.headers.get("cookie")||"";
  if(raw.length>8192)return null;
@@ -48,15 +52,19 @@ export function createAccountReviewSession({store,provider,flow,clock=Date.now}=
  // first. Limit duration to the verified upstream session and five minutes.
  async function issue(req,binding){
   try{
-   if(tokenOf(req)!==null||!bindingOk(binding))return null;
+   if(hasReviewCookie(req)||!bindingOk(binding))return null;
    const now=clock();
    if(!ms(now)||binding.expiresAtMs<=now||binding.expiresAtMs-now>300000)return null;
    binding=structuredClone(binding);
    if(!contextOk(await provider.resolveContext(binding),binding,clock()))return null;
    const token=random(),key=await digest(token);
    if(await store.create(key,binding)!==true)return null;
+   // If storage admission outlasted the lease, discard this handle instead
+   // of emitting an expired cookie. No provider logout is inferred.
+   const after=clock(),remaining=Math.floor((binding.expiresAtMs-after)/1000);
+   if(!ms(after)||after<now||remaining<1){await store.consume(key);return null;}
    // Cookie contains only random handle; database stores its digest.
-   return COOKIE+"="+token+"; Max-Age="+Math.max(0,Math.floor((binding.expiresAtMs-clock())/1000))+flags;
+   return COOKIE+"="+token+"; Max-Age="+remaining+flags;
   }catch{return null;}
  }
  const session=Object.freeze({
