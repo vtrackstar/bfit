@@ -1,0 +1,61 @@
+name: Combined nutrition application diagnostic
+on:
+  pull_request:
+    paths:
+      - 'technical/nutrition/**'
+      - '.github/workflows/combined-nutrition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fa1f16327f09442633daaa645ceefe1af47c0f62
+          path: upstream-app
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: upstream-app/main-source
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: upstream-app/paid-source
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: upstream-app/5k-source
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: upstream-app/offline-source
+          persist-credentials: false
+      - name: Build existing nine-routine baseline
+        working-directory: upstream-app
+        run: |
+          set -euo pipefail
+          for step in assemble-local-app build-production-authority build-production-writer build-handoff-guarded-writer build-controller-integration build-migration-screen build-exact-route-transition build-common-safety-center build-transactional-guide-education build-transactional-glutes build-transactional-mobility build-transactional-conditioning build-transactional-remaining-routines build-consolidated-app-audit; do
+            node "technical/native-reliability/$step.mjs"
+          done
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Build nutrition extension and verify exact seal
+        run: |
+          node technical/nutrition/usda-live-test-review.mjs --fixture
+          node technical/nutrition/build-consolidated-nutrition.mjs upstream-app/consolidated-app-audit
+          node upstream-app/technical/native-reliability/check-local-package-seal.mjs consolidated-nutrition-rehearsal
+          rm technical/nutrition/.usda-device-test-only.json
