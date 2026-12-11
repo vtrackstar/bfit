@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {findFoods,describeFood,searchPage} from "./food-search.mjs";
 import {scaleFood,scaleServing} from "./nutrition-core.mjs";
 const data=JSON.parse(readFileSync(new URL("./source-reviewed-foods.draft.json",import.meta.url),"utf8"));
-assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,179);
+assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,185);
 const foods=data.records.map(r=>{assert.equal(r.releaseAdmission,false);assert.equal(r.reviewStatus,"hold");return r.food;});
 assert.equal(findFoods(foods,"cilantro lime white rice")[0].food.id,"chipotle-white-rice");
 assert.equal(findFoods(foods,"banana raw")[0].food.id,"usda-173944");
@@ -20,8 +20,8 @@ console.log("Held food candidate and search validation passed; no public food ad
 
 const recents=[foods[5],foods[0],foods[2]];
 assert.deepEqual(searchPage(recents,"",{order:"input"}).rows.map(x=>x.food.id),recents.map(x=>x.id));
-const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,179);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
-assert.equal(searchPage(foods,"",{limit:3,offset:176}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
+const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,185);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
+assert.equal(searchPage(foods,"",{limit:3,offset:182}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
 
 assert.equal(findFoods(foods,"burrito tortilla")[0].food.nutrients.kcal,320);
 assert.equal(findFoods(foods,"chips regular")[0].food.nutrients.kcal,540);
@@ -129,3 +129,13 @@ console.log("Word-prefix search and exact-reference alias regression passed; sou
 const counts=["12","120"].map(n=>({...byId("usda-173944"),id:"sample-"+n,name:"Sample nuggets "+n}));
 assert.deepEqual(findFoods(counts,"nugget 12").map(r=>r.food.id),["sample-12"]);
 assert.deepEqual(findFoods(foods,"chickfila nuggets 12").map(r=>r.food.id).sort(),["cfa-grilled-nuggets-12","cfa-nuggets-12"].sort());
+
+const subway=data.records.filter(r=>r.food.id.startsWith("subway-standard-six-"));
+assert.equal(subway.length,6);assert.deepEqual(subway.map(r=>r.relatedHistoricalFastFoodRow),[104,105,106,107,108,109]);
+for(const r of subway){assert.equal(r.releaseAdmission,false);assert.ok(!Object.hasOwn(r,"historicalFastFoodRow"));assert.ok(Object.keys(r.historicalReferenceMacros).some(k=>r.historicalReferenceMacros[k]!==r.food.nutrients[k]));assert.throws(()=>scaleServing(r.food,100,"g"));}
+const standardTurkey=subway.find(r=>r.food.id.endsWith("oven-roasted-turkey")).food;
+assert.equal(scaleServing(standardTurkey,0.5,"serving").nutrients.kcal,235);
+assert.equal(scaleServing(standardTurkey,2,"serving").nutrients.protein_g,50);
+assert.equal(standardTurkey.basis.label,"1 listed 6-inch sandwich (229 g)");
+assert.equal(findFoods(foods,"subway cold cut combo")[0].food.nutrients.kcal,520);
+console.log("Six October 2026 standard Subway candidates retained separately from unresolved historical builds");
