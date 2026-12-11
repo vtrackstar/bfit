@@ -186,7 +186,7 @@ def main():
         import subprocess,select,shutil,re
         from pathlib import Path
         node=shutil.which("node");assert node
-        def edge(lane,command,login=None):
+        def edge(lane,command,login=None,review=None,expect_open=True):
             with connection(login or lane) as con:
                 worker=Path(__file__).with_name("customer_edge_transaction_bridge.fixture.mjs")
                 with subprocess.Popen([node,str(worker)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env={"BFIT_EDGE_TRANSACTION_FIXTURE":"1"}) as child:
@@ -194,16 +194,16 @@ def main():
                         child.stdin.write((json.dumps(v,separators=(",",":"))+chr(10)).encode());child.stdin.flush()
                     def receive():
                         assert select.select([child.stdout],[],[],15)[0],"edge bridge deadline"
-                        line=child.stdout.readline(100000)
-                        assert line and len(line)<100000
+                        line=child.stdout.readline(20000000)
+                        assert line and len(line)<20000000
                         return json.loads(line)
                     try:
-                        send({"lane":lane,"command":command})
+                        send({"lane":lane,"command":command,"review":review})
                         count=0
                         while True:
                             q=receive()
                             if q["kind"]=="result":
-                                assert q["closed"]==1
+                                assert q["closed"]==int(expect_open)
                                 child.stdin.close();assert child.wait(timeout=5)==0
                                 assert all(not con.execute("SELECT current_setting(%s,true) AS v",(k,)).fetchone()["v"] for k in GUC)
                                 assert con.execute("SELECT current_user=session_user AS clean").fetchone()["clean"]
@@ -228,10 +228,39 @@ def main():
         assert edge("control",control_cmd,login="writer")==HOLD
         assert edge("receipt",dict(receipt_cmd,args=[B,first["request"],proof["nextDigest"]]))==HOLD
         assert edge("receipt",dict(receipt_cmd,args=[account,first["request"],"0"*64]))==HOLD
+        assert edge("history",history_cmd)==recovered
+        assert edge("history",history_cmd,login="receipt")==HOLD
+        assert edge("history",dict(history_cmd,account=B))==HOLD
+        # Actual browser-origin additional program, independently re-reviewed
+        # source; transition proof remains a trusted observed CI fixture.
+        from .customer_increment_review import prepare_increment
+        added=packet["addition"];added_proof=added["proof"]
+        source_worker,_=create_fixture_worker(added["fixtureClock"])
+        payload=request(added["snapshot"],added_proof,"add-family",baseRevision=2,baseDigest=next_proof["nextDigest"])
+        consent={k:v for k,v in payload.items() if k!="source"}
+        consent.update(subject=A,session=S)
+        def read_current(cmd):
+            return edge("history",cmd)
+        def review_add(evidence,source):
+            return json.loads(evidence)==dict(added["transition"],subject=A,session=S,account=account,operation="add-family",baseRevision=2,baseDigest=next_proof["nextDigest"],nextDigest=added_proof["nextDigest"]) and source==raw(added["snapshot"])
+        edge_cmd,exact_review=prepare_increment(claims=c,consent=consent,source_json=payload["source"],read_history=read_current,review_native=source_worker,review_transition=review_add)
+        evidence=raw({"subject":A,"session":S,"review":edge_cmd["review"]})
+        assert exact_review(evidence)
+        assert edge("writer",edge_cmd,review=None,expect_open=False)==HOLD
+        assert edge("writer",edge_cmd,login="history",review=evidence)==HOLD
+        assert edge("writer",edge_cmd,review=evidence)==dict(status="committed",revision=3,digest=added_proof["nextDigest"],releaseAdmission=False)
+        assert edge("writer",edge_cmd,review=evidence)["status"]=="replay-noop"
+        with connection("history") as h:
+            expected=execute_customer_history(h,history_cmd)
+        assert expected["revision"]==3 and expected["rows"]==json.loads(added_proof["nextRaw"])
+        assert edge("history",history_cmd)==expected
+        assert edge("receipt",{"claims":c,"name":"increment-receipt","args":[account,payload["request"],2,next_proof["nextDigest"],added_proof["nextDigest"],added_proof["sourceDigest"]]})==dict(status="receipt-verified",revision=3,digest=added_proof["nextDigest"],releaseAdmission=False)
+        print("BFIT_CUSTOMER_EDGE_NATIVE_SQL_PARITY_PASS; actual_postgres=true; committed_addition=true; independent_history=true; transition=observed_fixture; hosted=false")
         db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
         assert call(svc2,inc_receipt)==HOLD
         assert edge("control",control_cmd)==HOLD
         assert edge("receipt",receipt_cmd)==HOLD
+        assert edge("history",history_cmd)==HOLD
         print("BFIT_CUSTOMER_EDGE_TRANSACTION_SQL_PARITY_PASS; actual_postgres=true; control_receipt=true; direct_edge_driver=false; hosted=false")
         with connection("history") as h:assert execute_customer_history(h,history_cmd)==HOLD
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
