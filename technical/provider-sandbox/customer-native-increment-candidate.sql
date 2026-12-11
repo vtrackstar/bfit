@@ -66,7 +66,7 @@ BEGIN
     WHERE account_id=p_account AND revision=p_base_revision AND next_digest=p_base_digest
     AND body->>'domain'='customer-native-row-replacement-v1')) THEN
    -- Require a customer first-link anchor, never a QA history.
-   IF EXISTS(SELECT 1 FROM bfit_training_candidate.anchor WHERE account_id=p_account AND revision=1)
+   IF EXISTS(SELECT 1 FROM bfit_training_candidate.anchor WHERE account_id=p_account AND revision=1 AND body->>'domain'='customer-native-initial-v1')
       AND (p_base_revision<>1 OR EXISTS(SELECT 1 FROM bfit_training_candidate.anchor
       WHERE account_id=p_account AND revision=1 AND digest=p_base_digest AND body->'rows'=old_rows)) THEN
     INSERT INTO bfit_training_candidate.event(account_id,revision,intent,base_digest,next_digest,fingerprint,body)
