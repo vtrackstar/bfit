@@ -266,7 +266,7 @@ def main():
             t2=db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS n").fetchone()["n"]
             c2=dict(c,sub=subject2,session_id=session2,iat=t2-1,exp=t2+240)
             worker=Path(__file__).resolve().parents[1]/"provider-sandbox/customer-edge-driver-lock/check-edge-service.fixture.mjs"
-            result=subprocess.run([node,str(worker)],input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45,env={"CI":"true","BFIT_CUSTOMER_SUBSET_SQL":"1","RUNNER_TEMP":os.environ["RUNNER_TEMP"],"TZ":os.environ.get("TZ","UTC")})
+            result=subprocess.run([node,str(worker)],input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45,env={"CI":"true","BFIT_SERVER_NATIVE_REVIEW":"1","BFIT_CUSTOMER_SUBSET_SOURCE":"1","BFIT_CUSTOMER_SUBSET_SQL":"1","RUNNER_TEMP":os.environ["RUNNER_TEMP"],"TZ":os.environ.get("TZ","UTC")})
             if result.returncode:
                 # Never dump raw driver error text or input credentials.
                 lines=result.stderr.decode("utf-8",errors="replace").splitlines()
