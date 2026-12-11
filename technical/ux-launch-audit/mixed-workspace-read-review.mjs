@@ -41,3 +41,60 @@ export async function createMixedWorkspaceReadReview(response,expected){
   trainingAuthorized:false,releaseAdmission:false
  });
 }
+
+// Mount a read-only training-history view after trusted account review.
+// No account creation, token handling, storage, network or write controls.
+// Caller must invalidate on sign-out, account switch, or scope expiry.
+export function mountMixedWorkspaceReview({root,bridge,isCurrent}){
+ require(root&&root.ownerDocument&&bridge?.trainingAuthorized===false&&bridge?.releaseAdmission===false&&typeof bridge.read==="function"&&typeof isCurrent==="function");
+ const doc=root.ownerDocument;
+ const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=String(text);return n;};
+ const heading=el("h2","Review saved training");
+ const note=el("p","Read-only review. Your workout records will not be changed.");
+ const status=el("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+ const label=el("label","Workout date "),date=el("input");date.type="date";label.append(date);
+ const open=el("button","Review date"),clear=el("button","Close review");open.type=clear.type="button";
+ const output=el("section");output.setAttribute("aria-label","Saved training review");
+ root.replaceChildren(heading,note,label,open,clear,status,output);
+ let generation=0,closed=false,busy=false;
+ const current=()=>{try{return !closed&&isCurrent()===true;}catch{return false;}};
+ function invalidate(){
+  generation++;closed=true;busy=false;output.replaceChildren();date.value="";date.disabled=open.disabled=clear.disabled=true;
+  status.textContent="Review closed. Sign in and review again if needed.";
+ }
+ async function review(){
+  if(!current()){invalidate();return false;}
+  if(busy)return false;
+  const selected=date.value||null,g=++generation;busy=true;open.disabled=true;output.replaceChildren();
+  status.textContent="Checking saved training…";
+  try{
+   const r=await bridge.read(selected);
+   if(g!==generation)return false;
+   if(!current()){invalidate();return false;}
+   require(r?.trainingAuthorized===false&&r.status==="fixture-workspace-report"&&same(r.scope,bridge.scope)&&Number.isSafeInteger(r.version)&&r.version>=0&&(selected===null?r.day===null:r.day?.date===selected));
+   const block=el("div");block.append(el("h3",selected||"Training history"),el("p","Saved training updates: "+r.version));
+   if(selected!==null){
+    const sessions=r.day.workout?.sessions;
+    require(Array.isArray(sessions)||sessions===undefined);
+    block.append(el("p",sessions?.length?sessions.length+" workout session"+(sessions.length===1?"":"s")+" on this date.":"No assigned workout sessions on this date."));
+    if(Array.isArray(r.paused)&&r.paused.includes(selected))block.append(el("p","Training is paused for this date."));
+    const recovery=r.recovery?.find(x=>x.date===selected);
+    if(recovery){
+     block.append(el("h4","Recorded recovery"));
+     for(const [key,name,unit] of [["sleep","Sleep"," hours"],["fatigue","Fatigue"," / 5"],["soreness","Soreness"," / 5"]]){
+      const v=recovery[key];if(typeof v==="number"&&Number.isFinite(v))block.append(el("p",name+": "+v+unit));
+     }
+    }
+   }else block.append(el("p","Choose a workout date to review saved activity and recovery."));
+   output.replaceChildren(block);status.textContent="Saved training review ready.";return true;
+  }catch{
+   if(g===generation&&current()){output.replaceChildren();status.textContent="Saved training could not be verified. No records were changed.";}
+   else if(g===generation)invalidate();
+   return false;
+  }finally{if(g===generation){busy=false;open.disabled=!current();}}
+ }
+ date.onchange=()=>{generation++;busy=false;output.replaceChildren();status.textContent="Choose Review date to check saved training.";if(!current())invalidate();else open.disabled=false;};
+ open.onclick=review;clear.onclick=invalidate;
+ if(!current())invalidate();
+ return Object.freeze({review,invalidate});
+}
