@@ -168,3 +168,70 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
  }
  return Object.freeze({open,invalidate,dispose,releaseAdmission:false,trainingAuthorized:false});
 }
+
+// Account screen candidate, not an authentication provider. The host owns
+// sign-in/out, verified session context and account events. Never request or
+// display credentials, accept user-selected account IDs, or enable upload.
+// Keep this separate from the guest app until real adapters are qualified.
+export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
+ require(root?.ownerDocument&&typeof returnToGuest==="function"&&
+  [auth?.beginSignIn,auth?.signOut,auth?.resolveContext,auth?.subscribe,history?.loadVerifiedExport].every(x=>typeof x==="function"));
+ const doc=root.ownerDocument;
+ const el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+ const heading=el("h1","Your account"),intro=el("p","You can keep training without an account.");
+ const status=el("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+ const signIn=el("button","Sign in"),check=el("button","Check account"),review=el("button","Review saved training"),signOut=el("button","Sign out"),guest=el("button","Continue as guest");
+ for(const b of [signIn,check,review,signOut,guest])b.type="button";
+ const body=el("div");
+ root.replaceChildren(heading,intro,status,signIn,check,review,signOut,guest,body);
+ const clock=history.clock??Date.now;
+ const host=createScopedMixedReviewHost({root:body,resolveContext:opts=>auth.resolveContext(opts),loadVerifiedExport:opts=>history.loadVerifiedExport(opts),subscribe:fn=>auth.subscribe(fn),clock});
+ let generation=0,disposed=false,busy=false,connected=false;
+ function controls(){signIn.disabled=busy||connected;check.disabled=busy;review.disabled=busy||!connected;signOut.disabled=busy||!connected;guest.disabled=false;}
+ function reset(message){generation++;busy=false;connected=false;host.invalidate();status.textContent=message;controls();}
+ function valid(c){
+  const now=clock();
+  return exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&headOk(c.head)&&c.releaseAdmission===false&&Number.isSafeInteger(now)&&Number.isSafeInteger(c.checkedAtMs)&&Number.isSafeInteger(c.validUntilMs)&&c.checkedAtMs<=now&&now<c.validUntilMs&&now-c.checkedAtMs<=300000&&c.validUntilMs-c.checkedAtMs<=300000;
+ }
+ async function inspect(){
+  if(disposed||busy)return false;
+  const g=++generation;busy=true;connected=false;host.invalidate();controls();status.textContent="Checking account access…";
+  try{
+   const c=await auth.resolveContext({});
+   if(g!==generation||disposed)return false;
+   connected=valid(c);status.textContent=connected?"Account verified. Saving across devices is not available in this review.":"Sign in to check your account. You can still train as a guest.";
+   return connected;
+  }catch{if(g===generation)status.textContent="Account access could not be checked. Your saved workouts have not been changed.";return false;}
+  finally{if(g===generation){busy=false;controls();}}
+ }
+ signIn.onclick=async()=>{
+  if(disposed||busy||connected)return;
+  const g=++generation;busy=true;controls();status.textContent="Opening sign-in…";
+  try{await auth.beginSignIn();if(g===generation&&!disposed)status.textContent="Check your account when sign-in is complete.";}
+  catch{if(g===generation)status.textContent="Sign-in could not be opened. You can continue as a guest.";}
+  finally{if(g===generation){busy=false;controls();}}
+ };
+ check.onclick=inspect;
+ review.onclick=async()=>{
+  if(disposed||busy||!connected)return;
+  const g=++generation;busy=true;controls();
+  const ok=await host.open();
+  if(g!==generation||disposed)return;
+  busy=false;
+  if(!ok){connected=false;status.textContent="Account or saved training needs another check.";}
+  controls();
+ };
+ signOut.onclick=async()=>{
+  if(disposed||busy||!connected)return;
+  reset("Signing out…");const g=generation;busy=true;controls();
+  try{const result=await auth.signOut();if(g===generation)status.textContent=result===true?"Signed out. Your device records are unchanged.":"Sign-out could not be confirmed. Account review is closed.";}
+  catch{if(g===generation)status.textContent="Sign-out could not be confirmed. Account review is closed.";}
+  finally{if(g===generation){busy=false;controls();}}
+ };
+ const unsubscribe=auth.subscribe(()=>{if(!disposed)reset("Account access changed. Check your account again.");});
+ require(typeof unsubscribe==="function");
+ function dispose(){if(disposed)return;disposed=true;generation++;connected=false;host.dispose();unsubscribe();root.replaceChildren();}
+ guest.onclick=()=>{dispose();returnToGuest();};
+ status.textContent="Sign in or keep training as a guest.";controls();
+ return Object.freeze({dispose,inspect,releaseAdmission:false,trainingAuthorized:false});
+}
