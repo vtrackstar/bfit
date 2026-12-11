@@ -37,4 +37,7 @@ assert.throws(()=>decodeBundle("💧".repeat(600000),owner));
 assert.equal(decodeBundle(encodeBundle(readBundle(storage,owner),owner),owner).habits.records.length,1);
 assert.equal(rows.get("bfit-workout-v1:sentinel"),"unchanged");
 const malformed=rows.get(key);rows.set(key,"bad-json");assert.equal(tx(sharedRev,decision({owner,expectedBundleRevision:4,command:add,today,catalog})).ok,false);assert.equal(rows.get(key),"bad-json");rows.set(key,malformed);
-console.log("23 local candidate assertions passed with an injected in-memory transaction fixture");
+const restore=readBundle(storage,owner);restore.habits.habits[0].changes[0].schedule={days:[5],remind:true,minute:600};
+assert.throws(()=>normalizeBundle(restore,owner));
+const support=readBundle(storage,owner);support.habits.habits[0].template.reminderCategory="training";assert.throws(()=>normalizeBundle(support,owner));
+console.log("Local nutrition adapter assertions passed with an injected in-memory transaction fixture");
