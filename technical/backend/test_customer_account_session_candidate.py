@@ -315,7 +315,7 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                     path=Path(__file__).with_name("customer_control_http_bridge.fixture.mjs")
                     with subprocess.Popen([node,str(path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env={"BFIT_CONTROL_BRIDGE_FIXTURE":"1"}) as child:
                         def send(value):
-                            child.stdin.write((json.dumps(value,separators=(",",":"))+"\\n").encode())
+                            child.stdin.write((json.dumps(value,separators=(",",":"))+chr(10)).encode())
                             child.stdin.flush()
                         def receive():
                             self.assertTrue(select.select([child.stdout],[],[],15)[0],"fixture response deadline")
