@@ -37,6 +37,7 @@ jobs:
           node technical/nutrition/coach-share-review.test.mjs
           node technical/nutrition/reminder-consent-review.test.mjs
           node technical/nutrition/usda-staging.test.mjs
+          node technical/nutrition/food-search.test.mjs
           node --check technical/nutrition/coach-share-preview.mjs
   browser-preview:
     runs-on: ubuntu-latest
