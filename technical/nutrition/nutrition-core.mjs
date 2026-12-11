@@ -58,20 +58,21 @@ function nutritionEngine(){
   if(typeof text!=="string"||!text.trim()||text.length>500||typeof portionNote!=="string"||portionNote.length>200)fail("invalid-note");
   return {kind:"note",text:text.trim(),portionNote:portionNote.trim(),nutrients:Object.fromEntries(keys.map(k=>[k,null]))};
  }
- function recipe(ingredients,yieldServings,servingsEaten){
+ function recipe(ingredients,yieldServings,servingsEaten,name="Recipe"){
+  if(!label(name)||name.length>100)fail("invalid-recipe-name");
   if(!Array.isArray(ingredients)||!ingredients.length||ingredients.length>200||!positive(yieldServings,10000)||!positive(servingsEaten,yieldServings))fail("invalid-recipe");
   const items=ingredients.map(x=>{if(!object(x))fail("invalid-ingredient");if(x.kind==="food")return scaleFood(x.food,x.qty,x.unit);if(x.kind==="serving")return scaleServing(x.food,x.qty,x.unit);if(x.kind==="note")return note(x.text,x.portionNote);fail("invalid-ingredient");});
   const whole=sum(items.map(x=>x.nutrients));
   const fraction=servingsEaten/yieldServings;
   const nutrients=Object.fromEntries(keys.map(k=>[k,whole[k].total===null?null:whole[k].total*fraction]));
-  return {kind:"recipe",ingredients:items,yieldServings,servingsEaten,whole,nutrients};
+  return {kind:"recipe",name:name.trim(),ingredients:items,yieldServings,servingsEaten,whole,nutrients};
  }
  function recheck(entry){
   if(!object(entry))fail("invalid-entry");
   if(entry.kind==="food")return scaleFood(entry.food,entry.qty,entry.unit);
   if(entry.kind==="serving")return scaleServing(entry.food,entry.qty,entry.unit);
   if(entry.kind==="note")return note(entry.text,entry.portionNote);
-  if(entry.kind==="recipe")return recipe(entry.ingredients,entry.yieldServings,entry.servingsEaten);
+  if(entry.kind==="recipe")return recipe(entry.ingredients,entry.yieldServings,entry.servingsEaten,entry.name??"Recipe");
   fail("invalid-entry");
  }
  function summarize(entries){
