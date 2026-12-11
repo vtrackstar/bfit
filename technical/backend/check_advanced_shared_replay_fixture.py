@@ -108,6 +108,7 @@ if os.environ.get("BFIT_ADVANCED_PG17")=="1":
     qualify(anchor,events,state,rival)
     from .advanced_shared_provider_storage_fixture import qualify_provider_storage
     qualify_provider_storage(anchor,events,state)
+    qualify_provider_storage(anchor,events,state,preexisting_native=True)
     from .advanced_shared_concurrency_fixture import qualify_concurrent
     # Both candidate events must share the exact old head, not merely the same revision.
     race_base=anchor
