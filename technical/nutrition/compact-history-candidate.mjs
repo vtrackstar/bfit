@@ -30,3 +30,18 @@ export function compareHistory(raw,owner){
  const bytes=s=>new TextEncoder().encode(s).length;
  return {originalBytes:bytes(original),compactBytes:bytes(JSON.stringify(compact)),entries:raw.nutrition.diary.entries.length};
 }
+
+// Archive encoding candidate: prefer legacy bytes unless compression saves space.
+// The legacy capacity and entry bounds remain in force; no active schema switch.
+export function encodeAdaptiveHistory(raw,owner){
+ const legacy=encodeBundle(raw,owner),compact=JSON.stringify(compactHistory(raw,owner));
+ return new TextEncoder().encode(compact).length<new TextEncoder().encode(legacy).length?compact:legacy;
+}
+export function decodeAdaptiveHistory(value,owner){
+ if(typeof value!=="string"||new TextEncoder().encode(value).length>2000000)fail();
+ const parsed=JSON.parse(value);
+ const bundle=parsed.schema==="nutrition-history-candidate-1"?expandHistory(parsed,owner):normalizeBundle(parsed,owner);
+ encodeBundle(bundle,owner);
+ if(parsed.schema!=="nutrition-history-candidate-1"&&JSON.stringify(bundle)!==value)fail();
+ return bundle;
+}
