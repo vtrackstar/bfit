@@ -125,3 +125,7 @@ assert.equal(findFoods(foods,"nugget 2").length,0);
 assert.equal(findFoods(foods,"banana raw")[0].food.name,"Bananas, raw");
 assert.equal(findFoods(foods,"apple raw")[0].food.name,byId("usda-171688").name);
 console.log("Word-prefix search and exact-reference alias regression passed; source identities retained");
+
+const counts=["12","120"].map(n=>({...byId("usda-173944"),id:"sample-"+n,name:"Sample nuggets "+n}));
+assert.deepEqual(findFoods(counts,"nugget 12").map(r=>r.food.id),["sample-12"]);
+assert.deepEqual(findFoods(foods,"chickfila nuggets 12").map(r=>r.food.id).sort(),["cfa-grilled-nuggets-12","cfa-nuggets-12"].sort());
