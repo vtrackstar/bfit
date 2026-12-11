@@ -61,7 +61,9 @@ def qualify_operator_erasure(db):
         assert erase(explicit=False)==hold and erase(d="b"*64)==hold and erase(account=Y)==hold
         for role in ("authenticated","anon","service_role"):
             try:
-                with db.transaction():erase(role=role)
+                with db.transaction():
+                    db.execute("SET LOCAL ROLE "+role)
+                    db.execute("SELECT bfit_mixed_erasure_fixture.erase(%s,%s,2,2,2,true)",(X,"a"*64))
             except InsufficientPrivilege:pass
             else:raise AssertionError("client operator authority")
         # Exception after earlier deletes must undo the entire erasure.
