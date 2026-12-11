@@ -23,7 +23,7 @@ export function complexEnvelopeTransition(scope,current,action){
   if(p===null||action.packageId!==p.packageId)throw Error('no matching package');
   if(action.type==='save-draft'||action.type==='discard-draft'){
    if(p.sealed)throw Error('sealed');
-   if(action.type==='save-draft'&&(dayPaused||clockHeld||p.paused.includes(action.draft?.sessionId)))throw Error('draft capture held');
+   if(action.type==='save-draft'&&(dayPaused||clockHeld||lastObservedAt>p.downloadedAt+86400000||p.paused.includes(action.draft?.sessionId)))throw Error('draft capture held');
    drafts=draftTransition(p,drafts,action);
   }else if(action.type==='observe-clock'){
    if(!time(action.now))throw Error('clock');
@@ -32,7 +32,7 @@ export function complexEnvelopeTransition(scope,current,action){
   }else if(action.type==='pause-day'){
    if(p.sealed)throw Error('sealed');dayPaused=true;
   }else if(action.type==='resume-day'){
-   if(p.sealed||!dayPaused||clockHeld||action.confirmed!==true)throw Error('review day safety pause');dayPaused=false;
+   if(p.sealed||!dayPaused||clockHeld||lastObservedAt>p.downloadedAt+86400000||action.confirmed!==true)throw Error('review day safety pause');dayPaused=false;
   }else if(action.type==='review-clock'){
    if(p.sealed||!clockHeld||action.confirmed!==true||!time(action.now)||action.now<lastObservedAt||action.now>p.downloadedAt+86400000)throw Error('clock review denied');
    clockHeld=false;lastObservedAt=action.now;
@@ -44,7 +44,7 @@ export function complexEnvelopeTransition(scope,current,action){
     drafts=draftsAfterAppend(drafts,action);
    }
    if(['seal','discard-empty','clear'].includes(action.type)&&drafts.length)throw Error('review unfinished entries first');
-   if(action.type==='resume'&&(dayPaused||clockHeld))throw Error('day or clock held');
+   if(action.type==='resume'&&(dayPaused||clockHeld||lastObservedAt>p.downloadedAt+86400000))throw Error('day or clock held');
    p=complexTransition(scope,p,action);
   }
  }
