@@ -13,9 +13,9 @@ const exact=(v,k)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).len
 const hold=()=>({status:"review-required",releaseAdmission:false});
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const size=s=>new TextEncoder().encode(s).length;
-export function createMixedOrchestrator({enabled=false,publishableKey,qaAccount,qaSubject,appendKey,transitionKey,fetcher=fetch,clock=Date.now}={}){
+export function createMixedOrchestrator({enabled=false,publishableKey,qaAccount,qaSubject,appendKey,transitionKey,writeEnabled=true,writeAllowed=()=>true,fetcher=fetch,clock=Date.now}={}){
  if(enabled!==true)return async()=>hold();
- if(!appendKey||!transitionKey||appendKey.kid===transitionKey.kid||appendKey.key===transitionKey.key)throw Error("distinct QA key configuration");
+ if(writeEnabled===true&&(!appendKey||!transitionKey||appendKey.kid===transitionKey.kid||appendKey.key===transitionKey.key))throw Error("distinct QA key configuration");
  const get=createHostedMixedAccountContext({publishableKey,fetcher,clock});
  return async (authorization,request)=>{
   let receiptInput=null,operation=null;
@@ -30,6 +30,7 @@ export function createMixedOrchestrator({enabled=false,publishableKey,qaAccount,
     if(!exact(request,["operation","receipt"]))return hold();
     return await createMixedReceiptReview({publishableKey,qaAccount,qaSubject,fetcher,clock,transition:operation==="transition-receipt"})(authorization,request.receipt);
    }
+   if(writeEnabled!==true||writeAllowed()!==true)return hold();
    if(!["append","transition"].includes(operation)||!exact(request,["operation","batchId","baseRevision","baseDigest","commands","explicit"])||request.explicit!==true||!ID.test(request.batchId??"")||!nat(request.baseRevision)||!HEX.test(request.baseDigest??"")||!Array.isArray(request.commands)||request.commands.length<1||request.commands.length>100||size(JSON.stringify(request))>1048576)return hold();
    request=structuredClone(request);
    const bound=await get(authorization,qaAccount);
@@ -43,6 +44,7 @@ export function createMixedOrchestrator({enabled=false,publishableKey,qaAccount,
    const h=legacy?snapshot.head:snapshot;
    if(h.revision!==request.baseRevision||h.digest!==request.baseDigest)return hold();
    const commandsRaw=JSON.stringify(request.commands);
+   if(writeAllowed()!==true)return hold();
    let signed;
    if(legacy){
     signed=await signTransition({inventory:snapshot,batchId:request.batchId,commandsRaw,context,recheck,key:transitionKey.key,kid:transitionKey.kid,clock});
@@ -51,8 +53,10 @@ export function createMixedOrchestrator({enabled=false,publishableKey,qaAccount,
     // SQL independently checks the current head and session before commit.
     const review=await createHostedMixedWorkoutReview({publishableKey,fetcher,clock,qaAccount,qaSubject,encodeCandidate,loadVerifiedHead:async c=>F.every(k=>c[k]===lookup[k])?snapshot:null})(authorization,{batchId:request.batchId,baseRevision:request.baseRevision,baseDigest:request.baseDigest,commands:request.commands});
     if(review.status!=="qa-workout-reviewed")return hold();
+    if(writeAllowed()!==true)return hold();
     signed=await signAppend({snapshot,review,commandsRaw,context,recheck,key:appendKey.key,kid:appendKey.kid,clock});
    }
+   if(writeAllowed()!==true)return hold();
    const e=JSON.parse(signed.envelopeRaw);
    receiptInput=Object.fromEntries(["batchId","baseRevision","baseDigest","finalRevision","finalDigest","bundleDigest"].map(k=>[k,e[k]]));
    // No signed envelope or key is ever returned. A timeout or invalid response
