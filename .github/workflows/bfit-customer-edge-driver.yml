@@ -5,13 +5,14 @@ on:
     paths:
       - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
       - 'technical/provider-sandbox/check-customer-edge-driver.mjs'
+      - 'technical/provider-sandbox/customer-edge-driver-lock/**'
       - '.github/workflows/bfit-customer-edge-driver.yml'
 permissions:
   contents: read
 jobs:
-  offline-contract-and-lock:
+  direct-tls-postgres:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -21,12 +22,39 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node technical/provider-sandbox/check-customer-edge-driver.mjs
-      - name: Resolve exact dependency lock without running dependency code
+      - name: Install exact locked driver
+        working-directory: technical/provider-sandbox/customer-edge-driver-lock
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Create disposable TLS PostgreSQL 17
         shell: bash
         run: |
           set -euo pipefail
-          mkdir "$RUNNER_TEMP/bfit-driver-lock"
-          cd "$RUNNER_TEMP/bfit-driver-lock"
-          printf '%s\n' '{"name":"bfit-edge-driver-qualification","version":"1.0.0","private":true,"dependencies":{"postgres":"4.3.0"}}' > package.json
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org --fetch-retries=1 --fetch-timeout=15000
-          node -e 'const l=require("./package-lock.json"); const p=l.packages["node_modules/postgres"]; if(p.version!=="4.3.0"||!p.integrity?.startsWith("sha512-")||p.resolved!=="https://registry.npmjs.org/postgres/-/postgres-4.3.0.tgz")throw Error("lock mismatch"); console.log("BFIT_EDGE_DRIVER_LOCK_CANDIDATE",JSON.stringify(l));'
+          umask 077
+          mkdir "$RUNNER_TEMP/bfit-tls"
+          cd "$RUNNER_TEMP/bfit-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout server.key -out server.crt 2>/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=untrusted-fixture' -keyout other.key -out other.crt 2>/dev/null
+          docker run -d --name bfit-edge-tls -e POSTGRES_USER=bfit_fixture -e POSTGRES_PASSWORD=local_fixture_only -e POSTGRES_DB=bfit_synthetic -p 127.0.0.1:5432:5432 postgres:17
+          for i in $(seq 1 30); do
+            if docker exec bfit-edge-tls pg_isready -U bfit_fixture -d bfit_synthetic; then break; fi
+            sleep 1
+          done
+          docker cp server.crt bfit-edge-tls:/tmp/bfit-server.crt
+          docker cp server.key bfit-edge-tls:/tmp/bfit-server.key
+          docker exec -u root bfit-edge-tls sh -c 'chown postgres:postgres /tmp/bfit-server.* && chmod 600 /tmp/bfit-server.key'
+          docker exec bfit-edge-tls psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl_cert_file='/tmp/bfit-server.crt'"
+          docker exec bfit-edge-tls psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl_key_file='/tmp/bfit-server.key'"
+          docker exec bfit-edge-tls psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl=on"
+          docker restart bfit-edge-tls
+          for i in $(seq 1 30); do
+            if docker exec bfit-edge-tls pg_isready -U bfit_fixture -d bfit_synthetic; then break; fi
+            sleep 1
+          done
+          docker exec bfit-edge-tls psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "SHOW ssl"
+      - name: Qualify real locked driver with TLS and transaction interruption
+        env:
+          BFIT_LOCAL_TLS_FIXTURE: '1'
+        run: node technical/provider-sandbox/customer-edge-driver-lock/check-real-driver.mjs
+      - name: Remove disposable database
+        if: always()
+        run: docker rm -f bfit-edge-tls || true
