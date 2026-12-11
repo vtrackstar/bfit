@@ -302,3 +302,61 @@ for cs_bad,inv in [(cs+[cs[0]],None),(cs,[{**inventory(cs[0]),"analyticsConsent"
     except ValueError:pass
     else:raise AssertionError("invalid business cohort admitted")
 print("Business activity: one actual replay contribution, mock ten-member cohort, small-cell suppression, 8 denials, no wellness or individual output")
+
+# Fictional athletic acceptance: two daily sessions, timed sprint, strength,
+# competition attempts with different wind conditions, and an independent recovery session.
+# No actual owner or coached-athlete plans or measurements.
+def assign_athletic_day(d,raw,review_rows):
+    append("save-day",date=d,raw=raw)
+    append("review-day",date=d,resolutions=[])
+    lines=[l for s in replay(history,d=d)["day"]["source"]["review"]["candidate"]["sessions"] for b in s["blocks"] for l in b["lines"]]
+    assert len(lines)==len(review_rows)
+    append("assign-day",date=d,rows=[{**r,"draftLineId":l["id"]} for r,l in zip(review_rows,lines)],confirmed=True)
+    return replay(history,d=d)["day"]["workout"]["sessions"]
+def log_athletic(d,s,l,bout,values,status="completed"):
+    append("record",date=d,sessionId=s["id"],lineId=l["id"],bout=bout,status=status,values=values,correctionId=None)
+    return next(a for a in replay(history,d=d)["ledger"]["attemptHeads"] if a["session"]==s["id"] and a["line"]==l["id"] and a["bout"]==bout)
+def start_athletic(d,s):append("start",date=d,sessionId=s["id"])
+def close_athletic(d,s,completion="completed"):append("close",date=d,sessionId=s["id"],completion=completion)
+def benchmark_athletic(a):append("benchmark",attemptId=a["id"],conditions="matched",confirmed=True)
+d3,d4,d5="2027-09-03","2027-09-04","2027-09-05"
+strength={k:v for k,v in row.items() if k!="draftLineId"}
+fly=dict(exercise="fixture-fly",quality="max-velocity",setup=dict(surface="fixture-track",runInM=20,timing="gates",effort="max-intent"),basis="total",role="develop",confirmed=True)
+jump=dict(exercise="fixture-full-triple-jump",quality="jump-technique",setup=dict(drill="full triple jump",surface="fixture-runway",approachSteps=16,measurement="tape",environment="outdoor"),basis="total",role="practice",confirmed=True)
+mobility=dict(exercise="fixture-calf",quality="mobility",setup=dict(sourceExercise="calf stretch",equipment="fixture-none",protocol="fixture-calf",loadKg=None,qualifiesAerobic=False),basis="total",role="maintain",confirmed=True)
+am,pm=assign_athletic_day(d3,"Session 1: Speed\n2 x flying 10m\nSession 2: Strength\nSquat 1x5 @60 kg total",[fly,strength])
+start_athletic(d3,am)
+a=log_athletic(d3,am,am["lines"][0],1,dict(timed_zone=10,run_in=20,elapsed=1.2))
+benchmark_athletic(a)
+append("pause",date=d3)
+blocked=dict(date=d3,sessionId=am["id"],lineId=am["lines"][0]["id"],bout=2,status="completed",values=dict(timed_zone=10,run_in=20,elapsed=1.1),correctionId=None)
+assert evaluate(proposed("record",**blocked))==HOLD
+append("resume",date=d3,confirmed=True)
+a=log_athletic(d3,am,am["lines"][0],2,dict(timed_zone=10,run_in=20,elapsed=1.1))
+benchmark_athletic(a);close_athletic(d3,am)
+start_athletic(d3,pm)
+log_athletic(d3,pm,pm["lines"][0],1,dict(reps=5,load=60,strength_direct_set=1))
+close_athletic(d3,pm)
+meet,=assign_athletic_day(d4,"Session 1: Meet [competition]\n3 x 1 full triple jump attempts from 16 steps",[jump])
+start_athletic(d4,meet)
+for bout,mark,wind in [(1,12.2,1.9),(2,12.7,2.1)]:
+    benchmark_athletic(log_athletic(d4,meet,meet["lines"][0],bout,dict(jump_mark=mark,wind=wind)))
+log_athletic(d4,meet,meet["lines"][0],3,{},"invalid")
+close_athletic(d4,meet)
+mob,=assign_athletic_day(d5,"Session 1: Mobility [recovery]\n2 x 30s static mobility calf stretch total",[mobility])
+start_athletic(d5,mob)
+log_athletic(d5,mob,mob["lines"][0],1,dict(hold=30))
+close_athletic(d5,mob,"partial")
+athletic_period=period(anchor,events,**current_args(),end_date="2027-09-07",days=7)
+cal={x["date"]:x for x in athletic_period["calendar"]}
+assert cal[d3]["assignedSessions"]==2 and cal[d3]["completedSessions"]==2
+assert cal[d4]["completedSessions"]==1 and cal[d4]["recordedAttemptHeads"]==3 and cal[d4]["completedAttemptHeads"]==2
+assert cal[d5]["partialSessions"]==1 and cal[d5]["missedSessions"]==0
+perf=trends(anchor,events,**current_args(),end_date="2027-09-07",days=7)
+assert next(x for x in perf["series"] if x["metric"]=="elapsed")["windowBest"]==1.1
+assert next(x for x in perf["series"] if x["protocol"].endswith("-competition-jump-mark-within-threshold"))["windowBest"]==12.2
+assert next(x for x in perf["series"] if x["protocol"].endswith("-competition-jump-mark-wind-aided"))["windowBest"]==12.7
+assert any(x["metric"]=="jump_mark" and x["windowBest"] is None and x["allHistoryInvalid"]==1 for x in perf["series"])
+assert perf["officialRecordCertified"] is False
+assert recover(anchor,events,trusted_head=current_args()["trusted_head"],trusted_chain=current_args()["trusted_chain"])==state
+print("Athletic acceptance: concurrent speed and strength, pause/review, competition wind separation and foul, partial recovery session, exact history reconstruction")
