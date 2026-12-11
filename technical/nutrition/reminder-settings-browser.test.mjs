@@ -15,11 +15,15 @@ try{
  try{
  await page.addInitScript(()=>{window.permissionCalls=0;if(window.Notification)Notification.requestPermission=()=>{window.permissionCalls++;return Promise.resolve("denied");};});
  await page.goto(url);assert.equal(await page.locator("#current").textContent(),"Reminders are off.");assert.equal(await page.locator("#enable").isDisabled(),true);
+ await page.locator("#sample-habit").selectOption("meal");assert.equal(await page.locator("#schedule-days input").count(),3);
+ await page.locator("#save-schedule").click();assert.ok((await page.locator("#schedule-status").textContent()).includes("Choose at least one"));
+ await page.getByRole("checkbox",{name:"Monday",exact:true}).check();await page.locator("#reminder-time").fill("23:00");await page.locator("#save-schedule").click();assert.ok((await page.locator("#schedule-status").textContent()).includes("7 AM"));
+ await page.locator("#reminder-time").fill("18:00");await page.locator("#save-schedule").click();assert.ok((await page.locator("#schedule-list").textContent()).includes("Monday at 18:00 · Reminders off"));
  await page.locator("#consent").check();await page.locator("#enable").click();assert.equal(await page.locator("#current").textContent(),"Sample reminders are on.");
  await page.locator("#pause").click();assert.equal(await page.locator("#current").textContent(),"Sample reminders are paused.");
  await page.locator("#resume").click();assert.equal(await page.locator("#current").textContent(),"Sample reminders are on.");
  if(width===390){const a=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>v.id)));}
- await page.locator("#disable").click();assert.equal(await page.locator("#current").textContent(),"Reminders are off.");assert.equal(await page.locator("#enable").isDisabled(),true);
+ await page.locator("#off-habit").click();assert.ok((await page.locator("#schedule-list").textContent()).includes("Pack a meal or snack: No reminder time chosen"));await page.locator("#disable").click();assert.equal(await page.locator("#current").textContent(),"Reminders are off.");assert.equal(await page.locator("#enable").isDisabled(),true);
  assert.equal(await page.evaluate(()=>window.permissionCalls),0);assert.equal(await page.evaluate(()=>localStorage.length),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)<=2);
  await page.reload();assert.equal(await page.locator("#current").textContent(),"Reminders are off.");assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
