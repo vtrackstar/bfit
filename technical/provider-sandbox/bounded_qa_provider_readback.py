@@ -67,7 +67,7 @@ class Readback:
         require(isinstance(anchors,list) and len(anchors)==1 and isinstance(events,list) and len(events)==1 and all(isinstance(e,dict) for e in anchors+events),"initial native prefix")
         require(events[0].get("body",{}).get("format")!="mixed-history-v1","not initial native history")
         return {"anchors":anchors,"events":events}
-    def _post(self,url,payload):
+    def _post(self,url,payload,with_status=False):
         require(url in (EDGE,CONTROL),"fixed QA target")
         try:
             raw=json.dumps(payload,separators=(",",":"),allow_nan=False).encode()
@@ -85,9 +85,9 @@ class Readback:
                 require(isinstance(v,dict),"response object")
                 if r.status in (409,503):
                     require(v==HOLD,"hold shape")
-                    return v
+                    return (r.status,v) if with_status else v
                 require(r.status==200,"HTTP held")
-                return v
+                return (r.status,v) if with_status else v
         except Hold:raise
         except Exception:raise Hold("provider readback failed") from None
     def inspect(self):
