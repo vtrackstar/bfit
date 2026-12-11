@@ -36,7 +36,8 @@ export async function reviewNutritionSync({context,consent,base,local,remote,rec
   }
   // Existing pure reconciler requires its internal fictional training scope token.
   // This is a diagnostic translation only AFTER explicit nutrition consent; never pass it to transport.
-  const result=await reviewBoundSync({base:b,local:l,remote:r,expectedSubject:owner,consent:{subject:owner,explicit:true,scope:"self-training-records"}},structuredClone(receipt));
+  // Preserve independent evidence even if a reconciler mutates its input objects.
+  const result=await reviewBoundSync({base:structuredClone(b),local:structuredClone(l),remote:structuredClone(r),expectedSubject:owner,consent:{subject:owner,explicit:true,scope:"self-training-records"}},structuredClone(receipt));
   const current=await readCurrentContext();
   if(!admitted(current)||!same(binding(current),fence)||(current.favoriteSchemaAdmitted===true)!==allowV2)return deny("Account or consent changed");
   if(result?.status!=="candidate-for-native-review"||result.uploadAuthorized!==false||result.applyAuthorized!==false||!Array.isArray(result.rows)||result.rows.length>1)return deny("Divergent or invalid nutrition records require review");
