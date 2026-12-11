@@ -21,3 +21,17 @@ class RestrictedConnectionConfig(unittest.TestCase):
             with self.assertRaises(Hold):config(host,link,digest,password)
             with self.assertRaises(Hold):config(host,Path(tmp)/"missing",digest,password)
             print("HOSTED_TLS_CONFIG_SMOKE_PASS; denials=14; network=false; release_admission=false")
+
+    def test_exact_certificate_bytes_and_size(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"fixture-ca.pem"
+            raw=b"synthetic certificate bytes\n"
+            p.write_bytes(raw)
+            digest=hashlib.sha256(raw).hexdigest()
+            host="aws-0-us-east-1.pooler.supabase.com"
+            config(host,p,digest,"x"*40)
+            p.write_bytes(raw.rstrip(b"\n"))
+            with self.assertRaises(Hold):config(host,p,digest,"x"*40)
+            oversized=b"x"*65537
+            p.write_bytes(oversized)
+            with self.assertRaises(Hold):config(host,p,hashlib.sha256(oversized).hexdigest(),"x"*40)
