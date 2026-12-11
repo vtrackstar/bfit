@@ -9,6 +9,7 @@ on:
       - 'technical/provider-sandbox/customer-credential-vault-candidate.mjs'
       - 'technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs'
       - 'technical/backend/customer_control_executor.py'
+      - 'technical/backend/customer_service_candidate.py'
       - 'technical/provider-sandbox/customer-account-*-candidate.sql'
       - 'technical/provider-sandbox/supabase/migrations/20261208000*_account_*.sql'
       - '.github/workflows/bfit-customer-control-dedicated-login.yml'
