@@ -13,6 +13,10 @@ on:
       - 'technical/provider-sandbox/customer-edge-native-replay.mjs'
       - 'technical/provider-sandbox/customer-edge-review-binder.mjs'
       - 'technical/provider-sandbox/customer-edge-service-candidate.mjs'
+      - 'technical/provider-sandbox/customer-edge-http-candidate.mjs'
+      - 'technical/provider-sandbox/check-customer-edge-http.mjs'
+      - 'technical/provider-sandbox/customer-credential-vault-candidate.mjs'
+      - 'technical/provider-sandbox/customer-session-resolver-candidate.mjs'
       - 'technical/provider-sandbox/customer-edge-confirmation-store.mjs'
       - 'technical/provider-sandbox/check-customer-edge-confirmation-store.mjs'
       - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
@@ -99,6 +103,11 @@ jobs:
       - run: python -m technical.backend.check_customer_confirmation_store
       - run: node technical/provider-sandbox/check-customer-edge-native-replay.mjs
       - run: node --experimental-sqlite technical/provider-sandbox/check-customer-edge-confirmation-store.mjs
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.5.6
+      - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-customer-edge-http.mjs
+      - run: deno check --no-remote technical/provider-sandbox/customer-edge-service-candidate.mjs
       - name: Verify exact public guest package and build private review closure
         run: |
           python3 technical/combined-qualification/fetch-release2-guest-source.py
