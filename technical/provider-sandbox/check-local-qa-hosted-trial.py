@@ -66,4 +66,33 @@ with tempfile.TemporaryDirectory() as tmp:
     b=encode({**base,"expiresAtMs":now});m.APPROVAL_SHA256=pin(b)
     denied(lambda:m.execute(None,None,None,None,b,j,confirmed=True))
     check(calls==["bootstrap","run","bootstrap"])
+# Fixed disposable login, only fictional responses; never contact provider.
+from bounded_qa_provider_readback import BASE,PUBLIC,EMAIL
+target=BASE+"/auth/v1/token?grant_type=password"
+fake_token="fixture.header.signature"
+payload={"access_token":fake_token,"refresh_token":"fictional-not-retained","user":{"email":EMAIL,"id":"11111111-1111-1111-1111-111111111111"}}
+class Reply:
+    def __init__(self,raw,url=target,status=200,ctype="application/json"):
+        self.raw=raw;self.url=url;self.status=status;self.headers={"Content-Type":ctype}
+    def geturl(self):return self.url
+    def read(self,n):return self.raw[:n]
+    def __enter__(self):return self
+    def __exit__(self,*args):return False
+class Opener:
+    def __init__(self,reply):self.reply=reply;self.calls=0
+    def open(self,req,timeout):
+        self.calls+=1
+        check(req.full_url==target and req.get_method()=="POST" and timeout==12)
+        check(req.get_header("Apikey")==PUBLIC and req.get_header("Authorization") is None)
+        check(json.loads(req.data)=={"email":EMAIL,"password":"fictional-password-only"})
+        return self.reply
+def login(reply):
+    o=Opener(reply)
+    try:return m.login_disposable(o,"fictional-password-only")
+    finally:check(o.calls==1)
+check(login(Reply(encode(payload)))==fake_token)
+for reply in (Reply(encode(payload),url="https://foreign.invalid"),Reply(encode(payload),status=401),Reply(encode(payload),ctype="text/plain"),Reply(b"x"*65537),Reply(b'{"access_token":"x","access_token":"y"}'),Reply(encode({**payload,"access_token":"bad"})),Reply(encode({**payload,"user":{"email":"foreign@example.invalid","id":payload["user"]["id"]}})),Reply(encode({**payload,"user":{"email":EMAIL,"id":"invalid"}}))):
+    denied(lambda:login(reply))
+o=Opener(Reply(encode(payload)))
+denied(lambda:m.login_disposable(o,"short"));check(o.calls==0)
 print(f"HOSTED_TRIAL_ENTRY_CANDIDATE_PASS; assertions={n}; mock_only=true; approval_pin_in_source=false; hosted=false")
