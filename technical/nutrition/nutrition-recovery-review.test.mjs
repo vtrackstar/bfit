@@ -29,3 +29,27 @@ const changed=make(),v=await changed.review(backup);state={...snap(added),snapsh
 state=snap(added);const cancel=make(),z=await cancel.review(backup);cancel.reset();assert.equal((await cancel.confirm(backup,{...z.preview,explicit:true})).status,"review-required");
 const bad=make(),t=await bad.review(backup);assert.equal((await bad.confirm(old,{...t.preview,explicit:true})).status,"review-required");
 console.log("PASS read-only recovery review: independent fence inventory, known history, schema, exact consent, revoked access and conflicts; no restore");
+
+ // Interrupted asynchronous reviews must not resurrect a cancelled or superseded preview.
+current=ctx;state=snap(added);
+let releaseRead,enteredRead;
+const entered=new Promise(resolve=>{enteredRead=resolve});
+const gate=new Promise(resolve=>{releaseRead=resolve});
+let first=true;
+const interrupted=createNutritionRecoveryReview({readContext:async()=>{if(first){first=false;enteredRead();await gate;}return current;},inspectAuthority:async()=>state});
+const pending=interrupted.review(backup);await entered;interrupted.reset();releaseRead();
+assert.equal((await pending).status,"review-required");
+assert.equal((await interrupted.confirm(backup,{explicit:true})).status,"review-required");
+let releaseInspect,enteredInspect;
+const inspectEntered=new Promise(resolve=>{enteredInspect=resolve});
+const inspectGate=new Promise(resolve=>{releaseInspect=resolve});
+let hold=false;
+const duringConfirm=createNutritionRecoveryReview({readContext:async()=>current,inspectAuthority:async()=>{if(hold){enteredInspect();await inspectGate;}return state;}});
+const prior=await duringConfirm.review(backup);assert.equal(prior.status,"recovery-preview");
+hold=true;const confirming=duringConfirm.confirm(backup,{...prior.preview,explicit:true});
+await inspectEntered;duringConfirm.reset();releaseInspect();
+assert.equal((await confirming).status,"review-required");
+assert.equal((await duringConfirm.confirm(backup,{...prior.preview,explicit:true})).status,"review-required");
+const rejected=createNutritionRecoveryReview({readContext:async()=>{throw Error("fictional sensitive context");},inspectAuthority:async()=>state});
+const denial=await rejected.review(backup);assert.equal(denial.status,"review-required");assert.ok(!JSON.stringify(denial).includes("sensitive context"));
+console.log("PASS asynchronous cancellation, confirmation replay denial and error redaction");
