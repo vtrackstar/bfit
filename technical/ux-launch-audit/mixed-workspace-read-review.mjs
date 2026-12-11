@@ -233,7 +233,13 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
   catch{if(g===generation)status.textContent="Sign-out could not be confirmed. Account review is closed.";}
   finally{signingOut=false;if(!disposed){if(g===generation)busy=false;controls();}}
  };
- const unsubscribe=auth.subscribe(()=>{if(!disposed)reset("Account access changed. Check your account again.");});
+ const unsubscribe=auth.subscribe(()=>{
+  if(disposed)return;
+  // Sign-out already closed the review before requesting revocation. Its
+  // own invalidation notification must not suppress the eventual outcome.
+  if(signingOut){host.invalidate();return;}
+  reset("Account access changed. Check your account again.");
+ });
  require(typeof unsubscribe==="function");
  function dispose(){if(disposed)return;disposed=true;generation++;connected=false;hasHistory=false;clearExpiry();host.dispose();unsubscribe();root.replaceChildren();}
  guest.onclick=()=>{dispose();returnToGuest();};
