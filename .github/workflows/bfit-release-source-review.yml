@@ -1,0 +1,19 @@
+name: BFit read-only release source review
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'scripts/audit-bfit-release-source-drift.mjs'
+      - '.github/workflows/bfit-release-source-review.yml'
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: node scripts/audit-bfit-release-source-drift.mjs
