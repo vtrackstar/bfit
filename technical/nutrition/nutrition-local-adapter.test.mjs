@@ -41,3 +41,16 @@ const restore=readBundle(storage,owner);restore.habits.habits[0].changes[0].sche
 assert.throws(()=>normalizeBundle(restore,owner));
 const support=readBundle(storage,owner);support.habits.habits[0].template.reminderCategory="training";assert.throws(()=>normalizeBundle(support,owner));
 console.log("Local nutrition adapter assertions passed with an injected in-memory transaction fixture");
+
+const ref={id:"sample-rice",version:"v1"},cmd={type:"favorite",...ref,value:true};
+const prior=readBundle(storage,owner);
+assert.equal(prior.nutrition.schema,1);
+assert.equal(tx(sharedRev,decision({owner,expectedBundleRevision:prior.revision,command:cmd})).ok,false);
+assert.equal(tx(sharedRev,decision({owner,expectedBundleRevision:prior.revision,command:cmd,foodRefs:[ref]})).ok,true);
+const upgraded=readBundle(storage,owner);
+assert.equal(upgraded.nutrition.schema,2);assert.deepEqual(upgraded.nutrition.favorites,[ref]);
+assert.equal(upgraded.nutrition.diary.entries.length,prior.nutrition.diary.entries.length);
+assert.equal(tx(sharedRev,decision({owner,expectedBundleRevision:prior.revision,command:cmd,foodRefs:[ref]})).ok,false);
+assert.equal(run({type:"favorite",...ref,value:false}).ok,true);
+assert.deepEqual(readBundle(storage,owner).nutrition.favorites,[]);
+assert.equal(readBundle(storage,owner).nutrition.schema,2);
