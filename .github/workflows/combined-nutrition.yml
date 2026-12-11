@@ -67,3 +67,5 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - name: Exercise sealed combined nutrition and training routes
         run: node technical/nutrition/check-consolidated-nutrition-browser.mjs
+      - name: Exercise real disconnected nutrition in existing training cohort
+        run: node technical/nutrition/check-combined-nutrition-offline-browser.mjs
