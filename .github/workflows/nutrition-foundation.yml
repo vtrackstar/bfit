@@ -1,0 +1,22 @@
+name: Nutrition foundation
+on:
+  pull_request:
+    paths:
+      - 'technical/nutrition/**'
+      - '.github/workflows/nutrition-foundation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check synthetic nutrition contract
+        run: |
+          node --version
+          node --check technical/nutrition/nutrition-core.mjs
+          node technical/nutrition/nutrition-core.test.mjs
