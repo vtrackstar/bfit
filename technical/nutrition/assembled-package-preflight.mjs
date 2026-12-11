@@ -6,7 +6,7 @@ import {gzipSync} from "node:zlib";
 const pinned={
 "assets/bfit-design.css":"094a213976ef1ebf7d94d399d717dbd99b463032",
 "technical/nutrition/diary-preview.html":"030717116ce218c9dc5ded3167c357f30ef1b1bd",
-"technical/nutrition/diary-preview.mjs":"567c44597331ed5da51d35b0fe2ec3640b40e308",
+"technical/nutrition/diary-preview.mjs":"a729bbd5c1ddf238858a2833e288c43ac1f017b4",
 "technical/nutrition/diary-core.mjs":"ae44c3e7a9d0354deaec1946be021462dd3ca5ff",
 "technical/nutrition/diary-history.mjs":"355a2bf0717b8445916356943f72db4efb9d84a2",
 "technical/nutrition/nutrition-core.mjs":"012b013caf83899b002720fc4c52aa985c112b6d",
