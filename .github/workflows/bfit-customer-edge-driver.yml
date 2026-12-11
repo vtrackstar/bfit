@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
       - 'technical/provider-sandbox/customer-deno-driver-candidate.mjs'
+      - 'technical/provider-sandbox/customer-deno-driver.lock'
       - 'technical/provider-sandbox/check-customer-deno-driver.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-edge-driver.mjs'
       - 'technical/provider-sandbox/customer-edge-driver-lock/**'
@@ -72,15 +73,30 @@ jobs:
         run: |
           deno run --no-prompt --no-remote --node-modules-dir=manual --allow-env --allow-read="$RUNNER_TEMP/bfit-tls,." --allow-net=127.0.0.1:5432,localhost:5432 check-real-driver.mjs
           echo BFIT_CUSTOMER_DENO_DIRECT_DRIVER_PASS
-      - name: Resolve native Deno dependency lock (metadata and static check only)
+      - name: Prepare distinct CA-signed DNS certificate for native Deno
         run: |
-          deno cache --lock="$RUNNER_TEMP/bfit-native-deno.lock" --frozen=false technical/provider-sandbox/check-customer-deno-driver.fixture.mjs
-          echo BFIT_NATIVE_DENO_LOCK_CANDIDATE
-          cat "$RUNNER_TEMP/bfit-native-deno.lock"
-      - name: Test native Deno driver with frozen candidate lock
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bfit-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=BFit local root' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout native-root.key -out native-root.crt 2>/dev/null
+          openssl req -new -newkey rsa:2048 -nodes -subj '/CN=bfit-db-fixture.test' -keyout native-server.key -out native-server.csr 2>/dev/null
+          printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'subjectAltName=DNS:bfit-db-fixture.test' 'keyUsage=digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' > native-server.ext
+          openssl x509 -req -in native-server.csr -CA native-root.crt -CAkey native-root.key -CAcreateserial -days 1 -extfile native-server.ext -out native-server.crt
+          docker cp native-server.crt bfit-edge-tls:/tmp/bfit-server.crt
+          docker cp native-server.key bfit-edge-tls:/tmp/bfit-server.key
+          docker exec -u root bfit-edge-tls sh -c 'chown postgres:postgres /tmp/bfit-server.* && chmod 600 /tmp/bfit-server.key'
+          echo '127.0.0.1 bfit-db-fixture.test' | sudo tee -a /etc/hosts >/dev/null
+          docker restart bfit-edge-tls
+          for i in $(seq 1 30); do
+            if docker exec bfit-edge-tls pg_isready -U bfit_fixture -d bfit_synthetic; then break; fi
+            sleep 1
+          done
+          test "$(docker exec bfit-edge-tls psql -At -U bfit_fixture -d bfit_synthetic -c 'SHOW ssl')" = on
+      - name: Load exact committed native dependency lock
+        run: deno cache --lock=technical/provider-sandbox/customer-deno-driver.lock --frozen technical/provider-sandbox/check-customer-deno-driver.fixture.mjs
+      - name: Test native Deno driver with CA-signed DNS certificate
         env:
           BFIT_LOCAL_TLS_FIXTURE: '1'
-        run: deno run --no-prompt --cached-only --lock="$RUNNER_TEMP/bfit-native-deno.lock" --frozen --allow-env=CI,BFIT_LOCAL_TLS_FIXTURE,RUNNER_TEMP --allow-read="$RUNNER_TEMP/bfit-tls" --allow-net=127.0.0.1:5432,localhost:5432 technical/provider-sandbox/check-customer-deno-driver.fixture.mjs
+        run: deno run --no-prompt --cached-only --lock=technical/provider-sandbox/customer-deno-driver.lock --frozen --allow-env=CI,BFIT_LOCAL_TLS_FIXTURE,RUNNER_TEMP --allow-read="$RUNNER_TEMP/bfit-tls" --allow-net=127.0.0.1:5432,bfit-db-fixture.test:5432 technical/provider-sandbox/check-customer-deno-driver.fixture.mjs
       - name: Remove disposable database
         if: always()
         run: docker rm -f bfit-edge-tls || true
