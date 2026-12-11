@@ -33,6 +33,8 @@ on:
       - 'technical/provider-sandbox/check-bounded-qa-provisioner.py'
       - 'technical/provider-sandbox/local-qa-final-preflight.py'
       - 'technical/provider-sandbox/check-local-qa-final-preflight.py'
+      - 'technical/provider-sandbox/bounded_qa_operator_assembly.py'
+      - 'technical/provider-sandbox/check-bounded-qa-operator-assembly.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -71,6 +73,8 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-provisioner.py
       - run: python3 -m py_compile technical/provider-sandbox/local-qa-final-preflight.py technical/provider-sandbox/check-local-qa-final-preflight.py
       - run: python3 technical/provider-sandbox/check-local-qa-final-preflight.py
+      - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_operator_assembly.py technical/provider-sandbox/check-bounded-qa-operator-assembly.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-operator-assembly.py
   postgres-session:
     runs-on: ubuntu-latest
     timeout-minutes: 5
