@@ -173,13 +173,15 @@ def main():
             from .customer_native_replay_review import sha
             ref="a"*64;ticket="b"*64
             current_claims=claims()
-            state={"account":a,"claims":current_claims}
+            service_binding=dict(established,issuedAt=current_claims["iat"],expiresAt=current_claims["exp"])
             tickets={};opened=[]
             def connect_lane(name):
                 assert name=="control"
                 conn=connection();opened.append(conn);return conn
             def resolve(token):
-                return state if token==ref else None
+                if token!=ref:return None
+                with connection() as conn:
+                    return session_bridge(conn,service_binding,current_claims)
             def consume(token,binding):
                 return tickets.pop(token,None)==binding
             def unexpected(*_):
@@ -212,7 +214,7 @@ def main():
             reenable={"operation":"enable-sync","account":a,"identityRevision":resumed["identityRevision"],"consentRevision":resumed["consentRevision"],"epoch":resumed["epoch"],"explicit":True}
             assert call(bind(reenable))["enabled"] is True
             assert all(x.closed for x in opened)
-            print("BFIT_CUSTOMER_SERVICE_CONTROL_PASS; actual_postgres=true; dedicated_login=true; confirmation=simulated; hosted=false")
+            print("BFIT_CUSTOMER_SERVICE_CONTROL_PASS; actual_postgres=true; dedicated_login=true; encrypted_session_bridge=true; confirmation=simulated; hosted=false")
             clean(first);clean(again)
             for relation in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","auth.users"):
                 try: first.execute(sql.SQL("SELECT * FROM {}.{}").format(*map(sql.Identifier,relation.split("."))))
