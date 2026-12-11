@@ -6,8 +6,8 @@ import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {chromium,firefox,webkit} from 'playwright';
 const [parent,candidate]=process.argv.slice(2),origin='https://bfit-app.trainwithbfit.workers.dev',base='/bfit/app/',sha=b=>createHash('sha256').update(b).digest('hex');
-function inventory(dir){const raw=readFileSync(join(dir,'app/package-inventory.json')),m=JSON.parse(raw);assert.equal(m.releaseAdmission,false);return new Map(m.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);return [e.path,b];}));}
-const mime=p=>p.endsWith('.html')?'text/html':/\\.m?js$/.test(p)?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.json')?'application/json':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':'application/octet-stream';
+function inventory(dir){const raw=readFileSync(join(dir,'app/package-inventory.json')),m=JSON.parse(raw);assert.equal(m.releaseAdmission,false);return new Map([...m.entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(sha(b),e.sha256);return [e.path,b];}),['app/package-inventory.json',raw]]);}
+const mime=p=>p.endsWith('.html')?'text/html':/\\.m?js$/.test(p)?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.json')?'application/json':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':'application/octet-stream';
 const checkbox="I don't have earlier BFit workouts I need to move or recover. I'm starting fresh.";
 const read=page=>page.evaluate(async()=>{const a=await import('/bfit/app/runtime/common-transaction.fixture.mjs');const r=await a.inspectAdmissionFixture(indexedDB);return {kind:r.admission?.kind,revision:r.snapshot?.revision,quarantined:r.snapshot?.quarantined,rows:r.snapshot?.rows?.length};});
 for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
@@ -19,12 +19,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith(base)||!['GET','HEAD'].includes(r.request().method()))return r.abort();const path=u.pathname.slice(base.length);let b=files.get(path);
      if(b&&delayed&&path==='app/shell.mjs'){const s=b.toString(),a='await admitFreshFixture(indexedDB,';assert.equal(s.split(a).length,2);b=Buffer.from(s.replace(a,"await new Promise(resolve=>{window.__bfitReviewRelease=resolve;});"+a));}
      return r.fulfill({status:b?200:404,contentType:b?mime(path):'text/plain',body:b??'Not found'});});
-    const p=await c.newPage();p.on('pageerror',e=>console.log('REVIEW_PAGE_ERROR '+String(e)));p.on('requestfailed',r=>console.log('REVIEW_REQUEST_FAILED '+new URL(r.url()).pathname+' '+r.failure()?.errorText));
-    await p.goto(origin+base+'app/index.html');try{await p.getByRole('button',{name:'View today',exact:true}).click({timeout:10000});}catch(e){console.log('REVIEW_STARTUP '+(await p.locator('body').innerText()).slice(0,4000));throw e;}
+    const p=await c.newPage();p.on('console',m=>{if(m.type()==='error')console.log('REVIEW_CONSOLE_ERROR '+m.text());});p.on('response',r=>{if(r.status()>=400)console.log('REVIEW_HTTP '+r.status()+' '+new URL(r.url()).pathname);});p.on('pageerror',e=>console.log('REVIEW_PAGE_ERROR '+String(e)));p.on('requestfailed',r=>console.log('REVIEW_REQUEST_FAILED '+new URL(r.url()).pathname+' '+r.failure()?.errorText));
+    await p.goto(origin+base+'app/index.html#today');
     const choice=p.getByRole('checkbox',{name:checkbox,exact:true}),start=p.getByRole('button',{name:'Start saving workouts on this device',exact:true});
-    await choice.waitFor();assert(await start.isDisabled());await choice.check();assert(await start.isEnabled());await start.click();
+    try{await choice.waitFor({timeout:15000});}catch(e){console.log('REVIEW_STARTUP '+(await p.locator('body').innerText()).slice(0,4000));throw e;}assert(await start.isDisabled());await choice.check();assert(await start.isEnabled());await start.click();
     if(delayed){await p.waitForFunction(()=>typeof window.__bfitReviewRelease==='function');await p.locator('nav').getByText('Train',{exact:true}).click();await p.getByRole('checkbox',{name:checkbox,exact:true}).waitFor();await p.evaluate(()=>window.__bfitReviewRelease());}
-    await p.waitForFunction(async()=>{try{const m=await import('/bfit/app/runtime/common-transaction.fixture.mjs');return (await m.inspectAdmissionFixture(indexedDB)).admission?.kind==='fresh-explicit';}catch{return false;}});
+    const deadline=Date.now()+15000;let admitted=false;while(Date.now()<deadline){try{if((await read(p)).kind==='fresh-explicit'){admitted=true;break;}}catch{}await new Promise(r=>setTimeout(r,50));}assert(admitted,'local admission not observed');
     const state=await read(p);assert.equal(state.kind,'fresh-explicit');assert.equal(state.revision,0);assert.equal(state.rows,3);assert(!state.quarantined);
     const link=p.getByRole('link',{name:'Open Your First Push-Up',exact:true});
     if(label==='parent-race'){await p.waitForTimeout(500);assert(await p.getByRole('checkbox',{name:checkbox,exact:true}).isVisible(),'parent race not reproduced');assert.equal(await link.count(),0);await p.reload();await link.waitFor();}
