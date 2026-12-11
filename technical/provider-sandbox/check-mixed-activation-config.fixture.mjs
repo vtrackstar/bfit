@@ -39,4 +39,36 @@ check((await separate(req(review))).status===409,"privacy retained after expiry,
 check(calls===4,"privacy transport survives write shutdown");
 const invalid=await handler({MODE:"read-only",PRIVACY_REVIEW:"true"});
 check((await invalid(req())).status===503,"invalid privacy config held");
+// Runtime probe: compare commitments, never return them or key material.
+now=time;let proofCalls=0;let proofSubject=valid.SUBJECT;let active=true;
+const mock=async(url,o)=>{
+ proofCalls++;
+ check(o.headers.authorization===bearer(),"same QA bearer");
+ if(url.endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:proofSubject,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
+ check(url.endsWith("/bfit_qa_session_active"),"read-only session RPC");
+ return new Response(JSON.stringify(active),{headers:{"content-type":"application/json"}});
+};
+const runtime=patch=>createControlledMixedRuntime({readEnv:k=>({...valid,...patch})[k.slice(prefix.length)],clock:()=>now,fetcher:mock});
+const commitment=async hex=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)))),x=>x.toString(16).padStart(2,"0")).join("");
+const expected={account:valid.ACCOUNT,mode:"qa-write",privacyReview:false,appendKid:valid.APPEND_KID,transitionKid:valid.TRANSITION_KID,writeFromMs:time,writeUntilMs:time+60000,appendCommitment:await commitment(valid.APPEND_KEY_HEX),transitionCommitment:await commitment(valid.TRANSITION_KEY_HEX)};
+const probe=(handler,expected,auth=true)=>handler(req({operation:"qa-runtime-status",expected},auth));
+const w=await runtime({});
+let response=await probe(w,expected);check(response.status===200,"matching runtime commitments");
+const body=await response.json();check(JSON.stringify(body)===JSON.stringify({status:"qa-runtime-verified",releaseAdmission:false,trainingWrites:false}),"no sensitive proof response");
+check(proofCalls===4,"fresh session verified twice");
+for(const patch of [{account:valid.SUBJECT},{appendCommitment:"0".repeat(64)},{transitionKid:"fixture-wrong"},{writeUntilMs:time+60001},{privacyReview:true},{extra:true}]){
+ check((await probe(w,{...expected,...patch})).status===409,"mismatched config held");
+}
+check(proofCalls===4,"mismatched probes do not fetch");
+active=false;check((await probe(w,expected)).status===409,"revoked session held");active=true;
+proofSubject=valid.ACCOUNT;check((await probe(w,expected)).status===409,"wrong authenticated subject held");proofSubject=valid.SUBJECT;
+const r=await runtime({MODE:"read-only"});
+check((await probe(r,{account:valid.ACCOUNT,mode:"read-only"})).status===200,"export-only mode");
+check((await probe(r,expected)).status===409,"read-only cannot attest write");
+const pr=await runtime({MODE:"read-only",PRIVACY_REVIEW:"enabled"});
+check((await probe(pr,{account:valid.ACCOUNT,mode:"read-only-review"})).status===200,"restore review mode");
+check((await probe(pr,{account:valid.ACCOUNT,mode:"read-only"})).status===409,"privacy mismatch");
+now=time+60000;check((await probe(w,expected)).status===409,"expired runtime probe");
+check((await probe(await runtime({MODE:"disabled"}),expected)).status===503,"disabled runtime");
+console.log("MIXED_RUNTIME_READINESS_PROBE_PASS; synthetic_only=true; secret_bytes_returned=false; writes=false");
 console.log("MIXED_ACTIVATION_CONFIG_PASS; synthetic_only=true; deployed=false; release_admission=false");

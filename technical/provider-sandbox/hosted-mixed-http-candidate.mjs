@@ -53,6 +53,12 @@ export function createMixedHttp(config={}){
    // Parse first with bounded depth and duplicate-key rejection.
    parse(raw,{stored:false,limit:LIMIT});
    const input=JSON.parse(raw);
+   const isStatus=input&&Object.keys(input).length===2&&input.operation==="qa-runtime-status"&&Object.hasOwn(input,"expected");
+   if(isStatus){
+    if(typeof config.runtimeStatus!=="function")return reply(409,hold());
+    const result=await config.runtimeStatus(auth,input.expected);
+    return reply(result?.status==="qa-runtime-verified"?200:409,result);
+   }
    const isRestore=input&&Object.keys(input).length===2&&input.operation==="restore-review"&&Object.hasOwn(input,"review");
    const isExport=input&&Object.keys(input).length===2&&input.operation==="training-export"&&Object.hasOwn(input,"explicit");
    if(isRestore&&(typeof config.restoreAllowed==="function"?config.restoreAllowed()!==true:config.writeEnabled===false||(typeof config.writeAllowed==="function"&&config.writeAllowed()!==true)))return reply(409,hold());
