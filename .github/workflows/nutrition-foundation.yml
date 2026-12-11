@@ -36,6 +36,8 @@ jobs:
           node technical/nutrition/nutrition-resource-probe.mjs
           node technical/nutrition/coach-share-review.test.mjs
           node technical/nutrition/reminder-consent-review.test.mjs
+          node technical/nutrition/usda-staging.test.mjs
+          node --check technical/nutrition/coach-share-preview.mjs
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -56,3 +58,4 @@ jobs:
         run: |
           node technical/nutrition/diary-browser.test.mjs
           node technical/nutrition/habit-browser.test.mjs
+          node technical/nutrition/coach-share-browser.test.mjs
