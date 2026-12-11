@@ -14,6 +14,8 @@ import {createRestoredIncrementConsent} from "../app-integration/restored-increm
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 const httpDurable=process.env.BFIT_COMBINED_DURABLE_HTTP==="1";
+const subsetOnly=process.env.BFIT_CUSTOMER_SUBSET_SOURCE==="1";
+if(subsetOnly)assert(process.env.CI==="true"&&process.env.BFIT_SERVER_NATIVE_REVIEW==="1");
 const durable=process.env.BFIT_NATIVE_DURABLE_REHEARSAL==="1"&&!httpDurable;
 const installed=process.env.BFIT_COMBINED_OFFLINE_CONSENT==="1";
 assert(!(installed&&durable),"Installed consent and independent durable modes are distinct gates");
@@ -913,9 +915,9 @@ async function aggregate(name,kind){
 let checks=0,accountChecks=0,failures=[],passed=[];
 // Full individual replay remains in the independent three-browser job.
 // Durable roundtrip covers all nine together, without repeating the 9 isolated runs.
-if(!durable&&!installed)for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
+if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chromium}:{chromium,firefox,webkit})){
  const browser=await kind.launch();
- try{for(const family of cases){
+ try{for(const family of subsetOnly?cases.filter(c=>c.id==="first-push-up"):cases){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
   try{await c.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
   const p=await c.newPage();p.setDefaultTimeout(8000);
@@ -940,6 +942,28 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries({chromium,firefo
   assert.equal(await p.locator(".training-progress-results h2").innerText(),read.item.title);checks++;
   // Native authority only, never project away unknown or safety records.
   const snapshot=await getSnapshot(p),s=candidate(snapshot),verify=reviewNative(p),proof=await verify(s);
+  if(subsetOnly){
+   const {reviewCustomerNativeSource}=await import("../provider-sandbox/customer-native-source-subset-review.mjs");
+   const {pathToFileURL}=await import("node:url");
+   const {join}=await import("node:path");
+   const {createRequestSnapshotReview}=await import(pathToFileURL(join(process.env.RUNNER_TEMP,"bfit-request-clock-native-review-candidate","review.mjs")).href);
+   const subject="11111111-1111-4111-8111-111111111111";
+   const clock=await p.evaluate(()=>Date.now());
+   const review=createRequestSnapshotReview(clock).reviewNative;
+   const inspect=source=>reviewCustomerNativeSource({subject,snapshot:source,reviewNative:review});
+   const result=await inspect(snapshot);
+   assert.equal(result.status,"source-subset-reviewed","actual single-program source must qualify");
+   assert.equal(result.recordCount,1);assert.equal(result.releaseAdmission,false);assert.equal(result.uploadAuthorized,false);
+   const expected=snapshot.rows.filter(([k])=>nativeKeys.includes(k));
+   assert.deepEqual(JSON.parse(result.nextRaw),expected);
+   assert.equal(result.nextDigest,digest(result.nextRaw));
+   assert.equal(result.sourceDigest,digest(JSON.stringify({schema:1,revision:snapshot.revision,quarantined:false,rows:snapshot.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)})));
+   const bad=structuredClone(snapshot);bad.rows.find(([k])=>k===family.key)[1]="null";
+   for(const x of [bad,{...snapshot,quarantined:true},{...snapshot,rows:[...snapshot.rows,["bfit-safety-v1:build-mobility","{}"]]},{...snapshot,rows:[...snapshot.rows,["unknown-record","{}"]]},{...snapshot,rows:[...snapshot.rows,expected[0]]},{...snapshot,rows:snapshot.rows.filter(([k])=>!nativeKeys.includes(k))},{...snapshot,rows:snapshot.rows.filter(([k])=>k!=="bfit-fixture-cutover-baseline-v1")}])assert.equal((await inspect(x)).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),snapshot);
+   console.log("BFIT_CUSTOMER_SINGLE_PROGRAM_SOURCE_PASS; browser=chromium; actual_native=true; denials=7; releaseAdmission=false");
+   passed.push(name+":"+family.id);continue;
+  }
   const actual=await reviewNineFamilySync(input(s),verify);
   const needsReview=s.rows.some(([k])=>!nativeKeys.includes(k))||proof.native.attempt!=="absent"||proof.native.guides.some(g=>g.safety!=="no-recorded-hold"||g.interrupted||!["native-valid","absent"].includes(g.status))||proof.routines.records.some(g=>g.recoveryRequired||g.interrupted||!["semantic-checks-passed","absent"].includes(g.semanticStatus));
   assert.equal(actual.status,needsReview?"review-required":"nine-family-candidate-reviewed","actual native proof parity");accountChecks++;
@@ -961,4 +985,5 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries({chromium,firefo
  }}finally{await browser.close();}
 }
 console.log(JSON.stringify({checks,accountChecks,passed,failures,scope:"exact Release 2 native UI and account review boundary; no provider, upload or restore"}));assert.equal(failures.length,0);
-try{for(const [name,kind] of Object.entries(durable||httpDurable?{chromium}:{chromium,firefox,webkit}))await aggregate(name,kind);}finally{if(local)await local.close();}
+if(subsetOnly)assert.deepEqual(passed,["chromium:first-push-up"]);
+else try{for(const [name,kind] of Object.entries(durable||httpDurable?{chromium}:{chromium,firefox,webkit}))await aggregate(name,kind);}finally{if(local)await local.close();}
