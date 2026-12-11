@@ -36,6 +36,11 @@ def qualify_transition(db,inv,commands,scope):
         db.execute("GRANT EXECUTE ON FUNCTION bfit_account.admitted_session_subject() TO bfit_training_reader")
         from .qualify_mixed_sql_package_fixture import qualify_package
         qualify_package(db)
+        from .qualify_mixed_legacy_guard_fixture import install_baseline,qualify_full_package,legacy_calls
+        from .mixed_legacy_guard_package import package as lifecycle_package
+        install_baseline(db)
+        qualify_full_package(db)
+        db.execute(lifecycle_package()[0])
         db.execute((root/"candidates/portable_mixed_append_fixture.sql").read_text())
         db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
         db.execute((root/"candidates/mixed_history_export_fixture.sql").read_text())
@@ -70,6 +75,11 @@ def qualify_transition(db,inv,commands,scope):
                     db.execute("INSERT INTO "+P+".event VALUES (%s,2,%s,%s,%s,%s,%s)",(X,"fixture-legacy-native",e["baseDigest"],e["nextDigest"],fingerprint(e),Jsonb(e)))
                 db.execute("UPDATE "+P+".head SET revision=%s,digest=%s WHERE account_id=%s",(rev,d,X))
                 before=inventory()
+                raw=json.dumps(later if has_prefix else rows,ensure_ascii=False,separators=(",",":"))
+                with db.transaction(force_rollback=True):
+                    native=legacy_calls(db,rev,d,raw)
+                    assert [x["status"] for x in native]==["readback","export-ready","restore-preview","review-required"]
+                assert inventory()==before
                 data=dict(inventory=before,batchId="fixture-provider-transition",commandsRaw=json.dumps(commands,separators=(",",":")),context=context,kid=kid,now=now,fixtureKey=key.hex())
                 signed=json.loads(subprocess.check_output(["node",str(root/"check-portable-signed-transition.fixture.mjs")],input=json.dumps(data),text=True,timeout=30))
                 envelope=json.loads(signed["envelopeRaw"])
@@ -86,6 +96,9 @@ def qualify_transition(db,inv,commands,scope):
                 result=submit(signed)
                 assert result==dict(status="fixture-committed",revision=envelope["finalRevision"],digest=envelope["finalDigest"],releaseAdmission=False)
                 after=inventory()
+                # Old endpoints cannot replay even a legacy prefix once mixed.
+                assert legacy_calls(db,rev,d,raw)==[hold]*4
+                assert inventory()==after
                 assert after["anchors"]==before["anchors"] and after["events"][:len(before["events"])]==before["events"]
                 db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X));db.execute("SET LOCAL ROLE bfit_training_reader")
                 snap,receipts=load(db,account=X,subject=A,scope=scope,fictional=True)
