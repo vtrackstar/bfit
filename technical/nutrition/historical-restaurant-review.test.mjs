@@ -31,3 +31,17 @@ for(const r of review.rows.filter(r=>r.brand==="Subway")){
  assert.equal(current.relatedHistoricalFastFoodRow,r.row);assert.equal(current.releaseAdmission,false);
  assert.ok(!Object.hasOwn(current,"historicalFastFoodRow"));
 }
+
+const checked=review.latestSourceChecks;assert.equal(checked.length,4);
+const checkedRows=new Set();
+for(const source of checked){
+ assert.equal(source.releaseAdmission,false);assert.ok(source.sourceUrl.startsWith("https://"));assert.deepEqual(source.pendingRows,review.rows.filter(r=>r.brand===source.brand&&r.status==="pending").map(r=>r.row));
+ for(const n of source.pendingRows){assert.ok(!checkedRows.has(n));checkedRows.add(n);assert.equal(review.rows.find(r=>r.row===n).candidate,null);}
+}
+assert.equal(checkedRows.size,27);
+const cane=checked.find(s=>s.brand==="Raising Cane's");
+assert.equal(cane.status,"extracted-text-pending-render-and-conflict-review");assert.equal(cane.extractionRun,48849553488);
+assert.equal(cane.observedCalorieComparisons.filter(r=>r.pdfKcal!==r.menuKcal).length,3);
+assert.equal(cane.observedCalorieComparisons.find(r=>r.item==="Crinkle-Cut Fries").pdfKcal,420);
+assert.equal(cane.observedCalorieComparisons.find(r=>r.item==="Crinkle-Cut Fries").menuKcal,400);
+console.log("27 pending restaurant rows have current source-access evidence; unresolved chart and menu conflicts remain held");
