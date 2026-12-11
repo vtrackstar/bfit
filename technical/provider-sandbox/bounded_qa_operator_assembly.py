@@ -103,7 +103,6 @@ def run_attended(session,readback,api,device,observation,custody_check,journal_p
     result=None
     try:
         require(session.acquire() is True,"exclusive session")
-        require(custody_check(session.lease) is True,"custody not qualified")
         operator,verified=assemble(session,readback,api,plans,seals,device,observation,custody_check,journal)
         result=run_journey(operator,session.lease,operator.owned_names,verified["transition"],verified["append"])
         require(result in (("JOURNEY_VERIFIED","RETIRED_READ_ONLY"),("JOURNEY_VERIFIED","RETIRED_DISABLED")),"journey result")
