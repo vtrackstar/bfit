@@ -7,7 +7,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const exact=(v,k)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
 const fields=["account","subject","session","identityRevision","consentRevision","consentEpoch"];
-export function createMixedInventoryLoader({publishableKey,authorization,qaAccount,qaSubject,fetcher=fetch}={}){
+export function createMixedInventoryLoader({publishableKey,authorization,qaAccount,qaSubject,fetcher=fetch,includeVerifiedReceipts=false}={}){
  if(typeof publishableKey!=="string"||!publishableKey.startsWith("sb_publishable_")||typeof authorization!=="string"||!authorization.startsWith("Bearer ")||!UUID.test(qaAccount??"")||!UUID.test(qaSubject??""))throw Error("configuration");
  return async context=>{
   try{
@@ -19,7 +19,9 @@ export function createMixedInventoryLoader({publishableKey,authorization,qaAccou
    const v=JSON.parse(raw);
    if(!exact(v,["status",...fields,"head","anchors","events","releaseAdmission"])||v.status!=="qa-inventory"||v.releaseAdmission!==false||fields.some(k=>context[k]!==v[k])||!nat(v.head?.generation))return null;
    const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(JSON.stringify(["bfit-workspace-scope-v1",qaAccount,v.head.generation]))).slice(0,48),epoch:1};
-   return (await verifyInventory({account:qaAccount,subject:qaSubject,scope,head:v.head,anchors:v.anchors,events:v.events})).snapshot;
+   const verified=await verifyInventory({account:qaAccount,subject:qaSubject,scope,head:v.head,anchors:v.anchors,events:v.events});
+   // Private server-only option; never forward inventory to a client.
+   return includeVerifiedReceipts===true?{...verified,events:v.events}:verified.snapshot;
   }catch{return null;}
  };
 }
