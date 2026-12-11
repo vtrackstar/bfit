@@ -52,7 +52,8 @@ def run():
         try:
             with sync_playwright() as p:
                 browser=p.chromium.launch()
-                page=browser.new_page(viewport={"width":390,"height":844})
+                context=browser.new_context(viewport={"width":390,"height":844})
+                page=context.new_page()
                 def ready():expect(page.locator("#message")).to_have_text("Saved records loaded.",timeout=15000)
                 def saved():expect(page.locator("#message")).to_have_text("Saved to local test database.",timeout=15000)
                 def click(name):page.get_by_role("button",name=name,exact=True).click()
@@ -147,6 +148,7 @@ def run():
                 assert "confirmed revision "+str(after) in page.locator("#dates").inner_text()
                 assert journal.read(token)["version"]==after
                 traveler.close()
+                context.close()
                 browser.close()
         finally:server.shutdown();server.server_close()
     print("Existing durable logger + live read-only dashboard: same journal, draft excluded, confirmed completion visible after navigation and reload, nonce gate, no extra writes; offline capture, private overview cleared, no private cache, confirmed totals after reconnect and sync")
