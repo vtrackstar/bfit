@@ -12,6 +12,7 @@ async function importSign(raw){
  const bytes=Uint8Array.from(raw.match(/../g),s=>parseInt(s,16));
  try{return await crypto.subtle.importKey("raw",bytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);}finally{bytes.fill(0);}
 }
+/** @param {{readEnv?:(name:string)=>string|undefined,fetcher?:typeof fetch,clock?:()=>number}} [options] */
 export async function createControlledMixedRuntime({readEnv=()=>undefined,fetcher=fetch,clock=Date.now}={}){
  try{
   const get=name=>readEnv(PREFIX+name);
