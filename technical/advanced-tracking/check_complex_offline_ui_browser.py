@@ -59,7 +59,7 @@ def run():
                 page.get_by_label('Complex reps 1',exact=True).fill('5')
                 page.get_by_label('Complex load 1',exact=True).fill('60')
                 click('Save unfinished entry 1');message('Unfinished entry saved locally.')
-                expect(page.get_by_role('button',name='Confirm and synchronize training day')).to_have_count(0)
+                expect(page.get_by_role('button',name='Confirm and synchronize training day')).to_be_disabled()
                 choose(3);choose(2)
                 expect(page.get_by_label('Complex reps 1',exact=True)).to_have_value('5')
                 page.reload();local();choose(2)
