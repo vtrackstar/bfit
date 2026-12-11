@@ -58,6 +58,7 @@ jobs:
           node technical/nutrition/usda-live-test-review.mjs --fixture
           node technical/nutrition/build-consolidated-nutrition.mjs upstream-app/consolidated-app-audit
           node upstream-app/technical/native-reliability/check-local-package-seal.mjs consolidated-nutrition-rehearsal
+          node technical/nutrition/check-combined-resource-budget.mjs
           rm technical/nutrition/.usda-device-test-only.json
       - name: Install locked Chromium test toolchain
         run: |
