@@ -1,0 +1,64 @@
+// Private composition. No route, enrollment credential issuance, storage
+// provisioning or deployment. Only the trusted runtime supplies dependencies.
+import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
+import {CONSENT,prepareInitialLink,prepareIncrement} from "./customer-edge-review-binder.mjs";
+const HOLD=()=>({status:"review-required",releaseAdmission:false});
+const enc=new TextEncoder(),raw=JSON.stringify;
+const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
+const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
+const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+const uint=v=>Number.isSafeInteger(v)&&v>=0;
+const need=v=>{if(!v)throw Error("customer service held");};
+const controls=["enable-sync","pause","resume","request-deletion"];
+export function createCustomerEdgeService({enabled=false,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+ if(enabled!==true)return async()=>HOLD();
+ need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
+ async function resolve(ref){
+  const s=structuredClone(await resolveSession(ref)),t=clock(),c=s?.claims;
+  need(exact(s,["account","claims"])&&exact(c,F)&&uid(c.sub)&&uid(c.session_id)&&c.iss==="https://plymigufepnnlzgybpuh.supabase.co/auth/v1"&&c.aud==="authenticated"&&c.role==="authenticated"&&c.is_anonymous===false&&uint(c.iat)&&uint(c.exp)&&Number.isFinite(t)&&c.iat<=t&&t<c.exp&&t-c.iat<=300&&c.exp-c.iat<=3600&&(s.account===null||uid(s.account)&&s.account!==c.sub));
+  return {account:s.account,claims:Object.fromEntries(F.map(k=>[k,c[k]]))};
+ }
+ return async (ref,body)=>{
+  try{
+   need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
+   const r=strict(body);need(r&&typeof r==="object"&&!Array.isArray(r));
+   const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
+   async function same(){need(raw(await resolve(ref))===raw(state));}
+   async function confirm(){
+    need(digest(r.confirmation));
+    const payload=Object.fromEntries(Object.entries(r).filter(([k])=>k!=="confirmation"));
+    need(await consumeConfirmation(r.confirmation,{sessionRef:ref,subject:c.sub,session:c.session_id,account,operation:op,requestDigest:await sha(raw(payload))})===true);
+    await same();
+   }
+   if(op==="enroll"){
+    need(account===null&&exact(r,["operation","explicit","confirmation"])&&r.explicit===true);
+    await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
+   }
+   need(account!==null&&r.account===account);
+   if(op==="inspect"){
+    need(exact(r,["operation","account"]));await same();
+    return await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
+   }
+   if(controls.includes(op)){
+    need(exact(r,["operation","account","identityRevision","consentRevision","epoch","explicit","confirmation"])&&r.explicit===true&&[r.identityRevision,r.consentRevision,r.epoch].every(x=>uint(x)&&x<Number.MAX_SAFE_INTEGER)&&r.identityRevision>=1&&r.epoch>=1);
+    await confirm();await same();
+    return await transactions.control({claims:c,name:"control",args:[account,op,r.identityRevision,r.consentRevision,r.epoch,true]});
+   }
+   if(["initial-receipt","increment-receipt"].includes(op)){
+    const first=op==="initial-receipt";
+    need(exact(r,first?["operation","account","request","nextDigest"]:["operation","account","request","baseRevision","baseDigest","nextDigest","sourceDigest"])&&uid(r.request)&&digest(r.nextDigest));
+    if(!first)need(uint(r.baseRevision)&&r.baseRevision>=1&&r.baseRevision<Number.MAX_SAFE_INTEGER&&digest(r.baseDigest)&&digest(r.sourceDigest)&&r.baseDigest!==r.nextDigest);
+    await same();
+    return await transactions.receipt({claims:c,name:op,args:first?[account,r.request,r.nextDigest]:[account,r.request,r.baseRevision,r.baseDigest,r.nextDigest,r.sourceDigest]});
+   }
+   need(["initial-link","increment","add-family"].includes(op));
+   const fields=["operation","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","explicit","source","confirmation"];
+   need(exact(r,op==="initial-link"?fields:[...fields,"baseRevision","baseDigest"])&&r.explicit===true&&typeof r.source==="string");
+   const consent=Object.fromEntries(CONSENT.map(k=>[k,k==="subject"?c.sub:k==="session"?c.session_id:r[k]]));
+   const options={claims:c,consent,sourceJson:r.source,reviewNative,clock};
+   const prepared=op==="initial-link"?await prepareInitialLink(options):await prepareIncrement({...options,consent:{...consent,operation:op,baseRevision:r.baseRevision,baseDigest:r.baseDigest},readHistory:transactions.history,reviewTransition});
+   await confirm();
+   return await transactions.writer(prepared.command,prepared.reviewExact);
+  }catch{return HOLD();}
+ };
+}
