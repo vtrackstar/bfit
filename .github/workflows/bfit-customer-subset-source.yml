@@ -18,6 +18,8 @@ on:
       - 'technical/provider-sandbox/customer-credential-vault-candidate.mjs'
       - 'technical/provider-sandbox/customer-session-resolver-candidate.mjs'
       - 'technical/provider-sandbox/customer-own-account-lookup-candidate.sql'
+      - 'technical/provider-sandbox/build-customer-disabled-deployment.py'
+      - 'technical/provider-sandbox/customer-native-*-candidate.sql'
       - 'technical/provider-sandbox/customer-established-signin-candidate.mjs'
       - 'technical/provider-sandbox/customer-pkce-flow-store.mjs'
       - 'technical/provider-sandbox/check-deno-edge-service.fixture.mjs'
