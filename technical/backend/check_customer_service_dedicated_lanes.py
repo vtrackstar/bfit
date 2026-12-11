@@ -272,13 +272,24 @@ def main():
             t2=db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS n").fetchone()["n"]
             c2=dict(c,sub=subject2,session_id=session2,iat=t2-1,exp=t2+240)
             worker=Path(__file__).resolve().parents[1]/"provider-sandbox/customer-edge-driver-lock/check-edge-service.fixture.mjs"
-            result=subprocess.run([node,str(worker)],input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45,env={"CI":"true","BFIT_SERVER_NATIVE_REVIEW":"1","BFIT_CUSTOMER_SUBSET_SOURCE":"1","BFIT_CUSTOMER_SUBSET_SQL":"1","RUNNER_TEMP":os.environ["RUNNER_TEMP"],"TZ":os.environ.get("TZ","UTC")})
+            runtime=os.environ.get("BFIT_DIRECT_EDGE_SERVICE_RUNTIME","node")
+            env={"CI":"true","BFIT_SERVER_NATIVE_REVIEW":"1","BFIT_CUSTOMER_SUBSET_SOURCE":"1","BFIT_CUSTOMER_SUBSET_SQL":"1","RUNNER_TEMP":os.environ["RUNNER_TEMP"],"TZ":os.environ.get("TZ","UTC")}
+            command=[node,str(worker)]
+            marker=b"BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS;"
+            if runtime=="deno":
+                deno=shutil.which("deno");assert deno
+                worker=worker.with_name("check-deno-edge-service.fixture.mjs")
+                lock=worker.parents[1]/"customer-deno-driver.lock"
+                env["DENO_DIR"]=os.environ["DENO_DIR"]
+                command=[deno,"run","--no-prompt","--cached-only","--lock="+str(lock),"--frozen","--allow-env","--allow-read="+env["RUNNER_TEMP"],"--allow-write="+env["RUNNER_TEMP"],"--allow-net=bfit-db-fixture.test:5432",str(worker)]
+                marker=b"BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS;"
+            result=subprocess.run(command,input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,env=env)
             if result.returncode:
                 # Never dump raw driver error text or input credentials.
                 lines=result.stderr.decode("utf-8",errors="replace").splitlines()
-                safe=[x for x in lines if "check-edge-service.fixture.mjs:" in x and not any(v in x for v in passwords.values())]
+                safe=[x for x in lines if ("check-edge-service.fixture.mjs:" in x or "check-deno-edge-service.fixture.mjs:" in x) and not any(v in x for v in passwords.values())]
                 raise AssertionError("direct service fixture failed "+str(safe[:4]))
-            assert b"BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS;" in result.stdout
+            assert marker in result.stdout
             print(result.stdout.decode("utf-8").strip())
             assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==2
             assert db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==3
