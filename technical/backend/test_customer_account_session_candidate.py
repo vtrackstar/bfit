@@ -460,6 +460,14 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                             return prepare_increment(claims=c,consent=conf,source_json=encode_source(next_source),read_history=read_history,review_native=next_review,review_transition=transition)
                         for conf,reviewer in ((dict(inc_consent,baseDigest="0"*64),transition_review),(dict(inc_consent,operation="add-family"),transition_review),(inc_consent,lambda *_:False)):
                             with self.assertRaises(ReviewHold):prepare_inc(conf,reviewer)
+                        worker_evidence=dict(observed,subject=A,session=S,account=aid,operation="increment",baseRevision=1,baseDigest=proof["nextDigest"],nextDigest=next_proof["nextDigest"])
+                        self.assertTrue(strength_worker(encode_source(worker_evidence),encode_source(next_source)))
+                        for altered in (dict(worker_evidence,sourceDigest="0"*64),dict(worker_evidence,baseDigest="0"*64),dict(worker_evidence,operation="add-family"),dict(worker_evidence,key="bfit-weekend-warrior-v1"),dict(worker_evidence,proof=True)):
+                            self.assertFalse(strength_worker(encode_source(altered),encode_source(next_source)))
+                        invalid_source=dict(next_source,quarantined=True)
+                        self.assertFalse(strength_worker(encode_source(worker_evidence),encode_source(invalid_source)))
+                        self.assertEqual(next_worker(A,encode_source(invalid_source))["status"],"review-required")
+                        print("BFIT_CUSTOMER_SEPARATE_NATIVE_WORKER_PASS; denial_cases=7; hosted=false")
                         inc_cmd,inc_check=prepare_inc()
                         changed=dict(inc_cmd,review=dict(inc_cmd["review"],request=str(uuid4())))
                         with self.assertRaises(ControlHold):
