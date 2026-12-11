@@ -72,6 +72,17 @@ jobs:
             technical/native-reliability/common-transaction.fixture.mjs
             technical/app-integration/training-sync-contract.mjs
           sparse-checkout-cone-mode: false
+      - name: Read exact previous nutrition storage reader for compatibility test
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: daa1062b8d29b5f5652b01e2ff43b65cbdfe7d4b
+          path: .qa-legacy-nutrition
+          persist-credentials: false
+          sparse-checkout: |
+            technical/nutrition/diary-storage-contract.mjs
+            technical/nutrition/diary-core.mjs
+            technical/nutrition/nutrition-core.mjs
+          sparse-checkout-cone-mode: false
       - name: Install existing locked browser test toolchain
         run: |
           test ! -e package.json && test ! -e package-lock.json
@@ -89,3 +100,4 @@ jobs:
           node technical/nutrition/full-session-browser.test.mjs
           node technical/nutrition/common-authority-browser.test.mjs
           node technical/nutrition/nutrition-sync-review.test.mjs
+          node technical/nutrition/legacy-reader-compatibility.test.mjs
