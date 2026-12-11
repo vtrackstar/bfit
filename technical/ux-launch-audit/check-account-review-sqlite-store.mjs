@@ -12,6 +12,7 @@ const directory=mkdtempSync(join(tmpdir(),"bfit-session-store-")),file=join(dire
 let now=1796990000000,db;
 const binding={providerRef:"1".repeat(64),account:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",subject:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",expiresAtMs:now+60000};
 const key="a".repeat(64),other="b".repeat(64),third="c".repeat(64);
+const distinct={...binding,providerRef:"2".repeat(64),session:"dddddddd-dddd-4ddd-8ddd-dddddddddddd"},thirdBinding={...binding,providerRef:"3".repeat(64),session:"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"};
 let n=0;const ok=v=>{assert(v);n++;};
 function adapter(database){
  return {sql:{exec(q,...args){const s=database.prepare(q);return {toArray:()=>s.all(...args)};}},transactionSync(f){database.exec("BEGIN IMMEDIATE");try{const result=f();database.exec("COMMIT");return result;}catch(e){database.exec("ROLLBACK");throw e;}}};
@@ -29,11 +30,14 @@ try{
  ok(!await store.create(other,{...binding,expiresAtMs:now+300001}));
  db.close();store=open(); // survive a real process-storage reopen
  ok(JSON.stringify(await store.get(key))===JSON.stringify(binding));
- ok(await store.create(other,binding));
- ok(!await store.create(third,binding));
+ ok(!await store.create(other,binding));
+ ok(!await store.create(other,{...distinct,providerRef:binding.providerRef}));
+ ok(!await store.create(other,{...distinct,session:binding.session}));
+ ok(await store.create(other,distinct));
+ ok(!await store.create(third,thirdBinding));
  const result=await Promise.all([store.consume(key),store.consume(key),store.consume(key)]);
  ok(result.filter(Boolean).length===1);ok(await store.get(key)===null);
- ok(await store.create(third,binding));
+ ok(await store.create(third,thirdBinding));
  now+=60001;
  ok(await store.get(other)===null);ok(await store.consume(other)===null);
  ok(await store.prune()===1);ok(await store.prune()===0);
