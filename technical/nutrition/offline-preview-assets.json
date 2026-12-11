@@ -19,7 +19,8 @@
     "technical/nutrition/habit-core.mjs",
     "technical/nutrition/nutrition-habits.json",
     "technical/nutrition/food-search.mjs",
-    "technical/nutrition/nutrition-preview.html"
+    "technical/nutrition/nutrition-preview.html",
+    "technical/nutrition/full-preview-bridge.mjs"
   ],
   "optionalExistingNavigation": [
     "./",
@@ -36,7 +37,10 @@
     "test files",
     "source workbooks",
     "credentials",
-    "source-reviewed-foods.draft.json"
+    "source-reviewed-foods.draft.json",
+    "full-session-preview.html",
+    "full-session-preview.mjs",
+    "shared-session.fixture.mjs"
   ],
-  "notes": "Candidate preview asset closure only. Existing app packager/worker and explicit approved content required before activation. No new cache or worker. Optional settings and coach pages are online-only diagnostics, excluded from offline runtime closure; final offline UI must suppress unavailable links or provide clear fallback."
+  "notes": "Candidate preview asset closure only. Existing app packager/worker and explicit approved content required before activation. No new cache or worker. Optional settings and coach pages are online-only diagnostics, excluded from offline runtime closure; final offline UI must suppress unavailable links or provide clear fallback. Loopback-only bridge returns null outside explicit full rehearsal; no production authority."
 }
