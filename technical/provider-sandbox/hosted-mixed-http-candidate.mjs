@@ -1,5 +1,6 @@
 // Candidate HTTP adapter only. No listener or deployed function.
 // Production configuration is not accepted from incoming requests.
+import {createMixedRestoreReview} from "./hosted-mixed-restore-candidate.mjs";
 import {createMixedOrchestrator} from "./hosted-mixed-orchestration-candidate.mjs";
 import {parse} from "./portable-mixed-codec-candidate.mjs";
 const LIMIT=1048576,AUTH=/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -7,7 +8,7 @@ const reply=(status,v)=>new Response(JSON.stringify(v),{status,headers:{"content
 const hold=()=>({status:"review-required",releaseAdmission:false});
 export function createMixedHttp(config={}){
  if(config.enabled!==true)return async()=>reply(503,hold());
- const run=createMixedOrchestrator(config);
+ const run=createMixedOrchestrator(config),restore=createMixedRestoreReview(config);
  return async request=>{
   try{
    if(request.method!=="POST")return reply(405,hold());
@@ -22,8 +23,10 @@ export function createMixedHttp(config={}){
    try{for(;;){const {done,value}=await rd.read();if(done)break;n+=value.byteLength;if(n>LIMIT){await rd.cancel();return reply(413,hold());}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{rd.releaseLock();}
    // Parse first with bounded depth and duplicate-key rejection.
    parse(raw,{stored:false,limit:LIMIT});
-   const result=await run(auth,JSON.parse(raw));
-   return reply(result.status==="fixture-receipt-verified"?200:result.status==="outcome-unconfirmed"?202:409,result);
+   const input=JSON.parse(raw);
+   const isRestore=input&&Object.keys(input).length===2&&input.operation==="restore-review"&&Object.hasOwn(input,"review");
+   const result=isRestore?await restore(auth,input.review):await run(auth,input);
+   return reply(["fixture-receipt-verified","restore-preview","restore-copy-reviewed","restore-review-cancelled"].includes(result.status)?200:result.status==="outcome-unconfirmed"?202:409,result);
   }catch{return reply(400,hold());}
  };
 }
