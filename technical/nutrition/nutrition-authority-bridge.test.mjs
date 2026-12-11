@@ -33,3 +33,12 @@ assert.throws(()=>validateNutritionRow("bfit-safety-v1:sentinel",store.get(key))
 const unavailable=prepareNutritionMutation(ctx,{...request,initialize:false,expectedRevision:1,expectedBundleRevision:1,command:{type:"diary",action:{type:"delete",id:"missing"}}}).decide(storage);
 assert.equal(unavailable.ok,false);assert.equal(unavailable.error,"Nutrition record not changed; review and try again");
 console.log("Nutrition authority bridge: scope, receipt minimization, stale bundle and cross-owner checks passed; synthetic only");
+
+const isolated=prepareNutritionMutation(ctx,{...request,initialize:false,expectedBundleRevision:1,command:{type:"diary",action:{type:"delete",id:"n1"}}});
+const broken=isolated.decide({getItem(){throw Error("sensitive diagnostic text")},setItem(){throw Error("unexpected")}});
+assert.deepEqual(broken,{ok:false,error:"Nutrition record unavailable; review before retrying",quarantine:true});
+const changing={type:"diary",action:{type:"add",entry:{id:"n2",date:"2026-12-11",meal:"Dinner",item:note("Before")}}};
+const frozen=prepareNutritionMutation(ctx,{...request,initialize:false,expectedBundleRevision:1,command:changing});
+changing.action.entry.item.text="After";
+assert.equal(frozen.decide(storage).ok,true);
+assert.equal(projectNutrition(snap(),ctx).bundle.nutrition.diary.entries.find(e=>e.id==="n2").item.text,"Before");
