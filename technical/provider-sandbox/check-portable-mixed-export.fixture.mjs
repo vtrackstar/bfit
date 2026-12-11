@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createMixedExport} from "./hosted-mixed-export-candidate.mjs";
 import {prepareTrainingExport} from "./portable-mixed-export-candidate.mjs";
 const {active,paused,snapshot}=JSON.parse(readFileSync(0,"utf8"));
 const context=v=>Object.fromEntries(["account","subject","session","identityRevision","consentRevision","consentEpoch"].map(k=>[k,v[k]]));
@@ -13,4 +14,27 @@ for(const v of [{...active,head:{...active.head,digest:"0".repeat(64)}},{...acti
  await assert.rejects(()=>prepareTrainingExport(v,context(active)));
 }
 await assert.rejects(()=>prepareTrainingExport(paused,context(active)));
+const BASE="https://plymigufepnnlzgybpuh.supabase.co",KEY="sb_publishable_fixture_123456789";
+const enc=v=>Buffer.from(JSON.stringify(v)).toString("base64url");
+const bearer="Bearer "+enc({alg:"ES256"})+"."+enc({iss:BASE+"/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,sub:active.subject,session_id:active.session,iat:1000,exp:1300})+".fixture";
+let current=active,live=true,life="active",enabled=true,calls=0,change=false;
+const response=x=>new Response(JSON.stringify(x),{headers:{"content-type":"application/json"}});
+const fetcher=async(url,o)=>{
+ calls++;assert.equal(o.headers.authorization,bearer);
+ if(url===BASE+"/auth/v1/user")return response({id:active.subject,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
+ if(url.endsWith("/bfit_qa_session_active"))return response(live);
+ if(url.endsWith("/bfit_account_control"))return response({status:"account-state",lifecycle:life,identityRevision:current.identityRevision,consentRevision:current.consentRevision,epoch:current.consentEpoch,enabled,uploadAuthorized:false,releaseAdmission:false});
+ assert(url.endsWith("/bfit_fixture_mixed_export"));
+ assert.deepEqual(JSON.parse(o.body),{p_account:active.account,p_identity_revision:current.identityRevision,p_consent_revision:current.consentRevision,p_epoch:current.consentEpoch,p_explicit:true});
+ if(change)live=false;
+ return response(current);
+};
+const download=createMixedExport({publishableKey:KEY,qaAccount:active.account,qaSubject:active.subject,fetcher,clock:()=>1001000});
+const hold={status:"review-required",releaseAdmission:false},expected={status:"training-export-reviewed",export:result,releaseAdmission:false};
+assert.deepEqual(await download(bearer,{explicit:false}),hold);assert.equal(calls,0);
+assert.deepEqual(await download(bearer,{explicit:true}),expected);
+current=paused;life="paused";enabled=false;
+assert.deepEqual(await download(bearer,{explicit:true}),expected);
+change=true;assert.deepEqual(await download(bearer,{explicit:true}),hold);change=false;live=true;
+life="deletion-review";assert.deepEqual(await download(bearer,{explicit:true}),hold);
 console.log("PORTABLE_TRAINING_EXPORT_PASS; actual_sql_export=true; paused_export=true; exact_chain=true; metadata_minimized=true");
