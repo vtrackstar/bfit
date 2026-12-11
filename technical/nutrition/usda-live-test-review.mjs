@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {buildReviewPlan} from "./catalog-review-plan.mjs";
+import {searchPage} from "./food-search.mjs";
+import {scaleFood} from "./nutrition-core.mjs";
 import {composeHeldReview} from "./catalog-composition-review.mjs";
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),"utf8"));
 const catalog=read("./source-reviewed-foods.draft.json"),portions=read("./usda-portion-evidence.draft.json");
@@ -24,5 +26,21 @@ for(const r of catalog.records.filter(r=>licensed.has(r.food.id))){
 }
 const composed=composeHeldReview(catalog,portions);
 assert.equal(composed.plan.counts.eligible,0);
+const candidates=composed.records.filter(r=>licensed.has(r.food.id)).map(r=>r.food);
+const holdIds=new Set(["usda-169985","usda-169308"]); // raw cassava and taro: keep out of initial device-test selections.
+const initial=candidates.filter(f=>!holdIds.has(f.id));
+assert.equal(initial.length,125);
+let selectedPortions=0;
+for(const f of initial){
+ assert.equal(f.basisGrams,100);
+ assert.ok(["raw","cooked","as-sold","prepared"].includes(f.state));
+ const scaled=scaleFood(f,100,"g");
+ for(const [k,v] of Object.entries(f.nutrients))assert.equal(scaled.nutrients[k],v,f.id+" "+k);
+ for(const p of f.portions){assert.ok(p.grams>0&&p.evidence.includes("USDA SR Legacy"));scaleFood(f,1,p.id);selectedPortions++;}
+}
+for(const q of ["rice cooked","chicken breast","plantain","banana","black beans","oats","yogurt"])assert.ok(searchPage(initial,q).total>0,q);
+assert.equal(searchPage(initial,"cassava").total,0);
+assert.equal(searchPage(initial,"chipotle").total,0);
+console.log("INITIAL DEVICE TEST CANDIDATES "+JSON.stringify({foods:initial.length,selectedPortions,heldRawSafety:[...holdIds],releaseAdmission:false}));
 assert.equal(licensed.size,127);assert.equal(fields,762);
 console.log("USDA DEVICE TEST SOURCE REVIEW "+JSON.stringify({records:licensed.size,fields,unknown,otherHeld:catalog.records.length-licensed.size,portionCandidates:composed.counts.selectedPortionCandidates,releaseAdmission:false}));
