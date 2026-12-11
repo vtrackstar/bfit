@@ -13,6 +13,7 @@ import {createCustomerDenoDriver} from "../customer-deno-driver-candidate.mjs";
 import process from "node:process";
 import {Buffer} from "node:buffer";
 import {createEstablishedSignIn} from "../customer-established-signin-candidate.mjs";
+import {createCustomerPkceFlowStore} from "../customer-pkce-flow-store.mjs";
 import {createCustomerEdgeTransactions} from "../customer-edge-transaction-candidate.mjs";
 import {createCustomerEdgeService} from "../customer-edge-service-candidate.mjs";
 import {createCustomerEdgeHttp} from "../customer-edge-http-candidate.mjs";
@@ -82,16 +83,22 @@ const confirm=async p=>{const ticket=await confirmations.issue({sessionRef:ref,s
 const enrolled=await call(await confirm({operation:"enroll",explicit:true}));assert.equal(enrolled.status,"account-ready");
 account=enrolled.accountId;
 // Use actual private PKCE exchange/bootstrap candidate for the established
-// account. Provider network and browser-bound flow issuance are simulated.
-const flowRef="c".repeat(64),browserProof="d".repeat(64),code=crypto.randomUUID();
-let flow=true;
+// account. Provider network and initial account enrollment are simulated.
+const flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
+const flows=createCustomerPkceFlowStore({storage,key:flowKey});
+assert.equal(await flows.begin({kind:"established-sign-in"}),null);
+const flow=await flows.begin({explicit:true,kind:"established-sign-in"});assert(flow);
+const flowRef=flow.state,browserProof=flow.cookie.split(";")[0].split("=")[1],code=crypto.randomUUID();
+const reopened=createCustomerPkceFlowStore({storage,key:flowKey});
+assert.equal(await reopened.consume(flowRef,"f".repeat(64)),null);
 const signin=createEstablishedSignIn({enabled:true,publishableKey:"sb_publishable_fixture-only",vault,
- consumeFlow:async(f,b)=>{if(!flow||f!==flowRef||b!==browserProof)return null;flow=false;return {kind:"established-sign-in",verifier:"v".repeat(64),expiresAtMs:Date.now()+60000};},
+ consumeFlow:reopened.consume,
  accountForSubject:async c=>{const r=await transactions.control({claims:c,name:"own-account",args:[]});return r.status==="own-account-verified"?r.accountId:null;},
  verifyLive:async(b,c)=>{const r=await transactions.control({claims:c,name:"control",args:[b.account,"inspect",null,null,null,false]});return r.status==="account-state"&&["active","paused"].includes(r.lifecycle);},
  fetcher:async(url,opts)=>{
   if(url.endsWith("?grant_type=pkce")){
-   assert.deepEqual(JSON.parse(opts.body),{auth_code:code,code_verifier:"v".repeat(64)});
+   const p=JSON.parse(opts.body);assert.equal(p.auth_code,code);
+   const challenge=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(p.code_verifier))).toString("base64url");assert.equal(challenge,flow.challenge);
    return new Response(JSON.stringify({access_token:authorization.slice(7),refresh_token:"fixture-direct-session-refresh-only",token_type:"bearer",user:{id:claims.sub}}),{headers:{"content-type":"application/json"}});
   }
   assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,authorization);
@@ -133,4 +140,4 @@ assert.deepEqual(await call(nextReceipt),hold);
 sessionLive=false;
 db.close();rmSync(dir,{recursive:true,force:true});
 assert.equal(new Set(lanes).size,4);
-console.log("BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS; locked_native_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; enrollment_bootstrap=simulated; established_signin=integrated; provider=simulated; encrypted_session=sqlite; live_fence=postgres; confirmation=sqlite; transport=fetch; hosted=false");
+console.log("BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS; locked_native_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; enrollment_bootstrap=simulated; established_signin=integrated; pkce_flow=sqlite; provider=simulated; encrypted_session=sqlite; live_fence=postgres; confirmation=sqlite; transport=fetch; hosted=false");
