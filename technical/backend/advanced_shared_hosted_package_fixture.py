@@ -96,6 +96,14 @@ def qualify_hosted_package(db):
             except RaiseException as exc:
                 assert "administrator membership drift" in str(exc)
             else:raise AssertionError("drift admitted")
+        # Consent drift blocks staging before any new role or function.
+        with db.transaction(force_rollback=True):
+            db.execute("UPDATE bfit_training_candidate.consent SET enabled=true WHERE account_id IN (SELECT i.account_id FROM bfit_account.identity i JOIN bfit_account.qa_native_subject q ON q.subject=i.auth_subject)")
+            try:
+                with db.transaction():db.execute(f)
+            except RaiseException as exc:
+                assert "QA baseline changed" in str(exc)
+            else:raise AssertionError("enabled QA admitted")
         db.execute(f)
         db.execute("RESET SESSION AUTHORIZATION")
         assert rows()==before and members()==membership and existing_acl()==acl
@@ -107,3 +115,31 @@ def qualify_hosted_package(db):
         assert rows()==before and members()==membership and existing_acl()==acl and legacy_catalog(db)==baseline
         assert db.execute("SELECT count(*) FROM pg_roles WHERE rolname IN ('bfit_fixture_mixed_key_owner','bfit_fixture_mixed_gate_owner','bfit_fixture_erasure_operator','bfit_fixture_erasure_review_owner')").fetchone()[0]==0
     print("HOSTED_EQUIVALENT_FULL_PACKAGE_PASS; non_superuser=true; forward="+hashlib.sha256(f.encode()).hexdigest()+"; reverse="+hashlib.sha256(r.encode()).hexdigest()+"; memberships_restored=true; synthetic_only=true")
+
+def emit_review_package(destination):
+    """Export exact reviewed bodies; never connect to a DB or apply SQL.
+    Destination must be new, inside the CI temp directory; outputs review
+    only. Forward and reverse both default to rollback, never commit.
+    """
+    import json,os
+    from pathlib import Path
+    if os.environ.get("CI")!="true":raise ValueError("CI only")
+    root=Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    dest=Path(destination).resolve()
+    if root not in dest.parents:raise ValueError("CI temp only")
+    dest.mkdir(mode=0o700)
+    f,r=guarded_package()
+    files={}
+    for name,body in (("forward-review.sql",f),("reverse-review.sql",r)):
+        raw=("-- REVIEW ONLY; rollback even on successful execution.\nBEGIN;\n"+body+"\nROLLBACK;\n").encode()
+        (dest/name).write_bytes(raw)
+        files[name]={"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+    revision=os.environ["GITHUB_SHA"]
+    if not re.fullmatch("[a-f0-9]{40}",revision):raise ValueError("source revision")
+    manifest=dict(format="mixed-hosted-sql-review-v1",sourceRevision=revision,files=files,enabled=False,deploy=False,releaseAdmission=False)
+    (dest/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2))
+    print(json.dumps(manifest,sort_keys=True))
+if __name__=="__main__":
+    import sys
+    if len(sys.argv)!=2:raise ValueError("review output destination required")
+    emit_review_package(sys.argv[1])
