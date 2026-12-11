@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record. Popeyes November 2026 eight comparisons; Wingstop eight comparisons against undated manufacturer-hosted PDF, including three explicit count-scaled comparisons. Competing guide versions and current menu applicability remain held.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -2426,6 +2426,662 @@
           "protein_g": 4,
           "fiber_g": 1,
           "sodium_mg": 260
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 86,
+      "historicalMacros": {
+        "kcal": 210,
+        "fat_g": 13,
+        "carbs_g": 20,
+        "protein_g": 3
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare exact listed standard portion; variations and source rights pending.",
+      "food": {
+        "id": "popeyes-biscuit",
+        "version": "nov-2026",
+        "name": "Popeyes — Biscuit",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Biscuit",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 biscuit"
+        },
+        "nutrients": {
+          "kcal": 230,
+          "fat_g": 14,
+          "carbs_g": 24,
+          "protein_g": 3,
+          "fiber_g": 1,
+          "sodium_mg": 520
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 87,
+      "historicalMacros": {
+        "kcal": 270,
+        "fat_g": 14,
+        "carbs_g": 35,
+        "protein_g": 4
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare exact listed standard portion; variations and source rights pending.",
+      "food": {
+        "id": "popeyes-cajun-fries-regular",
+        "version": "nov-2026",
+        "name": "Popeyes — Cajun Fries (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Cajun Fries (regular)",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 regular order"
+        },
+        "nutrients": {
+          "kcal": 270,
+          "fat_g": 15,
+          "carbs_g": 31,
+          "protein_g": 3,
+          "fiber_g": 3,
+          "sodium_mg": 620
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 88,
+      "historicalMacros": {
+        "kcal": 445,
+        "fat_g": 21,
+        "carbs_g": 29,
+        "protein_g": 38
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare classic or spicy tenders, not blackened; original breading/recipe unspecified.",
+      "food": {
+        "id": "popeyes-tenders-3-classic-or-spicy",
+        "version": "nov-2026",
+        "name": "Popeyes — Classic or Spicy Tenders (3 pieces)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Classic or Spicy Tenders (3 pieces)",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 order of 3 tenders"
+        },
+        "nutrients": {
+          "kcal": 390,
+          "fat_g": 19,
+          "carbs_g": 25,
+          "protein_g": 35,
+          "fiber_g": 1,
+          "sodium_mg": 1700
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 89,
+      "historicalMacros": {
+        "kcal": 740,
+        "fat_g": 35,
+        "carbs_g": 48,
+        "protein_g": 63
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare classic or spicy tenders, not blackened; original breading/recipe unspecified.",
+      "food": {
+        "id": "popeyes-tenders-5-classic-or-spicy",
+        "version": "nov-2026",
+        "name": "Popeyes — Classic or Spicy Tenders (5 pieces)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Classic or Spicy Tenders (5 pieces)",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 order of 5 tenders"
+        },
+        "nutrients": {
+          "kcal": 650,
+          "fat_g": 32,
+          "carbs_g": 41,
+          "protein_g": 58,
+          "fiber_g": 2,
+          "sodium_mg": 2840
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 90,
+      "historicalMacros": {
+        "kcal": 700,
+        "fat_g": 42,
+        "carbs_g": 50,
+        "protein_g": 28
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare exact listed standard portion; variations and source rights pending.",
+      "food": {
+        "id": "popeyes-chicken-sandwich-classic",
+        "version": "nov-2026",
+        "name": "Popeyes — Classic Chicken Sandwich",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Classic Chicken Sandwich",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich"
+        },
+        "nutrients": {
+          "kcal": 700,
+          "fat_g": 42,
+          "carbs_g": 50,
+          "protein_g": 28,
+          "fiber_g": 2,
+          "sodium_mg": 1440
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 91,
+      "historicalMacros": {
+        "kcal": 110,
+        "fat_g": 4,
+        "carbs_g": 18,
+        "protein_g": 3
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare exact listed standard portion; variations and source rights pending.",
+      "food": {
+        "id": "popeyes-mashed-potatoes-gravy-regular",
+        "version": "nov-2026",
+        "name": "Popeyes — Mashed Potatoes with Cajun Gravy (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Mashed Potatoes with Cajun Gravy (regular)",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 regular order"
+        },
+        "nutrients": {
+          "kcal": 110,
+          "fat_g": 6,
+          "carbs_g": 13,
+          "protein_g": 3,
+          "fiber_g": 0,
+          "sodium_mg": 750
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 92,
+      "historicalMacros": {
+        "kcal": 250,
+        "fat_g": 16,
+        "carbs_g": 22,
+        "protein_g": 8
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare exact listed standard portion; variations and source rights pending.",
+      "food": {
+        "id": "popeyes-red-beans-rice-regular",
+        "version": "nov-2026",
+        "name": "Popeyes — Red Beans & Rice (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Red Beans & Rice (regular)",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 regular order"
+        },
+        "nutrients": {
+          "kcal": 260,
+          "fat_g": 16,
+          "carbs_g": 29,
+          "protein_g": 7,
+          "fiber_g": 6,
+          "sodium_mg": 580
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://plk-use1-prod.sites.rbictg.com/nutrition/PLK_Nutrition.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Popeyes USA Nutrition Guide November 2026",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 93,
+      "historicalMacros": {
+        "kcal": 700,
+        "fat_g": 42,
+        "carbs_g": 50,
+        "protein_g": 28
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "Compare exact listed standard portion; variations and source rights pending.",
+      "food": {
+        "id": "popeyes-chicken-sandwich-spicy",
+        "version": "nov-2026",
+        "name": "Popeyes — Spicy Chicken Sandwich",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Popeyes USA guide page 1: Spicy Chicken Sandwich",
+          "revision": "November 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich"
+        },
+        "nutrients": {
+          "kcal": 700,
+          "fat_g": 42,
+          "carbs_g": 50,
+          "protein_g": 28,
+          "fiber_g": 2,
+          "sodium_mg": 1470
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 12,
+      "historicalMacros": {
+        "kcal": 500,
+        "fat_g": 25,
+        "carbs_g": 20,
+        "protein_g": 50
+      },
+      "historicalComparisonMultiplier": 5,
+      "mappingNote": "Historical order compared by multiplying the explicit per-piece chart by 5; rounded label values, no mass conversion.",
+      "food": {
+        "id": "wingstop-classic-mango-habanero",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Classic Wings — Mango Habanero",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 1: Classic Wings — Mango Habanero",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "piece",
+          "amount": 1,
+          "label": "1 wing (39.28 g listed)"
+        },
+        "nutrients": {
+          "kcal": 100,
+          "fat_g": 5,
+          "carbs_g": 4,
+          "protein_g": 10,
+          "fiber_g": 0,
+          "sodium_mg": 80
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 1,
+      "historicalFastFoodRow": 125,
+      "historicalMacros": {
+        "kcal": 450,
+        "fat_g": 22.5,
+        "carbs_g": 45,
+        "protein_g": 20
+      },
+      "historicalComparisonMultiplier": 5,
+      "mappingNote": "Historical order compared by multiplying the explicit per-piece chart by 5; rounded label values, no mass conversion.",
+      "food": {
+        "id": "wingstop-boneless-mango-habanero",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Boneless Wings — Mango Habanero",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 1: Boneless Wings — Mango Habanero",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "piece",
+          "amount": 1,
+          "label": "1 piece (33.94 g listed)"
+        },
+        "nutrients": {
+          "kcal": 90,
+          "fat_g": 4.5,
+          "carbs_g": 9,
+          "protein_g": 4,
+          "fiber_g": 0,
+          "sodium_mg": 270
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 2,
+      "historicalFastFoodRow": 126,
+      "historicalMacros": {
+        "kcal": 740,
+        "fat_g": 24,
+        "carbs_g": 94,
+        "protein_g": 32
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "One source-listed order; alternative older manufacturer guide has differing side values; current applicability unresolved.",
+      "food": {
+        "id": "wingstop-sandwich-mango-habanero",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Chicken Sandwich — Mango Habanero",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 2: Chicken Sandwich — Mango Habanero",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 sandwich (309 g listed)"
+        },
+        "nutrients": {
+          "kcal": 740,
+          "fat_g": 24,
+          "carbs_g": 94,
+          "protein_g": 32,
+          "fiber_g": 2,
+          "sodium_mg": 2120
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 3,
+      "historicalFastFoodRow": 127,
+      "historicalMacros": {
+        "kcal": 200,
+        "fat_g": 9,
+        "carbs_g": 24,
+        "protein_g": 6
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "One source-listed order; alternative older manufacturer guide has differing side values; current applicability unresolved.",
+      "food": {
+        "id": "wingstop-fried-corn-regular",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Fried Corn (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 3: Fried Corn (regular)",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 order of 5 pieces (154 g listed)"
+        },
+        "nutrients": {
+          "kcal": 200,
+          "fat_g": 9,
+          "carbs_g": 24,
+          "protein_g": 6,
+          "fiber_g": 0,
+          "sodium_mg": 300
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 3,
+      "historicalFastFoodRow": 128,
+      "historicalMacros": {
+        "kcal": 680,
+        "fat_g": 38,
+        "carbs_g": 75,
+        "protein_g": 9
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "One source-listed order; alternative older manufacturer guide has differing side values; current applicability unresolved.",
+      "food": {
+        "id": "wingstop-voodoo-fries-regular",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Louisiana Voodoo Fries (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 3: Louisiana Voodoo Fries (regular)",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 regular order (283 g listed)"
+        },
+        "nutrients": {
+          "kcal": 680,
+          "fat_g": 38,
+          "carbs_g": 75,
+          "protein_g": 9,
+          "fiber_g": 0,
+          "sodium_mg": 1270
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 3,
+      "historicalFastFoodRow": 129,
+      "historicalMacros": {
+        "kcal": 320,
+        "fat_g": 34,
+        "carbs_g": 2,
+        "protein_g": 1
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "One source-listed order; alternative older manufacturer guide has differing side values; current applicability unresolved.",
+      "food": {
+        "id": "wingstop-ranch-dip",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Ranch Dip",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 3: Ranch Dip",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 3.25 oz dip cup (85 g listed)"
+        },
+        "nutrients": {
+          "kcal": 320,
+          "fat_g": 34,
+          "carbs_g": 2,
+          "protein_g": 1,
+          "fiber_g": 0,
+          "sodium_mg": 870
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 3,
+      "historicalFastFoodRow": 130,
+      "historicalMacros": {
+        "kcal": 500,
+        "fat_g": 21,
+        "carbs_g": 69,
+        "protein_g": 8
+      },
+      "historicalComparisonMultiplier": 1,
+      "mappingNote": "One source-listed order; alternative older manufacturer guide has differing side values; current applicability unresolved.",
+      "food": {
+        "id": "wingstop-seasoned-fries-regular",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Seasoned Fries (regular)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 3: Seasoned Fries (regular)",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 regular order (191 g listed)"
+        },
+        "nutrients": {
+          "kcal": 500,
+          "fat_g": 21,
+          "carbs_g": 69,
+          "protein_g": 8,
+          "fiber_g": 0,
+          "sodium_mg": 620
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://s3.amazonaws.com/wingstop.com/assets/static/WSR18-0009-Corporate-NutritionalGuide-JumboWings-HR_OFFICAL.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "Undated manufacturer-hosted four-page nutritional guide retrieved 2026-12-11; latest edition not confirmed",
+      "sourcePage": 2,
+      "historicalFastFoodRow": 131,
+      "historicalMacros": {
+        "kcal": 510,
+        "fat_g": 21,
+        "carbs_g": 51,
+        "protein_g": 30
+      },
+      "historicalComparisonMultiplier": 3,
+      "mappingNote": "Historical order compared by multiplying the explicit per-piece chart by 3; rounded label values, no mass conversion.",
+      "food": {
+        "id": "wingstop-tender-mango-habanero",
+        "version": "guide-retrieved-2026-12-11",
+        "name": "Wingstop — Chicken Tenders — Mango Habanero",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Wingstop nutritional guide page 2: Chicken Tenders — Mango Habanero",
+          "revision": "Undated guide retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "piece",
+          "amount": 1,
+          "label": "1 tender (74.85 g listed)"
+        },
+        "nutrients": {
+          "kcal": 170,
+          "fat_g": 7,
+          "carbs_g": 17,
+          "protein_g": 10,
+          "fiber_g": 0,
+          "sodium_mg": 570
         }
       }
     }
