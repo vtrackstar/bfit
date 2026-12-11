@@ -42,13 +42,25 @@ function nutritionEngine(){
   if(Object.values(nutrients).some(v=>v!==null&&!amount(v,1e12)))fail("calculation-range");
   return {kind:"food",food:f,qty,unit,grams,nutrients};
  }
+ function scaleServing(food,qty,unit){
+  if(!object(food)||!id(food.id)||!id(food.version)||!label(food.name)||!["raw","cooked","as-sold","prepared","unknown"].includes(food.state)||!object(food.source)||!["fixture","reference","label","user-estimate"].includes(food.source.kind)||!label(food.source.record)||!label(food.source.revision)||!object(food.nutrients)||!object(food.basis)||!["mL","serving","piece","order"].includes(food.basis.unit)||!label(food.basis.label)||!positive(food.basis.amount,100000)||!positive(qty,100000)||unit!==food.basis.unit)fail("invalid-serving");
+  const values=Object.fromEntries(keys.map(k=>{
+    const v=own(food.nutrients,k)?food.nutrients[k]:null;
+    if(v!==null&&!amount(v,1000000))fail("invalid-nutrient");
+    return [k,v];
+  }));
+  const snapshot={id:food.id,version:food.version,name:food.name.trim(),state:food.state,source:{kind:food.source.kind,record:food.source.record,revision:food.source.revision},basis:{unit:food.basis.unit,amount:food.basis.amount,label:food.basis.label},nutrients:values};
+  const nutrients=Object.fromEntries(keys.map(k=>[k,values[k]===null?null:values[k]*(qty/food.basis.amount)]));
+  if(Object.values(nutrients).some(v=>v!==null&&!amount(v,1e12)))fail("calculation-range");
+  return {kind:"serving",food:snapshot,qty,unit,grams:null,nutrients};
+}
  function note(text,portionNote=""){
   if(typeof text!=="string"||!text.trim()||text.length>500||typeof portionNote!=="string"||portionNote.length>200)fail("invalid-note");
   return {kind:"note",text:text.trim(),portionNote:portionNote.trim(),nutrients:Object.fromEntries(keys.map(k=>[k,null]))};
  }
  function recipe(ingredients,yieldServings,servingsEaten){
   if(!Array.isArray(ingredients)||!ingredients.length||ingredients.length>200||!positive(yieldServings,10000)||!positive(servingsEaten,yieldServings))fail("invalid-recipe");
-  const items=ingredients.map(x=>{if(!object(x))fail("invalid-ingredient");if(x.kind==="food")return scaleFood(x.food,x.qty,x.unit);if(x.kind==="note")return note(x.text,x.portionNote);fail("invalid-ingredient");});
+  const items=ingredients.map(x=>{if(!object(x))fail("invalid-ingredient");if(x.kind==="food")return scaleFood(x.food,x.qty,x.unit);if(x.kind==="serving")return scaleServing(x.food,x.qty,x.unit);if(x.kind==="note")return note(x.text,x.portionNote);fail("invalid-ingredient");});
   const whole=sum(items.map(x=>x.nutrients));
   const fraction=servingsEaten/yieldServings;
   const nutrients=Object.fromEntries(keys.map(k=>[k,whole[k].total===null?null:whole[k].total*fraction]));
@@ -57,6 +69,7 @@ function nutritionEngine(){
  function recheck(entry){
   if(!object(entry))fail("invalid-entry");
   if(entry.kind==="food")return scaleFood(entry.food,entry.qty,entry.unit);
+  if(entry.kind==="serving")return scaleServing(entry.food,entry.qty,entry.unit);
   if(entry.kind==="note")return note(entry.text,entry.portionNote);
   if(entry.kind==="recipe")return recipe(entry.ingredients,entry.yieldServings,entry.servingsEaten);
   fail("invalid-entry");
@@ -77,6 +90,6 @@ function nutritionEngine(){
   }
   return matches.sort((a,b)=>a.rank-b.rank||a.food.name.localeCompare(b.food.name)||a.food.id.localeCompare(b.food.id)||a.food.version.localeCompare(b.food.version)).slice(0,limit).map(x=>x.food);
  }
- return {normalizeFood,scaleFood,note,recipe,summarize,searchFoods};
+ return {normalizeFood,scaleFood,scaleServing,note,recipe,recheck,summarize,searchFoods};
 }
-export const {normalizeFood,scaleFood,note,recipe,summarize,searchFoods}=nutritionEngine();
+export const {normalizeFood,scaleFood,scaleServing,note,recipe,recheck,summarize,searchFoods}=nutritionEngine();
