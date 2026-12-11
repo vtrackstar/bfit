@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record. Popeyes November 2026 eight comparisons; Wingstop eight comparisons against undated manufacturer-hosted PDF, including three explicit count-scaled comparisons. Competing guide versions and current menu applicability remain held. Two fairlife flavor-specific held candidates; related historical row94 mapping remains unresolved, excluded from historical completed count. Official SR Legacy archive retrieved in bounded CI, verified pinned SHA256, 31 raw generic records staged including existing banana updated to direct archive evidence; 30 additional candidates, no historical mapping or public admission. Second archive batch: 47 source rows, 45 distinct additions, banana and avocado repeated identically. 15 exact descriptions unresolved. No historical mapping or publication. Third archive selection: 26 exact source records, 25 distinct additions, banana repeated identically. Discovered exact names/IDs in run 48838608637. No historical mapping or publication.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record. Popeyes November 2026 eight comparisons; Wingstop eight comparisons against undated manufacturer-hosted PDF, including three explicit count-scaled comparisons. Competing guide versions and current menu applicability remain held. Two fairlife flavor-specific held candidates; related historical row94 mapping remains unresolved, excluded from historical completed count. Official SR Legacy archive retrieved in bounded CI, verified pinned SHA256, 31 raw generic records staged including existing banana updated to direct archive evidence; 30 additional candidates, no historical mapping or public admission. Second archive batch: 47 source rows, 45 distinct additions, banana and avocado repeated identically. 15 exact descriptions unresolved. No historical mapping or publication. Third archive selection: 26 exact source records, 25 distinct additions, banana repeated identically. Discovered exact names/IDs in run 48838608637. No historical mapping or publication. Six October 2026 Subway standard six-inch candidates from official linked chart page 1 and footer page 4, compared with original rows 104–109; all differ, historical configuration unresolved; no completed mappings or publication.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -11875,6 +11875,270 @@
         }
       ],
       "mappingNote": "Official generic 100 g reference with stated preparation; variant and original historical unit not inferred. Hold for independent review and source admission."
+    },
+    {
+      "food": {
+        "id": "subway-standard-six-chicken-bacon-ranch",
+        "version": "2026-10-us-standard",
+        "name": "Subway — 6-inch Chicken & Bacon Ranch (standard)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Subway US October 2026, page 1, standard 6-inch sandwiches: Chicken & Bacon Ranch",
+          "revision": "October 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed 6-inch sandwich (262 g)"
+        },
+        "nutrients": {
+          "kcal": 580,
+          "fat_g": 29,
+          "carbs_g": 44,
+          "protein_g": 35,
+          "fiber_g": 3,
+          "sodium_mg": 1230
+        }
+      },
+      "sourceUrl": "https://media.subway.com/dam/urn:aaid:aem:f20a4541-8c88-496b-940d-4aa8318cae26/original/as/us-nutrition-en.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "October 2026 US Nutrition Information",
+      "evidencePages": [
+        1,
+        4
+      ],
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "relatedHistoricalFastFoodRow": 104,
+      "historicalReferenceMacros": {
+        "kcal": 570,
+        "fat_g": 32,
+        "carbs_g": 39,
+        "protein_g": 38
+      },
+      "historicalReferenceServing": "1 6-inch sub",
+      "mappingNote": "Current standard recipe alternative only; original worksheet does not distinguish build, and prior indexed 2021 Fresh Melt configuration evidence is unresolved. Not a completed historical identity match. Source-listed nominal weight retained as label, not a mass conversion; customization and availability vary."
+    },
+    {
+      "food": {
+        "id": "subway-standard-six-cold-cut-combo",
+        "version": "2026-10-us-standard",
+        "name": "Subway — 6-inch Cold Cut Combo (standard)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Subway US October 2026, page 1, standard 6-inch sandwiches: Cold Cut Combo",
+          "revision": "October 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed 6-inch sandwich (237 g)"
+        },
+        "nutrients": {
+          "kcal": 520,
+          "fat_g": 28,
+          "carbs_g": 43,
+          "protein_g": 24,
+          "fiber_g": 2,
+          "sodium_mg": 1290
+        }
+      },
+      "sourceUrl": "https://media.subway.com/dam/urn:aaid:aem:f20a4541-8c88-496b-940d-4aa8318cae26/original/as/us-nutrition-en.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "October 2026 US Nutrition Information",
+      "evidencePages": [
+        1,
+        4
+      ],
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "relatedHistoricalFastFoodRow": 105,
+      "historicalReferenceMacros": {
+        "kcal": 400,
+        "fat_g": 20,
+        "carbs_g": 39,
+        "protein_g": 22
+      },
+      "historicalReferenceServing": "1 6-inch sub",
+      "mappingNote": "Current standard recipe alternative only; original worksheet does not distinguish build, and prior indexed 2021 Fresh Melt configuration evidence is unresolved. Not a completed historical identity match. Source-listed nominal weight retained as label, not a mass conversion; customization and availability vary."
+    },
+    {
+      "food": {
+        "id": "subway-standard-six-bmt",
+        "version": "2026-10-us-standard",
+        "name": "Subway — 6-inch B.M.T. (standard)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Subway US October 2026, page 1, standard 6-inch sandwiches: B.M.T.",
+          "revision": "October 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed 6-inch sandwich (237 g)"
+        },
+        "nutrients": {
+          "kcal": 590,
+          "fat_g": 35,
+          "carbs_g": 44,
+          "protein_g": 26,
+          "fiber_g": 2,
+          "sodium_mg": 1470
+        }
+      },
+      "sourceUrl": "https://media.subway.com/dam/urn:aaid:aem:f20a4541-8c88-496b-940d-4aa8318cae26/original/as/us-nutrition-en.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "October 2026 US Nutrition Information",
+      "evidencePages": [
+        1,
+        4
+      ],
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "relatedHistoricalFastFoodRow": 106,
+      "historicalReferenceMacros": {
+        "kcal": 470,
+        "fat_g": 26,
+        "carbs_g": 41,
+        "protein_g": 25
+      },
+      "historicalReferenceServing": "1 6-inch sub",
+      "mappingNote": "Current standard recipe alternative only; original worksheet does not distinguish build, and prior indexed 2021 Fresh Melt configuration evidence is unresolved. Not a completed historical identity match. Source-listed nominal weight retained as label, not a mass conversion; customization and availability vary."
+    },
+    {
+      "food": {
+        "id": "subway-standard-six-meatball-marinara",
+        "version": "2026-10-us-standard",
+        "name": "Subway — 6-inch Meatball Marinara (standard)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Subway US October 2026, page 1, standard 6-inch sandwiches: Meatball Marinara",
+          "revision": "October 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed 6-inch sandwich (233 g)"
+        },
+        "nutrients": {
+          "kcal": 550,
+          "fat_g": 27,
+          "carbs_g": 52,
+          "protein_g": 26,
+          "fiber_g": 4,
+          "sodium_mg": 1330
+        }
+      },
+      "sourceUrl": "https://media.subway.com/dam/urn:aaid:aem:f20a4541-8c88-496b-940d-4aa8318cae26/original/as/us-nutrition-en.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "October 2026 US Nutrition Information",
+      "evidencePages": [
+        1,
+        4
+      ],
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "relatedHistoricalFastFoodRow": 107,
+      "historicalReferenceMacros": {
+        "kcal": 510,
+        "fat_g": 27,
+        "carbs_g": 49,
+        "protein_g": 25
+      },
+      "historicalReferenceServing": "1 6-inch sub",
+      "mappingNote": "Current standard recipe alternative only; original worksheet does not distinguish build, and prior indexed 2021 Fresh Melt configuration evidence is unresolved. Not a completed historical identity match. Source-listed nominal weight retained as label, not a mass conversion; customization and availability vary."
+    },
+    {
+      "food": {
+        "id": "subway-standard-six-oven-roasted-turkey",
+        "version": "2026-10-us-standard",
+        "name": "Subway — 6-inch Oven-Roasted Turkey (standard)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Subway US October 2026, page 1, standard 6-inch sandwiches: Oven-Roasted Turkey",
+          "revision": "October 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed 6-inch sandwich (229 g)"
+        },
+        "nutrients": {
+          "kcal": 470,
+          "fat_g": 22,
+          "carbs_g": 42,
+          "protein_g": 25,
+          "fiber_g": 3,
+          "sodium_mg": 1120
+        }
+      },
+      "sourceUrl": "https://media.subway.com/dam/urn:aaid:aem:f20a4541-8c88-496b-940d-4aa8318cae26/original/as/us-nutrition-en.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "October 2026 US Nutrition Information",
+      "evidencePages": [
+        1,
+        4
+      ],
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "relatedHistoricalFastFoodRow": 108,
+      "historicalReferenceMacros": {
+        "kcal": 380,
+        "fat_g": 13,
+        "carbs_g": 41,
+        "protein_g": 25
+      },
+      "historicalReferenceServing": "1 6-inch sub",
+      "mappingNote": "Current standard recipe alternative only; original worksheet does not distinguish build, and prior indexed 2021 Fresh Melt configuration evidence is unresolved. Not a completed historical identity match. Source-listed nominal weight retained as label, not a mass conversion; customization and availability vary."
+    },
+    {
+      "food": {
+        "id": "subway-standard-six-spicy-italian",
+        "version": "2026-10-us-standard",
+        "name": "Subway — 6-inch Spicy Italian (standard)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Subway US October 2026, page 1, standard 6-inch sandwiches: Spicy Italian",
+          "revision": "October 2026"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed 6-inch sandwich (236 g)"
+        },
+        "nutrients": {
+          "kcal": 660,
+          "fat_g": 43,
+          "carbs_g": 44,
+          "protein_g": 26,
+          "fiber_g": 3,
+          "sodium_mg": 1660
+        }
+      },
+      "sourceUrl": "https://media.subway.com/dam/urn:aaid:aem:f20a4541-8c88-496b-940d-4aa8318cae26/original/as/us-nutrition-en.pdf",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "October 2026 US Nutrition Information",
+      "evidencePages": [
+        1,
+        4
+      ],
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "relatedHistoricalFastFoodRow": 109,
+      "historicalReferenceMacros": {
+        "kcal": 540,
+        "fat_g": 34,
+        "carbs_g": 40,
+        "protein_g": 24
+      },
+      "historicalReferenceServing": "1 6-inch sub",
+      "mappingNote": "Current standard recipe alternative only; original worksheet does not distinguish build, and prior indexed 2021 Fresh Melt configuration evidence is unresolved. Not a completed historical identity match. Source-listed nominal weight retained as label, not a mass conversion; customization and availability vary."
     }
   ]
 }
