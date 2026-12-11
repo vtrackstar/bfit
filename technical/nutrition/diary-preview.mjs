@@ -31,7 +31,7 @@ function saveLibrary(foods,nextRecipes){if(shared)sharedWrite({type:"save-librar
 if(shared){
  const intro=document.querySelector("main > p");if(intro)intro.textContent="Combined sample. Use made-up information only. Switching sections keeps the sample; reloading the whole rehearsal clears it.";
  for(const a of document.querySelectorAll("main a[href]")){if(!a.getAttribute("href").startsWith("#")){a.target="_blank";a.rel="noopener noreferrer";}}
- window.addEventListener("bfit-sample-refresh",()=>{const next=shared.read();if(next.sharedRevision===sharedVersion.sharedRevision)return;sharedVersion=next;state=next.bundle.nutrition.diary;catalog.splice(4,catalog.length-4,...next.bundle.nutrition.customFoods);recipes.splice(0,recipes.length,...next.bundle.nutrition.recipes);refreshIngredients();refreshRecipes();search();render();});
+ window.addEventListener("bfit-sample-refresh",()=>{const next=shared.read();if(next.sharedRevision===sharedVersion.sharedRevision)return;const changed=JSON.stringify(next.bundle.nutrition.customFoods)!==JSON.stringify(sharedVersion.bundle.nutrition.customFoods)||JSON.stringify(next.bundle.nutrition.recipes)!==JSON.stringify(sharedVersion.bundle.nutrition.recipes);sharedVersion=next;state=next.bundle.nutrition.diary;if(changed){catalog.splice(4,catalog.length-4,...next.bundle.nutrition.customFoods);recipes.splice(0,recipes.length,...next.bundle.nutrition.recipes);refreshIngredients();refreshRecipes();search();}render();});
 }
 function safe(fn){try{fn();}catch{status("Couldn't complete that action. Check the day, food and amount, then try again.");}}
 const normalize=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
