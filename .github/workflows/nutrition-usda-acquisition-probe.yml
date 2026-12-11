@@ -25,10 +25,27 @@ jobs:
           python3 - <<'PY'
           import hashlib,json,os
           from pathlib import Path
+          import csv,io
+          from zipfile import ZipFile
           work=Path(os.environ['WORK'])
           path=work/'source.zip'
           if path.stat().st_size>16*1024*1024: raise SystemExit('archive too large')
           manifest={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'sourceUrl':os.environ['URL'],'releaseMonth':'2018-04','records':[{'fdcId':173944,'description':'Bananas, raw','state':'raw','energyNutrientId':1008}]}
+          assert manifest['sha256']=='b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0','official archive version changed; review before proceeding'
+          # Generic produce staples, no workbook records, private recipes or customer information.
+          wanted=['Apples, raw, with skin','Asparagus, raw','Avocados, raw, all commercial varieties','Broccoli, raw','Brussels sprouts, raw','Cabbage, raw','Carrots, raw','Cassava, raw','Cauliflower, raw','Cherries, sweet, raw','Cucumber, with peel, raw','Eggplant, raw','Grapes, red or green (European type, such as Thompson seedless), raw','Guavas, common, raw','Kale, raw','Kiwifruit, green, raw','Mangos, raw','Mushrooms, white, raw','Okra, raw','Oranges, raw, all commercial varieties','Papayas, raw','Pears, raw','Pineapple, raw, all varieties','Pomegranates, raw','Sapodilla, raw','Soursop, raw','Spinach, raw','Strawberries, raw','Sweet potato, raw, unprepared','Taro, raw','Tomatoes, red, ripe, raw, year round average','Squash, summer, zucchini, includes skin, raw']
+          with ZipFile(path) as z:
+              names=[n for n in z.namelist() if n.rsplit('/',1)[-1]=='food.csv']
+              assert len(names)==1
+              with z.open(names[0]) as src:
+                  rows=list(csv.DictReader(io.TextIOWrapper(src,encoding='utf-8-sig',newline='')))
+          for name in wanted:
+              hits=[r for r in rows if r['data_type']=='sr_legacy_food' and r['description'].casefold()==name.casefold()]
+              if len(hits)!=1:
+                  print('SOURCE_NAME_REVIEW',name,len(hits))
+                  continue
+              r=hits[0]
+              manifest['records'].append({'fdcId':int(r['fdc_id']),'description':r['description'],'state':'raw','energyNutrientId':1008})
           (work/'manifest.json').write_text(json.dumps(manifest))
           print('OFFICIAL_ARCHIVE_RECEIVED',path.stat().st_size,manifest['sha256'])
           PY
@@ -38,6 +55,9 @@ jobs:
           import json,os
           from pathlib import Path
           data=json.loads((Path(os.environ['WORK'])/'staged.json').read_text())
-          assert data['releaseAdmission'] is False and len(data['records'])==1
-          print('OFFICIAL_HELD_RECORD',json.dumps(data,ensure_ascii=True,separators=(',',':')))
+          assert data['releaseAdmission'] is False and 1<=len(data['records'])<=33
+          print('OFFICIAL_BATCH_COUNT',len(data['records']))
+          for r in data['records']:
+              fid=int(r['food']['id'].split('-')[1])
+              print('OFFICIAL_HELD_RECORD',json.dumps({'record':r,'evidence':[e for e in data['evidence'] if e['fdcId']==fid]},ensure_ascii=True,separators=(',',':')))
           PY
