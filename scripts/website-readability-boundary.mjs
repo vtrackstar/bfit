@@ -6,7 +6,7 @@ const base=process.argv[2];
 assert.ok(base && /^[0-9a-f]{40}$/.test(base),'Supply the reviewed base commit SHA');
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
 const pages=['index.html','start/index.html','services/index.html'];
-const allow=[...pages,'docs/audit/WEBSITE-MOBILE-READABILITY-2026-12-11.md','scripts/website-readability-boundary.mjs','scripts/editorial-smoke.mjs','scripts/video-review-preview-browser.mjs','scripts/sync-program-catalog.mjs','.github/workflows/website-readability-boundary.yml'].sort();
+const allow=[...pages,'docs/audit/WEBSITE-MOBILE-READABILITY-2026-12-11.md','scripts/website-readability-boundary.mjs','scripts/editorial-smoke.mjs','scripts/video-review-preview-browser.mjs','scripts/sync-program-catalog.mjs','policies/terms/index.html','policies/privacy/index.html','.github/workflows/website-readability-boundary.yml'].sort();
 assert.deepEqual(git('diff','--name-only',base,'HEAD').trim().split('\n').sort(),allow,'Unexpected changed path; stop and review app isolation');
 const routes=[
   [
@@ -92,6 +92,15 @@ for(const p of ['index.html','services/index.html',generator]){
  const copy=fs.readFileSync(p,'utf8');
  assert.ok(!/(?:program or video review, pay|program or video review and pay) through Stripe/i.test(copy),p+' incorrectly offers pay-first reviews');
  assert.ok(/For video reviews, arrange your schedule first|Arrange video reviews before paying/.test(copy),p+' missing schedule-first notice');
+}
+for(const [p,phrases] of [
+ ['policies/terms/index.html',['Prices are in US dollars and include applicable tax.','The service is scheduled to be completed within 30 days of payment; the training block is yours to follow afterward.']],
+ ['policies/privacy/index.html',['I aim to delete raw review footage within 30 days after fulfillment, except when needed for refunds, disputes or legal obligations.']]
+]){
+ const current=fs.readFileSync(p,'utf8'),old=git('show',base+':'+p);
+ assert.deepEqual(tags(current),tags(old),p+' policy markup unchanged');
+ assert.deepEqual(blocks(current),blocks(old),p+' policy scripts/styles unchanged');
+ for(const phrase of phrases)assert.ok(current.includes(phrase),p+' missing agreed storefront policy: '+phrase);
 }
 const preview='docs/paid-catalog-preview/index.html';
 assert.equal(fs.readFileSync(preview,'utf8'),git('show',base+':'+preview),'Paid preview changed');
