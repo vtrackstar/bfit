@@ -20,7 +20,7 @@ for(const row of review.rows){
   assert.equal(row.status==="count-scaled-compared",(candidate.historicalComparisonMultiplier??1)>1);
  }
 }
-assert.equal(linked.size,75);assert.equal(catalog.records.length,154);
+assert.equal(linked.size,75);assert.equal(catalog.records.length,179);
 assert.ok(review.rows.filter(r=>r.brand==="Subway").every(r=>r.status==="pending"));
 assert.ok(review.rows.filter(r=>r.brand==="Publix").every(r=>r.status==="pending"));
-console.log("Historical restaurant review: all 126 rows accounted for; 76 assessed, 50 pending, 154 held food candidates; no public admission");
+console.log("Historical restaurant review: all 126 rows accounted for; 76 assessed, 50 pending, 179 held food candidates; no public admission");
