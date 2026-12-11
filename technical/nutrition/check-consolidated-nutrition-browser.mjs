@@ -11,7 +11,17 @@ const paths=new Set(inventory.entries.map(e=>e.path));
 const browser=await type.launch();
 try{
  const context=await browser.newContext({viewport:{width:320,height:740},serviceWorkers:"block",timezoneId:"America/New_York"});
- const missing=[],external=[],errors=[];
+ const missing=[],external=[],errors=[],writes=[];
+ await context.exposeBinding("recordNutritionDiagnostic",(_,sample)=>{if(writes.length<1000)writes.push(sample);});
+ await context.addInitScript(()=>{
+  const put=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(value,...args){
+   const start=performance.now(),result=put.call(this,value,...args);
+   let bytes=null;try{bytes=new TextEncoder().encode(JSON.stringify(value)).length;}catch{}
+   void window.recordNutritionDiagnostic({path:location.pathname,bytes,callMs:performance.now()-start}).catch(()=>{});
+   return result;
+  };
+ });
  await context.route("**/*",route=>{
   const url=route.request().url();
   if(!url.startsWith(base)){external.push(url);return route.abort();}
@@ -29,14 +39,36 @@ try{
  const diary=page.frameLocator("#diary-frame");
  const layout=async()=>{for(const f of page.frames()){if(f.url()==="about:blank")continue;const q=await f.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));if(q.width>0)assert(q.scroll<=q.width+1,engine+" horizontal overflow "+f.url()+" "+JSON.stringify(q));}};
  await diary.locator("#mode").waitFor();await layout();
+ const accessibility=async()=>{
+  const reports=[];
+  for(const f of page.frames().filter(f=>f.url().includes("/nutrition/"))){
+   const report=await f.evaluate(()=>{
+    const shown=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=="hidden";
+    const controls=[...document.querySelectorAll("button,input:not([type=hidden]),select,textarea,a[href]")].filter(shown);
+    const unnamed=controls.filter(e=>!(e.getAttribute("aria-label")?.trim()||e.getAttribute("aria-labelledby")?.split(/\s+/).some(id=>document.getElementById(id)?.textContent.trim())||[...(e.labels||[])].some(l=>l.textContent.trim())||e.textContent.trim()||e.title?.trim()||(e.type==="submit"&&e.value))).map(e=>({tag:e.tagName,id:e.id,type:e.type||null}));
+    const small=controls.filter(e=>{const r=e.getBoundingClientRect();return r.width<24||r.height<24;}).map(e=>({tag:e.tagName,id:e.id,width:Math.round(e.getBoundingClientRect().width),height:Math.round(e.getBoundingClientRect().height)}));
+    return {title:document.title,lang:document.documentElement.lang,controls:controls.length,unnamed,small,headings:[...document.querySelectorAll("h1,h2,h3")].map(e=>e.tagName)};
+   });
+   reports.push({path:new URL(f.url()).pathname,...report});
+  }
+  assert(reports.length>=2,"Nutrition frame audit missing");
+  for(const report of reports){assert(report.lang&&report.title,"Missing document language or title");}
+  console.log(engine+" MOBILE ACCESSIBILITY INVENTORY "+JSON.stringify(reports));
+ };
+ await accessibility();
+ const searchStart=Date.now(),writeStart=writes.length;
  await diary.locator("#mode").selectOption("search");
  await diary.locator("#query").fill("banana");
+ await diary.getByRole("button",{name:"Bananas, raw",exact:true}).waitFor();
+ const searchMs=Date.now()-searchStart;
  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
  await diary.locator("#food-unit").selectOption("g");
  await diary.locator("#food-amount").fill("100");
  await diary.locator("#save-entry").click();
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
  await layout();
+ await accessibility();
+ console.log(engine+" NUTRITION RUNTIME SAMPLE "+JSON.stringify({searchJourneyMs:searchMs,logicalPutCalls:writes.length-writeStart,logicalPutBytes:writes.slice(writeStart).reduce((n,x)=>n+(x.bytes||0),0),scope:"CI browser observation; not physical disk writes or battery use"}));
  await page.reload();
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
  const after=await snapshot(),key="bfit-nutrition-v1:full-fictional-session";
