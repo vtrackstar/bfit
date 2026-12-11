@@ -970,7 +970,27 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    const bad=structuredClone(snapshot);bad.rows.find(([k])=>k===family.key)[1]="null";
    for(const x of [bad,{...snapshot,quarantined:true},{...snapshot,rows:[...snapshot.rows,["bfit-safety-v1:build-mobility","{}"]]},{...snapshot,rows:[...snapshot.rows,["unknown-record","{}"]]},{...snapshot,rows:[...snapshot.rows,expected[0]]},{...snapshot,rows:snapshot.rows.filter(([k])=>!nativeKeys.includes(k))},{...snapshot,rows:snapshot.rows.filter(([k])=>k!=="bfit-fixture-cutover-baseline-v1")}])assert.equal((await inspect(x)).status,"review-required");
    assert.deepEqual(await getSnapshot(p),snapshot);
-   for(const packet of [{snapshot,proof:result},{snapshot:one,proof:oneResult}]){
+   // Actual second push-up workout, then independent replay from sealed
+   // extracted native strength functions (not a caller-provided verdict).
+   await replay_first_push_up(p,snapshot,base,name);
+   const nextSnapshot=await getSnapshot(p),nextClock=await p.evaluate(()=>Date.now());
+   const nextReview=createRequestSnapshotReview(nextClock).reviewNative;
+   const nextProof=await reviewCustomerNativeSource({subject,snapshot:nextSnapshot,reviewNative:nextReview});
+   assert.equal(nextProof.status,"source-subset-reviewed");
+   const oldRows=new Map(JSON.parse(result.nextRaw)),newRows=new Map(JSON.parse(nextProof.nextRaw));
+   assert.equal(newRows.size,oldRows.size);
+   assert.deepEqual([...newRows.keys()].filter(k=>newRows.get(k)!==oldRows.get(k)),[family.key]);
+   const {replayStrength}=await import(pathToFileURL(join(process.env.RUNNER_TEMP,"bfit-portable-increment-replay-candidate","strength-replay.mjs")).href);
+   const prior=oldRows.get(family.key),next=newRows.get(family.key);
+   const independent=({prior,entry})=>replayStrength(family.key,prior,entry,nextClock);
+   const checkTransition=v=>reviewMilestoneTransition({key:family.key,prior,next:v,replayNative:independent,fictional:true});
+   assert.equal((await checkTransition(next)).status,"milestone-transition-reviewed");
+   const tampered=JSON.parse(next);tampered.plan.targets[0]++;
+   assert.equal((await checkTransition(JSON.stringify(tampered))).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),nextSnapshot);
+   const transition={key:family.key,priorRaw:result.nextRaw,nextRaw:nextProof.nextRaw,sourceDigest:nextProof.sourceDigest};
+   console.log("BFIT_CUSTOMER_ACTUAL_STRENGTH_TRANSITION_PASS; independent_replay=true; hosted=false");
+   for(const packet of [{snapshot,proof:result,increment:{snapshot:nextSnapshot,proof:nextProof,transition}},{snapshot:one,proof:oneResult}]){
     const out=execFileSync("python3",["-m","technical.backend.check_customer_initial_link_review"],{input:JSON.stringify(packet),encoding:"utf8",timeout:15000,maxBuffer:65536});
     assert(out.includes("BFIT_CUSTOMER_INITIAL_LINK_BINDING_PASS;"));console.log(out.trim());
    }
