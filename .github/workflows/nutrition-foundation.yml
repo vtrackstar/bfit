@@ -34,6 +34,8 @@ jobs:
           node technical/nutrition/nutrition-backup-review.test.mjs
           node technical/nutrition/offline-preview-inventory.test.mjs
           node technical/nutrition/nutrition-resource-probe.mjs
+          node technical/nutrition/coach-share-review.test.mjs
+          node technical/nutrition/reminder-consent-review.test.mjs
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 8
