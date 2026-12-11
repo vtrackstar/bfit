@@ -1,0 +1,53 @@
+name: BFit website readability boundary
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/website-readability-boundary.mjs'
+      - '.github/workflows/website-readability-boundary.yml'
+permissions:
+  contents: read
+jobs:
+  website-only:
+    if: github.head_ref == 'website/mobile-readability-2026-12-11'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Verify reviewed base and website-only changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$BASE_SHA" = "6fc4bc97613775114372e2332ca9838e2619fc96"
+          node scripts/website-readability-boundary.mjs "$BASE_SHA"
+
+      - name: Read current public website baseline (no provider writes)
+        run: |
+          node --input-type=module <<'NODE'
+          const targets=[
+            ['hub','https://vtrackstar.github.io/bfit/'],
+            ['start','https://vtrackstar.github.io/bfit/start/'],
+            ['services','https://vtrackstar.github.io/bfit/services/'],
+            ['storefront','https://bfittraining.tiiny.site/']
+          ];
+          for(const [name,url] of targets){
+            try{
+              const r=await fetch(url,{signal:AbortSignal.timeout(15000),redirect:'follow'});
+              const html=await r.text();
+              const title=html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]??null;
+              const offerCount=new Set([...html.matchAll(/data-interest-offer=["']([^"']+)["']/g)].map(m=>m[1])).size;
+              const payFirstReviews=/(?:program or video review, pay|program or video review and pay) through Stripe/i.test(html);
+              console.log('BFIT_PUBLIC_BASELINE '+JSON.stringify({name,status:r.status,title,offerCount,payFirstReviews,success:r.ok&&/BFit/i.test(title??'')}));
+            }catch(e){
+              console.log('BFIT_PUBLIC_BASELINE '+JSON.stringify({name,success:false,error:String(e.message)}));
+            }
+          }
+          NODE
