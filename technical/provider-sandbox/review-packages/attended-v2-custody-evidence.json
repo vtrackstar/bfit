@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "scope": "single-disposable-hosted-trial",
+  "ownerReported": {
+    "packageIntegrity": true,
+    "offlineRehearsal": true,
+    "localPreflight": "FINAL_LOCAL_PREFLIGHT_PASS; activation=false; keys=0; namespace=empty",
+    "earlierRevokedCanaryRuntimeImport": "PASS reported in prior owner chat; no live signing"
+  },
+  "independentToolObservation": {
+    "positiveLogControlMatches": 1,
+    "resultMatches": 0,
+    "accessibleSources": 11
+  },
+  "referenceCommit": "15ac915f3559050784c42827a7d98ea01f856cd5",
+  "limitations": "Accessible logs only; no assertion about inaccessible internal provider logs or actual future key custody. Owner must explicitly confirm exclusive attended execution, private journal and existing locally entered credentials. No independent human review claimed."
+}
