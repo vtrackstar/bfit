@@ -7,7 +7,7 @@ const keys=['tenant','subject','device','epoch'];
 function target(p,i){const s=p?.packets.find(x=>x.sessionId===i.session);return s?.sequence.some(x=>x.lineId===i.line&&x.bout===i.bout)?s:null;}
 function available(e,i,now){
  const p=e?.package,s=target(p,i);
- if(!s||p.packageId!==i.packet||p.sealed||p.conflict||e.dayPaused||e.clockHeld||p.paused.includes(s.sessionId)||now<p.downloadedAt||now>p.downloadedAt+86400000)return false;
+ if(!s||p.packageId!==i.packet||p.sealed||p.conflict||e.dayPaused||e.clockHeld||e.lastObservedAt>p.downloadedAt+86400000||p.paused.includes(s.sessionId)||now<p.downloadedAt||now>p.downloadedAt+86400000)return false;
  const c=p.entries.map(x=>x.command).filter(x=>x.sessionId===i.session);
  return (s.wasStarted||c.some(x=>x.type==='start'))&&!c.some(x=>x.type==='close'||x.type==='record'&&x.lineId===i.line&&x.bout===i.bout);
 }
