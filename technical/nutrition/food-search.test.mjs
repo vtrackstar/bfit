@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {findFoods,describeFood,searchPage} from "./food-search.mjs";
+import {findFoods,describeFood,searchPage,recentFoods} from "./food-search.mjs";
 import {scaleFood,scaleServing} from "./nutrition-core.mjs";
 const data=JSON.parse(readFileSync(new URL("./source-reviewed-foods.draft.json",import.meta.url),"utf8"));
 assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,185);
@@ -139,3 +139,20 @@ assert.equal(scaleServing(standardTurkey,2,"serving").nutrients.protein_g,50);
 assert.equal(standardTurkey.basis.label,"1 listed 6-inch sandwich (229 g)");
 assert.equal(findFoods(foods,"subway cold cut combo")[0].food.nutrients.kcal,520);
 console.log("Six October 2026 standard Subway candidates retained separately from unresolved historical builds");
+
+const rice=byId("usda-168878"),banana=byId("usda-173944"),turkey=foods.find(f=>f.id==="subway-standard-six-oven-roasted-turkey");
+const entries=[
+ {date:"2026-12-10",item:scaleFood(rice,100,"g")},
+ {date:"2026-12-11",item:scaleFood(banana,100,"g")},
+ {date:"2026-12-11",item:scaleServing(turkey,1,"serving")},
+ {date:"2026-12-09",item:scaleFood(rice,50,"g")},
+ {date:"2026-12-11",item:{kind:"note",text:"Fictional meal"}}
+];
+assert.deepEqual(recentFoods([rice,banana,turkey],entries).map(f=>f.id),[turkey.id,banana.id,rice.id]);
+assert.deepEqual(recentFoods([rice,banana,turkey],entries,1).map(f=>f.id),[turkey.id]);
+assert.deepEqual(recentFoods([rice,{...banana,version:"new-reference"},turkey],entries).map(f=>f.id),[turkey.id,rice.id]);
+assert.deepEqual(recentFoods([rice,{...banana,nutrients:{...banana.nutrients,kcal:90}},turkey],entries).map(f=>f.id),[turkey.id,rice.id]);
+assert.deepEqual(recentFoods([rice,banana],entries).map(f=>f.id),[banana.id,rice.id]);
+assert.deepEqual(recentFoods([rice,banana,turkey],entries.filter(e=>e.item.food?.id!==banana.id)).map(f=>f.id),[turkey.id,rice.id]);
+assert.throws(()=>recentFoods([rice,rice],entries));assert.throws(()=>recentFoods([rice],entries,0));
+console.log("Recent food shortcuts derive from existing diary entries; deleted or changed references excluded");
