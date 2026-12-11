@@ -11,6 +11,7 @@ on:
       - 'technical/ux-launch-audit/account-review-sqlite-store.mjs'
       - 'technical/ux-launch-audit/account-review-qa-provider.mjs'
       - 'technical/ux-launch-audit/account-review-qa-vault.mjs'
+      - 'technical/ux-launch-audit/assembled-qa-review-service.mjs'
       - 'technical/ux-launch-audit/check-account-review-qa-vault.mjs'
       - 'technical/ux-launch-audit/check-account-review-qa-provider.mjs'
       - 'technical/ux-launch-audit/check-account-review-sqlite-store.mjs'
