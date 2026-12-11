@@ -186,20 +186,25 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  root.replaceChildren(heading,intro,status,signIn,check,review,signOut,guest,body);
  const clock=history.clock??Date.now;
  const host=createScopedMixedReviewHost({root:body,resolveContext:opts=>auth.resolveContext(opts),loadVerifiedExport:opts=>history.loadVerifiedExport(opts),subscribe:fn=>auth.subscribe(fn),clock});
- let generation=0,disposed=false,busy=false,connected=false;
- function controls(){signIn.disabled=busy||connected;check.disabled=busy;review.disabled=busy||!connected;signOut.disabled=busy||!connected;guest.disabled=false;}
- function reset(message){generation++;busy=false;connected=false;host.invalidate();status.textContent=message;controls();}
+ let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null;
+ function controls(){signIn.disabled=busy||connected;check.disabled=busy;review.disabled=busy||!connected||!hasHistory;signOut.disabled=busy||!connected;guest.disabled=false;}
+ function clearExpiry(){if(expiryTimer!==null){doc.defaultView.clearTimeout(expiryTimer);expiryTimer=null;}}
+ function reset(message){generation++;busy=false;connected=false;hasHistory=false;clearExpiry();host.invalidate();status.textContent=message;controls();}
  function valid(c){
   const now=clock();
-  return exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&headOk(c.head)&&c.releaseAdmission===false&&Number.isSafeInteger(now)&&Number.isSafeInteger(c.checkedAtMs)&&Number.isSafeInteger(c.validUntilMs)&&c.checkedAtMs<=now&&now<c.validUntilMs&&now-c.checkedAtMs<=300000&&c.validUntilMs-c.checkedAtMs<=300000;
+  return exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&(c.head===null||headOk(c.head))&&c.releaseAdmission===false&&Number.isSafeInteger(now)&&Number.isSafeInteger(c.checkedAtMs)&&Number.isSafeInteger(c.validUntilMs)&&c.checkedAtMs<=now&&now<c.validUntilMs&&now-c.checkedAtMs<=300000&&c.validUntilMs-c.checkedAtMs<=300000;
  }
  async function inspect(){
   if(disposed||busy)return false;
-  const g=++generation;busy=true;connected=false;host.invalidate();controls();status.textContent="Checking account access…";
+  const g=++generation;busy=true;connected=false;hasHistory=false;clearExpiry();host.invalidate();controls();status.textContent="Checking account access…";
   try{
    const c=await auth.resolveContext({});
    if(g!==generation||disposed)return false;
-   connected=valid(c);status.textContent=connected?"Account verified. Saving across devices is not available in this review.":"Sign in to check your account. You can still train as a guest.";
+   connected=valid(c);hasHistory=connected&&c.head!==null;
+   if(connected){
+    expiryTimer=doc.defaultView.setTimeout(()=>reset("Account access expired. Check your account again."),Math.max(0,Math.min(c.validUntilMs,c.checkedAtMs+300000)-clock()));
+   }
+   status.textContent=connected?(hasHistory?"Account verified. Saving across devices is not available in this review.":"Account verified. No saved training history is available to review."):"Sign in to check your account. You can still train as a guest.";
    return connected;
   }catch{if(g===generation)status.textContent="Account access could not be checked. Your saved workouts have not been changed.";return false;}
   finally{if(g===generation){busy=false;controls();}}
@@ -213,12 +218,12 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  };
  check.onclick=inspect;
  review.onclick=async()=>{
-  if(disposed||busy||!connected)return;
+  if(disposed||busy||!connected||!hasHistory)return;
   const g=++generation;busy=true;controls();
   const ok=await host.open();
   if(g!==generation||disposed)return;
   busy=false;
-  if(!ok){connected=false;status.textContent="Account or saved training needs another check.";}
+  if(!ok){reset("Account or saved training needs another check.");return;}
   controls();
  };
  signOut.onclick=async()=>{
@@ -230,7 +235,7 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  };
  const unsubscribe=auth.subscribe(()=>{if(!disposed)reset("Account access changed. Check your account again.");});
  require(typeof unsubscribe==="function");
- function dispose(){if(disposed)return;disposed=true;generation++;connected=false;host.dispose();unsubscribe();root.replaceChildren();}
+ function dispose(){if(disposed)return;disposed=true;generation++;connected=false;hasHistory=false;clearExpiry();host.dispose();unsubscribe();root.replaceChildren();}
  guest.onclick=()=>{dispose();returnToGuest();};
  status.textContent="Sign in or keep training as a guest.";controls();
  return Object.freeze({dispose,inspect,releaseAdmission:false,trainingAuthorized:false});
