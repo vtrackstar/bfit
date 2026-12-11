@@ -33,6 +33,9 @@ def qualify_transition(db,inv,commands,scope):
         db.execute("REVOKE ALL ON FUNCTION bfit_account.qa_canonical_nine(jsonb),bfit_account.qa_weekend_delta(text,text,bigint),bfit_account.qa_delta_fingerprint(jsonb),bfit_account.qa_recover_history(uuid,bigint) FROM PUBLIC,anon,authenticated,service_role")
         db.execute("GRANT EXECUTE ON FUNCTION bfit_account.qa_canonical_nine(jsonb),bfit_account.qa_weekend_delta(text,text,bigint),bfit_account.qa_delta_fingerprint(jsonb),bfit_account.qa_recover_history(uuid,bigint) TO bfit_training_writer,bfit_training_reader")
         db.execute("CREATE SCHEMA extensions");db.execute("CREATE EXTENSION pgcrypto WITH SCHEMA extensions")
+        db.execute("GRANT EXECUTE ON FUNCTION bfit_account.admitted_session_subject() TO bfit_training_reader")
+        from .qualify_mixed_sql_package_fixture import qualify_package
+        qualify_package(db)
         db.execute((root/"candidates/portable_mixed_append_fixture.sql").read_text())
         db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
         db.execute((root/"candidates/mixed_history_export_fixture.sql").read_text())
