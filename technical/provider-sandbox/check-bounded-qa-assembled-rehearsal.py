@@ -258,4 +258,33 @@ try:qualify_local_session(d,BootstrapHTTP(None),local_token(),api)
 except Hold:check(True)
 else:raise AssertionError("occupied namespace accepted")
 check(not d.held and not d.calls and not api.calls)
+
+# Exercise the same attended local session command, with the provider held
+# disabled and exact local logout independently confirmed in the DB.
+import runpy
+local_check=runpy.run_path(str(Path(__file__).with_name("local-qa-final-preflight.py")))
+class SessionHTTP(BootstrapHTTP):
+    def __init__(self,d,fault):
+        super().__init__(fault);self.d=d;self.logout_attempts=0
+    def open(self,req,timeout):
+        if req.full_url==BASE+"/auth/v1/user":
+            return super().open(req,timeout)
+        assert self.d.held and self.d.mode is None
+        if req.full_url==EDGE:
+            return Response(EDGE,200 if self.fault=="runtime" else 503,HOLD)
+        assert req.full_url==LOGOUT and req.get_method()=="POST"
+        self.logout_attempts+=1
+        if self.fault=="logout-unknown":raise OSError("synthetic")
+        if self.fault!="session-residue":self.d.active=0
+        return Response(LOGOUT,204,{})
+for fault in (None,"foreign","runtime","logout-unknown","session-residue"):
+    d=BootstrapDB(fault);api=API(d);http=SessionHTTP(d,fault)
+    ok=False
+    try:ok=local_check["check_local_session"](d,api,http,local_token())
+    except (Hold,local_check["Hold"],OSError):pass
+    check(ok is (fault is None))
+    check(http.logout_attempts==(0 if fault in ("foreign","runtime") else 1))
+    check(not d.held and not d.calls and not api.calls)
+    check(d.active==(0 if fault is None else 1))
+    check(d.closed is (fault!="foreign"))
 print(f"BOUNDED_QA_ASSEMBLED_REHEARSAL_PASS; assertions={n}; full_adapter_flow=true; simulated_provider=true; hosted=false")
