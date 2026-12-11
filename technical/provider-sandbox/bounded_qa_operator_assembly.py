@@ -72,3 +72,43 @@ def assemble(session,readback,api,plans,approved_seals,device,observation,custod
     provision=Provisioner(db,runtime,custody_check,binding.bind)
     operator=ComposedOperator(session,db,readback,mutation,runtime,recovery,provision,final.review_scope,NegativeChecks(readback,session),final.reconcile,final.logout,final.final_audit)
     return operator,plans
+
+def run_attended(session,readback,api,device,observation,custody_check,journal_path,*,confirmed=False):
+    """Single-attempt execution boundary for an independently reviewed local caller.
+
+    No credential acquisition or live CLI is exposed. The caller must establish
+    actual custody, exact runtime qualification, a fresh disposable session and
+    private local journal directory; this function does not certify those facts.
+    Once acquisition starts it owns session closure. On any ambiguity leave the
+    nonsecret journal unfinished; never replay, delete evidence, or infer cleanup.
+    """
+    import os,stat
+    from pathlib import Path
+    from bounded_qa_attended_plan import load_plan
+    from bounded_qa_recovery_journal import RecoveryJournal
+    from bounded_qa_journey import run_journey
+    require(confirmed is True and callable(custody_check),"attended review required")
+    require(isinstance(session,OperatorSession) and not session.closed and session.pid is None,"fresh exclusive session")
+    require(isinstance(readback,Readback) and readback.db is session.db and
+            (readback.account,readback.subject)==(session.lease.account,session.lease.subject),"one QA scope")
+    p=Path(journal_path).absolute()
+    root=p.parent
+    require(root.is_dir() and root.resolve()==root and not p.exists() and not p.is_symlink(),"new journal in private directory")
+    if os.name!="nt":
+        require(stat.S_IMODE(root.stat().st_mode)&0o077==0,"private journal directory")
+    # On Windows the attended caller must independently verify ACLs; ordinary
+    # POSIX mode bits are not evidence of private NTFS permissions.
+    plans,seals=load_plan()
+    journal=RecoveryJournal(p,session.lease)
+    result=None
+    try:
+        require(session.acquire() is True,"exclusive session")
+        require(custody_check(session.lease) is True,"custody not qualified")
+        operator,verified=assemble(session,readback,api,plans,seals,device,observation,custody_check,journal)
+        result=run_journey(operator,session.lease,operator.owned_names,verified["transition"],verified["append"])
+        require(result in (("JOURNEY_VERIFIED","RETIRED_READ_ONLY"),("JOURNEY_VERIFIED","RETIRED_DISABLED")),"journey result")
+    finally:
+        session.close()
+    require(session.closed and journal.started,"final session and journal proof")
+    journal.finish(result[1])
+    return result
