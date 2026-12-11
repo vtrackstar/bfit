@@ -27,6 +27,7 @@ jobs:
           node --check technical/nutrition/diary-preview.mjs
           node technical/nutrition/diary-storage-contract.test.mjs
           node technical/nutrition/nutrition-habits.test.mjs
+          node technical/nutrition/habit-core.test.mjs
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 8
