@@ -42,6 +42,8 @@ on:
       - 'technical/provider-sandbox/check-bounded-qa-recovery-journal.py'
       - 'technical/provider-sandbox/build-attended-qa-package.py'
       - 'technical/provider-sandbox/local-qa-package.py'
+      - 'technical/provider-sandbox/local-qa-hosted-trial.py'
+      - 'technical/provider-sandbox/check-local-qa-hosted-trial.py'
       - 'technical/provider-sandbox/local-revoked-secret-canary.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
@@ -81,6 +83,7 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-provisioner.py
       - run: python3 -m py_compile technical/provider-sandbox/local-qa-final-preflight.py technical/provider-sandbox/check-local-qa-final-preflight.py
       - run: python3 technical/provider-sandbox/check-local-qa-final-preflight.py
+      - run: python3 technical/provider-sandbox/check-local-qa-hosted-trial.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_operator_assembly.py technical/provider-sandbox/check-bounded-qa-operator-assembly.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-operator-assembly.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_attended_plan.py technical/provider-sandbox/check-bounded-qa-assembled-rehearsal.py
