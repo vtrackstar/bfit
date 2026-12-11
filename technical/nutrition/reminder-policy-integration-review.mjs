@@ -9,7 +9,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // Derive civil time from a trusted, whole UTC minute. Never infer the zone from
 // a device locale or reconstruct an instant from an ambiguous local wall time.
 export function reminderCivilMinute(epochMinute,timeZone){
- if(!Number.isSafeInteger(epochMinute)||epochMinute<0||epochMinute>68374079||typeof timeZone!=="string"||timeZone.length>100||!(timeZone==="UTC"||/^[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+$/.test(timeZone)))throw Error("clock");
+ if(!Number.isSafeInteger(epochMinute)||epochMinute<0||epochMinute>=Date.UTC(2100,0,1)/60000||typeof timeZone!=="string"||timeZone.length>100||!(timeZone==="UTC"||/^[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+$/.test(timeZone)))throw Error("clock");
  const instant=new Date(epochMinute*60000);
  const format=new Intl.DateTimeFormat("en-US",{timeZone,calendar:"gregory",numberingSystem:"latn",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const p=Object.fromEntries(format.formatToParts(instant).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
@@ -24,7 +24,12 @@ function checkClock(clock,policy,c){
  if(Object.keys(derived).some(k=>derived[k]!==clock[k]))throw Error("civil clock mismatch");
  // Claim history must be complete for the current local date and all categories.
  // This is consistency checking, not proof of a durable atomic claim.
- if(!Array.isArray(clock.claimedKeys)||clock.claimedKeys.length>10000||new Set(clock.claimedKeys).size!==clock.claimedKeys.length||!clock.claimedKeys.every(k=>typeof k==="string"&&/^\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,64}$/.test(k)))throw Error("history");
+ const validClaim=k=>{
+  if(typeof k!=="string"||!/^\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,64}$/.test(k))return false;
+  const date=k.slice(0,10),day=new Date(date+"T00:00:00Z");
+  return Number.isFinite(+day)&&day.toISOString().slice(0,10)===date;
+ };
+ if(!Array.isArray(clock.claimedKeys)||clock.claimedKeys.length>10000||new Set(clock.claimedKeys).size!==clock.claimedKeys.length||!clock.claimedKeys.every(validClaim))throw Error("history");
  if(!rev(clock.claimedToday)||clock.claimedKeys.filter(k=>k.startsWith(clock.localDate+":")).length!==clock.claimedToday)throw Error("history count");
  if(!Array.isArray(clock.completedHabitIds)||clock.completedHabitIds.length>20||new Set(clock.completedHabitIds).size!==clock.completedHabitIds.length||!clock.completedHabitIds.every(k=>typeof k==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(k)))throw Error("completion evidence");
 }
