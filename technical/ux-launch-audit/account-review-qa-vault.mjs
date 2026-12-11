@@ -24,7 +24,13 @@ export function createQaCredentialVault({storage,key,qaAccount,qaSubject,clock=D
   return txn(()=>{
    const t=now(),rows=query("SELECT account,subject,session,expiresAtMs,nonce,ciphertext FROM qa_review_credential WHERE ref=? AND expiresAtMs>?",ref,t);
    if(consume)query("DELETE FROM qa_review_credential WHERE ref=?",ref);
-   return rows.length===1&&scope(rows[0])?rows[0]:null;
+   if(rows.length!==1||!scope(rows[0]))return null;
+   const row=rows[0];
+   // SQL runtimes may return a BLOB as an ArrayBuffer or typed array.
+   const bytes=v=>v instanceof ArrayBuffer?new Uint8Array(v):ArrayBuffer.isView(v)?new Uint8Array(v.buffer,v.byteOffset,v.byteLength):null;
+   const nonce=bytes(row.nonce),ciphertext=bytes(row.ciphertext);
+   if(nonce?.length!==12||!ciphertext||ciphertext.length<17||ciphertext.length>8256)return null;
+   return {...row,nonce:new Uint8Array(nonce),ciphertext:new Uint8Array(ciphertext)};
   });
  }
  async function reveal(ref,consume){
