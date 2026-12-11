@@ -86,7 +86,14 @@ def retire(lease,owned_names,ops):
     names=set(owned_names)
     require(names<=set(SIGNING_NAMES+CONTEXT_NAMES),"unexpected secret names")
     # All callbacks return exact bool; exceptions abort. Never silently proceed.
-    require(ops.close_write_gate(lease) is True,"close write gate unconfirmed")
+    try:
+        require(ops.close_write_gate(lease) is True,"close write gate unconfirmed")
+    except (Exception,KeyboardInterrupt):
+        # A gate failure must not prevent an independent exact-key emergency
+        # revocation attempt. Still HOLD; do not remove secrets or claim cleanup.
+        try:ops.emergency_revoke_exact_keys(lease)
+        except (Exception,KeyboardInterrupt):pass
+        raise Hold("gate closure unconfirmed; emergency revocation attempted; retain recovery evidence") from None
     require(ops.revoke_exact_keys(lease) is True,"key revocation unconfirmed")
     require(ops.verify_database_denial(lease) is True,"DB write denial unconfirmed")
     # This callback checks committed history even after an ambiguous response,

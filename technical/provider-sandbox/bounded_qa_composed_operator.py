@@ -48,6 +48,7 @@ class ComposedOperator:
     def verify_negative_cases(self,lease,head):self._scope(lease);return self.negative(lease,head)
     def close_write_gate(self,lease):self._scope(lease);return self.db.close_write_gate(lease)
     def revoke_exact_keys(self,lease):self._scope(lease);return self.db.revoke_exact_keys(lease)
+    def emergency_revoke_exact_keys(self,lease):self._scope(lease);return self.db.emergency_revoke_exact_keys(lease)
     def verify_database_denial(self,lease):self._scope(lease);return self.db.verify_database_denial(lease)
     def enter_read_only_review(self,lease):
         self._scope(lease)

@@ -35,7 +35,7 @@ class DB:
             assert self.mode=="write"
             if "admission" in q:
                 assert args==(a,s);self.ops.append("close");g=self.gate[0];self.gate=[(*g[:3],False,g[4])];return Rows(count=1)
-            assert not self.gate or not self.gate[0][3];assert len(args)==5;self.ops.append("revoke")
+            assert len(args)==5;self.ops.append("revoke")
             self.keys=[(*k[:5],True) if k[:5]==args else k for k in self.keys];return Rows(count=1)
         raise AssertionError(q)
 n=0
@@ -65,4 +65,11 @@ hold(lambda:op.close_write_gate(l));check(not db.gate[0][3]);check("revoke" not 
 db=DB();db.gate=[];db.keys=[];op=r.RetirementDB(db,l)
 check(op.close_write_gate(l));check(op.revoke_exact_keys(l));check(op.verify_database_denial(l))
 check("close" not in db.ops and "revoke" not in db.ops)
+db=DB();op=r.RetirementDB(db,l)
+check(op.emergency_revoke_exact_keys(l));check(all(k[5] for k in db.keys))
+check(db.gate[0][3] and not op.verify_database_denial(l))
+check("account-lock" not in db.ops and "close" not in db.ops)
+check(op.close_write_gate(l));check(op.verify_database_denial(l))
+db=DB();op=r.RetirementDB(db,l);db.keys[0]=("foreign",*db.keys[0][1:])
+hold(lambda:op.emergency_revoke_exact_keys(l));check("revoke" not in db.ops)
 print(f"BOUNDED_QA_RETIREMENT_DB_PASS; assertions={n}; mock_only=true; live_writes=false")

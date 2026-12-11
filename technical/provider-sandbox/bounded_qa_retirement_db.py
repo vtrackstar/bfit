@@ -60,11 +60,11 @@ class RetirementDB:
             return True
         self._tx(True,close)
         return self._tx(False,lambda:not any(r[3] for r in self._rows()[0]))
-    def revoke_exact_keys(self,lease):
+    def _revoke(self,lease,require_closed):
         require(lease==self.lease,"lease mismatch")
         def revoke():
             gate,keys=self._rows()
-            require(not any(r[3] for r in gate),"write gate must be closed")
+            if require_closed:require(not any(r[3] for r in gate),"write gate must be closed")
             for kid,purpose,start,issue,verify,revoked in keys:
                 if not revoked:
                     r=self.db.execute("""UPDATE bfit_mixed_key_fixture.keyring SET revoked=true
@@ -72,7 +72,14 @@ class RetirementDB:
                     require(r.rowcount==1,"key revoke conflict")
             return True
         self._tx(True,revoke)
-        return self.verify_database_denial(lease)
+        return self._tx(False,lambda:all(k[5] for k in self._rows()[1]))
+    def revoke_exact_keys(self,lease):
+        return self._revoke(lease,True) and self.verify_database_denial(lease)
+    def emergency_revoke_exact_keys(self,lease):
+        # Exact key metadata and confirmed QA scope still mandatory. No account
+        # lock: writer takes key share first. Gate may remain open; key denial
+        # alone is NOT full retirement, and no secret cleanup is authorized.
+        return self._revoke(lease,False)
     def verify_database_denial(self,lease):
         require(lease==self.lease,"lease mismatch")
         def read():

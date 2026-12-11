@@ -56,6 +56,7 @@ for retained in (False,True):
     for step in ops.calls:
         fault=Ops(retained,step)
         hold(lambda:c.retire(lease,names,fault))
-        check(fault.calls[-1]==step)
+        check(fault.calls[-1]==("emergency_revoke_exact_keys" if step=="close_write_gate" else step))
+        if step=="close_write_gate":check(fault.calls==["close_write_gate","emergency_revoke_exact_keys"])
 hold(lambda:c.retire(lease,names|{"UNRELATED"},Ops(False)))
 print(f"BOUNDED_QA_OPERATOR_CORE_PASS; assertions={n}; synthetic_only=true; active_signing=false")
