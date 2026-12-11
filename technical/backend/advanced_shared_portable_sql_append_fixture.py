@@ -1,5 +1,5 @@
 """Local only. Synthetic key/session, actual restricted SQL transaction."""
-import os,json,secrets,subprocess
+import os,json,secrets,subprocess,hmac,hashlib
 from pathlib import Path
 from psycopg.errors import InsufficientPrivilege
 from .test_provider_sandbox_schema import A,B,X,Y
@@ -20,6 +20,11 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
     packet=dict(snapshot=snap,review=review,commandsRaw=commands_raw,context=context,kid=kid,now=now,fixtureKey=key.hex())
     signed=json.loads(subprocess.check_output(["node",str(root/"check-portable-signed-append.fixture.mjs")],input=json.dumps(packet),text=True,timeout=30))
     assert signed["releaseAdmission"] is False
+    # A valid test signature over deliberately wrong final digest must still
+    # roll back after event insertion. The synthetic key stays in this process.
+    bad=json.loads(signed["envelopeRaw"]);bad["finalDigest"]="0"*64
+    raw=json.dumps(bad,separators=(",",":"))
+    bad_final=dict(signed,envelopeRaw=raw,tag=hmac.new(key,("bfit-qa-portable-advanced-append-v1\n"+raw).encode(),hashlib.sha256).hexdigest())
     del packet,key
     def claims_bind(c=claims):
         db.execute("SELECT set_config('request.jwt.claim.sub',%s,true),set_config('request.jwt.claims',%s,true)",(c["sub"],json.dumps(c)))
@@ -49,6 +54,7 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
         except InsufficientPrivilege:pass
         else:raise AssertionError("private permission")
     assert read()==before
+    assert submit(bad_final)==hold and read()==before
     expected=candidate_bytes(snap["stateRaw"],commands_raw)
     with db.transaction(force_rollback=True):
         result=submit()
