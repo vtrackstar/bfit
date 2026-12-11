@@ -36,6 +36,8 @@ def qualify_transition(db,inv,commands,scope):
         db.execute("GRANT EXECUTE ON FUNCTION bfit_account.admitted_session_subject() TO bfit_training_reader")
         from .qualify_mixed_sql_package_fixture import qualify_package
         qualify_package(db)
+        from .advanced_shared_hosted_membership_fixture import qualify_hosted_memberships
+        qualify_hosted_memberships(db)
         from .qualify_mixed_legacy_guard_fixture import install_baseline,qualify_full_package,legacy_calls
         from .mixed_legacy_guard_package import package as lifecycle_package
         install_baseline(db)
