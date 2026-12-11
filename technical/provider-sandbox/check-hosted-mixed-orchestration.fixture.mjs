@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createMixedHttp} from "./hosted-mixed-http-candidate.mjs";
 import {createMixedOrchestrator} from "./hosted-mixed-orchestration-candidate.mjs";
 const {before,after,signed,commands}=JSON.parse(readFileSync(0,"utf8"));
 const envelope=JSON.parse(signed.envelopeRaw),{account,subject,session}=after;
@@ -55,4 +56,16 @@ for(const patch of [{batchId:"fixture-provider-rival"},{baseDigest:"0".repeat(64
 current=before;assert.deepEqual(await run(bearer,original),hold);current=after;
 active=false;assert.deepEqual(await run(bearer,original),hold);
 active=false;assert.deepEqual(await run(bearer,op),hold);assert.equal(writes,4);
+active=true;current=after;
+const http=createMixedHttp({...config,enabled:true});
+const make=(body,method="POST",headers={})=>new Request("https://fixture.invalid/qa",{method,headers:{authorization:bearer,"content-type":"application/json",...headers},...(method==="POST"?{body}:{})});
+assert.equal((await createMixedHttp(config)(make("{}"))).status,503);
+assert.equal((await http(make("{}","GET"))).status,405);
+assert.equal((await http(make("{}", "POST",{origin:"https://fixture.invalid"}))).status,403);
+assert.equal((await http(make("{}", "POST",{authorization:"invalid"}))).status,401);
+assert.equal((await http(make("{}", "POST",{"content-type":"text/plain"}))).status,415);
+assert.equal((await http(make("{}", "POST",{"content-length":"1048577"}))).status,413);
+assert.equal((await http(make('{"operation":"a","operation":"b"}'))).status,400);
+const res=await http(make(JSON.stringify(original)));
+assert.equal(res.status,200);assert.equal(res.headers.get("cache-control"),"no-store");assert.equal((await res.json()).status,"fixture-receipt-verified");assert.equal(writes,4);
 console.log("MIXED_PRIVATE_ORCHESTRATION_PASS; actual_sql_inventories=true; same_bearer=true; lost_response_reconciled=true; mock_transport=true; release_admission=false");
