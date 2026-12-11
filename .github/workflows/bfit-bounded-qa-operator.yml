@@ -1,0 +1,18 @@
+name: BFit bounded QA operator core
+on:
+  push:
+    paths:
+      - 'technical/provider-sandbox/bounded-qa-operator-core.py'
+      - 'technical/provider-sandbox/check-bounded-qa-operator-core.py'
+      - '.github/workflows/bfit-bounded-qa-operator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile technical/provider-sandbox/bounded-qa-operator-core.py technical/provider-sandbox/check-bounded-qa-operator-core.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-operator-core.py
