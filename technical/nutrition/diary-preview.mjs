@@ -19,7 +19,10 @@ catalog[1].portions=[{id:"sample-piece",label:"1 piece",grams:85,evidence:"Ficti
 let state=empty(),selected=null,editing=null,editBaseline=null,seq=0,filter="all",searchLimit=30,lastRemoval=null;const favorite=new Set(),recipes=[];
 const favoriteKey=f=>JSON.stringify([f.id,f.version]);
 function readFavorites(bundle){favorite.clear();for(const f of bundle.nutrition.favorites??[])favorite.add(favoriteKey(f));}let ingredients=[],activeRecipeTemplate="",pendingRecipeTemplate=null;
-const shared=connectPreview("diary");let sharedVersion=await shared?.read()??null;
+const shared=connectPreview("diary");
+if(shared?.referenceFoods)catalog.splice(0,catalog.length,...shared.referenceFoods.map(f=>describeFood(f).food));
+const referenceCount=catalog.length;
+let sharedVersion=await shared?.read()??null;
 if(sharedVersion){readFavorites(sharedVersion.bundle);state=sharedVersion.bundle.nutrition.diary;catalog.push(...sharedVersion.bundle.nutrition.customFoods);recipes.push(...sharedVersion.bundle.nutrition.recipes);}
 const uid=()=>shared?"preview-"+crypto.randomUUID():"preview-"+(++seq);
 const dt=new Date();$("date").value=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,"0"),String(dt.getDate()).padStart(2,"0")].join("-");
@@ -35,9 +38,9 @@ const customFoods=()=>catalog.filter(f=>f.source.kind==="user-estimate");
 const act=async(a,library=null)=>{if(shared)await sharedWrite(library?{type:"diary-with-library",action:a,...library}:{type:"diary",action:a});else state=apply(state,state.revision,a);lastRemoval=null;render();};
 async function saveLibrary(foods,nextRecipes){if(shared)await sharedWrite({type:"save-library",customFoods:foods,recipes:nextRecipes});}
 if(shared){
- const intro=document.querySelector("main > p");if(intro)intro.textContent="Combined sample. Use made-up information only. Switching sections keeps the sample; reloading the whole rehearsal clears it.";
+ const intro=document.querySelector("main > p");if(intro)intro.textContent=shared.referenceFoods?"Fictional device-test records only. USDA Agricultural Research Service, FoodData Central reference estimates; match preparation and portion. Not a public catalog.":shared.persistent?"Fictional persistent diagnostic only. Sample records survive reload.":"Combined sample. Use made-up information only. Switching sections keeps the sample; reloading the whole rehearsal clears it.";
  for(const a of document.querySelectorAll("main a[href]")){if(!a.getAttribute("href").startsWith("#")){a.target="_blank";a.rel="noopener noreferrer";}}
- window.addEventListener("bfit-sample-refresh",async()=>{if(saving)return;let next;try{next=await shared.read();}catch{status("Records unavailable. Review before saving.");return;}if(saving)return;if(next.sharedRevision===sharedVersion.sharedRevision)return;const changed=JSON.stringify(next.bundle.nutrition.customFoods)!==JSON.stringify(sharedVersion.bundle.nutrition.customFoods)||JSON.stringify(next.bundle.nutrition.recipes)!==JSON.stringify(sharedVersion.bundle.nutrition.recipes);sharedVersion=next;readFavorites(next.bundle);state=next.bundle.nutrition.diary;if(changed){catalog.splice(4,catalog.length-4,...next.bundle.nutrition.customFoods);recipes.splice(0,recipes.length,...next.bundle.nutrition.recipes);refreshIngredients();refreshRecipes();}search();render();});
+ window.addEventListener("bfit-sample-refresh",async()=>{if(saving)return;let next;try{next=await shared.read();}catch{status("Records unavailable. Review before saving.");return;}if(saving)return;if(next.sharedRevision===sharedVersion.sharedRevision)return;const changed=JSON.stringify(next.bundle.nutrition.customFoods)!==JSON.stringify(sharedVersion.bundle.nutrition.customFoods)||JSON.stringify(next.bundle.nutrition.recipes)!==JSON.stringify(sharedVersion.bundle.nutrition.recipes);sharedVersion=next;readFavorites(next.bundle);state=next.bundle.nutrition.diary;if(changed){catalog.splice(referenceCount,catalog.length-referenceCount,...next.bundle.nutrition.customFoods);recipes.splice(0,recipes.length,...next.bundle.nutrition.recipes);refreshIngredients();refreshRecipes();}search();render();});
 }
 let saving=false;
 async function safe(fn){if(saving)return;saving=true;const main=document.querySelector("main");try{if(main)main.setAttribute("aria-busy","true");await fn();}catch(e){status("Couldn’t complete that action. Review your records before trying again.");}finally{saving=false;main?.removeAttribute("aria-busy");}}
