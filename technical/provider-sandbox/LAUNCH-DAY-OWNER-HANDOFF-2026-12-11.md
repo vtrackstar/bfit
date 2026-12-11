@@ -226,3 +226,11 @@ not their exact local setup or activation safeguards.
   archive before attended trial. Physical device checks follow qualified
   pilot admission. Do not reset credentials or rerun completed setup.
   No new expenses, actual customer data or public release changes.
+
+## Owner local preflight completed — December 11
+
+- Owner reported successful external archive/file integrity verification and offline rehearsal of preparation package from run 48831143871. Owner then ran the attended local preflight using the existing official CA and existing credentials; reported `FINAL_LOCAL_PREFLIGHT_PASS; activation=false; keys=0; namespace=empty`.
+- Independent read-only Supabase unified-log aggregate for the owner-provided nonsecret control and result: one positive-control match in postgres_logs, zero result matches across all 11 returned log sources (including postgres, pooler, edge and function logs). No raw log contents or test markers retained in this record. Bounded accessible-log evidence passes; not proof of provider-internal custody or future live-key handling.
+- No repeat owner preflight, download, password reset, or credential changes needed for this completed checkpoint. Fresh dormant-state and exclusive-access checks remain required immediately before the separately authorized fictional trial.
+- Independent site regression 48838323879: site audit, purpose journeys, and 5K browser jobs passed; mandatory source-fingerprint release gate remains held. Isolated customer native replay diagnostic 48838816314 passed on PostgreSQL 17; not yet integrated into the active candidate or deployed.
+- Remaining: exact updated QA runtime deployment/readback, independent bounded activation approval and archive, attended fictional hosted test, customer gateway/assembly, device and final release qualification. No activation or public deployment performed by this checkpoint.
