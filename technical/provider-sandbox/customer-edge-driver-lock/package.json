@@ -1,0 +1,8 @@
+{
+  "name": "bfit-edge-driver-qualification",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "postgres": "4.3.0"
+  }
+}
