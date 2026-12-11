@@ -953,15 +953,24 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    const inspect=source=>reviewCustomerNativeSource({subject,snapshot:source,reviewNative:review});
    const result=await inspect(snapshot);
    assert.equal(result.status,"source-subset-reviewed","actual single-program source must qualify");
-   assert.equal(result.recordCount,1);assert.equal(result.releaseAdmission,false);assert.equal(result.uploadAuthorized,false);
    const expected=snapshot.rows.filter(([k])=>nativeKeys.includes(k));
+   assert.equal(result.recordCount,expected.length);assert(expected.length>=1&&expected.length<9);assert(expected.some(([k])=>k===family.key));
+   assert.equal(result.releaseAdmission,false);assert.equal(result.uploadAuthorized,false);
+   // The actual guest app may initialize a second record as part of its
+   // navigation. Never discard it from the full source. Test a separate
+   // explicitly constructed one-row semantic fixture, not a device export.
+   const one={...snapshot,rows:snapshot.rows.filter(([k])=>!nativeKeys.includes(k)||k===family.key)};
+   const oneResult=await inspect(one);
+   assert.equal(oneResult.status,"source-subset-reviewed");assert.equal(oneResult.recordCount,1);
+   assert.deepEqual(JSON.parse(oneResult.nextRaw),expected.filter(([k])=>k===family.key));
+   console.log(JSON.stringify({audit:"single-program-actual-source-inventory",observedKeys:expected.map(([k])=>k),oneRowSemanticFixture:true}));
    assert.deepEqual(JSON.parse(result.nextRaw),expected);
    assert.equal(result.nextDigest,digest(result.nextRaw));
    assert.equal(result.sourceDigest,digest(JSON.stringify({schema:1,revision:snapshot.revision,quarantined:false,rows:snapshot.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)})));
    const bad=structuredClone(snapshot);bad.rows.find(([k])=>k===family.key)[1]="null";
    for(const x of [bad,{...snapshot,quarantined:true},{...snapshot,rows:[...snapshot.rows,["bfit-safety-v1:build-mobility","{}"]]},{...snapshot,rows:[...snapshot.rows,["unknown-record","{}"]]},{...snapshot,rows:[...snapshot.rows,expected[0]]},{...snapshot,rows:snapshot.rows.filter(([k])=>!nativeKeys.includes(k))},{...snapshot,rows:snapshot.rows.filter(([k])=>k!=="bfit-fixture-cutover-baseline-v1")}])assert.equal((await inspect(x)).status,"review-required");
    assert.deepEqual(await getSnapshot(p),snapshot);
-   console.log("BFIT_CUSTOMER_SINGLE_PROGRAM_SOURCE_PASS; browser=chromium; actual_native=true; denials=7; releaseAdmission=false");
+   console.log("BFIT_CUSTOMER_SINGLE_PROGRAM_SOURCE_PASS; browser=chromium; actual_native=true; one_row_fixture=true; denials=7; releaseAdmission=false");
    passed.push(name+":"+family.id);continue;
   }
   const actual=await reviewNineFamilySync(input(s),verify);
