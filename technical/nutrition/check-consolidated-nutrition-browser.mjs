@@ -42,6 +42,7 @@ try{
  const accessibility=async()=>{
   const reports=[];
   for(const f of page.frames().filter(f=>f.url().includes("/nutrition/"))){
+   if(f!==page.mainFrame()){const frame=await f.frameElement();if(!await frame.isVisible())continue;}
    const report=await f.evaluate(()=>{
     const shown=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=="hidden";
     const controls=[...document.querySelectorAll("button,input:not([type=hidden]),select,textarea,a[href]")].filter(shown);
@@ -51,11 +52,19 @@ try{
    });
    reports.push({path:new URL(f.url()).pathname,...report});
   }
-  assert(reports.length>=2,"Nutrition frame audit missing");
-  for(const report of reports){assert(report.lang&&report.title,"Missing document language or title");}
+  assert(reports.length>=2,"Visible nutrition frame audit missing");
+  for(const report of reports){assert(report.lang&&report.title,"Missing document language or title");assert.deepEqual(report.unnamed,[],"Visible controls must have a name");}
   console.log(engine+" MOBILE ACCESSIBILITY INVENTORY "+JSON.stringify(reports));
  };
  await accessibility();
+ // Inspect habits only after making its embedded document visible, rather than
+ // interpreting zero-width hidden iframe layout as a real touch-target issue.
+ await page.locator("#habit-tab").click();
+ const habit=page.frameLocator("#habit-frame");
+ await habit.locator("#day").waitFor({state:"visible"});
+ await layout();await accessibility();
+ await page.locator("#diary-tab").click();
+ await diary.locator("#mode").waitFor({state:"visible"});
  const searchStart=Date.now(),writeStart=writes.length;
  await diary.locator("#mode").selectOption("search");
  await diary.locator("#query").fill("banana");
