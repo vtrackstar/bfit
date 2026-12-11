@@ -92,6 +92,16 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False,mapp
             for e in prefix:
                 db.execute("INSERT INTO "+SCHEMA+".event VALUES (%s,%s,%s,%s,%s,%s,%s)",(account,e["revision"],"fixture-legacy-native",e["baseDigest"],e["nextDigest"],legacy_fingerprint(e),Jsonb(e)))
         def head(account=X):return db.execute("SELECT revision,generation,digest FROM "+SCHEMA+".head WHERE account_id=%s",(account,)).fetchone()
+        if mapped:
+            import subprocess
+            from pathlib import Path
+            db.execute("SET LOCAL ROLE bfit_training_reader")
+            db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
+            inv=dict(account=X,subject=A,head=dict(zip(("revision","generation","digest"),head())),anchors=[dict(zip(("revision","digest","body"),r)) for r in db.execute("SELECT revision,digest,body FROM "+SCHEMA+".anchor WHERE account_id=%s ORDER BY revision",(X,))],events=[dict(zip(("revision","intent","baseDigest","nextDigest","fingerprint","body"),r)) for r in db.execute("SELECT revision,intent,base_digest,next_digest,fingerprint,body FROM "+SCHEMA+".event WHERE account_id=%s ORDER BY revision",(X,))])
+            script=Path(__file__).resolve().parents[1]/"provider-sandbox/check-portable-mixed-transition.fixture.mjs"
+            subprocess.run(["node",str(script)],input=json.dumps(dict(inventory=inv,expected=transition,commands=[e["command"] for e in first],expectedFinal=raw_digest(middle))),text=True,timeout=30,check=True)
+            db.execute("RESET ROLE")
+            assert head()==legacy_head
         def read():
             h=head()
             a=db.execute("SELECT digest,body FROM "+SCHEMA+".anchor WHERE account_id=%s AND revision=1",(X,)).fetchone()
