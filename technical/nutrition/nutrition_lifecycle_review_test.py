@@ -95,4 +95,11 @@ class Lifecycle(unittest.TestCase):
     def test_fabricated_plan_refused(self):
         self.extend();self.record()
         self.assertEqual(self.review(privacy_review=lambda *a:dict(status="fictional-review-plan",execute=False,releaseAdmission=False,items=[]))["status"],"review-required")
+    def test_preservation_mismatch_refused(self):
+        self.extend();self.record(hold="dispute")
+        def bad(*args):
+            result=self.ns["privacy_review"](*args)
+            result["items"][0]["disposition"]="review-deletion"
+            return result
+        self.assertEqual(self.review(privacy_review=bad)["status"],"review-required")
 if __name__=="__main__":unittest.main()
