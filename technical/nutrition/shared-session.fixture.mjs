@@ -17,6 +17,6 @@ export function openSampleSession(owner){
  const init=write(0,decision({owner,expectedBundleRevision:0,initialize:true}));if(!init.ok)throw Error("initialization");
  return {
   read:()=>({sharedRevision:revision,bundle:readBundle(readonly,owner)}),
-  apply:(expected,expectedBundleRevision,command,context,options)=>write(expected,decision({owner,expectedBundleRevision,command,today:context?.today,catalog:context?.catalog}),options)
+  apply:(expected,expectedBundleRevision,command,context,options)=>write(expected,decision({owner,expectedBundleRevision,command,today:context?.today,catalog:context?.catalog,foodRefs:context?.foodRefs}),options)
  };
 }
