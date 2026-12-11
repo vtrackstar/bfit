@@ -1,0 +1,21 @@
+name: Complex offline sync and mixed training qualification
+on:
+  push:
+    branches: [test/complex-offline-sync-mixed-2026-12-10]
+permissions:
+  contents: read
+concurrency:
+  group: complex-offline-sync-mixed-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/advanced-tracking/check-complex-offline-sync-mixed.fixture.mjs
+      - run: node technical/advanced-tracking/check-complex-offline-recording.fixture.mjs
+      - run: node technical/advanced-tracking/check-complex-offline-preflight.fixture.mjs
