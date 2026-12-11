@@ -44,7 +44,7 @@ const fold1=civil("2026-11-01T05:30:00Z"),fold2=civil("2026-11-01T06:30:00Z");
 assert.deepEqual(fold1,fold2);assert.equal(fold1.localMinute,90);
 assert.deepEqual(civil("2026-12-11T02:15:00Z","Asia/Kathmandu"),{localDate:"2026-12-11",weekday:5,localMinute:480});
 for(const zone of ["Not/AZone","+05:00","EST","",null])assert.throws(()=>civil("2026-12-11T13:00:00Z",zone));
-for(const patch of [{epochMinute:clock.epochMinute+1},{epochMinute:undefined},{localDate:"2026-02-31"},{historyTimeZone:"America/Chicago"},{historyZoneRevision:0},{zoneHistoryReconciled:false},{claimedToday:0,claimedKeys:[clock.localDate+":fixture-other"]},{claimedKeys:["invalid"]},{claimedKeys:[clock.localDate+":fixture-other",clock.localDate+":fixture-other"],claimedToday:2},{completedHabitIds:[habitId,habitId]}])await deny({...input,clock:{...clock,...patch}});
+for(const patch of [{epochMinute:clock.epochMinute+1},{epochMinute:undefined},{localDate:"2026-02-31"},{historyTimeZone:"America/Chicago"},{historyZoneRevision:0},{zoneHistoryReconciled:false},{claimedToday:0,claimedKeys:[clock.localDate+":fixture-other"]},{claimedKeys:["invalid"]},{claimedKeys:["2026-02-31:fixture-other"]},{claimedKeys:[clock.localDate+":fixture-other",clock.localDate+":fixture-other"],claimedToday:2},{completedHabitIds:[habitId,habitId]}])await deny({...input,clock:{...clock,...patch}});
 await deny(input,{...input,context:{...context,timeZoneRevision:2}});
 await deny({...input,clock:{...clock,claimedToday:1,claimedKeys:[clock.localDate+":fixture-other"]}});
 const summer={...clock,epochMinute:Date.parse("2026-07-10T12:00:00Z")/60000,localDate:"2026-07-10"};
