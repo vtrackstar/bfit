@@ -13,7 +13,9 @@ export function emptyBundle(owner){
 export function normalizeBundle(raw,owner){
  keyFor(owner);
  if(!exact(raw,["schema","owner","revision","nutrition","habits"])||raw.schema!==1||raw.owner!==owner||!Number.isSafeInteger(raw.revision)||raw.revision<0)fail("bundle");
- return {schema:1,owner,revision:raw.revision,nutrition:validateEnvelope(raw.nutrition,owner),habits:normalizeHabit(raw.habits)};
+ const habits=normalizeHabit(raw.habits);
+ if(habits.habits.some(h=>h.template.reminderCategory!=="nutrition"||h.changes.some(c=>c.schedule.remind)))fail("habit-not-enabled");
+ return {schema:1,owner,revision:raw.revision,nutrition:validateEnvelope(raw.nutrition,owner),habits};
 }
 export function encodeBundle(raw,owner){
  const value=JSON.stringify(normalizeBundle(raw,owner));if(new TextEncoder().encode(value).length>limit)fail("capacity");return value;
