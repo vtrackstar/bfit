@@ -1,0 +1,66 @@
+// Same-origin Fetch transport candidate. Not a deployed worker or proxy.
+// The host must separately qualify origin routing, request timeouts, log
+// suppression, authenticated cookie issuance and storage/key custody.
+import {sha,digest} from "./customer-edge-native-replay.mjs";
+const ORIGIN="https://bfit-app.trainwithbfit.workers.dev",PATH="/bfit/api/customer-service",COOKIE="__Host-bfit-customer",MAX=8500000;
+const HOLD={status:"review-required",releaseAdmission:false};
+const HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"private, no-store","vary":"Cookie","x-content-type-options":"nosniff","referrer-policy":"no-referrer"};
+const reply=(status,value=HOLD)=>new Response(JSON.stringify(value),{status,headers:HEADERS});
+const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
+const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+const uint=v=>Number.isSafeInteger(v)&&v>=0;
+function cookie(raw){
+ if(typeof raw!=="string"||raw.length>8192)return null;
+ const found=[];
+ for(const part of raw.split(";")){
+  const p=part.trim(),i=p.indexOf("="),key=i<0?p:p.slice(0,i);
+  if(key.trim()!==COOKIE)continue;
+  if(i<0||key!==COOKIE||!digest(p.slice(i+1)))return null;
+  found.push(p.slice(i+1));
+ }
+ return found.length===1?found[0]:null;
+}
+function consent(v,status){return exact(v,["status","lifecycle","identityRevision","consentRevision","epoch","enabled","uploadAuthorized","releaseAdmission"])&&v.status===status&&["active","paused","deletion-review"].includes(v.lifecycle)&&[v.identityRevision,v.consentRevision,v.epoch].every(uint)&&v.identityRevision>=1&&v.epoch>=1&&typeof v.enabled==="boolean"&&(!v.enabled||v.lifecycle==="active")&&v.uploadAuthorized===false&&v.releaseAdmission===false;}
+function responseOk(v){
+ if(v?.status==="account-ready")return exact(v,["status","accountId","revision","consent","uploadAuthorized","releaseAdmission"])&&uid(v.accountId)&&uint(v.revision)&&consent(v.consent,"account-state")&&v.revision===v.consent.identityRevision&&v.uploadAuthorized===false&&v.releaseAdmission===false;
+ if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
+ return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
+}
+export function createCustomerEdgeHttp({enabled=false,service}={}){
+ if(enabled!==true)return async()=>reply(503);
+ if(typeof service!=="function")throw Error("private service required");
+ return async req=>{
+  try{
+   if(req.method!=="POST")return reply(405);
+   const u=new URL(req.url);
+   if(u.origin!==ORIGIN||u.pathname!==PATH||u.search||u.hash||u.username||u.password)return reply(400);
+   if(req.headers.get("origin")!==ORIGIN||req.headers.get("sec-fetch-site")!=="same-origin")return reply(403);
+   if(["authorization","transfer-encoding","content-encoding","x-http-method-override"].some(k=>req.headers.has(k)))return reply(400);
+   if(req.headers.get("content-type")!=="application/json")return reply(415);
+   const token=cookie(req.headers.get("cookie"));if(!token)return reply(401);
+   const length=req.headers.get("content-length");
+   if(length!==null&&!/^[1-9][0-9]{0,7}$/.test(length))return reply(400);
+   if(length!==null&&Number(length)>MAX)return reply(413);
+   if(!req.body)return reply(400);
+   const reader=req.body.getReader();let total=0,parts=[];
+   const deadline=Date.now()+3000;
+   try{
+    for(;;){
+     const left=deadline-Date.now();if(left<=0){void reader.cancel().catch(()=>{});return reply(408);}
+     let timer;const item=await Promise.race([reader.read(),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),left);})]).finally(()=>clearTimeout(timer));
+     if(item===null){void reader.cancel().catch(()=>{});return reply(408);}
+     if(item.done)break;
+     if(!(item.value instanceof Uint8Array))return reply(400);
+     total+=item.value.length;if(total>MAX){void reader.cancel().catch(()=>{});return reply(413);}
+     parts.push(item.value);
+    }
+   }finally{reader.releaseLock();}
+   if(total===0||(length!==null&&total!==Number(length)))return reply(400);
+   const data=new Uint8Array(total);let offset=0;
+   for(const p of parts){data.set(p,offset);offset+=p.length;}parts=[];
+   const body=new TextDecoder("utf-8",{fatal:true}).decode(data);
+   const result=await service(await sha(token),body);
+   return responseOk(result)?reply(200,result):reply(409);
+  }catch{return reply(409);}
+ };
+}
