@@ -39,3 +39,4 @@ jobs:
       - run: /tmp/bfit-complex/bin/python technical/advanced-tracking/check_complex_offline_persistent_browser.py
       - run: /tmp/bfit-complex/bin/python technical/advanced-tracking/check_guidance_timer_shared_browser.py
       - run: /tmp/bfit-complex/bin/python technical/advanced-tracking/check_offline_workout_batch_browser.py
+      - run: /tmp/bfit-complex/bin/python technical/advanced-tracking/check_complex_offline_ui_browser.py
