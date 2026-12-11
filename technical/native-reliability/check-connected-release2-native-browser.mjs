@@ -1013,7 +1013,7 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    assert.deepEqual(await getSnapshot(p),additionSnapshot);
    const addition={snapshot:additionSnapshot,proof:additionProof,transition:{key:additional.key,priorRaw:nextProof.nextRaw,nextRaw:additionProof.nextRaw,sourceDigest:additionProof.sourceDigest}};
    console.log("BFIT_CUSTOMER_ACTUAL_ADDITIONAL_PROGRAM_SOURCE_PASS; existing_rows_exact=true; native_source=weekend_warrior; hosted=false");
-   for(const packet of [{snapshot,proof:result,increment:{snapshot:nextSnapshot,proof:nextProof,transition},addition},{snapshot:one,proof:oneResult}]){
+   for(const packet of [{snapshot,proof:result,fixtureClock:clock,increment:{snapshot:nextSnapshot,proof:nextProof,transition,fixtureClock:nextClock},addition:{...addition,fixtureClock:additionClock}},{snapshot:one,proof:oneResult,fixtureClock:clock}]){
     const out=execFileSync("python3",["-m","technical.backend.check_customer_initial_link_review"],{input:JSON.stringify(packet),encoding:"utf8",timeout:15000,maxBuffer:65536});
     assert(out.includes("BFIT_CUSTOMER_INITIAL_LINK_BINDING_PASS;"));console.log(out.trim());
    }
