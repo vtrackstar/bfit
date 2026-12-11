@@ -1,0 +1,37 @@
+name: Advanced workout hardening qualification
+on:
+  push:
+    branches: [test/advanced-workout-handoff-hardening-2026-12-10]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/advanced-tracking/check-complex-offline-expanded-modalities.fixture.mjs
+      - run: node technical/advanced-tracking/check-complex-offline-sync-mixed.fixture.mjs
+      - run: node technical/advanced-tracking/check-complex-guidance-timer-registry.fixture.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      BFIT_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m venv /tmp/bfit-hardening
+      - run: /tmp/bfit-hardening/bin/pip install playwright==1.51.0
+      - run: /tmp/bfit-hardening/bin/python -m playwright install --with-deps "$BFIT_BROWSER"
+      - run: /tmp/bfit-hardening/bin/python technical/advanced-tracking/check_complex_offline_fault_browser.py
+      - run: /tmp/bfit-hardening/bin/python technical/advanced-tracking/check_complex_offline_persistent_browser.py
+      - run: /tmp/bfit-hardening/bin/python technical/advanced-tracking/check_complex_offline_ui_browser.py
