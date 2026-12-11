@@ -114,7 +114,9 @@ jobs:
           node technical/nutrition/nutrition-navigation-browser.test.mjs
           node technical/nutrition/shared-session-browser.test.mjs
           node technical/nutrition/full-session-browser.test.mjs
+          node technical/nutrition/usda-live-test-review.mjs --fixture
           node technical/nutrition/common-authority-browser.test.mjs
+          rm technical/nutrition/.usda-device-test-only.json
           node technical/nutrition/nutrition-sync-review.test.mjs
           node technical/nutrition/reminder-policy-integration-review.test.mjs
           node technical/nutrition/legacy-reader-compatibility.test.mjs
