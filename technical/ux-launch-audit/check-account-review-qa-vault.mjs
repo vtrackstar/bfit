@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createQaCredentialVault} from "./account-review-qa-vault.mjs";
 import {createQaReviewProvider} from "./account-review-qa-provider.mjs";
+import {assembleQaReviewService} from "./assembled-qa-review-service.mjs";
 import {buildFictionalExport} from "../provider-sandbox/attended-qa-fictional-export.fixture.mjs";
 const root=mkdtempSync(join(tmpdir(),"bfit-qa-vault-")),file=join(root,"fixture.sqlite");
 let db,now=1796990000000,n=0;
@@ -16,10 +17,12 @@ const enc=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
 const authorization="Bearer "+enc({alg:"ES256"})+"."+enc({iss:BASE+"/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,sub:subject,session_id:session,iat:Math.floor(now/1000)-10,exp:Math.floor(now/1000)+600})+".fictional";
 const b={authorization,account,subject,session,expiresAtMs:now+60000},ref="1".repeat(64),rival="2".repeat(64);
 const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),wrong=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-function open(k=key){
+function openStorage(){
  db=new DatabaseSync(file);
- const storage={sql:{exec(q,...args){const s=db.prepare(q);return {toArray:()=>s.all(...args)};}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const out=fn();db.exec("COMMIT");return out;}catch(e){db.exec("ROLLBACK");throw e;}}};
- return createQaCredentialVault({storage,key:k,qaAccount:account,qaSubject:subject,clock:()=>now,capacity:2});
+ return {sql:{exec(q,...args){const s=db.prepare(q);return {toArray:()=>s.all(...args)};}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const out=fn();db.exec("COMMIT");return out;}catch(e){db.exec("ROLLBACK");throw e;}}};
+}
+function open(k=key){
+ return createQaCredentialVault({storage:openStorage(),key:k,qaAccount:account,qaSubject:subject,clock:()=>now,capacity:2});
 }
 try{
  let v=open();ok(await v.create(ref,b));
@@ -62,5 +65,35 @@ try{
  const c=await provider.resolveContext(binding);ok(c?.head.digest===trusted.head.digest);
  ok((await provider.loadVerifiedExport(binding,c)).export.head.digest===trusted.head.digest);
  ok(await provider.revoke(binding));ok(!active&&await v.get(ref)===null);ok(await provider.resolveContext(binding)===null);
+ // Exercise the actual assembled service with real persistent binding and
+ // ciphertext storage, exact handler, and synthetic provider responses.
+ active=true;db.close();
+ const origin="https://review.example",path="/bfit/account/";
+ const assemble=()=>assembleQaReviewService({storage:openStorage(),key,origin,qaAccount:account,qaSubject:subject,publishableKey:"sb_publishable_fixture_only",fetcher,clock:()=>now});
+ let service=assemble();
+ const req=(route,body={},cookie)=>new Request(origin+path+route,{method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)});
+ const admission=()=>new Request(origin+path+"context");
+ ok(await service.admitVerifiedQaSession(admission(),{authorization})===null);
+ let response=await service.handle(req("start",{intent:"sign-in"}));ok(response.status===409);
+ response=await service.handle(req("context"));ok((await response.json()).status==="account-unavailable");
+ const cookieHeader=await service.admitVerifiedQaSession(admission(),{authorization},{attended:true});
+ ok(typeof cookieHeader==="string"&&cookieHeader.includes("HttpOnly")&&!cookieHeader.includes(authorization));
+ const cookie=cookieHeader.split(";")[0];
+ ok(await service.admitVerifiedQaSession(admission(),{authorization},{attended:true})===null);
+ ok(db.prepare("SELECT count(*) n FROM qa_review_credential").get().n===1);
+ ok(db.prepare("SELECT count(*) n FROM review_binding").get().n===1);
+ db.close();service=assemble();
+ response=await service.handle(req("context",{},cookie));
+ ok((await response.json()).context.head.digest===trusted.head.digest);
+ response=await service.handle(req("training-review",{explicit:true},cookie));
+ const reviewed=await response.json();ok(response.status===200&&reviewed.export.head.digest===trusted.head.digest);
+ ok(!JSON.stringify(reviewed).includes(authorization));
+ const outcomes=await Promise.all([service.handle(req("sign-out",{explicit:true},cookie)),service.handle(req("sign-out",{explicit:true},cookie))]);
+ ok(outcomes.filter(r=>r.status===200).length===1);ok(!active);
+ ok(db.prepare("SELECT count(*) n FROM qa_review_credential").get().n===0);
+ ok(db.prepare("SELECT count(*) n FROM review_binding").get().n===0);
+ response=await service.handle(req("context",{},cookie));ok((await response.json()).status==="account-unavailable");
+ ok(service.releaseAdmission===false&&service.trainingAuthorized===false);
+ console.log("BFIT_QA_ASSEMBLED_REVIEW_PASS; real_sqlite=true; real_webcrypto=true; provider_fixture=true; hosted=false");
  console.log("BFIT_QA_ENCRYPTED_VAULT_PASS; assertions="+n+"; real_sqlite=true; real_webcrypto=true; provider_fixture=true; hosted=false");
 }finally{try{db?.close();}catch{}rmSync(root,{recursive:true,force:true});}
