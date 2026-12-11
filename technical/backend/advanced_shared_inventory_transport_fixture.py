@@ -8,6 +8,7 @@ def qualify_inventory(db,snapshot):
     if os.environ.get("CI")!="true" or os.environ.get("BFIT_ADVANCED_PG17")!="1" or db.info.dbname!="bfit_synthetic" or db.info.host not in ("127.0.0.1","::1"):raise ValueError("isolated only")
     root=Path(__file__).resolve().parents[1]/"provider-sandbox"
     db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
+    db.execute((root/"candidates/mixed_history_export_fixture.sql").read_text())
     now=db.execute("SELECT floor(extract(epoch from clock_timestamp()))::bigint").fetchone()[0]
     claims=dict(sub=A,session_id=S,role="authenticated",aud="authenticated",iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",is_anonymous=False,iat=now,exp=now+120)
     def bind(p=claims):
@@ -34,6 +35,24 @@ def qualify_inventory(db,snapshot):
         except InsufficientPrivilege:pass
         else:raise AssertionError("unauthorized RPC")
     assert get()==result
+    def export(account=X,ir=1,cr=1,ep=1,explicit=True):
+        db.execute("SET LOCAL ROLE authenticated")
+        try:return db.execute("SELECT public.bfit_fixture_mixed_export(%s,%s,%s,%s,%s)",(account,ir,cr,ep,explicit)).fetchone()[0]
+        finally:db.execute("RESET ROLE")
+    expected={**result,"status":"qa-training-export","completeAccountExport":False}
+    assert export()==expected
+    assert export(explicit=False)==hold and export(account=Y)==hold
+    with db.transaction(force_rollback=True):
+        db.execute("UPDATE bfit_account.identity SET lifecycle='paused',revision=2 WHERE account_id=%s",(X,))
+        db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=2,epoch=2 WHERE account_id=%s",(X,))
+        assert get(ir=2,cr=2,ep=2)==hold and export()==hold
+        assert export(ir=2,cr=2,ep=2)=={**expected,"identityRevision":2,"consentRevision":2,"consentEpoch":2}
+        db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
+        assert export(ir=2,cr=2,ep=2)==hold
+    with db.transaction(force_rollback=True):
+        db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=2 WHERE account_id=%s",(X,))
+        assert export(ir=2)==hold
+    assert get()==result and export()==expected
     subprocess.run(["node",str(root/"check-hosted-mixed-inventory.fixture.mjs")],input=json.dumps(dict(result=result,snapshot=snapshot)),text=True,timeout=30,check=True)
     db.execute("SELECT set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claims','',true),set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
     print("MIXED_INVENTORY_SQL_TRANSPORT_PASS; current_session=true; restricted_reader=true; synthetic_claims=true; writes=false")
