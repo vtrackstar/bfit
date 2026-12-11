@@ -8,6 +8,8 @@ on:
       - 'technical/backend/customer_increment_review.py'
       - 'technical/backend/customer_service_candidate.py'
       - 'technical/backend/check_customer_service_dedicated_lanes.py'
+      - 'technical/backend/customer_confirmation_store.py'
+      - 'technical/backend/check_customer_confirmation_store.py'
       - 'technical/backend/customer_native_review_worker.py'
       - 'technical/provider-sandbox/customer-native-review-worker.fixture.mjs'
       - 'technical/provider-sandbox/build-portable-increment-replay-candidate.mjs'
@@ -58,6 +60,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r technical/backend/requirements.txt
+      - run: python -m technical.backend.check_customer_confirmation_store
       - name: Verify exact public guest package and build private review closure
         run: |
           python3 technical/combined-qualification/fetch-release2-guest-source.py
