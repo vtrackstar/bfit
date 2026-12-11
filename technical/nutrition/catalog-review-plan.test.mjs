@@ -14,3 +14,22 @@ for(const mutate of [d=>d.releaseAdmission=true,d=>d.records[0].reviewStatus="ap
 }
 const fabricated=structuredClone(plan);fabricated.rows[0].checks["distribution-rights"]="approved";assert.equal(buildReviewPlan(data,fabricated).rows[0].checks["distribution-rights"],"pending");
 console.log("Held catalog review plan: 179 records, zero eligible; changed values/provenance invalidate exact record fingerprint");
+
+const documented=plan.rows.filter(r=>r.distributionEvidence.status==="documented-source-license");
+assert.equal(documented.length,101);
+assert.ok(documented.every(r=>r.distributionEvidence.license==="CC0-1.0"&&r.distributionEvidence.releaseAdmission===false&&r.checks["distribution-rights"]==="pending"));
+assert.equal(plan.rows.filter(r=>r.distributionEvidence.status==="separate-source-review-required").length,78);
+for(const mutate of [
+ r=>r.archiveSha256="a".repeat(64),
+ r=>r.archiveSourceUrl="https://example.com/archive.zip",
+ r=>r.sourceUrl="https://example.com/food",
+ r=>r.sourceAcquisitionRun=1,
+ r=>r.food.source.record="USDA FDC 1",
+ r=>r.sourceEvidence[0].fdcId=1
+]){
+ const copy=structuredClone(data);mutate(copy.records[0]);
+ const result=buildReviewPlan(copy);
+ assert.equal(result.rows.find(r=>r.id===copy.records[0].food.id).distributionEvidence.status,"separate-source-review-required");
+ assert.equal(result.counts.eligible,0);
+}
+console.log("Source license evidence documented for 101 USDA candidates; 78 separate-source reviews pending; zero eligible");
