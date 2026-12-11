@@ -30,12 +30,13 @@ def approved_evidence(raw,pin,now):
     require(all(integer(x) for x in (now,start,end)) and start<=now<end and 0<end-start<=3600000,"fresh bounded approval")
     return v
 
-def execute(db,api,opener,token,approval,journal,*,confirmed=False):
+def execute(db,api,opener,token,approval_raw,journal,*,confirmed=False):
     """Use only approved caller context; recheck approval against DB clock.
     Does not establish external evidence itself. No automatic retry.
     """
-    require(confirmed is True,"attended confirmation")
+    require(confirmed is True and digest(APPROVAL_SHA256),"reviewed attended approval")
     session,readback=qualify_local_session(db,opener,token,api)
+    approval=approved_evidence(approval_raw,APPROVAL_SHA256,readback.now())
     # A short-lived reviewed approval must cover the entire bounded lease.
     def custody(lease):
         now=readback.now()
