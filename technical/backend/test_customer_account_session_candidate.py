@@ -337,6 +337,21 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 self.assertEqual(run(command([aid,"pause",enabled["identityRevision"],enabled["consentRevision"],enabled["epoch"],True])),held)
                 self.assertEqual(db.execute("SELECT current_user=session_user AS clean, current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
                 self.assertEqual(execute_customer_control(db,command(inspect)),held) # no borrowed transaction
+                from technical.backend.customer_receipt_executor import _execute_receipt_locked,execute_customer_receipt
+                def run_receipt(c):
+                    with db.transaction():
+                        return _execute_receipt_locked(db,c)
+                initial_command=command([aid,request_id,digest],"initial-receipt")
+                increment_command=command([aid,intent,1,sha(raw),sha(record(1)),"b"*64],"increment-receipt")
+                self.assertEqual(run_receipt(initial_command)["status"],"receipt-verified")
+                self.assertEqual(run_receipt(increment_command)["status"],"receipt-verified")
+                self.assertEqual(run_receipt(command([B,request_id,digest],"initial-receipt")),held)
+                self.assertEqual(run_receipt(command([aid,request_id,digest],"initial-receipt",dict(verified,session_id=B))),held)
+                for bad in (command([aid,request_id,digest],"native-write"),command([aid,request_id,"invalid"],"initial-receipt"),command([aid,intent,True,sha(raw),sha(record(1)),"b"*64],"increment-receipt")):
+                    with self.assertRaises(ControlHold):run_receipt(bad)
+                self.assertEqual(execute_customer_receipt(db,initial_command),held)
+                self.assertEqual(db.execute("SELECT current_user=session_user AS clean, current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
+                print("BFIT_CUSTOMER_RECEIPT_EXECUTOR_PASS; actual_postgres=true; rollback_only=true; hosted=false")
                 # Full cross-language HTTP -> verified claim projection ->
                 # parameterized restricted PostgreSQL executor -> HTTP response.
                 # Child has fictional credentials only and no DSN or network.
