@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -1766,6 +1766,358 @@
           "protein_g": 11,
           "fiber_g": 0,
           "sodium_mg": 0
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 222,
+      "historicalFastFoodRow": 52,
+      "historicalMacros": {
+        "kcal": 1250,
+        "fat_g": 80,
+        "carbs_g": 92,
+        "protein_g": 37
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "meal"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-farmhouse-hash",
+        "version": "web-2026-12-11",
+        "name": "First Watch — Farmhouse Hash",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: Farmhouse Hash",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed meal"
+        },
+        "nutrients": {
+          "kcal": 1250,
+          "fat_g": 80,
+          "carbs_g": 92,
+          "protein_g": 37,
+          "fiber_g": 13,
+          "sodium_mg": 2890
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 226,
+      "historicalFastFoodRow": 53,
+      "historicalMacros": {
+        "kcal": 1180,
+        "fat_g": 74,
+        "carbs_g": 87,
+        "protein_g": 33
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "meal"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-market-hash",
+        "version": "web-2026-12-11",
+        "name": "First Watch — Market Hash",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: Market Hash",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed meal"
+        },
+        "nutrients": {
+          "kcal": 1180,
+          "fat_g": 74,
+          "carbs_g": 87,
+          "protein_g": 33,
+          "fiber_g": 9,
+          "sodium_mg": 2870
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 682,
+      "historicalFastFoodRow": 54,
+      "historicalMacros": {
+        "kcal": 510,
+        "fat_g": 30,
+        "carbs_g": 49,
+        "protein_g": 8
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "order"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-million-dollar-potatoes",
+        "version": "web-2026-12-11",
+        "name": "First Watch — Million Dollar Potatoes",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: Million Dollar Potatoes",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed order"
+        },
+        "nutrients": {
+          "kcal": 510,
+          "fat_g": 30,
+          "carbs_g": 49,
+          "protein_g": 8,
+          "fiber_g": 4,
+          "sodium_mg": 1740
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 241,
+      "historicalFastFoodRow": 55,
+      "historicalMacros": {
+        "kcal": 650,
+        "fat_g": 38,
+        "carbs_g": 52,
+        "protein_g": 31
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "bowl"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-pesto-chicken-power-bowl",
+        "version": "web-2026-12-11",
+        "name": "First Watch — Pesto Chicken Power Bowl",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: Pesto Chicken Power Bowl",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed bowl"
+        },
+        "nutrients": {
+          "kcal": 650,
+          "fat_g": 38,
+          "carbs_g": 52,
+          "protein_g": 31,
+          "fiber_g": 7,
+          "sodium_mg": 1350
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 236,
+      "historicalFastFoodRow": 56,
+      "historicalMacros": {
+        "kcal": 860,
+        "fat_g": 63,
+        "carbs_g": 42,
+        "protein_g": 33
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "bowl"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-power-breakfast-bowl",
+        "version": "web-2026-12-11",
+        "name": "First Watch — Power Breakfast Bowl",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: Power Breakfast Bowl",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed bowl"
+        },
+        "nutrients": {
+          "kcal": 860,
+          "fat_g": 63,
+          "carbs_g": 42,
+          "protein_g": 33,
+          "fiber_g": 5,
+          "sodium_mg": 1340
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 212,
+      "historicalFastFoodRow": 57,
+      "historicalMacros": {
+        "kcal": 500,
+        "fat_g": 11,
+        "carbs_g": 63,
+        "protein_g": 37
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "meal"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-power-wrap",
+        "version": "web-2026-12-11",
+        "name": "First Watch — Power Wrap",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: Power Wrap",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed meal"
+        },
+        "nutrients": {
+          "kcal": 500,
+          "fat_g": 11,
+          "carbs_g": 63,
+          "protein_g": 37,
+          "fiber_g": 5,
+          "sodium_mg": 950
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 108,
+      "historicalFastFoodRow": 58,
+      "historicalMacros": {
+        "kcal": 1000,
+        "fat_g": 59,
+        "carbs_g": 81,
+        "protein_g": 30
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "meal"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-traditional-breakfast",
+        "version": "web-2026-12-11",
+        "name": "First Watch — The Traditional Breakfast",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: The Traditional Breakfast",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed meal"
+        },
+        "nutrients": {
+          "kcal": 1000,
+          "fat_g": 59,
+          "carbs_g": 81,
+          "protein_g": 30,
+          "fiber_g": 8,
+          "sodium_mg": 2630
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://firstwatch.com/nutrition-and-allergens",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date unspecified",
+      "sourceTableLine": 207,
+      "historicalFastFoodRow": 59,
+      "historicalMacros": {
+        "kcal": 450,
+        "fat_g": 8,
+        "carbs_g": 67,
+        "protein_g": 31
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "meal"
+      },
+      "mappingNote": "One standard menu item as listed in nutrition table; included sides and customizations must be confirmed against named recipe; no weight or component conversion inferred.",
+      "food": {
+        "id": "firstwatch-tri-athlete",
+        "version": "web-2026-12-11",
+        "name": "First Watch — Tri-Athlete",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "First Watch US nutrition table: Tri-Athlete",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed meal"
+        },
+        "nutrients": {
+          "kcal": 450,
+          "fat_g": 8,
+          "carbs_g": 67,
+          "protein_g": 31,
+          "fiber_g": 7,
+          "sodium_mg": 840
         }
       }
     }
