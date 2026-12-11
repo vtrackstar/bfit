@@ -27,6 +27,14 @@ try:
         assert "Higher is better" in page.locator("#comparison-detail").inner_text()
         assert page.locator("#metrics").text_content()==before
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator("#recovery-panel").get_attribute("open") is None
+        page.get_by_text("Recovery check-ins (optional)",exact=True).click()
+        assert "Average reported sleep: 8 hours" in page.locator("#recovery-summary").inner_text()
+        assert page.locator("#recovery-summary").inner_text().count("1 of 7 days reported")==3
+        assert "2027-09-01 · 2 rating 1-5" in page.locator("#recovery-summary").inner_text()
+        assert "2027-09-02 · 4 rating 1-5" in page.locator("#recovery-summary").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.get_by_text("Recovery check-ins (optional)",exact=True).click()
         page.get_by_role("button",name="Simple",exact=True).click()
         assert page.locator("#metrics .metric:visible").count()==5
         assert page.locator("#comparison-detail").is_hidden()
