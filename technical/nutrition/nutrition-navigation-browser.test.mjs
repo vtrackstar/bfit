@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
 import {chromium} from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import {spawn} from "node:child_process";
@@ -28,4 +30,37 @@ try{
    console.log("PASS nutrition sample navigation "+width+"px");
   }finally{await context.close();}
  }
+ // Closed-asset rehearsal: exact existing allowlist served from checked-out bytes,
+ // all other requests denied. This is not a service worker or installed offline test.
+ const manifest=JSON.parse(readFileSync("technical/nutrition/offline-preview-assets.json","utf8"));
+ const allowed=new Set(manifest.assets),served=new Set(),blocked=[];
+ const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ const offlinePage=await isolated.newPage(),offlineErrors=[];
+ offlinePage.on("pageerror",e=>offlineErrors.push(e.message));
+ try{
+  await isolated.route("**/*",async route=>{
+   const request=route.request(),u=new URL(request.url()),p=u.pathname.slice(1);
+   if(u.origin!=="http://127.0.0.1:8801"||request.method()!=="GET"||!allowed.has(p)){blocked.push(u.pathname);await route.abort();return;}
+   const ext=p.split(".").pop(),type={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",json:"application/json"}[ext];
+   assert.ok(type);served.add(p);await route.fulfill({status:200,contentType:type,body:readFileSync(resolve(p))});
+  });
+  await offlinePage.goto(url);await offlinePage.getByRole("link",{name:/^Log food/}).click();
+  await offlinePage.locator("#note-name").fill("Fictional offline meal");await offlinePage.locator("#save-entry").click();
+  assert.ok((await offlinePage.locator("#history").innerText()).includes("Fictional offline meal"));
+  await offlinePage.getByRole("link",{name:/^Back to Nutrition/}).click();
+  await offlinePage.getByRole("link",{name:/^Choose an eating habit/}).click();
+  await offlinePage.locator("#catalog details").last().waitFor({state:"visible"});
+  await offlinePage.getByText("Shop and prepare (7)",{exact:true}).click();
+  await offlinePage.getByRole("button",{name:"Choose this habit: Pack a meal or snack"}).click();
+  await offlinePage.locator("#add-habit").click();
+  await offlinePage.getByRole("button",{name:"Mark done: Pack a meal or snack"}).click();
+  assert.ok((await offlinePage.locator("#checklist").innerText()).includes("Done"));
+  await offlinePage.getByRole("link",{name:/^Back to Nutrition/}).click();
+  await offlinePage.getByRole("link",{name:/^Review food history/}).click();
+  assert.equal(await offlinePage.locator("#food-history-section").evaluate(e=>e.open),true);
+  assert.deepEqual(offlineErrors,[]);
+  assert.ok(blocked.every(p=>p==="/favicon.ico"),JSON.stringify(blocked));
+  assert.deepEqual([...served].sort(),[...allowed].sort());
+  console.log("PASS nutrition closed-asset rehearsal: "+served.size+" allowlisted files, no external runtime dependencies, no service worker or installed offline claim");
+ }finally{await isolated.close();}
 }finally{if(browser)await browser.close();server.kill();}
