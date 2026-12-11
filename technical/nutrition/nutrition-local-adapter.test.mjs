@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {note} from "./nutrition-core.mjs";
-import {emptyBundle,normalizeBundle,encodeBundle,decodeBundle,decision,readBundle} from "./nutrition-local-adapter.mjs";
+import {emptyBundle,normalizeBundle,encodeBundle,decodeBundle,decision,readBundle,transition} from "./nutrition-local-adapter.mjs";
 const owner="sample-owner",other="other-owner",key="bfit-nutrition-v1:"+owner,today="2026-12-11";
 const t={id:"nutrition-test",version:2,reminderCategory:"nutrition",title:"Sample habit",action:"Pack food.",why:"Plan ahead.",cue:"When packing.",easier:"Choose food.",next:"Try again."};
 const catalog=[t];
@@ -54,3 +54,12 @@ assert.equal(tx(sharedRev,decision({owner,expectedBundleRevision:prior.revision,
 assert.equal(run({type:"favorite",...ref,value:false}).ok,true);
 assert.deepEqual(readBundle(storage,owner).nutrition.favorites,[]);
 assert.equal(readBundle(storage,owner).nutrition.schema,2);
+
+const privateFood={id:"sample-custom",version:"v1",name:"Fictional label",state:"unknown",source:{kind:"user-estimate",record:"sample",revision:"1"},basis:{unit:"serving",amount:1,label:"1 serving"},nutrients:{kcal:100}};
+const library=transition(emptyBundle(owner),owner,0,{type:"save-library",customFoods:[privateFood],recipes:[]});
+const starred=transition(library,owner,library.revision,{type:"favorite",id:privateFood.id,version:"v1",value:true});
+assert.throws(()=>transition(starred,owner,starred.revision,{type:"save-library",customFoods:[{...privateFood,nutrients:{kcal:101}}],recipes:[]}),/custom-food-version-conflict/);
+const replaced=transition(starred,owner,starred.revision,{type:"save-library",customFoods:[{...privateFood,version:"v2",nutrients:{kcal:101}}],recipes:[]});
+assert.equal(replaced.nutrition.customFoods[0].version,"v2");assert.deepEqual(replaced.nutrition.favorites,[]);
+assert.equal(starred.nutrition.customFoods[0].nutrients.kcal,100);
+assert.deepEqual(starred.nutrition.favorites,[{id:privateFood.id,version:"v1"}]);
