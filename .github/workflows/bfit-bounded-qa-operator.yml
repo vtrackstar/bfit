@@ -16,6 +16,8 @@ on:
       - 'technical/provider-sandbox/bounded_qa_operator_session.py'
       - 'technical/provider-sandbox/check-bounded-qa-operator-session.py'
       - 'technical/provider-sandbox/check-operator-session-postgres.py'
+      - 'technical/provider-sandbox/bounded_qa_runtime_retirement.py'
+      - 'technical/provider-sandbox/check-bounded-qa-runtime-retirement.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -38,6 +40,8 @@ jobs:
       - run: python3 technical/provider-sandbox/check-bounded-qa-mutation-transport.py
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_operator_session.py technical/provider-sandbox/check-bounded-qa-operator-session.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-operator-session.py
+      - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_runtime_retirement.py technical/provider-sandbox/check-bounded-qa-runtime-retirement.py
+      - run: python3 technical/provider-sandbox/check-bounded-qa-runtime-retirement.py
   postgres-session:
     runs-on: ubuntu-latest
     timeout-minutes: 5
