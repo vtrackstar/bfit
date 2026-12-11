@@ -9,7 +9,8 @@ from .advanced_shared_pg17_fixture import DSN
 from .advanced_shared_history_fixture import validate,reconstruct
 from .nine_family_server_preflight import raw_digest
 from .training_sync_snapshot import digest
-from .history_delta_rehearsal import event as native_event
+from .history_delta_rehearsal import event as native_event, apply as native_apply
+from .history_shadow_rehearsal import fingerprint as legacy_fingerprint
 from .test_provider_sandbox_schema import MIGRATION,ENROLLMENT,A,B,X,Y
 
 SCHEMA="bfit_training_candidate"
@@ -25,27 +26,39 @@ def unwrap(body,fingerprint):
     v=json.loads(raw)
     if encode(v)!=raw:raise ValueError("noncanonical bytes")
     return v
-def port(anchor,events,final):
+def port(anchor,events,final,*,preexisting_native=False):
     # A dedicated format-transition event consumes the next shared revision;
     # never re-use a legacy digest as a mixed head or change command versions.
     old=validate(anchor)
     if old["advanced"]:raise ValueError("legacy anchor must be native only")
-    base=validate(dict(old,generation=0,revision=2))
     legacy=dict(revision=1,digest=digest(old["native"]),rows=deepcopy(old["native"]))
-    trans=dict(domain="mixed-format-transition",revision=2,baseDigest=legacy["digest"],nextDigest=raw_digest(base),state=base)
+    prefix=[]; prior=legacy["rows"]
+    if preexisting_native:
+        # Separate synthetic case: the reviewed native completion already
+        # existed before the advanced workspace was introduced.
+        native=[e for e in events if e["domain"]=="native-delta"]
+        if len(native)!=1:raise ValueError("expected one native fixture")
+        prior=native_apply(prior,native_event(prior,final["native"],2),2)
+        prefix=[native_event(legacy["rows"],prior,2)]
+    base=validate(dict(old,generation=0,revision=2+len(prefix),native=deepcopy(prior)))
+    trans=dict(domain="mixed-format-transition",revision=base["revision"],baseDigest=digest(prior),nextDigest=raw_digest(base),state=base)
     out=[];a=base;source=old
     for e in events:
         next_source=reconstruct(source,e,expected_event_digest=raw_digest(e))
-        b=validate(dict(a,revision=a["revision"]+1,native=deepcopy(next_source["native"]),advanced=deepcopy(next_source["advanced"])))
+        if preexisting_native and e["domain"]=="native-delta":
+            if next_source["native"]!=prior:raise ValueError("legacy mapping")
+            source=next_source;continue
+        b=validate(dict(a,revision=a["revision"]+1,native=deepcopy(prior if preexisting_native else next_source["native"]),advanced=deepcopy(next_source["advanced"])))
         n=dict(e,generation=0,revision=b["revision"],baseDigest=raw_digest(a),nextDigest=raw_digest(b))
         if e["domain"]=="native-delta":n["delta"]=native_event(a["native"],b["native"],b["revision"])
         if reconstruct(a,n,expected_event_digest=raw_digest(n))!=b:raise ValueError("port mismatch")
         out.append(n);a=b;source=next_source
     if source!=final or a["advanced"]!=final["advanced"] or a["native"]!=final["native"]:raise ValueError("history mismatch")
-    return legacy,trans,out,a
-def qualify_provider_storage(anchor,events,final):
+    return legacy,prefix,trans,out,a
+def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
     if os.environ.get("CI")!="true" or os.environ.get("BFIT_ADVANCED_PG17")!="1":raise ValueError("CI only")
-    legacy,transition,items,target=port(anchor,events,final)
+    legacy,prefix,transition,items,target=port(anchor,events,final,preexisting_native=preexisting_native)
+    legacy_head=(1+len(prefix),0,transition["baseDigest"])
     def seal(batch,es):
         if not es or len(es)>100:raise ValueError("batch bounds")
         return dict(batchId=batch,firstRevision=es[0]["revision"],finalRevision=es[-1]["revision"],eventDigests=[raw_digest(e) for e in es],baseDigest=es[0]["baseDigest"])
@@ -66,24 +79,31 @@ def qualify_provider_storage(anchor,events,final):
         db.execute((root/"history_storage_candidate.sql").read_text());db.execute((root/"history_writer_role_candidate.sql").read_text())
         db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
         for account in (X,Y):
-            db.execute("INSERT INTO "+SCHEMA+".head(account_id,revision,digest) VALUES (%s,1,%s)",(account,legacy["digest"]))
+            db.execute("INSERT INTO "+SCHEMA+".head(account_id,revision,digest) VALUES (%s,%s,%s)",(account,legacy_head[0],legacy_head[2]))
             db.execute("INSERT INTO "+SCHEMA+".anchor(account_id,revision,digest,body) VALUES (%s,1,%s,%s)",(account,legacy["digest"],Jsonb(legacy)))
             db.execute("INSERT INTO "+SCHEMA+".consent VALUES (%s,true,1,1)",(account,))
+            for e in prefix:
+                db.execute("INSERT INTO "+SCHEMA+".event VALUES (%s,%s,%s,%s,%s,%s,%s)",(account,e["revision"],"fixture-legacy-native",e["baseDigest"],e["nextDigest"],legacy_fingerprint(e),Jsonb(e)))
         def head(account=X):return db.execute("SELECT revision,generation,digest FROM "+SCHEMA+".head WHERE account_id=%s",(account,)).fetchone()
         def read():
             h=head()
             a=db.execute("SELECT digest,body FROM "+SCHEMA+".anchor WHERE account_id=%s AND revision=1",(X,)).fetchone()
             if a!=(legacy["digest"],legacy) or digest(a[1]["rows"])!=a[0]:raise ValueError("legacy anchor")
             es=db.execute("SELECT revision,intent,base_digest,next_digest,fingerprint,body FROM "+SCHEMA+".event WHERE account_id=%s ORDER BY revision",(X,)).fetchall()
-            if not es:
-                if h!=(1,0,legacy["digest"]):raise ValueError("legacy head")
+            if len(es)<len(prefix) or len(es)>401+len(prefix):raise ValueError("history bound")
+            prior=a[1]["rows"]
+            for expected,(rev,i,bd,nd,fp,body) in zip(prefix,es):
+                if body!=expected or (rev,i,bd,nd,fp)!=(expected["revision"],"fixture-legacy-native",expected["baseDigest"],expected["nextDigest"],legacy_fingerprint(body)):raise ValueError("legacy prefix")
+                prior=native_apply(prior,body,rev)
+            if digest(prior)!=legacy_head[2]:raise ValueError("legacy digest")
+            if len(es)==len(prefix):
+                if h!=legacy_head:raise ValueError("legacy head")
                 return None,{}
-            if len(es)>401:raise ValueError("history bound")
             current=None;batch_events=[];receipts={}
-            for idx,(rev,i,bd,nd,fp,body) in enumerate(es):
+            for idx,(rev,i,bd,nd,fp,body) in enumerate(es[len(prefix):]):
                 v=unwrap(body,fp)
                 if idx==0:
-                    if v!=transition or i!="fixture-format-transition" or (rev,bd,nd)!=(2,legacy["digest"],raw_digest(v["state"])):raise ValueError("transition")
+                    if v!=transition or i!="fixture-format-transition" or (rev,bd,nd)!=(legacy_head[0]+1,digest(prior),raw_digest(v["state"])) or v["state"]["native"]!=prior:raise ValueError("transition")
                     current=validate(v["state"]);continue
                 if set(v)!={"event","receipt"}:raise ValueError("event wrapper")
                 e=v["event"];d=raw_digest(e);batch_events.append(e)
@@ -107,7 +127,7 @@ def qualify_provider_storage(anchor,events,final):
                     return "exact-retry"
                 original=head()
                 if current is None:
-                    if original!=(1,0,legacy["digest"]):raise ValueError("legacy head changed")
+                    if original!=legacy_head:raise ValueError("legacy head changed")
                     current=transition["state"]
                     insert("fixture-format-transition",transition,transition)
                 candidate=current
@@ -127,7 +147,7 @@ def qualify_provider_storage(anchor,events,final):
             except typ:return
             raise AssertionError("expected denial")
         deny(lambda:commit(first,r1,True),RuntimeError)
-        assert head()==(1,0,legacy["digest"]) and read()==(None,{})
+        assert head()==legacy_head and read()==(None,{})
         assert commit(first,r1)=="committed" and read()==(middle,{r1["batchId"]:r1})
         deny(lambda:commit(second,r2,True),RuntimeError)
         assert read()==(middle,{r1["batchId"]:r1})
@@ -138,8 +158,14 @@ def qualify_provider_storage(anchor,events,final):
         deny(lambda:commit(second,{**r2,"baseDigest":"0"*64}))
         assert head(Y) is None
         db.execute("RESET ROLE")
-        assert head(Y)==(1,0,legacy["digest"])
-        assert db.execute("SELECT count(*) FROM "+SCHEMA+".event WHERE account_id=%s",(X,)).fetchone()[0]==len(items)+1
+        assert head(Y)==legacy_head
+        assert db.execute("SELECT count(*) FROM "+SCHEMA+".event WHERE account_id=%s",(X,)).fetchone()[0]==len(items)+1+len(prefix)
+        for expected in prefix:
+            saved=db.execute("SELECT body,fingerprint FROM "+SCHEMA+".event WHERE account_id=%s AND revision=%s",(X,expected["revision"])).fetchone()
+            assert saved==(expected,legacy_fingerprint(expected))
+            with db.transaction(force_rollback=True):
+                db.execute("UPDATE "+SCHEMA+".event SET fingerprint=%s WHERE account_id=%s AND revision=%s",("0"*64,X,expected["revision"]))
+                deny(read)
         # Tampering with a wrapper cannot survive the stored byte fingerprint.
         with db.transaction(force_rollback=True):
             db.execute("UPDATE "+SCHEMA+".event SET body=jsonb_set(body,'{raw}',to_jsonb('tampered'::text)) WHERE account_id=%s AND revision=3",(X,))
@@ -151,4 +177,4 @@ def qualify_provider_storage(anchor,events,final):
             db.execute("DELETE FROM "+SCHEMA+".event WHERE account_id=%s AND revision=%s",(X,target["revision"]))
             deny(read)
         assert read()==(target,{r1["batchId"]:r1,r2["batchId"]:r2})
-    print("Provider table port: legacy anchor preserved, mixed transition and 11 exact events across two batches, prior receipt retry, both interruptions rolled back, changed retry denied, RLS rival denied, tamper and missing tail held; synthetic only")
+    print("Provider table port: legacy revisions",legacy_head[0],";",len(items),"mixed events across two batches; prior receipt retry, both interruptions rolled back, changed retry denied, RLS rival denied, tamper and missing tail held; synthetic only")
