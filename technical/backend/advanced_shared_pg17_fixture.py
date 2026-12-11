@@ -75,6 +75,8 @@ def qualify(anchor,events,state,rival):
         def count(s):return db.execute("SELECT count(*) FROM fixture_event WHERE tenant=%s AND subject=%s",key(s)).fetchone()[0]
         def receipts(s):return db.execute("SELECT count(*) FROM fixture_batch WHERE tenant=%s AND subject=%s",key(s)).fetchone()[0]
         seed(anchor);seed(rival);s=anchor["scope"]
+        from .advanced_shared_locked_authority_fixture import qualify_locked
+        qualify_locked(db,anchor,events,state,rival,head=head,append_batch=append_batch,count=count,receipts=receipts)
         batch_id="fixture-batch-one"
         deny(lambda:append(s,events[0],raw_digest(events[0]),True),RuntimeError)
         assert head(s)==anchor and count(s)==0
