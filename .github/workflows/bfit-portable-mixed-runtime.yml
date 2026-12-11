@@ -3,7 +3,10 @@ on:
   push:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
-      - 'technical/provider-sandbox/*portable-mixed*'
+      - 'technical/provider-sandbox/*mixed*'
+      - 'technical/provider-sandbox/hosted-session-context-candidate.mjs'
+      - 'technical/provider-sandbox/hosted-admission-window-candidate.mjs'
+      - 'technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs'
       - 'technical/advanced-tracking/**'
       - '.github/workflows/bfit-portable-mixed-runtime.yml'
 permissions:
@@ -20,3 +23,10 @@ jobs:
         with:
           deno-version: v2.5.6
       - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-portable-mixed-deno.fixture.mjs
+
+      - name: Build exact disabled local Edge import graph
+        run: |
+          deno info --json technical/provider-sandbox/hosted-mixed-edge-entry-candidate.ts > "$RUNNER_TEMP/mixed-graph.json"
+          node technical/provider-sandbox/build-hosted-mixed-deployment.mjs "$RUNNER_TEMP/mixed-graph.json" "$RUNNER_TEMP/bfit-mixed-disabled-bundle"
+          cd "$RUNNER_TEMP/bfit-mixed-disabled-bundle"
+          deno check --no-remote technical/provider-sandbox/hosted-mixed-edge-entry-candidate.ts
