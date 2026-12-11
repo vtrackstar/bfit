@@ -8,14 +8,14 @@ const fields=["food-log-days","habit-done","habit-skipped","habit-not-recorded"]
 const fail=x=>{throw Error(x)};
 const date=x=>{if(typeof x!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x)||x<"1900-01-01"||x>"9999-12-31")fail("date");const d=new Date(x+"T00:00:00Z");if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==x)fail("date");return +d;};
 function preview(raw,request,context){
- if(!exact(request,["owner","tenant","recipient","start","end","selection"])||![request.owner,request.tenant,request.recipient].every(id)||!context||context.verified!==true||context.fresh!==true||context.actor!==request.owner||context.role!=="client"||context.tenant!==request.tenant||context.assignedCoach!==request.recipient||context.coachingActive!==true||context.sharingAvailable!==true||context.deletionPending!==false||!Number.isSafeInteger(context.consentGeneration)||context.consentGeneration<0)fail("access");
+ if(!exact(request,["owner","tenant","recipient","start","end","selection"])||![request.owner,request.tenant,request.recipient].every(id)||!context||context.verified!==true||context.fresh!==true||context.actor!==request.owner||context.role!=="client"||context.tenant!==request.tenant||context.assignedCoach!==request.recipient||context.coachingActive!==true||context.sharingAvailable!==true||context.deletionPending!==false||context.accountFenced!==false||![context.consentGeneration,context.sessionEpoch,context.accessGeneration,context.assignmentRevision].every(v=>Number.isSafeInteger(v)&&v>=0))fail("access");
  if(!Array.isArray(request.selection)||!request.selection.length||new Set(request.selection).size!==request.selection.length||request.selection.some(k=>!fields.includes(k)))fail("selection");
  const n=(date(request.end)-date(request.start))/86400000+1;
  if(n<1||n>31||date(request.end)>date(context.today))fail("range");
  const bundle=normalizeBundle(raw,request.owner);
  const h=history(bundle.nutrition.diary,request.end,context.today,n),r=review(bundle.habits,request.start,request.end,context.today);
  const metrics={"food-log-days":h.daysWithEntries,"habit-done":r.done,"habit-skipped":r.skip,"habit-not-recorded":r["not-recorded"]};
- return {owner:request.owner,tenant:request.tenant,recipient:request.recipient,start:request.start,end:request.end,revision:bundle.revision,consentGeneration:context.consentGeneration,fields:Object.fromEntries(fields.filter(k=>request.selection.includes(k)).map(k=>[k,metrics[k]]))};
+ return {owner:request.owner,tenant:request.tenant,recipient:request.recipient,start:request.start,end:request.end,revision:bundle.revision,consentGeneration:context.consentGeneration,sessionEpoch:context.sessionEpoch,accessGeneration:context.accessGeneration,assignmentRevision:context.assignmentRevision,fields:Object.fromEntries(fields.filter(k=>request.selection.includes(k)).map(k=>[k,metrics[k]]))};
 }
 export function reviewShare(raw,request,context){
  try{return {status:"preview",preview:preview(raw,request,context),sent:false,releaseAdmission:false};}
