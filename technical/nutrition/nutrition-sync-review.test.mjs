@@ -45,3 +45,16 @@ const invalid=snap(sameRev,2);
 await denied({local:invalid,receipt:await receipt(base,invalid,remote)});
 await denied({reviewBoundSync:async()=>({status:"candidate-for-native-review",rows:[[key,encodeBundle(left,owner)]],uploadAuthorized:true,applyAuthorized:false})});
 console.log("PASS pinned nutrition sync reconciliation; consent change, pause, deletion, cross-owner, divergent records and receipt checks; no upload or apply");
+
+const favorite=transition(left,owner,left.revision,{type:"favorite",id:"sample-rice",version:"v1",value:true},{foodRefs:[{id:"sample-rice",version:"v1"}]});
+const upgraded=snap(favorite,3),old=snap(left,2),enabled={...context,favoriteSchemaAdmitted:true};
+const mixed={...input,base:old,local:upgraded,remote:old,receipt:await receipt(old,upgraded,old)};
+await denied(mixed);
+assert.equal((await reviewNutritionSync({...mixed,context:enabled,readCurrentContext:async()=>enabled})).status,"nutrition-reconciliation-reviewed");
+await denied({...mixed,context:enabled,readCurrentContext:async()=>context});
+// Even a higher revision cannot erase the new schema or silently drop favorites.
+const downgraded=snap({...left,revision:favorite.revision+1},4);
+await denied({context:enabled,readCurrentContext:async()=>enabled,base:upgraded,local:downgraded,remote:upgraded,receipt:await receipt(upgraded,downgraded,upgraded)});
+await denied({reviewBoundSync:async()=>({status:"candidate-for-native-review",rows:[],uploadAuthorized:false,applyAuthorized:false})});
+await denied({reviewBoundSync:async()=>({status:"candidate-for-native-review",rows:[[key,encodeBundle(right,owner)]],uploadAuthorized:false,applyAuthorized:false})});
+console.log("PASS favorite schema admission, revoked compatibility, downgrade and fabricated candidate checks");
