@@ -113,4 +113,9 @@ jobs:
         run: node technical/combined-qualification/check-installed-accessibility.mjs
       - name: Confirm no source builder or qualified runtime change
         if: always()
-        run: git diff --exit-code -- technical/combined-qualification/build-combined-mobile-release2.mjs technical/advanced-tracking
+        env:
+          HOME: /root
+        run: |
+          git config --global --add safe.directory "$(pwd -P)"
+          test "$(git rev-parse --show-toplevel)" = "$(pwd -P)"
+          git diff --exit-code -- technical/combined-qualification/build-combined-mobile-release2.mjs technical/advanced-tracking
