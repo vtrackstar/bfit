@@ -1,6 +1,6 @@
 // Native Deno driver alternative. The host supplies an exact locked Client
 // constructor; no external imports, credentials, fallback or deployment here.
-const names=Object.freeze({control:"bfit_customer_control_login",receipt:"bfit_customer_receipt_login",history:"bfit_customer_history_login",writer:"bfit_customer_native_write_login"});
+const names=Object.freeze({control:"bfit_customer_control_login",receipt:"bfit_customer_receipt_login",history:"bfit_customer_history_login",writer:"bfit_customer_native_write_login",state:"bfit_customer_state_login"});
 const exact=(v,k)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 export function createCustomerDenoDriver({enabled=false,Client,readLane}={}){
  if(enabled!==true)return async()=>{throw Error("private driver disabled");};
