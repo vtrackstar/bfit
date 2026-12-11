@@ -46,8 +46,13 @@ def port(anchor,events,final):
 def qualify_provider_storage(anchor,events,final):
     if os.environ.get("CI")!="true" or os.environ.get("BFIT_ADVANCED_PG17")!="1":raise ValueError("CI only")
     legacy,transition,items,target=port(anchor,events,final)
-    batch="fixture-provider-mixed-batch"
-    receipt=dict(batchId=batch,firstRevision=items[0]["revision"],finalRevision=items[-1]["revision"],eventDigests=[raw_digest(e) for e in items],baseDigest=items[0]["baseDigest"])
+    def seal(batch,es):
+        if not es or len(es)>100:raise ValueError("batch bounds")
+        return dict(batchId=batch,firstRevision=es[0]["revision"],finalRevision=es[-1]["revision"],eventDigests=[raw_digest(e) for e in es],baseDigest=es[0]["baseDigest"])
+    first,second=items[:5],items[5:]
+    r1=seal("fixture-provider-mixed-one",first);r2=seal("fixture-provider-mixed-two",second)
+    middle=transition["state"]
+    for e in first:middle=reconstruct(middle,e,expected_event_digest=raw_digest(e))
     def intent(e):return "fixture-mixed-"+e["domain"]+":"+ (e["command"]["id"] if e["domain"]=="advanced-command" else e["intent"])
     with psycopg.connect(DSN) as db,db.transaction(force_rollback=True):
         if db.info.dbname!="bfit_synthetic" or db.info.host not in ("127.0.0.1","::1"):raise ValueError("isolated only")
@@ -70,44 +75,67 @@ def qualify_provider_storage(anchor,events,final):
             a=db.execute("SELECT digest,body FROM "+SCHEMA+".anchor WHERE account_id=%s AND revision=1",(X,)).fetchone()
             if a!=(legacy["digest"],legacy) or digest(a[1]["rows"])!=a[0]:raise ValueError("legacy anchor")
             es=db.execute("SELECT revision,intent,base_digest,next_digest,fingerprint,body FROM "+SCHEMA+".event WHERE account_id=%s ORDER BY revision",(X,)).fetchall()
-            if not es:return None
-            current=None;batch_digests=[]
+            if not es:
+                if h!=(1,0,legacy["digest"]):raise ValueError("legacy head")
+                return None,{}
+            if len(es)>401:raise ValueError("history bound")
+            current=None;batch_events=[];receipts={}
             for idx,(rev,i,bd,nd,fp,body) in enumerate(es):
                 v=unwrap(body,fp)
                 if idx==0:
                     if v!=transition or i!="fixture-format-transition" or (rev,bd,nd)!=(2,legacy["digest"],raw_digest(v["state"])):raise ValueError("transition")
                     current=validate(v["state"]);continue
                 if set(v)!={"event","receipt"}:raise ValueError("event wrapper")
-                e=v["event"];d=raw_digest(e);batch_digests.append(d)
+                e=v["event"];d=raw_digest(e);batch_events.append(e)
                 if (rev,i,bd,nd)!=(e["revision"],intent(e),e["baseDigest"],e["nextDigest"]):raise ValueError("event columns")
                 current=reconstruct(current,e,expected_event_digest=d)
-                if idx==len(es)-1:
-                    if v["receipt"]!=receipt or batch_digests!=receipt["eventDigests"]:raise ValueError("batch receipt")
-                elif v["receipt"] is not None:raise ValueError("early receipt")
-            if h!=(current["revision"],0,raw_digest(current)):raise ValueError("head")
-            return current
+                r=v["receipt"]
+                if r is not None:
+                    if not isinstance(r,dict) or not isinstance(r.get("batchId"),str) or not r["batchId"].startswith("fixture-provider-") or len(r["batchId"])>100 or r["batchId"] in receipts or r!=seal(r["batchId"],batch_events):raise ValueError("batch receipt")
+                    receipts[r["batchId"]]=r;batch_events=[]
+            if batch_events or not receipts or h!=(current["revision"],0,raw_digest(current)):raise ValueError("head or incomplete batch")
+            return current,receipts
         def insert(i,e,payload):
             db.execute("INSERT INTO "+SCHEMA+".event(account_id,revision,intent,base_digest,next_digest,fingerprint,body) VALUES (%s,%s,%s,%s,%s,%s,%s)",(X,e["revision"],i,e["baseDigest"],e["nextDigest"],raw_digest(payload),Jsonb(wrap(payload))))
-        def commit(fail=False):
+        def commit(es,r,fail=False):
             with db.transaction():
                 db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,58241029))",(X,))
-                if read()==target:return "exact-retry"
-                if head()!=(1,0,legacy["digest"]):raise ValueError("legacy head changed")
-                insert("fixture-format-transition",transition,transition)
-                for idx,e in enumerate(items):
-                    insert(intent(e),e,dict(event=e,receipt=receipt if idx==len(items)-1 else None))
+                if r!=seal(r["batchId"],es):raise ValueError("batch binding")
+                current,receipts=read()
+                if r["batchId"] in receipts:
+                    if receipts[r["batchId"]]!=r:raise ValueError("changed retry")
+                    return "exact-retry"
+                original=head()
+                if current is None:
+                    if original!=(1,0,legacy["digest"]):raise ValueError("legacy head changed")
+                    current=transition["state"]
+                    insert("fixture-format-transition",transition,transition)
+                candidate=current
+                for e in es:candidate=reconstruct(candidate,e,expected_event_digest=raw_digest(e))
+                for idx,e in enumerate(es):
+                    insert(intent(e),e,dict(event=e,receipt=r if idx==len(es)-1 else None))
                     if fail and idx==2:raise RuntimeError("interrupted port")
-                if db.execute("UPDATE "+SCHEMA+".head SET revision=%s,digest=%s WHERE account_id=%s AND generation=0 AND revision=1 AND digest=%s",(target["revision"],raw_digest(target),X,legacy["digest"])).rowcount!=1:raise ValueError("CAS")
-                if read()!=target:raise ValueError("readback")
+                if db.execute("UPDATE "+SCHEMA+".head SET revision=%s,digest=%s WHERE account_id=%s AND generation=%s AND revision=%s AND digest=%s",(candidate["revision"],raw_digest(candidate),X,original[1],original[0],original[2])).rowcount!=1:raise ValueError("CAS")
+                saved,actual=read()
+                if saved!=candidate or actual!={**receipts,r["batchId"]:r}:raise ValueError("readback")
                 return "committed"
         db.execute("SET LOCAL ROLE bfit_training_writer")
         db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
-        assert head(Y) is None and read() is None
-        try:commit(True)
-        except RuntimeError:pass
-        else:raise AssertionError("interruption")
-        assert head()==(1,0,legacy["digest"]) and read() is None
-        assert commit()=="committed" and commit()=="exact-retry" and read()==target
+        assert head(Y) is None and read()==(None,{})
+        def deny(fn,typ=ValueError):
+            try:fn()
+            except typ:return
+            raise AssertionError("expected denial")
+        deny(lambda:commit(first,r1,True),RuntimeError)
+        assert head()==(1,0,legacy["digest"]) and read()==(None,{})
+        assert commit(first,r1)=="committed" and read()==(middle,{r1["batchId"]:r1})
+        deny(lambda:commit(second,r2,True),RuntimeError)
+        assert read()==(middle,{r1["batchId"]:r1})
+        assert commit(second,r2)=="committed" and read()==(target,{r1["batchId"]:r1,r2["batchId"]:r2})
+        assert commit(first,r1)==commit(second,r2)=="exact-retry"
+        deny(lambda:commit(first[:-1],seal(r1["batchId"],first[:-1])))
+        deny(lambda:commit(first,seal("fixture-provider-new-id",first)))
+        deny(lambda:commit(second,{**r2,"baseDigest":"0"*64}))
         assert head(Y) is None
         db.execute("RESET ROLE")
         assert head(Y)==(1,0,legacy["digest"])
@@ -118,5 +146,9 @@ def qualify_provider_storage(anchor,events,final):
             try:read()
             except ValueError:pass
             else:raise AssertionError("tampered bytes")
-        assert read()==target
-    print("Provider table port: legacy anchor preserved, mixed transition and 11 exact events, embedded receipt, rollback, exact retry, RLS rival denied, tamper held; synthetic only")
+        assert read()==(target,{r1["batchId"]:r1,r2["batchId"]:r2})
+        with db.transaction(force_rollback=True):
+            db.execute("DELETE FROM "+SCHEMA+".event WHERE account_id=%s AND revision=%s",(X,target["revision"]))
+            deny(read)
+        assert read()==(target,{r1["batchId"]:r1,r2["batchId"]:r2})
+    print("Provider table port: legacy anchor preserved, mixed transition and 11 exact events across two batches, prior receipt retry, both interruptions rolled back, changed retry denied, RLS rival denied, tamper and missing tail held; synthetic only")
