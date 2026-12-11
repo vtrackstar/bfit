@@ -81,6 +81,7 @@ def qualify_inventory(db,snapshot):
         copy=restore("confirm",h,True)
         assert copy["status"]=="restore-copy-reviewed" and copy["historyVerified"] is False and copy["applyAuthorized"] is False and "record" not in copy
         assert restore("confirm",h,True)==hold
+        subprocess.run(["node",str(root/"check-hosted-mixed-restore.fixture.mjs")],input=json.dumps(dict(inventory=result,preview=second,confirmed=copy,snapshot=snapshot,device=B)),text=True,timeout=30,check=True)
         h=restore()["reviewDigest"];assert restore("cancel",h,True)["status"]=="restore-review-cancelled"
         assert restore("confirm",h,True)==hold
         assert get()==result
