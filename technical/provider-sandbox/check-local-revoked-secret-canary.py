@@ -9,7 +9,7 @@ class DB:
     def __init__(self,dormant=True):self.keys=[];self.dormant=dormant
     def execute(self,q,args=()):
         if "pg_try_advisory_xact_lock" in q:return Row((True,))
-        if "pg_get_functiondef" in q:return Row((c.GATE_SEAL,c.RESTORE_SEAL))
+        if "pg_get_functiondef" in q:return Row((c.GATE_SEAL,c.RESTORE_SEAL,c.VERIFIER_SEAL))
         if "SELECT subject::text" in q:return type("Rows",(),{"fetchall":lambda self:[("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",)]})()
         if q.startswith("SELECT floor(extract"):return Row((1796950000000,))
         if "bfit_mixed_gate_fixture.admission" in q:return Row((0,0,0,0,0) if self.dormant else (1,0,0,0,0))
@@ -66,6 +66,21 @@ with contextlib.redirect_stdout(io.StringIO()) as captured:
     else:raise AssertionError("active gate")
     assert not db.keys and not api.created
     assert "01"*32 not in captured.getvalue() and "02"*32 not in captured.getvalue()
+class ReadOnlyDB:
+    def __init__(self,fault=None):self.fault=fault
+    def execute(self,q):
+        assert "INSERT " not in q and "DELETE " not in q and "gen_random_bytes" not in q
+        if q.startswith("SHOW"):return Row(("off" if self.fault=="write" else "on",))
+        if "pg_get_functiondef" in q:return Row((c.GATE_SEAL,c.RESTORE_SEAL,"0"*64 if self.fault=="pin" else c.VERIFIER_SEAL))
+        if "auth.sessions" in q:return Row((0,0,0,0,0,1 if self.fault=="session" else 0))
+        if "has_table_privilege" in q:return Row((2 if self.fault=="acl" else 3,))
+        raise AssertionError("unexpected SQL")
+with contextlib.redirect_stdout(io.StringIO()):
+    c.preflight(ReadOnlyDB())
+    for fault in ("write","pin","session","acl"):
+        try:c.preflight(ReadOnlyDB(fault))
+        except c.Hold:pass
+        else:raise AssertionError("preflight failed open")
 try:c.SecretAPI("sbp_classic_not_allowed")
 except c.Hold:pass
 else:raise AssertionError("classic token admitted")

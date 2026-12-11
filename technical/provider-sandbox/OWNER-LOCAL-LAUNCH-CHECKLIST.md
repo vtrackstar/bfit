@@ -20,3 +20,11 @@ If using Python rather than the Windows launcher, use python instead. Report onl
 
 ## Updates before owner returns
 Hosted revoked-only generator rehearsal PASS: PostgreSQL generated two distinct 32-byte keys, computed purpose-separated HMAC internally, rejected both because revoked, deleted test rows and rolled back. Independent counts keys/admission/enabled consent/mixed events/active QA sessions all zero. This is not proof of secret API delivery, runtime import, or safe transport result logging. Next local action remains version/CA/scoped-token readiness, not live execution. Full evidence matrix: CONTROLLED-HOSTED-QA-ACCEPTANCE.md.
+
+## Hosted canary default-denial complete
+Actual live 48714110592 PASS: no credentials 401; publishable-only exact 409 hold; active disposable session verified; authenticated random unconfigured namespace 409 hold; logout; independent database counts zero. All four deployed source files exact. No secret transfer yet.
+Once Python, psycopg and the official certificate are confirmed, first use the new read-only preflight mode (no PAT, no disposable JWT):
+```powershell
+py technical/provider-sandbox/local-revoked-secret-canary.py --preflight --pooler --ca "PATH-TO-YOUR-OFFICIAL-CA-FILE"
+```
+Only run from checked-out integration branch after confirming the real CA file path and session pooler. Password prompt is local/hidden. Share only PASS/HOLD status; if failure, stop. This checks database TLS connection, three function pins, three denied roles and six zero counts. It does not prove provider result logging or scoped token availability, so do not proceed to live transfer automatically.

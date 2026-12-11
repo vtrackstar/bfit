@@ -12,6 +12,7 @@ DIRECT="db."+PROJECT+".supabase.co"
 POOL="aws-2-us-east-1.pooler.supabase.com"
 GATE_SEAL="68086121e67cf4363fee943da860e78f4ad085d29766f377b12531a7424fac1f"
 RESTORE_SEAL="fed6ad84c39c58c5a6c074fccc2d2ec1abd377a6382c52fc392f30a43fd46268"
+VERIFIER_SEAL="5e65ae4a06f50bae4119e1da8e1c3032a7b952726b22355687006dbe5b970c34"
 PURPOSES=("advanced-append","mixed-transition")
 RUNTIME="https://"+PROJECT+".supabase.co/functions/v1/bfit-mixed-transport-canary"
 PUBLIC_KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"
@@ -68,6 +69,31 @@ def runtime_probe(token,opener=None):
         except Exception:raise Hold("runtime import failed or timed out; no retry") from None
     return run
 
+def require_pins(db):
+    pins=db.execute("""SELECT
+    encode(sha256(convert_to(pg_get_functiondef('bfit_mixed_gate_fixture.allowed(uuid,uuid,text)'::regprocedure),'UTF8')),'hex'),
+    encode(sha256(convert_to(pg_get_functiondef('bfit_account.fixture_mixed_restore(uuid,text,bigint,bigint,bigint,bigint,text,uuid,text,text,boolean)'::regprocedure),'UTF8')),'hex'),
+    encode(sha256(convert_to(pg_get_functiondef('bfit_mixed_key_fixture.verify_append(text,text)'::regprocedure),'UTF8')),'hex')""").fetchone()
+    if pins!=(GATE_SEAL,RESTORE_SEAL,VERIFIER_SEAL):raise Hold("hosted source drift")
+
+def preflight(db):
+    """Only fixed reads. Never generate a key or call the management API."""
+    if db.execute("SHOW transaction_read_only").fetchone()!=("on",):raise Hold("preflight must be read-only")
+    require_pins(db)
+    row=db.execute("""SELECT
+    (SELECT count(*) FROM bfit_mixed_gate_fixture.admission),
+    (SELECT count(*) FROM bfit_mixed_key_fixture.keyring),
+    (SELECT count(*) FROM bfit_training_candidate.consent WHERE enabled),
+    (SELECT count(*) FROM bfit_training_candidate.event WHERE body->>'format'='mixed-history-v1'),
+    (SELECT count(*) FROM bfit_mixed_erasure_fixture.review),
+    (SELECT count(*) FROM auth.sessions s JOIN bfit_account.qa_native_subject q ON q.subject=s.user_id WHERE s.not_after IS NULL OR s.not_after>clock_timestamp())""").fetchone()
+    if row!=(0,0,0,0,0,0):raise Hold("dormant baseline not clean")
+    acl=db.execute("""SELECT count(*) FROM pg_roles r WHERE r.rolname IN ('anon','authenticated','service_role')
+     AND NOT has_table_privilege(r.rolname,'bfit_mixed_key_fixture.keyring','SELECT,INSERT,UPDATE,DELETE')
+     AND NOT has_function_privilege(r.rolname,'bfit_mixed_key_fixture.verify_append(text,text)','EXECUTE')""").fetchone()
+    if acl!=(3,):raise Hold("keyring privilege drift")
+    print("LOCAL_READ_ONLY_PREFLIGHT_PASS; pins=3; denied_roles=3; dormant=true; no_secret_api=true",flush=True)
+
 def transfer(db,api,suffix,check_runtime=None):
     """Caller owns database transaction and ALWAYS rolls back.
     Only exact test namespace keys; no signer uses these values.
@@ -81,10 +107,7 @@ def transfer(db,api,suffix,check_runtime=None):
      (SELECT count(*) FROM bfit_training_candidate.event WHERE body->>'format'='mixed-history-v1'),
      (SELECT count(*) FROM bfit_mixed_erasure_fixture.review)""").fetchone()
     if zero!=(0,0,0,0,0):raise Hold("sandbox not dormant")
-    pins=db.execute("""SELECT
-    encode(sha256(convert_to(pg_get_functiondef('bfit_mixed_gate_fixture.allowed(uuid,uuid,text)'::regprocedure),'UTF8')),'hex'),
-    encode(sha256(convert_to(pg_get_functiondef('bfit_account.fixture_mixed_restore(uuid,text,bigint,bigint,bigint,bigint,text,uuid,text,text,boolean)'::regprocedure),'UTF8')),'hex')""").fetchone()
-    if pins!=(GATE_SEAL,RESTORE_SEAL):raise Hold("hosted source drift")
+    require_pins(db)
     if check_runtime is not None:
         names=names+("BFIT_MIXED_TRANSPORT_TEST_"+suffix.upper()+"_COMMITMENT",)
     if set(names)&api.names():raise Hold("canary names occupied")
@@ -136,17 +159,34 @@ def connect_local(ca,use_pool,password):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute-revoked-canary",action="store_true")
+    parser.add_argument("--preflight",action="store_true",help="read-only TLS and database pins/ACL check; no PAT or QA token required")
     parser.add_argument("--runtime-import",action="store_true",help="only after separate non-signing endpoint qualification; local disposable JWT required")
     parser.add_argument("--pooler",action="store_true",help="existing verified session pooler only")
     parser.add_argument("--ca",type=Path,help="official project CA certificate")
     args=parser.parse_args()
-    if not args.execute_revoked_canary:
+    if args.preflight and (args.execute_revoked_canary or args.runtime_import):parser.error("preflight is a separate read-only operation")
+    if args.runtime_import and not args.execute_revoked_canary:parser.error("runtime import requires explicit canary execution")
+    if not args.execute_revoked_canary and not args.preflight:
         print("PLAN ONLY: no network, no secrets, no state changes. Live canary requires approved secure result/log transport.")
         return 0
     if not sys.stdin.isatty() or not sys.stderr.isatty():
         print("HOLD: interactive terminal required",file=sys.stderr);return 2
     if not args.ca or not args.ca.is_file():
         print("HOLD: official project CA file required",file=sys.stderr);return 2
+    if args.preflight:
+        db=None
+        try:
+            db=connect_local(args.ca,args.pooler,getpass.getpass("Database password (local only): "))
+            db.execute("SET TRANSACTION READ ONLY")
+            preflight(db)
+            return 0
+        except (Exception,KeyboardInterrupt) as exc:
+            print("HOLD: "+(str(exc) if isinstance(exc,Hold) else "read-only local preflight failed; no credentials printed"),file=sys.stderr)
+            return 2
+        finally:
+            if db is not None:
+                try:db.rollback()
+                finally:db.close()
     if input("Confirm reviewed secure machine, CA, provider result logging, project-scoped token and exclusive operator (type VERIFIED REVOKED ONLY): ")!="VERIFIED REVOKED ONLY":
         print("HOLD: transport not confirmed",file=sys.stderr);return 2
     db=None
