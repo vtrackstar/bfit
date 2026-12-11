@@ -4,6 +4,7 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/*mixed*'
+      - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
       - 'technical/provider-sandbox/check-attended-qa-fictional-plan.mjs'
       - 'technical/provider-sandbox/*disabled-edge-smoke.py'
