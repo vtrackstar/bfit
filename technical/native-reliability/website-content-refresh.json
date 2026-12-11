@@ -1,0 +1,15 @@
+{
+  "websiteRevision": "6fc4bc97613775114372e2332ca9838e2619fc96",
+  "legacyBuildRevision": "d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",
+  "scope": "Approved educational visual content updates; legacy sealed reconstruction unchanged. Apply to next customer package before final seal; do not replace native controllers wholesale.",
+  "updates": {
+    "guides/50-plus/example-week.html": "f4daea47a6b53d89f44a5551dcfca58fd83a4d39",
+    "guides/50-plus/index.html": "7ab7d5dce6de9dc4daa39d3f8c7f658eedc841f3",
+    "guides/foundation/example-week.html": "131a19290bc74ee846d105bd052fdfd94c7d0340",
+    "guides/mobility/example-week.html": "dc0d22096114194c2b88d695f1703f4d6697350d",
+    "milestones/first-pistol-squat/guide-preview.js": "d47305ce7420bfc6490f343aaf22f23c1b88a831",
+    "milestones/first-pull-up/index.html": "e5761f84c429baf61141bdf79dc77f595d82ca8a",
+    "milestones/first-push-up/index.html": "3aca486e66a7a4263978f1655fad1cff95cbb517"
+  },
+  "packageApplied": false
+}

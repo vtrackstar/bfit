@@ -1,0 +1,26 @@
+name: BFit website content parity
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'guides/**'
+      - 'milestones/**'
+      - 'exercise-library/**'
+      - 'shared/**'
+      - '.github/workflows/bfit-website-content-parity.yml'
+      - 'technical/native-reliability/check-website-content-parity.mjs'
+permissions:
+  contents: read
+jobs:
+  source-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 6fc4bc97613775114372e2332ca9838e2619fc96
+          path: reviewed-website
+          persist-credentials: false
+      - run: node technical/native-reliability/check-website-content-parity.mjs reviewed-website .
