@@ -4,7 +4,7 @@ import {createBackup} from "./nutrition-backup-review.mjs";
 import {emptyBundle,transition,encodeBundle} from "./nutrition-local-adapter.mjs";
 import {note} from "./nutrition-core.mjs";
 const owner="fixture-owner",key="bfit-nutrition-v1:"+owner;
-const ctx={owner,actor:owner,tenant:"fixture-tenant",verified:true,fresh:true,fictional:true,recoveryReviewAdmitted:true,accountFenced:false,deletionPending:false,independentFenceInventoryVerified:true,fenceInventoryDigest:"a".repeat(64),recordHistory:"verified-present",sessionEpoch:1,controlRevision:2,inventoryRevision:3,accessGeneration:4};
+const ctx={owner,actor:owner,tenant:"fixture-tenant",verified:true,fresh:true,fictional:true,recoveryReviewAdmitted:true,accountFenced:false,deletionPending:false,independentFenceInventoryVerified:true,fenceInventoryDigest:"a".repeat(64),destinationHistory:"verified-present",sessionEpoch:1,controlRevision:2,inventoryRevision:3,accessGeneration:4};
 const base=emptyBundle(owner),added=transition(base,owner,0,{type:"diary",action:{type:"add",entry:{id:"entry",date:"2026-12-11",meal:"Lunch",item:note("Fictional private record")}}});
 const newer=transition(added,owner,1,{type:"favorite",id:"sample-rice",version:"v1",value:true},{foodRefs:[{id:"sample-rice",version:"v1"}]});
 const backup=await createBackup(added,owner),old=await createBackup(base,owner),v2=await createBackup(newer,owner);
@@ -15,9 +15,9 @@ const denied=async(raw=backup)=>{const r=await make().review(raw);assert.equal(r
 const flow=make(),p=await flow.review(backup);assert.equal(p.status,"recovery-preview");assert.equal(p.preview.comparison,"identical");assert.ok(!JSON.stringify(p).includes("Fictional private record"));
 const c=await flow.confirm(backup,{...p.preview,explicit:true});assert.equal(c.status,"identical-no-change");assert.equal(c.restoreAuthorized,false);assert.equal((await flow.confirm(backup,{...p.preview,explicit:true})).status,"review-required");
 await denied(old);await denied(v2);
-for(const patch of [{accountFenced:true},{deletionPending:true},{independentFenceInventoryVerified:false},{fresh:false},{recoveryReviewAdmitted:false},{recordHistory:"unknown"},{actor:"fixture-other"}]){current={...ctx,...patch};await denied();}
+for(const patch of [{accountFenced:true},{deletionPending:true},{independentFenceInventoryVerified:false},{fresh:false},{recoveryReviewAdmitted:false},{destinationHistory:"unknown"},{actor:"fixture-other"}]){current={...ctx,...patch};await denied();}
 current=ctx;state=snap(null);await denied();
-current={...ctx,recordHistory:"verified-never-created"};const absent=make(),q=await absent.review(backup);assert.equal(q.status,"recovery-preview");assert.equal(q.preview.comparison,"no-current-bundle");
+current={...ctx,destinationHistory:"verified-empty-destination"};const absent=make(),q=await absent.review(backup);assert.equal(q.status,"recovery-preview");assert.equal(q.preview.comparison,"no-current-bundle");
 assert.deepEqual(await absent.confirm(backup,{...q.preview,explicit:true}),{status:"metadata-ready-for-quarantine-review",recordCount:1,restoreAuthorized:false,applyAuthorized:false,sessionAuthorized:false,releaseAdmission:false});
 await denied(v2);current={...current,favoriteSchemaAdmitted:true};assert.equal((await make().review(v2)).status,"recovery-preview");
 current={...ctx,favoriteSchemaAdmitted:true};state=snap(newer);await denied(backup);assert.equal((await make().review(v2)).status,"recovery-preview");
