@@ -10,6 +10,8 @@ on:
       - 'technical/ux-launch-audit/account-review-session-candidate.mjs'
       - 'technical/ux-launch-audit/account-review-sqlite-store.mjs'
       - 'technical/ux-launch-audit/account-review-qa-provider.mjs'
+      - 'technical/ux-launch-audit/account-review-qa-vault.mjs'
+      - 'technical/ux-launch-audit/check-account-review-qa-vault.mjs'
       - 'technical/ux-launch-audit/check-account-review-qa-provider.mjs'
       - 'technical/ux-launch-audit/check-account-review-sqlite-store.mjs'
       - 'technical/ux-launch-audit/check-account-review-session.mjs'
@@ -96,5 +98,7 @@ jobs:
         run: node --experimental-sqlite technical/ux-launch-audit/check-account-review-sqlite-store.mjs
       - name: Verify existing QA provider endpoint connector
         run: node technical/ux-launch-audit/check-account-review-qa-provider.mjs
+      - name: Verify encrypted QA vault with real SQLite and WebCrypto
+        run: node --experimental-sqlite technical/ux-launch-audit/check-account-review-qa-vault.mjs
       - name: Verify actual history review across browsers and widths
         run: node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
