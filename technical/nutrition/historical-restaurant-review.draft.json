@@ -14,14 +14,16 @@
       "brand": "Blaze Pizza",
       "status": "pending",
       "candidate": null,
-      "reason": "custom build; component calculator and portions need exact evidence"
+      "reason": "custom build; component calculator and portions need exact evidence",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 7,
       "brand": "Blaze Pizza",
       "status": "pending",
       "candidate": null,
-      "reason": "custom build; component calculator and portions need exact evidence"
+      "reason": "custom build; component calculator and portions need exact evidence",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 8,
@@ -34,14 +36,16 @@
       "brand": "Publix",
       "status": "pending",
       "candidate": null,
-      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 10,
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 11,
@@ -351,91 +355,104 @@
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 61,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 62,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 63,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 64,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 65,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 66,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 67,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 68,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 69,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 70,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 71,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 72,
       "brand": "McDonald's",
       "status": "pending",
       "candidate": null,
-      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed"
+      "reason": "US product calorie evidence available, full current nutrient table not reliably exposed",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 73,
@@ -568,70 +585,80 @@
       "brand": "Publix",
       "status": "pending",
       "candidate": null,
-      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 95,
       "brand": "Publix",
       "status": "pending",
       "candidate": null,
-      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 96,
       "brand": "Publix",
       "status": "pending",
       "candidate": null,
-      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 97,
       "brand": "Publix",
       "status": "pending",
       "candidate": null,
-      "reason": "flavor, product or portion identity incomplete; source label evidence pending"
+      "reason": "flavor, product or portion identity incomplete; source label evidence pending",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 98,
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 99,
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 100,
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 101,
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 102,
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 103,
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only"
+      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "latestSourceCheck": "2026-12-11"
     },
     {
       "row": 104,
@@ -820,6 +847,83 @@
       "brand": "Wingstop",
       "status": "count-scaled-compared",
       "candidate": "wingstop-tender-mango-habanero"
+    }
+  ],
+  "latestSourceChecks": [
+    {
+      "brand": "McDonald's",
+      "checkedOn": "2026-12-11",
+      "sourceUrl": "https://www.mcdonalds.com/us/en-us/product/big-mac.html",
+      "status": "partial-official-evidence",
+      "finding": "US page shows 580 kcal for standard Big Mac; complete live nutrient table not exposed by reader. Indexed fat value alone not adequate; no mixed-edition reconstruction.",
+      "nextEvidence": "Complete official US item-specific label for each original serving/build.",
+      "pendingRows": [
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "brand": "Raising Cane's",
+      "checkedOn": "2026-12-11",
+      "sourceUrl": "https://www.raisingcanes.com/allergens/",
+      "status": "downloaded-not-qualified",
+      "linkedChart": "https://raisingcanes.cdn.prismic.io/raisingcanes/IxTKraMRo_HyNWx2_Allergen%26NutritionalInformation_ALL_DIGITAL_8.26.pdf",
+      "sha256": "fe16c31a45ed75a07fd9a4ac3462a511a1ce4672d58f6d1f7041fd5067c30055",
+      "sourceRun": 48849399436,
+      "sourceJob": 150210457925,
+      "finding": "Official English linked August 2026 chart downloaded; initial runner lacked PDF utility, no table verified. Official menu lists components, but no complete macros; no invented tuple.",
+      "nextEvidence": "Complete chart extraction plus rendered table and serving/edition review. One bounded retry in run 48849553488.",
+      "pendingRows": [
+        10,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "brand": "Blaze Pizza",
+      "checkedOn": "2026-12-11",
+      "sourceUrl": "https://www.blazepizza.com/nutritional",
+      "status": "calculator-unavailable",
+      "finding": "Official calculator embeds Nutritionix; reader cannot retrieve it. Original custom builds require exact crust, toppings and whole-pizza/slice basis.",
+      "nextEvidence": "Official calculator output for exact original configurations; no third-party estimate.",
+      "pendingRows": [
+        6,
+        7
+      ],
+      "releaseAdmission": false
+    },
+    {
+      "brand": "Publix",
+      "checkedOn": "2026-12-11",
+      "sourceUrl": "https://delivery.publix.com/landing?postal_code=27262&product_id=380077&region_id=2001835309&retailer_id=57",
+      "status": "partial-official-evidence",
+      "finding": "16 oz and 32 oz Southern-Style Potato Salad listings repeat same per-serving nutrient tuple, but serving amount 0.75 has no displayed unit. Package size is not serving size; do not map to old 140 g.",
+      "nextEvidence": "Physical or official complete serving-label unit and exact product variant.",
+      "pendingRows": [
+        9,
+        94,
+        95,
+        96,
+        97
+      ],
+      "releaseAdmission": false
     }
   ]
 }
