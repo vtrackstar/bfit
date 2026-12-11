@@ -18,6 +18,28 @@ const url="http://127.0.0.1:8804",server=spawn("python3",["-m","http.server","88
 try{
  let ready=false;for(let i=0;i<50;i++){try{if((await fetch(url+"/technical/nutrition/nutrition-preview.html")).ok){ready=true;break;}}catch{}await sleep(200);}assert.ok(ready);
  browser=await chromium.launch({headless:true});
+ // Real diary and habit controls, with the same adapted IndexedDB authority.
+ const uiContext=await browser.newContext({viewport:{width:390,height:844}}),ui=await uiContext.newPage();
+ try{
+  const target=url+"/technical/nutrition/full-session-preview.html?persistent=1";
+  await ui.goto(target);
+  const diary=ui.frameLocator("#diary-frame"),habit=ui.frameLocator("#habit-frame");
+  await diary.locator("#note-name").fill("Fictional persistent lunch");
+  await diary.locator("#save-entry").click();
+  await diary.getByText("Fictional persistent lunch",{exact:true}).waitFor();
+  await ui.locator("#habit-tab").click();
+  await habit.getByText("Shop and prepare (7)",{exact:true}).click();
+  await habit.getByRole("button",{name:"Choose this habit: Pack a meal or snack"}).click();
+  await habit.locator("#add-habit").click();
+  await habit.getByRole("button",{name:"Mark done: Pack a meal or snack"}).click();
+  await habit.getByText("Done",{exact:true}).first().waitFor();
+  await ui.reload();
+  await diary.getByText("Fictional persistent lunch",{exact:true}).waitFor();
+  await ui.locator("#summary-tab").click();
+  await ui.getByText("Food entries today: 1",{exact:true}).waitFor();
+  await ui.getByText("Habit check-ins marked done: 1",{exact:true}).waitFor();
+  console.log("PASS persistent diary and habit interface reload; fictional only");
+ }finally{await uiContext.close();}
  // Separate origins are not needed: independent browser contexts isolate the same diagnostic DB.
  for(const mode of ["baseline","candidate"]){
   const context=await browser.newContext(),page=await context.newPage();
