@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 
 const base = 'https://vtrackstar.github.io/bfit/';
-const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start','services'].flatMap(dir =>
+const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start','services','app-guide'].flatMap(dir =>
   fs.readdirSync(dir,{recursive:true}).filter(file=>file.endsWith('.html')).map(file=>dir+'/'+file)
 )];
 const pages = new Map(paths.map(path => [path, fs.readFileSync(path, 'utf8')]));

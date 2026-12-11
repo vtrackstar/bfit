@@ -65,6 +65,7 @@
     "technical/advanced-tracking/check_expanded_athletic_offline_browser.py": "edf0ffdbed5a1ec0177401d8b959d3cda6b78c51",
     "technical/advanced-tracking/check_offline_workout_batch_browser.py": "5931dc339bff62785fa0caa7ff16bee955ae52db",
     "technical/advanced-tracking/check_durable_workspace_browser.py": "1415697789c2147576182aac2827c05abd72a861",
-    "technical/advanced-tracking/check_workspace_journal.py": "e7bc7c73c37c9e61895329114c44cf48caf6a85b"
+    "technical/advanced-tracking/check_workspace_journal.py": "e7bc7c73c37c9e61895329114c44cf48caf6a85b",
+    "technical/advanced-tracking/workout_journal_fixture.py": "b95fd4df3df6eb4afa1f7e7d99bb162e58b255b4"
   }
 }

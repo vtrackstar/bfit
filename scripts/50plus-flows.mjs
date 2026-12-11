@@ -46,7 +46,11 @@ try{
   const captions=await p.locator('.evidence figcaption').allInnerTexts();
   assert.equal(captions.length,2);
   assert.match(captions[0],/^BFit illustration of how muscle fibers may adapt to resistance training\.$/i);
-  assert.match(captions[1],/^BFit diagram comparing the supporting structures inside bone\.$/i);
+  assert.match(captions[1],/^Conceptual BFit diagram of connected structures inside bone; not to scale or a diagnostic image\. Bone biology reference \(new tab\)\.$/i);
+  const bone=p.locator('.evidence figure').filter({has:p.locator('svg[aria-labelledby="bone-title bone-desc"]')});
+  assert.equal(await bone.count(),1);
+  assert.match(await bone.locator('#bone-desc').textContent(),/three-dimensional network of plates and rods/i);
+  assert.equal(await bone.locator('figcaption a[href^="https://"]').count(),1);
   assert.ok(captions.every(text=>!/(?:not a|not an|isn't|doesn't)/i.test(text)),'Captions should identify what the illustration shows directly');
   assert.equal(await p.locator('a[href*="39405023"]').count()>=1,true);
   assert.equal(await p.locator('a[href*="28975661"]').count()>=1,true);
