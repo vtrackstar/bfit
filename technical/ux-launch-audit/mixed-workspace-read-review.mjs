@@ -98,3 +98,73 @@ export function mountMixedWorkspaceReview({root,bridge,isCurrent}){
  if(!current())invalidate();
  return Object.freeze({review,invalidate});
 }
+
+// Browser host lifecycle boundary for an independently authenticated read.
+// The server-owned adapters must resolve the current account and authoritative
+// head, verify the export's provenance, and emit every identity/session change.
+// This module cannot authenticate a user or admit customer functionality.
+// Never pass raw tokens or a client-selected account into this interface.
+export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExport,subscribe,clock=Date.now}){
+ require(root?.ownerDocument?.defaultView&&[resolveContext,loadVerifiedExport,subscribe,clock].every(x=>typeof x==="function"));
+ const doc=root.ownerDocument,win=doc.defaultView;
+ let generation=0,view=null,closed=false,timer=null,active=null,controller=null;
+ const contextOk=c=>exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&headOk(c.head)&&c.releaseAdmission===false&&Number.isSafeInteger(c.validUntilMs)&&Number.isSafeInteger(c.checkedAtMs);
+ function valid(c){
+  const now=clock();
+  return contextOk(c)&&Number.isSafeInteger(now)&&c.checkedAtMs<=now&&now-c.checkedAtMs<=300000&&now<c.validUntilMs&&c.validUntilMs-c.checkedAtMs<=300000;
+ }
+ const sameIdentity=(a,b)=>a.account===b.account&&a.subject===b.subject&&a.session===b.session&&same(a.head,b.head);
+ function notice(text){const p=doc.createElement("p");p.setAttribute("role","status");p.textContent=text;root.replaceChildren(p);}
+ function invalidate(){
+  generation++;controller?.abort();controller=null;active=null;
+  if(timer!==null){win.clearTimeout(timer);timer=null;}
+  view?.invalidate();view=null;
+  notice("Training review closed. Sign in and review again if needed.");
+ }
+ function isCurrent(){
+  try{return !closed&&active!==null&&valid(active)&&doc.visibilityState==="visible";}catch{return false;}
+ }
+ function schedule(){
+  if(timer!==null)win.clearTimeout(timer);
+  timer=win.setTimeout(()=>{timer=null;invalidate();},Math.max(0,Math.min(active.validUntilMs,active.checkedAtMs+300000)-clock()));
+ }
+ const onHide=()=>{if(doc.visibilityState!=="visible")invalidate();};
+ const onPageHide=()=>invalidate();
+ // All session changes invalidate, including token refresh. Never auto-reopen
+ // or retain a previous account's report while reauthenticating.
+ const unsubscribe=subscribe(()=>{if(!closed)invalidate();});
+ require(typeof unsubscribe==="function");
+ doc.addEventListener("visibilitychange",onHide);
+ win.addEventListener("pagehide",onPageHide);
+ notice("Review your saved training when signed in.");
+ async function open(){
+  if(closed)return false;
+  invalidate();const g=generation;
+  if(doc.visibilityState!=="visible")return false;
+  const abort=new AbortController();controller=abort;
+  notice("Checking your account and saved training…");
+  try{
+   const first=structuredClone(await resolveContext({signal:abort.signal}));
+   require(g===generation&&!closed&&valid(first));
+   // The trusted adapter receives no arbitrary account selector from UI.
+   const packet=await loadVerifiedExport({signal:abort.signal});
+   require(g===generation&&!closed);
+   const after=structuredClone(await resolveContext({signal:abort.signal}));
+   require(g===generation&&valid(after)&&sameIdentity(first,after)&&after.checkedAtMs>=first.checkedAtMs);
+   const bridge=await createMixedWorkspaceReadReview(packet,{account:after.account,subject:after.subject,head:after.head});
+   require(g===generation&&valid(after)&&doc.visibilityState==="visible");
+   active=after;schedule();
+   view=mountMixedWorkspaceReview({root,bridge,isCurrent});
+   return true;
+  }catch{
+   if(g===generation){invalidate();notice("Saved training could not be verified. No records were changed.");}
+   return false;
+  }finally{if(g===generation)controller=null;}
+ }
+ function dispose(){
+  if(closed)return;
+  closed=true;invalidate();unsubscribe();
+  doc.removeEventListener("visibilitychange",onHide);win.removeEventListener("pagehide",onPageHide);
+ }
+ return Object.freeze({open,invalidate,dispose,releaseAdmission:false,trainingAuthorized:false});
+}
