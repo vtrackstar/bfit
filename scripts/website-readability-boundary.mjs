@@ -8,6 +8,65 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
 const pages=['index.html','start/index.html','services/index.html'];
 const allow=[...pages,'docs/audit/WEBSITE-MOBILE-READABILITY-2026-12-11.md','scripts/website-readability-boundary.mjs','scripts/sync-program-catalog.mjs','.github/workflows/website-readability-boundary.yml'].sort();
 assert.deepEqual(git('diff','--name-only',base,'HEAD').trim().split('\n').sort(),allow,'Unexpected changed path; stop and review app isolation');
+const routes=[
+  [
+    "I’m new to strength training",
+    "foundation/example-week.html",
+    "learn"
+  ],
+  [
+    "I want to understand how my body moves",
+    "mobility/example-week.html",
+    "learn"
+  ],
+  [
+    "I want to understand running",
+    "run-strong/example-week.html",
+    "learn"
+  ],
+  [
+    "I want to understand why I get tired",
+    "conditioning/example-week.html",
+    "learn"
+  ],
+  [
+    "I spend a lot of time gaming",
+    "gamer-fit/walkthrough.html",
+    "book-chapter-1"
+  ],
+  [
+    "I want to start lifting weights",
+    "foundation/example-week.html",
+    "book-chapter-3"
+  ],
+  [
+    "I have a busy workweek",
+    "foundation/example-week.html",
+    "week"
+  ],
+  [
+    "I’m 50 or older and want to stay active",
+    "50-plus/example-week.html",
+    "week"
+  ],
+  [
+    "I want to become more athletic",
+    "athleticism/example-week.html",
+    "athletic-quality-map"
+  ]
+];
+function normalizeStart(x){
+ for(const [heading,file,fragment] of routes){
+  const prefix='<article><h3>'+heading+'</h3>',i=x.indexOf(prefix),end=x.indexOf('</article>',i);
+  assert.ok(i>=0&&end>i,'Missing start article '+heading);
+  const a=x.slice(i,end),href='href="../guides/'+file+'#'+fragment+'"';
+  assert.equal(a.split(href).length,2,'Expected exactly one reviewed shortcut: '+heading);
+  const guide=fs.readFileSync('guides/'+file,'utf8');
+  assert.ok(guide.includes('id="'+fragment+'"'),'Missing destination '+file+'#'+fragment);
+  x=x.slice(0,i)+a.replace(href,'href="../guides/'+file+'"')+x.slice(end);
+ }
+ return x;
+}
 const tags=x=>[...x.matchAll(/<[^>]+>/g)].map(m=>m[0]).filter(t=>!/^<\/?strong>$/.test(t));
 const blocks=x=>[...x.matchAll(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi)].map(m=>m[0]);
 const app=x=>[...x.matchAll(/<a\b[^>]*data-app-guide[^>]*>[\s\S]*?<\/a>|<article\b[^>]*data-bfit-app-path[^>]*>[\s\S]*?<\/article>/g)].map(m=>m[0]);
@@ -15,7 +74,7 @@ const words=x=>x.replace(/<!--[\s\S]*?-->|<(script|style|svg|template)\b[^>]*>[\
 let before=0,after=0;
 for(const p of pages){
  const old=git('show',base+':'+p),now=fs.readFileSync(p,'utf8');
- assert.deepEqual(tags(now),tags(old),p+' structure, links and IDs');
+ assert.deepEqual(tags(p==='start/index.html'?normalizeStart(now):now),tags(old),p+' structure, links and IDs');
  assert.deepEqual(blocks(now),blocks(old),p+' scripts/styles');
  assert.deepEqual(app(now),app(old),p+' generated app entry');
  const a=words(old),b=words(now);
@@ -33,4 +92,4 @@ const preview='docs/paid-catalog-preview/index.html';
 assert.equal(fs.readFileSync(preview,'utf8'),git('show',base+':'+preview),'Paid preview changed');
 execFileSync(process.execPath,[generator,'--check'],{stdio:'inherit'});
 
-console.log('PASS exact website-only scope; app fingerprint inputs unchanged; static structure and app entry preserved');
+console.log('PASS exact website-only scope; app fingerprint inputs unchanged; static structure, nine reviewed shortcuts and app entry preserved');
