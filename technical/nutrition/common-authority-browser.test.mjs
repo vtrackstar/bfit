@@ -32,7 +32,8 @@ try{
   await habit.getByRole("button",{name:"Choose this habit: Pack a meal or snack"}).click();
   await habit.locator("#add-habit").click();
   await habit.getByRole("button",{name:"Mark done: Pack a meal or snack"}).click();
-  await habit.getByText("Done",{exact:true}).first().waitFor();
+  await habit.locator("#status").getByText("Check-in recorded.",{exact:true}).waitFor();
+  await habit.getByRole("button",{name:"Mark done: Pack a meal or snack"}).and(habit.locator('[aria-pressed="true"]')).waitFor();
   await ui.reload();
   await diary.getByText("Fictional persistent lunch",{exact:true}).waitFor();
   await ui.locator("#summary-tab").click();
