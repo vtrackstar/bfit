@@ -3,7 +3,7 @@ import os,unittest
 from pathlib import Path
 import psycopg
 from .store import connect
-from .provider_enrollment_session_candidate import enroll_current_session
+from .provider_enrollment_session_candidate import enroll_current_session,inspect_current_session
 ROOT=Path(__file__).resolve().parents[1]/"provider-sandbox"/"supabase"/"migrations"
 A="11111111-1111-4111-8111-111111111111"
 B="22222222-2222-4222-8222-222222222222"
@@ -41,9 +41,10 @@ class CurrentSessionEnrollmentTests(unittest.TestCase):
             db.execute("GRANT EXECUTE ON FUNCTION bfit_account.fixture_session_fence(uuid,uuid) TO bfit_account_enroller")
             db.execute("INSERT INTO auth.users VALUES (%s,now(),false,NULL,NULL),(%s,now(),false,NULL,NULL)",(A,B))
             db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(S,A))
-            def run(subject=A,session=S,explicit=True,fictional=True):
+            def run(subject=A,session=S,explicit=True,fictional=True,inspect=False):
                 p=dict(verified=True,iss=CONFIG["issuer"],aud="authenticated",sub=subject,iat=900,exp=1100,session_id=session,alg="ES256")
-                return enroll_current_session(db,"fixture.synthetic.proof",CONFIG,lambda *a,**k:p,1000,explicit=explicit,fictional=fictional)
+                args=(db,"fixture.synthetic.proof",CONFIG,lambda *a,**k:p,1000)
+                return inspect_current_session(*args,fictional=fictional) if inspect else enroll_current_session(*args,explicit=explicit,fictional=fictional)
             def role(name):
                 db.execute("RESET ROLE")
                 db.execute("SET LOCAL ROLE "+name)
@@ -53,14 +54,25 @@ class CurrentSessionEnrollmentTests(unittest.TestCase):
             self.assertEqual(run(session=B)["status"],"unavailable")
             self.assertEqual(run(explicit=False)["status"],"unavailable")
             self.assertEqual(run(fictional=False)["status"],"unavailable")
+            self.assertEqual(run(inspect=True)["status"],"unavailable","sign-in cannot create an account")
+            db.execute("RESET ROLE")
+            self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],0)
+            role("bfit_account_enroller")
             first=run()
             self.assertEqual(first["status"],"fictional-account-ready")
             self.assertEqual(first,run())
+            self.assertEqual(first,run(inspect=True))
+            self.assertEqual(run(B,inspect=True)["status"],"unavailable")
             self.assertFalse(first["uploadAuthorized"])
             self.assertFalse(first["productionEnabled"])
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],0)
             db.execute("RESET ROLE")
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],1)
+            with db.transaction(force_rollback=True):
+                db.execute("UPDATE bfit_account.identity SET lifecycle='paused',revision=2 WHERE auth_subject=%s",(A,))
+                role("bfit_account_enroller")
+                self.assertEqual(run(inspect=True)["status"],"unavailable")
+                self.assertEqual(run()["status"],"unavailable")
             for changed in ("email_confirmed_at=NULL","is_anonymous=true","deleted_at=now()","banned_until=now()+interval '1 hour'"):
                 with db.transaction(force_rollback=True):
                     db.execute("UPDATE auth.users SET "+changed+" WHERE id=%s",(A,))
@@ -70,6 +82,18 @@ class CurrentSessionEnrollmentTests(unittest.TestCase):
                 db.execute("UPDATE auth.sessions SET not_after=now()-interval '1 minute' WHERE id=%s",(S,))
                 role("bfit_account_enroller")
                 self.assertEqual(run()["status"],"unavailable")
+            # Force the second fence to fail in this local test. A new
+            # mapping must not survive a failed final proof.
+            with db.transaction(force_rollback=True):
+                db.execute("DELETE FROM bfit_account.identity WHERE auth_subject=%s",(A,))
+                db.execute("CREATE SEQUENCE bfit_account.fixture_fence_calls")
+                db.execute("""CREATE OR REPLACE FUNCTION bfit_account.fixture_session_fence(subject uuid,sid uuid)
+                  RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $
+                    SELECT nextval('bfit_account.fixture_fence_calls'::regclass)=1 $""")
+                role("bfit_account_enroller")
+                self.assertEqual(run()["status"],"unavailable")
+                db.execute("RESET ROLE")
+                self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],0)
             db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
             role("bfit_account_enroller")
             self.assertEqual(run()["status"],"unavailable")
