@@ -69,6 +69,9 @@ for(const name of ["full-session-preview.html","diary-preview.html","habit-previ
  }
  if(name==="habit-preview.html")html=replace(html,'Sample only. Use made-up information. Nothing is saved after you reload, and no reminders are sent.','Private test only. Use fictional entries. Habits stay on this device. No reminders.');
 
+ // Make primary navigation touch-friendly without changing shared global CSS.
+ const touchCSS=name==="full-session-preview.html"?'main > a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:4px 0}':name==="diary-preview.html"?'main > a,main > .row > a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:4px 0}.check{min-height:44px}.check input{flex:0 0 24px;min-width:24px;width:24px;padding:0}':'main > a,main > p > a,.jump{display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;padding:6px}.days input{flex:0 0 24px;min-width:24px;width:24px;padding:0}';
+ html=replace(html,'</style>',touchCSS+'\n</style>');
  put("nutrition/"+name,html);
 }
 let shell=get("app/shell.mjs");
