@@ -1,19 +1,20 @@
 // Real locked driver, four restricted logins, sealed native browser sources.
 // Disposable CI only, never connects to provider or accepts production data.
 import assert from "node:assert/strict";
-import {readFileSync,mkdtempSync,rmSync} from "node:fs";
-import {DatabaseSync} from "node:sqlite";
-import {createEdgeConfirmationStore} from "./customer-edge-confirmation-store.mjs";
-import {createCustomerCredentialVault} from "./customer-credential-vault-candidate.mjs";
+import {readFileSync} from "node:fs";
+
+
+
 import {createCustomerSessionResolver} from "./customer-session-resolver-candidate.mjs";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {Client} from "jsr:@db/postgres@0.19.5";
+import {createHostedState} from "./customer-hosted-state-store.mjs";
 import {createCustomerDenoDriver} from "./customer-deno-driver-candidate.mjs";
 import process from "node:process";
 import {Buffer} from "node:buffer";
 import {createEstablishedSignIn} from "./customer-established-signin-candidate.mjs";
-import {createCustomerPkceFlowStore} from "./customer-pkce-flow-store.mjs";
+
 import {createCustomerEdgeTransactions} from "./customer-edge-transaction-candidate.mjs";
 import {createCustomerEdgeService} from "./customer-edge-service-candidate.mjs";
 import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
@@ -27,26 +28,23 @@ const root=process.env.RUNNER_TEMP;
 const {createRequestSnapshotReview}=await import(pathToFileURL(join(root,"bfit-request-clock-native-review-candidate","review.mjs")).href);
 const {replayStrength}=await import(pathToFileURL(join(root,"bfit-portable-increment-replay-candidate","strength-replay.mjs")).href);
 const ca=readFileSync(join(root,"bfit-subset-tls","root.crt"),"utf8");
-const names={control:"bfit_customer_control_login",receipt:"bfit_customer_receipt_login",history:"bfit_customer_history_login",writer:"bfit_customer_native_write_login"};
+const names={control:"bfit_customer_control_login",receipt:"bfit_customer_receipt_login",history:"bfit_customer_history_login",writer:"bfit_customer_native_write_login",state:"bfit_customer_state_login"};
 const project="plymigufepnnlzgybpuh";
 const lanes=[];
 const FixtureClient=class extends Client{
  constructor(options){
   const lane=Object.keys(names).find(k=>options.user===names[k]+"."+project);
   assert(lane);lanes.push(lane);
-  super({...options,hostname:"bfit-db-fixture.test",port:5432,database:"bfit_synthetic",user:"bfit_lane_fixture_"+lane});
+  super({...options,hostname:"bfit-db-fixture.test",port:5432,database:"bfit_synthetic",user:lane==="state"?"bfit_customer_state_login":"bfit_lane_fixture_"+lane});
  }
 };
 const connect=createCustomerDenoDriver({enabled:true,Client:FixtureClient,readLane:lane=>({host:"aws-2-us-east-1.pooler.supabase.com",port:6543,database:"postgres",user:names[lane]+"."+project,password:passwords[lane],ca})});
 const transactions=createCustomerEdgeTransactions({enabled:true,connectLane:connect});
 const hold={status:"review-required",releaseAdmission:false};
-let cookie="a".repeat(64),ref=await sha(cookie);
-const dir=mkdtempSync(join(root,"bfit-direct-confirmation-")),db=new DatabaseSync(join(dir,"confirmation.sqlite"));
-const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)};}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
-const confirmations=createEdgeConfirmationStore({storage});
-let account=null,at=packet.fixtureClock,sessionLive=true;
+let cookie=null,ref=null,account=null,at=packet.fixtureClock,sessionLive=true;
 const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-const vault=createCustomerCredentialVault({storage,key});
+const flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
+const {vault,confirmations,flows}=createHostedState({connectLane:connect,key,flowKey});
 const enc=v=>Buffer.from(JSON.stringify(v)).toString("base64url");
 const authorization="Bearer "+enc({alg:"ES256"})+"."+enc(claims)+".fictional";
 let providerCalls=0,liveChecks=0;
@@ -70,7 +68,7 @@ const reviewTransition=async(e,body)=>{
  const r=await reviewMilestoneTransition({key:v.key,prior,next,replayNative:({prior,entry})=>replayStrength(v.key,prior,entry,at),fictional:true});
  return r.status==="milestone-transition-reviewed";
 };
-const service=createCustomerEdgeService({enabled:true,transactions,resolveSession:async token=>token===ref&&sessionLive?(account===null?{account:null,claims}:await resolver(token)):null,consumeConfirmation:confirmations.consume,reviewNative:source,reviewTransition});
+const service=createCustomerEdgeService({enabled:true,transactions,resolveSession:async token=>token===ref&&sessionLive?await resolver(token):null,consumeConfirmation:confirmations.consume,reviewNative:source,reviewTransition});
 const http=createCustomerEdgeHttp({enabled:true,service});
 const origin="https://bfit-app.trainwithbfit.workers.dev";
 const call=async p=>{
@@ -80,19 +78,15 @@ const call=async p=>{
  const v=await response.json();assert.equal(response.status,v.status==="review-required"?409:200);return v;
 };
 const confirm=async p=>{const ticket=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:p.operation,requestDigest:await sha(JSON.stringify(p))},{explicit:true});assert(ticket);return {...p,confirmation:ticket};};
-const enrolled=await call(await confirm({operation:"enroll",explicit:true}));assert.equal(enrolled.status,"account-ready");
-account=enrolled.accountId;
-// Use actual private PKCE exchange/bootstrap candidate for the established
-// account. Provider network and initial account enrollment are simulated.
-const flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
-const flows=createCustomerPkceFlowStore({storage,key:flowKey});
-assert.equal(await flows.begin({kind:"established-sign-in"}),null);
-const flow=await flows.begin({explicit:true,kind:"established-sign-in"});assert(flow);
+assert.equal(await flows.begin({kind:"first-enrollment"}),null);
+const flow=await flows.begin({explicit:true,kind:"first-enrollment"});assert(flow);
 const flowRef=flow.state,browserProof=flow.cookie.split(";")[0].split("=")[1],code=crypto.randomUUID();
-const reopened=createCustomerPkceFlowStore({storage,key:flowKey});
+const reopened=createHostedState({connectLane:connect,key,flowKey}).flows;
 assert.equal(await reopened.consume(flowRef,"f".repeat(64)),null);
+let enrolled=null;
 const signin=createEstablishedSignIn({enabled:true,publishableKey:"sb_publishable_fixture-only",vault,
- consumeFlow:reopened.consume,
+ consumeFlow:reopened.consume,allowFirstEnrollment:true,
+ enrollFirst:async c=>{enrolled=await transactions.control({claims:c,name:"enroll",args:[true]});return enrolled.status==="account-ready"?enrolled.accountId:null;},
  accountForSubject:async c=>{const r=await transactions.control({claims:c,name:"own-account",args:[]});return r.status==="own-account-verified"?r.accountId:null;},
  verifyLive:async(b,c)=>{const r=await transactions.control({claims:c,name:"control",args:[b.account,"inspect",null,null,null,false]});return r.status==="account-state"&&["active","paused"].includes(r.lifecycle);},
  fetcher:async(url,opts)=>{
@@ -104,11 +98,11 @@ const signin=createEstablishedSignIn({enabled:true,publishableKey:"sb_publishabl
   assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,authorization);
   return new Response(JSON.stringify({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
  }});
-const signed=await signin({code,flowRef,browserProof});assert(signed);
+const signed=await signin({code,flowRef,browserProof});assert(signed);assert.equal(enrolled.status,"account-ready");account=enrolled.accountId;
 cookie=signed.cookie.split(";")[0].split("=")[1];ref=await sha(cookie);
 assert.equal(await signin({code,flowRef,browserProof}),null);
 assert.deepEqual(await resolver(ref),{account,claims});
-assert(!readFileSync(join(dir,"confirmation.sqlite")).includes(Buffer.from(authorization)));
+assert.equal((await vault.binding(ref)).account,account);
 const state=enrolled.consent;
 const enabled=await call(await confirm({operation:"enable-sync",account,identityRevision:state.identityRevision,consentRevision:state.consentRevision,epoch:state.epoch,explicit:true}));
 assert.equal(enabled.enabled,true);
@@ -138,6 +132,6 @@ assert(await vault.revoke(ref));
 assert.equal(await resolver(ref),null);
 assert.deepEqual(await call(nextReceipt),hold);
 sessionLive=false;
-db.close();rmSync(dir,{recursive:true,force:true});
-assert.equal(new Set(lanes).size,4);
-console.log("BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS; locked_native_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; enrollment_bootstrap=simulated; established_signin=integrated; pkce_flow=sqlite; provider=simulated; encrypted_session=sqlite; live_fence=postgres; confirmation=sqlite; transport=fetch; hosted=false");
+
+assert.equal(new Set(lanes).size,5);
+console.log("BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS; locked_native_driver=true; tls=true; five_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; enrollment_bootstrap=real_sql; pkce_flow=postgres; provider=simulated; encrypted_session=postgres; live_fence=postgres; confirmation=postgres; transport=fetch; hosted=false");
