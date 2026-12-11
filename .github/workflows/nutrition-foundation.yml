@@ -31,6 +31,7 @@ jobs:
           node --check technical/nutrition/habit-preview.mjs
           node technical/nutrition/diary-history.test.mjs
           node technical/nutrition/nutrition-local-adapter.test.mjs
+          node technical/nutrition/nutrition-authority-bridge.test.mjs
           node technical/nutrition/shared-session.test.mjs
           node technical/nutrition/nutrition-backup-review.test.mjs
           node technical/nutrition/offline-preview-inventory.test.mjs
