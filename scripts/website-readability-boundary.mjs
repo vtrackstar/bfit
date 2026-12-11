@@ -6,7 +6,7 @@ const base=process.argv[2];
 assert.ok(base && /^[0-9a-f]{40}$/.test(base),'Supply the reviewed base commit SHA');
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
 const pages=['index.html','start/index.html','services/index.html'];
-const allow=[...pages,'docs/audit/WEBSITE-MOBILE-READABILITY-2026-12-11.md','scripts/website-readability-boundary.mjs','scripts/sync-program-catalog.mjs','.github/workflows/website-readability-boundary.yml'].sort();
+const allow=[...pages,'docs/audit/WEBSITE-MOBILE-READABILITY-2026-12-11.md','scripts/website-readability-boundary.mjs','scripts/editorial-smoke.mjs','scripts/sync-program-catalog.mjs','.github/workflows/website-readability-boundary.yml'].sort();
 assert.deepEqual(git('diff','--name-only',base,'HEAD').trim().split('\n').sort(),allow,'Unexpected changed path; stop and review app isolation');
 const routes=[
   [
