@@ -1,3 +1,4 @@
+import {complexKey,complexOwns} from './complex-workspace-ownership.fixture.mjs';
 // Workspace outer-version outbox; deliberately separate from the legacy inner-ledger queue.
 // Single pending semantic command per fixture browser/device scope. No network or credentials.
 const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
@@ -47,7 +48,7 @@ export function createWorkspaceOutbox(scope,{indexedDB:dbFactory=globalThis.inde
   try{return await new Promise((resolve,reject)=>{
    const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),q=store.get(key);let value,error;
    tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(error??tx.error??Error("aborted"));
-   q.onsuccess=()=>{const online=q.result??null,b=store.get(batchKey);b.onsuccess=()=>{try{if(action.type==="reserve"&&b.result!=null)throw Error("Offline session owns this workspace.");value=transition(scope,online,action);if(action.type!=="read"){if(value===null)store.delete(key);else store.put(value,key);}}catch(e){error=e;tx.abort();}};};
+   const b=store.get(batchKey),c=store.get(complexKey(key));c.onsuccess=()=>{try{const online=q.result??null,complex=complexOwns(c.result);if(complex&&(online!==null||action.type==="reserve"))throw Error("Complex offline day owns this workspace.");if(action.type==="reserve"&&b.result!=null)throw Error("Offline session owns this workspace.");value=transition(scope,online,action);if(action.type!=="read"){if(value===null)store.delete(key);else store.put(value,key);}}catch(e){error=e;tx.abort();}};
   });}finally{db.close();}
  }
  return {read:()=>run({type:"read"}),reserve:(date,command)=>run({type:"reserve",date,command}),receipt:(id,receipt)=>run({type:"receipt",id,receipt}),conflict:(id,receipt)=>run({type:"conflict",id,receipt}),clear:(id,readVersion,confirmedConflict=false)=>run({type:"clear",id,readVersion,confirmedConflict})};
