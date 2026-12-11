@@ -1,5 +1,10 @@
 name: Combined nutrition application diagnostic
 on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/nutrition/**'
+      - '.github/workflows/combined-nutrition.yml'
   pull_request:
     paths:
       - 'technical/nutrition/**'
@@ -36,7 +41,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: fa1f16327f09442633daaa645ceefe1af47c0f62
+          ref: ${{ github.sha }}
           path: upstream-app
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -63,10 +68,7 @@ jobs:
         working-directory: upstream-app
         run: |
           set -euo pipefail
-          for step in assemble-local-app build-production-authority build-production-writer build-handoff-guarded-writer build-controller-integration build-migration-screen build-exact-route-transition build-common-safety-center build-transactional-guide-education build-transactional-glutes build-transactional-mobility build-transactional-conditioning build-transactional-remaining-routines build-consolidated-app-audit; do
-            node "technical/native-reliability/$step.mjs"
-          done
-          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+          node technical/native-reliability/run-local-app-build.mjs
       - name: Build nutrition extension and verify exact seal
         run: |
           node technical/nutrition/usda-live-test-review.mjs --fixture
