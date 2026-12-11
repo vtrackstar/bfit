@@ -9,11 +9,11 @@ const engine=process.env.BFIT_BROWSER||"chromium",type={chromium,firefox,webkit}
 const root="consolidated-nutrition-rehearsal",prefix="/bfit/app-rehearsal/",sha=b=>createHash("sha256").update(b).digest("hex");
 const inventory=JSON.parse(readFileSync(join(root,"app/package-inventory.json"),"utf8"));
 assert.equal(inventory.releaseAdmission,false);
-const bytes=new Map();let worker,disconnected=false,requests=0;
+const bytes=new Map();let worker,disconnected=false,requests=0;const disconnectedRequests=[];
 const server=createServer((req,res)=>{
  requests++;res.setHeader("Cache-Control","no-store");
  const u=new URL(req.url,"http://127.0.0.1");
- if(disconnected){res.writeHead(503);return res.end("Disconnected");}
+ if(disconnected){disconnectedRequests.push({method:req.method,path:u.pathname,query:u.search});res.writeHead(503);return res.end("Disconnected");}
  if(req.method!=="GET"||u.search||!u.pathname.startsWith(prefix)){res.writeHead(404);return res.end();}
  const path=u.pathname.slice(prefix.length);
  if(path==="training-worker-diagnostic.js"){res.setHeader("Content-Type","text/javascript");return res.end(worker);}
@@ -70,7 +70,7 @@ try{
  assert.equal(row.nutrition.diary.entries[0].item.nutrients.kcal,89);
  const preserved=s=>s.snapshot.rows.filter(([k])=>k!==key&&!k.startsWith("bfit-fixture-receipt:"));
  assert.deepEqual(preserved(after),preserved(before));assert.deepEqual(await cacheKeys(),installed);
- assert.equal(requests,networkStart,"No network server requests while disconnected");
+ assert.equal(requests,networkStart,"No network server requests while disconnected: "+JSON.stringify(disconnectedRequests));
  disconnected=false;await ctx.setOffline(false);await p.reload();
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
  assert.deepEqual(await read(),after,"Reconnect must not mutate or duplicate local records");
