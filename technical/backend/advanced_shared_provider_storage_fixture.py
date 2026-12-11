@@ -77,11 +77,14 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
         db.execute(MIGRATION.read_text());db.execute(ENROLLMENT.read_text())
         root=MIGRATION.parents[2]/"candidates"
         db.execute((root/"history_storage_candidate.sql").read_text());db.execute((root/"history_writer_role_candidate.sql").read_text())
+        for name in ("history_initial_role_candidate.sql","history_reader_role_candidate.sql","history_control_role_candidate.sql","history_erasure_role_candidate.sql"):
+            db.execute((root/name).read_text())
         db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(X,A,Y,B))
         for account in (X,Y):
             db.execute("INSERT INTO "+SCHEMA+".head(account_id,revision,digest) VALUES (%s,%s,%s)",(account,legacy_head[0],legacy_head[2]))
             db.execute("INSERT INTO "+SCHEMA+".anchor(account_id,revision,digest,body) VALUES (%s,1,%s,%s)",(account,legacy["digest"],Jsonb(legacy)))
             db.execute("INSERT INTO "+SCHEMA+".consent VALUES (%s,true,1,1)",(account,))
+            db.execute("INSERT INTO "+SCHEMA+".initial_receipt(account_id,intent,fingerprint,digest,revision) VALUES (%s,%s,%s,%s,1)",(account,"fixture-native-initial",raw_digest(legacy),legacy["digest"]))
             for e in prefix:
                 db.execute("INSERT INTO "+SCHEMA+".event VALUES (%s,%s,%s,%s,%s,%s,%s)",(account,e["revision"],"fixture-legacy-native",e["baseDigest"],e["nextDigest"],legacy_fingerprint(e),Jsonb(e)))
         def head(account=X):return db.execute("SELECT revision,generation,digest FROM "+SCHEMA+".head WHERE account_id=%s",(account,)).fetchone()
@@ -203,4 +206,10 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
             db.execute("DELETE FROM "+SCHEMA+".event WHERE account_id=%s AND revision=%s",(X,target["revision"]))
             deny(read)
         assert read()==(target,{r1["batchId"]:r1,r2["batchId"]:r2})
+        from .advanced_shared_provider_lifecycle_fixture import qualify_reader,qualify_erasure
+        receipts={r1["batchId"]:r1,r2["batchId"]:r2}
+        db.execute("SET LOCAL ROLE bfit_training_reader")
+        qualify_reader(db,read=read,head=head,legacy=legacy,target=target,receipts=receipts)
+        db.execute("RESET ROLE")
+        qualify_erasure(db,head=head,read=read,target=target,receipts=receipts,legacy_head=legacy_head)
     print("Provider table port: legacy revisions",legacy_head[0],";",len(items),"mixed events across two batches; prior receipt retry, both interruptions rolled back, changed retry denied, RLS rival denied, tamper and missing tail held; synthetic only")
