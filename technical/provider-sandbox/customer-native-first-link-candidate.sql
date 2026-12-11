@@ -49,7 +49,7 @@ BEGIN
  intent_value:='customer-native-link-v1:'||p_request::text;
  fp:=encode(sha256(convert_to(jsonb_build_array('customer-native-link-v1',p_account,p_request,sub,
  (current_setting('request.jwt.claims',true)::jsonb->>'session_id'),p_identity_revision,p_consent_revision,p_epoch,p_source_digest,h)::text,'UTF8')),'hex');
- body_value:=jsonb_build_object('revision',1,'digest',h,'rows',raw::jsonb);
+ body_value:=jsonb_build_object('domain','customer-native-initial-v1','revision',1,'digest',h,'rows',raw::jsonb);
  PERFORM set_config('bfit.training_subject',sub::text,true);
  PERFORM set_config('bfit.training_account',p_account::text,true);
  IF EXISTS(SELECT 1 FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id)
