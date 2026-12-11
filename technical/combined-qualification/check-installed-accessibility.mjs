@@ -12,7 +12,7 @@ const routes=[
  ["Conditioning","guides/build-your-conditioning/index.html"],["Keep Moving","guides/50-plus/progress/index.html"],
  ["Weekend Warrior","guides/weekend-warrior/index.html"],["Safety","app/safety-center.html"]
 ];
-const observations=[],readiness=[];let keyboardChecks=0,downloadTargetChecks=0;
+const observations=[],readiness=[],shellNameReview=[];let keyboardChecks=0,downloadTargetChecks=0;
 const snap=p=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
 // The shell's navigate() calls refresh({focus:true}). A hash change alone
 // is not proof that the redraw and deliberate content focus have finished.
@@ -27,12 +27,13 @@ async function measure(p,engine,route,width){
  const findings=await p.evaluate(()=>{
   const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("[hidden],[inert],[aria-hidden=true]");
   const label=e=>{const ref=(e.getAttribute("aria-labelledby")||"").split(/\s+/).filter(Boolean).map(id=>document.getElementById(id)?.textContent||"").join(" ");return (ref||e.getAttribute("aria-label")||[...(e.labels||[])].map(l=>l.textContent).join(" ")||((e.tagName==="BUTTON"||e.tagName==="A"||e.tagName==="SUMMARY")?e.innerText:"")||e.getAttribute("title")||(e.type==="button"||e.type==="submit"?e.value:"")||"").trim();};
-  const controls=[...document.querySelectorAll("button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[tabindex]")].filter(e=>visible(e)&&!e.disabled&&e.tabIndex>=0);
+  const selector="button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[tabindex]";
+  const all=[...document.querySelectorAll(selector)],controls=all.filter(e=>visible(e)&&!e.disabled&&e.tabIndex>=0);
   const candidates=[];
   const desc=e=>({tag:e.tagName.toLowerCase(),id:e.id.slice(0,100),type:e.getAttribute("type")||"",role:e.getAttribute("role")||""});
   for(const e of controls){
    const r=e.getBoundingClientRect(),s=getComputedStyle(e);
-   if(!label(e))candidates.push({...desc(e),kind:"accessible-name-review"});
+   if(!label(e))candidates.push({...desc(e),kind:"accessible-name-review",domIndex:all.indexOf(e)});
    if(r.width<24||r.height<24){
     const group=e.closest("label");const g=group?.getBoundingClientRect();
     if(!g||g.width<24||g.height<24)candidates.push({...desc(e),kind:"target-size-review",width:Math.round(r.width),height:Math.round(r.height)});
@@ -41,6 +42,21 @@ async function measure(p,engine,route,width){
   }
   return {controls:controls.length,viewport:innerWidth,scroll:document.documentElement.scrollWidth,headings:[...document.querySelectorAll("h1,h2,h3")].filter(visible).length,candidates:candidates.slice(0,80),candidateCount:candidates.length};
  });
+ // Inspect the actual accessibility tree for flagged shell buttons only,
+ // on a fixed fictional installed context. This is a diagnostic, not a
+ // replacement for screen-reader or human review.
+ if(tabs.includes(route)){
+  const controls=p.locator("button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[tabindex]");
+  for(const c of findings.candidates.filter(x=>x.kind==="accessible-name-review"&&x.tag==="button")){
+   const target=controls.nth(c.domIndex);
+   try{
+    const info=await target.evaluate(e=>({tag:e.tagName.toLowerCase(),type:e.getAttribute("type")||"",text:e.textContent.trim().slice(0,160),aria:e.getAttribute("aria-label"),title:e.getAttribute("title"),inDetails:!!e.closest("details:not([open])"),disabled:e.disabled,visible:e.getClientRects().length>0}));
+    if(info.tag!==c.tag||info.type!==c.type||info.disabled||!info.visible){shellNameReview.push({engine,route,width,status:"changed-before-review"});continue;}
+    const snapshot=(await target.ariaSnapshot({timeout:2000})).slice(0,500);
+    shellNameReview.push({engine,route,width,status:"reviewed",info,snapshot});
+   }catch{shellNameReview.push({engine,route,width,status:"unresolved"});}
+  }
+ }
  observations.push({engine,route,width,...findings});
 }
 try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
@@ -99,4 +115,5 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
 }}finally{await server.close();}
 const findings=observations.filter(x=>x.candidateCount||x.scroll>x.viewport+2||!x.headings);
+console.log(JSON.stringify({audit:"installed-shell-accessible-name-review",observations:shellNameReview,releaseAdmission:false}));
 console.log(JSON.stringify({audit:"installed-keyboard-and-responsive-review",keyboardChecks,downloadTargetChecks,routeReadinessFailures:readiness.filter(x=>!x.ready),screens:observations.length,engines:3,findings:findings.length,observations:findings,scope:"bounded keyboard behavior and heuristic name/target/overflow review; not WCAG certification; manual review required",releaseAdmission:false}));

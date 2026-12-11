@@ -4,6 +4,7 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/ux-launch-audit/build-combined-transition-review.mjs'
+      - 'technical/combined-qualification/check-installed-accessibility.mjs'
       - '.github/workflows/bfit-combined-transition-review.yml'
 permissions:
   contents: read
