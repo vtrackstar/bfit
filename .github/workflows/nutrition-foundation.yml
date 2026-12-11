@@ -64,7 +64,9 @@ jobs:
           ref: fa1f16327f09442633daaa645ceefe1af47c0f62
           path: .qa-upstream
           persist-credentials: false
-          sparse-checkout: technical/native-reliability/common-transaction.fixture.mjs
+          sparse-checkout: |
+            technical/native-reliability/common-transaction.fixture.mjs
+            technical/app-integration/training-sync-contract.mjs
           sparse-checkout-cone-mode: false
       - name: Install existing locked browser test toolchain
         run: |
@@ -82,3 +84,4 @@ jobs:
           node technical/nutrition/shared-session-browser.test.mjs
           node technical/nutrition/full-session-browser.test.mjs
           node technical/nutrition/common-authority-browser.test.mjs
+          node technical/nutrition/nutrition-sync-review.test.mjs
