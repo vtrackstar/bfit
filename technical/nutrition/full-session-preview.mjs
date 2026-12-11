@@ -9,9 +9,9 @@ else{
  window.bfitFullSample=Object.freeze({connect(child,domain){
   if(!Object.hasOwn(frames,domain)||frames[domain].contentWindow!==child)return null;
   return Object.freeze({read:()=>session.read(),apply:(expected,revision,command,context)=>{
-   const allowed=domain==="diary"?["diary","diary-with-library","save-library"]:["habit"];
+   const allowed=domain==="diary"?["diary","diary-with-library","save-library","favorite"]:["habit"];
    if(!allowed.includes(command?.type))return {ok:false,error:"wrong-domain"};
-   return session.apply(expected,revision,command,{today:date(),catalog:context?.catalog});
+   return session.apply(expected,revision,command,{today:date(),catalog:context?.catalog,foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))});
   }});
  }});
  function summary(){const b=session.read().bundle,d=date();$("food-count").textContent="Food entries today: "+b.nutrition.diary.entries.filter(e=>e.date===d).length;$("habit-count").textContent="Habit check-ins marked done: "+habitDay(b.habits,d).filter(h=>h.status==="done").length;}
