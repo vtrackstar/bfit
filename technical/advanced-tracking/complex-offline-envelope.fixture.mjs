@@ -1,4 +1,5 @@
 // Pure compare-and-swap envelope; persistence adapter must execute in one transaction.
+import {validateComplexDrafts,draftTransition,draftsAfterAppend} from './complex-offline-drafts.fixture.mjs';
 import {prepareComplexPackage,complexTransition} from './complex-offline-recording.fixture.mjs';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const time=x=>Number.isSafeInteger(x)&&x>=0;
@@ -11,7 +12,8 @@ export function complexEnvelopeTransition(scope,current,action){
   complexTransition(scope,e.package,{type:'read'});
   if(!time(e.lastObservedAt)||e.lastObservedAt<e.package.lastCaptureAt)throw Error('clock watermark');
  }
- if(action.type==='read')return copy(e);
+ let drafts=validateComplexDrafts(e.package,e.drafts??[]);
+ if(action.type==='read')return {...copy(e),drafts};
  if(action.expectedRevision!==e.revision||!Number.isSafeInteger(e.revision+1))throw Error('stale revision');
  let p=e.package,dayPaused=e.dayPaused,clockHeld=e.clockHeld,lastObservedAt=e.lastObservedAt;
  if(action.type==='prepare'){
@@ -19,7 +21,11 @@ export function complexEnvelopeTransition(scope,current,action){
   p=prepareComplexPackage({...action,scope});lastObservedAt=action.now;
  }else{
   if(p===null||action.packageId!==p.packageId)throw Error('no matching package');
-  if(action.type==='observe-clock'){
+  if(action.type==='save-draft'||action.type==='discard-draft'){
+   if(p.sealed)throw Error('sealed');
+   if(action.type==='save-draft'&&(dayPaused||clockHeld||p.paused.includes(action.draft?.sessionId)))throw Error('draft capture held');
+   drafts=draftTransition(p,drafts,action);
+  }else if(action.type==='observe-clock'){
    if(!time(action.now))throw Error('clock');
    if(action.now<lastObservedAt)clockHeld=true;
    else lastObservedAt=action.now;
@@ -35,11 +41,13 @@ export function complexEnvelopeTransition(scope,current,action){
     if(!time(action.now)||action.now<lastObservedAt||clockHeld)throw Error('capture clock held');
     if(dayPaused&&(action.kind==='start'||action.kind==='record'&&action.fields?.status!=='skipped'))throw Error('day safety paused');
     lastObservedAt=action.now;
+    drafts=draftsAfterAppend(drafts,action);
    }
+   if(['seal','discard-empty','clear'].includes(action.type)&&drafts.length)throw Error('review unfinished entries first');
    if(action.type==='resume'&&(dayPaused||clockHeld))throw Error('day or clock held');
    p=complexTransition(scope,p,action);
   }
  }
  if(p===null){dayPaused=false;clockHeld=false;lastObservedAt=null;}
- return {format:1,revision:e.revision+1,package:p,dayPaused,clockHeld,lastObservedAt};
+ return {format:1,revision:e.revision+1,package:p,dayPaused,clockHeld,lastObservedAt,drafts:validateComplexDrafts(p,drafts)};
 }
