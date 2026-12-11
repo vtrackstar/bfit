@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {findFoods,describeFood,searchPage} from "./food-search.mjs";
 import {scaleFood,scaleServing} from "./nutrition-core.mjs";
 const data=JSON.parse(readFileSync(new URL("./source-reviewed-foods.draft.json",import.meta.url),"utf8"));
-assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,33);
+assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,46);
 const foods=data.records.map(r=>{assert.equal(r.releaseAdmission,false);assert.equal(r.reviewStatus,"hold");return r.food;});
 assert.equal(findFoods(foods,"cilantro lime white rice")[0].food.id,"chipotle-white-rice");
 assert.equal(findFoods(foods,"banana raw")[0].food.id,"usda-173944");
@@ -20,8 +20,8 @@ console.log("Held food candidate and search validation passed; no public food ad
 
 const recents=[foods[5],foods[0],foods[2]];
 assert.deepEqual(searchPage(recents,"",{order:"input"}).rows.map(x=>x.food.id),recents.map(x=>x.id));
-const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,33);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
-assert.equal(searchPage(foods,"",{limit:3,offset:30}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
+const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,46);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
+assert.equal(searchPage(foods,"",{limit:3,offset:43}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
 
 assert.equal(findFoods(foods,"burrito tortilla")[0].food.nutrients.kcal,320);
 assert.equal(findFoods(foods,"chips regular")[0].food.nutrients.kcal,540);
@@ -34,3 +34,14 @@ assert.equal(scaleServing(grilled,1,"serving").nutrients.protein_g,38);
 assert.throws(()=>scaleServing(grilled,12,"piece"));
 assert.equal(findFoods(foods,"waffle fries medium")[0].food.nutrients.kcal,420);
 assert.equal(cfa.find(r=>r.food.id==="cfa-spicy-deluxe-pepper-jack").reviewStatus,"hold");
+
+const panda=data.records.filter(r=>r.food.id.startsWith("panda-"));
+assert.equal(panda.length,13);
+assert.deepEqual(panda.map(r=>r.historicalFastFoodRow),Array.from({length:13},(_,i)=>73+i));
+assert.equal(panda.filter(r=>Object.keys(r.historicalMacros).every(k=>r.historicalMacros[k]===r.food.nutrients[k])).length,13);
+const greens=panda.find(r=>r.food.id==="panda-super-greens-base").food;
+assert.equal(greens.nutrients.kcal,180);assert.ok(greens.basis.label.includes("10 oz"));
+const rangoon=panda.find(r=>r.food.id==="panda-cream-cheese-rangoon-3").food;
+assert.equal(scaleServing(rangoon,1,"serving").nutrients.kcal,190);
+assert.throws(()=>scaleServing(rangoon,3,"piece"));
+assert.ok(findFoods(foods,"panda orange chicken")[0].food.basis.label.includes("6.2 oz"));
