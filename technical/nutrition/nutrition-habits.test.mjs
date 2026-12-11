@@ -14,3 +14,13 @@ for(const h of library.habits){
 assert.equal(new Set(library.habits.map(h=>h.category)).size,7);
 for(const key of ["scope","safety","practice"])assert.ok(typeof library.guidance[key]==="string"&&library.guidance[key].length>0);
 console.log("34 nutrition templates passed structural/default checks; semantic review remains separate");
+const support=JSON.parse(readFileSync(new URL("./supporting-habits.draft.json",import.meta.url),"utf8"));
+assert.equal(support.status,"draft-disabled");assert.equal(support.habits.length,6);
+const supportIds=new Set();
+for(const h of support.habits){
+ assert.match(h.id,/^support-[0-9]+$/);assert.ok(!supportIds.has(h.id));supportIds.add(h.id);
+ assert.ok(["training","recovery","routine","reflection"].includes(h.reminderCategory));
+ assert.equal(h.reviewStatus,"draft");assert.equal(h.defaultReminder,false);
+ for(const key of ["title","action","why","cue","easier","next"])assert.ok(typeof h[key]==="string"&&h[key].trim()===h[key]&&h[key].length>0&&h[key].length<=260);
+}
+console.log("6 disabled supporting habits passed structural checks");
