@@ -10,7 +10,18 @@
     "sourceFingerprint": "cd001df0ffcf1e8c9900f4925ecba2a662be3b235a9055f4d9d0e472f880baa2",
     "privacyVerification": "Actual live record persistence and export; beta activation workflow requires successful public shell checks for local-record disclosure and no outbound or write requests during inspected shell interactions. Same browser/device, no cloud restore. No blanket privacy guarantee.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
-    "notes": [],
+    "notes": [
+      {
+        "title": "December 8, 2026 — First public app beta",
+        "description": "Follow available workouts, work toward your first push-up, pull-up, pistol squat or 5K, and review saved sessions in Progress. Use Learn to look up exercises and guides. This first beta requires internet; workouts stay in the browser where you save them. You can download a copy, but active restoration and offline training are not included in this release.",
+        "evidence": "Approved beta revision 57c12476ed0be723f9823e56e5272987a99599bc; config/bfit-app-guide.json release and available feature evidence; successful hosted verification https://github.com/vtrackstar/bfit/actions/runs/48184316732"
+      },
+      {
+        "title": "November 2026 — Training Hub foundations",
+        "description": "Before the app, BFit brought its training guides together in the Hub, added Your First 5K, improved beginner navigation and brought the exercise and movement library into the same site. This is a summary of earlier Hub updates, not a new app feature.",
+        "evidence": "CHANGELOG.md dated November 4, November 26 and November 27, 2026; historical Hub scope only."
+      }
+    ],
     "installScreenshots": [],
     "accessMode": "browser-only",
     "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — actual HTTPS 93 functional checks and three slow-start checks across Chromium, Firefox, WebKit; isolated test contexts. Physical-device testing deferred to beta."
