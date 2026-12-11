@@ -23,6 +23,8 @@ on:
       - 'technical/provider-sandbox/customer-edge-confirmation-store.mjs'
       - 'technical/provider-sandbox/check-customer-edge-confirmation-store.mjs'
       - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
+      - 'technical/provider-sandbox/customer-deno-driver-candidate.mjs'
+      - 'technical/provider-sandbox/customer-deno-driver.lock'
       - 'technical/provider-sandbox/customer-edge-driver-lock/**'
       - 'technical/provider-sandbox/check-customer-edge-native-replay.mjs'
       - 'technical/backend/customer_confirmation_store.py'
@@ -65,6 +67,7 @@ jobs:
       BFIT_CUSTOMER_SUBSET_SOURCE: '1'
       BFIT_CUSTOMER_SUBSET_SQL: '1'
       BFIT_DIRECT_EDGE_SERVICE_FIXTURE: '1'
+      BFIT_DIRECT_EDGE_SERVICE_RUNTIME: deno
       BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -90,7 +93,11 @@ jobs:
           umask 077
           mkdir "$RUNNER_TEMP/bfit-subset-tls"
           cd "$RUNNER_TEMP/bfit-subset-tls"
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout server.key -out server.crt 2>/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=BFit fixture root' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout root.key -out root.crt 2>/dev/null
+          openssl req -new -newkey rsa:2048 -nodes -subj '/CN=bfit-db-fixture.test' -keyout server.key -out server.csr 2>/dev/null
+          printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'subjectAltName=DNS:bfit-db-fixture.test' 'keyUsage=digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' > server.ext
+          openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 1 -extfile server.ext -out server.crt
+          echo '127.0.0.1 bfit-db-fixture.test' | sudo tee -a /etc/hosts >/dev/null
           docker cp server.crt "$PG_CONTAINER":/tmp/bfit-server.crt
           docker cp server.key "$PG_CONTAINER":/tmp/bfit-server.key
           docker exec -u root "$PG_CONTAINER" sh -c 'chown postgres:postgres /tmp/bfit-server.* && chmod 600 /tmp/bfit-server.key'
@@ -112,6 +119,10 @@ jobs:
           deno-version: v2.5.6
       - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-customer-edge-http.mjs
       - run: deno check --no-remote technical/provider-sandbox/customer-edge-service-candidate.mjs
+      - name: Cache exact locked native Deno driver
+        run: |
+          echo "DENO_DIR=$RUNNER_TEMP/bfit-deno-cache" >> "$GITHUB_ENV"
+          DENO_DIR="$RUNNER_TEMP/bfit-deno-cache" deno cache --lock=technical/provider-sandbox/customer-deno-driver.lock --frozen technical/provider-sandbox/customer-edge-driver-lock/check-deno-edge-service.fixture.mjs
       - name: Verify exact public guest package and build private review closure
         run: |
           python3 technical/combined-qualification/fetch-release2-guest-source.py
