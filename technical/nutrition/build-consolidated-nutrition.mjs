@@ -41,6 +41,8 @@ parent=replace(parent,'const persistent=new URLSearchParams(location.search).get
 parent=replace(parent,'const useReference=persistent&&new URLSearchParams(location.search).get("reference")==="1";','const useReference=true;');
 parent=replace(parent,'./.common-authority-test-only.mjs','../runtime/common-transaction.fixture.mjs');
 parent=replace(parent,'./.usda-device-test-only.json','./reference-candidates.json');
+// Exact cohort URLs are required for offline access; the worker verifies immutable bytes.
+parent=replace(parent,'fetch("./reference-candidates.json",{cache:"no-store"})','fetch("./reference-candidates.json")');
 parent=replace(parent,'if(current.status==="missing"){await authority.initializeFixture(indexedDB,true,[]);current=await inspect();}','// Existing app initialization is required; never seed training here.');
 parent=replace(parent,'}else session=openSampleSession("full-fictional-session");','}');
 put("nutrition/full-session-preview.mjs",parent);
