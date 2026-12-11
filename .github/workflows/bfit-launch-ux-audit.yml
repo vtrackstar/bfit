@@ -4,6 +4,9 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/ux-launch-audit/**'
+      - 'technical/app-integration/connected-account-preview.html.txt'
+      - 'technical/app-integration/check-connected-account-preview.mjs'
+      - 'technical/advanced-dashboard-fixture/index.html'
       - '.github/workflows/bfit-launch-ux-audit.yml'
 permissions:
   contents: read
@@ -17,6 +20,8 @@ jobs:
           persist-credentials: false
       - run: python -m pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.0
+      - run: node technical/app-integration/check-connected-account-preview.mjs
       - run: python technical/ux-launch-audit/audit_launch_ux.py "$RUNNER_TEMP/bfit-ux-evidence"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

@@ -16,6 +16,11 @@ try:
         page.goto(url)
         page.locator("#dashboard").wait_for(state="visible")
         assert page.locator("#calendar li").count()==7
+        assert page.locator("#calendar li").first.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)>=14&&e.getBoundingClientRect().width>=250")
+        assert page.locator("#calendar li").first.evaluate("e=>e.getBoundingClientRect().height>=44")
+        page.set_viewport_size({"width":768,"height":844})
+        assert page.locator("#calendar").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===7")
+        page.set_viewport_size({"width":320,"height":700})
         assert page.locator("#metrics .metric").count()==6
         assert page.locator("#metrics .metric:visible").count()==5
         assert page.locator("#comparison-detail").is_hidden()

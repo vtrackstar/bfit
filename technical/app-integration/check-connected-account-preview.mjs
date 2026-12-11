@@ -35,8 +35,11 @@ try{for(const width of [320,390,768,1366]){
  wrongReadback=false;await click("readback");await wait("settings");ck((await p.locator("#state").innerText()).includes("confirmed"),"receipt reconciled");
  await click("review");await p.waitForFunction(()=>document.querySelector("#status").textContent.includes("No changes"));ck(revision===1,"unchanged no write");
  ck(requests.filter(r=>r.name==="snapshot"&&r.method==="POST").length===1,"no duplicate submission");
+ ck(await p.locator("#exports").getAttribute("open")===null&&await p.locator("#privacy-settings").getAttribute("open")===null,"secondary actions initially collapsed");
+ await p.locator("#exports summary").focus();await p.keyboard.press("Enter");ck(await p.locator("#exportData").isVisible(),"keyboard opens download controls");
  await click("exportData");await wait("privacy");ck(await p.locator("#privacyConfirm").isDisabled(),"export confirmation required");await p.locator("#privacyConsent").check();await click("privacyConfirm");await wait("saveExport");ck((await p.locator("#status").innerText()).includes("ready"),"scoped export ready");await click("privacyCancel");await wait("settings");
  await click("pauseSync");await wait("privacy");await p.locator("#privacyConsent").check();await click("privacyConfirm");await wait("privacyReconcile");ck(await p.locator("#privacyConfirm").isDisabled()&&await p.locator("#privacyCancel").isDisabled(),"uncertain privacy action cannot repeat or cancel");await click("privacyReconcile");await wait("settings");ck(await p.locator("#review").isDisabled(),"paused blocks review");
+ await p.locator("#privacy-settings summary").click();ck(await p.locator("#deleteAccount").isVisible(),"explicit privacy section");
  await click("deleteAccount");await wait("privacy");await p.locator("#privacyConsent").check();await click("privacyConfirm");await wait("settings");ck((await p.locator("#state").innerText()).includes("Deletion review"),"deletion request not deletion");
  await click("disconnect");await wait("guest");ck((await p.locator("#status").innerText()).includes("not provider sign-out"),"disconnect truthful");
  ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"responsive");
@@ -44,4 +47,4 @@ try{for(const width of [320,390,768,1366]){
  ck(errors.length===0,"no unexpected requests or errors");
  await ctx.close();
 }}finally{await browser.close();}
-console.log(JSON.stringify({checks,scope:"connected account UI with intercepted synthetic HTTP; not actual backend or provider",releaseAdmission:false}));assert.equal(checks,72);
+console.log(JSON.stringify({checks,scope:"connected account UI with intercepted synthetic HTTP; not actual backend or provider",releaseAdmission:false}));assert.equal(checks,84);
