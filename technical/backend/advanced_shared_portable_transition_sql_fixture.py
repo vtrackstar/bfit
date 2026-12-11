@@ -42,6 +42,8 @@ def qualify_transition(db,inv,commands,scope):
         from .mixed_legacy_guard_package import package as lifecycle_package
         install_baseline(db)
         qualify_full_package(db)
+        from .advanced_shared_hosted_package_fixture import qualify_hosted_package
+        qualify_hosted_package(db)
         db.execute(lifecycle_package()[0])
         db.execute((root/"candidates/portable_mixed_append_fixture.sql").read_text())
         db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
