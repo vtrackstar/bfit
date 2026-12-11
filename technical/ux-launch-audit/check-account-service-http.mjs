@@ -40,4 +40,40 @@ r=await handler(new Request(origin+path+"sign-in",{headers:{"sec-fetch-site":"cr
 r=await handler(new Request(origin+path+"sign-in",{headers:{"sec-fetch-site":"same-origin"}}));ok(r.status===200);ok(pages===1);
 r=await send("sign-out",{explicit:true});ok((await r.json()).status==="signed-out");ok(outs===1);
 r=await send("context");ok((await r.json()).status==="account-unavailable");
+// A trusted adapter can still accidentally leak an upstream response. Only
+// canonical control payloads and exact opaque-cookie shapes may cross HTTP.
+let adapterReply;
+const controls=createAccountServiceHttp({origin,clock:()=>now,session:{
+ async start(){return adapterReply();},async signIn(){return new Response(null,{status:409});},
+ async resolveContext(){return null;},async loadVerifiedExport(){throw Error("unused");},async signOut(){return adapterReply();}
+}});
+const callControl=kind=>controls(new Request(origin+path+kind,{method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json"},body:JSON.stringify(kind==="start"?{intent:"sign-in"}:{explicit:true})}));
+const make=(payload,headers={},status=200)=>new Response(JSON.stringify(payload),{status,headers:{"content-type":"application/json","cache-control":"no-store",...headers}});
+for(const kind of ["start","sign-out"]){
+ const good={status:kind==="start"?"sign-in-ready":"signed-out",releaseAdmission:false};
+ adapterReply=()=>make({...good,providerCredential:"must-not-cross"});
+ r=await callControl(kind);ok(r.status===409);ok(!(await r.text()).includes("must-not-cross"));
+ adapterReply=()=>make(good,{"set-cookie":"provider-token=must-not-cross; Path=/"});
+ r=await callControl(kind);ok(r.status===409);ok(r.headers.get("set-cookie")===null);
+ adapterReply=()=>make(good,{"x-provider-token":"must-not-cross","access-control-allow-origin":"*"});
+ r=await callControl(kind);ok(r.status===200);ok(r.headers.get("x-provider-token")===null);ok(r.headers.get("access-control-allow-origin")===null);
+ adapterReply=()=>make(good,{"cache-control":"x-no-store"});
+ r=await callControl(kind);ok(r.status===409);
+ adapterReply=()=>make(good,{},201);
+ r=await callControl(kind);ok(r.status===409);
+ adapterReply=()=>make(good,{"location":"https://foreign.example/"});
+ r=await callControl(kind);ok(r.status===409);
+ adapterReply=()=>make({...good,extra:"x".repeat(1100)});
+ r=await callControl(kind);ok(r.status===409);
+}
+const flowCookie="__Host-bfit-flow="+"a".repeat(64)+"; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax";
+adapterReply=()=>make({status:"sign-in-ready",releaseAdmission:false},{"set-cookie":flowCookie});
+r=await callControl("start");ok(r.status===200);ok(r.headers.get("set-cookie")===flowCookie);
+adapterReply=()=>make({status:"sign-in-ready",releaseAdmission:false},{"set-cookie":flowCookie.replace("300","301")});
+r=await callControl("start");ok(r.status===409);
+const clearCookie="__Host-bfit-review=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict";
+adapterReply=()=>make({status:"review-required",releaseAdmission:false},{"set-cookie":clearCookie},409);
+r=await callControl("sign-out");ok(r.status===409);ok(r.headers.get("set-cookie")===clearCookie);
+adapterReply=()=>make({status:"signed-out",releaseAdmission:false},{"set-cookie":clearCookie+", unexpected=1"});
+r=await callControl("sign-out");ok(r.status===409);ok(r.headers.get("set-cookie")===null);
 console.log("BFIT_ACCOUNT_HTTP_CANDIDATE_PASS; assertions="+assertions+"; fictional_sessions=true; hosted=false");
