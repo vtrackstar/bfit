@@ -235,6 +235,39 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             with self.assertRaises(ReviewHold):reconstruct(rc=altered)
             print("BFIT_CUSTOMER_NATIVE_REPLAY_REVIEW_PASS; actual_sql_rows=true; rollback_only=true; hosted=false; releaseAdmission=false")
             print("BFIT_CUSTOMER_NATIVE_INCREMENT_PASS; real_postgres=true; rollback_only=true; hosted=false")
+            # Actual least-privilege gateway role, not a browser/public grant.
+            db.execute((ROOT.parents[1]/"customer-account-gateway-role-candidate.sql").read_text())
+            gateway="bfit_customer_control_gateway"
+            flags=db.execute("SELECT rolcanlogin,rolinherit,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,rolsuper FROM pg_roles WHERE rolname=%s",(gateway,)).fetchone()
+            self.assertTrue(all(v is False for v in flags.values()))
+            for role in ("anon","authenticated","service_role"):
+                self.assertFalse(db.execute("SELECT pg_has_role(%s,%s,'MEMBER') AS allowed",(role,gateway)).fetchone()["allowed"])
+            for sig in ("customer_session_subject()","customer_canonical_native(text)","customer_link_reviewed_native(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean)","customer_append_reviewed_native(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean)","customer_native_receipt(uuid,uuid,bigint,text,text,text)"):
+                self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(gateway,"bfit_account."+sig)).fetchone()["allowed"])
+            for table in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","bfit_training_candidate.head","bfit_training_candidate.anchor","bfit_training_candidate.event","bfit_training_candidate.initial_receipt"):
+                self.assertFalse(db.execute("SELECT has_table_privilege(%s,%s,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AS allowed",(gateway,table)).fetchone()["allowed"])
+                self.assertFalse(db.execute("SELECT has_any_column_privilege(%s,%s,'SELECT,INSERT,UPDATE,REFERENCES') AS allowed",(gateway,table)).fetchone()["allowed"])
+            def gateway_call(fn):
+                db.execute("SET LOCAL ROLE bfit_customer_control_gateway")
+                try:return fn()
+                finally:db.execute("RESET ROLE")
+            self.assertEqual(gateway_call(lambda:enroll(False)),held)
+            self.assertEqual(gateway_call(enroll)["accountId"],aid)
+            self.assertEqual(gateway_call(lambda:control(aid,"inspect")),control(aid,"inspect"))
+            self.assertEqual(gateway_call(lambda:control(B,"inspect")),held)
+            # A fresh token for the same current provider session is accepted;
+            # old/stale or changed-session claims cannot enter the control lane.
+            check(A,iat=t,exp=t+300)
+            self.assertEqual(gateway_call(lambda:control(aid,"inspect"))["status"],"account-state")
+            check(iat=t-301)
+            self.assertEqual(gateway_call(lambda:control(aid,"inspect")),held)
+            check(session_id=B)
+            self.assertEqual(gateway_call(enroll),held)
+            check(A)
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+            self.assertEqual(gateway_call(enroll),held)
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+            print("BFIT_CUSTOMER_CONTROL_GATEWAY_ROLE_PASS; real_postgres=true; simulated_claims=true; rollback_only=true; hosted=false")
             self.assertEqual(control(aid,"pause",initial,True),held)
             paused=control(aid,"pause",enabled,True)
             self.assertEqual(paused["lifecycle"],"paused")
