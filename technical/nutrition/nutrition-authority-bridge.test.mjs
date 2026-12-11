@@ -42,3 +42,8 @@ const frozen=prepareNutritionMutation(ctx,{...request,initialize:false,expectedB
 changing.action.entry.item.text="After";
 assert.equal(frozen.decide(storage).ok,true);
 assert.equal(projectNutrition(snap(),ctx).bundle.nutrition.diary.entries.find(e=>e.id==="n2").item.text,"Before");
+
+const fav={expectedRevision:1,expectedBundleRevision:2,receiptId:"12345678-1234-4123-8123-123456789abe",command:{type:"favorite",id:"sample-rice",version:"v1",value:true}};
+assert.throws(()=>prepareNutritionMutation(ctx,fav));
+const allowed={...ctx,favoriteSchemaAdmitted:true,foodRefs:[{id:"sample-rice",version:"v1"}]};
+const prepared=prepareNutritionMutation(allowed,fav);assert.equal(prepared.receipt.action,"nutrition:favorite");assert.ok(!JSON.stringify(prepared.receipt).includes("sample-rice"));assert.equal(prepared.decide(storage).ok,true);assert.equal(projectNutrition(snap(),allowed).bundle.nutrition.schema,2);assert.deepEqual(projectNutrition(snap(),allowed).bundle.nutrition.favorites,[{id:"sample-rice",version:"v1"}]);
