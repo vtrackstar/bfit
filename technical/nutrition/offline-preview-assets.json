@@ -4,7 +4,8 @@
   "releaseAdmission": false,
   "entries": [
     "technical/nutrition/diary-preview.html",
-    "technical/nutrition/habit-preview.html"
+    "technical/nutrition/habit-preview.html",
+    "technical/nutrition/nutrition-preview.html"
   ],
   "assets": [
     "assets/bfit-design.css",
@@ -17,11 +18,14 @@
     "technical/nutrition/habit-preview.mjs",
     "technical/nutrition/habit-core.mjs",
     "technical/nutrition/nutrition-habits.json",
-    "technical/nutrition/food-search.mjs"
+    "technical/nutrition/food-search.mjs",
+    "technical/nutrition/nutrition-preview.html"
   ],
   "optionalExistingNavigation": [
     "./",
-    "guides/understanding-macros/"
+    "guides/understanding-macros/",
+    "technical/nutrition/reminder-settings-preview.html",
+    "technical/nutrition/coach-share-preview.html"
   ],
   "exclude": [
     "supporting-habits.draft.json",
@@ -34,5 +38,5 @@
     "credentials",
     "source-reviewed-foods.draft.json"
   ],
-  "notes": "Candidate preview asset closure only. Existing app packager/worker and explicit approved content required before activation. No new cache or worker."
+  "notes": "Candidate preview asset closure only. Existing app packager/worker and explicit approved content required before activation. No new cache or worker. Optional settings and coach pages are online-only diagnostics, excluded from offline runtime closure; final offline UI must suppress unavailable links or provide clear fallback."
 }
