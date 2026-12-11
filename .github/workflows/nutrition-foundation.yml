@@ -87,6 +87,15 @@ jobs:
             technical/nutrition/diary-core.mjs
             technical/nutrition/nutrition-core.mjs
           sparse-checkout-cone-mode: false
+      - name: Read exact existing reminder policy
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: cec7ec76f6ca2d2371298c744863f27ea0376c92
+          path: .qa-reminder
+          persist-credentials: false
+          sparse-checkout: |
+            technical/habit-coaching/reminder-policy.mjs
+          sparse-checkout-cone-mode: false
       - name: Install existing locked browser test toolchain
         run: |
           test ! -e package.json && test ! -e package-lock.json
@@ -104,5 +113,6 @@ jobs:
           node technical/nutrition/full-session-browser.test.mjs
           node technical/nutrition/common-authority-browser.test.mjs
           node technical/nutrition/nutrition-sync-review.test.mjs
+          node technical/nutrition/reminder-policy-integration-review.test.mjs
           node technical/nutrition/legacy-reader-compatibility.test.mjs
           python3 technical/nutrition/nutrition_lifecycle_review_test.py
