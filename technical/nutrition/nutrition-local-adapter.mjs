@@ -31,7 +31,13 @@ export function transition(raw,owner,expectedBundleRevision,command,{today,catal
  const s=normalizeBundle(raw,owner);
  if(s.revision!==expectedBundleRevision||s.revision>=Number.MAX_SAFE_INTEGER)fail("stale");
  if(!command||typeof command!=="object")fail("command");
- if(command.type==="diary")s.nutrition.diary=applyDiary(s.nutrition.diary,s.nutrition.diary.revision,command.action);
+ if(command.type==="diary"||command.type==="diary-with-library"){
+  const diary=applyDiary(s.nutrition.diary,s.nutrition.diary.revision,command.action);
+  if(command.type==="diary-with-library"){
+   if(!Array.isArray(command.customFoods)||!Array.isArray(command.recipes))fail("library");
+   s.nutrition=validateEnvelope({...s.nutrition,diary,customFoods:command.customFoods,recipes:command.recipes},owner);
+  }else s.nutrition.diary=diary;
+ }
  else if(command.type==="habit"){
   // Practice-only candidate: refuse reminder scheduling until separate immediate suppression authority exists.
   if(command.action?.schedule?.remind!==undefined&&command.action.schedule.remind!==false)fail("reminders-disabled");
