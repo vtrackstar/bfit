@@ -94,3 +94,17 @@ jobs:
           path: consolidated-nutrition-rehearsal/
           if-no-files-found: error
           retention-days: 7
+      - name: Assemble qualified local desktop test handoff
+        run: |
+          mkdir -p local-device-test/application
+          cp -R consolidated-nutrition-rehearsal/. local-device-test/application/
+          cp technical/nutrition/local-device-rehearsal.mjs local-device-test/
+          cp upstream-app/technical/native-reliability/training-offline-worker-diagnostic.js local-device-test/
+          printf '%s\n' 'Requires Node.js 22 or newer. Extract the entire ZIP, open a terminal in the extracted folder, and run node local-device-rehearsal.mjs. Open http://127.0.0.1:8765. Use fictional records only. Select Prepare offline test before opening training and nutrition. Ctrl+C stops the local server. Do not expose or tunnel this listener. This is not a phone installation, account service or production build.' > local-device-test/START-HERE.txt
+      - name: Retain qualified local desktop test handoff
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-local-desktop-device-test
+          path: local-device-test/
+          if-no-files-found: error
+          retention-days: 7
