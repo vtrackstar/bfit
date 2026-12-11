@@ -190,3 +190,39 @@ assembly are still not implemented end-to-end. The existing QA codec only
 supports its constrained fictional native history and mixed fixture scope.
 No public activation, live database mutation, secret change or additional
 expense occurred in this review.
+
+
+## Latest owner arrival checkpoint — 2026-12-11
+
+This supersedes older descriptions of remote implementation status above,
+not their exact local setup or activation safeguards.
+
+- Preparation tooling: operator run 48831143871 passed (92 archive gate,
+  119 rehearsal, 33 entrypoint assertions). Refreshed artifact 16545283981
+  expires Dec 18 16:59:33 UTC, same verified inner ZIP SHA-256
+  1b6d5f7244922b0a2c2b3cb72def35f407bfe1f4f04b47ff20552d728f5a1855.
+  Do not repeat existing setup or download if the verified inner ZIP is
+  already available. Independent activation approval is still absent.
+- Private QA authentication composition: run 48834354136 both jobs PASS.
+  Durable SQLite/WebCrypto state, exchange, encrypted review session,
+  gated initiation and callback were tested with fictional delivery.
+  No actual email recipient, provider delivery, public login or customer
+  refresh handling has been qualified.
+- Account-mapped existing native writer fence: run 48835111525 all jobs
+  PASS, 49 local database tests. Customer-session and enrollment/consent
+  candidates: run 48836235792 all jobs PASS, 50 local database tests.
+- First customer-native history transaction: exact 52b2649e02f45733cbc9e78089b4aa8027ad6966,
+  run 48836712753 database job 150165345588 PASS, 50 tests including
+  BFIT_CUSTOMER_NATIVE_FIRST_LINK_PASS; contracts PASS; browser job still
+  running at this checkpoint. SQL is a private candidate, tested with
+  rollback-only simulated auth/role/table contracts, NOT deployed.
+- Remaining agent work: actual customer gateway and renewal, qualified
+  server-native review for first link, recurring hosted native/advanced
+  writes and reconciliation, customer shell/offline release assembly and
+  exact publication guard. Do not treat a local PASS as hosted readiness.
+- Owner arrival: reconcile prior nonsecret custody evidence; only if it is
+  missing, run the existing local preparation preflight from section 1.
+  Agent must independently qualify updated QA runtime and activation
+  archive before attended trial. Physical device checks follow qualified
+  pilot admission. Do not reset credentials or rerun completed setup.
+  No new expenses, actual customer data or public release changes.
