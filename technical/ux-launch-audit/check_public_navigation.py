@@ -27,30 +27,50 @@ def record(p,label,w):
 with sync_playwright() as pw:
     browser=pw.chromium.launch()
     for w in (320,390,768,1366):
-        ctx=browser.new_context(viewport={"width":w,"height":844},service_workers="block")
+        ctx=browser.new_context(viewport={"width":w,"height":844},timezone_id="America/New_York",service_workers="block")
         def route(r):
             if r.request.method not in ("GET","HEAD"):
                 remote_mutations.append(r.request.method);return r.abort()
             return r.continue_() if urlparse(r.request.url).netloc==urlparse(BASE).netloc else r.abort()
         ctx.route("**/*",route)
-        p=ctx.new_page();response=p.goto(HOME,wait_until="domcontentloaded");assert response and response.ok
+        p=ctx.new_page()
+        failures=[]
+        p.on("pageerror",lambda e:failures.append({"type":"pageerror","message":str(e)[:250]}))
+        p.on("response",lambda r:failures.append({"type":"http","path":urlparse(r.url).path,"status":r.status}) if r.status>=400 and urlparse(r.url).netloc==urlparse(BASE).netloc else None)
+        p.on("requestfailed",lambda r:failures.append({"type":"request","path":urlparse(r.url).path,"failure":r.failure}) if urlparse(r.url).netloc==urlparse(BASE).netloc else None)
+        response=p.goto(HOME,wait_until="domcontentloaded");assert response and response.ok
         p.get_by_role("heading",name="Welcome to BFit").wait_for(timeout=15000)
         record(p,"welcome",w)
         # Fresh fictional browser only; this is the real user's explicit admission.
         # Never do this on a returning user's device or replace a real record.
-        p.get_by_role("button",name="View today",exact=True).click()
         choice=p.get_by_label("I have no known previous BFit training records to move or recover. This is a fresh start.",exact=True)
         start=p.get_by_role("button",name="Start saving workouts on this device",exact=True)
-        p.wait_for_timeout(500)
-        record(p,"today-before-admission",w)
+        try:start.wait_for(timeout=8000)
+        except Exception:
+            p.get_by_role("button",name="View today",exact=True).click()
+            try:start.wait_for(timeout=8000)
+            except Exception:pass
+        record(p,"setup-before-admission",w)
         # Do not invent a hidden route or programmatically initialize the database.
         # If the live beta no longer exposes explicit setup, retain evidence and hold.
         if not choice.is_visible():
-            print("BFIT_NAV_HOLD explicit setup not visible from View today: "+p.locator("main").inner_text()[:3000],flush=True)
+            print("BFIT_NAV_HOLD current-clock explicit setup not visible: "+p.locator("body").inner_text()[:4000],flush=True)
+            print("BFIT_NAV_DIAGNOSTICS "+json.dumps({"width":w,"failures":failures[:30]}),flush=True)
+            if w==390:
+                # Reproduce old fixture clock in a NEW isolated context, no actual
+                # record admission in diagnostic, never count it as a current pass.
+                old=browser.new_context(viewport={"width":390,"height":844},timezone_id="America/New_York",service_workers="block")
+                old.route("**/*",route)
+                q=old.new_page();q.clock.install(time=__import__("datetime").datetime(2026,12,7,23,tzinfo=__import__("datetime").timezone.utc))
+                q.goto(HOME,wait_until="domcontentloaded")
+                try:q.get_by_role("button",name="Start saving workouts on this device",exact=True).wait_for(timeout=8000)
+                except Exception:pass
+                print("BFIT_NAV_HISTORICAL_CLOCK_DIAGNOSTIC "+json.dumps({"setupVisible":q.get_by_role("button",name="Start saving workouts on this device",exact=True).is_visible(),"text":q.locator("body").inner_text()[:4000]}),flush=True)
+                record(q,"historical-clock-diagnostic",w);old.close()
             p.locator("nav").get_by_text("Train",exact=True).click()
             p.wait_for_timeout(300)
             record(p,"train-admission-hold",w)
-            print("BFIT_NAV_HOLD train text: "+p.locator("main").inner_text()[:3000],flush=True)
+            print("BFIT_NAV_HOLD train text: "+p.locator("body").inner_text()[:4000],flush=True)
             coverage.append({"width":w,"discovered":0,"missing":list(FAMILIES)})
             ctx.close();continue
         choice.wait_for(timeout=15000)
