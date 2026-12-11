@@ -28,7 +28,7 @@ check(JSON.stringify(state.native)===JSON.stringify(after)&&state.advanced.lengt
 check(state.advanced[0].id===plan.transition[1][0].id&&state.advanced[1].id===plan.append[1][0].id);
 console.log("ATTENDED_FICTIONAL_PLAN_PASS; legacy_revision=2; transition_revision=4; final_revision=5; two_receipts=true; native_preserved=true; hosted=false");
 
-import {createMixedWorkspaceReadReview} from "../ux-launch-audit/mixed-workspace-read-review.mjs";
+import {createMixedWorkspaceReadReview,mountMixedWorkspaceReview} from "../ux-launch-audit/mixed-workspace-read-review.mjs";
 import {createDurableClient} from "../advanced-tracking/durable-workspace-client.fixture.mjs";
 const exportResponse={status:"training-export-reviewed",releaseAdmission:false,export:{format:"mixed-history-v1",scope:"training-history-only",head:{revision:5,generation:0,digest:last.finalDigest},anchors:[anchor],events:[...mixed.events,...JSON.parse(last.bundleRaw)],receipts:final.receipts,completeAccountExport:false,restoreAuthorized:false,releaseAdmission:false}};
 const trusted={account,subject,head:exportResponse.export.head};
@@ -54,3 +54,30 @@ for(const patch of [{receipts:{}},{events:exportResponse.export.events.slice(0,-
 await denied(()=>createMixedWorkspaceReadReview({...exportResponse,releaseAdmission:true},trusted));
 ok(JSON.stringify(state.native)===JSON.stringify(after));
 console.log("MIXED_WORKSPACE_READ_REVIEW_PASS; assertions="+assertions+"; mixed_revision=5; advanced_version=2; actual_client=true; no_write=true; hosted=false");
+
+// Exercise the real view controller with the qualified history bridge. Minimal
+// DOM adapter is deliberately not a browser or a screen-reader qualification.
+class Element {
+ constructor(tag,doc){this.tagName=tag;this.ownerDocument=doc;this.children=[];this.textContent="";this.value="";this.disabled=false;this.attrs={};}
+ append(...nodes){this.children.push(...nodes);}
+ replaceChildren(...nodes){this.children=nodes;}
+ setAttribute(k,v){this.attrs[k]=v;}
+}
+const doc={createElement(tag){return new Element(tag,this);}};
+const root=doc.createElement("main");
+const text=n=>[n.textContent,...n.children.map(text)].join(" ");
+let current=true;
+const view=mountMixedWorkspaceReview({root,bridge,isCurrent:()=>current});
+const input=root.children[2].children[0],open=root.children[3],output=root.children[6];
+ok(await view.review()&&text(output).includes("Saved training updates: 2"));
+input.value="2027-09-01";input.onchange();
+ok(await view.review()&&text(output).includes("Sleep: 7.25 hours")&&text(output).includes("Soreness: 3 / 5"));
+input.value="2027-10-01";input.onchange();
+ok(!(await view.review())&&!text(output).includes("7.25")&&output.children.length===0);
+input.value="2027-09-01";input.onchange();ok(await view.review());
+current=false;ok(!(await view.review())&&output.children.length===0&&open.disabled&&input.value==="");
+// Late response after sign-out must never recreate the previous account view.
+let settle;const delayed={...bridge,read:()=>new Promise(r=>{settle=r;})};
+current=true;const late=mountMixedWorkspaceReview({root,bridge:delayed,isCurrent:()=>current});
+const pending=late.review();late.invalidate();settle(await bridge.read(null));ok(!(await pending)&&root.children[6].children.length===0);
+console.log("MIXED_WORKSPACE_READ_VIEW_PASS; actual_verified_report=true; read_only=true; scope_invalidation=true; simulated_dom=true; hosted=false");
