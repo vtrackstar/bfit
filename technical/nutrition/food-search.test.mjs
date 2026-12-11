@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {findFoods,describeFood,searchPage} from "./food-search.mjs";
 import {scaleFood,scaleServing} from "./nutrition-core.mjs";
 const data=JSON.parse(readFileSync(new URL("./source-reviewed-foods.draft.json",import.meta.url),"utf8"));
-assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,54);
+assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,61);
 const foods=data.records.map(r=>{assert.equal(r.releaseAdmission,false);assert.equal(r.reviewStatus,"hold");return r.food;});
 assert.equal(findFoods(foods,"cilantro lime white rice")[0].food.id,"chipotle-white-rice");
 assert.equal(findFoods(foods,"banana raw")[0].food.id,"usda-173944");
@@ -20,8 +20,8 @@ console.log("Held food candidate and search validation passed; no public food ad
 
 const recents=[foods[5],foods[0],foods[2]];
 assert.deepEqual(searchPage(recents,"",{order:"input"}).rows.map(x=>x.food.id),recents.map(x=>x.id));
-const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,54);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
-assert.equal(searchPage(foods,"",{limit:3,offset:51}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
+const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,61);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
+assert.equal(searchPage(foods,"",{limit:3,offset:58}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
 
 assert.equal(findFoods(foods,"burrito tortilla")[0].food.nutrients.kcal,320);
 assert.equal(findFoods(foods,"chips regular")[0].food.nutrients.kcal,540);
@@ -51,3 +51,10 @@ assert.equal(firstwatch.length,8);assert.deepEqual(firstwatch.map(r=>r.historica
 assert.equal(firstwatch.filter(r=>Object.keys(r.historicalMacros).every(k=>r.historicalMacros[k]===r.food.nutrients[k])).length,8);
 assert.equal(findFoods(foods,"first watch power wrap")[0].food.nutrients.protein_g,37);
 assert.equal(scaleServing(firstwatch[0].food,0.5,"serving").nutrients.kcal,625);
+
+const wh=data.records.filter(r=>r.food.id.startsWith("wafflehouse-"));assert.equal(wh.length,7);
+assert.deepEqual(wh.map(r=>r.historicalFastFoodRow),Array.from({length:7},(_,i)=>110+i));
+assert.equal(wh.filter(r=>Object.keys(r.historicalMacros).every(k=>r.historicalMacros[k]===r.food.nutrients[k])).length,7);
+const ids=["scrambled-eggs-2","classic-waffle","white-toast-2","hashbrowns-regular","bacon-3"];
+const components=ids.map(id=>wh.find(r=>r.food.id==="wafflehouse-"+id).food.nutrients);
+assert.deepEqual(["kcal","fat_g","carbs_g","protein_g","fiber_g","sodium_mg"].map(k=>components.reduce((n,r)=>n+r[k],0)),[1045,53,111,36,6,1921]);
