@@ -63,3 +63,4 @@ jobs:
           node technical/nutrition/habit-browser.test.mjs
           node technical/nutrition/coach-share-browser.test.mjs
           node technical/nutrition/reminder-settings-browser.test.mjs
+          node technical/nutrition/nutrition-navigation-browser.test.mjs
