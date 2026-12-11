@@ -24,3 +24,13 @@ v=session.read();v.bundle.habits.records.length=0;assert.equal(session.read().bu
 assert.equal(openSampleSession("other-sample").read().bundle.habits.records.length,0);
 assert.equal(openSampleSession(owner).read().bundle.nutrition.diary.entries.length,0);
 console.log("14 shared-session assertions passed; memory-only fictional fixture");
+
+const lib=openSampleSession("fictional-library"),before=lib.read();
+const food={id:"custom-1",version:"v1",name:"Sample label",state:"unknown",source:{kind:"user-estimate",record:"sample",revision:"1"},basis:{unit:"serving",amount:1,label:"1 serving"},nutrients:{kcal:100}};
+const command={...add,type:"diary-with-library",customFoods:[food],recipes:[]};
+assert.equal(lib.apply(before.sharedRevision,before.bundle.revision,{...command,customFoods:[{...food,source:{...food.source,kind:"fixture"}}]},context).ok,false);
+assert.deepEqual(lib.read(),before);
+assert.equal(lib.apply(before.sharedRevision,before.bundle.revision,command,context).ok,true);
+assert.equal(lib.read().bundle.nutrition.diary.entries.length,1);
+assert.equal(lib.read().bundle.nutrition.customFoods[0].name,"Sample label");
+console.log("5 atomic diary/library assertions passed");
