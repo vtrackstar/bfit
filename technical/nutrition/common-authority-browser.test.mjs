@@ -54,6 +54,28 @@ try{
     await page.reload();
     const retained=await page.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs");const s=await a.inspectFixture(indexedDB);return {revision:s.snapshot.revision,hasNutrition:s.snapshot.rows.some(([k])=>k==="bfit-nutrition-v1:fictional-owner")};});
     assert.deepEqual(retained,{revision:2,hasNutrition:true});
+    // Existing authority's recovery evidence is synthetic and full-snapshot only.
+    const exported=await page.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs");return a.exportFixture(indexedDB,true);});
+    assert.equal(exported.trainingAuthorized,false);
+    const recoveryContext=await browser.newContext(),recoveryPage=await recoveryContext.newPage();
+    try{
+     await recoveryPage.goto(url+"/technical/nutrition/nutrition-preview.html");
+     const recovery=await recoveryPage.evaluate(async snapshot=>{
+      const a=await import("/technical/nutrition/.common-authority-test-only.mjs");
+      const {projectNutrition,prepareNutritionMutation}=await import("/technical/nutrition/nutrition-authority-bridge.mjs");
+      const ctx={owner:"fictional-owner",actor:"fictional-owner",verified:true,fresh:true,nutritionEnabled:true,namespaceAdmitted:true,deletionPending:false,today:"2026-12-11"};
+      const staged=await a.stageQuarantinedFixture(indexedDB,snapshot,{confirmed:true});
+      const inspection=await a.inspectFixture(indexedDB);
+      let projectionBlocked=false,writeBlocked=false,replacementBlocked=false;
+      try{projectNutrition(inspection.snapshot,ctx);}catch{projectionBlocked=true;}
+      try{await a.mutateFixture(indexedDB,prepareNutritionMutation(ctx,{expectedRevision:inspection.snapshot.revision,expectedBundleRevision:1,receiptId:"12345678-1234-4123-8123-000000000004",command:{type:"diary",action:{type:"delete",id:"entry1"}}}));}catch{writeBlocked=true;}
+      try{await a.stageQuarantinedFixture(indexedDB,snapshot,{confirmed:true});}catch{replacementBlocked=true;}
+      const after=await a.inspectFixture(indexedDB);
+      return {staged:staged.status,restoreAuthorized:staged.restoreAuthorized,trainingAuthorized:staged.trainingAuthorized,revision:after.snapshot.revision,projectionBlocked,writeBlocked,replacementBlocked,unchanged:JSON.stringify(after.snapshot)===JSON.stringify(inspection.snapshot)};
+     },exported.snapshot);
+     assert.deepEqual(recovery,{staged:"staged-quarantined",restoreAuthorized:false,trainingAuthorized:false,revision:3,projectionBlocked:true,writeBlocked:true,replacementBlocked:true,unchanged:true});
+    }finally{await recoveryContext.close();}
+
    }
    console.log("PASS pinned common authority "+mode+"; fictional diagnostic records only");
   }finally{await context.close();}
