@@ -23,6 +23,7 @@ function diaryEngine(recheck,summarize){
   if(!s||s.schema!==1||!Number.isSafeInteger(s.revision)||s.revision<0||!Array.isArray(s.entries)||s.entries.length>5000||!Array.isArray(s.savedMeals)||s.savedMeals.length>200||typeof s.showNumbers!=="boolean")fail("invalid-diary");
   const entries=s.entries.map(cleanEntry),savedMeals=s.savedMeals.map(cleanMeal);
   if(new Set(entries.map(x=>x.id)).size!==entries.length||new Set(savedMeals.map(x=>x.id)).size!==savedMeals.length)fail("duplicate-id");
+  const counts=new Map(); for(const e of entries){const count=(counts.get(e.date)??0)+1;if(count>500)fail("day-capacity");counts.set(e.date,count);}
   return {schema:1,revision:s.revision,showNumbers:s.showNumbers,entries,savedMeals};
  }
  const empty=()=>({schema:1,revision:0,showNumbers:false,entries:[],savedMeals:[]});
