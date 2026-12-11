@@ -13,6 +13,7 @@ from .customer_native_replay_review import canonical,strict,sha,digest
 ROLE="bfit_customer_native_write_gateway"
 LINK="SELECT bfit_account.customer_link_reviewed_native(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s) AS result"
 APPEND="SELECT bfit_account.customer_append_reviewed_native(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+ADD="SELECT bfit_account.customer_add_reviewed_native_family(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
 COMMON=("account","request","identityRevision","consentRevision","epoch","explicit","sourceDigest","nextRaw","nextDigest","operation")
 
 def raw_ok(v,expected):
@@ -24,7 +25,7 @@ def validate(command):
     need(shape(c,CLAIMS) and uid(c["sub"]) and uid(c["session_id"]))
     need(c["iss"]==ISSUER and c["aud"]==c["role"]=="authenticated" and c["is_anonymous"] is False)
     need(uint(c["iat"]) and uint(c["exp"]) and 0<c["exp"]-c["iat"]<=3600)
-    need(isinstance(p,dict) and p.get("operation") in ("initial-link","increment"))
+    need(isinstance(p,dict) and p.get("operation") in ("initial-link","increment","add-family"))
     initial=p["operation"]=="initial-link"
     need(shape(p,COMMON if initial else (*COMMON,"baseRevision","baseDigest","priorRaw")))
     need(uid(p["account"]) and uid(p["request"]) and p["explicit"] is True)
@@ -35,8 +36,13 @@ def validate(command):
     need(uint(p["baseRevision"]) and 1<=p["baseRevision"]<9007199254740991)
     need(raw_ok(p["priorRaw"],p["baseDigest"]) and p["baseDigest"]!=p["nextDigest"])
     old=dict(strict(p["priorRaw"]));new=dict(strict(p["nextRaw"]))
-    need(set(old)==set(new) and sum(old[k]!=new[k] for k in old)==1)
-    return APPEND,(*args,p["baseRevision"],p["baseDigest"],p["priorRaw"],p["nextRaw"],p["sourceDigest"],p["nextDigest"],True),c,p,p["baseRevision"]+1
+    if p["operation"]=="add-family":
+        need(set(old)<set(new) and len(new)==len(old)+1 and all(old[k]==new[k] for k in old))
+        statement=ADD
+    else:
+        need(set(old)==set(new) and sum(old[k]!=new[k] for k in old)==1)
+        statement=APPEND
+    return statement,(*args,p["baseRevision"],p["baseDigest"],p["priorRaw"],p["nextRaw"],p["sourceDigest"],p["nextDigest"],True),c,p,p["baseRevision"]+1
 
 def _execute_write_locked(db,command,review_exact):
     statement,args,c,p,revision=validate(command)
