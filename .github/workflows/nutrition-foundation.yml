@@ -32,6 +32,7 @@ jobs:
           node technical/nutrition/diary-history.test.mjs
           node technical/nutrition/nutrition-local-adapter.test.mjs
           node technical/nutrition/nutrition-authority-bridge.test.mjs
+          node technical/nutrition/persistent-session.test.mjs
           node technical/nutrition/shared-session.test.mjs
           node technical/nutrition/nutrition-backup-review.test.mjs
           node technical/nutrition/nutrition-recovery-review.test.mjs
