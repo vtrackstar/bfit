@@ -10,6 +10,9 @@ GRANT EXECUTE ON FUNCTION extensions.hmac(bytea,bytea,text) TO bfit_fixture_mixe
 SET LOCAL ROLE bfit_fixture_mixed_key_owner;
 CREATE TABLE bfit_mixed_key_fixture.keyring(kid text PRIMARY KEY CHECK(kid ~ '^fixture-[a-z0-9-]{1,48}$'), material bytea NOT NULL UNIQUE CHECK(octet_length(material)=32), issue_from bigint NOT NULL, issue_until bigint NOT NULL, verify_until bigint NOT NULL, revoked boolean NOT NULL DEFAULT false, CHECK(issue_from<issue_until AND issue_until<=verify_until));
 REVOKE ALL ON bfit_mixed_key_fixture.keyring FROM PUBLIC,anon,authenticated,service_role,bfit_training_writer;
+ALTER TABLE bfit_mixed_key_fixture.keyring ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bfit_mixed_key_fixture.keyring FORCE ROW LEVEL SECURITY;
+CREATE POLICY fixture_key_owner ON bfit_mixed_key_fixture.keyring TO bfit_fixture_mixed_key_owner USING(true) WITH CHECK(true);
 CREATE FUNCTION bfit_mixed_key_fixture.verify_append(p_raw text,p_tag text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE e jsonb; k bfit_mixed_key_fixture.keyring%ROWTYPE; t bigint; issued bigint; expires bigint; expected bytea; supplied bytea; diff integer:=0; i integer;
@@ -37,7 +40,7 @@ DECLARE e jsonb; b jsonb; item jsonb; payload jsonb; ev jsonb; receipt jsonb; h 
 BEGIN
  IF coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' OR p_bundle IS NULL OR octet_length(p_bundle)>4194304 OR NOT bfit_mixed_key_fixture.verify_append(p_envelope,p_tag) THEN RETURN hold;END IF;
  e:=p_envelope::jsonb;
- IF (SELECT count(*) FROM jsonb_object_keys(e))<>17 OR NOT(e ?& ARRAY['purpose','build','kid','account','subject','session','identityRevision','consentRevision','consentEpoch','generation','baseRevision','baseDigest','finalRevision','finalDigest','batchId','bundleDigest','issuedAt','expiresAt']) THEN RETURN hold;END IF;
+ IF (SELECT count(*) FROM jsonb_object_keys(e))<>18 OR NOT(e ?& ARRAY['purpose','build','kid','account','subject','session','identityRevision','consentRevision','consentEpoch','generation','baseRevision','baseDigest','finalRevision','finalDigest','batchId','bundleDigest','issuedAt','expiresAt']) THEN RETURN hold;END IF;
  IF e->>'bundleDigest' IS DISTINCT FROM encode(sha256(convert_to(p_bundle,'UTF8')),'hex') OR coalesce(e->>'batchId','') !~ '^fixture-provider-[a-z0-9-]{1,63}$' OR coalesce(e->>'baseDigest','') !~ '^[a-f0-9]{64}$' OR coalesce(e->>'finalDigest','') !~ '^[a-f0-9]{64}$' THEN RETURN hold;END IF;
  aid:=(e->>'account')::uuid;sid:=(e->>'session')::uuid;sub:=bfit_account.admitted_session_subject();
  IF sub IS NULL OR sub::text IS DISTINCT FROM e->>'subject' OR sid IS DISTINCT FROM (auth.jwt()->>'session_id')::uuid THEN RETURN hold;END IF;
