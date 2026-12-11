@@ -125,6 +125,36 @@ def main():
                         return result
                     finally:
                         if child.poll() is None:child.kill();child.wait(timeout=5)
+            from .customer_control_executor import verify_customer_session_eligibility
+            established=dict(binding,issuedAt=fresh["iat"],expiresAt=fresh["exp"])
+            def session_bridge(conn,b,c):
+                path=Path(__file__).with_name("customer_session_sql_bridge.fixture.mjs")
+                with subprocess.Popen([node,"--experimental-sqlite",str(path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env={"BFIT_SESSION_BRIDGE_FIXTURE":"1"}) as child:
+                    def send(v):
+                        child.stdin.write((json.dumps(v,separators=(",",":"))+chr(10)).encode())
+                        child.stdin.flush()
+                    def receive():
+                        assert select.select([child.stdout],[],[],15)[0],"session bridge deadline"
+                        line=child.stdout.readline(16384)
+                        assert line and len(line)<16384
+                        return json.loads(line)
+                    try:
+                        send({"binding":b,"claims":c})
+                        q=receive()
+                        assert q["kind"]=="verify" and q["binding"]==b and q["claims"]==c
+                        send({"eligible":verify_customer_session_eligibility(conn,q["binding"],q["claims"])})
+                        result=receive()
+                        child.stdin.close()
+                        assert child.wait(timeout=10)==0
+                        assert result["kind"]=="result" and result["calls"]==result["checks"]==1
+                        return result["context"]
+                    finally:
+                        if child.poll() is None:child.kill();child.wait(timeout=5)
+            assert session_bridge(first,established,fresh)=={"account":a,"claims":fresh}
+            assert session_bridge(again,dict(established,account=two["accountId"]),fresh) is None
+            assert not verify_customer_session_eligibility(first,dict(established,issuedAt=fresh["iat"]-1),fresh)
+            assert not verify_customer_session_eligibility(first,dict(established,localUntil=fresh["iat"]),fresh)
+            assert not verify_customer_session_eligibility(db,established,fresh)
             result=renewal_bridge(first,binding,fresh)
             assert (result["result"]["status"],result["state"],result["generation"])==("renewed","ready",1)
             result=renewal_bridge(again,dict(binding,account=two["accountId"]),fresh)
@@ -201,6 +231,8 @@ def main():
             db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
             assert inspect(first,a)==HOLD
             assert not verify_customer_renewal_eligibility(first,binding,claims())
+            assert session_bridge(first,established,fresh) is None
+            print("BFIT_CUSTOMER_SESSION_SQL_BRIDGE_PASS; simulated_provider=true; encrypted_vault=true; dedicated_postgres=true; revoked_session_denied=true; hosted=false")
             result=renewal_bridge(first,binding,fresh)
             assert (result["result"]["status"],result["state"],result["generation"])==("review-required","retired",0)
             print("BFIT_CUSTOMER_RENEWAL_SQL_BRIDGE_PASS; simulated_provider=true; sqlite=true; postgres=true; hosted=false")
@@ -210,6 +242,7 @@ def main():
             second_claims=claims(other,second)
             second_binding=dict(binding,ref="b"*64,account=two["accountId"],subject=other,session=second,issuedAt=second_claims["iat"]-250,expiresAt=second_claims["iat"]+300,localUntil=second_claims["iat"]+600)
             assert not verify_customer_renewal_eligibility(again,second_binding,second_claims)
+            assert session_bridge(again,dict(second_binding,issuedAt=second_claims["iat"],expiresAt=second_claims["exp"]),second_claims) is None
             clean(first);clean(again)
         print("BFIT_CUSTOMER_RENEWAL_ELIGIBILITY_PASS; actual_postgres=true; owner_bound=true; hosted=false")
         assert db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"]==2
