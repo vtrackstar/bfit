@@ -24,3 +24,5 @@ jobs:
           BFIT_SANDBOX_TEST_EMAIL: ${{ secrets.BFIT_SANDBOX_TEST_EMAIL }}
           BFIT_SANDBOX_TEST_PASSWORD: ${{ secrets.BFIT_SANDBOX_TEST_PASSWORD }}
         run: python3 technical/provider-sandbox/ci-disabled-edge-smoke.py
+
+# 2026-12-11: requalify default denial on exact verified QA runtime v2; no activation.
