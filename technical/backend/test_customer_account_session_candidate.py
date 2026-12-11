@@ -115,7 +115,7 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             db.execute("GRANT SELECT ON bfit_training_candidate.consent TO bfit_training_linker")
             db.execute("CREATE POLICY linker_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_training_linker USING ("+consent_pred+")")
             db.execute("CREATE TABLE bfit_training_candidate.head(account_id uuid PRIMARY KEY REFERENCES bfit_account.identity,revision bigint NOT NULL CHECK(revision>=1),generation bigint NOT NULL DEFAULT 0 CHECK(generation>=0),digest text NOT NULL)")
-            db.execute("CREATE TABLE bfit_training_candidate.anchor(account_id uuid REFERENCES bfit_training_candidate.head,revision bigint NOT NULL,digest text NOT NULL,body jsonb NOT NULL,PRIMARY KEY(account_id,revision))")
+            db.execute("CREATE TABLE bfit_training_candidate.anchor(account_id uuid REFERENCES bfit_training_candidate.head,revision bigint NOT NULL,digest text NOT NULL,body jsonb NOT NULL,event_revision bigint,PRIMARY KEY(account_id,revision))")
             db.execute("CREATE TABLE bfit_training_candidate.initial_receipt(account_id uuid PRIMARY KEY REFERENCES bfit_training_candidate.head,revision bigint NOT NULL DEFAULT 1 CHECK(revision=1),intent text NOT NULL,fingerprint text NOT NULL,digest text NOT NULL,FOREIGN KEY(account_id,revision) REFERENCES bfit_training_candidate.anchor)")
             for table in ("head","anchor","initial_receipt"):
                 name="bfit_training_candidate."+table
@@ -156,6 +156,8 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             db.execute("GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_training_writer")
             db.execute("CREATE POLICY writer_identity_read ON bfit_account.identity FOR SELECT TO bfit_training_writer USING ("+identity_pred+")")
             db.execute("CREATE TABLE bfit_training_candidate.event(account_id uuid REFERENCES bfit_training_candidate.head,revision bigint NOT NULL CHECK(revision>=2),intent text NOT NULL,base_digest text NOT NULL,next_digest text NOT NULL,fingerprint text NOT NULL,body jsonb NOT NULL,PRIMARY KEY(account_id,revision),UNIQUE(account_id,intent))")
+            db.execute("ALTER TABLE bfit_training_candidate.event ADD UNIQUE(account_id,revision,next_digest)")
+            db.execute("ALTER TABLE bfit_training_candidate.anchor ADD FOREIGN KEY(account_id,event_revision,digest) REFERENCES bfit_training_candidate.event(account_id,revision,next_digest)")
             db.execute("ALTER TABLE bfit_training_candidate.event ENABLE ROW LEVEL SECURITY")
             db.execute("ALTER TABLE bfit_training_candidate.event FORCE ROW LEVEL SECURITY")
             db.execute("REVOKE ALL ON bfit_training_candidate.event FROM PUBLIC,anon,authenticated,service_role")
@@ -237,6 +239,7 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT revision FROM bfit_training_candidate.head").fetchone()["revision"],17)
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"],16)
             self.assertEqual(db.execute("SELECT body FROM bfit_training_candidate.anchor WHERE revision=17").fetchone()["body"]["rows"],json.loads(record(16)))
+            self.assertEqual(db.execute("SELECT event_revision FROM bfit_training_candidate.anchor WHERE revision=17").fetchone()["event_revision"],17)
             self.assertEqual(append()["status"],"replay-noop")
             self.assertEqual(receipt()["status"],"receipt-verified")
             # Independent, read-only replay of the actual rollback-only SQL rows.
