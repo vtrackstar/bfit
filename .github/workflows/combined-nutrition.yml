@@ -84,7 +84,9 @@ jobs:
           for engine in chromium firefox webkit; do BFIT_BROWSER=$engine node technical/nutrition/check-consolidated-nutrition-browser.mjs; done
       - name: Exercise real disconnected nutrition in existing training cohort
         run: |
-          for engine in chromium firefox webkit; do BFIT_BROWSER=$engine node technical/nutrition/check-combined-nutrition-offline-browser.mjs; done
+          failed=0
+          for engine in chromium firefox webkit; do BFIT_BROWSER=$engine node technical/nutrition/check-combined-nutrition-offline-browser.mjs || failed=1; done
+          exit "$failed"
       - name: Retain qualified diagnostic package (not a deployment)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
