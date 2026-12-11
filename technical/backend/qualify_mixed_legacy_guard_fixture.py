@@ -39,7 +39,7 @@ def qualify_full_package(db):
     # A semantically harmless source change still blocks package install.
     name="read_admitted_qa_history"
     with db.transaction(force_rollback=True):
-        db.execute(definition(name)[0].replace("DECLARE sub uuid;","DECLARE sub uuid; -- fixture drift"))
+        db.execute(definition(name)[0].replace("DECLARE sub uuid;","DECLARE sub uuid; /* fixture drift */"))
         try:
             with db.transaction():db.execute(guards)
         except Exception as exc:
