@@ -31,6 +31,9 @@ class DB:
             if self.fault=="acquire-lost":raise OSError()
             return Rows([(self.pid,self.lock)])
         if q==m.LOCK_HELD:return Rows([(self.pid,self.lock)])
+        if q.startswith('SELECT pg_advisory_unlock'):
+            assert args==m.LOCK
+            had=self.lock;self.lock=False;return Rows([(had,)])
         if q==m.PINS:return Rows([m.EXPECTED if self.fault!="pin" else ("0",)*3])
         if q==m.SCOPE:return Rows([(0 if self.fault=="scope" else 1,)])
         if q==m.ACTIVE:return Rows([(0 if self.fault=="session" else 1,)])
@@ -67,7 +70,10 @@ for fault in ("pid","lock","foreign-key","foreign-gate","expired"):
     if fault=="foreign-key":d.keys[0]=("unknown",*d.keys[0][1:])
     if fault=="foreign-gate":d.gate=[(s,a,True,False,False)]
     if fault=="expired":d.now=l.issue_until
-    hold(lambda:o.scope_check(l,"consent-enable-sync"));o.close()
+    hold(lambda:o.scope_check(l,"consent-enable-sync"))
+    if fault in ("pid","lock"):hold(o.close)
+    else:o.close()
+    check(d.closed)
 for fault in ("occupied","acquire-lost"):
     d=DB();o=m.OperatorSession(d,l,sid)
     if fault=="occupied":d.occupied=True

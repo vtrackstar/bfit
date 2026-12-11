@@ -47,6 +47,7 @@ class OperatorSession:
         require(not self.closed and self.pid is not None,"session not acquired")
         require(self.db.execute(LOCK_HELD).fetchone()==(self.pid,True),"operator lease lost")
     def _read(self,fn):
+        require(not self.closed and self.pid is not None,"session not acquired")
         try:
             self.db.rollback()
             self.db.execute("SET TRANSACTION READ ONLY")
@@ -88,9 +89,21 @@ class OperatorSession:
             return enabled and len(gate)==1 and gate[0][2] is True and gate[0][3] is True and all(k[5] is False for k in keys) and (head==l.baseline if operation=="write-transition" else head.revision>l.baseline.revision)
         return self._read(check)
     def close(self):
-        # Closing dedicated connection releases the session lock even after a
-        # lost acquisition response. Never recycle it into another operation.
-        if not self.closed:
-            self.closed=True;self.pid=None
+        # Explicit unlock on the same backend; never assume a pooler resets
+        # session state after disconnect. Unknown acquisition is HOLD.
+        if self.closed:return
+        pid=self.pid;self.closed=True;self.pid=None
+        problem=False
+        try:
+            if pid is not None:
+                self.db.rollback()
+                self.db.execute("SET TRANSACTION READ ONLY")
+                require(self.db.execute(LOCK_HELD).fetchone()==(pid,True),"lease release backend drift")
+                require(self.db.execute("SELECT pg_advisory_unlock(%s,%s)",LOCK).fetchone()==(True,),"lease unlock")
+                require(self.db.execute(LOCK_HELD).fetchone()==(pid,False),"lease residue")
+                self.db.rollback()
+        except Exception:problem=True
+        finally:
             try:self.db.close()
-            except Exception:raise Hold("operator connection close unconfirmed") from None
+            except Exception:problem=True
+        require(not problem,"operator lock or connection close unconfirmed")
