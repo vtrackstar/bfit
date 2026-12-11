@@ -42,7 +42,15 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
             optional.locator("summary").click()
             assert not page.get_by_label("Complex rpe 1",exact=True).is_visible()
+            # Cancel a session switch while unsaved inputs exist, even when hidden.
+            page.once("dialog",lambda d:d.dismiss())
+            nav.get_by_role("button",name="Session 1 —",exact=False).click()
+            expect(page.get_by_label("Complex reps 1",exact=True)).to_have_value("8")
+            expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
             click("Save unfinished entry 1");message("Unfinished entry saved locally.")
+            nav.get_by_role("button",name="Session 1 —",exact=False).click()
+            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            expect(page.get_by_label("Complex reps 1",exact=True)).to_have_value("8")
             page.reload();nav=page.get_by_role("group",name="Downloaded training sessions")
             nav.get_by_role("button",name="Session 2 —",exact=False).click()
             expect(page.get_by_label("Complex reps 1",exact=True)).to_have_value("8")
@@ -85,7 +93,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assert len(report["ledger"]["attemptHeads"])==1
             # Presentation preferences never become recorded measurements.
             assert any(c.get("type")=="record" and c.get("values",{}).get("rpe")==7 for c in journal.read(token)["commands"])
-            print("FOCUSED_WORKOUT_UX_PASS "+json.dumps({"engine":engine,"metrics":metrics,"draftRecovered":True,"displayPreferenceReset":True,"replay":True,"releaseAdmission":False}))
+            print("FOCUSED_WORKOUT_UX_PASS "+json.dumps({"engine":engine,"metrics":metrics,"draftRecovered":True,"displayPreferenceReset":True,"unsavedSwitchGuard":True,"replay":True,"releaseAdmission":False}))
             ctx.close();browser.close()
     finally:
         server.fixture_network_available=True;server.fixture_service_unavailable=False

@@ -16,6 +16,17 @@ def build(dest):
     shutil.copytree(SOURCE,dest,ignore=shutil.ignore_patterns("__pycache__"))
     p=dest/"complex-offline-ui.fixture.mjs";s=p.read_text()
     s=patch(s,"' commands acknowledged'","' workout entries synced'")
+    s=patch(s," const drafts=envelope.drafts??[];", """ const drafts=envelope.drafts??[];
+ const changedForms=[];
+ const allowLeave=(except=null)=>!changedForms.some(x=>x.form!==except&&x.changed())||
+  window.confirm('You have unsaved changes. Leave without saving those changes? Saved drafts and recorded results will stay on this device. Choose Cancel to return and save your entry.');
+ """)
+    s=patch(s,"()=>onSelect(s.sessionId)","()=>{if(s.sessionId!==selectedPacket.sessionId&&allowLeave())onSelect(s.sessionId);}")
+    s=patch(s,"()=>append('close',{completion:'completed'})","()=>{if(allowLeave())append('close',{completion:'completed'});}")
+    s=patch(s,"()=>append('close',{completion:'partial'})","()=>{if(allowLeave())append('close',{completion:'partial'});}")
+    s=patch(s,"button('Reconnect and reopen',reopen)","button('Reconnect and reopen',()=>{if(allowLeave())reopen();})")
+    s=patch(s,"()=>act(sync,'Training day synchronized.')","()=>{if(allowLeave())act(sync,'Training day synchronized.');}")
+    s=patch(s,"Unsaved typing is not retained.","Unsaved typing is not retained. Save unfinished entries before leaving; pausing for safety is always available.")
     s=patch(s,"' bouts recorded locally'","' efforts saved on this device'")
     s=patch(s,"'Qualifying strength set (0 or 1)'","'Count toward strength training (0 or 1)'")
     s=patch(s,"'Qualifying hypertrophy set (0 or 1)'","'Count toward muscle-building training (0 or 1)'")
@@ -59,6 +70,12 @@ def build(dest):
    }
    const inputs=fields.map(x=>{""")
     s=patch(s,"lab.append(v);f.append(lab);return [x.key,v];});","lab.append(v);(optional.includes(x)?extra:f).append(lab);return [x.key,v];});\n   if(optional.length)f.append(extra);")
+    s=patch(s,"   f.addEventListener('submit',e=>{e.preventDefault();", """   const currentValues=()=>JSON.stringify([status.value,...inputs.map(([k,v])=>[k,v.value])]);
+   const initialValues=currentValues();
+   changedForms.push({form:f,changed:()=>currentValues()!==initialValues});
+   f.addEventListener('submit',e=>{e.preventDefault();if(!allowLeave(f))return;""")
+    s=patch(s,"()=>mutate('save-draft',{draft:","()=>{if(allowLeave(f))mutate('save-draft',{draft:")
+    s=patch(s,"'Unfinished entry saved locally.')),el('button'","'Unfinished entry saved locally.');}),el('button'")
     s=patch(s,"   if(timerStore)mountOfflineTimer({section:step,", """   if(timerStore){const timer=el('details',null,{class:'focused-timer'});timer.append(el('summary','Optional timer'));step.append(timer);mountOfflineTimer({section:timer,""")
     s=patch(s,"allowDelete:false});", """allowDelete:false});
     const timerStatus=timer.querySelector('#offline-timer-status-'+(i+1)),timerSummary=timer.querySelector('summary');
