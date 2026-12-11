@@ -16,7 +16,7 @@ const enc=new TextEncoder(),dec=new TextDecoder("utf-8",{fatal:true});
 const valid=b=>exact(b,F)&&digest(b.ref)&&[b.account,b.subject,b.session].every(uid)&&b.account!==b.subject&&[b.generation,b.issuedAt,b.expiresAt,b.localUntil].every(uint)&&b.generation<Number.MAX_SAFE_INTEGER&&b.expiresAt>b.issuedAt&&b.expiresAt-b.issuedAt<=3600&&b.localUntil>b.issuedAt;
 const same=(a,b)=>valid(a)&&valid(b)&&F.every(k=>a[k]===b[k]);
 const auth=x=>typeof x==="string"&&x.length<=8200&&/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(x);
-const refresh=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{12,512}$/.test(x);
+const refresh=x=>typeof x==="string"&&/^(?:[a-z0-9]{12}|[A-Za-z0-9_-]{13,512})$/.test(x);
 const pair=v=>exact(v,["binding","authorization","refreshToken"])&&valid(v.binding)&&auth(v.authorization)&&refresh(v.refreshToken);
 const confirmOk=b=>exact(b,CF)&&digest(b.sessionRef)&&digest(b.requestDigest)&&uid(b.subject)&&uid(b.session)&&OPS.has(b.operation)&&(b.operation==="enroll"?b.account===null:uid(b.account)&&b.account!==b.subject);
 const check=v=>{if(!v)throw Error("private state held");};
