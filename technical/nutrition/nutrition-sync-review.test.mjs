@@ -58,3 +58,14 @@ await denied({context:enabled,readCurrentContext:async()=>enabled,base:upgraded,
 await denied({reviewBoundSync:async()=>({status:"candidate-for-native-review",rows:[],uploadAuthorized:false,applyAuthorized:false})});
 await denied({reviewBoundSync:async()=>({status:"candidate-for-native-review",rows:[[key,encodeBundle(right,owner)]],uploadAuthorized:false,applyAuthorized:false})});
 console.log("PASS favorite schema admission, revoked compatibility, downgrade and fabricated candidate checks");
+
+ // The review engine must not manufacture its own evidence by mutating supplied snapshots.
+const originalLocal=JSON.stringify(local);
+await denied({reviewBoundSync:async supplied=>{
+ const fabricated=[key,encodeBundle(right,owner)];
+ supplied.local.rows[0]=fabricated;
+ return {status:"candidate-for-native-review",rows:[fabricated],uploadAuthorized:false,applyAuthorized:false};
+}});
+assert.equal(JSON.stringify(local),originalLocal);
+assert.equal((await reviewNutritionSync(input)).status,"nutrition-reconciliation-reviewed");
+console.log("PASS immutable reconciliation evidence against input mutation and fabricated records");
