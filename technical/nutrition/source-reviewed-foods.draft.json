@@ -1,0 +1,522 @@
+{
+  "schema": 1,
+  "status": "held-source-candidates",
+  "releaseAdmission": false,
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions.",
+  "records": [
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173944/nutrients",
+      "evidenceUrl": "https://files.givewell.org/files/DWDA%202009/Interventions/Salt_Substitution/US_Department_of_Agriculture_FoodData_Central_Nutrition_information_for_raw_banana_accessed_December_18_2020.pdf",
+      "evidencePages": [
+        1,
+        2
+      ],
+      "reviewedOn": "2026-12-11",
+      "releaseMonth": "2018-04",
+      "publicationDate": "2019-04-01",
+      "food": {
+        "id": "usda-173944",
+        "version": "sr-legacy-2018-04-published-2019-04-01",
+        "name": "Banana, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 173944 (archived record)",
+          "revision": "SR Legacy April 2018; published April 1 2019"
+        },
+        "basisGrams": 100,
+        "portions": [],
+        "nutrients": {
+          "kcal": 89,
+          "protein_g": 1.09,
+          "carbs_g": 22.84,
+          "fat_g": 0.33,
+          "fiber_g": 2.6,
+          "sodium_mg": 1
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-black-beans",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Black beans",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Black beans",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 130,
+          "protein_g": 8,
+          "carbs_g": 22,
+          "fat_g": 1.5,
+          "fiber_g": 7,
+          "sodium_mg": 210
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-pinto-beans",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Pinto beans",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Pinto beans",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 130,
+          "protein_g": 8,
+          "carbs_g": 21,
+          "fat_g": 1.5,
+          "fiber_g": 8,
+          "sodium_mg": 210
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-white-rice",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Cilantro-lime white rice",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Cilantro-lime white rice",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 210,
+          "protein_g": 4,
+          "carbs_g": 40,
+          "fat_g": 4,
+          "fiber_g": 1,
+          "sodium_mg": 350
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-brown-rice",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Cilantro-lime brown rice",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Cilantro-lime brown rice",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 210,
+          "protein_g": 4,
+          "carbs_g": 36,
+          "fat_g": 6,
+          "fiber_g": 2,
+          "sodium_mg": 190
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-chicken",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Chicken",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Chicken",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 180,
+          "protein_g": 32,
+          "carbs_g": 0,
+          "fat_g": 7,
+          "fiber_g": 0,
+          "sodium_mg": 310
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-steak",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Steak",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Steak",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 150,
+          "protein_g": 21,
+          "carbs_g": 1,
+          "fat_g": 6,
+          "fiber_g": 1,
+          "sodium_mg": 330
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-barbacoa",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Barbacoa",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Barbacoa",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 170,
+          "protein_g": 24,
+          "carbs_g": 2,
+          "fat_g": 7,
+          "fiber_g": 1,
+          "sodium_mg": 530
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-carnitas",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Carnitas",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Carnitas",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 210,
+          "protein_g": 23,
+          "carbs_g": 0,
+          "fat_g": 12,
+          "fiber_g": 0,
+          "sodium_mg": 450
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-sofritas",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Sofritas",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Sofritas",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 150,
+          "protein_g": 8,
+          "carbs_g": 9,
+          "fat_g": 10,
+          "fiber_g": 3,
+          "sodium_mg": 560
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-fajita-vegetables",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Fajita vegetables",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Fajita vegetables",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (2 oz)"
+        },
+        "nutrients": {
+          "kcal": 20,
+          "protein_g": 1,
+          "carbs_g": 5,
+          "fat_g": 0,
+          "fiber_g": 1,
+          "sodium_mg": 150
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-tomato-salsa",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Fresh tomato salsa",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Fresh tomato salsa",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 25,
+          "protein_g": 0,
+          "carbs_g": 4,
+          "fat_g": 0,
+          "fiber_g": 1,
+          "sodium_mg": 550
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-corn-salsa",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Roasted chili-corn salsa",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Roasted chili-corn salsa",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 80,
+          "protein_g": 3,
+          "carbs_g": 16,
+          "fat_g": 1.5,
+          "fiber_g": 3,
+          "sodium_mg": 330
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-cheese",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Cheese",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Cheese",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (1 oz)"
+        },
+        "nutrients": {
+          "kcal": 110,
+          "protein_g": 6,
+          "carbs_g": 1,
+          "fat_g": 8,
+          "fiber_g": 0,
+          "sodium_mg": 190
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-sour-cream",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Sour cream",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Sour cream",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (2 oz)"
+        },
+        "nutrients": {
+          "kcal": 110,
+          "protein_g": 2,
+          "carbs_g": 2,
+          "fat_g": 9,
+          "fiber_g": 0,
+          "sodium_mg": 30
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf",
+      "sourcePage": 2,
+      "sourceEdition": "OCT-2024-US-CK",
+      "reviewedOn": "2026-12-11",
+      "food": {
+        "id": "chipotle-guacamole",
+        "version": "oct-2024-us-ck",
+        "name": "Chipotle — Guacamole (topping or side)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Chipotle US nutrition chart page 2: Guacamole (topping or side)",
+          "revision": "OCT-2024-US-CK"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (4 oz)"
+        },
+        "nutrients": {
+          "kcal": 230,
+          "protein_g": 2,
+          "carbs_g": 8,
+          "fat_g": 22,
+          "fiber_g": 6,
+          "sodium_mg": 370
+        }
+      }
+    }
+  ]
+}
