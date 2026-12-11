@@ -111,6 +111,8 @@ def qualify_hosted_package(db):
         assert db.execute("SELECT count(*) FROM bfit_mixed_key_fixture.keyring").fetchone()[0]==0
         from .mixed_qa_key_lifecycle_fixture import qualify_keys
         qualify_keys(db,admin)
+        from .mixed_qa_secret_transport_fixture import qualify_transport
+        qualify_transport(db,admin)
         from .mixed_privacy_gate_fixture import qualify_catalog
         # Qualify replacement under actual restricted owner, including temporary
         # schema CREATE grant and exact post-revoke ACL comparison.

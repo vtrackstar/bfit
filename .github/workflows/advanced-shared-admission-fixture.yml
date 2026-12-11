@@ -8,6 +8,7 @@ on:
       - 'technical/backend/qualify_mixed_sql_package_fixture.py'
       - 'technical/backend/mixed_legacy_guard_package.py'
       - 'technical/backend/mixed_qa_key_lifecycle_fixture.py'
+      - 'technical/backend/mixed_qa_secret_transport_fixture.py'
       - 'technical/backend/mixed_privacy_gate_fixture.py'
       - 'technical/backend/qualify_mixed_legacy_guard_fixture.py'
       - '.github/workflows/advanced-shared-admission-fixture.yml'
