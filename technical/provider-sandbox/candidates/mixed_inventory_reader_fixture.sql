@@ -40,3 +40,11 @@ GRANT CREATE ON SCHEMA bfit_account TO bfit_training_reader;
 ALTER FUNCTION bfit_account.fixture_mixed_inventory(uuid,bigint,bigint,bigint) OWNER TO bfit_training_reader;
 REVOKE CREATE ON SCHEMA bfit_account FROM bfit_training_reader;
 GRANT EXECUTE ON FUNCTION bfit_account.fixture_mixed_inventory(uuid,bigint,bigint,bigint) TO authenticated;
+
+-- Same owner-scoped API wrapper shape as existing QA RPC; CI ONLY.
+CREATE FUNCTION public.bfit_fixture_mixed_inventory(p_account uuid,p_identity_revision bigint,p_consent_revision bigint,p_epoch bigint) RETURNS jsonb
+LANGUAGE sql SECURITY INVOKER SET search_path=pg_catalog AS $$
+ SELECT bfit_account.fixture_mixed_inventory(p_account,p_identity_revision,p_consent_revision,p_epoch)
+$$;
+REVOKE ALL ON FUNCTION public.bfit_fixture_mixed_inventory(uuid,bigint,bigint,bigint) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.bfit_fixture_mixed_inventory(uuid,bigint,bigint,bigint) TO authenticated;
