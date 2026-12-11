@@ -35,6 +35,9 @@ jobs:
           cd "$RUNNER_TEMP/bfit-mixed-disabled-bundle"
           deno check --no-remote technical/provider-sandbox/hosted-mixed-edge-entry-candidate.ts
 
+      - name: Emit sealed hard-disabled source transport (committed source only)
+        run: node technical/provider-sandbox/emit-disabled-mixed-source-pack.mjs "$RUNNER_TEMP/bfit-mixed-disabled-bundle"
+
       - name: Build exact activation-candidate graph (no deployment)
         run: |
           deno info --json technical/provider-sandbox/hosted-mixed-activation-entry-candidate.ts > "$RUNNER_TEMP/mixed-activation-graph.json"
