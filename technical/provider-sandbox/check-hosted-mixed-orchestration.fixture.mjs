@@ -47,5 +47,12 @@ current=before;mode="lost";assert.equal((await run(bearer,request)).status,"fixt
 current=before;mode="no-commit";const unresolved=await run(bearer,request);assert.equal(unresolved.status,"outcome-unconfirmed");
 const op={operation:transition?"transition-receipt":"receipt",receipt:unresolved.receipt};assert.deepEqual(await run(bearer,op),hold);
 current=after;assert.equal((await run(bearer,op)).status,"fixture-receipt-verified");
+const original={operation:transition?"transition-intent":"append-intent",intent:{batchId:request.batchId,baseRevision:request.baseRevision,baseDigest:request.baseDigest,commands}};
+const recovered=await run(bearer,original);assert.equal(recovered.status,"fixture-receipt-verified");assert.deepEqual(recovered.receipt,result.receipt);
+for(const patch of [{batchId:"fixture-provider-rival"},{baseDigest:"0".repeat(64)},{commands:[{...commands[0],id:"fixture-changed"},...commands.slice(1)]},{commands:[]}]){
+ assert.deepEqual(await run(bearer,{...original,intent:{...original.intent,...patch}}),hold);
+}
+current=before;assert.deepEqual(await run(bearer,original),hold);current=after;
+active=false;assert.deepEqual(await run(bearer,original),hold);
 active=false;assert.deepEqual(await run(bearer,op),hold);assert.equal(writes,4);
 console.log("MIXED_PRIVATE_ORCHESTRATION_PASS; actual_sql_inventories=true; same_bearer=true; lost_response_reconciled=true; mock_transport=true; release_admission=false");
