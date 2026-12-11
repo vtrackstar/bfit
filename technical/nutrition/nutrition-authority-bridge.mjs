@@ -4,7 +4,6 @@ const fail=code=>{throw Error(code)};
 const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
 const rev=x=>Number.isSafeInteger(x)&&x>=0;
-const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).sort().join("|")===keys.slice().sort().join("|");
 const operations={"diary":"diary","diary-with-library":"diary-library","habit":"habit","save-library":"library"};
 // Trusted context must be assembled by the existing authenticated/local identity authority.
 // It is not an end-user request, and passing this check is not proof of identity.
@@ -34,13 +33,15 @@ export function prepareNutritionMutation(context,request){
  const initialize=request.initialize===true;
  if(initialize?(request.command!==undefined||request.expectedBundleRevision!==0):!request.command||!Object.hasOwn(operations,request.command.type))fail("invalid-command");
  // The context supplies reviewed habit catalog and trusted local date, not the request.
- const decide=decision({owner,expectedBundleRevision:request.expectedBundleRevision,command:request.command,initialize,today:context.today,catalog:context.catalog??[]});
+ const decide=decision({owner,expectedBundleRevision:request.expectedBundleRevision,command:structuredClone(request.command),initialize,today:context.today,catalog:structuredClone(context.catalog??[])});
  const key="bfit-nutrition-v1:"+owner;
  return {expectedRevision:request.expectedRevision,allowStaleSafety:false,receipt:{id:request.receiptId,action:"nutrition:"+ (initialize?"initialize":operations[request.command.type])},decide(storage){
   // Never expose other account, workout, receipt, or safety keys to the adapter.
   const scoped={getItem:k=>{if(k!==key)fail("out-of-scope");return storage.getItem(k);},setItem:(k,v)=>{if(k!==key)fail("out-of-scope");validateNutritionRow(k,v);storage.setItem(k,v);}};
-  const result=decide(scoped);
-  // Do not propagate raw errors from storage or data into shared receipts/logs.
-  return result.ok?{ok:true,bundleRevision:result.bundleRevision}:{ok:false,error:"Nutrition record not changed; review and try again",quarantine:result.quarantine===true};
+  try{
+   const result=decide(scoped);
+   // Do not propagate raw errors from storage or data into shared receipts/logs.
+   return result.ok?{ok:true,bundleRevision:result.bundleRevision}:{ok:false,error:"Nutrition record not changed; review and try again",quarantine:result.quarantine===true};
+  }catch{return {ok:false,error:"Nutrition record unavailable; review before retrying",quarantine:true};}
  }};
 }
