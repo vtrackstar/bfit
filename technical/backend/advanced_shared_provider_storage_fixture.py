@@ -208,8 +208,28 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
         assert read()==(target,{r1["batchId"]:r1,r2["batchId"]:r2})
         from .advanced_shared_provider_lifecycle_fixture import qualify_reader,qualify_erasure
         receipts={r1["batchId"]:r1,r2["batchId"]:r2}
+        from .advanced_shared_provider_head_loader_fixture import load, candidate_bytes
         db.execute("SET LOCAL ROLE bfit_training_reader")
-        qualify_reader(db,read=read,head=head,legacy=legacy,target=target,receipts=receipts)
+        def load_head():
+            return load(db,account=X,subject=A,scope=target["scope"],fictional=True)
+        def independent_read():
+            snap,rs=load_head()
+            return json.loads(snap["stateRaw"]),rs
+        snap,rs=load_head()
+        assert snap==dict(account=X,subject=A,generation=target["generation"],revision=target["revision"],digest=raw_digest(target),stateRaw=encode(target)) and rs==receipts
+        deny(lambda:load(db,account=Y,subject=B,scope=target["scope"],fictional=True))
+        deny(lambda:load(db,account=X,subject=A,scope={**target["scope"],"subject":"fixture-other"},fictional=True))
+        deny(lambda:load(db,account=X,subject=A,scope=target["scope"]))
+        for statement,params in (
+            ("UPDATE "+SCHEMA+".event SET fingerprint=%s WHERE account_id=%s AND revision=2",("0"*64,X)),
+            ("DELETE FROM "+SCHEMA+".event WHERE account_id=%s AND revision=%s",(X,target["revision"])),
+            ("UPDATE "+SCHEMA+".head SET digest=%s WHERE account_id=%s",("0"*64,X)),
+        ):
+            with db.transaction(force_rollback=True):
+                db.execute("RESET ROLE");db.execute(statement,params)
+                db.execute("SET LOCAL ROLE bfit_training_reader");deny(load_head)
+        assert independent_read()==(target,receipts)
+        qualify_reader(db,read=independent_read,head=head,legacy=legacy,target=target,receipts=receipts)
         db.execute("RESET ROLE")
         qualify_erasure(db,head=head,read=read,target=target,receipts=receipts,legacy_head=legacy_head)
     print("Provider table port: legacy revisions",legacy_head[0],";",len(items),"mixed events across two batches; prior receipt retry, both interruptions rolled back, changed retry denied, RLS rival denied, tamper and missing tail held; synthetic only")
