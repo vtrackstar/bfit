@@ -1,5 +1,6 @@
 // Candidate HTTP adapter only. No listener or deployed function.
 // Production configuration is not accepted from incoming requests.
+import {createMixedExport} from "./hosted-mixed-export-candidate.mjs";
 import {createMixedRestoreReview} from "./hosted-mixed-restore-candidate.mjs";
 import {createMixedOrchestrator} from "./hosted-mixed-orchestration-candidate.mjs";
 import {parse} from "./portable-mixed-codec-candidate.mjs";
@@ -8,7 +9,7 @@ const reply=(status,v)=>new Response(JSON.stringify(v),{status,headers:{"content
 const hold=()=>({status:"review-required",releaseAdmission:false});
 export function createMixedHttp(config={}){
  if(config.enabled!==true)return async()=>reply(503,hold());
- const run=createMixedOrchestrator(config),restore=createMixedRestoreReview(config);
+ const run=createMixedOrchestrator(config),restore=createMixedRestoreReview(config),exportHistory=createMixedExport(config);
  return async request=>{
   try{
    if(request.method!=="POST")return reply(405,hold());
@@ -25,8 +26,9 @@ export function createMixedHttp(config={}){
    parse(raw,{stored:false,limit:LIMIT});
    const input=JSON.parse(raw);
    const isRestore=input&&Object.keys(input).length===2&&input.operation==="restore-review"&&Object.hasOwn(input,"review");
-   const result=isRestore?await restore(auth,input.review):await run(auth,input);
-   return reply(["fixture-receipt-verified","restore-preview","restore-copy-reviewed","restore-review-cancelled"].includes(result.status)?200:result.status==="outcome-unconfirmed"?202:409,result);
+   const isExport=input&&Object.keys(input).length===2&&input.operation==="training-export"&&Object.hasOwn(input,"explicit");
+   const result=isExport?await exportHistory(auth,{explicit:input.explicit}):isRestore?await restore(auth,input.review):await run(auth,input);
+   return reply(["fixture-receipt-verified","restore-preview","restore-copy-reviewed","restore-review-cancelled","training-export-reviewed"].includes(result.status)?200:result.status==="outcome-unconfirmed"?202:409,result);
   }catch{return reply(400,hold());}
  };
 }
