@@ -1,7 +1,9 @@
 // Real locked driver, four restricted logins, sealed native browser sources.
 // Disposable CI only, never connects to provider or accepts production data.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,mkdtempSync,rmSync} from "node:fs";
+import {DatabaseSync} from "node:sqlite";
+import {createEdgeConfirmationStore} from "../customer-edge-confirmation-store.mjs";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import postgres from "postgres";
@@ -27,7 +29,10 @@ const connect=createCustomerDirectDriver({enabled:true,readLane:lane=>({host:"aw
  return postgres({...options,host:"127.0.0.1",port:5432,database:"bfit_synthetic",user:"bfit_lane_fixture_"+lane});
 }});
 const transactions=createCustomerEdgeTransactions({enabled:true,connectLane:connect});
-const hold={status:"review-required",releaseAdmission:false},ref="a".repeat(64),tickets=new Map();
+const hold={status:"review-required",releaseAdmission:false},ref="a".repeat(64);
+const dir=mkdtempSync(join(root,"bfit-direct-confirmation-")),db=new DatabaseSync(join(dir,"confirmation.sqlite"));
+const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)};}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
+const confirmations=createEdgeConfirmationStore({storage});
 let account=null,at=packet.fixtureClock,sessionLive=true;
 const source=async(who,body)=>reviewCustomerNativeSource({subject:who,snapshot:strict(body),reviewNative:createRequestSnapshotReview(at).reviewNative});
 const reviewTransition=async(e,body)=>{
@@ -37,9 +42,9 @@ const reviewTransition=async(e,body)=>{
  const r=await reviewMilestoneTransition({key:v.key,prior,next,replayNative:({prior,entry})=>replayStrength(v.key,prior,entry,at),fictional:true});
  return r.status==="milestone-transition-reviewed";
 };
-const service=createCustomerEdgeService({enabled:true,transactions,resolveSession:async token=>token===ref&&sessionLive?{account,claims}:null,consumeConfirmation:async(ticket,binding)=>{const saved=tickets.get(ticket);tickets.delete(ticket);return saved===JSON.stringify(binding);},reviewNative:source,reviewTransition});
+const service=createCustomerEdgeService({enabled:true,transactions,resolveSession:async token=>token===ref&&sessionLive?{account,claims}:null,consumeConfirmation:confirmations.consume,reviewNative:source,reviewTransition});
 const call=p=>service(ref,JSON.stringify(p));
-const confirm=async p=>{const ticket=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");tickets.set(ticket,JSON.stringify({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:p.operation,requestDigest:await sha(JSON.stringify(p))}));return {...p,confirmation:ticket};};
+const confirm=async p=>{const ticket=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:p.operation,requestDigest:await sha(JSON.stringify(p))},{explicit:true});assert(ticket);return {...p,confirmation:ticket};};
 const enrolled=await call(await confirm({operation:"enroll",explicit:true}));assert.equal(enrolled.status,"account-ready");
 account=enrolled.accountId;
 const state=enrolled.consent;
@@ -65,6 +70,7 @@ assert.deepEqual(await call({...nextReceipt,account:claims.sub}),hold);
 assert.deepEqual(await call({...nextReceipt,claims}),hold);
 assert.deepEqual(await call(await confirm({...second,request:crypto.randomUUID()})),hold);
 assert.deepEqual(await call({operation:"inspect",account}),enabled.status==="control-applied"?{...enabled,status:"account-state"}:enabled);
-sessionLive=false;assert.deepEqual(await call(nextReceipt),hold);
+assert(await confirmations.revokeSession(ref));sessionLive=false;assert.deepEqual(await call(nextReceipt),hold);
+db.close();rmSync(dir,{recursive:true,force:true});
 assert.equal(new Set(lanes).size,4);
-console.log("BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS; pinned_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; session_confirmation=simulated; hosted=false");
+console.log("BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS; pinned_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; session=simulated; confirmation=sqlite; hosted=false");
