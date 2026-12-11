@@ -1,0 +1,23 @@
+name: Complex offline expanded modalities qualification
+on:
+  push:
+    branches: [test/complex-offline-expanded-modalities-2026-12-10]
+permissions:
+  contents: read
+concurrency:
+  group: complex-expanded-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/advanced-tracking/check-complex-offline-expanded-modalities.fixture.mjs
+      - run: node technical/advanced-tracking/check-grouped-general-execution.mjs
+      - run: node technical/advanced-tracking/check-mixed-modality-execution.mjs
+      - run: node technical/advanced-tracking/check-complex-offline-sync-mixed.fixture.mjs
+      - run: node technical/advanced-tracking/check-complex-guidance-timer-registry.fixture.mjs
