@@ -1013,6 +1013,29 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    assert.deepEqual(await getSnapshot(p),additionSnapshot);
    const addition={snapshot:additionSnapshot,proof:additionProof,transition:{key:additional.key,priorRaw:nextProof.nextRaw,nextRaw:additionProof.nextRaw,sourceDigest:additionProof.sourceDigest}};
    console.log("BFIT_CUSTOMER_ACTUAL_ADDITIONAL_PROGRAM_SOURCE_PASS; existing_rows_exact=true; native_source=weekend_warrior; hosted=false");
+   const {prepareInitialLink,prepareIncrement}=await import("../provider-sandbox/customer-edge-review-binder.mjs");
+   const t=1797010000,claims={sub:subject,session_id:"44444444-4444-4444-8444-444444444444",iss:"https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,iat:t-1,exp:t+240};
+   const consentFor=proof=>({subject,session:claims.session_id,account:"33333333-3333-4333-8333-333333333333",request:"55555555-5555-4555-8555-555555555555",identityRevision:2,consentRevision:1,epoch:2,sourceRevision:proof.sourceRevision,sourceDigest:proof.sourceDigest,nextDigest:proof.nextDigest,explicit:true});
+   const sourceWorker=at=>async (who,source)=>reviewCustomerNativeSource({subject:who,snapshot:JSON.parse(source),reviewNative:createRequestSnapshotReview(at).reviewNative});
+   let now=t;
+   const initialArgs={claims,consent:consentFor(result),sourceJson:JSON.stringify(snapshot),reviewNative:sourceWorker(clock),clock:()=>now};
+   const linked=await prepareInitialLink(initialArgs);
+   const ev=command=>JSON.stringify({subject,session:claims.session_id,review:command.review});
+   assert(linked.reviewExact(ev(linked.command)));assert.equal(linked.command.review.nextRaw,result.nextRaw);
+   assert(!linked.reviewExact(ev({...linked.command,review:{...linked.command.review,explicit:false}})));
+   for(const bad of [{...initialArgs,consent:{...initialArgs.consent,sourceDigest:"0".repeat(64)}},{...initialArgs,sourceJson:JSON.stringify(snapshot).replace('"schema":1','"schema":1,"schema":1')},{...initialArgs,reviewNative:async()=>({...result,uploadAuthorized:true})}])await assert.rejects(()=>prepareInitialLink(bad));
+   const history={status:"history-integrity-verified",revision:1,digest:result.nextDigest,rows:JSON.parse(result.nextRaw),semanticVerified:false,restoreAuthorized:false,releaseAdmission:false};
+   const transitionWorker=async (e,source)=>{
+    const v=JSON.parse(e),reviewed=await sourceWorker(nextClock)(subject,source);
+    if(v.key!==family.key||v.priorRaw!==result.nextRaw||v.nextRaw!==reviewed.nextRaw||v.sourceDigest!==reviewed.sourceDigest)return false;
+    return (await checkTransition(new Map(JSON.parse(v.nextRaw)).get(v.key))).status==="milestone-transition-reviewed";
+   };
+   const incArgs={claims,consent:{...consentFor(nextProof),operation:"increment",baseRevision:1,baseDigest:result.nextDigest},sourceJson:JSON.stringify(nextSnapshot),readHistory:async()=>history,reviewNative:sourceWorker(nextClock),reviewTransition:transitionWorker,clock:()=>now};
+   const incBound=await prepareIncrement(incArgs);
+   assert(incBound.reviewExact(ev(incBound.command)));assert.equal(incBound.command.review.nextRaw,nextProof.nextRaw);
+   for(const bad of [{...incArgs,readHistory:async()=>({...history,revision:2})},{...incArgs,reviewTransition:async()=>false},{...incArgs,consent:{...incArgs.consent,operation:"add-family"}}])await assert.rejects(()=>prepareIncrement(bad));
+   now=t+60;assert(!linked.reviewExact(ev(linked.command)));assert(!incBound.reviewExact(ev(incBound.command)));
+   console.log("BFIT_CUSTOMER_EDGE_REVIEW_BINDER_PASS; actual_browser_source=true; independent_strength_replay=true; denials=9; hosted=false");
    for(const packet of [{snapshot,proof:result,fixtureClock:clock,increment:{snapshot:nextSnapshot,proof:nextProof,transition,fixtureClock:nextClock},addition:{...addition,fixtureClock:additionClock}},{snapshot:one,proof:oneResult,fixtureClock:clock}]){
     const out=execFileSync("python3",["-m","technical.backend.check_customer_initial_link_review"],{input:JSON.stringify(packet),encoding:"utf8",timeout:15000,maxBuffer:65536});
     assert(out.includes("BFIT_CUSTOMER_INITIAL_LINK_BINDING_PASS;"));console.log(out.trim());
