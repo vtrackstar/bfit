@@ -2,6 +2,7 @@
 // Driver contract: connectLane(name) returns a NEW dedicated connection with
 // query(fixedSql,params)->rows and close(). No pool reuse, caller SQL or DSN.
 // No customer route, secrets or provider-side activation in this module.
+import {canonical,strict,sha,replay} from "./customer-edge-native-replay.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
 const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway"});
 const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
@@ -36,13 +37,48 @@ function receipt(c){
  else need(c.name==="increment-receipt"&&a.length===6&&uint(a[2])&&a[2]>=1&&a[2]<Number.MAX_SAFE_INTEGER&&a.slice(3).every(digest)&&a[3]!==a[4]);
  return {sql:initial?"SELECT bfit_account.customer_initial_native_receipt($1::uuid,$2::uuid,$3) AS result":"SELECT bfit_account.customer_native_receipt($1::uuid,$2::uuid,$3,$4,$5,$6) AS result",args:a,ok:v=>isHold(v)||exact(v,["status","revision","digest","releaseAdmission"])&&v.status==="receipt-verified"&&v.revision===(initial?1:a[2]+1)&&v.digest===(initial?a[2]:a[4])&&v.releaseAdmission===false};
 }
+async function writer(c,reviewExact){
+ need(exact(c,["claims","review"])&&claimsOk(c.claims));
+ const p=c.review,initial=p?.operation==="initial-link";
+ const common=["account","request","identityRevision","consentRevision","epoch","explicit","sourceDigest","nextRaw","nextDigest","operation"];
+ need(["initial-link","increment","add-family"].includes(p?.operation)&&exact(p,initial?common:[...common,"baseRevision","baseDigest","priorRaw"]));
+ need(uid(p.account)&&uid(p.request)&&p.explicit===true&&[p.identityRevision,p.consentRevision,p.epoch].every(uint)&&p.identityRevision>=1&&p.epoch>=1&&digest(p.sourceDigest)&&digest(p.nextDigest));
+ const next=strict(p.nextRaw);need(canonical(next)===p.nextRaw&&await sha(p.nextRaw)===p.nextDigest);
+ const a=[p.account,p.request,p.identityRevision,p.consentRevision,p.epoch];
+ let sql="SELECT bfit_account.customer_link_reviewed_native($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9) AS result",rev=1;
+ if(initial)a.push(p.sourceDigest,p.nextRaw,p.nextDigest,true);
+ else{
+  need(uint(p.baseRevision)&&p.baseRevision>=1&&p.baseRevision<1025&&digest(p.baseDigest)&&p.baseDigest!==p.nextDigest);
+  const old=strict(p.priorRaw);need(canonical(old)===p.priorRaw&&await sha(p.priorRaw)===p.baseDigest);
+  const x=new Map(old),y=new Map(next);
+  if(p.operation==="add-family"){need(y.size===x.size+1&&[...x].every(([k,v])=>y.get(k)===v));sql="SELECT bfit_account.customer_add_reviewed_native_family($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) AS result";}
+  else{need(x.size===y.size&&[...x.keys()].every(k=>y.has(k))&&[...x].filter(([k,v])=>y.get(k)!==v).length===1);sql="SELECT bfit_account.customer_append_reviewed_native($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) AS result";}
+  a.push(p.baseRevision,p.baseDigest,p.priorRaw,p.nextRaw,p.sourceDigest,p.nextDigest,true);rev=p.baseRevision+1;
+ }
+ const evidence=JSON.stringify({subject:c.claims.sub,session:c.claims.session_id,review:p});
+ need(typeof reviewExact==="function"&&await reviewExact(evidence)===true);
+ return {sql,args:a,ok:v=>isHold(v)||exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop"].includes(v.status)&&v.revision===rev&&v.digest===p.nextDigest&&v.releaseAdmission===false};
+}
+function history(c){
+ need(exact(c,["claims","account"])&&claimsOk(c.claims)&&uid(c.account));
+ return {async read(one){
+  const head=(await one("SELECT bfit_account.customer_history_head($1::uuid) AS result",[c.account])).result;
+  need(exact(head,["status","revision","generation","digest","releaseAdmission"])&&head.status==="head-verified"&&head.generation===0&&head.releaseAdmission===false&&uint(head.revision)&&head.revision>=1&&head.revision<=1025&&digest(head.digest));
+  const packet=(await one("SELECT bfit_account.customer_history_snapshot($1::uuid,$2,$3) AS result",[c.account,head.revision,head.digest])).result;
+  need(exact(packet,["status","head","anchors","events","initialReceipt","releaseAdmission"])&&packet.status==="snapshot-ready"&&packet.releaseAdmission===false&&new TextEncoder().encode(JSON.stringify(packet)).length<=10485760);
+  const raw=await replay(packet.head,packet.anchors,packet.events,packet.initialReceipt,head.revision,head.digest);
+  const again=(await one("SELECT bfit_account.customer_history_head($1::uuid) AS result",[c.account])).result;
+  need(exact(again,Object.keys(head))&&Object.keys(head).every(k=>head[k]===again[k]));
+  return {status:"history-integrity-verified",revision:head.revision,digest:head.digest,rows:strict(raw),semanticVerified:false,restoreAuthorized:false,releaseAdmission:false};
+ }};
+}
 export function createCustomerEdgeTransactions({enabled=false,connectLane}={}){
- if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD()});
+ if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
   try{
-   command=structuredClone(command);const spec=prepare(command),role=roles[name];
+   command=structuredClone(command);const spec=await prepare(command),role=roles[name];
    db=await connectLane(name);need(typeof db?.query==="function"&&typeof db?.close==="function");
    const query=(q,a=[])=>db.query(q,a);
    const one=async(q,a=[])=>{const rows=await query(q,a);need(Array.isArray(rows)&&rows.length===1);return rows[0];};
@@ -57,18 +93,20 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane}={}){
    need((await one("SELECT pg_has_role(session_user,$1,'USAGE') AS inherited",[role])).inherited===false);
    const before=await scope();need(before.original===true&&before.role!==role);await clean();
    // Role text is selected exclusively from immutable built-in lane constants.
-   await query(name==="control"?"SET LOCAL ROLE bfit_customer_control_gateway":"SET LOCAL ROLE bfit_customer_receipt_gateway");
+   await query("SET LOCAL ROLE "+role);
    const during=await scope();need(during.original===false&&during.role===role);
    await query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(command.claims)]);
-   const row=await one(spec.sql,spec.args);need(exact(row,["result"])&&spec.ok(row.result));
+   let result;
+   if(spec.read)result=await spec.read(one);
+   else{const row=await one(spec.sql,spec.args);need(exact(row,["result"])&&spec.ok(row.result));result=row.result;}
    await query("SELECT set_config('request.jwt.claims','',true)");await clean();
    await query("RESET ROLE");const after=await scope();need(after.original===true&&after.role===before.role);await clean();
    await query("COMMIT");committed=true;
-   return row.result;
+   return result;
   }catch{return HOLD();}
   finally{
    if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}
   }
  }
- return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt)});
+ return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact))});
 }
