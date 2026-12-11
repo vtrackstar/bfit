@@ -64,7 +64,6 @@ def qualify_reader(db,*,read,head,legacy,target,receipts):
     result=export()
     assert result["digest"]==raw_digest(target) and result["receipts"]==receipts and result["anchors"][0][2]==legacy
     assert head(Y) is None
-    deny(lambda:db.execute("UPDATE "+SCHEMA+".head SET digest=%s WHERE account_id=%s",("0"*64,X)),InsufficientPrivilege) if False else None
     # SQL errors require a savepoint so no surrounding transaction is aborted.
     for sql in ("UPDATE "+SCHEMA+".head SET digest=repeat('0',64)","DELETE FROM "+SCHEMA+".event"):
         with db.transaction(force_rollback=True):
@@ -91,3 +90,45 @@ def qualify_reader(db,*,read,head,legacy,target,receipts):
     deny(lambda:confirm(newer["handle"],True,observation))
     assert export()==result and read()==(target,receipts)
     print("Provider mixed lifecycle reader: exact full history export, paused export, metadata-only restore preview, exact copy confirmation and one-time consumption; reader writes denied; synthetic only")
+
+def qualify_erasure(db,*,head,read,target,receipts,legacy_head):
+    # Reuse the existing separately privileged eraser, exact review contract,
+    # receipt and deletion-review fence. No format-specific parallel erasure.
+    from unittest.mock import patch
+    from psycopg.rows import dict_row,tuple_row
+    from .provider_history_erasure_candidate import erase,TABLES
+    from .contracts import Hold
+    if db.info.dbname!="bfit_synthetic" or db.info.host not in ("127.0.0.1","::1"):raise ValueError("isolated only")
+    def deny(fn):
+        try:fn()
+        except Hold:return
+        raise AssertionError("expected erasure hold")
+    db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=2 WHERE account_id=%s",(X,))
+    db.execute("UPDATE "+SCHEMA+".consent SET enabled=false,revision=2,epoch=2 WHERE account_id=%s",(X,))
+    db.execute("SELECT set_config('bfit.training_subject','',true),set_config('bfit.training_account','',true)")
+    e=dict(account=X,identityRevision=2,consentRevision=2,epoch=2,verifiedOperator=True,fresh=True,requestVerified=True,retentionReviewed=True,retentionHold=False,scope="fictional-synchronized-training-only",reviewId="fixture-mixed-erasure")
+    request=dict(account=X,identityRevision=2,consentRevision=2,epoch=2,reviewDigest=hash_value(e),confirmed=True)
+    db.execute("SET LOCAL ROLE bfit_training_eraser")
+    db.row_factory=dict_row
+    try:
+        with patch.dict("os.environ",{"BFIT_COMBINED_DURABLE_HTTP":"1","BFIT_NATIVE_DURABLE_REHEARSAL":"1"}):
+            deny(lambda:erase(db,{**request,"confirmed":False},lambda:e,fictional=True))
+            deny(lambda:erase(db,request,lambda:{**e,"retentionHold":True},fictional=True))
+            deny(lambda:erase(db,request,lambda:e,fictional=True,interrupt=True))
+            # Failed erase must have left all training and restore records intact.
+            db.execute("RESET ROLE");db.row_factory=tuple_row
+            assert head()[0]==target["revision"] and read()==(target,receipts)
+            db.execute("SET LOCAL ROLE bfit_training_eraser");db.row_factory=dict_row
+            result=erase(db,request,lambda:e,fictional=True)
+            assert result["status"]=="fictional-training-erased" and result["counts"]["event"]==target["revision"]-1 and result["counts"]["initial_receipt"]==1 and result["counts"]["restore_review"]==1
+            retry=erase(db,request,lambda:e,fictional=True)
+            assert retry["status"]=="replay-noop" and retry["counts"]==result["counts"]
+    finally:
+        from psycopg.rows import tuple_row
+        db.row_factory=tuple_row
+        db.execute("RESET ROLE")
+    for table in TABLES:
+        assert db.execute("SELECT count(*) FROM "+SCHEMA+"."+table+" WHERE account_id=%s",(X,)).fetchone()[0]==0
+    assert head(Y)==legacy_head and db.execute("SELECT lifecycle,revision FROM bfit_account.identity WHERE account_id=%s",(X,)).fetchone()==("deletion-review",2)
+    assert db.execute("SELECT enabled,revision,epoch FROM "+SCHEMA+".consent WHERE account_id=%s",(X,)).fetchone()==(False,2,2)
+    print("Provider mixed erasure: existing eraser removed exact shared history and embedded receipts, interrupted delete rolled back, retention/confirmation held, repeat no-op, rival and disabled lifecycle fence preserved; synthetic only")
