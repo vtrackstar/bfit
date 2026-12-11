@@ -1,0 +1,39 @@
+"""Disposable PG17 only, synthetic claims; no real user auth or hosted RPC."""
+import json,os,subprocess
+from pathlib import Path
+from psycopg.errors import InsufficientPrivilege
+from .test_provider_sandbox_schema import A,B,X,Y
+from .test_private_session_fence_fixture import S
+def qualify_inventory(db,snapshot):
+    if os.environ.get("CI")!="true" or os.environ.get("BFIT_ADVANCED_PG17")!="1" or db.info.dbname!="bfit_synthetic" or db.info.host not in ("127.0.0.1","::1"):raise ValueError("isolated only")
+    root=Path(__file__).resolve().parents[1]/"provider-sandbox"
+    db.execute((root/"candidates/mixed_inventory_reader_fixture.sql").read_text())
+    now=db.execute("SELECT floor(extract(epoch from clock_timestamp()))::bigint").fetchone()[0]
+    claims=dict(sub=A,session_id=S,role="authenticated",aud="authenticated",iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",is_anonymous=False,iat=now,exp=now+120)
+    def bind(p=claims):
+        db.execute("SELECT set_config('request.jwt.claim.sub',%s,true),set_config('request.jwt.claims',%s,true)",(p["sub"],json.dumps(p)))
+    db.execute("SELECT set_config('bfit.training_subject','',true),set_config('bfit.training_account','',true)")
+    def get(account=X,ir=1,cr=1,ep=1,role="authenticated"):
+        db.execute("SET LOCAL ROLE "+role)
+        try:return db.execute("SELECT bfit_account.fixture_mixed_inventory(%s,%s,%s,%s)",(account,ir,cr,ep)).fetchone()[0]
+        finally:db.execute("RESET ROLE")
+    hold=dict(status="review-required",releaseAdmission=False)
+    bind();result=get();assert result["status"]=="qa-inventory"
+    for kw in (dict(account=Y),dict(ir=2),dict(cr=2),dict(ep=2)):assert get(**kw)==hold
+    for p in (dict(claims,session_id=B),dict(claims,is_anonymous=True),dict(claims,exp=now-1)):
+        bind(p);assert get()==hold
+    bind()
+    for sql,args in (("DELETE FROM auth.sessions WHERE id=%s",(S,)),("UPDATE bfit_training_candidate.consent SET enabled=false WHERE account_id=%s",(X,)),("DELETE FROM bfit_training_candidate.event WHERE account_id=%s AND revision=%s",(X,snapshot["revision"]))):
+        with db.transaction(force_rollback=True):
+            db.execute(sql,args);assert get()==hold
+    for role in ("anon","service_role"):
+        try:
+            with db.transaction():
+                db.execute("SET LOCAL ROLE "+role)
+                db.execute("SELECT bfit_account.fixture_mixed_inventory(%s,1,1,1)",(X,))
+        except InsufficientPrivilege:pass
+        else:raise AssertionError("unauthorized RPC")
+    assert get()==result
+    subprocess.run(["node",str(root/"check-hosted-mixed-inventory.fixture.mjs")],input=json.dumps(dict(result=result,snapshot=snapshot)),text=True,timeout=30,check=True)
+    db.execute("SELECT set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claims','',true),set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
+    print("MIXED_INVENTORY_SQL_TRANSPORT_PASS; current_session=true; restricted_reader=true; synthetic_claims=true; writes=false")
