@@ -70,11 +70,18 @@ try{
  assert.equal(row.nutrition.diary.entries[0].item.nutrients.kcal,89);
  const preserved=s=>s.snapshot.rows.filter(([k])=>k!==key&&!k.startsWith("bfit-fixture-receipt:"));
  assert.deepEqual(preserved(after),preserved(before));assert.deepEqual(await cacheKeys(),installed);
- assert.equal(requests,networkStart,"No network server requests while disconnected: "+JSON.stringify(disconnectedRequests));
+ // Firefox may perform a browser-managed service-worker update check.
+ // The test server still rejects every disconnected request with HTTP 503.
+ const workerChecks=disconnectedRequests.filter(q=>q.method==="GET"&&q.path===prefix+"training-worker-diagnostic.js"&&q.query==="");
+ const applicationRequests=disconnectedRequests.filter(q=>!workerChecks.includes(q));
+ assert.equal(requests-networkStart,disconnectedRequests.length);
+ assert.deepEqual(applicationRequests,[],"Unexpected disconnected application requests");
+ assert(workerChecks.length<=1,"Unexpected repeated service worker update checks");
+ console.log(engine+" disconnected network audit "+JSON.stringify({applicationRequests:applicationRequests.length,workerUpdateChecks:workerChecks.length,allRequestsRejected:true}));
  disconnected=false;await ctx.setOffline(false);await p.reload();
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
  assert.deepEqual(await read(),after,"Reconnect must not mutate or duplicate local records");
  assert.deepEqual(await cacheKeys(),installed);assert.deepEqual(errors,[]);
- console.log(engine+" PASS combined offline food search, logging, habits, reload, reconnect and unchanged shared workout records "+JSON.stringify({files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),offlineServerRequests:0,releaseAdmission:false}));
+ console.log(engine+" PASS combined offline food search, logging, habits, reload, reconnect and unchanged shared workout records "+JSON.stringify({files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),offlineApplicationRequests:0,offlineWorkerUpdateChecks:workerChecks.length,releaseAdmission:false}));
  await ctx.close();
 }finally{if(browser)await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
