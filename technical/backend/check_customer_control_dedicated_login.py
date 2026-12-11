@@ -8,7 +8,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 from .store import connect
 from .test_provider_enrollment_session_candidate import A,B,S,ROOT
-from .customer_control_executor import execute_customer_control,HOLD,GUC,ROLE
+from .customer_control_executor import execute_customer_control,HOLD,GUC,ROLE,verify_customer_renewal_eligibility
 
 def main():
     assert os.environ.get("CI")=="true" and os.environ.get("BFIT_CONTROL_LOGIN_FIXTURE")=="1"
@@ -86,6 +86,17 @@ def main():
             assert inspect(again,a,claims(other,second))==HOLD
             assert inspect(first,two["accountId"])==HOLD
             assert inspect(first,a,claims(sid=second))==HOLD
+            # Existing private inspect path doubles as the renewal live fence.
+            fresh=claims()
+            binding=dict(ref="a"*64,account=a,subject=A,session=S,generation=0,issuedAt=fresh["iat"]-250,expiresAt=fresh["iat"]+300,localUntil=fresh["iat"]+600)
+            assert verify_customer_renewal_eligibility(first,binding,fresh)
+            assert not verify_customer_renewal_eligibility(again,dict(binding,account=two["accountId"]),fresh)
+            assert not verify_customer_renewal_eligibility(first,binding,claims(other,second))
+            assert not verify_customer_renewal_eligibility(first,binding,claims(sid=second))
+            assert not verify_customer_renewal_eligibility(first,dict(binding,issuedAt=fresh["iat"]),fresh)
+            assert not verify_customer_renewal_eligibility(first,dict(binding,localUntil=fresh["iat"]),fresh)
+            assert not verify_customer_renewal_eligibility(db,binding,fresh)
+            assert inspect(first,a)==one["consent"]
             state=one["consent"]
             args=[a,"enable-sync",state["identityRevision"],state["consentRevision"],state["epoch"],True]
             enabled=invoke(first,args)
@@ -109,10 +120,15 @@ def main():
             assert inspect(first,a)["enabled"] is True
             db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
             assert inspect(first,a)==HOLD
+            assert not verify_customer_renewal_eligibility(first,binding,claims())
             assert inspect(again,two["accountId"],claims(other,second))["enabled"] is False
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
             assert inspect(again,two["accountId"],claims(other,second))==HOLD
+            second_claims=claims(other,second)
+            second_binding=dict(binding,ref="b"*64,account=two["accountId"],subject=other,session=second,issuedAt=second_claims["iat"]-250,expiresAt=second_claims["iat"]+300,localUntil=second_claims["iat"]+600)
+            assert not verify_customer_renewal_eligibility(again,second_binding,second_claims)
             clean(first);clean(again)
+        print("BFIT_CUSTOMER_RENEWAL_ELIGIBILITY_PASS; actual_postgres=true; owner_bound=true; hosted=false")
         assert db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"]==2
         print("BFIT_CUSTOMER_CONTROL_DEDICATED_LOGIN_PASS; actual_postgres=true; committed_fictional_rows=true; separate_connections=true; hosted=false; releaseAdmission=false")
 
