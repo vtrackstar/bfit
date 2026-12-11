@@ -66,3 +66,4 @@ jobs:
           node technical/nutrition/reminder-settings-browser.test.mjs
           node technical/nutrition/nutrition-navigation-browser.test.mjs
           node technical/nutrition/shared-session-browser.test.mjs
+          node technical/nutrition/full-session-browser.test.mjs
