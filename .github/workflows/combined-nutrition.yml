@@ -59,3 +59,10 @@ jobs:
           node technical/nutrition/build-consolidated-nutrition.mjs upstream-app/consolidated-app-audit
           node upstream-app/technical/native-reliability/check-local-package-seal.mjs consolidated-nutrition-rehearsal
           rm technical/nutrition/.usda-device-test-only.json
+      - name: Install locked Chromium test toolchain
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Exercise sealed combined nutrition and training routes
+        run: node technical/nutrition/check-consolidated-nutrition-browser.mjs
