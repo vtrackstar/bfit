@@ -22,6 +22,10 @@ export function createMixedOrchestrator({enabled=false,publishableKey,qaAccount,
   try{
    if(!request||typeof request!=="object")return hold();
    operation=request.operation;
+   if(operation==="append-intent"||operation==="transition-intent"){
+    if(!exact(request,["operation","intent"]))return hold();
+    return await createMixedReceiptReview({publishableKey,qaAccount,qaSubject,fetcher,clock,transition:operation==="transition-intent",originalIntent:true})(authorization,request.intent);
+   }
    if(operation==="receipt"||operation==="transition-receipt"){
     if(!exact(request,["operation","receipt"]))return hold();
     return await createMixedReceiptReview({publishableKey,qaAccount,qaSubject,fetcher,clock,transition:operation==="transition-receipt"})(authorization,request.receipt);
