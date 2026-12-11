@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {findFoods,describeFood,searchPage} from "./food-search.mjs";
 import {scaleFood,scaleServing} from "./nutrition-core.mjs";
 const data=JSON.parse(readFileSync(new URL("./source-reviewed-foods.draft.json",import.meta.url),"utf8"));
-assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,79);
+assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,109);
 const foods=data.records.map(r=>{assert.equal(r.releaseAdmission,false);assert.equal(r.reviewStatus,"hold");return r.food;});
 assert.equal(findFoods(foods,"cilantro lime white rice")[0].food.id,"chipotle-white-rice");
 assert.equal(findFoods(foods,"banana raw")[0].food.id,"usda-173944");
@@ -20,8 +20,8 @@ console.log("Held food candidate and search validation passed; no public food ad
 
 const recents=[foods[5],foods[0],foods[2]];
 assert.deepEqual(searchPage(recents,"",{order:"input"}).rows.map(x=>x.food.id),recents.map(x=>x.id));
-const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,79);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
-assert.equal(searchPage(foods,"",{limit:3,offset:76}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
+const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,109);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
+assert.equal(searchPage(foods,"",{limit:3,offset:106}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
 
 assert.equal(findFoods(foods,"burrito tortilla")[0].food.nutrients.kcal,320);
 assert.equal(findFoods(foods,"chips regular")[0].food.nutrients.kcal,540);
@@ -77,3 +77,19 @@ assert.equal(fl.length,2);assert.ok(fl.every(r=>r.relatedHistoricalFastFoodRow==
 assert.equal(findFoods(foods,"fairlife chocolate")[0].food.nutrients.carbs_g,4);
 assert.equal(findFoods(foods,"fairlife vanilla")[0].food.nutrients.carbs_g,3);
 assert.throws(()=>scaleServing(fl[0].food,340,"mL"));
+
+const official=data.records.filter(r=>r.archiveSha256==="b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0");
+assert.equal(official.length,31);assert.ok(official.every(r=>r.food.state==="raw"&&r.food.basisGrams===100&&r.sourceEvidence.length>0&&r.sourceAcquisitionRun===48837760383));
+const fields={1003:"protein_g",1004:"fat_g",1005:"carbs_g",1008:"kcal",1079:"fiber_g",1093:"sodium_mg"};
+for(const r of official){
+ for(const e of r.sourceEvidence){
+  assert.equal(e.fdcId,Number(r.food.id.slice(5)));assert.ok(Object.hasOwn(fields,e.nutrientId));
+  const expected=Object.hasOwn(e.qualifiers,"loq")||Object.hasOwn(e.qualifiers,"footnote")||e.rawAmount===""?null:Number(e.rawAmount);
+  assert.equal(r.food.nutrients[fields[e.nutrientId]],expected,r.food.id);
+ }
+ assert.equal(r.releaseAdmission,false);assert.ok(!Object.hasOwn(r,"historicalFastFoodRow"));
+}
+assert.equal(findFoods(foods,"sapodilla raw")[0].food.nutrients.kcal,83);
+assert.equal(findFoods(foods,"soursop raw")[0].food.nutrients.fiber_g,3.3);
+assert.equal(data.records[0].priorArchivedReference.food.nutrients.kcal,89);
+console.log("31 actual SR Legacy archive records retain source-row evidence; no public admission");
