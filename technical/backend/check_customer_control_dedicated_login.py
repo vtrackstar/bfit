@@ -135,6 +135,54 @@ def main():
             assert enabled["status"]=="control-applied" and enabled["enabled"] is True
             assert invoke(again,args)==HOLD
             assert inspect(again,a)["enabled"] is True
+            # Assemble the private service with an actual dedicated control
+            # connection. Session/ticket resolver is an in-memory CI fixture,
+            # not a hosted authentication or durable confirmation adapter.
+            from .customer_service_candidate import create_customer_service
+            from .customer_initial_link_review import raw
+            from .customer_native_replay_review import sha
+            ref="a"*64;ticket="b"*64
+            current_claims=claims()
+            state={"account":a,"claims":current_claims}
+            tickets={};opened=[]
+            def connect_lane(name):
+                assert name=="control"
+                conn=connection();opened.append(conn);return conn
+            def resolve(token):
+                return state if token==ref else None
+            def consume(token,binding):
+                return tickets.pop(token,None)==binding
+            def unexpected(*_):
+                raise AssertionError("unexpected native review")
+            disabled=create_customer_service()
+            assert disabled(ref,"{}")==HOLD
+            service=create_customer_service(enabled=True,resolve_session=resolve,consume_confirmation=consume,connect_lane=connect_lane,review_native=unexpected,review_transition=unexpected)
+            def call(payload):
+                return service(ref,raw(payload))
+            def bind(payload):
+                tickets[ticket]={"sessionRef":ref,"subject":current_claims["sub"],"session":current_claims["session_id"],"account":a,"operation":payload["operation"],"requestDigest":sha(raw(payload))}
+                return dict(payload,confirmation=ticket)
+            assert call({"operation":"inspect","account":a})==inspect(first,a)
+            before=len(opened)
+            assert call({"operation":"inspect","account":two["accountId"]})==HOLD
+            assert call({"operation":"inspect","account":a,"claims":current_claims})==HOLD
+            assert service(ref,'{"operation":"inspect","operation":"inspect","account":"'+a+'"}')==HOLD
+            assert len(opened)==before
+            pause={"operation":"pause","account":a,"identityRevision":enabled["identityRevision"],"consentRevision":enabled["consentRevision"],"epoch":enabled["epoch"],"explicit":True}
+            assert call(dict(pause,confirmation=ticket))==HOLD
+            attempt=bind(pause)
+            assert call(dict(attempt,epoch=pause["epoch"]+1))==HOLD
+            assert call(attempt)==HOLD # wrong binding consumed the fixture ticket
+            paused=call(bind(pause))
+            assert paused["status"]=="control-applied" and paused["lifecycle"]=="paused"
+            assert call(dict(pause,confirmation=ticket))==HOLD
+            resume={"operation":"resume","account":a,"identityRevision":paused["identityRevision"],"consentRevision":paused["consentRevision"],"epoch":paused["epoch"],"explicit":True}
+            resumed=call(bind(resume))
+            assert resumed["status"]=="control-applied" and resumed["lifecycle"]=="active" and resumed["enabled"] is False
+            reenable={"operation":"enable-sync","account":a,"identityRevision":resumed["identityRevision"],"consentRevision":resumed["consentRevision"],"epoch":resumed["epoch"],"explicit":True}
+            assert call(bind(reenable))["enabled"] is True
+            assert all(x.closed for x in opened)
+            print("BFIT_CUSTOMER_SERVICE_CONTROL_PASS; actual_postgres=true; dedicated_login=true; confirmation=simulated; hosted=false")
             clean(first);clean(again)
             for relation in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","auth.users"):
                 try: first.execute(sql.SQL("SELECT * FROM {}.{}").format(*map(sql.Identifier,relation.split("."))))
