@@ -56,6 +56,7 @@ function amountHint(f,prefix){
 }
 function choose(f){selected=f;$("chosen").textContent=f.name+" — "+describeFood(f).detail;unitChoices(f,$("food-unit"));$("food-amount").value=defaultAmount(f,$("food-unit").value);amountHint(f,"food");}
 function search(){
+ for(const [id,kind] of [["recent","recent"],["favorites","favorite"],["all-foods","all"]])$(id).setAttribute("aria-pressed",String(filter===kind));
  const ids=filter==="recent"?recent:filter==="favorite"?[...favorite]:catalog.map(x=>x.id);
  const pool=ids.map(id=>catalog.find(f=>f.id===id)).filter(Boolean);
  const result=searchPage(pool,$("query").value,{limit:Math.min(searchLimit,100),order:filter==="recent"?"input":"relevance"}),rows=result.rows;
@@ -64,9 +65,22 @@ function search(){
  if(result.hasMore&&searchLimit>=100)$("search-count").textContent+=". Try a more specific search to see other foods.";
  $("more-foods").disabled=$("mode").value!=="search";
  $("results").replaceChildren();
- if(!rows.length){$("results").append(create("li",filter==="recent"?"No recent foods match. Try All sample foods.":filter==="favorite"?"No favorites match. Try All sample foods.":"No foods found. Try another name or write a food note."));return;}
+ if(!rows.length){
+  const li=create("li"),message=create("p",filter==="recent"?"No recent foods match.":filter==="favorite"?"No favorites match.":"No foods found. Try another name or write a food note.");
+  message.style.flexBasis="100%";li.append(message);
+  if(filter!=="all")li.append(button("Search all sample foods",()=>{filter="all";searchLimit=30;search();$("query").focus();}));
+  else li.append(button("Write a food note instead",()=>{if(!$("note-name").value.trim())$("note-name").value=$("query").value.trim();$("mode").value="note";setMode();$("note-name").focus();status("Use a note when the food or its nutrition is unknown.");}));
+  for(const b of li.querySelectorAll("button"))b.disabled=$("mode").value!=="search";
+  $("results").append(li);return;
+ }
  for(const {food:f,detail} of rows){
-  const li=create("li"),pick=button(f.name,()=>choose(f)),fav=button(favorite.has(f.id)?"Remove favorite":"Add favorite",()=>{favorite.has(f.id)?favorite.delete(f.id):favorite.add(f.id);search();});
+  const li=create("li"),pick=button(f.name,()=>{choose(f);$("food-amount").focus();}),fav=button(favorite.has(f.id)?"Remove favorite":"Add favorite",()=>{
+   favorite.has(f.id)?favorite.delete(f.id):favorite.add(f.id);search();
+   // Preserve keyboard position when the list is replaced; removing a favorite may hide its row.
+   const replacement=Array.from($("results").querySelectorAll("button[data-favorite-id]")).find(b=>b.dataset.favoriteId===f.id);
+   (replacement??$("favorites")).focus();
+  });
+  fav.dataset.favoriteId=f.id;fav.setAttribute("aria-pressed",String(favorite.has(f.id)));
   const info=create("p",detail,"muted");info.style.flexBasis="100%";info.style.margin="0";fav.disabled=$("mode").value!=="search";pick.disabled=fav.disabled;fav.setAttribute("aria-label",(favorite.has(f.id)?"Remove favorite: ":"Add favorite: ")+f.name);li.append(pick,fav,info);$("results").append(li);
  }
 }
@@ -89,7 +103,7 @@ $("log-form").addEventListener("submit",ev=>{ev.preventDefault();safe(()=>{let i
  act({type:editing?"edit":"add",entry:{id,date:$("date").value,meal:$("meal").value,item}},library);
  if(keepFood){catalog.push(item.food);refreshIngredients();renderLibrary();}
  if(keepRecipe){recipes.push(savedRecipe);refreshRecipes();renderLibrary();}if(mode==="search"||(mode==="custom"&&$("keep-custom").checked)){const foodId=item.food.id,at=recent.indexOf(foodId);if(at>=0)recent.splice(at,1);recent.unshift(foodId);}resetEdit();search();status("Food saved in this sample.");});});
-$("mode").addEventListener("change",()=>{setMode();search();recipeEstimate();});$("query").addEventListener("input",()=>{searchLimit=30;search();});$("more-foods").addEventListener("click",()=>{searchLimit=Math.min(100,searchLimit+30);search();});
+$("mode").addEventListener("change",()=>{setMode();search();recipeEstimate();});$("query").addEventListener("input",()=>{searchLimit=30;search();});$("clear-food-search").addEventListener("click",()=>{$("query").value="";searchLimit=30;search();$("query").focus();});$("more-foods").addEventListener("click",()=>{searchLimit=Math.min(100,searchLimit+30);search();});
 for(const [id,kind] of [["recent","recent"],["favorites","favorite"],["all-foods","all"]])$(id).addEventListener("click",()=>{filter=kind;searchLimit=30;search();});
 $("show-numbers").addEventListener("change",()=>safe(()=>act({type:"show-numbers",value:$("show-numbers").checked})));
 $("date").addEventListener("change",()=>safe(()=>{if(!$("date").value){$("date").value=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");status("Choose a day to continue.");}resetEdit();render();}));$("undo-remove").addEventListener("click",()=>safe(()=>{if(!lastRemoval||lastRemoval.revision!==state.revision)throw Error("undo unavailable");const entry=lastRemoval.entry;$("date").value=entry.date;act({type:"add",entry});status("Food restored to its original day and meal.");$("start-log").focus();}));
