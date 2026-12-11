@@ -49,6 +49,9 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
         try:return db.execute("SELECT public.bfit_fixture_portable_append(%s,%s,%s)",(p["envelopeRaw"],p["tag"],p["bundleRaw"])).fetchone()[0]
         finally:db.execute("RESET ROLE")
     clear();claims_bind();before=read()
+    db.execute("SET LOCAL ROLE authenticated")
+    try:prior_inventory=db.execute("SELECT public.bfit_fixture_mixed_inventory(%s,1,1,1)",(X,)).fetchone()[0]
+    finally:db.execute("RESET ROLE")
     hold=dict(status="review-required",releaseAdmission=False)
     for patch in (dict(tag="0"*64),dict(bundleRaw="[]"),dict(envelopeRaw=signed["envelopeRaw"]+" ")):
         assert submit(dict(signed,**patch))==hold
@@ -81,6 +84,7 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
         finally:db.execute("RESET ROLE")
         assert inventory["status"]=="qa-inventory"
         subprocess.run(["node",str(root/"check-hosted-mixed-receipt.fixture.mjs")],input=json.dumps(dict(inventory=inventory,signed=signed)),text=True,timeout=30,check=True)
+        subprocess.run(["node",str(root/"check-hosted-mixed-orchestration.fixture.mjs")],input=json.dumps(dict(before=prior_inventory,after=inventory,signed=signed,commands=json.loads(commands_raw))),text=True,timeout=40,check=True)
     assert read()==before
     clear();db.execute("SELECT set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claims','',true),set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X))
     print("PORTABLE_SIGNED_SQL_APPEND_PASS; actual_webcrypto=true; exact_readback=true; revoked_key_denied=true; synthetic_auth=true; release_admission=false")
