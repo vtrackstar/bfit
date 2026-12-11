@@ -51,6 +51,19 @@ try{
    if(mode==="baseline")assert.deepEqual(result,{rejected:true,revision:0,rows:0});
    else{
     assert.deepEqual(result,{init:true,winners:1,revision:2,bundleRevision:1,entries:1,replayRejected:true,badRejected:true,unchanged:true,shellRows:0,other:null,receiptActions:["nutrition:initialize","nutrition:diary"],privateLeak:false});
+    // Reopen from an independent tab in the same browser profile, not a new database.
+    const second=await context.newPage();
+    try{
+     await second.goto(url+"/technical/nutrition/nutrition-preview.html");
+     const crossTab=await second.evaluate(async()=>{
+      const a=await import("/technical/nutrition/.common-authority-test-only.mjs");
+      const {projectNutrition}=await import("/technical/nutrition/nutrition-authority-bridge.mjs");
+      const ctx={owner:"fictional-owner",actor:"fictional-owner",verified:true,fresh:true,nutritionEnabled:true,namespaceAdmitted:true,deletionPending:false};
+      const s=await a.inspectFixture(indexedDB),own=projectNutrition(s.snapshot,ctx);
+      return {sharedRevision:own.sharedRevision,bundleRevision:own.bundle.revision,entries:own.bundle.nutrition.diary.entries.length};
+     });
+     assert.deepEqual(crossTab,{sharedRevision:2,bundleRevision:1,entries:1});
+    }finally{await second.close();}
     await page.reload();
     const retained=await page.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs");const s=await a.inspectFixture(indexedDB);return {revision:s.snapshot.revision,hasNutrition:s.snapshot.rows.some(([k])=>k==="bfit-nutrition-v1:fictional-owner")};});
     assert.deepEqual(retained,{revision:2,hasNutrition:true});
