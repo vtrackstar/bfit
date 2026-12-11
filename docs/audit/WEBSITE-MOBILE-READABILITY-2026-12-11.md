@@ -169,3 +169,8 @@ The following plain-text edits have been matched exactly once to the reviewed ma
   }
 ]
 ```
+
+
+### December 11 — purchase-order parity correction
+Current Hub and Services text incorrectly grouped video reviews with direct-pay programs. Corrected the two generated paragraphs and their canonical generator: programs pay then questionnaire; video reviews arrange schedule before payment; coaching questionnaire before payment. No service terms, price, links, paid preview, app or shared guide changes. Boundary check now guards these precise route descriptions, generated parity and unchanged protected paths. The additional public baseline probe in the existing website QA workflow performs only bounded HTTPS GETs of Hub, Start, Services and storefront, logging status/title/offer count and legacy pay-first copy presence; inaccessible destinations remain unverified, not a pass. This tests existing hosted state, not publication of the candidate. No checkout or customer data inspected.
+Prior exact-head six green workflows apply to 82f77ef33b3509c406c54f3c7c0d670785666d1c only; require fresh exact-head CI after this correction. Shared guide revisions remain unapplied pending a reviewed website/app isolation decision. Do not duplicate guides or change app fingerprint merely to bypass the scope boundary. Owner publication-only rule remains binding.
