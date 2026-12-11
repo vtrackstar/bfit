@@ -22,6 +22,8 @@ on:
       - 'technical/provider-sandbox/customer-native-*-candidate.sql'
       - 'technical/provider-sandbox/customer-established-signin-candidate.mjs'
       - 'technical/provider-sandbox/customer-pkce-flow-store.mjs'
+      - 'technical/provider-sandbox/customer-hosted-state-store.mjs'
+      - 'technical/provider-sandbox/customer-hosted-state-dormant-candidate.sql'
       - 'technical/provider-sandbox/check-deno-edge-service.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-established-signin.mjs'
       - 'technical/provider-sandbox/customer-edge-confirmation-store.mjs'
