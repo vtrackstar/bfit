@@ -39,6 +39,40 @@ try{
   await ui.getByText("Food entries today: 1",{exact:true}).waitFor();
   await ui.getByText("Habit check-ins marked done: 1",{exact:true}).waitFor();
   console.log("PASS persistent diary and habit interface reload; fictional only");
+  const sentinel=await ui.evaluate(async()=>{
+   const a=await import("/technical/nutrition/.common-authority-test-only.mjs"),s=await a.inspectFixture(indexedDB);
+   return a.mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide(storage){storage.setItem("bfit-workout-v1:export-delete-sentinel","fictional workout");return {ok:true};}});
+  });
+  assert.equal(sentinel.ok,true);
+  ui.once("dialog",d=>d.dismiss());
+  await ui.locator("#clear-local-nutrition").click();
+  await ui.getByText("Food entries today: 1",{exact:true}).waitFor();
+  ui.once("dialog",d=>d.accept());
+  const downloadEvent=ui.waitForEvent("download");
+  await ui.locator("#export-local-nutrition").click();
+  const download=await downloadEvent;
+  assert.equal(download.suggestedFilename(),"bfit-fictional-nutrition.json");
+  const raw=readFileSync(await download.path(),"utf8"),outer=JSON.parse(raw),bundle=JSON.parse(outer.payload.bundle);
+  assert.equal(bundle.nutrition.diary.entries.length,1);
+  assert.equal(bundle.habits.habits.length,1);
+  assert.equal(createHash("sha256").update(JSON.stringify(outer.payload)).digest("hex"),outer.sha256);
+  assert.ok(!raw.includes("fictional workout"));
+  await ui.getByText("Local nutrition download requested.",{exact:true}).waitFor();
+  ui.once("dialog",d=>d.accept());
+  await ui.locator("#clear-local-nutrition").click();
+  await ui.getByText("Local nutrition records cleared.",{exact:true}).waitFor();
+  await ui.reload();
+  await ui.locator("#summary-tab").click();
+  await ui.getByText("Food entries today: 0",{exact:true}).waitFor();
+  await ui.getByText("Habit check-ins marked done: 0",{exact:true}).waitFor();
+  const cleared=await ui.evaluate(async()=>{
+   const a=await import("/technical/nutrition/.common-authority-test-only.mjs"),s=await a.inspectFixture(indexedDB);
+   const b=JSON.parse(s.snapshot.rows.find(([k])=>k==="bfit-nutrition-v1:full-fictional-session")[1]);
+   return {workout:s.snapshot.rows.find(([k])=>k==="bfit-workout-v1:export-delete-sentinel")[1],entries:b.nutrition.diary.entries.length,habits:b.habits.habits.length,revision:b.revision};
+  });
+  assert.equal(cleared.workout,"fictional workout");assert.equal(cleared.entries,0);assert.equal(cleared.habits,0);assert.ok(cleared.revision>bundle.revision);
+  console.log("PASS local download checksum, cancellation, scoped clear and reload");
+
  }finally{await uiContext.close();}
  // USDA reference catalog is generated locally for this test, never published.
  const refContext=await browser.newContext({viewport:{width:390,height:844}}),refPage=await refContext.newPage();
