@@ -48,14 +48,62 @@ def execute(db,api,opener,token,approval_raw,journal,*,confirmed=False):
     return run_attended(session,readback,api,device,observation,custody,journal,confirmed=True)
 
 def main():
-    # No credential or network path can execute while the reviewed pin is absent.
+    # This file is excluded from the preparation ZIP. Only a separately reviewed
+    # activation package, verified against its external archive hash, can run.
     if APPROVAL_SHA256 is None:
         print("HOLD: independent hosted custody/runtime approval not pinned; no credentials or network",flush=True)
         return 2
-    # The future reviewed activation package must pin the exact source and
-    # approval bytes, and pass its own full local package integrity gate.
-    # Do not activate directly from a mutable checkout.
-    print("HOLD: live activation package admission not implemented; no credentials or network",flush=True)
-    return 2
+    if sys.argv[1:]!=["--execute"]:
+        print("PLAN ONLY: no network or credentials",flush=True)
+        return 0
+    import getpass,runpy,time,warnings,stat
+    warnings.simplefilter("error",getpass.GetPassWarning)
+    root=Path(__file__).resolve().parent
+    db=None
+    try:
+        require(sys.stdin.isatty() and sys.stderr.isatty(),"interactive terminal")
+        # Require a distinct, reviewed activation package. The caller must verify
+        # the external archive hash before extraction; a manifest alone is not
+        # a trust root. Check every manifest file again before opening credentials.
+        manifest_path=root/"manifest.json"
+        require(manifest_path.is_file() and not manifest_path.is_symlink(),"manifest")
+        manifest=strict_json(manifest_path.read_bytes())
+        require(isinstance(manifest,dict) and set(manifest)=={"version","files","activation"} and manifest["version"]==1 and manifest["activation"] is True,"activation package required")
+        files=manifest["files"]
+        require(isinstance(files,dict) and all(n in files for n in ("local-qa-hosted-trial.py","bfit-preflight.py","approved-hosted-trial.json","attended-qa-fictional-plan.json")),"package inventory")
+        for name,seal in files.items():
+            require(isinstance(name,str) and Path(name).name==name and digest(seal),"package path")
+            p=root/name
+            require(p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==seal,"package integrity")
+        require(not {p.name for p in root.iterdir()}-set(files)-{"manifest.json","prod-ca-2021.crt"},"unexpected package entry")
+        approval_raw=(root/"approved-hosted-trial.json").read_bytes()
+        approved_evidence(approval_raw,APPROVAL_SHA256,int(time.time()*1000))
+        ca=root/"prod-ca-2021.crt";helper=root/"bfit-preflight.py"
+        require(ca.is_file() and not ca.is_symlink(),"official CA required")
+        raw=helper.read_bytes()
+        require(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\\0"+raw).hexdigest()==BASE_BLOB,"pinned local helper")
+        # Use a separate private local journal directory, never the extracted
+        # package or a shared/cloud folder. Windows ACLs must be reviewed locally.
+        journal_root=Path(input("Verified private local journal directory: ").strip()).absolute()
+        require(journal_root.is_dir() and journal_root.resolve()==journal_root and journal_root!=root,"private journal directory")
+        if os.name!="nt":require(stat.S_IMODE(journal_root.stat().st_mode)&0o077==0,"private directory mode")
+        journal=journal_root/("bfit-qa-"+secrets.token_hex(12)+".jsonl")
+        require(input("Confirm verified archive, private directory, exclusive disposable QA and reviewed custody (type VERIFIED SINGLE HOSTED TRIAL): ")=="VERIFIED SINGLE HOSTED TRIAL","explicit attended approval")
+        m=runpy.run_path(str(helper))
+        api=m["SecretAPI"](getpass.getpass("Scoped secrets read/write PAT (local only): "))
+        db=m["connect_local"](ca,True,getpass.getpass("Database password (local only): "))
+        token=getpass.getpass("Fresh disposable QA access JWT (local only): ")
+        result=execute(db,api,api.opener,token,approval_raw,journal,confirmed=True)
+        db=None
+        require(result==("JOURNEY_VERIFIED","RETIRED_READ_ONLY"),"unexpected result")
+        print("HOSTED_DISPOSABLE_TRIAL_PASS; retirement=verified; customerActivation=false",flush=True)
+        return 0
+    except (Exception,KeyboardInterrupt):
+        print("HOLD: hosted trial incomplete; preserve private recovery evidence, do not retry",flush=True)
+        return 2
+    finally:
+        if db is not None:
+            try:db.close()
+            except Exception:pass
 
 if __name__=="__main__":sys.exit(main())
