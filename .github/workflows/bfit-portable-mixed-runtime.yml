@@ -5,6 +5,8 @@ on:
     paths:
       - 'technical/provider-sandbox/*mixed*'
       - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
+      - 'technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs'
+      - 'technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
       - 'technical/provider-sandbox/check-attended-qa-fictional-plan.mjs'
       - 'technical/provider-sandbox/*disabled-edge-smoke.py'
@@ -58,3 +60,24 @@ jobs:
           node technical/provider-sandbox/build-hosted-mixed-deployment.mjs "$RUNNER_TEMP/mixed-activation-graph.json" "$RUNNER_TEMP/bfit-mixed-activation-bundle" activation-candidate
           cd "$RUNNER_TEMP/bfit-mixed-activation-bundle"
           deno check --no-remote technical/provider-sandbox/hosted-mixed-activation-entry-candidate.ts
+  mixed-read-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned existing browser test tooling
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Verify actual history review across browsers and widths
+        run: node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
