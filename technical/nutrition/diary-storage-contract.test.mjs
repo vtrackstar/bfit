@@ -22,3 +22,8 @@ assert.equal(validateEnvelope(tampered,"synthetic-owner").diary.entries[0].item.
 const detached=decodeEnvelope(encoded,"synthetic-owner");detached.customFoods[0].nutrients.kcal=5;
 assert.equal(decodeEnvelope(encoded,"synthetic-owner").customFoods[0].nutrients.kcal,100);
 console.log("12 storage contract assertions passed");
+
+assert.equal(restored.schema,1);assert.equal(Object.hasOwn(restored,"favorites"),false);
+const v2={...sample,schema:2,favorites:[{id:f.id,version:f.version}]};
+assert.deepEqual(decodeEnvelope(encodeEnvelope(v2,"synthetic-owner"),"synthetic-owner").favorites,v2.favorites);
+for(const raw of [{...sample,favorites:[]},{...v2,favorites:[...v2.favorites,...v2.favorites]},{...v2,favorites:[{...v2.favorites[0],note:"private"}]},{...v2,favorites:[{id:"x",version:""}]}])assert.throws(()=>validateEnvelope(raw,"synthetic-owner"));
