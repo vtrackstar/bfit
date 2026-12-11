@@ -1,0 +1,118 @@
+"""Disposable CI database only. Committed synthetic rows across real login
+connections; separate ephemeral PostgreSQL service, never hosted or customer.
+"""
+import os,secrets
+from pathlib import Path
+import psycopg
+from psycopg import sql
+from psycopg.rows import dict_row
+from .store import connect
+from .test_provider_enrollment_session_candidate import A,B,S,ROOT
+from .customer_control_executor import execute_customer_control,HOLD,GUC,ROLE
+
+def main():
+    assert os.environ.get("CI")=="true" and os.environ.get("BFIT_CONTROL_LOGIN_FIXTURE")=="1"
+    assert os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
+    password=secrets.token_hex(32)
+    login="bfit_control_fixture_login"
+    with connect() as db:
+        assert db.execute("SELECT current_database() AS name").fetchone()["name"]=="bfit_synthetic"
+        assert db.execute("SELECT to_regnamespace('bfit_account') IS NULL AS empty").fetchone()["empty"]
+        with db.transaction():
+            db.execute("CREATE ROLE anon NOLOGIN")
+            db.execute("CREATE ROLE authenticated NOLOGIN")
+            db.execute("CREATE ROLE service_role NOLOGIN BYPASSRLS")
+            db.execute("CREATE SCHEMA auth")
+            db.execute("""CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE
+              AS $test$ SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $test$""")
+            db.execute("""CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
+              AS $test$ SELECT (auth.jwt()->>'sub')::uuid $test$""")
+            db.execute("CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,role text,email_confirmed_at timestamptz,is_anonymous boolean,deleted_at timestamptz,banned_until timestamptz)")
+            db.execute("CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id),not_after timestamptz)")
+            db.execute((ROOT/"20261208000100_account_identity.sql").read_text())
+            db.execute("CREATE TABLE bfit_account.qa_native_subject(subject uuid PRIMARY KEY)")
+            db.execute((ROOT.parents[1]/"customer-account-session-candidate.sql").read_text())
+            db.execute("INSERT INTO auth.users VALUES (%s,'fixture-customer@example.invalid','authenticated',now(),false,NULL,NULL),(%s,'bfit-qa-test@example.com','authenticated',now(),false,NULL,NULL)",(A,B))
+            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(S,A))
+            db.execute((ROOT/"20261208000200_account_enrollment.sql").read_text())
+            db.execute("CREATE ROLE bfit_training_controller NOLOGIN NOINHERIT NOBYPASSRLS")
+            db.execute("CREATE SCHEMA bfit_training_candidate")
+            db.execute("CREATE TABLE bfit_training_candidate.consent(account_id uuid PRIMARY KEY REFERENCES bfit_account.identity,enabled boolean NOT NULL DEFAULT false,revision bigint NOT NULL,epoch bigint NOT NULL)")
+            db.execute("ALTER TABLE bfit_training_candidate.consent ENABLE ROW LEVEL SECURITY")
+            db.execute("ALTER TABLE bfit_training_candidate.consent FORCE ROW LEVEL SECURITY")
+            db.execute("REVOKE ALL ON bfit_training_candidate.consent FROM PUBLIC,anon,authenticated,service_role")
+            db.execute("GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_training_controller")
+            db.execute("GRANT SELECT(account_id,auth_subject,lifecycle,revision),UPDATE(lifecycle,revision) ON bfit_account.identity TO bfit_training_controller")
+            db.execute("GRANT SELECT,INSERT(account_id,enabled,revision,epoch),UPDATE(enabled,revision,epoch) ON bfit_training_candidate.consent TO bfit_training_controller")
+            identity_pred="auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid AND account_id=nullif(current_setting('bfit.training_account',true),'')::uuid"
+            db.execute("CREATE POLICY controller_identity_read ON bfit_account.identity FOR SELECT TO bfit_training_controller USING ("+identity_pred+")")
+            db.execute("CREATE POLICY controller_identity_update ON bfit_account.identity FOR UPDATE TO bfit_training_controller USING ("+identity_pred+") WITH CHECK ("+identity_pred+")")
+            consent_pred="account_id=nullif(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid)"
+            db.execute("CREATE POLICY controller_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_training_controller USING ("+consent_pred+")")
+            db.execute("CREATE POLICY controller_consent_update ON bfit_training_candidate.consent FOR UPDATE TO bfit_training_controller USING ("+consent_pred+") WITH CHECK ("+consent_pred+")")
+            db.execute("CREATE POLICY controller_consent_initialize ON bfit_training_candidate.consent FOR INSERT TO bfit_training_controller WITH CHECK ("+consent_pred+" AND enabled IS FALSE AND revision=0 AND epoch=1 AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.lifecycle='active' AND i.revision=1))")
+            db.execute((ROOT.parents[1]/"customer-account-control-candidate.sql").read_text())
+            db.execute((ROOT.parents[1]/"customer-account-gateway-role-candidate.sql").read_text())
+            db.execute(sql.SQL("CREATE ROLE {} LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}").format(sql.Identifier(login),sql.Literal(password)))
+            db.execute(sql.SQL("GRANT bfit_customer_control_gateway TO {} WITH INHERIT FALSE, SET TRUE").format(sql.Identifier(login)))
+            # Second fictional customer, separate session, no QA subject.
+            other="33333333-3333-4333-8333-333333333333"
+            second="44444444-4444-4444-8444-444444444444"
+            db.execute("INSERT INTO auth.users VALUES (%s,'second@example.invalid','authenticated',now(),false,NULL,NULL)",(other,))
+            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(second,other))
+        def connection():
+            return psycopg.connect(host="127.0.0.1",hostaddr="127.0.0.1",port=5432,dbname="bfit_synthetic",user=login,password=password,row_factory=dict_row,autocommit=True)
+        def claims(sub=A,sid=S,**extra):
+            t=db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint n").fetchone()["n"]
+            return dict(dict(sub=sub,session_id=sid,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240),**extra)
+        def invoke(conn,args,name="control",c=None):
+            return execute_customer_control(conn,{"claims":c or claims(),"name":name,"args":args})
+        def inspect(conn,aid,c=None):
+            return invoke(conn,[aid,"inspect",None,None,None,False],c=c)
+        def clean(conn):
+            assert conn.execute("SELECT current_user=session_user AS ok").fetchone()["ok"]
+            assert all(not conn.execute("SELECT current_setting(%s,true) AS v",(k,)).fetchone()["v"] for k in GUC)
+        assert invoke(db,[True],"enroll")==HOLD  # elevated login refused
+        with connection() as first,connection() as again:
+            assert invoke(first,[True],"enroll")==HOLD # release gate initially off
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+            one=invoke(first,[True],"enroll")
+            assert one["status"]=="account-ready" and one["consent"]["enabled"] is False
+            a=one["accountId"]
+            assert inspect(again,a)==one["consent"] # committed across connections
+            two=invoke(again,[True],"enroll",claims(other,second))
+            assert two["status"]=="account-ready" and two["accountId"]!=a
+            assert inspect(again,a,claims(other,second))==HOLD
+            assert inspect(first,two["accountId"])==HOLD
+            assert inspect(first,a,claims(sid=second))==HOLD
+            state=one["consent"]
+            args=[a,"enable-sync",state["identityRevision"],state["consentRevision"],state["epoch"],True]
+            enabled=invoke(first,args)
+            assert enabled["status"]=="control-applied" and enabled["enabled"] is True
+            assert invoke(again,args)==HOLD
+            assert inspect(again,a)["enabled"] is True
+            clean(first);clean(again)
+            for relation in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","auth.users"):
+                try: first.execute(sql.SQL("SELECT * FROM {}.{}").format(*map(sql.Identifier,relation.split("."))))
+                except psycopg.errors.InsufficientPrivilege:pass
+                else:raise AssertionError("direct read unexpectedly allowed")
+            first.execute("SELECT set_config('request.jwt.claims','{}',false)")
+            assert inspect(first,a)==HOLD
+            first.execute("RESET request.jwt.claims")
+            clean(first)
+            # Extra membership is rejected before command dispatch.
+            db.execute("CREATE ROLE bfit_fixture_extra NOLOGIN")
+            db.execute(sql.SQL("GRANT bfit_fixture_extra TO {}").format(sql.Identifier(login)))
+            assert inspect(first,a)==HOLD
+            db.execute(sql.SQL("REVOKE bfit_fixture_extra FROM {}").format(sql.Identifier(login)))
+            assert inspect(first,a)["enabled"] is True
+            db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
+            assert inspect(first,a)==HOLD
+            assert inspect(again,two["accountId"],claims(other,second))["enabled"] is False
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+            assert inspect(again,two["accountId"],claims(other,second))==HOLD
+            clean(first);clean(again)
+        assert db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"]==2
+        print("BFIT_CUSTOMER_CONTROL_DEDICATED_LOGIN_PASS; actual_postgres=true; committed_fictional_rows=true; separate_connections=true; hosted=false; releaseAdmission=false")
+
+if __name__=="__main__":main()
