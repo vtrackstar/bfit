@@ -87,6 +87,20 @@ def _execute_locked(db,command):
     need(_scope(db)==(True,role) and _clean(db))
     return result
 
+def _restricted_login(db):
+    """Reject elevated or inherited/multi-role connections before any command."""
+    row=db.execute("""SELECT rolcanlogin AND NOT (rolsuper OR rolcreatedb OR
+        rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit) AS restricted
+        FROM pg_roles WHERE rolname=session_user""").fetchone()
+    need(row is not None and row["restricted"] is True)
+    roles=db.execute("""SELECT rolname::text AS role FROM pg_roles
+        WHERE rolname<>session_user AND pg_has_role(session_user,oid,'MEMBER')
+        ORDER BY rolname""").fetchall()
+    need(roles==[{"role":ROLE}])
+    row=db.execute("SELECT pg_has_role(session_user,%s,'USAGE') AS inherited",(ROLE,)).fetchone()
+    need(row["inherited"] is False)
+    need(_scope(db)[0] and _clean(db))
+
 def execute_customer_control(db,command):
     """One fresh dedicated transaction; no retries. HOLD may be ambiguous.
 
@@ -98,6 +112,7 @@ def execute_customer_control(db,command):
         with db.transaction():
             db.execute("SET LOCAL statement_timeout = '5s'")
             db.execute("SET LOCAL lock_timeout = '2s'")
+            _restricted_login(db)
             result=_execute_locked(db,command)
         need(db.info.transaction_status==TransactionStatus.IDLE)
         return result
