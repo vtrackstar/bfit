@@ -26,7 +26,7 @@ def unwrap(body,fingerprint):
     v=json.loads(raw)
     if encode(v)!=raw:raise ValueError("noncanonical bytes")
     return v
-def port(anchor,events,final,*,preexisting_native=False):
+def port(anchor,events,final,*,preexisting_native=False,mapped_scope=None):
     # A dedicated format-transition event consumes the next shared revision;
     # never re-use a legacy digest as a mixed head or change command versions.
     old=validate(anchor)
@@ -40,7 +40,7 @@ def port(anchor,events,final,*,preexisting_native=False):
         if len(native)!=1:raise ValueError("expected one native fixture")
         prior=native_apply(prior,native_event(prior,final["native"],2),2)
         prefix=[native_event(legacy["rows"],prior,2)]
-    base=validate(dict(old,generation=0,revision=2+len(prefix),native=deepcopy(prior)))
+    base=validate(dict(old,scope=mapped_scope or old["scope"],generation=0,revision=2+len(prefix),native=deepcopy(prior)))
     trans=dict(domain="mixed-format-transition",revision=base["revision"],baseDigest=digest(prior),nextDigest=raw_digest(base),state=base)
     out=[];a=base;source=old
     for e in events:
@@ -49,15 +49,19 @@ def port(anchor,events,final,*,preexisting_native=False):
             if next_source["native"]!=prior:raise ValueError("legacy mapping")
             source=next_source;continue
         b=validate(dict(a,revision=a["revision"]+1,native=deepcopy(prior if preexisting_native else next_source["native"]),advanced=deepcopy(next_source["advanced"])))
-        n=dict(e,generation=0,revision=b["revision"],baseDigest=raw_digest(a),nextDigest=raw_digest(b))
+        n=dict(e,scope=a["scope"],generation=0,revision=b["revision"],baseDigest=raw_digest(a),nextDigest=raw_digest(b))
         if e["domain"]=="native-delta":n["delta"]=native_event(a["native"],b["native"],b["revision"])
         if reconstruct(a,n,expected_event_digest=raw_digest(n))!=b:raise ValueError("port mismatch")
         out.append(n);a=b;source=next_source
     if source!=final or a["advanced"]!=final["advanced"] or a["native"]!=final["native"]:raise ValueError("history mismatch")
     return legacy,prefix,trans,out,a
-def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
+def qualify_provider_storage(anchor,events,final,*,preexisting_native=False,mapped=False):
     if os.environ.get("CI")!="true" or os.environ.get("BFIT_ADVANCED_PG17")!="1":raise ValueError("CI only")
-    legacy,prefix,transition,items,target=port(anchor,events,final,preexisting_native=preexisting_native)
+    mapped_scope=None
+    if mapped:
+        from .advanced_shared_scope_binding_fixture import bind
+        mapped_scope=bind(dict(account=X,subject=A,session=A,identityRevision=1,consentRevision=1,consentEpoch=1,generation=0,active=True,consentEnabled=True),fictional=True)["scope"]
+    legacy,prefix,transition,items,target=port(anchor,events,final,preexisting_native=preexisting_native,mapped_scope=mapped_scope)
     legacy_head=(1+len(prefix),0,transition["baseDigest"])
     def seal(batch,es):
         if not es or len(es)>100:raise ValueError("batch bounds")
@@ -229,6 +233,12 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False):
                 db.execute("RESET ROLE");db.execute(statement,params)
                 db.execute("SET LOCAL ROLE bfit_training_reader");deny(load_head)
         assert independent_read()==(target,receipts)
+        if mapped:
+            import subprocess
+            from pathlib import Path
+            harness=Path(__file__).resolve().parents[1]/"provider-sandbox/check-loaded-mixed-workout-review.fixture.mjs"
+            subprocess.run(["node",str(harness)],input=json.dumps(snap),text=True,timeout=40,check=True)
+            assert independent_read()==(target,receipts)
         qualify_reader(db,read=independent_read,head=head,legacy=legacy,target=target,receipts=receipts)
         db.execute("RESET ROLE")
         qualify_erasure(db,head=head,read=read,target=target,receipts=receipts,legacy_head=legacy_head)
