@@ -199,6 +199,41 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT body FROM bfit_training_candidate.anchor WHERE revision=17").fetchone()["body"]["rows"],json.loads(record(16)))
             self.assertEqual(append()["status"],"replay-noop")
             self.assertEqual(receipt()["status"],"receipt-verified")
+            # Independent, read-only replay of the actual rollback-only SQL rows.
+            from copy import deepcopy
+            from technical.backend.customer_native_replay_review import replay, ReviewHold, canonical
+            h=db.execute("SELECT revision,generation,digest FROM bfit_training_candidate.head WHERE account_id=%s",(aid,)).fetchone()
+            anchors=db.execute("SELECT revision,digest,body FROM bfit_training_candidate.anchor WHERE account_id=%s ORDER BY revision",(aid,)).fetchall()
+            events=db.execute("SELECT revision,intent,base_digest,next_digest,fingerprint,body FROM bfit_training_candidate.event WHERE account_id=%s ORDER BY revision",(aid,)).fetchall()
+            initial_receipt=db.execute("SELECT revision,intent,fingerprint,digest FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(aid,)).fetchone()
+            def reconstruct(head=h,aa=anchors,ee=events,rc=initial_receipt,td=h["digest"],tr=h["revision"]):
+                return replay(head,aa,ee,rc,trusted_revision=tr,trusted_digest=td)
+            self.assertEqual(reconstruct(),record(16))
+            # Compare Unicode, literal escapes, and raw inner whitespace to the actual SQL codec.
+            unusual=[["bfit-first-pushup-v1",json.dumps({"notes":"café / \\n ☀", "history":[]},ensure_ascii=False)]]
+            exact=canonical(unusual)
+            self.assertEqual(db.execute("SELECT bfit_account.customer_canonical_native(%s) AS raw",(exact,)).fetchone()["raw"],exact)
+            with self.assertRaises(ReviewHold):reconstruct(td="0"*64)
+            with self.assertRaises(ReviewHold):reconstruct(tr=16)
+            with self.assertRaises(ReviewHold):reconstruct(ee=events[:-1])
+            with self.assertRaises(ReviewHold):reconstruct(ee=list(reversed(events)))
+            with self.assertRaises(ReviewHold):reconstruct(aa=anchors[:1])
+            with self.assertRaises(ReviewHold):reconstruct(aa=anchors+[anchors[0]])
+            for field,value in (("newRaw",'{"history":[999]}'),("oldBlobDigest","0"*64),("key","bfit-first-pullup-v1"),("revision",True),("domain","foreign-domain")):
+                altered=deepcopy(events)
+                altered[0]["body"][field]=value
+                with self.assertRaises(ReviewHold):reconstruct(ee=altered)
+            for field,value in (("base_digest","0"*64),("next_digest","0"*64),("intent","foreign-intent"),("fingerprint","invalid")):
+                altered=deepcopy(events)
+                altered[0][field]=value
+                with self.assertRaises(ReviewHold):reconstruct(ee=altered)
+            altered=deepcopy(events);altered[1]["intent"]=altered[0]["intent"]
+            with self.assertRaises(ReviewHold):reconstruct(ee=altered)
+            altered=deepcopy(anchors);altered[-1]["body"]["rows"][0][1]='{"history":[]}'
+            with self.assertRaises(ReviewHold):reconstruct(aa=altered)
+            altered=deepcopy(initial_receipt);altered["digest"]="0"*64
+            with self.assertRaises(ReviewHold):reconstruct(rc=altered)
+            print("BFIT_CUSTOMER_NATIVE_REPLAY_REVIEW_PASS; actual_sql_rows=true; rollback_only=true; hosted=false; releaseAdmission=false")
             print("BFIT_CUSTOMER_NATIVE_INCREMENT_PASS; real_postgres=true; rollback_only=true; hosted=false")
             self.assertEqual(control(aid,"pause",initial,True),held)
             paused=control(aid,"pause",enabled,True)
