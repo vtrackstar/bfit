@@ -13,6 +13,8 @@ on:
       - 'technical/provider-sandbox/customer-edge-native-replay.mjs'
       - 'technical/provider-sandbox/customer-edge-review-binder.mjs'
       - 'technical/provider-sandbox/customer-edge-service-candidate.mjs'
+      - 'technical/provider-sandbox/customer-edge-confirmation-store.mjs'
+      - 'technical/provider-sandbox/check-customer-edge-confirmation-store.mjs'
       - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
       - 'technical/provider-sandbox/customer-edge-driver-lock/**'
       - 'technical/provider-sandbox/check-customer-edge-native-replay.mjs'
@@ -96,6 +98,7 @@ jobs:
           test "$(docker exec "$PG_CONTAINER" psql -At -U bfit_fixture -d bfit_synthetic -c 'SHOW ssl')" = on
       - run: python -m technical.backend.check_customer_confirmation_store
       - run: node technical/provider-sandbox/check-customer-edge-native-replay.mjs
+      - run: node --experimental-sqlite technical/provider-sandbox/check-customer-edge-confirmation-store.mjs
       - name: Verify exact public guest package and build private review closure
         run: |
           python3 technical/combined-qualification/fetch-release2-guest-source.py
