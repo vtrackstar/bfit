@@ -95,3 +95,41 @@ guest beta available if connected qualification holds. Do not bypass the
 guide source-fingerprint hold or claim a date of launch before qualification.
 
 No new spending, passwords, cloud services or production data changes.
+
+## December 11 consolidated checkpoint — after browser/session integration
+
+Exact qualification source de8ccd9a6fee41b272f1dea091e5c6ce9140b15f.
+Portable workflow 48823542544 both jobs PASS: HTTP contract 32 assertions,
+opaque session boundary 32 assertions, 12 Chromium/Firefox/WebKit browser-width
+cases. Browser-to-server loopback uses actual mounted client/handler but
+fictional identity/session. New session boundary uses a random opaque
+Secure/HttpOnly/SameSite=Strict cookie, digest-only lookup and atomic
+consume contract, fresh provider context and scope recheck, and local review
+revocation even when remote sign-out is uncertain. Test store is in-memory;
+no qualified durable session store, credential vault, provider callback,
+customer login or real customer sync route yet. Do not represent these tests
+as hosted authentication or deploy the candidate as a public account service.
+
+Operator workflow 48822980433 both jobs PASS, 33 hosted-entry candidate
+assertions, pin remains absent. Corrected exact helper Git blob validation
+and pre-bootstrap approval rejection. The preparation-only archive inner
+hash and existing owner instructions above are unchanged. Independent
+runtime-version/source approval and custody evidence remain mandatory;
+no activation package or actual hosted trial has been admitted.
+PG17 compatibility 48822980602 applicable rollback-only job PASS.
+
+Main unchanged at 6fc4bc97613775114372e2332ca9838e2619fc96.
+Compared 34 main-side changes since common ancestor to 25 integration paths
+since prior reconciliation ddb695dc257e9020daaad0c963a2795985520e65:
+zero overlap. Prior exact-byte reconciliation still applies. Branch remains
+diverged (1193 ahead, 4 behind), not an approved whole-branch merge.
+Site smoke run 48823542501 audit still deliberately holds on stale app-guide
+source fingerprint; no suppression or misleading connected-account claims.
+
+Critical remaining remote work: real independently verified provider flow
+and durable server session/token handling, customer-owned consent/writer
+authorization, actual customer application assembly and exact release
+qualification. Do not extend the fixed disposable QA routes to customers.
+Owner-dependent work remains the same: verify only missing local custody
+evidence, attended disposable hosted trial, physical-device review. No
+new owner setup, production changes, or additional costs from this batch.
