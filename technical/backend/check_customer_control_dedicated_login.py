@@ -97,6 +97,38 @@ def main():
             assert not verify_customer_renewal_eligibility(first,dict(binding,localUntil=fresh["iat"]),fresh)
             assert not verify_customer_renewal_eligibility(db,binding,fresh)
             assert inspect(first,a)==one["consent"]
+            import subprocess,select,shutil,json
+            node=shutil.which("node")
+            assert node
+            def renewal_bridge(conn,b,c):
+                path=Path(__file__).with_name("customer_renewal_sql_bridge.fixture.mjs")
+                with subprocess.Popen([node,"--experimental-sqlite",str(path)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env={"BFIT_RENEWAL_BRIDGE_FIXTURE":"1"}) as child:
+                    def send(v):
+                        child.stdin.write((json.dumps(v,separators=(",",":"))+chr(10)).encode())
+                        child.stdin.flush()
+                    def receive():
+                        assert select.select([child.stdout],[],[],15)[0],"bridge deadline"
+                        raw=child.stdout.readline(16384)
+                        assert raw and len(raw)<16384
+                        return json.loads(raw)
+                    try:
+                        send({"binding":b,"claims":c})
+                        request=receive()
+                        assert request["kind"]=="verify" and request["binding"]==b
+                        assert request["claims"]==c
+                        send({"eligible":verify_customer_renewal_eligibility(conn,request["binding"],request["claims"])})
+                        result=receive()
+                        child.stdin.close()
+                        assert child.wait(timeout=10)==0
+                        assert result["kind"]=="result" and result["calls"]==result["checks"]==1
+                        assert result["result"]["releaseAdmission"] is False and result["result"]["trainingAuthorized"] is False
+                        return result
+                    finally:
+                        if child.poll() is None:child.kill();child.wait(timeout=5)
+            result=renewal_bridge(first,binding,fresh)
+            assert (result["result"]["status"],result["state"],result["generation"])==("renewed","ready",1)
+            result=renewal_bridge(again,dict(binding,account=two["accountId"]),fresh)
+            assert (result["result"]["status"],result["state"],result["generation"])==("review-required","retired",0)
             state=one["consent"]
             args=[a,"enable-sync",state["identityRevision"],state["consentRevision"],state["epoch"],True]
             enabled=invoke(first,args)
@@ -121,6 +153,9 @@ def main():
             db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
             assert inspect(first,a)==HOLD
             assert not verify_customer_renewal_eligibility(first,binding,claims())
+            result=renewal_bridge(first,binding,fresh)
+            assert (result["result"]["status"],result["state"],result["generation"])==("review-required","retired",0)
+            print("BFIT_CUSTOMER_RENEWAL_SQL_BRIDGE_PASS; simulated_provider=true; sqlite=true; postgres=true; hosted=false")
             assert inspect(again,two["accountId"],claims(other,second))["enabled"] is False
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
             assert inspect(again,two["accountId"],claims(other,second))==HOLD
