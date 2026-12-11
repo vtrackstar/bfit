@@ -111,11 +111,17 @@ def replay(head,anchors,events,initial_receipt,*,trusted_revision,trusted_digest
             require(event["intent"] not in seen)
             seen.add(event["intent"])
             b=event["body"]
-            fields(b,("domain","revision","key","oldBlobDigest","newBlobDigest","newRaw","sourceDigest"))
-            require(b["domain"]=="customer-native-row-replacement-v1" and number(b["revision"]) and b["revision"]==expected)
+            require(isinstance(b,dict) and b.get("domain") in ("customer-native-row-replacement-v1","customer-native-family-addition-v1"))
+            addition=b["domain"]=="customer-native-family-addition-v1"
+            fields(b,("domain","revision","key","newBlobDigest","newRaw","sourceDigest") if addition else ("domain","revision","key","oldBlobDigest","newBlobDigest","newRaw","sourceDigest"))
+            require(number(b["revision"]) and b["revision"]==expected)
             key=b["key"]
-            require(isinstance(key,str) and key in rows and isinstance(b["newRaw"],str) and digest(b["sourceDigest"]))
-            require(b["newRaw"]!=rows[key] and sha(rows[key])==b["oldBlobDigest"] and sha(b["newRaw"])==b["newBlobDigest"])
+            require(isinstance(key,str) and key in KEYS and isinstance(b["newRaw"],str) and digest(b["sourceDigest"]))
+            require(sha(b["newRaw"])==b["newBlobDigest"])
+            if addition:
+                require(key not in rows and len(rows)<9)
+            else:
+                require(key in rows and b["newRaw"]!=rows[key] and sha(rows[key])==b["oldBlobDigest"])
             rows[key]=b["newRaw"]
             new_rows=[[k,v] for k,v in sorted(rows.items())]
             raw=canonical(new_rows)
