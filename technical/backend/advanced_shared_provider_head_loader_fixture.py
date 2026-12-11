@@ -91,6 +91,7 @@ def candidate_bytes(state_raw,commands_raw):
     Parse commands once from the exact JS wire text. Existing history retains
     its original number representation and insertion order in Python."""
     state=validate(decode(state_raw));commands=decode(commands_raw)
+    if encode(state)!=state_raw:raise ValueError("noncanonical source bytes")
     if not isinstance(commands,list) or not 1<=len(commands)<=100 or len(commands_raw.encode())>1048576:raise ValueError("command budget")
     candidate=validate(dict(state,revision=state["revision"]+len(commands),advanced=state["advanced"]+deepcopy(commands)))
     raw=encode(candidate)
