@@ -9,6 +9,8 @@ on:
       - 'technical/ux-launch-audit/account-service-http-candidate.mjs'
       - 'technical/ux-launch-audit/account-review-session-candidate.mjs'
       - 'technical/ux-launch-audit/account-review-sqlite-store.mjs'
+      - 'technical/ux-launch-audit/account-review-qa-provider.mjs'
+      - 'technical/ux-launch-audit/check-account-review-qa-provider.mjs'
       - 'technical/ux-launch-audit/check-account-review-sqlite-store.mjs'
       - 'technical/ux-launch-audit/check-account-review-session.mjs'
       - 'technical/ux-launch-audit/check-account-service-http.mjs'
@@ -92,5 +94,7 @@ jobs:
         run: node technical/ux-launch-audit/check-account-review-session.mjs
       - name: Verify persistent review bindings using real SQLite
         run: node --experimental-sqlite technical/ux-launch-audit/check-account-review-sqlite-store.mjs
+      - name: Verify existing QA provider endpoint connector
+        run: node technical/ux-launch-audit/check-account-review-qa-provider.mjs
       - name: Verify actual history review across browsers and widths
         run: node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
