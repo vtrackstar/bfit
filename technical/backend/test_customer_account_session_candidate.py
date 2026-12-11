@@ -179,6 +179,44 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             for role in ("anon","authenticated","service_role"):
                 for sig in ("customer_append_reviewed_native(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean)","customer_native_receipt(uuid,uuid,bigint,text,text,text)"):
                     self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(role,"bfit_account."+sig)).fetchone()["allowed"])
+            # Separate writer lane, never granted to receipt/history/control or API roles.
+            db.execute((ROOT.parents[1]/"customer-native-write-gateway-candidate.sql").read_text())
+            native_gateway="bfit_customer_native_write_gateway"
+            for table in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","bfit_training_candidate.head","bfit_training_candidate.anchor","bfit_training_candidate.event","bfit_training_candidate.initial_receipt"):
+                self.assertFalse(db.execute("SELECT has_table_privilege(%s,%s,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') AS allowed",(native_gateway,table)).fetchone()["allowed"])
+                self.assertFalse(db.execute("SELECT has_any_column_privilege(%s,%s,'SELECT,INSERT,UPDATE,REFERENCES') AS allowed",(native_gateway,table)).fetchone()["allowed"])
+            for sig in ("customer_enroll(boolean)","customer_consent_control(uuid,text,bigint,bigint,bigint,boolean)","customer_native_receipt(uuid,uuid,bigint,text,text,text)","customer_session_subject()"):
+                self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(native_gateway,"bfit_account."+sig)).fetchone()["allowed"])
+            from technical.backend.customer_native_write_executor import _execute_write_locked,create_customer_native_writer
+            from technical.backend.customer_control_executor import ControlHold
+            with db.transaction(force_rollback=True):
+                verified=db.execute("SELECT current_setting('fixture.jwt',true)::jsonb AS claims").fetchone()["claims"]
+                db.execute("SELECT set_config('request.jwt.claims','',true)")
+                payload=dict(operation="initial-link",account=aid,request=request_id,identityRevision=enabled["identityRevision"],consentRevision=enabled["consentRevision"],epoch=enabled["epoch"],explicit=True,sourceDigest="a"*64,nextRaw=raw,nextDigest=digest)
+                command={"claims":verified,"review":payload}
+                def writer_call(c,review):
+                    with db.transaction():
+                        return _execute_write_locked(db,c,review)
+                # This callback verifies fixture bytes only; it is deliberately
+                # not evidence of production native semantics or source review.
+                def fixture_review(c):
+                    exact=json.dumps({"subject":c["claims"]["sub"],"session":c["claims"]["session_id"],"review":c["review"]},ensure_ascii=False,separators=(",",":"),allow_nan=False)
+                    return lambda proof:proof==exact
+                self.assertEqual(create_customer_native_writer()(db,command),held)
+                self.assertEqual(create_customer_native_writer(enabled=True,review_exact=fixture_review(command))(db,command),held)
+                with self.assertRaises(ControlHold):writer_call(command,lambda _:False)
+                with self.assertRaises(ControlHold):writer_call(command,lambda _:"true")
+                with self.assertRaises(ControlHold):writer_call(dict(command,reviewPassed=True),fixture_review(command))
+                self.assertEqual(writer_call(command,fixture_review(command))["status"],"replay-noop")
+                inc={"claims":verified,"review":dict(payload,operation="increment",request=intent,baseRevision=1,baseDigest=sha(raw),priorRaw=raw,nextRaw=record(1),nextDigest=sha(record(1)),sourceDigest="b"*64)}
+                self.assertEqual(writer_call(inc,fixture_review(inc))["status"],"committed")
+                self.assertEqual(writer_call(inc,fixture_review(inc))["status"],"replay-noop")
+                foreign=dict(inc,review=dict(inc["review"],account=B))
+                self.assertEqual(writer_call(foreign,fixture_review(foreign)),held)
+                changed=dict(inc,review=dict(inc["review"],nextRaw=record(2),nextDigest=sha(record(2))))
+                with self.assertRaises(ControlHold):writer_call(changed,fixture_review(inc))
+                self.assertEqual(db.execute("SELECT current_user=session_user AS clean,current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
+            print("BFIT_CUSTOMER_NATIVE_WRITE_EXECUTOR_PASS; actual_postgres=true; review=structural_fixture; rollback_only=true; hosted=false")
             self.assertEqual(receipt(),held)
             self.assertEqual(append(account=B),held)
             self.assertEqual(append(state=initial),held)
@@ -271,6 +309,8 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             # owner, exposed only to a distinct server-side history role.
             db.execute((ROOT.parents[1]/"customer-native-history-reader-candidate.sql").read_text())
             history_gateway="bfit_customer_history_gateway"
+            for sig in ("customer_history_head(uuid)","customer_history_snapshot(uuid,bigint,text)","customer_initial_native_receipt(uuid,uuid,text)","customer_native_receipt(uuid,uuid,bigint,text,text,text)"):
+                self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(native_gateway,"bfit_account."+sig)).fetchone()["allowed"])
             def history_call(fn):
                 db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
                 try:return fn()
