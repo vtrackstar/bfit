@@ -93,6 +93,7 @@ def provision(args):
    try:db.execute("SELECT pg_advisory_unlock(58241029,41211)")
    except Exception:pass
 def provision_locked(db,api,ca,pem):
+  from psycopg import sql
   with db.transaction():
    db.execute("SET TRANSACTION READ ONLY")
    subject=preflight(db)
@@ -119,9 +120,27 @@ def provision_locked(db,api,ca,pem):
     try:cleanup(db,api);print("CUSTOMER_RUNTIME_PROVISION_HOLD; cleanup=verified; customer_gate=disabled",flush=True)
     except BaseException:print("CUSTOMER_RUNTIME_PROVISION_HOLD; cleanup=unverified; do_not_retry",flush=True)
    raise Hold("provisioning stopped") from None
+def probe():
+ # Only the previously created fictional QA identity may run this check.
+ # Always revoke the exact newly issued session on exit.
+ token=None
+ try:
+  session=request(BASE+"/auth/v1/token?grant_type=password","POST",{"apikey":PUBLIC_KEY},{"email":"bfit-qa-test@example.com","password":getpass.getpass("Existing disposable QA account password (local only): ")})
+  token=session.get("access_token") if isinstance(session,dict) else None
+  if not isinstance(token,str) or len(token)>8192 or not re.fullmatch(r"[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+",token):raise Hold("QA token format")
+  result=request(BASE+"/functions/v1/bfit-customer-runtime","POST",{"apikey":PUBLIC_KEY,"authorization":"Bearer "+token},{"operation":"verify-connections"})
+  if result!={"status":"hosted-runtime-connections-verified","lanes":5,"releaseAdmission":False,"trainingWrites":False}:raise Hold("hosted result held")
+  print("HOSTED_CUSTOMER_RUNTIME_CONNECTIONS_PASS; five_lanes=true; customer_activation=false",flush=True)
+ finally:
+  if token and isinstance(token,str):
+   request(BASE+"/auth/v1/logout?scope=local","POST",{"apikey":PUBLIC_KEY,"authorization":"Bearer "+token},status=204)
+   print("DISPOSABLE_PROBE_SESSION_LOGOUT_PASS",flush=True)
 def main():
- p=argparse.ArgumentParser();p.add_argument("--ca",type=Path,default=Path("prod-ca-2021.crt"));p.add_argument("--provision",action="store_true")
+ p=argparse.ArgumentParser();p.add_argument("--ca",type=Path,default=Path("prod-ca-2021.crt"));m=p.add_mutually_exclusive_group();m.add_argument("--provision",action="store_true");m.add_argument("--probe",action="store_true")
  args=p.parse_args()
+ if args.probe:
+  if not sys.stdin.isatty():raise Hold("interactive local terminal required")
+  probe();return
  if not args.provision:
   # Offline known-vector sanity without secrets.
   v=verifier("fictional-only");assert v.startswith("SCRAM-SHA-256$4096:") and len(v.split("$"))==3
