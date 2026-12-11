@@ -72,6 +72,8 @@ def qualify_sql_append(db,snap,review,commands_raw,scope):
         assert submit()==hold
         assert submit(rotated)["status"]=="fixture-committed"
     assert read()==before
+    from .advanced_shared_deployment_gate_fixture import qualify_gate
+    qualify_gate(db,signed,submit)
     expected=candidate_bytes(snap["stateRaw"],commands_raw)
     with db.transaction(force_rollback=True):
         result=submit()
