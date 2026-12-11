@@ -60,63 +60,63 @@
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 14,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 15,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 16,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 17,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 18,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 19,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 20,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 21,
       "brand": "Burger King",
       "status": "pending",
       "candidate": null,
-      "reason": "current US explorer / recipe version and nutrient table needed"
+      "reason": "Current US explorer needed; official 2026 Whopper and nugget/sauce recipe updates invalidate treating old nutrition PDFs as current. Exact item-specific current values pending."
     },
     {
       "row": 22,
@@ -638,42 +638,48 @@
       "brand": "Subway",
       "status": "pending",
       "candidate": null,
-      "reason": "archived Fresh Melt versus standard configuration unresolved"
+      "reason": "October 2026 official standard six-inch alternative compared; original build still unresolved (possible 2021 Fresh Melt). Do not overwrite or admit.",
+      "relatedCurrentCandidate": "subway-standard-six-chicken-bacon-ranch"
     },
     {
       "row": 105,
       "brand": "Subway",
       "status": "pending",
       "candidate": null,
-      "reason": "archived Fresh Melt versus standard configuration unresolved"
+      "reason": "October 2026 official standard six-inch alternative compared; original build still unresolved (possible 2021 Fresh Melt). Do not overwrite or admit.",
+      "relatedCurrentCandidate": "subway-standard-six-cold-cut-combo"
     },
     {
       "row": 106,
       "brand": "Subway",
       "status": "pending",
       "candidate": null,
-      "reason": "archived Fresh Melt versus standard configuration unresolved"
+      "reason": "October 2026 official standard six-inch alternative compared; original build still unresolved (possible 2021 Fresh Melt). Do not overwrite or admit.",
+      "relatedCurrentCandidate": "subway-standard-six-bmt"
     },
     {
       "row": 107,
       "brand": "Subway",
       "status": "pending",
       "candidate": null,
-      "reason": "archived Fresh Melt versus standard configuration unresolved"
+      "reason": "October 2026 official standard six-inch alternative compared; original build still unresolved (possible 2021 Fresh Melt). Do not overwrite or admit.",
+      "relatedCurrentCandidate": "subway-standard-six-meatball-marinara"
     },
     {
       "row": 108,
       "brand": "Subway",
       "status": "pending",
       "candidate": null,
-      "reason": "archived Fresh Melt versus standard configuration unresolved"
+      "reason": "October 2026 official standard six-inch alternative compared; original build still unresolved (possible 2021 Fresh Melt). Do not overwrite or admit.",
+      "relatedCurrentCandidate": "subway-standard-six-oven-roasted-turkey"
     },
     {
       "row": 109,
       "brand": "Subway",
       "status": "pending",
       "candidate": null,
-      "reason": "archived Fresh Melt versus standard configuration unresolved"
+      "reason": "October 2026 official standard six-inch alternative compared; original build still unresolved (possible 2021 Fresh Melt). Do not overwrite or admit.",
+      "relatedCurrentCandidate": "subway-standard-six-spicy-italian"
     },
     {
       "row": 110,
