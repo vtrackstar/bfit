@@ -106,6 +106,8 @@ def qualify_transition(db,inv,commands,scope):
                 assert legacy_calls(db,rev,d,raw)==[hold]*4
                 qualify_first_link(db,raw)
                 assert inventory()==after
+                from .mixed_privacy_gate_fixture import qualify_restore
+                qualify_restore(db, X, A, Y, envelope["finalRevision"], envelope["finalDigest"], lambda:submit(signed), inventory)
                 assert after["anchors"]==before["anchors"] and after["events"][:len(before["events"])]==before["events"]
                 db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X));db.execute("SET LOCAL ROLE bfit_training_reader")
                 snap,receipts=load(db,account=X,subject=A,scope=scope,fictional=True)
