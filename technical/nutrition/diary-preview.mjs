@@ -90,7 +90,7 @@ function renderLibrary(){
  if(!custom.length)foods.append(create("p","No saved custom foods yet.","muted"));
  if(!recipes.length)saved.append(create("p","No saved recipes yet.","muted"));
  for(const f of custom){
-  const row=create("div",undefined,"entry"),use=button("Log this food",()=>{$("mode").value="search";setMode();choose(f);$("meal").focus();}),remove=button("Remove saved food",()=>safe(()=>{
+  const row=create("div",undefined,"entry"),use=button("Log this food",()=>{if(editing!==null){status("Save or cancel your current edit before logging another food.");$("cancel-edit").focus();return;}$("mode").value="search";setMode();choose(f);$("meal").focus();}),remove=button("Remove saved food",()=>safe(()=>{
     const index=catalog.findIndex(x=>x.id===f.id);if(index<0)throw Error("missing food");
     catalog.splice(index,1);favorite.delete(f.id);const at=recent.indexOf(f.id);if(at>=0)recent.splice(at,1);
     if(selected?.id===f.id){selected=null;$("chosen").textContent="Choose a food to see its serving.";$("food-amount").value="";}
@@ -100,7 +100,7 @@ function renderLibrary(){
   row.append(create("p",f.name),create("p",f.basis?f.basis.label:f.basisGrams+" g","muted"),use,remove);foods.append(row);
  }
  for(const r of recipes){
-  const row=create("div",undefined,"entry"),use=button("Use recipe",()=>{$("mode").value="recipe";setMode();$("recipe-template").value=r.id;$("recipe-template").dispatchEvent(new Event("change"));$("recipe-name").focus();}),remove=button("Remove saved recipe",()=>safe(()=>{
+  const row=create("div",undefined,"entry"),use=button("Use recipe",()=>{if(editing!==null){status("Save or cancel your current edit before using another recipe.");$("cancel-edit").focus();return;}$("mode").value="recipe";setMode();$("recipe-template").value=r.id;$("recipe-template").dispatchEvent(new Event("change"));$("recipe-name").focus();}),remove=button("Remove saved recipe",()=>safe(()=>{
    const index=recipes.findIndex(x=>x.id===r.id);if(index<0)throw Error("missing recipe");recipes.splice(index,1);refreshRecipes();renderLibrary();status("Saved recipe removed. Your logged foods are unchanged.");
   }));
   use.setAttribute("aria-label","Use recipe: "+r.name);remove.setAttribute("aria-label","Remove saved recipe: "+r.name);row.append(create("p",r.name),create("p",r.yieldServings+" servings","muted"),use,remove);saved.append(row);
@@ -108,3 +108,4 @@ function renderLibrary(){
 }
 for(const id of ["recipe-name","recipe-yield","recipe-eaten"])$(id).addEventListener("input",recipeEstimate);
 refreshIngredients();refreshRecipes();renderIngredients();setMode();search();render();
+if(location.hash==="#food-history-section")$("food-history-section").open=true;
