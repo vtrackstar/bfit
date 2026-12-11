@@ -2,7 +2,7 @@ import {mountOfflineTimer} from './offline-guidance-timer-ui.fixture.mjs';
 // Synthetic multi-session offline screen, not a production feature flag or authorization.
 export function renderComplexOffline({envelope,out,el,button,card,act,apply,sync,reopen,offlineShell,selected,onSelect,timerStore}){
  const p=envelope.package,commands=p.entries.map(e=>e.command),n=card('Downloaded training day — offline logging');
- const expired=Date.now()<p.downloadedAt||Date.now()>p.downloadedAt+86400000;
+ const expired=Date.now()<p.downloadedAt||Date.now()>p.downloadedAt+86400000||envelope.lastObservedAt>p.downloadedAt+86400000;
  const drafts=envelope.drafts??[];
  const locked=p.sealed||expired||envelope.clockHeld||envelope.dayPaused;
  const selectedPacket=p.packets.find(s=>s.sessionId===selected)??p.packets[0];
