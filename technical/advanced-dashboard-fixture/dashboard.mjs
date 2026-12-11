@@ -4,11 +4,12 @@ const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefi
 const labels={completedSessions:"Completed sessions",partialSessions:"Partial sessions",missedSessions:"Missed sessions",unresolvedSessions:"Unresolved sessions",completedAttemptHeads:"Completed attempts",recordedAttemptHeads:"Recorded attempts"};
 const family={"bfit-first-pushup-v1":"Your First Push-Up","bfit-weekend-warrior-v1":"Weekend Warrior"};
 const metric={load:"Load",jump_mark:"Jump distance",elapsed:"Elapsed time",reps:"Repetitions",distance:"Distance",hold:"Hold time"};
-let data;
+let data,detail="simple";
+function setDetail(value){detail=value;document.querySelectorAll("[data-detail]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.detail===detail)));$("detail-help").textContent=detail==="simple"?"Focus on sessions and progress. Switch to Detailed for measurement context.":"Additional attempt totals and comparison context. The same confirmed records are used.";if(data){render(days);}}
 function render(days){
  const p=data.periods[String(days)];
  $("dates").textContent=p.startDate+" to "+p.endDate+" · confirmed revision "+p.revision;
- $("metrics").replaceChildren(...Object.entries(labels).map(([k,v])=>{const e=make("div",undefined,"metric");e.append(make("span",v),make("strong",String(p.advanced[k])));return e;}));
+ $("metrics").replaceChildren(...Object.entries(labels).map(([k,v])=>{const e=make("div",undefined,"metric");e.hidden=detail==="simple"&&k==="completedAttemptHeads";e.append(make("span",v),make("strong",String(p.advanced[k])));return e;}));
  $("calendar").replaceChildren(...p.calendar.map(d=>{
   const state=d.coverage==="no-assigned-session"?"No session":d.unresolvedSessions?"Unresolved":d.completedSessions===d.assignedSessions?"Completed":d.missedSessions===d.assignedSessions?"Missed":"Partial / mixed";
   const e=make("li");e.dataset.status=state==="Completed"?"completed":"other";e.append(make("strong",d.date.slice(5)),make("div",state));return e;
@@ -23,9 +24,10 @@ function render(days){
 }
 function renderChart(days){
  const s=data.trends[String(days)].series.find(s=>s.protocol+"@"+s.version===$("series").value);
- $("chart").replaceChildren();$("measurements").replaceChildren();
+ $("chart").replaceChildren();$("measurements").replaceChildren();$("comparison-detail").textContent="";$("comparison-detail").hidden=true;
  if(!s){$("comparison").textContent="No comparable measurements available.";return;}
  $("comparison").textContent="Window best: "+(s.windowBest===null?"Not available":s.windowBest+" "+s.unit)+" · "+s.validWindowCount+" reviewed measurements. "+s.allHistoryPending+" pending across all history.";
+ if(detail==="detailed"){$("comparison-detail").hidden=false;$("comparison-detail").textContent="Context: "+s.context+" · protocol version "+s.version+" · "+(s.direction==="lower"?"Lower is better":"Higher is better")+" · "+s.allHistoryInvalid+" invalid across all history.";} 
  if(!s.points.length){$("chart").append(make("p","No reviewed measurements in this period."));return;}
  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
  svg.setAttribute("viewBox","0 0 320 150");svg.setAttribute("class","chart");svg.setAttribute("role","img");svg.setAttribute("aria-label","Daily best reviewed "+(metric[s.metric]??s.metric)+"; values in the table below");
@@ -50,7 +52,7 @@ function openWorkout(){
    section.append(make("p",l.previousDate?"Previous comparable results · "+l.previousDate:"No comparable previous results"));
    const list=make("ul");
    for(const a of l.previousAttempts)list.append(make("li","Bout "+a.bout+": "+a.metrics.map(m=>m.key+" "+m.value+" "+m.unit).join(" · ")));
-   section.append(list,make("p","Logging fields: "+l.fields.map(f=>f.key+" ("+f.unit+")").join(", ")));
+   section.append(list);if(detail==="detailed")section.append(make("p","Logging fields: "+l.fields.map(f=>f.key+" ("+f.unit+")").join(", ")));
    lines.push(section);
   }
  }
@@ -62,7 +64,7 @@ let days=7,requestId=0;
 function clearOverview(message){
  ++requestId;data=undefined;$("dashboard").hidden=true;$("workout").hidden=true;
  for(const id of ["metrics","calendar","native","series","chart","measurements","workout-lines"])$(id).replaceChildren();
- for(const id of ["dates","comparison","workout-date"])$(id).textContent="";
+ for(const id of ["dates","comparison","comparison-detail","workout-date"])$(id).textContent="";
  $("status").textContent=message;
 }
 async function refresh(){
@@ -76,6 +78,7 @@ async function refresh(){
   data=candidate;render(days);$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
  }catch{if(id===requestId)clearOverview("Training summary unavailable. No records were changed.");}
 }
+document.querySelectorAll("[data-detail]").forEach(b=>b.addEventListener("click",()=>setDetail(b.dataset.detail)));
 document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{if(data){days=Number(b.dataset.period);render(days);}}));
 $("series").addEventListener("change",()=>{if(data)renderChart(days);});
 $("open-workout").addEventListener("click",()=>{if(data)openWorkout();});
