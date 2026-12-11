@@ -1,0 +1,56 @@
+name: BFit attended disposable QA activation archive
+on:
+  push:
+    branches: [test/attended-hosted-trial-v2-2026-12-11]
+    paths: ['.github/workflows/bfit-attended-activation-archive.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact tested source and real-evidence pin
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,pathlib,subprocess,ast
+          root=pathlib.Path("technical/provider-sandbox")
+          base="6f22d86b5fa85d393ad5fa892ac1648c2495f048"
+          approval=root/"review-packages/attended-v2-approval.json"
+          custody=root/"review-packages/attended-v2-custody-evidence.json"
+          deployment=root/"review-packages/attended-v2-deployment-evidence.json"
+          trial=root/"local-qa-hosted-trial.py"
+          expected={str(approval),str(custody),str(deployment),str(trial),".github/workflows/bfit-attended-activation-archive.yml"}
+          paths=set(subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines())
+          assert paths==expected
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          evidence=json.loads(approval.read_bytes())
+          assert evidence["custodyEvidence"]==digest(custody)
+          assert evidence["deploymentEvidence"]==digest(deployment)
+          assert evidence["runtimeVersion"]==2 and evidence["scope"]=="single-disposable-hosted-trial"
+          old=subprocess.check_output(["git","show",base+":"+str(trial)])
+          assert old.count(b"APPROVAL_SHA256=None")==1
+          assert trial.read_bytes()==old.replace(b"APPROVAL_SHA256=None",b'APPROVAL_SHA256="'+digest(approval).encode()+b'"')
+          print("EXACT_QUALIFIED_SOURCE_AND_EVIDENCE_PASS; no provider access")
+          PY
+      - name: Build deterministic bounded archive
+        run: |
+          python3 -B technical/provider-sandbox/build-hosted-qa-activation-package.py "$RUNNER_TEMP/bfit-hosted-qa.zip" technical/provider-sandbox/review-packages/attended-v2-approval.json
+          python3 -B technical/provider-sandbox/build-hosted-qa-activation-package.py "$RUNNER_TEMP/bfit-hosted-qa-repeat.zip" technical/provider-sandbox/review-packages/attended-v2-approval.json
+          cmp "$RUNNER_TEMP/bfit-hosted-qa.zip" "$RUNNER_TEMP/bfit-hosted-qa-repeat.zip"
+          sha256sum "$RUNNER_TEMP/bfit-hosted-qa.zip"
+          mkdir "$RUNNER_TEMP/verified-hosted-qa"
+          python3 -m zipfile -e "$RUNNER_TEMP/bfit-hosted-qa.zip" "$RUNNER_TEMP/verified-hosted-qa"
+          python3 -I -B -c 'import runpy,sys; from pathlib import Path; p=Path(sys.argv[1]); m=runpy.run_path(str(p/"launch-hosted-qa.py")); print("ACTIVATION_ARCHIVE_FILE_INTEGRITY_PASS",m["verify"](p))' "$RUNNER_TEMP/verified-hosted-qa"
+          if python3 -I -B "$RUNNER_TEMP/verified-hosted-qa/launch-hosted-qa.py" --execute </dev/null; then exit 1; fi
+          echo UNATTENDED_TRIAL_DENIED
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-hosted-qa-activation
+          path: ${{ runner.temp }}/bfit-hosted-qa.zip
+          if-no-files-found: error
+          retention-days: 1
