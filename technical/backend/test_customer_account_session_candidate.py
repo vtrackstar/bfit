@@ -235,6 +235,38 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             with self.assertRaises(ReviewHold):reconstruct(rc=altered)
             print("BFIT_CUSTOMER_NATIVE_REPLAY_REVIEW_PASS; actual_sql_rows=true; rollback_only=true; hosted=false; releaseAdmission=false")
             print("BFIT_CUSTOMER_NATIVE_INCREMENT_PASS; real_postgres=true; rollback_only=true; hosted=false")
+            # A separate read-only receipt owner and gateway must be able to
+            # reconcile both initial and recurring commits without write grants.
+            db.execute((ROOT.parents[1]/"customer-native-receipt-reader-candidate.sql").read_text())
+            reader="bfit_customer_receipt_reader"
+            receipt_gateway="bfit_customer_receipt_gateway"
+            def initial_lookup(account=aid,request=request_id,expected=digest):
+                return db.execute("SELECT bfit_account.customer_initial_native_receipt(%s::uuid,%s::uuid,%s) AS result",(account,request,expected)).fetchone()["result"]
+            def receipt_call(fn):
+                db.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
+                try:return fn()
+                finally:db.execute("RESET ROLE")
+            for role in (reader,receipt_gateway):
+                for table in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","bfit_training_candidate.head","bfit_training_candidate.anchor","bfit_training_candidate.event","bfit_training_candidate.initial_receipt"):
+                    self.assertFalse(db.execute("SELECT has_table_privilege(%s,%s,'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') AS allowed",(role,table)).fetchone()["allowed"])
+                    self.assertFalse(db.execute("SELECT has_any_column_privilege(%s,%s,'INSERT,UPDATE') AS allowed",(role,table)).fetchone()["allowed"])
+                for sig in ("customer_enroll(boolean)","customer_consent_control(uuid,text,bigint,bigint,bigint,boolean)","customer_link_reviewed_native(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean)","customer_append_reviewed_native(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean)"):
+                    self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(role,"bfit_account."+sig)).fetchone()["allowed"])
+            for table in ("bfit_account.identity","bfit_account.customer_release_gate","bfit_training_candidate.consent","bfit_training_candidate.head","bfit_training_candidate.anchor","bfit_training_candidate.event","bfit_training_candidate.initial_receipt"):
+                self.assertFalse(db.execute("SELECT has_any_column_privilege(%s,%s,'SELECT') AS allowed",(receipt_gateway,table)).fetchone()["allowed"])
+            for role in ("anon","authenticated","service_role","bfit_training_writer","bfit_training_linker"):
+                for sig in ("customer_initial_native_receipt(uuid,uuid,text)","customer_native_receipt(uuid,uuid,bigint,text,text,text)"):
+                    self.assertFalse(db.execute("SELECT has_function_privilege(%s,%s,'EXECUTE') AS allowed",(role,"bfit_account."+sig)).fetchone()["allowed"])
+            self.assertEqual(receipt_call(initial_lookup),{"status":"receipt-verified","revision":1,"digest":digest,"releaseAdmission":False})
+            self.assertEqual(receipt_call(receipt)["status"],"receipt-verified")
+            self.assertEqual(receipt_call(lambda:initial_lookup(account=B)),held)
+            self.assertEqual(receipt_call(lambda:initial_lookup(request=str(uuid4()))),held)
+            self.assertEqual(receipt_call(lambda:initial_lookup(expected="0"*64)),held)
+            self.assertEqual(receipt_call(lambda:receipt(source="0"*64)),held)
+            with db.transaction(force_rollback=True):
+                db.execute("UPDATE bfit_training_candidate.anchor SET body=jsonb_set(body,'{digest}',to_jsonb(%s::text)) WHERE revision=1",("0"*64,))
+                self.assertEqual(receipt_call(initial_lookup),held)
+            print("BFIT_CUSTOMER_NATIVE_RECEIPT_READER_PASS; actual_postgres=true; read_only_owner=true; rollback_only=true; hosted=false")
             # Actual least-privilege gateway role, not a browser/public grant.
             db.execute((ROOT.parents[1]/"customer-account-gateway-role-candidate.sql").read_text())
             gateway="bfit_customer_control_gateway"
@@ -358,7 +390,8 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             self.assertFalse(paused["enabled"])
             self.assertEqual(link(),held)
             self.assertEqual(append(),held)
-            self.assertEqual(receipt()["status"],"receipt-verified")
+            self.assertEqual(receipt_call(receipt)["status"],"receipt-verified")
+            self.assertEqual(receipt_call(initial_lookup)["status"],"receipt-verified")
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_training_candidate.anchor").fetchone()["n"],2)
             self.assertEqual(enroll()["consent"]["lifecycle"],"paused")
             resumed=control(aid,"resume",paused,True)
@@ -366,6 +399,8 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             self.assertFalse(resumed["enabled"])
             deleted=control(aid,"request-deletion",resumed,True)
             self.assertEqual(deleted["lifecycle"],"deletion-review")
+            self.assertEqual(receipt_call(initial_lookup),held)
+            self.assertEqual(receipt_call(receipt),held)
             self.assertEqual(enroll(),held)
             self.assertEqual(control(aid,"enable-sync",deleted,True),held)
             self.assertEqual(db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"],1)
