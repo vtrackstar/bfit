@@ -389,6 +389,23 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 self.assertEqual(execute_customer_receipt(db,initial_command),held)
                 self.assertEqual(db.execute("SELECT current_user=session_user AS clean, current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
                 print("BFIT_CUSTOMER_RECEIPT_EXECUTOR_PASS; actual_postgres=true; rollback_only=true; hosted=false")
+                from technical.backend.customer_history_executor import _execute_history_locked,execute_customer_history
+                from technical.backend.customer_native_replay_review import ReviewHold
+                def history_command(account=aid,c=verified):
+                    return {"account":account,"claims":c}
+                def run_history(c):
+                    with db.transaction():
+                        return _execute_history_locked(db,c)
+                result=run_history(history_command())
+                self.assertEqual(result,{"status":"history-integrity-verified","revision":17,"digest":h["digest"],"rows":json.loads(record(16)),"semanticVerified":False,"restoreAuthorized":False,"releaseAdmission":False})
+                for bad in (history_command(B),history_command(c=dict(verified,session_id=B)),history_command(c=dict(verified,iat=fresh_t-301)),dict(history_command(),operation="restore")):
+                    with self.assertRaises(ControlHold):run_history(bad)
+                with db.transaction(force_rollback=True):
+                    db.execute("UPDATE bfit_training_candidate.event SET body=jsonb_set(body,'{newBlobDigest}',to_jsonb(%s::text)) WHERE revision=2",("0"*64,))
+                    with self.assertRaises(ReviewHold):run_history(history_command())
+                self.assertEqual(execute_customer_history(db,history_command()),held)
+                self.assertEqual(db.execute("SELECT current_user=session_user AS clean,current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
+                print("BFIT_CUSTOMER_HISTORY_EXECUTOR_PASS; actual_postgres=true; independent_replay=true; rollback_only=true; hosted=false")
                 # Full cross-language HTTP -> verified claim projection ->
                 # parameterized restricted PostgreSQL executor -> HTTP response.
                 # Child has fictional credentials only and no DSN or network.
