@@ -81,6 +81,29 @@ try{
       return {opened,visible,cleared,removed,reads};
      },{entry,fixture,plan});
      assert.deepEqual(lifecycle,{opened:true,visible:true,cleared:true,removed:true,reads:1});
+     // Candidate account interface using only a synthetic verified context.
+     await page.evaluate(async({entry,fixture,plan})=>{
+      const {buildFictionalExport}=await import(fixture);
+      const {mountAccountReviewScreen}=await import(entry);
+      const {exportResponse,trusted}=await buildFictionalExport(plan);
+      const now=Date.now(),listeners=new Set();let signed=false,guests=0;
+      const context={...trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+60000,releaseAdmission:false};
+      const notify=()=>{for(const fn of listeners)fn();};
+      mountAccountReviewScreen({root:document.getElementById("root"),
+       auth:{async beginSignIn(){signed=true;},async signOut(){signed=false;return true;},async resolveContext(){return signed?context:null;},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);}},
+       history:{clock:()=>now,async loadVerifiedExport(){return exportResponse;}},
+       returnToGuest(){guests++;}
+      });
+      window.accountFixtureState=()=>({signed,guests,listeners:listeners.size});
+      window.accountFixtureChanged=()=>{signed=false;notify();};
+     },{entry,fixture,plan});
+     const signIn=page.getByRole("button",{name:"Sign in",exact:true}),accountCheck=page.getByRole("button",{name:"Check account",exact:true}),accountReview=page.getByRole("button",{name:"Review saved training",exact:true}),accountOut=page.getByRole("button",{name:"Sign out",exact:true});
+     assert(await accountReview.isDisabled());await accountCheck.click();assert(await accountReview.isDisabled());
+     await signIn.click();await accountCheck.click();await page.getByText("Account verified. Saving across devices is not available in this review.",{exact:true}).waitFor();
+     await accountReview.click();await date.fill("2027-09-01");await review.click();await output.getByText("Sleep: 7.25 hours",{exact:true}).waitFor();
+     await page.evaluate(()=>window.accountFixtureChanged());assert.equal(await output.count(),0);assert(await accountReview.isDisabled());
+     await signIn.click();await accountCheck.click();await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
+     await page.getByRole("button",{name:"Continue as guest",exact:true}).click();assert.deepEqual(await page.evaluate(()=>window.accountFixtureState()),{signed:false,guests:1,listeners:0});
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
      cases++;console.log(JSON.stringify({engine:name,width,verifiedReport:true,keyboard:true,clearOnError:true,lateResponseDenied:true,storageEmpty:true,hosted:false}));
