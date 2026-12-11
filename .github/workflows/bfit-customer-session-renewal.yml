@@ -6,6 +6,7 @@ on:
       - 'technical/provider-sandbox/customer-credential-vault-candidate.mjs'
       - 'technical/provider-sandbox/check-customer-credential-vault.mjs'
       - 'technical/provider-sandbox/customer-session-renewal-candidate.mjs'
+      - 'technical/provider-sandbox/customer-session-resolver-candidate.mjs'
       - 'technical/provider-sandbox/check-customer-session-renewal-candidate.mjs'
       - 'technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs'
       - '.github/workflows/bfit-customer-session-renewal.yml'
