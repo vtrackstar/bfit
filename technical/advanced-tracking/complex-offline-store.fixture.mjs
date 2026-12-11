@@ -35,6 +35,7 @@ export function createComplexOfflineStore(scope,{indexedDB:factory=globalThis.in
      persistTimers(next);return;
     }
     // Capture/review time comes from the adapter, not a stale tab's payload.
+    if(action.type==='save-draft'&&(!prior.package||now<prior.lastObservedAt||now>prior.package.downloadedAt+86400000))throw Error('draft capture expired');
     const request=['prepare','append','observe-clock','review-clock'].includes(action.type)?{...action,now}:action;
     result=complexEnvelopeTransition(scope,prior,request);
     if(prior.package&&result.package===null){reconcileComplexTimers(scope,registry,prior,now);persistTimers([]);}
