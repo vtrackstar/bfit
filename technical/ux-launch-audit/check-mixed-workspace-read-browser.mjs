@@ -155,12 +155,12 @@ try{
      // on loopback. Session acquisition is fictional and server-local only.
      await page.unroute("**/bfit/account/**");
      const verifiedFixture=await buildFictionalExport(plan);
-     let signed=false,pending=false,historyReads=0,logoutCalls=0;
+     let signed=false,pending=false,contextBlocked=false,historyReads=0,logoutCalls=0;
      const localJSON=v=>new Response(JSON.stringify(v),{headers:{"content-type":"application/json","cache-control":"no-store"}});
      privateAccountHandler=createAccountServiceHttp({origin:base,session:{
       async start(){pending=true;return localJSON({status:"sign-in-ready",releaseAdmission:false});},
       async signIn(){if(!pending)return new Response("Unavailable",{status:409});pending=false;signed=true;return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});},
-      async resolveContext(){const now=Date.now();return signed?{...verifiedFixture.trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+30000,releaseAdmission:false}:null;},
+      async resolveContext(){const now=Date.now();return signed&&!contextBlocked?{...verifiedFixture.trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+30000,releaseAdmission:false}:null;},
       async loadVerifiedExport(){historyReads++;return verifiedFixture.exportResponse;},
       async signOut(){logoutCalls++;signed=false;return localJSON({status:"signed-out",releaseAdmission:false});}
      }});
@@ -180,11 +180,16 @@ try{
      await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check account"&&!x.disabled));
      assert.equal(logoutCalls,1);assert.equal(signed,false);
      await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
-     await accountCheck.click();assert(await accountReview.isDisabled());
-     // Invalid context must not prevent clearing a potentially stale session.
+     // Model a newly established upstream session whose context cannot be
+     // verified. Wait for the asynchronous check to finish before asserting.
+     signed=true;contextBlocked=true;
+     await accountCheck.click();
+     await page.getByText("Sign in to check your account. You can still train as a guest.",{exact:true}).waitFor();
+     await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check account"&&!x.disabled));
+     assert(signed);assert(await accountReview.isDisabled());
      assert(await accountOut.isEnabled());await accountOut.click();
      await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
-     assert.equal(logoutCalls,2);
+     assert.equal(logoutCalls,2);assert.equal(signed,false);
      await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
      privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
