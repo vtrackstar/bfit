@@ -23,6 +23,8 @@ let n=0;const ok=v=>{assert(v);n++;};
 const issue=async()=>{const c=await boundary.issue(req("context"),binding);ok(typeof c==="string"&&c.includes("; Secure; HttpOnly; SameSite=Strict")&&c.includes("; Path=/")&&!c.includes(binding.providerRef));return c.split(";")[0];};
 let cookie=await issue();ok(rows.size===1);ok(![...rows.keys()].includes(cookie.split("=")[1]));
 ok(await boundary.issue(req("context",{},cookie),binding)===null);
+for(const ambiguous of [cookie+"; "+cookie,"__Host-bfit-review=invalid","__Host-bfit-review","x="+"z".repeat(8193)])ok(await boundary.issue(req("context",{},ambiguous),binding)===null);
+ok(rows.size===1);
 let r=await handler(req("context",{},cookie));ok(r.status===200);ok((await r.json()).context.account===binding.account);
 const before=lookups;
 for(const bad of ["",cookie+"; "+cookie,"__Host-bfit-review="+"0".repeat(64),"__Host-bfit-review=invalid"]){r=await handler(req("context",{},bad));ok((await r.json()).status==="account-unavailable");}
