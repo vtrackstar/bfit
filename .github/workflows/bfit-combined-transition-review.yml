@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/ux-launch-audit/build-combined-transition-review.mjs'
       - 'technical/combined-qualification/check-installed-accessibility.mjs'
+      - 'technical/combined-qualification/package-sealed-launch-review.py'
       - '.github/workflows/bfit-combined-transition-review.yml'
 permissions:
   contents: read
@@ -120,3 +121,14 @@ jobs:
           git config --global --add safe.directory "$(pwd -P)"
           test "$(git rev-parse --show-toplevel)" = "$(pwd -P)"
           git diff --exit-code -- technical/combined-qualification/build-combined-mobile-release2.mjs technical/advanced-tracking
+      - name: Package verified review archives
+        if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
+        run: python3 technical/combined-qualification/package-sealed-launch-review.py launch-review-archives
+      - name: Retain review-only diagnostic and guest rollback source
+        if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-review-only-sealed-archives
+          path: launch-review-archives/
+          retention-days: 7
+          if-no-files-found: error
