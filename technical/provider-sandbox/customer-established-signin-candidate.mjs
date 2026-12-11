@@ -1,4 +1,4 @@
-// Private established-account sign-in bootstrap. Does NOT enroll new users.
+// Private PKCE sign-in bootstrap; first enrollment is explicit and separately enabled.
 // The trusted host must consume one-use browser-bound PKCE state first.
 // accountForSubject must be a separately qualified read-only own-account
 // lookup, never an account ID supplied by the browser. No public route.
@@ -18,9 +18,10 @@ async function read(response){
   return strict(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
  }finally{clearTimeout(timer);void reader.cancel().catch(()=>{});reader.releaseLock();}
 }
-export function createEstablishedSignIn({enabled=false,publishableKey,vault,accountForSubject,verifyLive,consumeFlow,fetcher=fetch,clock=()=>Date.now()}={}){
+export function createEstablishedSignIn({enabled=false,publishableKey,vault,accountForSubject,verifyLive,consumeFlow,allowFirstEnrollment=false,enrollFirst,fetcher=fetch,clock=()=>Date.now()}={}){
  if(enabled!==true)return async()=>null;
  if(!/^sb_publishable_[A-Za-z0-9_-]{8,200}$/.test(publishableKey??"")||![vault?.create,vault?.revoke,accountForSubject,verifyLive,consumeFlow,fetcher,clock].every(x=>typeof x==="function"))throw Error("private bootstrap configuration");
+ if(allowFirstEnrollment===true&&typeof enrollFirst!=="function")throw Error("private enrollment configuration");
  const authenticate=providerAuth({publishableKey,fetcher,clock:()=>Math.floor(clock()/1000)});
  return async input=>{
   let ref=null,created=false,success=false;
@@ -29,7 +30,7 @@ export function createEstablishedSignIn({enabled=false,publishableKey,vault,acco
    // Consuming state atomically is a host responsibility. No retries after
    // either consumption or exchange; browser never receives provider tokens.
    const flow=await consumeFlow(input.flowRef,input.browserProof),start=clock();
-   if(!exact(flow,["verifier","expiresAtMs","kind"])||flow.kind!=="established-sign-in"||typeof flow.verifier!=="string"||!/^[A-Za-z0-9._~-]{43,128}$/.test(flow.verifier)||!Number.isSafeInteger(start)||!Number.isSafeInteger(flow.expiresAtMs)||start>=flow.expiresAtMs||flow.expiresAtMs-start>300000)return null;
+   if(!exact(flow,["verifier","expiresAtMs","kind"])||!(flow.kind==="established-sign-in"||allowFirstEnrollment===true&&flow.kind==="first-enrollment")||typeof flow.verifier!=="string"||!/^[A-Za-z0-9._~-]{43,128}$/.test(flow.verifier)||!Number.isSafeInteger(start)||!Number.isSafeInteger(flow.expiresAtMs)||start>=flow.expiresAtMs||flow.expiresAtMs-start>300000)return null;
    const response=await fetcher(BASE+"/auth/v1/token?grant_type=pkce",{method:"POST",headers:{apikey:publishableKey,"content-type":"application/json",accept:"application/json"},body:JSON.stringify({auth_code:input.code,code_verifier:flow.verifier}),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
    const v=await read(response);
    if(!v||typeof v.access_token!=="string"||v.access_token.length>8192||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(v.access_token)||typeof v.refresh_token!=="string"||!/^(?:[a-z0-9]{12}|[A-Za-z0-9_-]{13,512})$/.test(v.refresh_token)||v.token_type?.toLowerCase()!=="bearer"||clock()>=flow.expiresAtMs)return null;
@@ -39,7 +40,15 @@ export function createEstablishedSignIn({enabled=false,publishableKey,vault,acco
    const payload=strict(new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(atob(v.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
    if(v.user?.id!==payload.sub)return null;
    const claims=Object.freeze(Object.fromEntries(F.map(k=>[k,payload[k]])));
-   const account=await accountForSubject(claims);
+   // A consumed first-enrollment flow is a distinct explicit user choice.
+   // No account ID, claims or enrollment authority from browser input.
+   let account=await accountForSubject(claims);
+   if(account===null&&flow.kind==="first-enrollment"&&allowFirstEnrollment===true){
+    if(clock()>=flow.expiresAtMs)return null;
+    const enrolled=await enrollFirst(claims);
+    if(!uid(enrolled)||await accountForSubject(claims)!==enrolled)return null;
+    account=enrolled;
+   }
    if(!uid(account)||account===claims.sub||clock()>=flow.expiresAtMs)return null;
    const token=hex(crypto.getRandomValues(new Uint8Array(32)));ref=await sha(token);
    const binding=Object.freeze({ref,account,subject:claims.sub,session:claims.session_id,generation:0,issuedAt:claims.iat,expiresAt:claims.exp,localUntil:Math.floor(clock()/1000)+3600});
