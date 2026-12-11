@@ -21,6 +21,14 @@ export function createComplexOfflineStore(scope,{indexedDB:factory=globalThis.in
     const registry=g.result??null;
     if(registry!==null&&!prior.package)throw Error('orphan complex timer registry');
     const persistTimers=next=>{if(JSON.stringify(next)!==JSON.stringify(registry)){if(next.length)s.put(next,complexTimerKey);else s.delete(complexTimerKey);}};
+    // Once expiry is observed, retain the watermark even if wall time moves back.
+    // Do not write on every timer tick or normal read.
+    if(prior.package!==null&&now>prior.package.downloadedAt+86400000&&prior.lastObservedAt<=prior.package.downloadedAt+86400000){
+     result=complexEnvelopeTransition(scope,prior,{type:'observe-clock',packageId:prior.package.packageId,expectedRevision:prior.revision,now});
+     s.put(result,k);persistTimers(reconcileComplexTimers(scope,registry,result,now));
+     if(timerAction||action.type!=='read')denied=Error('Download expired; review saved state');
+     return;
+    }
     // Persist observed rollback before any capture or resume; allow read and reconciliation.
     if(prior.package!==null&&now<prior.lastObservedAt&&!prior.clockHeld){
      result=complexEnvelopeTransition(scope,prior,{type:'observe-clock',packageId:prior.package.packageId,expectedRevision:prior.revision,now});
@@ -35,6 +43,7 @@ export function createComplexOfflineStore(scope,{indexedDB:factory=globalThis.in
      persistTimers(next);return;
     }
     // Capture/review time comes from the adapter, not a stale tab's payload.
+    if(['resume','resume-day','review-clock'].includes(action.type)&&prior.package&&(now>prior.package.downloadedAt+86400000||prior.lastObservedAt>prior.package.downloadedAt+86400000))throw Error('download expired');
     if(action.type==='save-draft'&&(!prior.package||now<prior.lastObservedAt||now>prior.package.downloadedAt+86400000))throw Error('draft capture expired');
     const request=['prepare','append','observe-clock','review-clock'].includes(action.type)?{...action,now}:action;
     result=complexEnvelopeTransition(scope,prior,request);
