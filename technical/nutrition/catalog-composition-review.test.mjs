@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {gzipSync} from "node:zlib";
+import {describeFood} from "./food-search.mjs";
 import {composeHeldReview} from "./catalog-composition-review.mjs";
 import {fingerprint} from "./catalog-review-plan.mjs";
 import {scaleFood} from "./nutrition-core.mjs";
@@ -18,3 +20,13 @@ for(const mutate of [p=>p.releaseAdmission=true,p=>p.groups.pop(),p=>p.groups[0]
 const changed=structuredClone(portions),g=changed.groups.find(g=>g.selectedIds.length>0),row=g.options.find(o=>o.source.id===g.selectedIds[0]);row.source.gram_weight=String(Number(row.source.gram_weight)+1);
 const next=composeHeldReview(catalog,changed,r.plan);assert.equal(next.plan.counts.changed,1);assert.equal(next.plan.counts.eligible,0);assert.notEqual(next.portionEvidenceFingerprint,r.portionEvidenceFingerprint);
 console.log("Held combined catalog review: 179 records, 83 with 197 portion candidates, zero eligible; exact version and evidence changes detected");
+
+assert.equal(r.plan.rows.filter(x=>x.distributionEvidence.status==="documented-source-license").length,101);
+// Measure candidate-only data in memory. No artifact is written or made available to the app.
+const compact=JSON.stringify(r.records.map(x=>describeFood(x.food).food));
+const full=JSON.stringify({catalog,portions});
+const bytes=x=>Buffer.byteLength(x,"utf8");
+const rawBytes=bytes(compact),gzipBytes=gzipSync(compact).length,reviewBytes=bytes(full);
+assert.ok(rawBytes<reviewBytes);
+assert.ok(!compact.includes("sourceAcquisitionRun")&&!compact.includes("sourceEvidence")&&!compact.includes("historicalMacros"));
+console.log("CATALOG_RESOURCE_CANDIDATE "+JSON.stringify({records:r.records.length,rawBytes,gzipBytes,reviewBytes,releaseAdmission:false}));
