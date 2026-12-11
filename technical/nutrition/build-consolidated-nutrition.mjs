@@ -77,6 +77,9 @@ for(const name of ["full-session-preview.html","diary-preview.html","habit-previ
 let shell=get("app/shell.mjs");
 shell=replace(shell,'if(selected==="Today"||selected==="Train"){','if(selected==="Today"||selected==="Train"){\n if(selected==="Today"){const n=card("Nutrition","Optional fictional food diary and habits. No real personal data.");external(n,"Open nutrition","../nutrition/full-session-preview.html");}');
 shell=replace(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){\n const n=card("Nutrition records","Review, download or clear sample nutrition records separately.");external(n,"Manage nutrition records","../nutrition/full-session-preview.html");');
+// Do not imply that the pre-nutrition evidence exporter covers all local records.
+shell=replace(shell,'Download a copy of your saved records','Download training evidence (nutrition excluded)');
+shell=replace(shell,'Review, download or clear sample nutrition records separately.','Download or clear nutrition records here. The training evidence tool cannot export combined histories.');
 put("app/shell.mjs",shell);
 // Existing combined workout evidence export must not silently omit nutrition; fail closed until unified review is qualified.
 const backup="runtime/local-record-backup.fixture.mjs";let b=get(backup);
