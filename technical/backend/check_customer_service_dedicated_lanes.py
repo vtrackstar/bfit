@@ -102,8 +102,14 @@ def main():
             db.execute(bundle)
             assert db.execute("SELECT enabled FROM bfit_account.customer_release_gate WHERE singleton").fetchone()["enabled"] is False
             print("BFIT_CUSTOMER_DISABLED_DEPLOYMENT_BUNDLE_PASS; customer_gate=false; hosted_shape_fk=true; no_api_grants=true")
+            # Use the exact installed private storage schema for the Deno service.
+            if os.environ.get("BFIT_DIRECT_EDGE_SERVICE_RUNTIME")=="deno":
+                state_sql=(ROOT.parents[1]/"customer-hosted-state-dormant-candidate.sql").read_text()
+                db.execute(state_sql.replace("BEGIN;", "", 1).rsplit("COMMIT;",1)[0])
+                roles["state"]="bfit_customer_state_gateway"
+                passwords["state"]=secrets.token_hex(32)
             for k,role in roles.items():
-                login="bfit_lane_fixture_"+k
+                login="bfit_customer_state_login" if k=="state" else "bfit_lane_fixture_"+k
                 db.execute(sql.SQL("CREATE ROLE {} LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}").format(sql.Identifier(login),sql.Literal(passwords[k])))
                 db.execute(sql.SQL("GRANT {} TO {} WITH INHERIT FALSE, SET TRUE").format(sql.Identifier(role),sql.Identifier(login)))
         def connection(k):
@@ -290,6 +296,10 @@ def main():
             print(result.stdout.decode("utf-8").strip())
             assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==2
             assert db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==3
+            if runtime=="deno":
+                assert db.execute("SELECT count(*) n FROM bfit_customer_state.credential WHERE state='retired' AND nonce IS NULL AND ciphertext IS NULL").fetchone()["n"]==1
+                assert db.execute("SELECT count(*) n FROM bfit_customer_state.confirmation").fetchone()["n"]==0
+                assert db.execute("SELECT count(*) n FROM bfit_customer_state.pkce_flow").fetchone()["n"]==0
             db.execute("DELETE FROM auth.sessions WHERE id=%s",(session2,))
         db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
         assert call(svc2,inc_receipt)==HOLD
