@@ -7,6 +7,11 @@ on:
       - '.github/workflows/advanced-shared-admission-fixture.yml'
       - 'technical/advanced-dashboard-fixture/**'
       - 'technical/advanced-tracking/**'
+      - 'technical/provider-sandbox/*mixed*.mjs'
+      - 'technical/provider-sandbox/candidates/*mixed*.sql'
+      - 'technical/provider-sandbox/hosted-session-context-candidate.mjs'
+      - 'technical/provider-sandbox/hosted-admission-window-candidate.mjs'
+      - 'technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs'
       - 'technical/backend/verify_integrated_workout_runtime.py'
       - 'technical/backend/advanced-workout-runtime-manifest.json'
 permissions:
