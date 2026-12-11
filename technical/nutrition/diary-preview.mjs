@@ -1,5 +1,6 @@
 import {empty,apply,day} from './diary-core.mjs';
 import {history} from './diary-history.mjs';
+import {connectPreview} from './full-preview-bridge.mjs';
 import {searchPage,describeFood} from './food-search.mjs';
 import {scaleFood,scaleServing,note,recipe,recheck,summarize} from './nutrition-core.mjs';
 const $=id=>document.getElementById(id);
@@ -13,11 +14,25 @@ const catalog=[
  fixture("sample-beans","Sample beans","native",{unit:"serving",amount:1,label:"1 sample serving"},{kcal:130,protein_g:8,carbs_g:22,fat_g:1.5})
 ];
 let state=empty(),selected=null,editing=null,seq=0,filter="all",searchLimit=30,lastRemoval=null;const recent=[],favorite=new Set(),recipes=[];let ingredients=[];
-const uid=()=> "preview-"+(++seq);
+const shared=connectPreview("diary");let sharedVersion=shared?.read()??null;
+if(sharedVersion){state=sharedVersion.bundle.nutrition.diary;catalog.push(...sharedVersion.bundle.nutrition.customFoods);recipes.push(...sharedVersion.bundle.nutrition.recipes);}
+const uid=()=>shared?"preview-"+crypto.randomUUID():"preview-"+(++seq);
 const dt=new Date();$("date").value=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,"0"),String(dt.getDate()).padStart(2,"0")].join("-");
 const status=t=>{$("status").textContent=t};
 const number=id=>{const v=$(id).value;return v.trim()===""?null:Number(v);};
-const act=a=>{state=apply(state,state.revision,a);lastRemoval=null;render();};
+function sharedWrite(command){
+ const r=shared.apply(sharedVersion.sharedRevision,sharedVersion.bundle.revision,command);
+ if(!r.ok)throw Error(r.error||"shared-save");
+ sharedVersion=shared.read();state=sharedVersion.bundle.nutrition.diary;
+}
+const customFoods=()=>catalog.filter(f=>f.source.kind==="user-estimate");
+const act=(a,library=null)=>{if(shared)sharedWrite(library?{type:"diary-with-library",action:a,...library}:{type:"diary",action:a});else state=apply(state,state.revision,a);lastRemoval=null;render();};
+function saveLibrary(foods,nextRecipes){if(shared)sharedWrite({type:"save-library",customFoods:foods,recipes:nextRecipes});}
+if(shared){
+ const intro=document.querySelector("main > p");if(intro)intro.textContent="Combined sample. Use made-up information only. Switching sections keeps the sample; reloading the whole rehearsal clears it.";
+ for(const a of document.querySelectorAll("main a[href]")){if(!a.getAttribute("href").startsWith("#")){a.target="_blank";a.rel="noopener noreferrer";}}
+ window.addEventListener("bfit-sample-refresh",()=>{const next=shared.read();if(next.sharedRevision===sharedVersion.sharedRevision)return;sharedVersion=next;state=next.bundle.nutrition.diary;catalog.splice(4,catalog.length-4,...next.bundle.nutrition.customFoods);recipes.splice(0,recipes.length,...next.bundle.nutrition.recipes);refreshIngredients();refreshRecipes();search();render();});
+}
 function safe(fn){try{fn();}catch{status("Couldn't complete that action. Check the day, food and amount, then try again.");}}
 const normalize=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 function setMode(){const m=$("mode").value;for(const p of ["note","search","custom","recipe"]){const panel=$(p+"-panel");panel.hidden=p!==m;for(const control of panel.querySelectorAll("input,select,button"))control.disabled=p!==m;} }
@@ -45,7 +60,12 @@ function resetEdit(){editing=null;ingredients=[];$("recipe-name").value="";$("re
 function edit(e){editing=e.id;$("date").value=e.date;$("meal").value=e.meal;$("log-heading").textContent="Edit food";$("save-entry").textContent="Save changes";$("cancel-edit").hidden=false;const x=e.item;if(x.kind==="note"){$("mode").value="note";$("note-name").value=x.text;$("note-portion").value=x.portionNote;}else if(x.kind==="food"||x.kind==="serving"){$("mode").value="search";choose(x.food);$("food-amount").value=x.qty;$("food-unit").value=x.unit;if(!catalog.some(f=>f.id===x.food.id&&f.version===x.food.version))$("chosen").textContent+=" · Original logged food";}else if(x.kind==="recipe"){$("mode").value="recipe";$("recipe-name").value=x.name;ingredients=x.ingredients.map(recheck);$("recipe-yield").value=x.yieldServings;$("recipe-eaten").value=x.servingsEaten;$("recipe-template").value="";$("keep-recipe").checked=false;renderIngredients();}else{resetEdit();status("Could not open this food.");return;}setMode();search();$("meal").focus();}
 function render(){$("undo-remove").hidden=!lastRemoval||lastRemoval.revision!==state.revision;renderLibrary();recipeEstimate();renderFoodHistory();const d=day(state,$("date").value);$("show-numbers").checked=state.showNumbers;$("daily-total").replaceChildren(showTotals(d.summary));$("history").replaceChildren();for(const g of d.groups){const part=create("div");part.append(create("h3",g.meal));if(!g.entries.length)part.append(create("p","Nothing logged yet.","muted"));for(const e of g.entries){const row=create("div",undefined,"entry"),actions=create("div",undefined,"row");row.append(create("p",itemName(e.item)),create("p",itemAmount(e.item),"muted"));actions.append(button("Edit",()=>edit(e)),button("Remove",()=>safe(()=>{if(editing===e.id)resetEdit();act({type:"delete",id:e.id});lastRemoval={entry:e,revision:state.revision};$("undo-remove").hidden=false;status("Food removed from this day. You can undo this removal.");$("undo-remove").focus();})));row.append(actions);part.append(row);}if(g.summary)part.append(showTotals(g.summary));$("history").append(part);}$("saved-list").replaceChildren();for(const m of state.savedMeals){const row=create("div",undefined,"entry");row.append(create("p",m.name),create("p",m.items.length+" foods","muted"),button("Copy to selected day and meal",()=>safe(()=>{act({type:"copy-meal",id:m.id,newIds:m.items.map(uid),date:$("date").value,meal:$("meal").value});status("Meal copied. You can edit its foods.");})),button("Remove saved meal",()=>safe(()=>{act({type:"delete-meal",id:m.id});status("Saved meal removed; logged foods are unchanged.");})));$("saved-list").append(row);}}
 $("log-form").addEventListener("submit",ev=>{ev.preventDefault();safe(()=>{let item;const mode=$("mode").value;if(mode==="note")item=note($("note-name").value,$("note-portion").value);else if(mode==="search"){if(!selected)throw Error("choose food");item=selected.basis?scaleServing(selected,number("food-amount"),$("food-unit").value):scaleFood(selected,number("food-amount"),$("food-unit").value);}else if(mode==="recipe"){item=recipe(ingredients,number("recipe-yield"),number("recipe-eaten"),$("recipe-name").value.trim());}else{const name=$("custom-name").value.trim(),amount=number("basis"),unit=$("basis-unit").value;if(!name)throw Error("name");const nutrients={kcal:number("kcal"),protein_g:number("protein"),carbs_g:number("carbs"),fat_g:number("fat")};const f={id:uid(),version:"v1",name,state:"unknown",source:{kind:"user-estimate",record:"sample-label",revision:"1"},nutrients};item=unit==="g"?scaleFood({...f,basisGrams:amount,portions:[]},number("custom-amount"),unit):scaleServing({...f,basis:{unit,amount,label:amount+" "+unit}},number("custom-amount"),unit);}
- const id=editing??uid();if(mode==="custom"&&$("keep-custom").checked&&catalog.length>=200)throw Error("food limit");if(mode==="recipe"&&$("keep-recipe").checked&&recipes.length>=100)throw Error("recipe limit");act({type:editing?"edit":"add",entry:{id,date:$("date").value,meal:$("meal").value,item}});if(mode==="custom"&&$("keep-custom").checked){catalog.push(item.food);refreshIngredients();renderLibrary();}if(mode==="recipe"&&$("keep-recipe").checked){recipes.push({id:uid(),name:item.name,ingredients:item.ingredients.map(recheck),yieldServings:item.yieldServings});refreshRecipes();renderLibrary();}if(mode==="search"||(mode==="custom"&&$("keep-custom").checked)){const foodId=item.food.id,at=recent.indexOf(foodId);if(at>=0)recent.splice(at,1);recent.unshift(foodId);}resetEdit();search();status("Food saved in this sample.");});});
+ const id=editing??uid();if(mode==="custom"&&$("keep-custom").checked&&catalog.length>=200)throw Error("food limit");if(mode==="recipe"&&$("keep-recipe").checked&&recipes.length>=100)throw Error("recipe limit");const keepFood=mode==="custom"&&$("keep-custom").checked,keepRecipe=mode==="recipe"&&$("keep-recipe").checked;
+ const savedRecipe=keepRecipe?{id:uid(),name:item.name,ingredients:item.ingredients.map(recheck),yieldServings:item.yieldServings}:null;
+ const library=keepFood||keepRecipe?{customFoods:keepFood?[...customFoods(),item.food]:customFoods(),recipes:keepRecipe?[...recipes,savedRecipe]:recipes}:null;
+ act({type:editing?"edit":"add",entry:{id,date:$("date").value,meal:$("meal").value,item}},library);
+ if(keepFood){catalog.push(item.food);refreshIngredients();renderLibrary();}
+ if(keepRecipe){recipes.push(savedRecipe);refreshRecipes();renderLibrary();}if(mode==="search"||(mode==="custom"&&$("keep-custom").checked)){const foodId=item.food.id,at=recent.indexOf(foodId);if(at>=0)recent.splice(at,1);recent.unshift(foodId);}resetEdit();search();status("Food saved in this sample.");});});
 $("mode").addEventListener("change",()=>{setMode();search();recipeEstimate();});$("query").addEventListener("input",()=>{searchLimit=30;search();});$("more-foods").addEventListener("click",()=>{searchLimit=Math.min(100,searchLimit+30);search();});
 for(const [id,kind] of [["recent","recent"],["favorites","favorite"],["all-foods","all"]])$(id).addEventListener("click",()=>{filter=kind;searchLimit=30;search();});
 $("show-numbers").addEventListener("change",()=>safe(()=>act({type:"show-numbers",value:$("show-numbers").checked})));
@@ -92,7 +112,7 @@ function renderLibrary(){
  for(const f of custom){
   const row=create("div",undefined,"entry"),use=button("Log this food",()=>{if(editing!==null){status("Save or cancel your current edit before logging another food.");$("cancel-edit").focus();return;}$("mode").value="search";setMode();choose(f);$("meal").focus();}),remove=button("Remove saved food",()=>safe(()=>{
     const index=catalog.findIndex(x=>x.id===f.id);if(index<0)throw Error("missing food");
-    catalog.splice(index,1);favorite.delete(f.id);const at=recent.indexOf(f.id);if(at>=0)recent.splice(at,1);
+    saveLibrary(customFoods().filter(x=>x.id!==f.id),recipes);catalog.splice(index,1);favorite.delete(f.id);const at=recent.indexOf(f.id);if(at>=0)recent.splice(at,1);
     if(selected?.id===f.id){selected=null;$("chosen").textContent="Choose a food to see its serving.";$("food-amount").value="";}
     refreshIngredients();search();renderLibrary();status("Saved food removed. Your logged foods and saved recipes are unchanged.");
   }));
@@ -101,7 +121,7 @@ function renderLibrary(){
  }
  for(const r of recipes){
   const row=create("div",undefined,"entry"),use=button("Use recipe",()=>{if(editing!==null){status("Save or cancel your current edit before using another recipe.");$("cancel-edit").focus();return;}$("mode").value="recipe";setMode();$("recipe-template").value=r.id;$("recipe-template").dispatchEvent(new Event("change"));$("recipe-name").focus();}),remove=button("Remove saved recipe",()=>safe(()=>{
-   const index=recipes.findIndex(x=>x.id===r.id);if(index<0)throw Error("missing recipe");recipes.splice(index,1);refreshRecipes();renderLibrary();status("Saved recipe removed. Your logged foods are unchanged.");
+   const index=recipes.findIndex(x=>x.id===r.id);if(index<0)throw Error("missing recipe");saveLibrary(customFoods(),recipes.filter(x=>x.id!==r.id));recipes.splice(index,1);refreshRecipes();renderLibrary();status("Saved recipe removed. Your logged foods are unchanged.");
   }));
   use.setAttribute("aria-label","Use recipe: "+r.name);remove.setAttribute("aria-label","Remove saved recipe: "+r.name);row.append(create("p",r.name),create("p",r.yieldServings+" servings","muted"),use,remove);saved.append(row);
  }
