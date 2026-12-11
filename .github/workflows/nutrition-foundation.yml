@@ -37,6 +37,7 @@ jobs:
           node technical/nutrition/nutrition-recovery-review.test.mjs
           node technical/nutrition/nutrition-owner-export.test.mjs
           node technical/nutrition/offline-preview-inventory.test.mjs
+          node technical/nutrition/assembled-package-preflight.mjs
           node technical/nutrition/nutrition-resource-probe.mjs
           node technical/nutrition/coach-share-review.test.mjs
           node technical/nutrition/reminder-consent-review.test.mjs
