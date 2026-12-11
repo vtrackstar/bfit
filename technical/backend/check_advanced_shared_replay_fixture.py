@@ -277,3 +277,28 @@ if os.environ.get("BFIT_DASHBOARD_UI")=="1":
     assert not output.exists()
     payload=dict(format=1,workout=workout,recovery={str(n):recovery_trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},periods={str(n):period(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)},trends={str(n):trends(anchor,events,**current_args(),end_date="2027-09-07",days=n) for n in (7,28)})
     output.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+
+from .advanced_shared_business_metrics_fixture import contribution,aggregate
+business=contribution(anchor,events,**current_args(),end_date="2027-09-07",days=7)
+assert business["participated"] is True and business["advanced"]["completedAttemptHeads"]==2
+assert not any(k in business for k in ("recovery","sleep","fatigue","soreness","history","calendar"))
+def inventory(c):
+    return dict(subject=c["scope"]["subject"],generation=c["generation"],revision=c["revision"],digest=c["digest"],analyticsConsent=True,active=True)
+def rollup(cs,inv=None):
+    return aggregate(cs,trusted_inventory=[inventory(x) for x in cs] if inv is None else inv,tenant=scope["tenant"],end_date="2027-09-07",days=7,fictional=True)
+assert rollup([business])["suppressed"] is True
+assert rollup([business])["eligibleMembers"] is None
+# Synthetic population-scale fixture only; one actual replay contribution, nine distinct mock contributions.
+cs=[business]+[{**business,"scope":{**scope,"subject":"fixture-cohort-"+str(i)},"digest":raw_digest([business["digest"],i])} for i in range(9)]
+result=rollup(cs)
+assert result["suppressed"] is False and result["activeTrainingMembers"]==10
+assert result["advanced"]["assignedSessions"]==20 and result["advanced"]["unresolvedSessions"]==20
+assert result["completionRate"]==0 and result["programCompletionRate"] is None and result["retentionRate"] is None and result["exportAuthorized"] is False
+assert not any(k in result for k in ("scope","subject","digest","recovery","sleep","fatigue","soreness"))
+inactive={**cs[-1],"participated":False,"advanced":{k:0 for k in cs[-1]["advanced"]}}
+assert rollup(cs[:-1]+[inactive])["suppressed"] is True
+for cs_bad,inv in [(cs+[cs[0]],None),(cs,[{**inventory(cs[0]),"analyticsConsent":False},*[inventory(x) for x in cs[1:]]]),(cs,[{**inventory(cs[0]),"revision":0},*[inventory(x) for x in cs[1:]]]),(cs,[{**inventory(cs[0]),"active":False},*[inventory(x) for x in cs[1:]]]),([{**business,"pendingIncluded":True}],None),([{**business,"scope":{**scope,"tenant":"fixture-other"}}],None),([{**business,"recovery":[] }],None),(cs,[])]:
+    try:rollup(cs_bad,inv)
+    except ValueError:pass
+    else:raise AssertionError("invalid business cohort admitted")
+print("Business activity: one actual replay contribution, mock ten-member cohort, small-cell suppression, 8 denials, no wellness or individual output")
