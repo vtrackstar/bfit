@@ -18,6 +18,11 @@ assert(inv.scope.includes("private consolidated audit package"));
 for(const e of inv.entries){const b=readFileSync(join(source,e.path));assert.equal(b.length,e.bytes);assert.equal(sha(b),e.sha256,e.path);}
 cpSync(source,root,{recursive:true,errorOnExist:true});
 mkdirSync(join(root,"nutrition"));
+// Shared design stylesheet is absent from the lean baseline; copy its reviewed exact bytes.
+const design=readFileSync(new URL("../../assets/bfit-design.css",dir));
+assert.equal(createHash("sha1").update("blob "+design.length+"\0").update(design).digest("hex"),"094a213976ef1ebf7d94d399d717dbd99b463032");
+assert(!existsSync(join(root,"assets/bfit-design.css")));
+mkdirSync(join(root,"assets"),{recursive:true});put("assets/bfit-design.css",design);
 const modules=["full-session-preview.html","full-session-preview.mjs","diary-preview.html","diary-preview.mjs","habit-preview.html","habit-preview.mjs","habit-core.mjs","nutrition-habits.json","diary-core.mjs","diary-history.mjs","nutrition-core.mjs","food-search.mjs","full-preview-bridge.mjs","persistent-session.mjs","nutrition-authority-bridge.mjs","nutrition-local-adapter.mjs","diary-storage-contract.mjs","nutrition-owner-export.mjs","nutrition-backup-review.mjs","local-nutrition-delete.mjs"];
 for(const name of modules)put("nutrition/"+name,readFileSync(new URL(name,dir)));
 const catalog=readFileSync(new URL(".usda-device-test-only.json",dir));
@@ -59,7 +64,7 @@ assert(b.includes("bfit-fixture-receipt:"));
 for(const p of ["runtime/common-transaction.fixture.mjs","app/shell.mjs",...modules.filter(n=>n.endsWith(".mjs")).map(n=>"nutrition/"+n)])execFileSync(process.execPath,["--check",join(root,p)]);
 const paths=[];function walk(d){for(const n of readdirSync(d)){const p=join(d,n),s=lstatSync(p);assert(!s.isSymbolicLink());if(s.isDirectory())walk(p);else{assert(s.isFile());paths.push(relative(root,p));}}}walk(root);
 const entries=paths.filter(p=>p!=="app/package-inventory.json").sort().map(path=>{const b=readFileSync(join(root,path));return {path,bytes:b.length,sha256:sha(b),gzipBytes:gzipSync(b).length};});
-assert.equal(entries.length,inv.entries.length+modules.length+1);
+assert.equal(entries.length,inv.entries.length+modules.length+2);
 const stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),gzipBytesEstimate:entries.reduce((n,e)=>n+e.gzipBytes,0)};
 put("app/package-inventory.json",JSON.stringify({scope:"private consolidated nutrition rehearsal; never deploy",releaseAdmission:false,stats,entries},null,2));
 console.log(JSON.stringify({scope:"combined nutrition overlay",stats,releaseAdmission:false}));
