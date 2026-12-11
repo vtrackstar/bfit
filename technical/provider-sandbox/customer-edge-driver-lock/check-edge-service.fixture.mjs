@@ -12,6 +12,7 @@ import postgres from "postgres";
 import {createCustomerDirectDriver} from "../customer-edge-driver-candidate.mjs";
 import {createCustomerEdgeTransactions} from "../customer-edge-transaction-candidate.mjs";
 import {createCustomerEdgeService} from "../customer-edge-service-candidate.mjs";
+import {createCustomerEdgeHttp} from "../customer-edge-http-candidate.mjs";
 import {reviewCustomerNativeSource} from "../customer-native-source-subset-review.mjs";
 import {reviewMilestoneTransition} from "../../app-integration/milestone-transition-review.fixture.mjs";
 import {sha,strict} from "../customer-edge-native-replay.mjs";
@@ -31,7 +32,7 @@ const connect=createCustomerDirectDriver({enabled:true,readLane:lane=>({host:"aw
  return postgres({...options,host:"127.0.0.1",port:5432,database:"bfit_synthetic",user:"bfit_lane_fixture_"+lane});
 }});
 const transactions=createCustomerEdgeTransactions({enabled:true,connectLane:connect});
-const hold={status:"review-required",releaseAdmission:false},ref="a".repeat(64);
+const hold={status:"review-required",releaseAdmission:false},cookie="a".repeat(64),ref=await sha(cookie);
 const dir=mkdtempSync(join(root,"bfit-direct-confirmation-")),db=new DatabaseSync(join(dir,"confirmation.sqlite"));
 const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)};}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
 const confirmations=createEdgeConfirmationStore({storage});
@@ -62,7 +63,14 @@ const reviewTransition=async(e,body)=>{
  return r.status==="milestone-transition-reviewed";
 };
 const service=createCustomerEdgeService({enabled:true,transactions,resolveSession:async token=>token===ref&&sessionLive?(account===null?{account:null,claims}:await resolver(token)):null,consumeConfirmation:confirmations.consume,reviewNative:source,reviewTransition});
-const call=p=>service(ref,JSON.stringify(p));
+const http=createCustomerEdgeHttp({enabled:true,service});
+const origin="https://bfit-app.trainwithbfit.workers.dev";
+const call=async p=>{
+ const body=JSON.stringify(p);
+ const response=await http(new Request(origin+"/bfit/api/customer-service",{method:"POST",headers:{"origin":origin,"sec-fetch-site":"same-origin","content-type":"application/json","cookie":"__Host-bfit-customer="+cookie},body}));
+ assert([200,409].includes(response.status));assert.equal(response.headers.get("cache-control"),"private, no-store");assert.equal(response.headers.get("set-cookie"),null);
+ const v=await response.json();assert.equal(response.status,v.status==="review-required"?409:200);return v;
+};
 const confirm=async p=>{const ticket=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:p.operation,requestDigest:await sha(JSON.stringify(p))},{explicit:true});assert(ticket);return {...p,confirmation:ticket};};
 const enrolled=await call(await confirm({operation:"enroll",explicit:true}));assert.equal(enrolled.status,"account-ready");
 account=enrolled.accountId;
@@ -101,4 +109,4 @@ assert.deepEqual(await call(nextReceipt),hold);
 sessionLive=false;
 db.close();rmSync(dir,{recursive:true,force:true});
 assert.equal(new Set(lanes).size,4);
-console.log("BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS; pinned_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; bootstrap=simulated; provider=simulated; encrypted_session=sqlite; live_fence=postgres; confirmation=sqlite; hosted=false");
+console.log("BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS; pinned_driver=true; tls=true; four_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; bootstrap=simulated; provider=simulated; encrypted_session=sqlite; live_fence=postgres; confirmation=sqlite; transport=fetch; hosted=false");
