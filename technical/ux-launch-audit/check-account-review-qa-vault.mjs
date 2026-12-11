@@ -8,6 +8,7 @@ import {createQaCredentialVault} from "./account-review-qa-vault.mjs";
 import {createQaReviewProvider} from "./account-review-qa-provider.mjs";
 import {assembleQaReviewService} from "./assembled-qa-review-service.mjs";
 import {createQaPkceExchange} from "./account-review-qa-pkce-exchange.mjs";
+import {createQaPkceFlow} from "./account-review-qa-pkce-flow.mjs";
 import {buildFictionalExport} from "../provider-sandbox/attended-qa-fictional-export.fixture.mjs";
 const root=mkdtempSync(join(tmpdir(),"bfit-qa-vault-")),file=join(root,"fixture.sqlite");
 let db,now=1796990000000,n=0;
@@ -75,12 +76,15 @@ try{
  const req=(route,body={},cookie)=>new Request(origin+path+route,{method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)});
  const admission=()=>new Request(origin+path+"context");
  const code="dddddddd-dddd-4ddd-8ddd-dddddddddddd",verifier="a".repeat(64);
+ let expectedChallenge=null;
  let exchanges=0,mode="good";
  const exchangeFetcher=async(url,opts)=>{
   if(url!==BASE+"/auth/v1/token?grant_type=pkce")return fetcher(url,opts);
   exchanges++;assert.equal(opts.method,"POST");assert.equal(opts.redirect,"error");
   assert.equal(opts.headers.authorization,undefined);
-  assert.deepEqual(JSON.parse(opts.body),{auth_code:code,code_verifier:verifier});
+  const sent=JSON.parse(opts.body);assert.equal(sent.auth_code,code);
+  if(expectedChallenge!==null)assert.equal(Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(sent.code_verifier))).toString("base64url"),expectedChallenge);
+  else assert.equal(sent.code_verifier,verifier);
   if(mode==="error")throw Error("uncertain exchange");
   if(mode==="oversize")return json({data:"x".repeat(65537)});
   if(mode==="cookie")return new Response(JSON.stringify({access_token:authorization.slice(7),token_type:"bearer",user:{id:subject}}),{headers:{"content-type":"application/json","set-cookie":"unexpected=1"}});
@@ -118,5 +122,45 @@ try{
  response=await service.handle(req("context",{},cookie));ok((await response.json()).status==="account-unavailable");
  ok(service.releaseAdmission===false&&service.trainingAuthorized===false);
  console.log("BFIT_QA_ASSEMBLED_REVIEW_PASS; real_sqlite=true; real_webcrypto=true; provider_fixture=true; hosted=false");
+ // Durable browser-bound PKCE callback: actual exchange and admission,
+ // real SQLite reopen, synthetic provider response only.
+ const flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
+ const assembleBoth=()=>{
+  const storage=openStorage();
+  service=assembleQaReviewService({storage,key,origin,qaAccount:account,qaSubject:subject,publishableKey:"sb_publishable_fixture_only",fetcher,clock:()=>now});
+  return createQaPkceFlow({storage,flowKey,origin,exchange,service,clock:()=>now});
+ };
+ db.close();let flow=assembleBoth();active=true;
+ ok(await flow.begin(admission())===null);
+ const start=await flow.begin(admission(),{attended:true});
+ ok(start?.method==="S256"&&start.cookie.includes("HttpOnly"));
+ ok(await flow.begin(admission(),{attended:true})===null);
+ expectedChallenge=start.challenge;
+ const flowCookie=start.cookie.split(";")[0];
+ const callback=(state=start.state,ck=flowCookie)=>new Request(origin+path+"callback?state="+state+"&code="+code,{headers:{cookie:ck}});
+ const baselineCalls=exchanges;
+ ok(await flow.complete(callback(),{})===null);
+ ok(await flow.complete(callback("0".repeat(64)),{attended:true})===null);
+ ok(await flow.complete(callback(start.state,"__Host-bfit-flow="+"0".repeat(64)),{attended:true})===null);
+ ok(await flow.complete(callback(start.state,flowCookie+"; "+flowCookie),{attended:true})===null);
+ ok(exchanges===baselineCalls);
+ db.close();flow=assembleBoth();
+ const results=await Promise.all([flow.complete(callback(),{attended:true}),flow.complete(callback(),{attended:true})]);
+ const admitted=results.find(Boolean);
+ ok(results.filter(Boolean).length===1&&exchanges===baselineCalls+1);
+ ok(admitted?.clearFlowCookie.includes("Max-Age=0")&&!JSON.stringify(admitted).includes(authorization));
+ ok(db.prepare("SELECT count(*) n FROM qa_pkce_pending").get().n===0);
+ response=await service.handle(req("context",{},admitted.reviewCookie.split(";")[0]));
+ ok((await response.json()).context.head.digest===trusted.head.digest);
+ ok(await flow.complete(callback(),{attended:true})===null);
+ response=await service.handle(req("sign-out",{explicit:true},admitted.reviewCookie.split(";")[0]));ok(response.status===200);
+ const second=await flow.begin(admission(),{attended:true});ok(!!second);
+ ok(await flow.cancel(callback(second.state,second.cookie.split(";")[0])));
+ ok(await flow.complete(callback(second.state,second.cookie.split(";")[0]),{attended:true})===null);
+ ok(await flow.begin(admission(),{attended:true})===null);
+ now=second.expiresAtMs;
+ ok(await flow.complete(callback(second.state,second.cookie.split(";")[0]),{attended:true})===null);
+ ok(!!await flow.begin(admission(),{attended:true}));
+ console.log("BFIT_DURABLE_QA_PKCE_FLOW_PASS; real_sqlite=true; provider_fixture=true; hosted=false");
  console.log("BFIT_QA_ENCRYPTED_VAULT_PASS; assertions="+n+"; real_sqlite=true; real_webcrypto=true; provider_fixture=true; hosted=false");
 }finally{try{db?.close();}catch{}rmSync(root,{recursive:true,force:true});}
