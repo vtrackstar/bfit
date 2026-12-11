@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {createCustomerProxyReceiver} from "./customer-proxy-receiver.mjs";
+import {createCustomerRuntime} from "./customer-runtime-composition.mjs";
+const secret="a".repeat(64),origin="https://bfit-app.trainwithbfit.workers.dev",endpoint="https://example.test/functions/v1/bfit-customer-runtime";
+let calls=0;
+const receiver=createCustomerProxyReceiver({enabled:true,secret,runtime:async req=>{calls++;assert.equal(req.url,origin+"/bfit/api/customer-service");assert.equal(req.headers.has("x-bfit-proxy-secret"),false);assert.equal(await req.text(),'{"operation":"inspect"}');return new Response(null,{status:204});}});
+const request=(s=secret,path="/bfit/api/customer-service",o=origin)=>new Request(endpoint,{method:"POST",headers:{"x-bfit-proxy-secret":s,"x-bfit-request-path":path,origin:o,"sec-fetch-site":"same-origin","content-type":"application/json"},body:'{"operation":"inspect"}'});
+assert.equal((await receiver(request("b".repeat(64)))).status,403);
+assert.equal((await receiver(request(secret,"/bfit/api/unknown"))).status,400);
+assert.equal((await receiver(request(secret,undefined,"https://other.test"))).status,403);
+assert.equal((await receiver(request())).status,204);
+assert.equal(calls,1);
+assert.equal((await createCustomerRuntime()(request())).status,503);
+assert.equal((await createCustomerProxyReceiver()(request())).status,503);
+console.log("BFIT_CUSTOMER_PROXY_BOUNDARY_PASS; not hosted end-to-end");

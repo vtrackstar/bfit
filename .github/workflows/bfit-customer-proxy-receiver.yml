@@ -1,0 +1,16 @@
+name: BFit connected runtime integration qualification
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/customer-proxy-receiver.mjs'
+      - 'technical/provider-sandbox/check-customer-proxy-receiver.mjs'
+      - '.github/workflows/bfit-customer-proxy-receiver.yml'
+permissions:
+  contents: read
+jobs:
+  proxy-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node technical/provider-sandbox/check-customer-proxy-receiver.mjs
