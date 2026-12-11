@@ -1,7 +1,7 @@
 // Technical source consistency gate for owner device-test candidates, not publication authority.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {buildReviewPlan} from "./catalog-review-plan.mjs";
+import {readFileSync,writeFileSync} from "node:fs";
+import {buildReviewPlan,fingerprint} from "./catalog-review-plan.mjs";
 import {searchPage} from "./food-search.mjs";
 import {scaleFood} from "./nutrition-core.mjs";
 import {composeHeldReview} from "./catalog-composition-review.mjs";
@@ -44,3 +44,11 @@ assert.equal(searchPage(initial,"chipotle").total,0);
 console.log("INITIAL DEVICE TEST CANDIDATES "+JSON.stringify({foods:initial.length,selectedPortions,heldRawSafety:[...holdIds],releaseAdmission:false}));
 assert.equal(licensed.size,127);assert.equal(fields,762);
 console.log("USDA DEVICE TEST SOURCE REVIEW "+JSON.stringify({records:licensed.size,fields,unknown,otherHeld:catalog.records.length-licensed.size,portionCandidates:composed.counts.selectedPortionCandidates,releaseAdmission:false}));
+
+ // Generate only a minimized, test-only artifact when explicitly requested by CI.
+ if(process.argv.includes("--fixture")){
+  const payload={schema:1,status:"diagnostic-reference-candidates",releaseAdmission:false,attribution:"USDA Agricultural Research Service, FoodData Central; reference estimates, not product guarantees.",sourceFingerprint:composed.originalFingerprint,portionEvidenceFingerprint:composed.portionEvidenceFingerprint,foods:initial};
+  assert.equal(new Set(payload.foods.map(f=>f.id)).size,125);
+  assert(payload.foods.every(f=>f.source.kind==="reference"&&f.id.startsWith("usda-")));
+  writeFileSync(new URL("./.usda-device-test-only.json",import.meta.url),JSON.stringify({...payload,fingerprint:fingerprint(payload)}),{flag:"wx"});
+ }
