@@ -6,7 +6,7 @@ const categories=new Set(["food-knowledge","eating-routine","variety","hydration
 const ids=new Set();
 for(const h of library.habits){
  assert.match(h.id,/^nutrition-[a-z0-9-]+$/);assert.ok(!ids.has(h.id));ids.add(h.id);
- assert.ok(categories.has(h.category));assert.equal(h.version,2);assert.equal(h.reviewStatus,"draft");assert.equal(h.defaultReminder,false);assert.equal(h.reminderCategory,"nutrition");
+ assert.ok(categories.has(h.category));assert.equal(h.version,h.id==="nutrition-pack-meal"?3:2);assert.equal(h.reviewStatus,"draft");assert.equal(h.defaultReminder,false);assert.equal(h.reminderCategory,"nutrition");
  for(const key of ["categoryLabel","title","action","cue","easier","next","why"])assert.ok(typeof h[key]==="string"&&h[key].trim()===h[key]&&h[key].length>0&&h[key].length<=260,key+" "+h.id);
  const copy=[h.title,h.action,h.cue,h.easier,h.next,h.why].join(" ");
  assert.ok(!/\b(?:burn off|earn your food|cheat meal|detox|skip meals|fast for|calorie deficit|lose \d|drink \d|force yourself|bad food)\b/i.test(copy),h.id);
