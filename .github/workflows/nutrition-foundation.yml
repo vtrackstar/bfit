@@ -25,6 +25,7 @@ jobs:
           node --check technical/nutrition/diary-core.mjs
           node technical/nutrition/diary-core.test.mjs
           node --check technical/nutrition/diary-preview.mjs
+          node technical/nutrition/diary-storage-contract.test.mjs
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 8
