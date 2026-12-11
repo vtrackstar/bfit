@@ -1,0 +1,44 @@
+name: BFit customer single-program source qualification
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/customer-native-source-subset-review.mjs'
+      - 'technical/provider-sandbox/build-portable-native-review.mjs'
+      - 'technical/provider-sandbox/build-request-clock-native-review-candidate.mjs'
+      - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
+      - 'technical/app-integration/connected-native-family-report.mjs'
+      - 'technical/app-integration/connected-family-coverage.mjs'
+      - '.github/workflows/bfit-customer-subset-source.yml'
+permissions:
+  contents: read
+jobs:
+  actual-single-program:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    env:
+      HOME: /root
+      BFIT_SERVER_NATIVE_REVIEW: '1'
+      BFIT_CUSTOMER_SUBSET_SOURCE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify exact public guest package and build private review closure
+        run: |
+          python3 technical/combined-qualification/fetch-release2-guest-source.py
+          cp -a combined-guest-release2-source account-release2-source
+          node technical/provider-sandbox/build-portable-native-review.mjs
+          node technical/provider-sandbox/build-request-clock-native-review-candidate.mjs
+      - name: Install pinned browser dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Qualify actual fresh single-program source with private native validator
+        run: node technical/native-reliability/check-connected-release2-native-browser.mjs
