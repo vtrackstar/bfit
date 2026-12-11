@@ -1,7 +1,7 @@
 // Fictional offline workout timer controls; no result creation or training credit.
 import {viewTimer} from './durable-guidance-timer.fixture.mjs';
-export function mountOfflineTimer({section,el,button,store,batch,index,target}){
- const p=batch.packet,timerId='fixture-guide-'+p.baseVersion+'-'+p.downloadedAt+'-'+index;
+export function mountOfflineTimer({section,el,button,store,batch,index,target,timerIdentity=null,allowDelete=true}){
+ const p=batch.packet,timerId=timerIdentity??'fixture-guide-'+p.baseVersion+'-'+p.downloadedAt+'-'+index;
  const panel=el('section',null,{'aria-label':'Guidance timer '+(index+1)});
  const status=el('p','Checking timer…',{id:'offline-timer-status-'+(index+1)});
  const controls=el('div'),duration=el('input',null,{type:'number',min:'1',max:'3600',step:'1',value:'60','aria-label':'Timer seconds '+(index+1)});
@@ -39,7 +39,7 @@ export function mountOfflineTimer({section,el,button,store,batch,index,target}){
   if(v.status==='expired')add('Finish timer '+(index+1),act('finish'));
   if(v.status==='clock-review')add('Review timer '+(index+1),act(t.status==='clock-review'?'review':'hold'));
   if(v.status!=='idle')add('Reset timer '+(index+1),act('reset'));
-  add('Remove timer '+(index+1),()=>{if(window.confirm('Remove this guidance timer? Workout results will not change.'))mutate({type:'delete',revision:rev,confirmed:true});});
+  if(allowDelete)add('Remove timer '+(index+1),()=>{if(window.confirm('Remove this guidance timer? Workout results will not change.'))mutate({type:'delete',revision:rev,confirmed:true});});
  };
  async function refresh(force=false){
   if(reading||busy&&!force||!panel.isConnected)return;
