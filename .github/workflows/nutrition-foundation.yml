@@ -40,6 +40,7 @@ jobs:
           node technical/nutrition/reminder-schedule-review.test.mjs
           node technical/nutrition/usda-staging.test.mjs
           node technical/nutrition/food-search.test.mjs
+          node technical/nutrition/historical-restaurant-review.test.mjs
           node --check technical/nutrition/coach-share-preview.mjs
           node --check technical/nutrition/reminder-settings-preview.mjs
   browser-preview:
