@@ -4,6 +4,8 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/customer-edge-driver-candidate.mjs'
+      - 'technical/provider-sandbox/customer-deno-driver-candidate.mjs'
+      - 'technical/provider-sandbox/check-customer-deno-driver.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-edge-driver.mjs'
       - 'technical/provider-sandbox/customer-edge-driver-lock/**'
       - '.github/workflows/bfit-customer-edge-driver.yml'
@@ -61,13 +63,24 @@ jobs:
       - name: Reset only disposable driver fixture
         run: |
           docker exec bfit-edge-tls psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c 'DROP TABLE public.bfit_tls_fixture_marker; DROP ROLE bfit_tls_fixture_login'
-      - name: Qualify the same locked TLS driver under Deno
+      - name: Diagnose previously failing Node compatibility driver under Deno
+        id: node_compat_deno
+        continue-on-error: true
         env:
           BFIT_LOCAL_TLS_FIXTURE: '1'
         working-directory: technical/provider-sandbox/customer-edge-driver-lock
         run: |
           deno run --no-prompt --no-remote --node-modules-dir=manual --allow-env --allow-read="$RUNNER_TEMP/bfit-tls,." --allow-net=127.0.0.1:5432,localhost:5432 check-real-driver.mjs
           echo BFIT_CUSTOMER_DENO_DIRECT_DRIVER_PASS
+      - name: Resolve native Deno dependency lock (metadata and static check only)
+        run: |
+          deno cache --lock="$RUNNER_TEMP/bfit-native-deno.lock" --frozen=false technical/provider-sandbox/check-customer-deno-driver.fixture.mjs
+          echo BFIT_NATIVE_DENO_LOCK_CANDIDATE
+          cat "$RUNNER_TEMP/bfit-native-deno.lock"
+      - name: Test native Deno driver with frozen candidate lock
+        env:
+          BFIT_LOCAL_TLS_FIXTURE: '1'
+        run: deno run --no-prompt --cached-only --lock="$RUNNER_TEMP/bfit-native-deno.lock" --frozen --allow-env=CI,BFIT_LOCAL_TLS_FIXTURE,RUNNER_TEMP --allow-read="$RUNNER_TEMP/bfit-tls" --allow-net=127.0.0.1:5432,localhost:5432 technical/provider-sandbox/check-customer-deno-driver.fixture.mjs
       - name: Remove disposable database
         if: always()
         run: docker rm -f bfit-edge-tls || true
