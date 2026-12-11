@@ -1,0 +1,27 @@
+name: Advanced workout phase closeout qualification
+on:
+  push:
+    branches: [test/advanced-workout-phase-closeout-2026-12-10]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      BFIT_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m venv /tmp/bfit-closeout
+      - run: /tmp/bfit-closeout/bin/pip install playwright==1.51.0
+      - run: /tmp/bfit-closeout/bin/python -m playwright install --with-deps "$BFIT_BROWSER"
+      - run: /tmp/bfit-closeout/bin/python technical/advanced-tracking/check_complex_workout_mobile_layout.py
+      - run: /tmp/bfit-closeout/bin/python technical/advanced-tracking/check_complex_offline_ui_browser.py
+      - run: /tmp/bfit-closeout/bin/python technical/advanced-tracking/check_expanded_athletic_offline_browser.py
