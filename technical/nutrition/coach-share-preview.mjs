@@ -3,7 +3,7 @@ import {note} from "./nutrition-core.mjs";
 import {reviewShare,confirmShare} from "./coach-share-review.mjs";
 const $=id=>document.getElementById(id);
 const owner="sample-client",today="2026-12-11",recipient="sample-coach",tenant="sample-tenant";
-const context={verified:true,fresh:true,actor:owner,role:"client",tenant,assignedCoach:recipient,coachingActive:true,sharingAvailable:true,deletionPending:false,consentGeneration:1,today};
+const context={verified:true,fresh:true,actor:owner,role:"client",tenant,assignedCoach:recipient,coachingActive:true,sharingAvailable:true,deletionPending:false,accountFenced:false,consentGeneration:1,sessionEpoch:1,accessGeneration:1,assignmentRevision:1,today};
 const template={id:"nutrition-sample",version:2,reminderCategory:"nutrition",title:"Sample habit",action:"Pack a meal.",why:"Plan ahead.",cue:"When packing.",easier:"Choose a meal.",next:"Try again."};
 let bundle=emptyBundle(owner);
 for(const [i,date] of ["2026-12-07","2026-12-09","2026-12-11"].entries())bundle=transition(bundle,owner,bundle.revision,{type:"diary",action:{type:"add",entry:{id:"food-"+i,date,meal:"Lunch",item:note("Sample private note")}}});
