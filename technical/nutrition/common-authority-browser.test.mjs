@@ -67,6 +67,25 @@ try{
     await page.reload();
     const retained=await page.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs");const s=await a.inspectFixture(indexedDB);return {revision:s.snapshot.revision,hasNutrition:s.snapshot.rows.some(([k])=>k==="bfit-nutrition-v1:fictional-owner")};});
     assert.deepEqual(retained,{revision:2,hasNutrition:true});
+    // Reciprocal coexistence: unrelated synthetic workout writes must preserve nutrition,
+    // and a later nutrition commit must preserve the exact workout row and shell projection.
+    const combined=await page.evaluate(async()=>{
+     const a=await import("/technical/nutrition/.common-authority-test-only.mjs");
+     const {prepareNutritionMutation,projectNutrition}=await import("/technical/nutrition/nutrition-authority-bridge.mjs");
+     const {note}=await import("/technical/nutrition/nutrition-core.mjs");
+     const owner="fictional-owner",ctx={owner,actor:owner,verified:true,fresh:true,nutritionEnabled:true,namespaceAdmitted:true,deletionPending:false,today:"2026-12-11",catalog:[]};
+     const key="bfit-nutrition-v1:"+owner,workoutKey="bfit-workout-v1:fictional-coexistence";
+     const original=await a.inspectFixture(indexedDB),before=original.snapshot.rows.find(([k])=>k===key)[1];
+     const workoutValue=JSON.stringify({fixture:true,marker:"unrelated-workout"});
+     const w=await a.mutateFixture(indexedDB,{expectedRevision:2,decide(s){s.setItem(workoutKey,workoutValue);return {ok:true};}});
+     const intermediate=await a.inspectFixture(indexedDB);
+     const command={type:"diary",action:{type:"add",entry:{id:"entry3",date:"2026-12-11",meal:"Dinner",item:note("Fictional second meal")}}};
+     const request=prepareNutritionMutation(ctx,{expectedRevision:3,expectedBundleRevision:1,receiptId:"12345678-1234-4123-8123-000000000005",command});
+     const n=await a.mutateFixture(indexedDB,request);
+     const final=await a.inspectFixture(indexedDB),shell=await a.inspectShellFixture(indexedDB);
+     return {workoutCommitted:w.ok,nutritionUnchanged:intermediate.snapshot.rows.find(([k])=>k===key)[1]===before,nutritionCommitted:n.ok,workoutUnchanged:final.snapshot.rows.find(([k])=>k===workoutKey)[1]===workoutValue,entries:projectNutrition(final.snapshot,ctx).bundle.nutrition.diary.entries.length,revision:final.snapshot.revision,shellRows:shell.projection.rows.length};
+    });
+    assert.deepEqual(combined,{workoutCommitted:true,nutritionUnchanged:true,nutritionCommitted:true,workoutUnchanged:true,entries:2,revision:4,shellRows:0});
     // Existing authority's recovery evidence is synthetic and full-snapshot only.
     const exported=await page.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs");return a.exportFixture(indexedDB,true);});
     assert.equal(exported.trainingAuthorized,false);
@@ -86,7 +105,7 @@ try{
       const after=await a.inspectFixture(indexedDB);
       return {staged:staged.status,restoreAuthorized:staged.restoreAuthorized,trainingAuthorized:staged.trainingAuthorized,revision:after.snapshot.revision,projectionBlocked,writeBlocked,replacementBlocked,unchanged:JSON.stringify(after.snapshot)===JSON.stringify(inspection.snapshot)};
      },exported.snapshot);
-     assert.deepEqual(recovery,{staged:"staged-quarantined",restoreAuthorized:false,trainingAuthorized:false,revision:3,projectionBlocked:true,writeBlocked:true,replacementBlocked:true,unchanged:true});
+     assert.deepEqual(recovery,{staged:"staged-quarantined",restoreAuthorized:false,trainingAuthorized:false,revision:5,projectionBlocked:true,writeBlocked:true,replacementBlocked:true,unchanged:true});
     }finally{await recoveryContext.close();}
 
    }
