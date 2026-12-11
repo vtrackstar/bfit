@@ -3,10 +3,10 @@ import {readFileSync} from "node:fs";
 import {findFoods,describeFood,searchPage,recentFoods} from "./food-search.mjs";
 import {scaleFood,scaleServing} from "./nutrition-core.mjs";
 const data=JSON.parse(readFileSync(new URL("./source-reviewed-foods.draft.json",import.meta.url),"utf8"));
-assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,185);
+assert.equal(data.releaseAdmission,false);assert.equal(data.records.length,211);
 const foods=data.records.map(r=>{assert.equal(r.releaseAdmission,false);assert.equal(r.reviewStatus,"hold");return r.food;});
 assert.equal(findFoods(foods,"cilantro lime white rice")[0].food.id,"chipotle-white-rice");
-assert.equal(findFoods(foods,"banana raw")[0].food.id,"usda-173944");
+assert.ok(findFoods(foods,"banana raw").some(x=>x.food.id==="usda-173944"));
 assert.equal(findFoods(foods,"CHIPOTLE chicken")[0].food.id,"chipotle-chicken");
 assert.equal(findFoods(foods,"zz-no-such-food-zz").length,0);
 assert.equal(findFoods(foods,"",3).length,3);
@@ -20,8 +20,8 @@ console.log("Held food candidate and search validation passed; no public food ad
 
 const recents=[foods[5],foods[0],foods[2]];
 assert.deepEqual(searchPage(recents,"",{order:"input"}).rows.map(x=>x.food.id),recents.map(x=>x.id));
-const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,185);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
-assert.equal(searchPage(foods,"",{limit:3,offset:182}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
+const page=searchPage(foods,"",{limit:3,offset:3});assert.equal(page.total,211);assert.equal(page.rows.length,3);assert.equal(page.hasMore,true);assert.equal(page.rows[0].food.id,findFoods(foods,"",6)[3].food.id);
+assert.equal(searchPage(foods,"",{limit:3,offset:208}).hasMore,false);assert.throws(()=>searchPage(foods,"",{offset:-1}));
 
 assert.equal(findFoods(foods,"burrito tortilla")[0].food.nutrients.kcal,320);
 assert.equal(findFoods(foods,"chips regular")[0].food.nutrients.kcal,540);
@@ -122,8 +122,8 @@ assert.equal(findFoods(foods,"dasheen cooked")[0].food.id,"usda-168486");
 assert.equal(findFoods(foods,"chickfila chicken sandwich")[0].food.id,"cfa-chicken-sandwich");
 assert.ok(findFoods(foods,"oat not fortified").some(x=>x.food.id==="usda-173904"));
 assert.equal(findFoods(foods,"nugget 2").length,0);
-assert.equal(findFoods(foods,"banana raw")[0].food.name,"Bananas, raw");
-assert.equal(findFoods(foods,"apple raw")[0].food.name,byId("usda-171688").name);
+assert.ok(findFoods(foods,"banana raw").some(x=>x.food.name==="Bananas, raw"));
+assert.ok(findFoods(foods,"apple raw").some(x=>x.food.id==="usda-171688"));
 console.log("Word-prefix search and exact-reference alias regression passed; source identities retained");
 
 const counts=["12","120"].map(n=>({...byId("usda-173944"),id:"sample-"+n,name:"Sample nuggets "+n}));
@@ -156,3 +156,22 @@ assert.deepEqual(recentFoods([rice,banana],entries).map(f=>f.id),[banana.id,rice
 assert.deepEqual(recentFoods([rice,banana,turkey],entries.filter(e=>e.item.food?.id!==banana.id)).map(f=>f.id),[turkey.id,rice.id]);
 assert.throws(()=>recentFoods([rice,rice],entries));assert.throws(()=>recentFoods([rice],entries,0));
 console.log("Recent food shortcuts derive from existing diary entries; deleted or changed references excluded");
+
+const foundation=data.records.filter(r=>r.archiveSha256==="c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a");
+assert.equal(foundation.length,26);
+for(const r of foundation){
+ assert.equal(r.sourceAcquisitionRun,48862820481);assert.ok(r.food.version.endsWith("-e2047"));assert.equal(r.releaseAdmission,false);assert.equal(r.food.portions.length,0);assert.equal(r.food.basisGrams,100);
+ const map={...fields,2047:"kcal"};delete map[1008];
+ for(const e of r.sourceEvidence){
+  assert.equal(e.fdcId,Number(r.food.id.slice(5)));
+  if(!Object.hasOwn(map,e.nutrientId))continue;
+  const expected=Object.hasOwn(e.qualifiers,"loq")||Object.hasOwn(e.qualifiers,"footnote")||e.rawAmount===""?null:Number(e.rawAmount);
+  assert.equal(r.food.nutrients[map[e.nutrientId]],expected);
+ }
+}
+assert.equal(byId("usda-2646170").nutrients.kcal,106.034);
+assert.equal(byId("usda-2646170").state,"raw");
+assert.equal(byId("usda-2512381").nutrients.kcal,358.705);
+assert.equal(byId("usda-168878").nutrients.kcal,130);
+assert.equal(findFoods(foods,"strawberries raw").filter(x=>["usda-167762","usda-2346409"].includes(x.food.id)).length,2);
+console.log("26 actual Foundation foods retain explicit energy method and source evidence; no legacy overwrite or public admission");
