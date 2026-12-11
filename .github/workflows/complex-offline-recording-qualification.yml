@@ -1,0 +1,23 @@
+name: Complex offline recording qualification
+on:
+  push:
+    branches: [test/complex-offline-recording-2026-12-10]
+permissions:
+  contents: read
+concurrency:
+  group: complex-offline-recording-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  recording:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/advanced-tracking/check-complex-offline-preflight.fixture.mjs
+      - run: node technical/advanced-tracking/check-complex-offline-recording.fixture.mjs
+      - run: node technical/advanced-tracking/check-durable-guidance-timer.fixture.mjs
+      - run: node technical/advanced-tracking/check-guidance-timer-current-context.fixture.mjs
+      - run: node --input-type=module -e "import {runSyntheticTests} from './technical/advanced-tracking/check-offline-workout-batch.fixture.mjs'; console.log(await runSyntheticTests(), 'existing offline batch assertions passed')"
