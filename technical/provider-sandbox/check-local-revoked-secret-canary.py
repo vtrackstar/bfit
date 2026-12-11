@@ -10,6 +10,8 @@ class DB:
     def execute(self,q,args=()):
         if "pg_try_advisory_xact_lock" in q:return Row((True,))
         if "pg_get_functiondef" in q:return Row((c.GATE_SEAL,c.RESTORE_SEAL))
+        if "SELECT subject::text" in q:return type("Rows",(),{"fetchall":lambda self:[("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",)]})()
+        if "SELECT floor(extract" in q:return Row((1796950000000,))
         if "bfit_mixed_gate_fixture.admission" in q:return Row((0,0,0,0,0) if self.dormant else (1,0,0,0,0))
         if "gen_random_bytes" in q:
             assert "true,%s" in q and len(args)==2 and args[1] in c.PURPOSES
@@ -21,8 +23,13 @@ class API:
     def names(self):return set(self.store)
     def create(self,values):
         self.created=True
-        assert len(values)==2 and all(k.startswith("BFIT_MIXED_TRANSPORT_TEST_") and len(v)==64 for k,v in values.items())
-        assert len(set(values.values()))==2
+        assert len(values) in (2,3) and all(k.startswith("BFIT_MIXED_TRANSPORT_TEST_") for k in values)
+        assert len(set(values.values()))==len(values)
+        assert all(len(v)==64 for k,v in values.items() if not k.endswith("_COMMITMENT"))
+        if len(values)==3:
+            import json,hashlib
+            data=json.loads(next(v for k,v in values.items() if k.endswith("_COMMITMENT")))
+            assert data["append"]==hashlib.sha256(bytes([1])*32).hexdigest() and data["transition"]==hashlib.sha256(bytes([2])*32).hexdigest() and data["until"]-data["from"]==90000
         if self.fault=="before":raise c.Hold("before")
         self.store.update(values)
         if self.fault=="after":raise c.Hold("after")
@@ -38,6 +45,16 @@ with contextlib.redirect_stdout(io.StringIO()) as captured:
         else:assert fault is None
         assert len(db.keys)==2 and "UNRELATED" in api.store
         assert bool(set(names)&api.store)==(fault=="cleanup")
+    for fail in (False,True):
+        api=API();db=DB();seen=[]
+        def runtime(ns):
+            assert ns==suffix and len(api.store)==3
+            seen.append(ns)
+            if fail:raise c.Hold("runtime failure")
+        try:c.transfer(db,api,suffix,runtime)
+        except c.Hold:assert fail
+        else:assert not fail
+        assert seen==[suffix] and not api.store
     api=API(existing=(names[0],));db=DB()
     try:c.transfer(db,api,suffix)
     except c.Hold:pass

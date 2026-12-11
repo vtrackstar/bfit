@@ -3,7 +3,7 @@ No live signing, no runtime config, no data writes, no public activation.
 Default invocation is a no-network plan. Real execution requires separate
 verified local transport approval; no credentials in command line or chat.
 """
-import argparse,getpass,json,re,secrets,ssl,sys
+import argparse,getpass,hashlib,json,re,secrets,ssl,sys
 from pathlib import Path
 from urllib.request import Request,build_opener,ProxyHandler,HTTPSHandler,HTTPRedirectHandler
 PROJECT="plymigufepnnlzgybpuh"
@@ -13,6 +13,8 @@ POOL="aws-2-us-east-1.pooler.supabase.com"
 GATE_SEAL="68086121e67cf4363fee943da860e78f4ad085d29766f377b12531a7424fac1f"
 RESTORE_SEAL="fed6ad84c39c58c5a6c074fccc2d2ec1abd377a6382c52fc392f30a43fd46268"
 PURPOSES=("advanced-append","mixed-transition")
+RUNTIME="https://"+PROJECT+".supabase.co/functions/v1/bfit-mixed-transport-canary"
+PUBLIC_KEY="sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA"
 class Hold(Exception):pass
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):return None
@@ -49,7 +51,24 @@ class SecretAPI:
 def identifiers(suffix):
     if not re.fullmatch(r"[0-9a-f]{24}",suffix):raise Hold("canary ID format")
     return tuple("BFIT_MIXED_TRANSPORT_TEST_"+suffix.upper()+"_"+x for x in ("APPEND","TRANSITION")),tuple("fixture-transport-"+suffix+"-"+x for x in ("a","t"))
-def transfer(db,api,suffix):
+def runtime_probe(token,opener=None):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+",token) or len(token)>8192:raise Hold("disposable access JWT format")
+    if opener is None:
+        ctx=ssl.create_default_context();ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+        opener=build_opener(ProxyHandler({}),HTTPSHandler(context=ctx),NoRedirect())
+    def run(suffix):
+        identifiers(suffix)
+        req=Request(RUNTIME,data=json.dumps({"namespace":suffix},separators=(",",":")).encode(),method="POST",headers={"Authorization":"Bearer "+token,"apikey":PUBLIC_KEY,"Content-Type":"application/json","Accept":"application/json"})
+        try:
+            with opener.open(req,timeout=20) as r:
+                if r.geturl()!=RUNTIME or r.status!=200 or r.headers.get("Cache-Control","").lower()!="no-store":raise Hold("runtime import not verified")
+                raw=r.read(2049)
+                if len(raw)>2048 or json.loads(raw)!={"status":"transport-import-verified","releaseAdmission":False,"trainingWrites":False}:raise Hold("runtime import result mismatch")
+        except Hold:raise
+        except Exception:raise Hold("runtime import failed or timed out; no retry") from None
+    return run
+
+def transfer(db,api,suffix,check_runtime=None):
     """Caller owns database transaction and ALWAYS rolls back.
     Only exact test namespace keys; no signer uses these values.
     """
@@ -66,6 +85,8 @@ def transfer(db,api,suffix):
     encode(sha256(convert_to(pg_get_functiondef('bfit_mixed_gate_fixture.allowed(uuid,uuid,text)'::regprocedure),'UTF8')),'hex'),
     encode(sha256(convert_to(pg_get_functiondef('bfit_account.fixture_mixed_restore(uuid,text,bigint,bigint,bigint,bigint,text,uuid,text,text,boolean)'::regprocedure),'UTF8')),'hex')""").fetchone()
     if pins!=(GATE_SEAL,RESTORE_SEAL):raise Hold("hosted source drift")
+    if check_runtime is not None:
+        names=names+("BFIT_MIXED_TRANSPORT_TEST_"+suffix.upper()+"_COMMITMENT",)
     if set(names)&api.names():raise Hold("canary names occupied")
     # Names only, never values; operator can recover exact orphan names if
     # machine/process exits before cleanup. Database rows are uncommitted.
@@ -81,10 +102,19 @@ def transfer(db,api,suffix):
             materials.append(bytes(row[0]))
         if any(len(m)!=32 or m==bytes(32) for m in materials) or materials[0]==materials[1]:raise Hold("key shape")
         if db.execute("SELECT count(*) FROM bfit_mixed_key_fixture.keyring WHERE revoked AND kid IN (%s,%s)",kids).fetchone()[0]!=2:raise Hold("revocation mismatch")
+        values=dict(zip(names,(m.hex() for m in materials)))
+        if check_runtime is not None:
+            rows=db.execute("SELECT subject::text FROM bfit_account.qa_native_subject").fetchall()
+            if len(rows)!=1 or not re.fullmatch(r"[0-9a-f-]{36}",rows[0][0]):raise Hold("disposable identity not unique")
+            now=db.execute("SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint").fetchone()[0]
+            values[names[2]]=json.dumps(dict(subject=rows[0][0],**{"from":now,"until":now+90000},append=hashlib.sha256(materials[0]).hexdigest(),transition=hashlib.sha256(materials[1]).hexdigest()),separators=(",",":"))
         attempted=True
-        api.create(dict(zip(names,(m.hex() for m in materials))))
+        api.create(values)
         if not set(names)<=api.names():raise Hold("canary delivery incomplete")
         print("REVOKED_CANARY_STORE_METADATA_PASS",flush=True)
+        if check_runtime is not None:
+            check_runtime(suffix)
+            print("REVOKED_CANARY_RUNTIME_IMPORT_PASS",flush=True)
     finally:
         # Do not commit or un-revoke. Even if DB/network fails, attempt
         # exact-name cleanup; a failed cleanup is a HOLD, not a success.
@@ -106,6 +136,7 @@ def connect_local(ca,use_pool,password):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute-revoked-canary",action="store_true")
+    parser.add_argument("--runtime-import",action="store_true",help="only after separate non-signing endpoint qualification; local disposable JWT required")
     parser.add_argument("--pooler",action="store_true",help="existing verified session pooler only")
     parser.add_argument("--ca",type=Path,help="official project CA certificate")
     args=parser.parse_args()
@@ -125,12 +156,13 @@ def main():
         db.execute("SET TRANSACTION READ WRITE")
         # Never commit. Connection close after rollback; process crash also
         # rolls back on server disconnect/idle timeout.
-        transfer(db,api,secrets.token_hex(12))
+        check_runtime=runtime_probe(getpass.getpass("Current disposable QA access JWT (local only): ")) if args.runtime_import else None
+        transfer(db,api,secrets.token_hex(12),check_runtime)
         db.rollback()
         db.execute("SET TRANSACTION READ ONLY")
         if db.execute("SELECT count(*) FROM bfit_mixed_key_fixture.keyring").fetchone()[0]!=0:raise Hold("database key residue")
         db.rollback()
-        print("REVOKED_CANARY_ROLLBACK_PASS; metadata_only=true; actual_runtime_read=false; activation=false")
+        print("REVOKED_CANARY_ROLLBACK_PASS; actual_runtime_read="+("true" if args.runtime_import else "false")+"; activation=false")
         return 0
     except (Exception,KeyboardInterrupt) as exc:
         print("HOLD: "+(str(exc) if isinstance(exc,Hold) else "local operation failed or was cancelled; inspect only redacted evidence"),file=sys.stderr)
