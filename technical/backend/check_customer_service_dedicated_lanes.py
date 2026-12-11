@@ -172,7 +172,12 @@ def main():
             with connection(k) as con:
                 assert con.execute("SELECT current_user=session_user AS ok").fetchone()["ok"]
                 for name in ("bfit_training_candidate.head","bfit_training_candidate.event","bfit_account.identity"):
-                    assert not con.execute("SELECT has_table_privilege(current_user,%s,'SELECT,INSERT,UPDATE,DELETE') AS allowed",(name,)).fetchone()["allowed"]
+                    oid=db.execute("SELECT %s::regclass::oid AS oid",(name,)).fetchone()["oid"]
+                    assert not con.execute("SELECT has_table_privilege(current_user,%s::oid,'SELECT,INSERT,UPDATE,DELETE') AS allowed",(oid,)).fetchone()["allowed"]
+                    assert not con.execute("SELECT has_any_column_privilege(current_user,%s::oid,'SELECT,INSERT,UPDATE,REFERENCES') AS allowed",(oid,)).fetchone()["allowed"]
+                    try:con.execute(sql.SQL("SELECT * FROM {}.{}").format(*map(sql.Identifier,name.split("."))))
+                    except psycopg.errors.InsufficientPrivilege:pass
+                    else:raise AssertionError("direct access unexpectedly allowed")
         assert all(con.closed for con in opened)
         assert db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==1
         assert call(service,receipt)["status"]=="receipt-verified"
