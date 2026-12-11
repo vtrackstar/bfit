@@ -28,6 +28,28 @@ async function body(req){
   const v=JSON.parse(raw);if(JSON.stringify(v)!==raw)throw Error("shape");return v;
  }finally{clearTimeout(timer);void reader.cancel().catch(()=>{});reader.releaseLock();}
 }
+// Rebuild control responses rather than forward provider adapter headers or
+// arbitrary data. The only permitted cookies are opaque flow handles at start
+// and the fixed review-cookie deletion at sign-out. No provider token.
+const clearReview="__Host-bfit-review=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict";
+function allowedCookie(cookie,kind){
+ if(cookie===null)return true;
+ if(kind==="sign-out")return cookie===clearReview;
+ const m=/^__Host-bfit-flow=[a-f0-9]{64}; Max-Age=([1-9][0-9]{0,2}); Path=\/; Secure; HttpOnly; SameSite=Lax$/.exec(cookie);
+ return !!m&&Number(m[1])<=300;
+}
+async function controlReply(r,kind){
+ if(!(r instanceof Response)||r.headers.has("location")||!r.headers.get("cache-control")?.toLowerCase().split(",").some(x=>x.trim()==="no-store"))return response(409,held);
+ const good=r.status===200,denied=r.status===409;
+ if(!good&&!denied)return response(409,held);
+ const cookie=r.headers.get("set-cookie");
+ if(!allowedCookie(cookie,kind)||kind==="start"&&denied&&cookie!==null)return response(409,held);
+ const expected=good?(kind==="start"?"sign-in-ready":"signed-out"):"review-required";
+ const v=await body(r);
+ if(!exact(v,["status","releaseAdmission"])||v.status!==expected||v.releaseAdmission!==false)return response(409,held);
+ const headers={...baseHeaders,...(cookie===null?{}:{"set-cookie":cookie})};
+ return new Response(JSON.stringify({status:expected,releaseAdmission:false}),{status:r.status,headers});
+}
 export function createAccountServiceHttp({origin,session,clock=Date.now}={}){
  const u=new URL(origin);
  if(u.origin!==origin||u.protocol!=="https:"&&!(u.protocol==="http:"&&u.hostname==="127.0.0.1")||
@@ -56,15 +78,11 @@ export function createAccountServiceHttp({origin,session,clock=Date.now}={}){
     if(!exact(input,["intent"])||input.intent!=="sign-in")return response(400,held);
     // Adapter controls the session-start cookie; the browser never sees a
     // token or arbitrary provider redirect. Reject unrecognized outcomes.
-    const r=await session.start(req);
-    if(!(r instanceof Response)||r.status!==200||r.headers.has("location")||!r.headers.get("cache-control")?.includes("no-store"))return response(409,held);
-    return r;
+    return await controlReply(await session.start(req),"start");
    }
    if(route===path+"sign-out"){
     if(!exact(input,["explicit"])||input.explicit!==true)return response(400,held);
-    const r=await session.signOut(req);
-    if(!(r instanceof Response)||r.headers.has("location")||!r.headers.get("cache-control")?.includes("no-store"))return response(409,held);
-    return r;
+    return await controlReply(await session.signOut(req),"sign-out");
    }
    if(route===path+"context"&&!exact(input,[])||route===path+"training-review"&&(!exact(input,["explicit"])||input.explicit!==true))return response(400,held);
    const first=structuredClone(await session.resolveContext(req));
