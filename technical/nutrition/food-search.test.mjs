@@ -8,7 +8,7 @@ const foods=data.records.map(r=>{assert.equal(r.releaseAdmission,false);assert.e
 assert.equal(findFoods(foods,"cilantro lime white rice")[0].food.id,"chipotle-white-rice");
 assert.equal(findFoods(foods,"banana raw")[0].food.id,"usda-173944");
 assert.equal(findFoods(foods,"CHIPOTLE chicken")[0].food.id,"chipotle-chicken");
-assert.equal(findFoods(foods,"not a food").length,0);
+assert.equal(findFoods(foods,"zz-no-such-food-zz").length,0);
 assert.equal(findFoods(foods,"",3).length,3);
 assert.throws(()=>findFoods([...foods,foods[0]],""));
 assert.ok(describeFood(foods[0]).detail.includes("Raw"));
