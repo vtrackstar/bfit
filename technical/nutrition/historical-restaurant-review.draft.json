@@ -44,7 +44,7 @@
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "reason": "Official August 2026 linked chart retrieved and text extracted, but rendered table review and differences with current official menu unresolved; no completed historical comparison.",
       "latestSourceCheck": "2026-12-11"
     },
     {
@@ -617,7 +617,7 @@
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "reason": "Official August 2026 linked chart retrieved and text extracted, but rendered table review and differences with current official menu unresolved; no completed historical comparison.",
       "latestSourceCheck": "2026-12-11"
     },
     {
@@ -625,7 +625,7 @@
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "reason": "Official August 2026 linked chart retrieved and text extracted, but rendered table review and differences with current official menu unresolved; no completed historical comparison.",
       "latestSourceCheck": "2026-12-11"
     },
     {
@@ -633,7 +633,7 @@
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "reason": "Official August 2026 linked chart retrieved and text extracted, but rendered table review and differences with current official menu unresolved; no completed historical comparison.",
       "latestSourceCheck": "2026-12-11"
     },
     {
@@ -641,7 +641,7 @@
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "reason": "Official August 2026 linked chart retrieved and text extracted, but rendered table review and differences with current official menu unresolved; no completed historical comparison.",
       "latestSourceCheck": "2026-12-11"
     },
     {
@@ -649,7 +649,7 @@
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "reason": "Official August 2026 linked chart retrieved and text extracted, but rendered table review and differences with current official menu unresolved; no completed historical comparison.",
       "latestSourceCheck": "2026-12-11"
     },
     {
@@ -657,7 +657,7 @@
       "brand": "Raising Cane's",
       "status": "pending",
       "candidate": null,
-      "reason": "complete nutrition guide inaccessible; partial official calorie evidence only",
+      "reason": "Official August 2026 linked chart retrieved and text extracted, but rendered table review and differences with current official menu unresolved; no completed historical comparison.",
       "latestSourceCheck": "2026-12-11"
     },
     {
@@ -878,13 +878,13 @@
       "brand": "Raising Cane's",
       "checkedOn": "2026-12-11",
       "sourceUrl": "https://www.raisingcanes.com/allergens/",
-      "status": "downloaded-not-qualified",
+      "status": "extracted-text-pending-render-and-conflict-review",
       "linkedChart": "https://raisingcanes.cdn.prismic.io/raisingcanes/IxTKraMRo_HyNWx2_Allergen%26NutritionalInformation_ALL_DIGITAL_8.26.pdf",
       "sha256": "fe16c31a45ed75a07fd9a4ac3462a511a1ce4672d58f6d1f7041fd5067c30055",
       "sourceRun": 48849399436,
       "sourceJob": 150210457925,
-      "finding": "Official English linked August 2026 chart downloaded; initial runner lacked PDF utility, no table verified. Official menu lists components, but no complete macros; no invented tuple.",
-      "nextEvidence": "Complete chart extraction plus rendered table and serving/edition review. One bounded retry in run 48849553488.",
+      "finding": "Official linked chart downloaded twice with identical SHA256; second run successfully extracted first two pages. PDF metadata creation/modification August 6 2026. Extracted menu calorie/weight fields differ from current official menu on fries, coleslaw and sandwich; rendered table and column/footnote review unavailable. No full nutrient tuple admitted.",
+      "nextEvidence": "Inspect rendered chart, exact nutrient columns and combo drink/portion footnotes, establish which official recipe/portion applies; preserve conflicting source editions. Do not assume chart values or legacy configurations are current.",
       "pendingRows": [
         10,
         98,
@@ -894,7 +894,50 @@
         102,
         103
       ],
-      "releaseAdmission": false
+      "releaseAdmission": false,
+      "extractionRun": 48849553488,
+      "extractionJob": 150211007434,
+      "fileBytes": 289447,
+      "pages": 3,
+      "menuSourceUrl": "https://www.raisingcanes.com/menu/",
+      "observedCalorieComparisons": [
+        {
+          "item": "Chicken Finger",
+          "pdfWeight": "1.9 oz (55 g)",
+          "pdfKcal": 130,
+          "menuKcal": 130
+        },
+        {
+          "item": "Crinkle-Cut Fries",
+          "pdfWeight": "5.1 oz (144 g)",
+          "pdfKcal": 420,
+          "menuKcal": 400
+        },
+        {
+          "item": "Texas Toast",
+          "pdfWeight": "1.7 oz (47 g)",
+          "pdfKcal": 150,
+          "menuKcal": 150
+        },
+        {
+          "item": "Coleslaw",
+          "pdfWeight": "3.1 oz (87 g)",
+          "pdfKcal": 90,
+          "menuKcal": 100
+        },
+        {
+          "item": "Cane's Sauce",
+          "pdfWeight": "1.5 oz (43 g)",
+          "pdfKcal": 190,
+          "menuKcal": 190
+        },
+        {
+          "item": "Chicken Sandwich",
+          "pdfWeight": "10.5 oz (297 g)",
+          "pdfKcal": 810,
+          "menuKcal": 780
+        }
+      ]
     },
     {
       "brand": "Blaze Pizza",
