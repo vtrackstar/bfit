@@ -81,6 +81,7 @@ def run_journey(ops,lease,owned_names,transition,append):
         current=control_once(ops,initial,"enable-sync")
         require(ops.open_scoped_write_gate(lease,current) is True,"admission unconfirmed")
         h=one_batch(ops,lease,"transition",transition[0],lease.baseline,transition[1])
+        ops.confirm_transition(h)
         h=one_batch(ops,lease,"append",append[0],h,append[1])
         # Explicit scoped denial tests use deliberately invalid requests.
         require(ops.verify_negative_cases(lease,h) is True and ops.head()==h,"negative cases")

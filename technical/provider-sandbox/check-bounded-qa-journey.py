@@ -32,6 +32,7 @@ class Ops:
     def open_scoped_write_gate(self,*_):self.calls.append("open");self.gate=True;self.mode="write";return True
     def write(self,v):
         assert self.gate and self.keys and self.state.enabled and self.mode=="write";self.writes.append(v["batchId"])
+        if v["operation"]=="append":assert "transition-confirmed" in self.calls
         if self.fault=="write-no-commit":raise OSError()
         b=self.h;self.h=c.Head(b.revision+len(v["commands"])+(v["operation"]=="transition"),0,("2" if v["operation"]=="transition" else "3")*64)
         self.receipts[v["batchId"]]={"status":"fixture-receipt-verified","batchId":v["batchId"],"revision":self.h.revision,"digest":self.h.digest,"writeAuthorized":False,"releaseAdmission":False,"receipt":{"batchId":v["batchId"],"baseRevision":b.revision,"baseDigest":b.digest,"finalRevision":self.h.revision,"finalDigest":self.h.digest,"bundleDigest":"4"*64}}
@@ -41,6 +42,10 @@ class Ops:
         assert self.state.enabled
         if self.fault=="unknown-receipt":return j.HOLD
         return copy.deepcopy(self.receipts.get(v["intent"]["batchId"],j.HOLD))
+    def confirm_transition(self,h):
+        assert h==self.h and transition[0] in self.receipts
+        self.calls.append("transition-confirmed")
+        if self.fault=="transition-confirm":raise c.Hold("confirmation failed")
     def verify_negative_cases(self,*_):return self.fault!="negative"
     def close_write_gate(self,_):self.calls.append("close");self.gate=False;return True
     def revoke_exact_keys(self,_):self.calls.append("revoke");self.keys=False;return True
@@ -59,7 +64,7 @@ class Ops:
     def verify_final_state(self,_,retained):return not self.state.enabled and not self.keys and not self.gate and self.mode==("read" if retained else "disabled")
 for fault in (None,"control-lost","write-lost"):
     o=Ops(fault);check(j.run_journey(o,lease,names,transition,append)==("JOURNEY_VERIFIED","RETIRED_READ_ONLY"));check(o.writes==[transition[0],append[0]]);check(o.calls.index("close")<o.calls.index("pause"));check(o.calls.count("enable-sync")==1 and o.calls.count("pause")==1);check("logout" in o.calls)
-for fault in ("control-no-commit","expired","write-no-commit","unknown-receipt","negative","restore","prefix"):
+for fault in ("control-no-commit","expired","write-no-commit","unknown-receipt","transition-confirm","negative","restore","prefix"):
     o=Ops(fault)
     try:j.run_journey(o,lease,names,transition,append)
     except c.Hold:check(True)
