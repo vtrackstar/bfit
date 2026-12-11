@@ -37,6 +37,20 @@ try{
    await select("mode","recipe");await fill("recipe-name","Sample portion recipe");await select("ingredient","sample-chicken");await select("ingredient-unit","sample-piece");assert.equal(await el("ingredient-amount").inputValue(),"1");await contains("ingredient-measure","85 g");await fill("ingredient-amount",2);await click("add-ingredient");await contains("ingredient-list","2 × 1 piece (170 g)");
    await fill("recipe-yield",2);await fill("recipe-eaten",1);await click("save-entry");await contains("daily-total","Calories: 244.3 kcal");await overflow();
    if(width===390){const a=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>v.id)));}
+   // Search and fallback stay in the same existing diary, on another day.
+   await fill("date","2026-12-09");await select("mode","search");await fill("query","sample rice");assert.equal(await el("all-foods").getAttribute("aria-pressed"),"true");
+   await page.getByRole("button",{name:"Add favorite: Sample rice",exact:true}).click();
+   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute("aria-label")),"Remove favorite: Sample rice");
+   await click("favorites");assert.equal(await el("favorites").getAttribute("aria-pressed"),"true");assert.equal(await el("all-foods").getAttribute("aria-pressed"),"false");
+   await page.getByRole("button",{name:"Remove favorite: Sample rice",exact:true}).click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),"favorites");await contains("results","No favorites match.");
+   await page.getByRole("button",{name:"Search all sample foods",exact:true}).click();assert.equal(await page.evaluate(()=>document.activeElement.id),"query");
+   await page.getByRole("button",{name:"Sample rice",exact:true}).click();assert.equal(await page.evaluate(()=>document.activeElement.id),"food-amount");
+   await click("clear-food-search");assert.equal(await el("query").inputValue(),"");assert.equal(await page.evaluate(()=>document.activeElement.id),"query");
+   await fill("query","Unlisted homemade stew");await page.getByRole("button",{name:"Write a food note instead",exact:true}).click();
+   assert.equal(await el("mode").inputValue(),"note");assert.equal(await el("note-name").inputValue(),"Unlisted homemade stew");assert.equal(await page.evaluate(()=>document.activeElement.id),"note-name");
+   await fill("note-portion","One bowl");await click("save-entry");await contains("history","Unlisted homemade stew");await contains("daily-total","Not available");await overflow();
+   if(width===390){const a=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>v.id)));}
    await page.reload();assert.equal(await page.locator("#history .entry").count(),0);assert.equal(await page.evaluate(()=>localStorage.length),0);assert.deepEqual(errors,[]);
    console.log("PASS sample diary, custom food, recipe and saved meal at "+width+"px");
   }finally{await context.close();}
