@@ -40,6 +40,9 @@ on:
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
       - 'technical/provider-sandbox/bounded_qa_recovery_journal.py'
       - 'technical/provider-sandbox/check-bounded-qa-recovery-journal.py'
+      - 'technical/provider-sandbox/build-attended-qa-package.py'
+      - 'technical/provider-sandbox/local-qa-package.py'
+      - 'technical/provider-sandbox/local-revoked-secret-canary.py'
       - '.github/workflows/bfit-bounded-qa-operator.yml'
   workflow_dispatch:
 permissions:
@@ -83,6 +86,24 @@ jobs:
       - run: python3 -m py_compile technical/provider-sandbox/bounded_qa_attended_plan.py technical/provider-sandbox/check-bounded-qa-assembled-rehearsal.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-assembled-rehearsal.py
       - run: python3 technical/provider-sandbox/check-bounded-qa-recovery-journal.py
+      - name: Build and exercise sealed local preparation package
+        run: |
+          python3 technical/provider-sandbox/build-attended-qa-package.py "$RUNNER_TEMP/bfit-attended-qa.zip"
+          python3 technical/provider-sandbox/build-attended-qa-package.py "$RUNNER_TEMP/bfit-attended-qa-repeat.zip"
+          cmp "$RUNNER_TEMP/bfit-attended-qa.zip" "$RUNNER_TEMP/bfit-attended-qa-repeat.zip"
+          mkdir "$RUNNER_TEMP/bfit-attended-qa"
+          python3 -m zipfile -e "$RUNNER_TEMP/bfit-attended-qa.zip" "$RUNNER_TEMP/bfit-attended-qa"
+          python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py" --rehearse
+          python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py"
+          echo modified >> "$RUNNER_TEMP/bfit-attended-qa/attended-qa-fictional-plan.json"
+          if python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py" --rehearse; then exit 1; fi
+          echo ATTENDED_QA_PACKAGE_TAMPER_DENIED
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-attended-qa-preparation
+          path: ${{ runner.temp }}/bfit-attended-qa.zip
+          if-no-files-found: error
+          retention-days: 7
   postgres-session:
     runs-on: ubuntu-latest
     timeout-minutes: 5
