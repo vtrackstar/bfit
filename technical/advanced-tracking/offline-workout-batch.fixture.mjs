@@ -1,3 +1,4 @@
+import {complexKey,complexOwns} from './complex-workspace-ownership.fixture.mjs';
 // Fictional offline workout batch. Shares the outbox transaction store for exclusive local ownership.
 import {checkAttempt} from "./attempt-contract.mjs";
 import {reconcileTimerRegistry,timerRegistryAction,clearAcceptedPacketTimers} from "./guidance-timer-shared-registry.fixture.mjs";
@@ -121,13 +122,14 @@ export function createOfflineBatchStore(scope,{indexedDB:factory=globalThis.inde
  async function run(action,timerAction=false){
   const db=await new Promise((resolve,reject)=>{const r=factory.open("bfit-workspace-fixture-outbox-v1",1);r.onupgradeneeded=()=>r.result.createObjectStore("pending");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("blocked"));});
   try{return await new Promise((resolve,reject)=>{
-   const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k),q=store.get(onlineKey),t=store.get(timerKey);let result,error,actionError;
+   const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),r=store.get(k),q=store.get(onlineKey),t=store.get(timerKey),c=store.get(complexKey(onlineKey));let result,error,actionError;
    tx.oncomplete=()=>actionError?reject(actionError):resolve(result);
    tx.onabort=()=>reject(error??tx.error??Error("aborted"));
    // Requests are queued in order within one transaction; no await between reads and writes.
-   t.onsuccess=()=>{try{
+   c.onsuccess=()=>{try{
     const batch=r.result??null,online=q.result??null,registry=t.result??null,now=clock();
     if(!time(now))fail("clock");
+    if(complexOwns(c.result)&&(batch!==null||timerAction||action.type!=="read"))fail("Complex offline day owns this workspace");
     if(!timerAction&&action.type==="download"&&online!==null)fail("Resolve online pending save first");
     if(batch&&online!==null)fail("Conflicting local ownership");
     let nextRegistry=registry;
