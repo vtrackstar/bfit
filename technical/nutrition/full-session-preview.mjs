@@ -26,6 +26,42 @@ else{
    const existing=await store.read();
    if(!existing.bundle){const result=await store.apply({initialize:true,expectedRevision:existing.sharedRevision,expectedBundleRevision:0});if(!result.ok)throw Error("initialize");}
    session={read:store.read,apply:(expected,revision,command)=>store.apply({expectedRevision:expected,expectedBundleRevision:revision,command})};
+   // Owner-only fictional local record controls. Never clear the shared database.
+   const {createNutritionExportReview}=await import("./nutrition-owner-export.mjs");
+   const {reviewLocalNutritionDeletion,prepareLocalNutritionDeletion}=await import("./local-nutrition-delete.mjs");
+   const lifecycle=()=>({...ctx(),tenant:"fictional-local",sessionEpoch:0,accessGeneration:0,ownerExportAdmitted:true,accountFenced:false,localDeleteAdmitted:true,localOnly:true});
+   const exporter=createNutritionExportReview({readContext:lifecycle,inspectAuthority:inspect});
+   const controls=document.createElement("section");controls.setAttribute("aria-label","Local nutrition records");
+   const heading=document.createElement("h2");heading.textContent="Local nutrition records";controls.append(heading);
+   const message=document.createElement("p");message.setAttribute("role","status");controls.append(message);
+   let dataBusy=false;
+   const action=(label,id,fn)=>{const b=document.createElement("button");b.type="button";b.id=id;b.textContent=label;b.onclick=async()=>{if(dataBusy)return;dataBusy=true;try{await fn();}catch{message.textContent="Records need review. No automatic retry.";}finally{dataBusy=false;}};controls.append(b);};
+   action("Download nutrition records","export-local-nutrition",async()=>{
+    const review=await exporter.review();
+    if(review.status!=="export-preview")throw Error("review");
+    if(!confirm("Download an unencrypted copy of your current local nutrition records? Keep it private.")){exporter.reset();return;}
+    const result=await exporter.confirm({...review.preview,explicit:true});
+    if(result.status!=="owner-export-candidate")throw Error("export");
+    const a=document.createElement("a"),url=URL.createObjectURL(new Blob([result.raw],{type:"application/json"}));
+    a.href=url;a.download="bfit-fictional-nutrition.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    message.textContent="Local nutrition download requested.";
+   });
+   action("Clear local nutrition records","clear-local-nutrition",async()=>{
+    const before=await inspect();
+    if(before.status!=="ready")throw Error("authority");
+    const review=reviewLocalNutritionDeletion(before.snapshot,lifecycle());
+    if(!confirm("Clear food entries, saved foods, recipes and nutrition habits on this browser? Workout records and downloaded copies are not affected."))return;
+    const fresh=await inspect();
+    if(fresh.status!=="ready")throw Error("authority");
+    const result=await authority.mutateFixture(indexedDB,prepareLocalNutritionDeletion(fresh.snapshot,lifecycle(),{...review,explicit:true},crypto.randomUUID()));
+    if(!result.ok)throw Error("clear");
+    const after=await store.read();
+    if(after.sharedRevision!==result.revision||after.bundle.revision!==result.bundleRevision||after.bundle.nutrition.diary.entries.length||after.bundle.habits.habits.length)throw Error("readback");
+    exporter.reset();message.textContent="Local nutrition records cleared.";
+    for(const frame of document.querySelectorAll("iframe"))if(frame.contentWindow)frame.contentWindow.dispatchEvent(new frame.contentWindow.Event("bfit-sample-refresh"));
+    await summary();
+   });
+   $("workspace").append(controls);
    document.querySelector("main > p").textContent="Fictional persistent diagnostic only. Sample records survive reload on this browser. No real personal information.";
   }catch{$("unavailable").hidden=false;throw Error("Persistent diagnostic unavailable");}
  }else session=openSampleSession("full-fictional-session");
