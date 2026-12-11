@@ -86,8 +86,13 @@ assert.ok(after<=before*.8,'Initial batch should reduce static words by at least
 const generator='scripts/sync-program-catalog.mjs';
 const previous=git('show',base+':'+generator),current=fs.readFileSync(generator,'utf8');
 // Only the public Hub/Services copy may differ. The storefront preview and paid details renderer are unchanged.
-const mask=x=>x.replace(/(<p(?: class="program-preview")?>)([^<]*)(<\/p>)/g,(_,open,body,close)=>open+'[COPY]'+close);
+const mask=x=>x.replace(/(<p(?: class="(?:program-preview|notice)")?>)([^<]*)(<\/p>)/g,(_,open,body,close)=>open+'[COPY]'+close);
 assert.equal(mask(current),mask(previous),'Unexpected generator changes');
+for(const p of ['index.html','services/index.html',generator]){
+ const copy=fs.readFileSync(p,'utf8');
+ assert.ok(!/(?:program or video review, pay|program or video review and pay) through Stripe/i.test(copy),p+' incorrectly offers pay-first reviews');
+ assert.ok(/For video reviews, arrange your schedule first|Arrange video reviews before paying/.test(copy),p+' missing schedule-first notice');
+}
 const preview='docs/paid-catalog-preview/index.html';
 assert.equal(fs.readFileSync(preview,'utf8'),git('show',base+':'+preview),'Paid preview changed');
 execFileSync(process.execPath,[generator,'--check'],{stdio:'inherit'});
