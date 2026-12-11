@@ -13,50 +13,38 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Download official public data once, stage known source record
+      - name: Inspect official food-specific portion evidence
         shell: bash
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
           export WORK="$work"
-          export URL='https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip'
-          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --max-filesize 16777216 --output "$work/source.zip" "$URL"
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --max-filesize 16777216 --output "$work/source.zip" 'https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip'
           python3 - <<'PY'
-          import hashlib,json,os
+          import hashlib,json,os,csv,io
           from pathlib import Path
-          import csv,io
           from zipfile import ZipFile
-          work=Path(os.environ['WORK'])
-          path=work/'source.zip'
-          if path.stat().st_size>16*1024*1024: raise SystemExit('archive too large')
-          manifest={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'sourceUrl':os.environ['URL'],'releaseMonth':'2018-04','records':[{'fdcId':173944,'description':'Bananas, raw','state':'raw','energyNutrientId':1008}]}
-          assert manifest['sha256']=='b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0','official archive version changed; review before proceeding'
-          # Generic staples only; explicit preparation state, exact description, no private workbook.
-          wanted=[]
+          path=Path(os.environ['WORK'])/'source.zip'
+          digest=hashlib.sha256(path.read_bytes()).hexdigest()
+          assert digest=='b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0'
+          selected=set([173944,167759,167761,167762,168153,168389,168409,168421,168462,169097,169118,169124,169134,169228,169251,169260,169291,169308,169910,169926,169975,169985,169986,170379,170383,170393,170457,171705,171719,173044,174683,168250,168449,168463,168483,168484,168486,168878,168917,168928,169146,169229,169261,169967,169976,169999,170071,170072,170187,170287,170394,170397,170438,170567,171265,171287,171412,171413,171477,171496,172182,172388,172421,172429,172688,173424,173735,173757,174030,174031,174924,175167,175168,175177,175194,175200,168199,168200,168215,168216,168482,168875,169130,169131,169704,170026,170894,170903,171304,171474,171509,171688,171971,171986,172470,173709,173904,173905,174266,174299,175180])
           with ZipFile(path) as z:
-              names=[n for n in z.namelist() if n.rsplit('/',1)[-1]=='food.csv']
-              assert len(names)==1
-              with z.open(names[0]) as src:
-                  rows=list(csv.DictReader(io.TextIOWrapper(src,encoding='utf-8-sig',newline='')))
-          # Exact IDs/descriptions observed in prior acquisition run 48838608637.
-          selected=[[171688,"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)","raw"],[168482,"Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)","raw"],[168199,"Plantains, green, fried","cooked"],[168200,"Plantains, yellow, fried, Latino restaurant","cooked"],[168215,"Plantains, green, raw","raw"],[168216,"Plantains, green, boiled","cooked"],[169130,"Plantains, yellow, raw","raw"],[169131,"Plantains, yellow, baked","cooked"],[170026,"Potatoes, flesh and skin, raw","raw"],[168875,"Rice, brown, medium-grain, cooked (Includes foods for USDA's Food Distribution Program)","cooked"],[169704,"Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)","cooked"],[173904,"Cereals, oats, regular and quick, not fortified, dry","as-sold"],[173905,"Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt","cooked"],[174299,"Soybeans, mature seeds, cooked, boiled, with salt","cooked"],[171474,"Chicken, broilers or fryers, breast, meat and skin, raw","raw"],[171509,"Chicken, broilers or fryers, breast, skinless, boneless, meat only, with added solution, raw","raw"],[171986,"Fish, tuna, light, canned in water, without salt, drained solids","as-sold"],[173709,"Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)","as-sold"],[171971,"Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)","cooked"],[175180,"Crustaceans, shrimp, cooked","cooked"],[170894,"Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)","as-sold"],[170903,"Yogurt, Greek, plain, lowfat","as-sold"],[171304,"Yogurt, Greek, plain, whole milk","as-sold"],[172470,"Peanut butter, smooth style, without salt","as-sold"],[174266,"Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)","as-sold"]]
-          for fid,name,state in selected:
-              hits=[r for r in rows if r['data_type']=='sr_legacy_food' and int(r['fdc_id'])==fid and r['description']==name]
-              assert len(hits)==1, 'source description changed'
-              manifest['records'].append({'fdcId':fid,'description':name,'state':state,'energyNutrientId':1008})
-          (work/'manifest.json').write_text(json.dumps(manifest))
-          print('OFFICIAL_ARCHIVE_RECEIVED',path.stat().st_size,manifest['sha256'])
-          PY
-          python3 technical/nutrition/usda-csv-extract.py "$work/source.zip" "$work/manifest.json" "$work/extracted.json"
-          node technical/nutrition/usda-csv-stage.mjs "$work/extracted.json" "$work/staged.json"
-          python3 - <<'PY'
-          import json,os
-          from pathlib import Path
-          data=json.loads((Path(os.environ['WORK'])/'staged.json').read_text())
-          assert data['releaseAdmission'] is False and len(data['records'])==26
-          print('OFFICIAL_BATCH_COUNT',len(data['records']))
-          for r in data['records']:
-              fid=int(r['food']['id'].split('-')[1])
-              print('OFFICIAL_HELD_RECORD',json.dumps({'record':r,'evidence':[e for e in data['evidence'] if e['fdcId']==fid]},ensure_ascii=True,separators=(',',':')))
+              def read(name):
+                  entries=[n for n in z.namelist() if n.rsplit('/',1)[-1]==name]
+                  assert len(entries)==1
+                  with z.open(entries[0]) as raw:
+                      return list(csv.DictReader(io.TextIOWrapper(raw,encoding='utf-8-sig',newline='')))
+              portions=read('food_portion.csv')
+              units=read('measure_unit.csv')
+              print('PORTION_SCHEMA',json.dumps(list(portions[0])))
+              print('MEASURE_SCHEMA',json.dumps(list(units[0])))
+              print('PORTION_UNITS',json.dumps(units,separators=(',',':')))
+              count=0
+              for fid in sorted(selected):
+                  matches=[p for p in portions if int(p['fdc_id'])==fid]
+                  assert len(matches)<=50
+                  print('OFFICIAL_PORTION_ROWS',json.dumps({'fdcId':fid,'rows':matches},ensure_ascii=True,separators=(',',':')))
+                  count+=len(matches)
+              print('OFFICIAL_PORTION_COUNT',count,'foods',len(selected),'archive',digest)
           PY
