@@ -4,6 +4,7 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/ux-launch-audit/build-combined-transition-review.mjs'
+      - 'technical/native-reliability/website-content-refresh.json'
       - 'technical/combined-qualification/check-installed-accessibility.mjs'
       - 'technical/combined-qualification/package-sealed-launch-review.py'
       - '.github/workflows/bfit-combined-transition-review.yml'
@@ -91,6 +92,22 @@ jobs:
           git config --global --add safe.directory "$(cd visual-source && pwd -P)"
           node --check technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
           node technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
+      - name: Apply approved website content to online and offline app packages
+        if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
+        run: |
+          git config --global --add safe.directory "$(pwd -P)"
+          node technical/native-reliability/check-website-content-parity.mjs visual-source .
+          node technical/combined-qualification/stage-approved-visual-transfer.mjs
+          node technical/combined-qualification/build-sealed-visual-preview.mjs
+          node technical/combined-qualification/build-reading-upgrade-preview.mjs
+      - name: Retain updated content package for final customer integration
+        if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-content-synchronized-app-candidate
+          path: combined-reading-upgrade-preview/
+          retention-days: 7
+          if-no-files-found: error
       - name: Requalify current combined reading, training and private network boundaries
         if: ${{ success() && github.ref_name == 'integration/advanced-workout-controlled-2026-12-10' }}
         env:
