@@ -27,11 +27,13 @@ jobs:
         run: |
           node technical/nutrition/restricted-asset-handler.test.mjs
           node technical/nutrition/check-restricted-release-rollback.mjs
+          node technical/provider-sandbox/connected-account-client.test.mjs
   combined:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       BFIT_LOCAL_FIRST: '1'
+      BFIT_PACKAGE_ACCOUNT_UI: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

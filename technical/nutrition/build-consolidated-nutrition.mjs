@@ -80,6 +80,15 @@ shell=replace(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){
 // Do not imply that the pre-nutrition evidence exporter covers all local records.
 shell=replace(shell,'Download a copy of your saved records','Download training evidence (nutrition excluded)');
 shell=replace(shell,'Review, download or clear sample nutrition records separately.','Download or clear nutrition records here. The training evidence tool cannot export combined histories.');
+// Account UI is packaged but intentionally not active in the local diagnostic.
+if(process.env.BFIT_PACKAGE_ACCOUNT_UI==="1"){
+ mkdirSync(join(root,"account"));
+ for(const name of ["connected-account-ui.mjs","connected-account-client.mjs"])put("account/"+name,readFileSync(new URL("../provider-sandbox/"+name,dir)));
+ let page=readFileSync(new URL("../provider-sandbox/connected-account.html",dir),"utf8");
+ page=replace(page,'src="./connected-account-ui.mjs"','src="../account/connected-account-ui.mjs"');
+ put("app/account.html",page);
+ shell=replace(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){const a=card("Account","Account service is not activated in this diagnostic. Local training and nutrition remain available.");external(a,"Account settings","./account.html");');
+}
 put("app/shell.mjs",shell);
 // Existing combined workout evidence export must not silently omit nutrition; fail closed until unified review is qualified.
 const backup="runtime/local-record-backup.fixture.mjs";let b=get(backup);
@@ -87,7 +96,7 @@ assert(b.includes("bfit-fixture-receipt:"));
 for(const p of ["runtime/common-transaction.fixture.mjs","app/shell.mjs",...modules.filter(n=>n.endsWith(".mjs")).map(n=>"nutrition/"+n)])execFileSync(process.execPath,["--check",join(root,p)]);
 const paths=[];function walk(d){for(const n of readdirSync(d)){const p=join(d,n),s=lstatSync(p);assert(!s.isSymbolicLink());if(s.isDirectory())walk(p);else{assert(s.isFile());paths.push(relative(root,p));}}}walk(root);
 const entries=paths.filter(p=>p!=="app/package-inventory.json").sort().map(path=>{const b=readFileSync(join(root,path));return {path,bytes:b.length,sha256:sha(b),gzipBytes:gzipSync(b).length};});
-assert.equal(entries.length,inv.entries.length+modules.length+2);
+assert.equal(entries.length,inv.entries.length+modules.length+2+(process.env.BFIT_PACKAGE_ACCOUNT_UI==="1"?3:0));
 const stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),gzipBytesEstimate:entries.reduce((n,e)=>n+e.gzipBytes,0)};
 put("app/package-inventory.json",JSON.stringify({scope:"private consolidated nutrition rehearsal; never deploy",releaseAdmission:false,stats,entries},null,2));
 console.log(JSON.stringify({scope:"combined nutrition overlay",stats,releaseAdmission:false}));
