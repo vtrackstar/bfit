@@ -20,6 +20,7 @@ function collect(path){
  }
 }
 collect(entry);collect(fixture);
+const service="/technical/ux-launch-audit/account-service-browser-candidate.mjs";collect(service);
 const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private fictional review</title><style>body{font:16px/1.5 system-ui;margin:16px}main{max-width:620px;margin:auto}label,button{display:block;margin:12px 0}button,input{font:inherit;min-height:44px;max-width:100%}button:focus-visible,input:focus-visible{outline:3px solid currentColor}</style><main id="root"></main></html>';
 const server=createServer((req,res)=>{
  const p=req.url;const body=req.method==="GET"&&(p==="/"?html:modules.get(p));
@@ -109,6 +110,32 @@ try{
      assert(await accountReview.isDisabled());assert(await accountOut.isEnabled());assert.equal(await output.count(),0);
      await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
      await page.getByRole("button",{name:"Continue as guest",exact:true}).click();assert.deepEqual(await page.evaluate(()=>window.accountFixtureState()),{signed:false,guests:1,listeners:0});
+     // Exercise the browser service contract over intercepted same-origin HTTP.
+     // This route is entirely fictional and never contacts the hosted provider.
+     const serviceRequests=[];
+     await page.route("**/bfit/account/**",async route=>{
+      const req=route.request(),kind=new URL(req.url()).pathname.split("/").pop();
+      serviceRequests.push({kind,method:req.method(),body:req.postDataJSON()});
+      const result=kind==="start"?{status:"sign-in-ready",releaseAdmission:false}:kind==="context"?{status:"account-unavailable",releaseAdmission:false}:kind==="sign-out"?{status:"signed-out",releaseAdmission:false}:{status:"review-required",releaseAdmission:false};
+      await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"no-store"},body:JSON.stringify(result)});
+     });
+     const serviceCheck=await page.evaluate(async service=>{
+      const {createAccountServiceBrowser}=await import(service);
+      let changes=0,destination=null;
+      const client=createAccountServiceBrowser({navigate:p=>{destination=p;}});
+      const unsubscribe=client.auth.subscribe(()=>changes++);
+      const noAccount=await client.auth.resolveContext()===null;
+      await client.auth.beginSignIn();
+      const signedOut=await client.auth.signOut();
+      unsubscribe();client.dispose();
+      return {noAccount,signedOut,changes,destination};
+     },service);
+     assert.deepEqual(serviceCheck,{noAccount:true,signedOut:true,changes:2,destination:"/bfit/account/sign-in"});
+     assert.deepEqual(serviceRequests,[
+      {kind:"context",method:"POST",body:{}},
+      {kind:"start",method:"POST",body:{intent:"sign-in"}},
+      {kind:"sign-out",method:"POST",body:{explicit:true}}
+     ]);
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
      cases++;console.log(JSON.stringify({engine:name,width,verifiedReport:true,keyboard:true,clearOnError:true,lateResponseDenied:true,storageEmpty:true,hosted:false}));
