@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import {note} from "./nutrition-core.mjs";
+import {emptyBundle,normalizeBundle,encodeBundle,decodeBundle,decision,readBundle} from "./nutrition-local-adapter.mjs";
+const owner="sample-owner",other="other-owner",key="bfit-nutrition-v1:"+owner,today="2026-12-11";
+const t={id:"nutrition-test",version:2,reminderCategory:"nutrition",title:"Sample habit",action:"Pack food.",why:"Plan ahead.",cue:"When packing.",easier:"Choose food.",next:"Try again."};
+const catalog=[t];
+const rows=new Map([["bfit-workout-v1:sentinel","unchanged"]]);let sharedRev=0;
+function tx(expected,decide){
+ if(expected!==sharedRev)return {ok:false,error:"stale-shared"};
+ const scratch=new Map(rows),storage={getItem:k=>scratch.get(k)??null,setItem:(k,v)=>scratch.set(k,v)};
+ const result=decide(storage);
+ if(result.ok){rows.clear();for(const [k,v] of scratch)rows.set(k,v);sharedRev++;}
+ return result;
+}
+const storage={getItem:k=>rows.get(k)??null};
+const run=(command,revision=readBundle(storage,owner)?.revision)=>tx(sharedRev,decision({owner,expectedBundleRevision:revision,command,today,catalog}));
+assert.equal(readBundle(storage,owner),null);
+assert.equal(tx(0,decision({owner,expectedBundleRevision:0,initialize:true})).ok,true);
+assert.equal(tx(sharedRev,decision({owner,expectedBundleRevision:0,initialize:true})).ok,false);
+assert.equal(sharedRev,1);
+const add={type:"diary",action:{type:"add",entry:{id:"food-a",date:today,meal:"Lunch",item:note("Sample meal")}}};
+assert.equal(run(add).ok,true);assert.equal(readBundle(storage,owner).nutrition.diary.entries.length,1);
+assert.equal(run(add,0).ok,false);
+assert.equal(tx(0,decision({owner,expectedBundleRevision:1,command:add,today,catalog})).error,"stale-shared");
+const choose={type:"habit",action:{type:"choose",id:"h1",templateId:t.id,version:2,schedule:{days:[5],remind:false}}};
+assert.equal(run(choose).ok,true);assert.equal(readBundle(storage,owner).habits.habits.length,1);
+assert.equal(run({type:"habit",action:{type:"record",id:"h1",date:today,status:"done"}}).ok,true);
+assert.equal(readBundle(storage,owner).habits.records[0].status,"done");
+const before=rows.get(key);
+assert.equal(run({type:"habit",action:{type:"schedule",id:"h1",schedule:{days:[5],remind:true,minute:600}}}).ok,false);
+assert.equal(rows.get(key),before);
+assert.equal(run({type:"save-library",customFoods:[],recipes:[]}).ok,true);assert.equal(readBundle(storage,owner).nutrition.diary.entries.length,1);
+assert.equal(readBundle(storage,other),null);
+assert.throws(()=>decodeBundle(rows.get(key),other));
+assert.throws(()=>normalizeBundle({...emptyBundle(owner),revision:-1},owner));
+assert.throws(()=>decodeBundle("💧".repeat(600000),owner));
+assert.equal(decodeBundle(encodeBundle(readBundle(storage,owner),owner),owner).habits.records.length,1);
+assert.equal(rows.get("bfit-workout-v1:sentinel"),"unchanged");
+const malformed=rows.get(key);rows.set(key,"bad-json");assert.equal(tx(sharedRev,decision({owner,expectedBundleRevision:4,command:add,today,catalog})).ok,false);assert.equal(rows.get(key),"bad-json");rows.set(key,malformed);
+console.log("23 local candidate assertions passed with an injected in-memory transaction fixture");
