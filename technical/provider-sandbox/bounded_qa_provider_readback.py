@@ -58,7 +58,7 @@ class Readback:
     def native_prefix(self):
         # One snapshot, exact API outer names; no customer data, no stdout.
         rows=self._read("""SELECT
-          coalesce((SELECT jsonb_agg(jsonb_build_object('revision',a.revision,'digest',a.digest,'body',a.body,'eventRevision',a.event_revision) ORDER BY a.revision) FROM bfit_training_candidate.anchor a WHERE a.account_id=i.account_id),'[]'::jsonb),
+          coalesce((SELECT jsonb_agg(jsonb_build_object('revision',a.revision,'digest',a.digest,'body',a.body) ORDER BY a.revision) FROM bfit_training_candidate.anchor a WHERE a.account_id=i.account_id),'[]'::jsonb),
           coalesce((SELECT jsonb_agg(jsonb_build_object('revision',e.revision,'intent',e.intent,'baseDigest',e.base_digest,'nextDigest',e.next_digest,'fingerprint',e.fingerprint,'body',e.body) ORDER BY e.revision) FROM bfit_training_candidate.event e WHERE e.account_id=i.account_id),'[]'::jsonb)
           FROM bfit_account.identity i JOIN bfit_account.qa_native_subject q ON q.subject=i.auth_subject
           JOIN auth.users u ON u.id=q.subject WHERE i.account_id=%s::uuid AND q.subject=%s::uuid AND u.email=%s AND u.email_confirmed_at IS NOT NULL""",(self.account,self.subject,EMAIL))
