@@ -39,6 +39,8 @@ jobs:
           node technical/nutrition/reminder-consent-review.test.mjs
           node technical/nutrition/reminder-schedule-review.test.mjs
           node technical/nutrition/usda-staging.test.mjs
+          python3 technical/nutrition/usda-csv-extract.test.py
+          node --check technical/nutrition/usda-csv-stage.mjs
           node technical/nutrition/food-search.test.mjs
           node technical/nutrition/historical-restaurant-review.test.mjs
           node --check technical/nutrition/coach-share-preview.mjs
