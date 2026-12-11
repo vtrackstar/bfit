@@ -990,7 +990,30 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    assert.deepEqual(await getSnapshot(p),nextSnapshot);
    const transition={key:family.key,priorRaw:result.nextRaw,nextRaw:nextProof.nextRaw,sourceDigest:nextProof.sourceDigest};
    console.log("BFIT_CUSTOMER_ACTUAL_STRENGTH_TRANSITION_PASS; independent_replay=true; hosted=false");
-   for(const packet of [{snapshot,proof:result,increment:{snapshot:nextSnapshot,proof:nextProof,transition}},{snapshot:one,proof:oneResult}]){
+   // Start an additional program on the same actual guest device. Preserve
+   // both already-observed strength rows; no fabricated initialization.
+   const additional=cases.find(c=>c.id==="weekend-warrior");
+   assert(additional&&!newRows.has(additional.key));
+   await additional.run(p);
+   const additionSnapshot=await getSnapshot(p),additionClock=await p.evaluate(()=>Date.now());
+   const additionProof=await reviewCustomerNativeSource({subject,snapshot:additionSnapshot,reviewNative:createRequestSnapshotReview(additionClock).reviewNative});
+   assert.equal(additionProof.status,"source-subset-reviewed");
+   const addedRows=new Map(JSON.parse(additionProof.nextRaw));
+   assert.equal(addedRows.size,newRows.size+1);
+   assert([...newRows].every(([k,v])=>addedRows.get(k)===v));
+   assert.deepEqual([...addedRows.keys()].filter(k=>!newRows.has(k)),[additional.key]);
+   assert(additional.verify(JSON.parse(addedRows.get(additional.key))));
+   const addedRecord=JSON.parse(addedRows.get(additional.key));
+   assert.equal(Object.values(addedRecord.logs).filter(x=>x.done===true).length,1);
+   // Actual native source + semantic validator, not general proof of
+   // arbitrary new-family history or provenance.
+   const corruptAddition=structuredClone(additionSnapshot);
+   corruptAddition.rows.find(([k])=>k===additional.key)[1]="null";
+   assert.equal((await reviewCustomerNativeSource({subject,snapshot:corruptAddition,reviewNative:createRequestSnapshotReview(additionClock).reviewNative})).status,"review-required");
+   assert.deepEqual(await getSnapshot(p),additionSnapshot);
+   const addition={snapshot:additionSnapshot,proof:additionProof,transition:{key:additional.key,priorRaw:nextProof.nextRaw,nextRaw:additionProof.nextRaw,sourceDigest:additionProof.sourceDigest}};
+   console.log("BFIT_CUSTOMER_ACTUAL_ADDITIONAL_PROGRAM_SOURCE_PASS; existing_rows_exact=true; native_source=weekend_warrior; hosted=false");
+   for(const packet of [{snapshot,proof:result,increment:{snapshot:nextSnapshot,proof:nextProof,transition},addition},{snapshot:one,proof:oneResult}]){
     const out=execFileSync("python3",["-m","technical.backend.check_customer_initial_link_review"],{input:JSON.stringify(packet),encoding:"utf8",timeout:15000,maxBuffer:65536});
     assert(out.includes("BFIT_CUSTOMER_INITIAL_LINK_BINDING_PASS;"));console.log(out.trim());
    }
