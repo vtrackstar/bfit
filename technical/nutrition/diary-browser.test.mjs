@@ -54,6 +54,16 @@ try{
    assert.equal(await el("mode").inputValue(),"note");assert.equal(await el("note-name").inputValue(),"Unlisted homemade stew");assert.equal(await page.evaluate(()=>document.activeElement.id),"note-name");
    await fill("note-portion","One bowl");await click("save-entry");await contains("history","Unlisted homemade stew");await contains("daily-total","Not available");await overflow();
    if(width===390){const a=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>v.id)));}
+   // Preserve an unfinished entry when changing the selected day or opening an older record.
+   await fill("note-name","Unfinished sample note");await fill("date","2026-12-08");
+   assert.equal(await el("date").inputValue(),"2026-12-09");assert.equal(await el("draft-navigation").isVisible(),true);assert.equal(await el("note-name").inputValue(),"Unfinished sample note");
+   await click("keep-entry-draft");assert.equal(await el("draft-navigation").isHidden(),true);assert.equal(await el("note-name").inputValue(),"Unfinished sample note");
+   await page.locator("#history .entry").filter({hasText:"Unlisted homemade stew"}).getByRole("button",{name:"Edit",exact:true}).click();
+   assert.equal(await el("draft-navigation").isVisible(),true);await click("keep-entry-draft");assert.equal(await el("note-name").inputValue(),"Unfinished sample note");
+   await page.locator("#history .entry").filter({hasText:"Unlisted homemade stew"}).getByRole("button",{name:"Edit",exact:true}).click();
+   await click("discard-entry-draft");assert.equal(await el("note-name").inputValue(),"Unlisted homemade stew");
+   await fill("note-name","Unsaved edit");await fill("date","2026-12-08");assert.equal(await el("date").inputValue(),"2026-12-09");await click("discard-entry-draft");assert.equal(await el("date").inputValue(),"2026-12-08");assert.equal(await el("note-name").inputValue(),"");assert.equal(await el("draft-navigation").isHidden(),true);
+   await fill("date","2026-12-09");await contains("history","Unlisted homemade stew");assert.ok(!(await body("history")).includes("Unsaved edit"));await overflow();
    await page.reload();assert.equal(await page.locator("#history .entry").count(),0);assert.equal(await page.evaluate(()=>localStorage.length),0);assert.deepEqual(errors,[]);
    console.log("PASS sample diary, custom food, recipe and saved meal at "+width+"px");
   }finally{await context.close();}
