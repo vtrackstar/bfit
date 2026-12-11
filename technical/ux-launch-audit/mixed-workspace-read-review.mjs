@@ -186,8 +186,8 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  root.replaceChildren(heading,intro,status,signIn,check,review,signOut,guest,body);
  const clock=history.clock??Date.now;
  const host=createScopedMixedReviewHost({root:body,resolveContext:opts=>auth.resolveContext(opts),loadVerifiedExport:opts=>history.loadVerifiedExport(opts),subscribe:fn=>auth.subscribe(fn),clock});
- let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null;
- function controls(){signIn.disabled=busy||connected;check.disabled=busy;review.disabled=busy||!connected||!hasHistory;signOut.disabled=busy||!connected;guest.disabled=false;}
+ let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null,signingOut=false;
+ function controls(){const blocked=busy||signingOut;signIn.disabled=blocked||connected;check.disabled=blocked;review.disabled=blocked||!connected||!hasHistory;signOut.disabled=blocked||!connected;guest.disabled=false;}
  function clearExpiry(){if(expiryTimer!==null){doc.defaultView.clearTimeout(expiryTimer);expiryTimer=null;}}
  function reset(message){generation++;busy=false;connected=false;hasHistory=false;clearExpiry();host.invalidate();status.textContent=message;controls();}
  function valid(c){
@@ -195,7 +195,7 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
   return exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&(c.head===null||headOk(c.head))&&c.releaseAdmission===false&&Number.isSafeInteger(now)&&Number.isSafeInteger(c.checkedAtMs)&&Number.isSafeInteger(c.validUntilMs)&&c.checkedAtMs<=now&&now<c.validUntilMs&&now-c.checkedAtMs<=300000&&c.validUntilMs-c.checkedAtMs<=300000;
  }
  async function inspect(){
-  if(disposed||busy)return false;
+  if(disposed||busy||signingOut)return false;
   const g=++generation;busy=true;connected=false;hasHistory=false;clearExpiry();host.invalidate();controls();status.textContent="Checking account access…";
   try{
    const c=await auth.resolveContext({});
@@ -210,7 +210,7 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
   finally{if(g===generation){busy=false;controls();}}
  }
  signIn.onclick=async()=>{
-  if(disposed||busy||connected)return;
+  if(disposed||busy||signingOut||connected)return;
   const g=++generation;busy=true;controls();status.textContent="Opening sign-in…";
   try{await auth.beginSignIn();if(g===generation&&!disposed)status.textContent="Check your account when sign-in is complete.";}
   catch{if(g===generation)status.textContent="Sign-in could not be opened. You can continue as a guest.";}
@@ -218,7 +218,7 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  };
  check.onclick=inspect;
  review.onclick=async()=>{
-  if(disposed||busy||!connected||!hasHistory)return;
+  if(disposed||busy||signingOut||!connected||!hasHistory)return;
   const g=++generation;busy=true;controls();
   const ok=await host.open();
   if(g!==generation||disposed)return;
@@ -227,11 +227,11 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
   controls();
  };
  signOut.onclick=async()=>{
-  if(disposed||busy||!connected)return;
-  reset("Signing out…");const g=generation;busy=true;controls();
+  if(disposed||busy||signingOut||!connected)return;
+  reset("Signing out…");const g=generation;busy=true;signingOut=true;controls();
   try{const result=await auth.signOut();if(g===generation)status.textContent=result===true?"Signed out. Your device records are unchanged.":"Sign-out could not be confirmed. Account review is closed.";}
   catch{if(g===generation)status.textContent="Sign-out could not be confirmed. Account review is closed.";}
-  finally{if(g===generation){busy=false;controls();}}
+  finally{signingOut=false;if(!disposed){if(g===generation)busy=false;controls();}}
  };
  const unsubscribe=auth.subscribe(()=>{if(!disposed)reset("Account access changed. Check your account again.");});
  require(typeof unsubscribe==="function");
