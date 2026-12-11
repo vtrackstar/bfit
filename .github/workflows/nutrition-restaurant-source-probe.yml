@@ -7,8 +7,8 @@ permissions:
   contents: read
 jobs:
   official-canes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
     steps:
       - name: Attempt one public official chart retrieval
         shell: bash
@@ -20,6 +20,11 @@ jobs:
           curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 40 --max-filesize 8388608 --output "$work/source.pdf" "$url"
           test "$(stat -c %s "$work/source.pdf")" -le 8388608
           printf 'SOURCE_SHA256 '; sha256sum "$work/source.pdf" | cut -d ' ' -f 1
+          echo 'fe16c31a45ed75a07fd9a4ac3462a511a1ce4672d58f6d1f7041fd5067c30055  '"$work/source.pdf" | sha256sum -c -
+          if ! command -v pdfinfo >/dev/null || ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
           command -v pdfinfo
           command -v pdftotext
           pdfinfo "$work/source.pdf" | grep -E '^(Pages|File size|CreationDate|ModDate):'
