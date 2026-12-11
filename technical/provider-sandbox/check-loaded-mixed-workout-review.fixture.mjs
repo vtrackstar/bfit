@@ -34,4 +34,4 @@ const encoded=await encodeCandidate({stateRaw:snapshot.stateRaw,commandsRaw:JSON
 assert.equal(result.candidateDigest,encoded.digest);
 assert.equal(createHash("sha256").update(encoded.stateRaw).digest("hex"),encoded.digest);
 enabled=false;assert.equal((await review(auth,request)).status,"review-required");
-console.log("LOADED_PROVIDER_HISTORY_REVIEW_PASS; real_pg_readback=true; actual_engine=true; mock_provider=true; writes=false");
+process.stdout.write(JSON.stringify({review:result,commandsRaw:JSON.stringify(request.commands)}));
