@@ -6,6 +6,9 @@ on:
       - 'technical/backend/*advanced_shared_*fixture.py'
       - '.github/workflows/advanced-shared-admission-fixture.yml'
       - 'technical/advanced-dashboard-fixture/**'
+      - 'technical/advanced-tracking/**'
+      - 'technical/backend/verify_integrated_workout_runtime.py'
+      - 'technical/backend/advanced-workout-runtime-manifest.json'
 permissions:
   contents: read
 jobs:
@@ -44,11 +47,11 @@ jobs:
           path: pinned-advanced
           persist-credentials: false
       - run: python -m pip install -r technical/backend/requirements.txt
-      - run: python -m technical.backend.check_advanced_shared_replay_fixture pinned-advanced
+      - run: python -m technical.backend.check_advanced_shared_replay_fixture . pinned-advanced
       - run: python -m pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: python technical/advanced-dashboard-fixture/check_browser.py
-      - run: python technical/advanced-dashboard-fixture/check_live_logger.py pinned-advanced
+      - run: python technical/advanced-dashboard-fixture/check_live_logger.py .
   closeout-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -59,6 +62,9 @@ jobs:
     env:
       BFIT_BROWSER: ${{ matrix.engine }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: 35793e5feb085106e4875ae6acee93d96a650d5e
@@ -72,7 +78,9 @@ jobs:
           node-version: '22'
       - run: python -m pip install playwright==1.51.0
       - run: python -m playwright install --with-deps "$BFIT_BROWSER"
-      - run: python pinned-advanced/technical/advanced-tracking/check_complex_workout_mobile_layout.py
-      - run: python pinned-advanced/technical/advanced-tracking/check_complex_offline_fault_browser.py
-      - run: python pinned-advanced/technical/advanced-tracking/check_complex_offline_ui_browser.py
-      - run: python pinned-advanced/technical/advanced-tracking/check_expanded_athletic_offline_browser.py
+      - run: python -m technical.backend.verify_integrated_workout_runtime pinned-advanced
+      - run: node technical/advanced-tracking/check-complex-offline-capacity.fixture.mjs
+      - run: python technical/advanced-tracking/check_complex_workout_mobile_layout.py
+      - run: python technical/advanced-tracking/check_complex_offline_fault_browser.py
+      - run: python technical/advanced-tracking/check_complex_offline_ui_browser.py
+      - run: python technical/advanced-tracking/check_expanded_athletic_offline_browser.py
