@@ -31,9 +31,23 @@ def build(dest):
    const extraKeys=new Set(['rpe','heart_rate','wind','rest','run_in','approach_steps','timed_zone']);
    const extra=el('details',null,{class:'focused-advanced'});
    const optional=fields.filter(x=>x.required===false&&extraKeys.has(x.key));
-   extra.append(el('summary','Advanced options ('+optional.length+' optional measurements)'));
+   extra.append(el('summary','Advanced options ('+optional.length+' optional '+(optional.length===1?'measurement':'measurements')+')'));
    extra.append(el('p','Show extra tracking if useful. Leaving these blank does not record a zero.'));
-   if(optional.some(x=>draft?.values[x.key]!==undefined&&draft.values[x.key]!==''))extra.open=true;
+   // This is a presentation preference only: fixed modality vocabulary,
+   // no account identifiers, exercise history, metrics or storage of drafts.
+   const kinds=new Set(['strength','sprint','endurance','jump','plyometric','mobility','isometric','throw','skill','circuit','agility','other']);
+   const prefKey=kinds.has(l.kind)?'bfit-fixture-ux-advanced-v1:'+l.kind:null;
+   let preferred=false;
+   try{preferred=prefKey!==null&&localStorage.getItem(prefKey)==='open';}catch{}
+   extra.open=preferred||optional.some(x=>draft?.values[x.key]!==undefined&&draft.values[x.key]!=='');
+   if(prefKey&&optional.length){
+    const pref=el('div',null,{class:'focused-preference'});
+    const info=el('p','Applies to this workout type on this browser only. Required measurements stay visible.');
+    const feedback=el('p','',{role:'status'});
+    const remember=button('Show advanced options by default',()=>{try{localStorage.setItem(prefKey,'open');feedback.textContent='Preference saved for future '+l.kind+' workouts on this browser.';}catch{feedback.textContent='Preference could not be saved. You can still open options manually.';}});
+    const reset=button('Reset to recommended defaults',()=>{try{localStorage.removeItem(prefKey);feedback.textContent='Recommended defaults restored for future '+l.kind+' workouts. Current entries are unchanged.';}catch{feedback.textContent='Preference could not be reset. Current entries are unchanged.';}});
+    pref.append(info,remember,reset,feedback);extra.append(pref);
+   }
    const inputs=fields.map(x=>{""")
     s=patch(s,"lab.append(v);f.append(lab);return [x.key,v];});","lab.append(v);(optional.includes(x)?extra:f).append(lab);return [x.key,v];});\n   if(optional.length)f.append(extra);")
     s=patch(s,"   if(timerStore)mountOfflineTimer({section:step,", """   if(timerStore){const timer=el('details',null,{class:'focused-timer'});timer.append(el('summary','Optional timer'));step.append(timer);mountOfflineTimer({section:timer,""")
@@ -44,7 +58,7 @@ def build(dest):
     css=dest/"unified-workout.fixture.css"
     css.write_text(css.read_text()+"""
 :root{color-scheme:dark;--paper:#0e151b;--ink:#eff5f9;--muted:#b7c7d4;--edge:#425464;--accent:#b5eacb;--on:#123c29}
-body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{border:1px solid var(--edge);border-radius:10px;margin:8px 0;padding:8px 12px}.complex-workout-step>summary{font-weight:650}.focused-advanced,.focused-timer{grid-column:1/-1;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;margin:6px 0}.focused-advanced summary,.focused-timer summary{color:var(--accent);font-weight:650}.focused-advanced label{margin:8px 0}.focused-progress{font-weight:700;color:var(--accent)}.complex-result-form button[type=submit]{background:var(--accent);color:var(--on);font-weight:700}.complex-session-nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.complex-session-choice button{font-size:.875rem}
+body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{border:1px solid var(--edge);border-radius:10px;margin:8px 0;padding:8px 12px}.complex-workout-step>summary{font-weight:650}.focused-advanced,.focused-timer{grid-column:1/-1;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;margin:6px 0}.focused-advanced summary,.focused-timer summary{color:var(--accent);font-weight:650}.focused-advanced label{margin:8px 0}.focused-preference{border-top:1px solid var(--edge);margin:8px 0;padding:8px 0}.focused-preference p{font-size:.9rem;color:var(--muted)}.focused-preference button{width:100%;font-size:.9rem}.focused-progress{font-weight:700;color:var(--accent)}.complex-result-form button[type=submit]{background:var(--accent);color:var(--on);font-weight:700}.complex-session-nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.complex-session-choice button{font-size:.875rem}
 """)
     changed={p.name,css.name}
     for file in SOURCE.iterdir():

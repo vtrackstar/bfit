@@ -37,6 +37,9 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.get_by_label("Complex rpe 1",exact=True)).to_be_visible()
             page.get_by_label("Complex reps 1",exact=True).fill("8")
             page.get_by_label("Complex rpe 1",exact=True).fill("7")
+            optional.get_by_role("button",name="Show advanced options by default",exact=True).click()
+            assert page.evaluate("localStorage.getItem('bfit-fixture-ux-advanced-v1:strength')")== "open"
+            expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
             optional.locator("summary").click()
             assert not page.get_by_label("Complex rpe 1",exact=True).is_visible()
             click("Save unfinished entry 1");message("Unfinished entry saved locally.")
@@ -53,6 +56,18 @@ with tempfile.TemporaryDirectory() as tmp:
             page.get_by_label("Complex strength_direct_set 1",exact=True).fill("1")
             click("Save complex result 1");message("Workout entry saved locally.")
             assert page.get_by_label("Complex reps 2",exact=True).is_visible()
+            next_form=page.get_by_role("form",name="Result for step 2")
+            assert next_form.locator(".focused-advanced").get_attribute("open") is not None
+            # Reset only the display preference, never the result/draft.
+            next_form.get_by_role("button",name="Reset to recommended defaults",exact=True).click()
+            assert page.evaluate("localStorage.getItem('bfit-fixture-ux-advanced-v1:strength')") is None
+            assert next_form.locator(".focused-advanced").get_attribute("open") is not None
+            nav=page.get_by_role("group",name="Downloaded training sessions")
+            nav.get_by_role("button",name="Session 1 —",exact=False).click()
+            # Other workout types do not inherit a strength preference.
+            assert page.evaluate("localStorage.getItem('bfit-fixture-ux-advanced-v1:sprint')") is None
+            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            assert page.get_by_role("form",name="Result for step 2").locator(".focused-advanced").get_attribute("open") is None
             assert journal.read(token)["version"]==version
             for width in (320,390,768,1366):
                 page.set_viewport_size({"width":width,"height":844})
@@ -68,7 +83,7 @@ with tempfile.TemporaryDirectory() as tmp:
             report=journal.report(token,date=DATE)
             assert journal.read(token)["version"]==version+2
             assert len(report["ledger"]["attemptHeads"])==1
-            print("FOCUSED_WORKOUT_UX_PASS "+json.dumps({"engine":engine,"metrics":metrics,"draftRecovered":True,"replay":True,"releaseAdmission":False}))
+            print("FOCUSED_WORKOUT_UX_PASS "+json.dumps({"engine":engine,"metrics":metrics,"draftRecovered":True,"displayPreferenceReset":True,"replay":True,"releaseAdmission":False}))
             ctx.close();browser.close()
     finally:
         server.fixture_network_available=True;server.fixture_service_unavailable=False
