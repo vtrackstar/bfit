@@ -24,7 +24,7 @@ jobs:
           node technical/nutrition/check-restricted-release-rollback.mjs
   combined:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       BFIT_LOCAL_FIRST: '1'
     steps:
@@ -74,15 +74,17 @@ jobs:
           node upstream-app/technical/native-reliability/check-local-package-seal.mjs consolidated-nutrition-rehearsal
           node technical/nutrition/check-combined-resource-budget.mjs
           rm technical/nutrition/.usda-device-test-only.json
-      - name: Install locked Chromium test toolchain
+      - name: Install locked three-engine test toolchain
         run: |
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install --with-deps chromium firefox webkit
       - name: Exercise sealed combined nutrition and training routes
-        run: node technical/nutrition/check-consolidated-nutrition-browser.mjs
+        run: |
+          for engine in chromium firefox webkit; do BFIT_BROWSER=$engine node technical/nutrition/check-consolidated-nutrition-browser.mjs; done
       - name: Exercise real disconnected nutrition in existing training cohort
-        run: node technical/nutrition/check-combined-nutrition-offline-browser.mjs
+        run: |
+          for engine in chromium firefox webkit; do BFIT_BROWSER=$engine node technical/nutrition/check-combined-nutrition-offline-browser.mjs; done
       - name: Retain qualified diagnostic package (not a deployment)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
