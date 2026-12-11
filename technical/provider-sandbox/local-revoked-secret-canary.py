@@ -98,7 +98,7 @@ def transfer(db,api,suffix,check_runtime=None):
             row=db.execute("""WITH t AS (SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint AS now)
             INSERT INTO bfit_mixed_key_fixture.keyring(kid,material,issue_from,issue_until,verify_until,revoked,purpose)
             SELECT %s,extensions.gen_random_bytes(32),now,now+60000,now+90000,true,%s FROM t RETURNING material""",(kid,purpose)).fetchone()
-            if row is None:raise Hold("key generation failed")
+            if row is None or not isinstance(row[0],(bytes,bytearray,memoryview)) or len(row[0])!=32:raise Hold("key generation failed or unexpected data type")
             materials.append(bytes(row[0]))
         if any(len(m)!=32 or m==bytes(32) for m in materials) or materials[0]==materials[1]:raise Hold("key shape")
         if db.execute("SELECT count(*) FROM bfit_mixed_key_fixture.keyring WHERE revoked AND kid IN (%s,%s)",kids).fetchone()[0]!=2:raise Hold("revocation mismatch")

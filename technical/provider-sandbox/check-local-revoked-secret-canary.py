@@ -11,7 +11,7 @@ class DB:
         if "pg_try_advisory_xact_lock" in q:return Row((True,))
         if "pg_get_functiondef" in q:return Row((c.GATE_SEAL,c.RESTORE_SEAL))
         if "SELECT subject::text" in q:return type("Rows",(),{"fetchall":lambda self:[("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",)]})()
-        if "SELECT floor(extract" in q:return Row((1796950000000,))
+        if q.startswith("SELECT floor(extract"):return Row((1796950000000,))
         if "bfit_mixed_gate_fixture.admission" in q:return Row((0,0,0,0,0) if self.dormant else (1,0,0,0,0))
         if "gen_random_bytes" in q:
             assert "true,%s" in q and len(args)==2 and args[1] in c.PURPOSES
