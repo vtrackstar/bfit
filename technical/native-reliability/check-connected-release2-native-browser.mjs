@@ -953,7 +953,7 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    const inspect=source=>reviewCustomerNativeSource({subject,snapshot:source,reviewNative:review});
    const result=await inspect(snapshot);
    assert.equal(result.status,"source-subset-reviewed","actual single-program source must qualify");
-   const expected=snapshot.rows.filter(([k])=>nativeKeys.includes(k));
+   const expected=snapshot.rows.filter(([k])=>nativeKeys.includes(k)).sort(([a],[b])=>a<b?-1:a>b?1:0);
    assert.equal(result.recordCount,expected.length);assert(expected.length>=1&&expected.length<9);assert(expected.some(([k])=>k===family.key));
    assert.equal(result.releaseAdmission,false);assert.equal(result.uploadAuthorized,false);
    // The actual guest app may initialize a second record as part of its
