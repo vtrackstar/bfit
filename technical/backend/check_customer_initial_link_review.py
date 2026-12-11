@@ -44,4 +44,15 @@ def main():
         else:raise AssertionError("invalid proof accepted")
     now[0]=t+60;assert not check(evidence);count+=1
     print("BFIT_CUSTOMER_INITIAL_LINK_BINDING_PASS; denials="+str(count)+"; native_proof=browser_fixture; sql=false; releaseAdmission=false")
+    if os.environ.get("BFIT_CUSTOMER_SUBSET_SQL")=="1":
+        import unittest
+        from . import test_customer_account_session_candidate as suite
+        assert os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
+        suite._native_browser_packet=packet
+        try:
+            test=suite.CustomerSessionCandidateTests("test_customer_admission_is_private_and_disabled")
+            result=unittest.TextTestRunner(verbosity=1).run(unittest.TestSuite([test]))
+            assert result.wasSuccessful() and result.testsRun==1 and not result.skipped
+        finally:
+            suite._native_browser_packet=None
 if __name__=="__main__":main()
