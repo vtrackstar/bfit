@@ -2,7 +2,7 @@
 Never run against a hosted database. Committed synthetic rows stay inside the
 ephemeral CI service; no cleanup of any external database or credentials.
 """
-import os,secrets,json,sys
+import os,secrets,json,sys,sqlite3,tempfile
 from uuid import uuid4
 import psycopg
 from psycopg import sql
@@ -12,6 +12,7 @@ from .test_provider_enrollment_session_candidate import A,B,S,ROOT
 from .customer_control_executor import HOLD,GUC,execute_customer_control
 from .customer_native_review_worker import create_fixture_worker
 from .customer_service_candidate import create_customer_service
+from .customer_confirmation_store import ConfirmationStore
 from .customer_initial_link_review import raw
 from .customer_native_replay_review import sha
 from .customer_history_executor import execute_customer_history
@@ -114,19 +115,21 @@ def main():
         c=dict(sub=A,session_id=S,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240)
         ref="a"*64
         account=None
-        tickets={};opened=[]
+        store_dir=tempfile.TemporaryDirectory(prefix="bfit-confirmation-fixture-")
+        confirmation_db=sqlite3.connect(os.path.join(store_dir.name,"confirmations.sqlite"),isolation_level=None)
+        confirmations=ConfirmationStore(confirmation_db)
+        opened=[]
         def resolve(token):
             return {"account":account,"claims":c} if token==ref else None
         def consume(ticket,binding):
-            return tickets.pop(ticket,None)==binding
+            return confirmations.consume(ticket,binding)
         def open_lane(k):
             con=connection(k);opened.append(con);return con
         def make_service(clock):
             native,transition=create_fixture_worker(clock)
             return create_customer_service(enabled=True,resolve_session=resolve,consume_confirmation=consume,connect_lane=open_lane,review_native=native,review_transition=transition)
         def confirmed(payload):
-            ticket=secrets.token_hex(32)
-            tickets[ticket]={"sessionRef":ref,"subject":A,"session":S,"account":account,"operation":payload["operation"],"requestDigest":sha(raw(payload))}
+            ticket=confirmations.issue({"sessionRef":ref,"subject":A,"session":S,"account":account,"operation":payload["operation"],"requestDigest":sha(raw(payload))},explicit=True)
             return dict(payload,confirmation=ticket)
         def call(service,payload):
             return service(ref,raw(payload))
@@ -178,5 +181,7 @@ def main():
         with connection("history") as h:assert execute_customer_history(h,history_cmd)==HOLD
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
         assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==1
-        print("BFIT_CUSTOMER_SERVICE_DEDICATED_LANES_PASS; committed_fictional_rows=true; separate_logins=4; independent_native_worker=true; hosted=false; releaseAdmission=false")
+        confirmation_db.close()
+        store_dir.cleanup()
+        print("BFIT_CUSTOMER_SERVICE_DEDICATED_LANES_PASS; durable_confirmation=true; committed_fictional_rows=true; separate_logins=4; independent_native_worker=true; hosted=false; releaseAdmission=false")
 if __name__=="__main__":main()
