@@ -6,6 +6,8 @@ on:
       - 'technical/provider-sandbox/*mixed*'
       - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
       - 'technical/ux-launch-audit/account-service-browser-candidate.mjs'
+      - 'technical/ux-launch-audit/account-service-http-candidate.mjs'
+      - 'technical/ux-launch-audit/check-account-service-http.mjs'
       - 'technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
@@ -80,5 +82,7 @@ jobs:
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Verify same-origin account service request and history contract
+        run: node technical/ux-launch-audit/check-account-service-http.mjs
       - name: Verify actual history review across browsers and widths
         run: node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
