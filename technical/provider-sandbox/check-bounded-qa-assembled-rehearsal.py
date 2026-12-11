@@ -12,7 +12,7 @@ from bounded_qa_provider_readback import Readback,CONTROL,EDGE,HOLD
 from bounded_qa_runtime_probe import VERIFIED
 from bounded_qa_runtime_retirement import MODE,PRIVACY,ALL
 from bounded_qa_provisioner import GENERATE
-from bounded_qa_operator_assembly import assemble
+from bounded_qa_operator_assembly import run_attended
 from bounded_qa_attended_plan import load_plan
 from bounded_qa_journey import run_journey
 a="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";s="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";sid="cccccccc-cccc-4ccc-8ccc-cccccccccccc";device="dddddddd-dddd-4ddd-8ddd-dddddddddddd"
@@ -162,14 +162,20 @@ def check(v):
     global n
     assert v;n+=1
 def run(fault):
-    d=DB(fault);api=API(d);http=HTTP(d,api);session=OperatorSession(d,l,sid);session.acquire()
+    d=DB(fault);api=API(d);http=HTTP(d,api);session=OperatorSession(d,l,sid)
     r=Readback(d,http,a,s,"x.y.z")
-    o,p=assemble(session,r,api,plans,seals,device,"5"*64,lambda _:fault!="custody")
     result=None
-    try:result=run_journey(o,l,o.owned_names,p["transition"],p["append"])
-    except Hold:pass
-    finally:session.close()
-    check(d.closed and not d.held)
+    with tempfile.TemporaryDirectory() as tmp:
+        journal=Path(tmp)/"operator.jsonl"
+        try:result=run_attended(session,r,api,device,"5"*64,lambda _:fault!="custody",journal,confirmed=True)
+        except Hold:pass
+        check(d.closed and not d.held)
+        check(journal.is_file())
+        events=[json.loads(line) for line in journal.read_text().splitlines()]
+        check(events[0]["event"]=="begin")
+        check((events[-1]["event"]=="verified-retirement")==bool(result))
+        if result:check(events[-1]["outcome"]==result[1])
+        check(all(x.get("event") in ("begin","attempt","verified-retirement") for x in events))
     return d,api,http,result
 for fault in (None,"lost-transition"):
     d,api,http,result=run(fault)
@@ -187,6 +193,19 @@ for fault,revision in (("append-denied",4),("restore-lost",5)):
 d,api,http,result=run("gate-close")
 check(result is None and d.gate[0][3] and all(k[5] for k in d.keys))
 check(set(api.values)==ALL and d.active==1)
+# Invalid attendance or existing journal must stop before acquiring a DB lock
+# or invoking any provider operation. Never overwrite recovery evidence.
+with tempfile.TemporaryDirectory() as tmp:
+    d=DB(None);api=API(d);http=HTTP(d,api);session=OperatorSession(d,l,sid)
+    r=Readback(d,http,a,s,"x.y.z")
+    journal=Path(tmp)/"existing.jsonl"
+    for confirmed,occupied in ((False,False),(True,True)):
+        if occupied:journal.write_text("existing evidence")
+        try:run_attended(session,r,api,device,"5"*64,lambda _:True,journal,confirmed=confirmed)
+        except Hold:check(True)
+        else:raise AssertionError("unqualified execution accepted")
+        check(not d.held and not d.closed and not d.calls and not api.calls and not http.writes)
+    check(journal.read_text()=="existing evidence")
 with tempfile.TemporaryDirectory() as tmp:
     bad=Path(tmp)/"plan.json";bad.write_text("{}")
     try:load_plan(bad)
