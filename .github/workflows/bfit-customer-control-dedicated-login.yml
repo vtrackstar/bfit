@@ -5,6 +5,8 @@ on:
     paths:
       - 'technical/backend/check_customer_control_dedicated_login.py'
       - 'technical/backend/customer_renewal_sql_bridge.fixture.mjs'
+      - 'technical/backend/customer_session_sql_bridge.fixture.mjs'
+      - 'technical/provider-sandbox/customer-session-resolver-candidate.mjs'
       - 'technical/provider-sandbox/customer-session-renewal-candidate.mjs'
       - 'technical/provider-sandbox/customer-credential-vault-candidate.mjs'
       - 'technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs'
