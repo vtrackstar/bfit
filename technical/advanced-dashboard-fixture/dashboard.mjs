@@ -20,7 +20,21 @@ function render(days){
  select.replaceChildren(...data.trends[String(days)].series.map((s,i)=>{const e=make("option",(metric[s.metric]??s.metric)+" · "+s.unit+" · comparison "+(i+1));e.value=s.protocol+"@"+s.version;return e;}));
  if([...select.options].some(e=>e.value===old))select.value=old;
  select.disabled=!select.options.length;
- renderChart(days);
+ renderChart(days);renderRecovery(days);
+}
+function validRecovery(d){
+ const p=d.periods["7"];
+ return [7,28].every(n=>{const r=d.recovery?.[n],a=d.periods[n];return r?.status==="fixture-recovery-trends"&&r.days===n&&r.revision===p.revision&&r.generation===p.generation&&r.digest===p.digest&&JSON.stringify(r.scope)===JSON.stringify(p.scope)&&r.startDate===a.startDate&&r.endDate===a.endDate&&r.readinessScore===null&&r.pendingIncluded===false&&r.writeAuthorized===false&&r.trainingAuthorized===false&&r.optional===true&&Array.isArray(r.series)&&r.series.map(s=>s.metric).join(",")==="sleep,fatigue,soreness";});
+}
+function renderRecovery(days){
+ const r=data.recovery[String(days)],names={sleep:"Sleep",fatigue:"Fatigue",soreness:"Soreness"};
+ $("recovery-summary").replaceChildren(...r.series.map(s=>{
+  const part=make("section");part.append(make("h3",names[s.metric]),make("p",s.reportedDays+" of "+days+" days reported"));
+  if(s.metric==="sleep")part.append(make("p",s.mean===null?"Average unavailable":"Average reported sleep: "+s.mean+" hours"));
+  if(!s.points.length)part.append(make("p","No entries in this period."));
+  else {const l=make("ul");for(const x of s.points)l.append(make("li",x.date+" · "+x.value+" "+s.unit));part.append(l);}
+  return part;
+ }));
 }
 function renderChart(days){
  const s=data.trends[String(days)].series.find(s=>s.protocol+"@"+s.version===$("series").value);
@@ -63,7 +77,7 @@ const nonce=document.querySelector('meta[name="overview-nonce"]')?.content;
 let days=7,requestId=0;
 function clearOverview(message){
  ++requestId;data=undefined;$("dashboard").hidden=true;$("workout").hidden=true;
- for(const id of ["metrics","calendar","native","series","chart","measurements","workout-lines"])$(id).replaceChildren();
+ for(const id of ["metrics","calendar","native","series","chart","measurements","workout-lines","recovery-summary"])$(id).replaceChildren();
  for(const id of ["dates","comparison","comparison-detail","workout-date"])$(id).textContent="";
  $("status").textContent=message;
 }
@@ -74,7 +88,7 @@ async function refresh(){
  try{
   const r=await fetch("./qualification-data.json",{cache:"no-store",credentials:"omit",headers:nonce?{"X-Overview-Nonce":nonce}:{}});if(!r.ok)throw Error("data missing");
   const candidate=await r.json();if(id!==requestId)return;
-  if(!valid(candidate)||!validWorkout(candidate.workout,candidate.periods["7"])||nonce&&navigator.onLine===false)throw Error("data mismatch");
+  if(!valid(candidate)||!validRecovery(candidate)||!validWorkout(candidate.workout,candidate.periods["7"])||nonce&&navigator.onLine===false)throw Error("data mismatch");
   data=candidate;render(days);$("dashboard").hidden=false;$("status").textContent="Fictional qualification data loaded.";
  }catch{if(id===requestId)clearOverview("Training summary unavailable. No records were changed.");}
 }
