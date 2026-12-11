@@ -13,6 +13,7 @@ FILES=frozenset((
     "launch-hosted-qa.py","local-qa-hosted-trial.py","approved-hosted-trial.json",
     "bfit-preflight.py","attended-qa-fictional-plan.json","README.txt",
     "bounded_qa_operator_core.py","bounded_qa_journey.py",
+    "bounded-qa-operator-core.py","bounded-qa-journey.py",
     "bounded_qa_provider_readback.py","bounded_qa_retirement_db.py",
     "bounded_qa_operator_session.py","bounded_qa_activation_db.py",
     "bounded_qa_runtime_retirement.py","bounded_qa_runtime_probe.py",
