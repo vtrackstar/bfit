@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/provider-sandbox/*mixed*'
       - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
+      - 'technical/ux-launch-audit/account-service-browser-candidate.mjs'
       - 'technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
