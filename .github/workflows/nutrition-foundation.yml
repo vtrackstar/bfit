@@ -33,6 +33,7 @@ jobs:
           node technical/nutrition/nutrition-local-adapter.test.mjs
           node technical/nutrition/nutrition-backup-review.test.mjs
           node technical/nutrition/offline-preview-inventory.test.mjs
+          node technical/nutrition/nutrition-resource-probe.mjs
   browser-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 8
