@@ -12,7 +12,7 @@ def verify():
         p=ROOT/name
         if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=digest:raise ValueError("file integrity")
     actual={p.name for p in ROOT.iterdir()}
-    if actual-set(files)-{"manifest.json","prod-ca-2021.crt","__pycache__"}:raise ValueError("unexpected file")
+    if actual-set(files)-{"manifest.json","prod-ca-2021.crt"}:raise ValueError("unexpected file")
     return len(files)
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
@@ -24,8 +24,9 @@ def main():
         count=verify()
         print(f"LOCAL_QA_PACKAGE_INTEGRITY_PASS; files={count}; activation=false",flush=True)
         if args.preflight:
-            if not (sys.stdin.isatty() and sys.stderr.isatty() and (ROOT/"prod-ca-2021.crt").is_file()):raise ValueError("interactive terminal and project CA required")
-            return subprocess.call([sys.executable,"-I",str(ROOT/"local-qa-final-preflight.py")],cwd=ROOT)
+            ca=ROOT/"prod-ca-2021.crt"
+            if not (sys.stdin.isatty() and sys.stderr.isatty() and ca.is_file() and not ca.is_symlink()):raise ValueError("interactive terminal and project CA required")
+            return subprocess.call([sys.executable,"-I","-B",str(ROOT/"local-qa-final-preflight.py")],cwd=ROOT)
         if args.rehearse:
             # -I removes the script directory from imports; insert only this
             # verified package directory, never ambient PYTHONPATH/user site.

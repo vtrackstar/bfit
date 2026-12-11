@@ -95,6 +95,12 @@ jobs:
           python3 -m zipfile -e "$RUNNER_TEMP/bfit-attended-qa.zip" "$RUNNER_TEMP/bfit-attended-qa"
           python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py" --rehearse
           python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py"
+          mkdir "$RUNNER_TEMP/bfit-attended-qa/__pycache__"
+          if python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py" --rehearse; then exit 1; fi
+          rmdir "$RUNNER_TEMP/bfit-attended-qa/__pycache__"
+          echo ATTENDED_QA_UNVERIFIED_CACHE_DENIED
+          if python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py" --preflight </dev/null; then exit 1; fi
+          echo ATTENDED_QA_UNATTENDED_PREFLIGHT_DENIED
           echo modified >> "$RUNNER_TEMP/bfit-attended-qa/attended-qa-fictional-plan.json"
           if python3 -I "$RUNNER_TEMP/bfit-attended-qa/local-qa-package.py" --rehearse; then exit 1; fi
           echo ATTENDED_QA_PACKAGE_TAMPER_DENIED
