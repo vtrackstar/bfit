@@ -102,6 +102,9 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False,mapp
             subprocess.run(["node",str(script)],input=json.dumps(dict(inventory=inv,expected=transition,commands=[e["command"] for e in first],expectedFinal=raw_digest(middle))),text=True,timeout=30,check=True)
             db.execute("RESET ROLE")
             assert head()==legacy_head
+            from .advanced_shared_portable_transition_sql_fixture import qualify_transition
+            qualify_transition(db,inv,[e["command"] for e in first],target["scope"])
+            assert head()==legacy_head
         def read():
             h=head()
             a=db.execute("SELECT digest,body FROM "+SCHEMA+".anchor WHERE account_id=%s AND revision=1",(X,)).fetchone()
