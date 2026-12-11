@@ -51,6 +51,7 @@ class Ops:
     def revoke_exact_keys(self,_):self.calls.append("revoke");self.keys=False;return True
     def verify_database_denial(self,_):return not self.keys and not self.gate
     def switch_read_only(self,_):assert not self.keys and not self.gate;self.mode="read";return True
+    def enter_read_only_review(self,lease):return self.switch_read_only(lease)
     def verify_restore_review(self,*_):assert self.state.enabled and self.mode=="read";return self.fault!="restore"
     def export(self):
         assert not self.state.enabled and self.mode=="read"

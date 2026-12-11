@@ -32,7 +32,9 @@ def mk(prepared=True):
         o.record_attempt(r.ALL)
         a.values.update({n:"fixture" for n in r.ALL})
     return a,o
-a,o=mk();check(o.switch_read_only(l));check(a.values[r.MODE]=="read-only");check(a.values[r.PRIVACY]=="disabled")
+a,o=mk();hold(lambda:o.enter_read_only_review(l,lambda _:False));check(not a.calls)
+check(o.enter_read_only_review(l,lambda x:x==l));check(a.values[r.PRIVACY]=="enabled")
+check(o.switch_read_only(l));check(a.values[r.MODE]=="read-only");check(a.values[r.PRIVACY]=="disabled")
 hold(lambda:o.remove_exact_owned_names([r.MODE]))
 check(o.remove_exact_owned_names(r.SIGN));check(o.verify_secret_absence(r.SIGN));check(set(a.values)==r.CONTEXT|{"UNRELATED"})
 check(o.remove_exact_owned_names(r.SIGN));check(a.calls.count("remove")==1)

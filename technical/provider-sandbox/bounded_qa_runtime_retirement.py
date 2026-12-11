@@ -51,9 +51,10 @@ class RuntimeRetirement:
         names=self._names()
         require(not (names&ALL)-self.owned,"unowned QA name")
         return names
-    def _set_retired_mode(self,lease,mode):
+    def _set_retired_mode(self,lease,mode,review=False,review_gate=None):
         self._safe(lease)
         require(mode in ("read-only","disabled"),"retirement only")
+        require(type(review) is bool and (not review or (mode=="read-only" and callable(review_gate) and review_gate(lease) is True)),"restore review scope unconfirmed")
         names=self._inventory()
         if mode=="read-only":
             require(CONTEXT<=self.owned and CONTEXT<=names,"recovery context unavailable")
@@ -64,14 +65,15 @@ class RuntimeRetirement:
                 self.mode="disabled";return True
         require(MODE in self.owned and MODE in names,"mode ownership")
         values={MODE:mode}
-        if PRIVACY in self.owned and PRIVACY in names:values[PRIVACY]="disabled"
+        if PRIVACY in self.owned and PRIVACY in names:values[PRIVACY]="enabled" if review else "disabled"
         # Write gate and keys are independently denied before any environment
         # modification. Do not infer runtime adoption from metadata alone.
         try:self.api.create(values)
         except Exception:raise Hold("mode update ambiguous; inspect, no automatic retry") from None
-        require(self.probe(mode) is True,"runtime mode unconfirmed")
+        require(self.probe("read-only-review" if review else mode) is True,"runtime mode unconfirmed")
         self.mode=mode
         return True
+    def enter_read_only_review(self,lease,review_gate):return self._set_retired_mode(lease,"read-only",True,review_gate)
     def switch_read_only(self,lease):return self._set_retired_mode(lease,"read-only")
     def disable_runtime(self,lease):return self._set_retired_mode(lease,"disabled")
     def remove_exact_owned_names(self,names):

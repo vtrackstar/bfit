@@ -87,8 +87,9 @@ def run_journey(ops,lease,owned_names,transition,append):
         require(ops.verify_negative_cases(lease,h) is True and ops.head()==h,"negative cases")
         # Close and revoke before privacy checks; restore review requires active consent.
         require(ops.close_write_gate(lease) is True and ops.revoke_exact_keys(lease) is True and ops.verify_database_denial(lease) is True,"write shutdown")
-        require(ops.switch_read_only(lease) is True,"read-only runtime")
+        require(ops.enter_read_only_review(lease) is True,"read-only restore-review runtime")
         require(ops.verify_restore_review(lease,h) is True and ops.head()==h,"restore review changed head")
+        require(ops.switch_read_only(lease) is True,"restore review retired")
         control_once(ops,current,"pause")
         verify_export(ops.export(),h,baseline)
         require(ops.verify_paused_write_denial(lease,h) is True and ops.head()==h,"paused write denial")
