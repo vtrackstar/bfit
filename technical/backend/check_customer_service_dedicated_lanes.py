@@ -63,6 +63,7 @@ def main():
             db.execute("CREATE POLICY controller_consent_initialize ON bfit_training_candidate.consent FOR INSERT TO bfit_training_controller WITH CHECK ("+consent_pred+" AND enabled IS FALSE AND revision=0 AND epoch=1 AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.lifecycle='active' AND i.revision=1))")
             db.execute((ROOT.parents[1]/"customer-account-control-candidate.sql").read_text())
             db.execute((ROOT.parents[1]/"customer-account-gateway-role-candidate.sql").read_text())
+            db.execute((ROOT.parents[1]/"customer-own-account-lookup-candidate.sql").read_text())
             db.execute("CREATE ROLE bfit_training_linker NOLOGIN NOINHERIT NOBYPASSRLS")
             db.execute("GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_training_linker")
             db.execute("GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_training_linker")
@@ -223,6 +224,11 @@ def main():
         control_cmd={"claims":c,"name":"control","args":[account,"inspect",None,None,None,False]}
         receipt_cmd={"claims":c,"name":"initial-receipt","args":[account,first["request"],proof["nextDigest"]]}
         assert edge("control",control_cmd)==call(service,{"operation":"inspect","account":account})
+        lookup={"claims":c,"name":"own-account","args":[]}
+        assert edge("control",lookup)=={"status":"own-account-verified","accountId":account,"releaseAdmission":False}
+        assert edge("control",dict(lookup,args=[account]),expect_open=False)==HOLD
+        assert edge("control",lookup,login="receipt")==HOLD
+        assert edge("control",dict(lookup,claims=dict(c,sub=B)))==HOLD
         assert edge("receipt",receipt_cmd)==dict(committed,status="receipt-verified")
         assert edge("receipt",receipt_cmd,login="control")==HOLD
         assert edge("control",control_cmd,login="writer")==HOLD
@@ -280,6 +286,8 @@ def main():
         db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
         assert call(svc2,inc_receipt)==HOLD
         assert edge("control",control_cmd)==HOLD
+        assert edge("control",lookup)==HOLD
+        print("BFIT_CUSTOMER_OWN_ACCOUNT_LOOKUP_PASS; actual_postgres=true; no_identity_mutation=true; hosted=false")
         assert edge("receipt",receipt_cmd)==HOLD
         assert edge("history",history_cmd)==HOLD
         print("BFIT_CUSTOMER_EDGE_TRANSACTION_SQL_PARITY_PASS; actual_postgres=true; control_receipt=true; direct_edge_driver=false; hosted=false")
