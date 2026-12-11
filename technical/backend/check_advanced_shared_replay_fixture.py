@@ -109,6 +109,7 @@ if os.environ.get("BFIT_ADVANCED_PG17")=="1":
     from .advanced_shared_provider_storage_fixture import qualify_provider_storage
     qualify_provider_storage(anchor,events,state)
     qualify_provider_storage(anchor,events,state,preexisting_native=True)
+    qualify_provider_storage(anchor,events,state,preexisting_native=True,mapped=True)
     from .advanced_shared_scope_binding_fixture import qualify_scope
     qualify_scope(bridge)
     from .advanced_shared_concurrency_fixture import qualify_concurrent
