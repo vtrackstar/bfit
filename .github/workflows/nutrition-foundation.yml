@@ -20,3 +20,5 @@ jobs:
           node --version
           node --check technical/nutrition/nutrition-core.mjs
           node technical/nutrition/nutrition-core.test.mjs
+          node --check technical/nutrition/legacy-food-review.mjs
+          node technical/nutrition/legacy-food-review.test.mjs
