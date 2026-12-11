@@ -34,6 +34,19 @@ else{
    const controls=document.createElement("section");controls.setAttribute("aria-label","Local nutrition records");
    const heading=document.createElement("h2");heading.textContent="Local nutrition records";controls.append(heading);
    const message=document.createElement("p");message.setAttribute("role","status");controls.append(message);
+   const {nutritionCapacity}=await import("./nutrition-local-adapter.mjs");
+   const capacity=document.createElement("p");capacity.id="nutrition-capacity";capacity.setAttribute("role","status");capacity.hidden=true;controls.append(capacity);
+   async function refreshCapacity(){
+    try{
+     const {bundle}=await store.read(),state=nutritionCapacity(bundle,owner);
+     capacity.dataset.level=state.level;
+     capacity.hidden=state.level==="normal";
+     capacity.textContent=state.level==="normal"?"":state.level==="approaching"?"Nutrition storage is getting full. Download a private copy of your records from this page.":"Nutrition storage is nearly full. Download a private copy of your records before adding more. Existing records are not automatically deleted.";
+    }catch{capacity.dataset.level="unavailable";capacity.hidden=false;capacity.textContent="Storage capacity could not be checked. Review your records before adding more.";}
+   }
+   const apply=session.apply;
+   session.apply=async(...args)=>{const result=await apply(...args);await refreshCapacity();return result;};
+   await refreshCapacity();
    let dataBusy=false;
    const action=(label,id,fn)=>{const b=document.createElement("button");b.type="button";b.id=id;b.textContent=label;b.onclick=async()=>{if(dataBusy)return;dataBusy=true;try{await fn();}catch{message.textContent="Records need review. No automatic retry.";}finally{dataBusy=false;}};controls.append(b);};
    action("Download nutrition records","export-local-nutrition",async()=>{
@@ -57,7 +70,7 @@ else{
     if(!result.ok)throw Error("clear");
     const after=await store.read();
     if(after.sharedRevision!==result.revision||after.bundle.revision!==result.bundleRevision||after.bundle.nutrition.diary.entries.length||after.bundle.habits.habits.length)throw Error("readback");
-    exporter.reset();message.textContent="Local nutrition records cleared.";
+    exporter.reset();message.textContent="Local nutrition records cleared.";await refreshCapacity();
     for(const frame of document.querySelectorAll("iframe"))if(frame.contentWindow)frame.contentWindow.dispatchEvent(new frame.contentWindow.Event("bfit-sample-refresh"));
     await summary();
    });
