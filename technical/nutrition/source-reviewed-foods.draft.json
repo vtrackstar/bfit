@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record. Popeyes November 2026 eight comparisons; Wingstop eight comparisons against undated manufacturer-hosted PDF, including three explicit count-scaled comparisons. Competing guide versions and current menu applicability remain held. Two fairlife flavor-specific held candidates; related historical row94 mapping remains unresolved, excluded from historical completed count. Official SR Legacy archive retrieved in bounded CI, verified pinned SHA256, 31 raw generic records staged including existing banana updated to direct archive evidence; 30 additional candidates, no historical mapping or public admission.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission. First Watch eight dated four-macro exact matches, standard item configuration held for review. Waffle House seven direct matches; All-Star component comparison documented separately, not a direct chart record. Popeyes November 2026 eight comparisons; Wingstop eight comparisons against undated manufacturer-hosted PDF, including three explicit count-scaled comparisons. Competing guide versions and current menu applicability remain held. Two fairlife flavor-specific held candidates; related historical row94 mapping remains unresolved, excluded from historical completed count. Official SR Legacy archive retrieved in bounded CI, verified pinned SHA256, 31 raw generic records staged including existing banana updated to direct archive evidence; 30 additional candidates, no historical mapping or public admission. Second archive batch: 47 source rows, 45 distinct additions, banana and avocado repeated identically. 15 exact descriptions unresolved. No historical mapping or publication.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -5845,6 +5845,3851 @@
         }
       ],
       "mappingNote": "Official raw generic 100 g reference; historical preparation/portion and cultivar are not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168250/nutrients",
+      "food": {
+        "id": "usda-168250",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168250",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 143,
+          "protein_g": 26.17,
+          "carbs_g": 0,
+          "fat_g": 3.51,
+          "fiber_g": 0,
+          "sodium_mg": 57
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168250,
+          "nutrientId": 1003,
+          "sourceRowId": "1342539",
+          "rawAmount": "26.17",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168250,
+          "nutrientId": 1004,
+          "sourceRowId": "1342588",
+          "rawAmount": "3.51",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168250,
+          "nutrientId": 1005,
+          "sourceRowId": "1342647",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 168250,
+          "nutrientId": 1008,
+          "sourceRowId": "1342638",
+          "rawAmount": "143",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168250,
+          "nutrientId": 1079,
+          "sourceRowId": "1342646",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 168250,
+          "nutrientId": 1093,
+          "sourceRowId": "1342571",
+          "rawAmount": "57",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168449/nutrients",
+      "food": {
+        "id": "usda-168449",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Pumpkin, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168449",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 20,
+          "protein_g": 0.72,
+          "carbs_g": 4.9,
+          "fat_g": 0.07,
+          "fiber_g": 1.1,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168449,
+          "nutrientId": 1003,
+          "sourceRowId": "1361428",
+          "rawAmount": "0.72",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168449,
+          "nutrientId": 1004,
+          "sourceRowId": "1361466",
+          "rawAmount": "0.07",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168449,
+          "nutrientId": 1005,
+          "sourceRowId": "1361412",
+          "rawAmount": "4.9",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168449,
+          "nutrientId": 1008,
+          "sourceRowId": "1361413",
+          "rawAmount": "20",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168449,
+          "nutrientId": 1079,
+          "sourceRowId": "1361393",
+          "rawAmount": "1.1",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168449,
+          "nutrientId": 1093,
+          "sourceRowId": "1361433",
+          "rawAmount": "1",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168463/nutrients",
+      "food": {
+        "id": "usda-168463",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Spinach, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168463",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 23,
+          "protein_g": 2.97,
+          "carbs_g": 3.75,
+          "fat_g": 0.26,
+          "fiber_g": 2.4,
+          "sodium_mg": 70
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168463,
+          "nutrientId": 1003,
+          "sourceRowId": "1362616",
+          "rawAmount": "2.97",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168463,
+          "nutrientId": 1004,
+          "sourceRowId": "1362609",
+          "rawAmount": "0.26",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168463,
+          "nutrientId": 1005,
+          "sourceRowId": "1362549",
+          "rawAmount": "3.75",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168463,
+          "nutrientId": 1008,
+          "sourceRowId": "1362639",
+          "rawAmount": "23",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168463,
+          "nutrientId": 1079,
+          "sourceRowId": "1362623",
+          "rawAmount": "2.4",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168463,
+          "nutrientId": 1093,
+          "sourceRowId": "1362627",
+          "rawAmount": "70",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168483/nutrients",
+      "food": {
+        "id": "usda-168483",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Sweet potato, cooked, baked in skin, flesh, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168483",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 90,
+          "protein_g": 2.01,
+          "carbs_g": 20.71,
+          "fat_g": 0.15,
+          "fiber_g": 3.3,
+          "sodium_mg": 36
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168483,
+          "nutrientId": 1003,
+          "sourceRowId": "1364334",
+          "rawAmount": "2.01",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168483,
+          "nutrientId": 1004,
+          "sourceRowId": "1364310",
+          "rawAmount": "0.15",
+          "qualifiers": {
+            "derivation_id": "43"
+          }
+        },
+        {
+          "fdcId": 168483,
+          "nutrientId": 1005,
+          "sourceRowId": "1364253",
+          "rawAmount": "20.71",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168483,
+          "nutrientId": 1008,
+          "sourceRowId": "1364254",
+          "rawAmount": "90",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168483,
+          "nutrientId": 1079,
+          "sourceRowId": "1364333",
+          "rawAmount": "3.3",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168483,
+          "nutrientId": 1093,
+          "sourceRowId": "1364296",
+          "rawAmount": "36",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168484/nutrients",
+      "food": {
+        "id": "usda-168484",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Sweet potato, cooked, boiled, without skin",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168484",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 76,
+          "protein_g": 1.37,
+          "carbs_g": 17.72,
+          "fat_g": 0.14,
+          "fiber_g": 2.5,
+          "sodium_mg": 27
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168484,
+          "nutrientId": 1003,
+          "sourceRowId": "1364441",
+          "rawAmount": "1.37",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168484,
+          "nutrientId": 1004,
+          "sourceRowId": "1364448",
+          "rawAmount": "0.14",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168484,
+          "nutrientId": 1005,
+          "sourceRowId": "1364345",
+          "rawAmount": "17.72",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168484,
+          "nutrientId": 1008,
+          "sourceRowId": "1364346",
+          "rawAmount": "76",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168484,
+          "nutrientId": 1079,
+          "sourceRowId": "1364445",
+          "rawAmount": "2.5",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168484,
+          "nutrientId": 1093,
+          "sourceRowId": "1364418",
+          "rawAmount": "27",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168486/nutrients",
+      "food": {
+        "id": "usda-168486",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Taro, cooked, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168486",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 142,
+          "protein_g": 0.52,
+          "carbs_g": 34.6,
+          "fat_g": 0.11,
+          "fiber_g": 5.1,
+          "sodium_mg": 15
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168486,
+          "nutrientId": 1003,
+          "sourceRowId": "1364598",
+          "rawAmount": "0.52",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168486,
+          "nutrientId": 1004,
+          "sourceRowId": "1364574",
+          "rawAmount": "0.11",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168486,
+          "nutrientId": 1005,
+          "sourceRowId": "1364631",
+          "rawAmount": "34.6",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168486,
+          "nutrientId": 1008,
+          "sourceRowId": "1364564",
+          "rawAmount": "142",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168486,
+          "nutrientId": 1079,
+          "sourceRowId": "1364600",
+          "rawAmount": "5.1",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168486,
+          "nutrientId": 1093,
+          "sourceRowId": "1364604",
+          "rawAmount": "15",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168878/nutrients",
+      "food": {
+        "id": "usda-168878",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Rice, white, long-grain, regular, enriched, cooked",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168878",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 130,
+          "protein_g": 2.69,
+          "carbs_g": 28.17,
+          "fat_g": 0.28,
+          "fiber_g": 0.4,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168878,
+          "nutrientId": 1003,
+          "sourceRowId": "1395817",
+          "rawAmount": "2.69",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168878,
+          "nutrientId": 1004,
+          "sourceRowId": "1395841",
+          "rawAmount": "0.28",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168878,
+          "nutrientId": 1005,
+          "sourceRowId": "1395842",
+          "rawAmount": "28.17",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168878,
+          "nutrientId": 1008,
+          "sourceRowId": "1395843",
+          "rawAmount": "130",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168878,
+          "nutrientId": 1079,
+          "sourceRowId": "1395793",
+          "rawAmount": "0.4",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 168878,
+          "nutrientId": 1093,
+          "sourceRowId": "1395797",
+          "rawAmount": "1",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168917/nutrients",
+      "food": {
+        "id": "usda-168917",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Quinoa, cooked",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168917",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 120,
+          "protein_g": 4.4,
+          "carbs_g": 21.3,
+          "fat_g": 1.92,
+          "fiber_g": 2.8,
+          "sodium_mg": 7
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168917,
+          "nutrientId": 1003,
+          "sourceRowId": "1398900",
+          "rawAmount": "4.4",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168917,
+          "nutrientId": 1004,
+          "sourceRowId": "1398924",
+          "rawAmount": "1.92",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168917,
+          "nutrientId": 1005,
+          "sourceRowId": "1398957",
+          "rawAmount": "21.3",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168917,
+          "nutrientId": 1008,
+          "sourceRowId": "1398958",
+          "rawAmount": "120",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168917,
+          "nutrientId": 1079,
+          "sourceRowId": "1398910",
+          "rawAmount": "2.8",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168917,
+          "nutrientId": 1093,
+          "sourceRowId": "1398914",
+          "rawAmount": "7",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168928/nutrients",
+      "food": {
+        "id": "usda-168928",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Pasta, cooked, unenriched, without added salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 168928",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 158,
+          "protein_g": 5.8,
+          "carbs_g": 30.86,
+          "fat_g": 0.93,
+          "fiber_g": 1.8,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 168928,
+          "nutrientId": 1003,
+          "sourceRowId": "1399739",
+          "rawAmount": "5.8",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168928,
+          "nutrientId": 1004,
+          "sourceRowId": "1399729",
+          "rawAmount": "0.93",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168928,
+          "nutrientId": 1005,
+          "sourceRowId": "1399756",
+          "rawAmount": "30.86",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168928,
+          "nutrientId": 1008,
+          "sourceRowId": "1399757",
+          "rawAmount": "158",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 168928,
+          "nutrientId": 1079,
+          "sourceRowId": "1399742",
+          "rawAmount": "1.8",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 168928,
+          "nutrientId": 1093,
+          "sourceRowId": "1399743",
+          "rawAmount": "1",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169146/nutrients",
+      "food": {
+        "id": "usda-169146",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Beets, cooked, boiled, drained",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 169146",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 44,
+          "protein_g": 1.68,
+          "carbs_g": 9.96,
+          "fat_g": 0.18,
+          "fiber_g": 2,
+          "sodium_mg": 77
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 169146,
+          "nutrientId": 1003,
+          "sourceRowId": "1417081",
+          "rawAmount": "1.68",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169146,
+          "nutrientId": 1004,
+          "sourceRowId": "1417105",
+          "rawAmount": "0.18",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169146,
+          "nutrientId": 1005,
+          "sourceRowId": "1417106",
+          "rawAmount": "9.96",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169146,
+          "nutrientId": 1008,
+          "sourceRowId": "1417110",
+          "rawAmount": "44",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169146,
+          "nutrientId": 1079,
+          "sourceRowId": "1417131",
+          "rawAmount": "2",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 169146,
+          "nutrientId": 1093,
+          "sourceRowId": "1417086",
+          "rawAmount": "77",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169229/nutrients",
+      "food": {
+        "id": "usda-169229",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Eggplant, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 169229",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 35,
+          "protein_g": 0.83,
+          "carbs_g": 8.73,
+          "fat_g": 0.23,
+          "fiber_g": 2.5,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 169229,
+          "nutrientId": 1003,
+          "sourceRowId": "1425557",
+          "rawAmount": "0.83",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169229,
+          "nutrientId": 1004,
+          "sourceRowId": "1425578",
+          "rawAmount": "0.23",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169229,
+          "nutrientId": 1005,
+          "sourceRowId": "1425545",
+          "rawAmount": "8.73",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169229,
+          "nutrientId": 1008,
+          "sourceRowId": "1425546",
+          "rawAmount": "35",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169229,
+          "nutrientId": 1079,
+          "sourceRowId": "1425559",
+          "rawAmount": "2.5",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169229,
+          "nutrientId": 1093,
+          "sourceRowId": "1425519",
+          "rawAmount": "1",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169261/nutrients",
+      "food": {
+        "id": "usda-169261",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Okra, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 169261",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 22,
+          "protein_g": 1.87,
+          "carbs_g": 4.51,
+          "fat_g": 0.21,
+          "fiber_g": 2.5,
+          "sodium_mg": 6
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 169261,
+          "nutrientId": 1003,
+          "sourceRowId": "1428379",
+          "rawAmount": "1.87",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169261,
+          "nutrientId": 1004,
+          "sourceRowId": "1428323",
+          "rawAmount": "0.21",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169261,
+          "nutrientId": 1005,
+          "sourceRowId": "1428324",
+          "rawAmount": "4.51",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169261,
+          "nutrientId": 1008,
+          "sourceRowId": "1428325",
+          "rawAmount": "22",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169261,
+          "nutrientId": 1079,
+          "sourceRowId": "1428299",
+          "rawAmount": "2.5",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 169261,
+          "nutrientId": 1093,
+          "sourceRowId": "1428303",
+          "rawAmount": "6",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169967/nutrients",
+      "food": {
+        "id": "usda-169967",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Broccoli, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 169967",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 35,
+          "protein_g": 2.38,
+          "carbs_g": 7.18,
+          "fat_g": 0.41,
+          "fiber_g": 3.3,
+          "sodium_mg": 41
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 169967,
+          "nutrientId": 1003,
+          "sourceRowId": "1483773",
+          "rawAmount": "2.38",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 169967,
+          "nutrientId": 1004,
+          "sourceRowId": "1483734",
+          "rawAmount": "0.41",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 169967,
+          "nutrientId": 1005,
+          "sourceRowId": "1483809",
+          "rawAmount": "7.18",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169967,
+          "nutrientId": 1008,
+          "sourceRowId": "1483810",
+          "rawAmount": "35",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169967,
+          "nutrientId": 1079,
+          "sourceRowId": "1483766",
+          "rawAmount": "3.3",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        },
+        {
+          "fdcId": 169967,
+          "nutrientId": 1093,
+          "sourceRowId": "1483770",
+          "rawAmount": "41",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169976/nutrients",
+      "food": {
+        "id": "usda-169976",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Cabbage, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 169976",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 23,
+          "protein_g": 1.27,
+          "carbs_g": 5.51,
+          "fat_g": 0.06,
+          "fiber_g": 1.9,
+          "sodium_mg": 8
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 169976,
+          "nutrientId": 1003,
+          "sourceRowId": "1484583",
+          "rawAmount": "1.27",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 169976,
+          "nutrientId": 1004,
+          "sourceRowId": "1484612",
+          "rawAmount": "0.06",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 169976,
+          "nutrientId": 1005,
+          "sourceRowId": "1484613",
+          "rawAmount": "5.51",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169976,
+          "nutrientId": 1008,
+          "sourceRowId": "1484614",
+          "rawAmount": "23",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169976,
+          "nutrientId": 1079,
+          "sourceRowId": "1484590",
+          "rawAmount": "1.9",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        },
+        {
+          "fdcId": 169976,
+          "nutrientId": 1093,
+          "sourceRowId": "1484663",
+          "rawAmount": "8",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169999/nutrients",
+      "food": {
+        "id": "usda-169999",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Corn, sweet, yellow, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 169999",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 96,
+          "protein_g": 3.41,
+          "carbs_g": 20.98,
+          "fat_g": 1.5,
+          "fiber_g": 2.4,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 169999,
+          "nutrientId": 1003,
+          "sourceRowId": "1486489",
+          "rawAmount": "3.41",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        },
+        {
+          "fdcId": 169999,
+          "nutrientId": 1004,
+          "sourceRowId": "1486474",
+          "rawAmount": "1.5",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        },
+        {
+          "fdcId": 169999,
+          "nutrientId": 1005,
+          "sourceRowId": "1486475",
+          "rawAmount": "20.98",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169999,
+          "nutrientId": 1008,
+          "sourceRowId": "1486476",
+          "rawAmount": "96",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 169999,
+          "nutrientId": 1079,
+          "sourceRowId": "1486497",
+          "rawAmount": "2.4",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        },
+        {
+          "fdcId": 169999,
+          "nutrientId": 1093,
+          "sourceRowId": "1486501",
+          "rawAmount": "1",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170071/nutrients",
+      "food": {
+        "id": "usda-170071",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Yam, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170071",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 118,
+          "protein_g": 1.53,
+          "carbs_g": 27.88,
+          "fat_g": 0.17,
+          "fiber_g": 4.1,
+          "sodium_mg": 9
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170071,
+          "nutrientId": 1003,
+          "sourceRowId": "1492608",
+          "rawAmount": "1.53",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170071,
+          "nutrientId": 1004,
+          "sourceRowId": "1492584",
+          "rawAmount": "0.17",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170071,
+          "nutrientId": 1005,
+          "sourceRowId": "1492572",
+          "rawAmount": "27.88",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170071,
+          "nutrientId": 1008,
+          "sourceRowId": "1492573",
+          "rawAmount": "118",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170071,
+          "nutrientId": 1079,
+          "sourceRowId": "1492610",
+          "rawAmount": "4.1",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170071,
+          "nutrientId": 1093,
+          "sourceRowId": "1492614",
+          "rawAmount": "9",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170072/nutrients",
+      "food": {
+        "id": "usda-170072",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Yam, cooked, boiled, drained, or baked, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170072",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 116,
+          "protein_g": 1.49,
+          "carbs_g": 27.48,
+          "fat_g": 0.14,
+          "fiber_g": 3.9,
+          "sodium_mg": 8
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170072,
+          "nutrientId": 1003,
+          "sourceRowId": "1492676",
+          "rawAmount": "1.49",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170072,
+          "nutrientId": 1004,
+          "sourceRowId": "1492710",
+          "rawAmount": "0.14",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170072,
+          "nutrientId": 1005,
+          "sourceRowId": "1492669",
+          "rawAmount": "27.48",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170072,
+          "nutrientId": 1008,
+          "sourceRowId": "1492670",
+          "rawAmount": "116",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170072,
+          "nutrientId": 1079,
+          "sourceRowId": "1492682",
+          "rawAmount": "3.9",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170072,
+          "nutrientId": 1093,
+          "sourceRowId": "1492686",
+          "rawAmount": "8",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170187/nutrients",
+      "food": {
+        "id": "usda-170187",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Nuts, walnuts, english",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170187",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 654,
+          "protein_g": 15.23,
+          "carbs_g": 13.71,
+          "fat_g": 65.21,
+          "fiber_g": 6.7,
+          "sodium_mg": 2
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170187,
+          "nutrientId": 1003,
+          "sourceRowId": "1501908",
+          "rawAmount": "15.23",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170187,
+          "nutrientId": 1004,
+          "sourceRowId": "1501955",
+          "rawAmount": "65.21",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170187,
+          "nutrientId": 1005,
+          "sourceRowId": "1501868",
+          "rawAmount": "13.71",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170187,
+          "nutrientId": 1008,
+          "sourceRowId": "1501869",
+          "rawAmount": "654",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170187,
+          "nutrientId": 1079,
+          "sourceRowId": "1501915",
+          "rawAmount": "6.7",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170187,
+          "nutrientId": 1093,
+          "sourceRowId": "1501919",
+          "rawAmount": "2",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170287/nutrients",
+      "food": {
+        "id": "usda-170287",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Bulgur, cooked",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170287",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 83,
+          "protein_g": 3.08,
+          "carbs_g": 18.58,
+          "fat_g": 0.24,
+          "fiber_g": 4.5,
+          "sodium_mg": 5
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170287,
+          "nutrientId": 1003,
+          "sourceRowId": "1509802",
+          "rawAmount": "3.08",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170287,
+          "nutrientId": 1004,
+          "sourceRowId": "1509818",
+          "rawAmount": "0.24",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170287,
+          "nutrientId": 1005,
+          "sourceRowId": "1509819",
+          "rawAmount": "18.58",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170287,
+          "nutrientId": 1008,
+          "sourceRowId": "1509820",
+          "rawAmount": "83",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170287,
+          "nutrientId": 1079,
+          "sourceRowId": "1509778",
+          "rawAmount": "4.5",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170287,
+          "nutrientId": 1093,
+          "sourceRowId": "1509782",
+          "rawAmount": "5",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170394/nutrients",
+      "food": {
+        "id": "usda-170394",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Carrots, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170394",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 35,
+          "protein_g": 0.76,
+          "carbs_g": 8.22,
+          "fat_g": 0.18,
+          "fiber_g": 3,
+          "sodium_mg": 58
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170394,
+          "nutrientId": 1003,
+          "sourceRowId": "1520085",
+          "rawAmount": "0.76",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170394,
+          "nutrientId": 1004,
+          "sourceRowId": "1520070",
+          "rawAmount": "0.18",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170394,
+          "nutrientId": 1005,
+          "sourceRowId": "1520136",
+          "rawAmount": "8.22",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170394,
+          "nutrientId": 1008,
+          "sourceRowId": "1520137",
+          "rawAmount": "35",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170394,
+          "nutrientId": 1079,
+          "sourceRowId": "1520090",
+          "rawAmount": "3",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170394,
+          "nutrientId": 1093,
+          "sourceRowId": "1520094",
+          "rawAmount": "58",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170397/nutrients",
+      "food": {
+        "id": "usda-170397",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Cauliflower, cooked, boiled, drained, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170397",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 23,
+          "protein_g": 1.84,
+          "carbs_g": 4.11,
+          "fat_g": 0.45,
+          "fiber_g": 2.3,
+          "sodium_mg": 15
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170397,
+          "nutrientId": 1003,
+          "sourceRowId": "1520367",
+          "rawAmount": "1.84",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170397,
+          "nutrientId": 1004,
+          "sourceRowId": "1520385",
+          "rawAmount": "0.45",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170397,
+          "nutrientId": 1005,
+          "sourceRowId": "1520348",
+          "rawAmount": "4.11",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170397,
+          "nutrientId": 1008,
+          "sourceRowId": "1520349",
+          "rawAmount": "23",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170397,
+          "nutrientId": 1079,
+          "sourceRowId": "1520355",
+          "rawAmount": "2.3",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170397,
+          "nutrientId": 1093,
+          "sourceRowId": "1520359",
+          "rawAmount": "15",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170438/nutrients",
+      "food": {
+        "id": "usda-170438",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Potatoes, boiled, cooked in skin, flesh, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170438",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 87,
+          "protein_g": 1.87,
+          "carbs_g": 20.13,
+          "fat_g": 0.1,
+          "fiber_g": 1.8,
+          "sodium_mg": 4
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170438,
+          "nutrientId": 1003,
+          "sourceRowId": "1523891",
+          "rawAmount": "1.87",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170438,
+          "nutrientId": 1004,
+          "sourceRowId": "1523869",
+          "rawAmount": "0.1",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170438,
+          "nutrientId": 1005,
+          "sourceRowId": "1523833",
+          "rawAmount": "20.13",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170438,
+          "nutrientId": 1008,
+          "sourceRowId": "1523837",
+          "rawAmount": "87",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170438,
+          "nutrientId": 1079,
+          "sourceRowId": "1523893",
+          "rawAmount": "1.8",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 170438,
+          "nutrientId": 1093,
+          "sourceRowId": "1523897",
+          "rawAmount": "4",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170567/nutrients",
+      "food": {
+        "id": "usda-170567",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Nuts, almonds",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 170567",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 579,
+          "protein_g": 21.15,
+          "carbs_g": 21.55,
+          "fat_g": 49.93,
+          "fiber_g": 12.5,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 170567,
+          "nutrientId": 1003,
+          "sourceRowId": "1533832",
+          "rawAmount": "21.15",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170567,
+          "nutrientId": 1004,
+          "sourceRowId": "1533883",
+          "rawAmount": "49.93",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170567,
+          "nutrientId": 1005,
+          "sourceRowId": "1533884",
+          "rawAmount": "21.55",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170567,
+          "nutrientId": 1008,
+          "sourceRowId": "1533885",
+          "rawAmount": "579",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 170567,
+          "nutrientId": 1079,
+          "sourceRowId": "1533838",
+          "rawAmount": "12.5",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 170567,
+          "nutrientId": 1093,
+          "sourceRowId": "1533917",
+          "rawAmount": "1",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171265/nutrients",
+      "food": {
+        "id": "usda-171265",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Milk, whole, 3.25% milkfat, with added vitamin D",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 171265",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 61,
+          "protein_g": 3.15,
+          "carbs_g": 4.8,
+          "fat_g": 3.25,
+          "fiber_g": 0,
+          "sodium_mg": 43
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 171265,
+          "nutrientId": 1003,
+          "sourceRowId": "1595742",
+          "rawAmount": "3.15",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171265,
+          "nutrientId": 1004,
+          "sourceRowId": "1595682",
+          "rawAmount": "3.25",
+          "qualifiers": {
+            "derivation_id": "66"
+          }
+        },
+        {
+          "fdcId": 171265,
+          "nutrientId": 1005,
+          "sourceRowId": "1595708",
+          "rawAmount": "4.8",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171265,
+          "nutrientId": 1008,
+          "sourceRowId": "1595709",
+          "rawAmount": "61",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171265,
+          "nutrientId": 1079,
+          "sourceRowId": "1595725",
+          "rawAmount": "0",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 171265,
+          "nutrientId": 1093,
+          "sourceRowId": "1595737",
+          "rawAmount": "43",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+      "food": {
+        "id": "usda-171287",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Egg, whole, raw, fresh",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 171287",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 143,
+          "protein_g": 12.56,
+          "carbs_g": 0.72,
+          "fat_g": 9.51,
+          "fiber_g": 0,
+          "sodium_mg": 142
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 171287,
+          "nutrientId": 1003,
+          "sourceRowId": "1597683",
+          "rawAmount": "12.56",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171287,
+          "nutrientId": 1004,
+          "sourceRowId": "1597714",
+          "rawAmount": "9.51",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171287,
+          "nutrientId": 1005,
+          "sourceRowId": "1597748",
+          "rawAmount": "0.72",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171287,
+          "nutrientId": 1008,
+          "sourceRowId": "1597626",
+          "rawAmount": "143",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171287,
+          "nutrientId": 1079,
+          "sourceRowId": "1597756",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171287,
+          "nutrientId": 1093,
+          "sourceRowId": "1597691",
+          "rawAmount": "142",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171412/nutrients",
+      "food": {
+        "id": "usda-171412",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Oil, coconut",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 171412",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 892,
+          "protein_g": 0,
+          "carbs_g": 0,
+          "fat_g": 99.06,
+          "fiber_g": 0,
+          "sodium_mg": 0
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 171412,
+          "nutrientId": 1003,
+          "sourceRowId": "1607666",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171412,
+          "nutrientId": 1004,
+          "sourceRowId": "1607675",
+          "rawAmount": "99.06",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171412,
+          "nutrientId": 1005,
+          "sourceRowId": "1607712",
+          "rawAmount": "0",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 171412,
+          "nutrientId": 1008,
+          "sourceRowId": "1607677",
+          "rawAmount": "892",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171412,
+          "nutrientId": 1079,
+          "sourceRowId": "1607717",
+          "rawAmount": "0",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 171412,
+          "nutrientId": 1093,
+          "sourceRowId": "1607720",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "food": {
+        "id": "usda-171413",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Oil, olive, salad or cooking",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 171413",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 884,
+          "protein_g": 0,
+          "carbs_g": 0,
+          "fat_g": 100,
+          "fiber_g": 0,
+          "sodium_mg": 2
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 171413,
+          "nutrientId": 1003,
+          "sourceRowId": "1607794",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171413,
+          "nutrientId": 1004,
+          "sourceRowId": "1607766",
+          "rawAmount": "100",
+          "qualifiers": {
+            "derivation_id": "52"
+          }
+        },
+        {
+          "fdcId": 171413,
+          "nutrientId": 1005,
+          "sourceRowId": "1607767",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171413,
+          "nutrientId": 1008,
+          "sourceRowId": "1607768",
+          "rawAmount": "884",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171413,
+          "nutrientId": 1079,
+          "sourceRowId": "1607828",
+          "rawAmount": "0",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 171413,
+          "nutrientId": 1093,
+          "sourceRowId": "1607791",
+          "rawAmount": "2",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171477/nutrients",
+      "food": {
+        "id": "usda-171477",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 171477",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 165,
+          "protein_g": 31.02,
+          "carbs_g": 0,
+          "fat_g": 3.57,
+          "fiber_g": 0,
+          "sodium_mg": 74
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 171477,
+          "nutrientId": 1003,
+          "sourceRowId": "1613048",
+          "rawAmount": "31.02",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 171477,
+          "nutrientId": 1004,
+          "sourceRowId": "1613018",
+          "rawAmount": "3.57",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 171477,
+          "nutrientId": 1005,
+          "sourceRowId": "1613019",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 171477,
+          "nutrientId": 1008,
+          "sourceRowId": "1613020",
+          "rawAmount": "165",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171477,
+          "nutrientId": 1079,
+          "sourceRowId": "1613050",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 171477,
+          "nutrientId": 1093,
+          "sourceRowId": "1613054",
+          "rawAmount": "74",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171496/nutrients",
+      "food": {
+        "id": "usda-171496",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Turkey, whole, breast, meat only, cooked, roasted",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 171496",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 147,
+          "protein_g": 30.13,
+          "carbs_g": 0,
+          "fat_g": 2.08,
+          "fiber_g": 0,
+          "sodium_mg": 99
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 171496,
+          "nutrientId": 1003,
+          "sourceRowId": "1615211",
+          "rawAmount": "30.13",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171496,
+          "nutrientId": 1004,
+          "sourceRowId": "1615213",
+          "rawAmount": "2.08",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 171496,
+          "nutrientId": 1005,
+          "sourceRowId": "1615270",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 171496,
+          "nutrientId": 1008,
+          "sourceRowId": "1615214",
+          "rawAmount": "147",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 171496,
+          "nutrientId": 1079,
+          "sourceRowId": "1615268",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 171496,
+          "nutrientId": 1093,
+          "sourceRowId": "1615182",
+          "rawAmount": "99",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172182/nutrients",
+      "food": {
+        "id": "usda-172182",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Cheese, cottage, lowfat, 2% milkfat",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 172182",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 81,
+          "protein_g": 10.45,
+          "carbs_g": 4.76,
+          "fat_g": 2.27,
+          "fiber_g": 0,
+          "sodium_mg": 308
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 172182,
+          "nutrientId": 1003,
+          "sourceRowId": "1674560",
+          "rawAmount": "10.45",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 172182,
+          "nutrientId": 1004,
+          "sourceRowId": "1674513",
+          "rawAmount": "2.27",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 172182,
+          "nutrientId": 1005,
+          "sourceRowId": "1674514",
+          "rawAmount": "4.76",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172182,
+          "nutrientId": 1008,
+          "sourceRowId": "1674515",
+          "rawAmount": "81",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172182,
+          "nutrientId": 1079,
+          "sourceRowId": "1674606",
+          "rawAmount": "0",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 172182,
+          "nutrientId": 1093,
+          "sourceRowId": "1674600",
+          "rawAmount": "308",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172388/nutrients",
+      "food": {
+        "id": "usda-172388",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 172388",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 179,
+          "protein_g": 24.76,
+          "carbs_g": 0,
+          "fat_g": 8.15,
+          "fiber_g": 0,
+          "sodium_mg": 106
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 172388,
+          "nutrientId": 1003,
+          "sourceRowId": "1691030",
+          "rawAmount": "24.76",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 172388,
+          "nutrientId": 1004,
+          "sourceRowId": "1691063",
+          "rawAmount": "8.15",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 172388,
+          "nutrientId": 1005,
+          "sourceRowId": "1691133",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 172388,
+          "nutrientId": 1008,
+          "sourceRowId": "1691089",
+          "rawAmount": "179",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172388,
+          "nutrientId": 1079,
+          "sourceRowId": "1691136",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 172388,
+          "nutrientId": 1093,
+          "sourceRowId": "1691027",
+          "rawAmount": "106",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172421/nutrients",
+      "food": {
+        "id": "usda-172421",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Lentils, mature seeds, cooked, boiled, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 172421",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 116,
+          "protein_g": 9.02,
+          "carbs_g": 20.13,
+          "fat_g": 0.38,
+          "fiber_g": 7.9,
+          "sodium_mg": 2
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 172421,
+          "nutrientId": 1003,
+          "sourceRowId": "1693807",
+          "rawAmount": "9.02",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 172421,
+          "nutrientId": 1004,
+          "sourceRowId": "1693834",
+          "rawAmount": "0.38",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 172421,
+          "nutrientId": 1005,
+          "sourceRowId": "1693799",
+          "rawAmount": "20.13",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172421,
+          "nutrientId": 1008,
+          "sourceRowId": "1693800",
+          "rawAmount": "116",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172421,
+          "nutrientId": 1079,
+          "sourceRowId": "1693809",
+          "rawAmount": "7.9",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 172421,
+          "nutrientId": 1093,
+          "sourceRowId": "1693813",
+          "rawAmount": "2",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172429/nutrients",
+      "food": {
+        "id": "usda-172429",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Peas, split, mature seeds, cooked, boiled, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 172429",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 118,
+          "protein_g": 8.34,
+          "carbs_g": 21.1,
+          "fat_g": 0.39,
+          "fiber_g": 8.3,
+          "sodium_mg": 2
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 172429,
+          "nutrientId": 1003,
+          "sourceRowId": "1694460",
+          "rawAmount": "8.34",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 172429,
+          "nutrientId": 1004,
+          "sourceRowId": "1694462",
+          "rawAmount": "0.39",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 172429,
+          "nutrientId": 1005,
+          "sourceRowId": "1694425",
+          "rawAmount": "21.1",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172429,
+          "nutrientId": 1008,
+          "sourceRowId": "1694426",
+          "rawAmount": "118",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172429,
+          "nutrientId": 1079,
+          "sourceRowId": "1694453",
+          "rawAmount": "8.3",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 172429,
+          "nutrientId": 1093,
+          "sourceRowId": "1694457",
+          "rawAmount": "2",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172688/nutrients",
+      "food": {
+        "id": "usda-172688",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Bread, whole-wheat, commercially prepared",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 172688",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 252,
+          "protein_g": 12.45,
+          "carbs_g": 42.71,
+          "fat_g": 3.5,
+          "fiber_g": 6,
+          "sodium_mg": 455
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 172688,
+          "nutrientId": 1003,
+          "sourceRowId": "1715490",
+          "rawAmount": "12.45",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 172688,
+          "nutrientId": 1004,
+          "sourceRowId": "1715444",
+          "rawAmount": "3.5",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 172688,
+          "nutrientId": 1005,
+          "sourceRowId": "1715445",
+          "rawAmount": "42.71",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172688,
+          "nutrientId": 1008,
+          "sourceRowId": "1715446",
+          "rawAmount": "252",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 172688,
+          "nutrientId": 1079,
+          "sourceRowId": "1715498",
+          "rawAmount": "6",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 172688,
+          "nutrientId": 1093,
+          "sourceRowId": "1715502",
+          "rawAmount": "455",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
+      "food": {
+        "id": "usda-173424",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Egg, whole, cooked, hard-boiled",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 173424",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 155,
+          "protein_g": 12.58,
+          "carbs_g": 1.12,
+          "fat_g": 10.61,
+          "fiber_g": 0,
+          "sodium_mg": 124
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 173424,
+          "nutrientId": 1003,
+          "sourceRowId": "1777860",
+          "rawAmount": "12.58",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173424,
+          "nutrientId": 1004,
+          "sourceRowId": "1777904",
+          "rawAmount": "10.61",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173424,
+          "nutrientId": 1005,
+          "sourceRowId": "1777905",
+          "rawAmount": "1.12",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 173424,
+          "nutrientId": 1008,
+          "sourceRowId": "1777847",
+          "rawAmount": "155",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 173424,
+          "nutrientId": 1079,
+          "sourceRowId": "1777845",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 173424,
+          "nutrientId": 1093,
+          "sourceRowId": "1777865",
+          "rawAmount": "124",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173735/nutrients",
+      "food": {
+        "id": "usda-173735",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Beans, black, mature seeds, cooked, boiled, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 173735",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 132,
+          "protein_g": 8.86,
+          "carbs_g": 23.71,
+          "fat_g": 0.54,
+          "fiber_g": 8.7,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 173735,
+          "nutrientId": 1003,
+          "sourceRowId": "1802380",
+          "rawAmount": "8.86",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173735,
+          "nutrientId": 1004,
+          "sourceRowId": "1802376",
+          "rawAmount": "0.54",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173735,
+          "nutrientId": 1005,
+          "sourceRowId": "1802377",
+          "rawAmount": "23.71",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 173735,
+          "nutrientId": 1008,
+          "sourceRowId": "1802378",
+          "rawAmount": "132",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 173735,
+          "nutrientId": 1079,
+          "sourceRowId": "1802382",
+          "rawAmount": "8.7",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173735,
+          "nutrientId": 1093,
+          "sourceRowId": "1802386",
+          "rawAmount": "1",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173757/nutrients",
+      "food": {
+        "id": "usda-173757",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 173757",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 164,
+          "protein_g": 8.86,
+          "carbs_g": 27.42,
+          "fat_g": 2.59,
+          "fiber_g": 7.6,
+          "sodium_mg": 7
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 173757,
+          "nutrientId": 1003,
+          "sourceRowId": "1804186",
+          "rawAmount": "8.86",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173757,
+          "nutrientId": 1004,
+          "sourceRowId": "1804172",
+          "rawAmount": "2.59",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173757,
+          "nutrientId": 1005,
+          "sourceRowId": "1804149",
+          "rawAmount": "27.42",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 173757,
+          "nutrientId": 1008,
+          "sourceRowId": "1804150",
+          "rawAmount": "164",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 173757,
+          "nutrientId": 1079,
+          "sourceRowId": "1804118",
+          "rawAmount": "7.6",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 173757,
+          "nutrientId": 1093,
+          "sourceRowId": "1804183",
+          "rawAmount": "7",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/174030/nutrients",
+      "food": {
+        "id": "usda-174030",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Beef, ground, 90% lean meat / 10% fat, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 174030",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 176,
+          "protein_g": 20,
+          "carbs_g": 0,
+          "fat_g": 10,
+          "fiber_g": 0,
+          "sodium_mg": 66
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 174030,
+          "nutrientId": 1003,
+          "sourceRowId": "1825838",
+          "rawAmount": "20",
+          "qualifiers": {
+            "derivation_id": "3"
+          }
+        },
+        {
+          "fdcId": 174030,
+          "nutrientId": 1004,
+          "sourceRowId": "1825826",
+          "rawAmount": "10",
+          "qualifiers": {
+            "derivation_id": "3"
+          }
+        },
+        {
+          "fdcId": 174030,
+          "nutrientId": 1005,
+          "sourceRowId": "1825827",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 174030,
+          "nutrientId": 1008,
+          "sourceRowId": "1825870",
+          "rawAmount": "176",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 174030,
+          "nutrientId": 1079,
+          "sourceRowId": "1825841",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 174030,
+          "nutrientId": 1093,
+          "sourceRowId": "1825845",
+          "rawAmount": "66",
+          "qualifiers": {
+            "derivation_id": "3"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/174031/nutrients",
+      "food": {
+        "id": "usda-174031",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Beef, ground, 90% lean meat / 10% fat, patty, cooked, broiled",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 174031",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 217,
+          "protein_g": 26.11,
+          "carbs_g": 0,
+          "fat_g": 11.75,
+          "fiber_g": 0,
+          "sodium_mg": 68
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 174031,
+          "nutrientId": 1003,
+          "sourceRowId": "1825928",
+          "rawAmount": "26.11",
+          "qualifiers": {
+            "derivation_id": "3"
+          }
+        },
+        {
+          "fdcId": 174031,
+          "nutrientId": 1004,
+          "sourceRowId": "1825971",
+          "rawAmount": "11.75",
+          "qualifiers": {
+            "derivation_id": "3"
+          }
+        },
+        {
+          "fdcId": 174031,
+          "nutrientId": 1005,
+          "sourceRowId": "1825944",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 174031,
+          "nutrientId": 1008,
+          "sourceRowId": "1825963",
+          "rawAmount": "217",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 174031,
+          "nutrientId": 1079,
+          "sourceRowId": "1825931",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 174031,
+          "nutrientId": 1093,
+          "sourceRowId": "1825935",
+          "rawAmount": "68",
+          "qualifiers": {
+            "derivation_id": "3"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/174924/nutrients",
+      "food": {
+        "id": "usda-174924",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Bread, white, commercially prepared (includes soft bread crumbs)",
+        "state": "as-sold",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 174924",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 266,
+          "protein_g": 8.85,
+          "carbs_g": 49.42,
+          "fat_g": 3.33,
+          "fiber_g": 2.7,
+          "sodium_mg": 490
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 174924,
+          "nutrientId": 1003,
+          "sourceRowId": "1898829",
+          "rawAmount": "8.85",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 174924,
+          "nutrientId": 1004,
+          "sourceRowId": "1898818",
+          "rawAmount": "3.33",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 174924,
+          "nutrientId": 1005,
+          "sourceRowId": "1898819",
+          "rawAmount": "49.42",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 174924,
+          "nutrientId": 1008,
+          "sourceRowId": "1898820",
+          "rawAmount": "266",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 174924,
+          "nutrientId": 1079,
+          "sourceRowId": "1898817",
+          "rawAmount": "2.7",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 174924,
+          "nutrientId": 1093,
+          "sourceRowId": "1898834",
+          "rawAmount": "490",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175167/nutrients",
+      "food": {
+        "id": "usda-175167",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Fish, salmon, Atlantic, farmed, raw",
+        "state": "raw",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 175167",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 208,
+          "protein_g": 20.42,
+          "carbs_g": 0,
+          "fat_g": 13.42,
+          "fiber_g": 0,
+          "sodium_mg": 59
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 175167,
+          "nutrientId": 1003,
+          "sourceRowId": "1918132",
+          "rawAmount": "20.42",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 175167,
+          "nutrientId": 1004,
+          "sourceRowId": "1918098",
+          "rawAmount": "13.42",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 175167,
+          "nutrientId": 1005,
+          "sourceRowId": "1918165",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 175167,
+          "nutrientId": 1008,
+          "sourceRowId": "1918084",
+          "rawAmount": "208",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175167,
+          "nutrientId": 1079,
+          "sourceRowId": "1918162",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 175167,
+          "nutrientId": 1093,
+          "sourceRowId": "1918141",
+          "rawAmount": "59",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175168/nutrients",
+      "food": {
+        "id": "usda-175168",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 175168",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 206,
+          "protein_g": 22.1,
+          "carbs_g": 0,
+          "fat_g": 12.35,
+          "fiber_g": 0,
+          "sodium_mg": 61
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 175168,
+          "nutrientId": 1003,
+          "sourceRowId": "1918224",
+          "rawAmount": "22.1",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 175168,
+          "nutrientId": 1004,
+          "sourceRowId": "1918222",
+          "rawAmount": "12.35",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 175168,
+          "nutrientId": 1005,
+          "sourceRowId": "1918223",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 175168,
+          "nutrientId": 1008,
+          "sourceRowId": "1918253",
+          "rawAmount": "206",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175168,
+          "nutrientId": 1079,
+          "sourceRowId": "1918245",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 175168,
+          "nutrientId": 1093,
+          "sourceRowId": "1918249",
+          "rawAmount": "61",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175177/nutrients",
+      "food": {
+        "id": "usda-175177",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Fish, tilapia, cooked, dry heat",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 175177",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 128,
+          "protein_g": 26.15,
+          "carbs_g": 0,
+          "fat_g": 2.65,
+          "fiber_g": 0,
+          "sodium_mg": 56
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 175177,
+          "nutrientId": 1003,
+          "sourceRowId": "1919008",
+          "rawAmount": "26.15",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 175177,
+          "nutrientId": 1004,
+          "sourceRowId": "1919046",
+          "rawAmount": "2.65",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        },
+        {
+          "fdcId": 175177,
+          "nutrientId": 1005,
+          "sourceRowId": "1919047",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175177,
+          "nutrientId": 1008,
+          "sourceRowId": "1919048",
+          "rawAmount": "128",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175177,
+          "nutrientId": 1079,
+          "sourceRowId": "1919012",
+          "rawAmount": "0",
+          "qualifiers": {
+            "derivation_id": "68"
+          }
+        },
+        {
+          "fdcId": 175177,
+          "nutrientId": 1093,
+          "sourceRowId": "1919016",
+          "rawAmount": "56",
+          "qualifiers": {
+            "derivation_id": "1"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175194/nutrients",
+      "food": {
+        "id": "usda-175194",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Beans, kidney, red, mature seeds, cooked, boiled, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 175194",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 127,
+          "protein_g": 8.67,
+          "carbs_g": 22.8,
+          "fat_g": 0.5,
+          "fiber_g": 7.4,
+          "sodium_mg": 2
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 175194,
+          "nutrientId": 1003,
+          "sourceRowId": "1920438",
+          "rawAmount": "8.67",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 175194,
+          "nutrientId": 1004,
+          "sourceRowId": "1920414",
+          "rawAmount": "0.5",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 175194,
+          "nutrientId": 1005,
+          "sourceRowId": "1920403",
+          "rawAmount": "22.8",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175194,
+          "nutrientId": 1008,
+          "sourceRowId": "1920404",
+          "rawAmount": "127",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175194,
+          "nutrientId": 1079,
+          "sourceRowId": "1920440",
+          "rawAmount": "7.4",
+          "qualifiers": {}
+        },
+        {
+          "fdcId": 175194,
+          "nutrientId": 1093,
+          "sourceRowId": "1920444",
+          "rawAmount": "2",
+          "qualifiers": {}
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
+    },
+    {
+      "status": "hold-for-record-review",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175200/nutrients",
+      "food": {
+        "id": "usda-175200",
+        "version": "2018-04-2019-04-01-e1008",
+        "name": "Beans, pinto, mature seeds, cooked, boiled, without salt",
+        "state": "cooked",
+        "source": {
+          "kind": "reference",
+          "record": "USDA FDC 175200",
+          "revision": "SR Legacy 2018-04 published 2019-04-01 energy 1008"
+        },
+        "basisGrams": 100,
+        "nutrients": {
+          "kcal": 143,
+          "protein_g": 9.01,
+          "carbs_g": 26.22,
+          "fat_g": 0.65,
+          "fiber_g": 9,
+          "sodium_mg": 1
+        },
+        "portions": []
+      },
+      "releaseAdmission": false,
+      "reviewStatus": "hold",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "USDA FoodData Central SR Legacy April 2018",
+      "archiveSourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "sourceAcquisitionRun": 48838277754,
+      "sourceEvidence": [
+        {
+          "fdcId": 175200,
+          "nutrientId": 1003,
+          "sourceRowId": "1920986",
+          "rawAmount": "9.01",
+          "qualifiers": {
+            "derivation_id": "43"
+          }
+        },
+        {
+          "fdcId": 175200,
+          "nutrientId": 1004,
+          "sourceRowId": "1920977",
+          "rawAmount": "0.65",
+          "qualifiers": {
+            "derivation_id": "43"
+          }
+        },
+        {
+          "fdcId": 175200,
+          "nutrientId": 1005,
+          "sourceRowId": "1920920",
+          "rawAmount": "26.22",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175200,
+          "nutrientId": 1008,
+          "sourceRowId": "1920921",
+          "rawAmount": "143",
+          "qualifiers": {
+            "derivation_id": "49"
+          }
+        },
+        {
+          "fdcId": 175200,
+          "nutrientId": 1079,
+          "sourceRowId": "1920981",
+          "rawAmount": "9",
+          "qualifiers": {
+            "derivation_id": "42"
+          }
+        },
+        {
+          "fdcId": 175200,
+          "nutrientId": 1093,
+          "sourceRowId": "1920985",
+          "rawAmount": "1",
+          "qualifiers": {
+            "derivation_id": "43"
+          }
+        }
+      ],
+      "mappingNote": "Official generic 100 g reference with stated preparation; historical identity and portion not inferred. Hold for independent review and source admission."
     }
   ]
 }
