@@ -38,3 +38,9 @@ const result=decision({owner,expectedBundleRevision:0,command:{type:"diary",acti
 assert.equal(result.ok,false);assert.equal(storage.get("bfit-nutrition-v1:"+owner),value);assert.equal(storage.get("workout-sentinel"),"unchanged");
 assert.equal(decodeBundle(value,owner).nutrition.diary.entries.length,lo);
 console.log("MIXED HISTORY CAPACITY "+JSON.stringify({entries:lo,approxDaysAtFiveEntriesPerDay:lo/5,bytes:new TextEncoder().encode(value).length,rejectedSaveMs:performance.now()-start,existingRecordsPreserved:true,scope:"Synthetic adapter boundary only"}));
+
+import {nutritionCapacity} from "./nutrition-local-adapter.mjs";
+assert.equal(nutritionCapacity(emptyBundle(owner),owner).level,"normal");
+assert.equal(nutritionCapacity(makeHistory(Math.floor(lo*0.8)),owner).level,"approaching");
+assert.equal(nutritionCapacity(atLimit,owner).level,"near-limit");
+console.log("PASS local capacity advisory thresholds");
