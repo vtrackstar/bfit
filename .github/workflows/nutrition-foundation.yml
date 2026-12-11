@@ -52,6 +52,7 @@ jobs:
           node technical/nutrition/historical-generic-review.test.mjs
           node technical/nutrition/catalog-review-plan.test.mjs
           node technical/nutrition/catalog-composition-review.test.mjs
+          node technical/nutrition/usda-live-test-review.mjs
           node --check technical/nutrition/coach-share-preview.mjs
           node --check technical/nutrition/reminder-settings-preview.mjs
   browser-preview:
