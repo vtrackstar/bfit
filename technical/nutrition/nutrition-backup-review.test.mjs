@@ -20,3 +20,9 @@ const extra=JSON.parse(raw);extra.payload.version=2;await assert.rejects(inspect
 const tampered=JSON.parse(raw);const bundle=JSON.parse(tampered.payload.bundle);bundle.nutrition.diary.entries[0].item.nutrients.kcal=1;tampered.payload.bundle=JSON.stringify(bundle);tampered.sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(tampered.payload)))),v=>v.toString(16).padStart(2,"0")).join("");await assert.rejects(inspectBackup(JSON.stringify(tampered),owner),/noncanonical/);
 assert.equal(b.nutrition.diary.entries.length,2);assert.equal(a.nutrition.diary.entries[0].item.text,"Sample meal");
 console.log("17 backup review assertions passed; no restore or identity authority");
+
+const favorite=transition(a,owner,a.revision,{type:"favorite",id:"sample-rice",version:"v1",value:true},{foodRefs:[{id:"sample-rice",version:"v1"}]});
+const favoriteRaw=await createBackup(favorite,owner);
+assert.equal((await inspectBackup(favoriteRaw,owner,favorite)).favorites,1);
+assert.equal((await inspectBackup(raw,owner)).favorites,0);
+assert.equal((await inspectBackup(favoriteRaw,owner,a)).status,"newer-copy-review-required");
