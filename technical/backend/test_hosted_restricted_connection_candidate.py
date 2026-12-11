@@ -35,3 +35,5 @@ class RestrictedConnectionConfig(unittest.TestCase):
             oversized=b"x"*65537
             p.write_bytes(oversized)
             with self.assertRaises(Hold):config(host,p,hashlib.sha256(oversized).hexdigest(),"x"*40)
+
+# Owner-authorized read-only qualification trigger; no change to connection code.
