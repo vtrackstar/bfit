@@ -1,0 +1,75 @@
+"""Exercise template-aware optional fields and durable draft/replay on the isolated variant."""
+import os,sys,tempfile,threading,json
+from pathlib import Path
+from build_focused_workout import build
+from playwright.sync_api import sync_playwright,expect
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp);variant=root/"runtime";build(variant)
+    sys.path.insert(0,str(variant))
+    from durable_workspace_server_fixture import create_server
+    from check_expanded_athletic_offline_browser import seed,DATE
+    server,journal,token=create_server(root/"ux.sqlite",fictional=True)
+    seed(journal,token);version=journal.read(token)["version"]
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    try:
+        with sync_playwright() as p:
+            engine=os.environ.get("BFIT_BROWSER","chromium");browser=getattr(p,engine).launch()
+            ctx=browser.new_context(viewport={"width":390,"height":844});page=ctx.new_page()
+            click=lambda name:page.get_by_role("button",name=name,exact=True).click()
+            message=lambda value:expect(page.locator("#message")).to_have_text(value,timeout=20000)
+            page.goto(f"http://127.0.0.1:{server.server_port}/");message("Saved records loaded.")
+            click("Prepare offline opening");expect(page.locator("#shell-status")).to_have_text("Offline opening prepared on this browser.")
+            page.get_by_label("Sample date").select_option(DATE);message("Saved records loaded.")
+            click("Download training day for offline logging")
+            nav=page.get_by_role("group",name="Downloaded training sessions")
+            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            click("Start this session");message("Workout entry saved locally.")
+            steps=page.locator(".complex-workout-step")
+            assert steps.count()>1 and steps.locator(":scope[open]").count()==1
+            assert page.get_by_label("Complex reps 1",exact=True).is_visible()
+            assert not page.get_by_label("Complex reps 2",exact=True).is_visible()
+            form=page.get_by_role("form",name="Result for step 1")
+            optional=form.locator(".focused-advanced")
+            assert optional.count()==1 and optional.get_attribute("open") is None
+            assert not page.get_by_label("Complex rpe 1",exact=True).is_visible()
+            assert page.get_by_label("Complex strength_direct_set 1",exact=True).is_visible()
+            optional.locator("summary").focus();page.keyboard.press("Enter")
+            expect(page.get_by_label("Complex rpe 1",exact=True)).to_be_visible()
+            page.get_by_label("Complex reps 1",exact=True).fill("8")
+            page.get_by_label("Complex rpe 1",exact=True).fill("7")
+            optional.locator("summary").click()
+            assert not page.get_by_label("Complex rpe 1",exact=True).is_visible()
+            click("Save unfinished entry 1");message("Unfinished entry saved locally.")
+            page.reload();nav=page.get_by_role("group",name="Downloaded training sessions")
+            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            expect(page.get_by_label("Complex reps 1",exact=True)).to_have_value("8")
+            expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
+            assert page.get_by_label("Complex rpe 1",exact=True).is_visible()
+            if engine=="webkit":server.fixture_service_unavailable=True
+            else:server.fixture_network_available=False;ctx.set_offline(True)
+            page.reload();nav=page.get_by_role("group",name="Downloaded training sessions")
+            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
+            page.get_by_label("Complex strength_direct_set 1",exact=True).fill("1")
+            click("Save complex result 1");message("Workout entry saved locally.")
+            assert page.get_by_label("Complex reps 2",exact=True).is_visible()
+            assert journal.read(token)["version"]==version
+            for width in (320,390,768,1366):
+                page.set_viewport_size({"width":width,"height":844})
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            page.set_viewport_size({"width":390,"height":844})
+            metrics=page.evaluate("""()=>({visible:[...document.querySelectorAll('button,input,select,summary')].filter(e=>e.checkVisibility()).length,height:document.documentElement.scrollHeight})""")
+            out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)
+            page.screenshot(path=str(out/(engine+"-focused-strength.png")),full_page=True)
+            server.fixture_network_available=True;server.fixture_service_unavailable=False
+            if engine!="webkit":ctx.set_offline(False)
+            click("Reconnect and reopen")
+            click("Confirm and synchronize training day");message("Training day synchronized.")
+            report=journal.report(token,date=DATE)
+            assert journal.read(token)["version"]==version+2
+            assert len(report["ledger"]["attemptHeads"])==1
+            print("FOCUSED_WORKOUT_UX_PASS "+json.dumps({"engine":engine,"metrics":metrics,"draftRecovered":True,"replay":True,"releaseAdmission":False}))
+            ctx.close();browser.close()
+    finally:
+        server.fixture_network_available=True;server.fixture_service_unavailable=False
+        server.shutdown();server.server_close();thread.join(timeout=5)

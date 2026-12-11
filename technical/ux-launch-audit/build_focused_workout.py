@@ -1,0 +1,52 @@
+"""Isolated presentation experiment; preserve the exact source and all data contracts."""
+import hashlib,json,shutil
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+SOURCE=ROOT/"technical/advanced-tracking"
+def patch(s,a,b):
+    if s.count(a)!=1:raise ValueError("presentation anchor drift: "+a[:60])
+    return s.replace(a,b)
+def build(dest):
+    dest=Path(dest)
+    m=json.loads((ROOT/"technical/backend/advanced-workout-runtime-manifest.json").read_text())
+    assert m["productionAdmission"] is False and m["sourceCommit"]=="35793e5feb085106e4875ae6acee93d96a650d5e"
+    for name,digest in m["files"].items():
+        raw=(ROOT/name).read_bytes()
+        assert hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()==digest,name
+    shutil.copytree(SOURCE,dest,ignore=shutil.ignore_patterns("__pycache__"))
+    p=dest/"complex-offline-ui.fixture.mjs";s=p.read_text()
+    s=patch(s,"' commands acknowledged'","' workout entries synced'")
+    s=patch(s,"' bouts recorded locally'","' efforts saved on this device'")
+    s=patch(s,"'Qualifying strength set (0 or 1)'","'Count toward strength training (0 or 1)'")
+    s=patch(s,"'Qualifying hypertrophy set (0 or 1)'","'Count toward muscle-building training (0 or 1)'")
+    s=patch(s," const section=el('section');", """ const section=el('section',null,{class:'focused-session'});
+ const first=s.sequence.findIndex(t=>!c.some(x=>x.type==='record'&&x.lineId===t.lineId&&x.bout===t.bout));
+ const recorded=c.filter(x=>x.type==='record').length;
+ section.append(el('p',recorded+' of '+s.sequence.length+' efforts recorded',{class:'focused-progress'}));""")
+    s=patch(s,"  const step=el('section',null,{class:'complex-workout-step'});step.append(el('h4','Step '+(i+1)+' · '+l.raw),el('p',l.basis+' · bout '+t.bout+(t.round?' · round '+t.round:'')));", """  const step=el('details',null,{class:'complex-workout-step'});
+  step.open=i===first&&!closed&&started&&!locked&&!paused||!!draft;
+  step.append(el('summary','Step '+(i+1)+' · '+l.raw+(r?' · Saved':draft?' · Draft saved':'')),el('p',l.basis+' · effort '+t.bout+(t.round?' · round '+t.round:'')));""")
+    s=patch(s,"   const inputs=fields.map(x=>{", """   // The reviewed template is authoritative. Only explicitly optional,
+   // familiar extra metrics are tucked away. Unknown and required stay visible.
+   const extraKeys=new Set(['rpe','heart_rate','wind','rest','run_in','approach_steps','timed_zone']);
+   const extra=el('details',null,{class:'focused-advanced'});
+   const optional=fields.filter(x=>x.required===false&&extraKeys.has(x.key));
+   extra.append(el('summary','Advanced options ('+optional.length+' optional measurements)'));
+   extra.append(el('p','Show extra tracking if useful. Leaving these blank does not record a zero.'));
+   if(optional.some(x=>draft?.values[x.key]!==undefined&&draft.values[x.key]!==''))extra.open=true;
+   const inputs=fields.map(x=>{""")
+    s=patch(s,"lab.append(v);f.append(lab);return [x.key,v];});","lab.append(v);(optional.includes(x)?extra:f).append(lab);return [x.key,v];});\n   if(optional.length)f.append(extra);")
+    s=patch(s,"   if(timerStore)mountOfflineTimer({section:step,", """   if(timerStore){const timer=el('details',null,{class:'focused-timer'});timer.append(el('summary','Optional timer'));step.append(timer);mountOfflineTimer({section:timer,""")
+    s=patch(s,"allowDelete:false});","allowDelete:false});}")
+    # Keep original submit handlers, all inputs and all commands. Do not
+    # automatically close an expanded step (unsaved text stays in its DOM).
+    p.write_text(s)
+    css=dest/"unified-workout.fixture.css"
+    css.write_text(css.read_text()+"""
+:root{color-scheme:dark;--paper:#0e151b;--ink:#eff5f9;--muted:#b7c7d4;--edge:#425464;--accent:#b5eacb;--on:#123c29}
+body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{border:1px solid var(--edge);border-radius:10px;margin:8px 0;padding:8px 12px}.complex-workout-step>summary{font-weight:650}.focused-advanced,.focused-timer{grid-column:1/-1;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;margin:6px 0}.focused-advanced summary,.focused-timer summary{color:var(--accent);font-weight:650}.focused-advanced label{margin:8px 0}.focused-progress{font-weight:700;color:var(--accent)}.complex-result-form button[type=submit]{background:var(--accent);color:var(--on);font-weight:700}.complex-session-nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.complex-session-choice button{font-size:.875rem}
+""")
+    changed={p.name,css.name}
+    for file in SOURCE.iterdir():
+        if file.is_file() and file.name not in changed:assert file.read_bytes()==(dest/file.name).read_bytes(),file.name
+    print("FOCUSED_PRESENTATION_BUILD_PASS; original_runtime_unchanged=true; fixture_only=true")
