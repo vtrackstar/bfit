@@ -20,11 +20,12 @@ export function createHostedMixedWorkoutReview({publishableKey,fetcher=fetch,clo
  return async (authorization,request)=>{
   try{
    if(!exact(request,["batchId","baseRevision","baseDigest","commands"])||!ID.test(request.batchId??"")||!int(request.baseRevision)||!HEX.test(request.baseDigest??"")||!Array.isArray(request.commands)||request.commands.length<1||request.commands.length>100||bytes(request).length>1048576)return HOLD();
+   request=structuredClone(request);
    const bound=await getContext(authorization,qaAccount);if(!bound||bound.context.subject!==qaSubject)return HOLD();
    const first=bound.context;
    const snapshot=await loadVerifiedHead({account:qaAccount,subject:qaSubject,session:first.session,identityRevision:first.identityRevision,consentRevision:first.consentRevision,consentEpoch:first.consentEpoch});
    if(!exact(snapshot,["account","subject","generation","revision","digest","state"])||snapshot.account!==qaAccount||snapshot.subject!==qaSubject||!int(snapshot.generation)||snapshot.revision!==request.baseRevision||snapshot.digest!==request.baseDigest)return HOLD();
-   const s=snapshot.state;
+   const s=structuredClone(snapshot.state);
    if(!exact(s,["format","scope","generation","revision","native","advanced"])||s.format!==1||s.revision!==snapshot.revision||s.generation!==snapshot.generation||!Array.isArray(s.native)||!Array.isArray(s.advanced)||s.advanced.length+request.commands.length>1000||bytes(s).length>4194304||await hash(s)!==snapshot.digest)return HOLD();
    const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await hash(["bfit-workspace-scope-v1",qaAccount,s.generation])).slice(0,48),epoch:1};
    if(!same(s.scope,scope))return HOLD();
@@ -41,11 +42,12 @@ export function createHostedMixedWorkoutReview({publishableKey,fetcher=fetch,clo
    if(report.status!=="fixture-workspace-report"||report.trainingAuthorized!==false||report.version!==history.length)return HOLD();
    const next={...s,revision:s.revision+request.commands.length,advanced:history};
    if(!int(next.revision)||bytes(next).length>4194304)return HOLD();
+   const candidateDigest=await hash(next),commandDigest=await hash(request.commands);
    const after=await bound.recheck();
    if(!after||["account","subject","session","identityRevision","consentRevision","consentEpoch"].some(k=>first[k]!==after[k])||clock()>=after.expiresAt)return HOLD();
    // This is preparation evidence ONLY. The storage adapter still needs a
    // locked head and provider session check, safety policy and signed admission.
-   return {status:"qa-workout-reviewed",batchId:request.batchId,baseRevision:s.revision,baseDigest:snapshot.digest,candidateDigest:await hash(next),commandDigest:await hash(request.commands),build:PIN,writeAuthorized:false,releaseAdmission:false};
+   return {status:"qa-workout-reviewed",batchId:request.batchId,baseRevision:s.revision,baseDigest:snapshot.digest,candidateDigest,commandDigest,build:PIN,writeAuthorized:false,releaseAdmission:false};
   }catch{return HOLD();}
  };
 }
