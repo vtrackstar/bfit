@@ -42,7 +42,7 @@ def extract(archive, manifest):
         require(type(fid) is int and 0 < fid < 2**53 and fid not in selected, "invalid/duplicate selected ID")
         require(choice.get("state") in STATES and isinstance(choice.get("description"),str) and choice["description"].strip(), "review food identity and state")
         require("energyNutrientId" in choice and choice["energyNutrientId"] in (None,1008,2047,2048), "explicit energy method required")
-        require(expected_type == "foundation_food" or choice["energyNutrientId"] in (None,1008), "wrong energy method")
+        require(choice["energyNutrientId"] in ((None,2047,2048) if expected_type == "foundation_food" else (None,1008)), "wrong energy method")
         selected[fid] = choice
     with ZipFile(archive) as z:
         infos = z.infolist()
