@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "project": "plymigufepnnlzgybpuh",
+  "function": "bfit-mixed-workout-qa",
+  "bundle": "a56d656dc28efd52aa108727f5a9de3570a4c1a82afb2caf916df5fcada325d9",
+  "runtimeVersion": 2,
+  "custodyEvidence": "e69256eeca7253722add18fc620306fbc5734adf2edbc90c30278a6b56e13285",
+  "deploymentEvidence": "f7d9f7b2b5f425276d3b54a04cec1413ee058c43f7c6871945a8c87a8ddc690b",
+  "reviewedAtMs": 1797012903070,
+  "expiresAtMs": 1797016503070,
+  "activation": true,
+  "scope": "single-disposable-hosted-trial"
+}
