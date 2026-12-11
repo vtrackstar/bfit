@@ -25,3 +25,21 @@ jobs:
           node --check technical/nutrition/diary-core.mjs
           node technical/nutrition/diary-core.test.mjs
           node --check technical/nutrition/diary-preview.mjs
+  browser-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Install existing locked browser test toolchain
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Test nutrition preview
+        run: node technical/nutrition/diary-browser.test.mjs
