@@ -111,3 +111,72 @@ def run_attended(session,readback,api,device,observation,custody_check,journal_p
     require(session.closed and journal.started,"final session and journal proof")
     journal.finish(result[1])
     return result
+
+# Read-only bootstrap. Token claims are untrusted lookup hints until the fixed
+# provider user endpoint and independent PostgreSQL session agree.
+LOCAL_SESSION_SQL="""SELECT i.account_id::text,i.auth_subject::text,h.revision,h.generation,h.digest,
+ floor(extract(epoch FROM clock_timestamp())*1000)::bigint,
+ floor(extract(epoch FROM s.created_at)*1000)::bigint
+ FROM bfit_account.identity i JOIN bfit_account.qa_native_subject q ON q.subject=i.auth_subject
+ JOIN auth.users u ON u.id=q.subject JOIN auth.sessions s ON s.user_id=q.subject
+ JOIN bfit_training_candidate.head h USING(account_id)
+ JOIN bfit_training_candidate.consent c USING(account_id)
+ WHERE s.id=%s::uuid AND u.id=%s::uuid AND u.email=%s AND u.email_confirmed_at IS NOT NULL
+ AND i.lifecycle='active' AND NOT c.enabled
+ AND (s.not_after IS NULL OR s.not_after>clock_timestamp())"""
+LOCAL_DORMANT_SQL="""SELECT
+ (SELECT count(*) FROM bfit_mixed_gate_fixture.admission),
+ (SELECT count(*) FROM bfit_mixed_key_fixture.keyring),
+ (SELECT count(*) FROM bfit_mixed_erasure_fixture.review),
+ (SELECT count(*) FROM bfit_training_candidate.consent WHERE enabled),
+ (SELECT count(*) FROM bfit_training_candidate.event WHERE body->>'format'='mixed-history-v1'),
+ (SELECT count(*) FROM auth.sessions s JOIN bfit_account.qa_native_subject q ON q.subject=s.user_id
+ WHERE s.not_after IS NULL OR s.not_after>clock_timestamp())"""
+
+def qualify_local_session(db,opener,token,api,*,duration_ms=180000):
+    """No login, secret creation or write authority. Caller owns verified local TLS.
+    Returns a scoped but not acquired operator session and readback adapter.
+    No token, decoded claim, provider body or raw SQL result is printed.
+    """
+    import base64,secrets
+    from urllib.request import Request
+    from bounded_qa_operator_core import UUID,integer
+    from bounded_qa_provider_readback import BASE,PUBLIC,EMAIL,JWT,strict_json
+    from bounded_qa_operator_session import PINS,EXPECTED
+    try:
+        require(isinstance(token,str) and len(token)<=8192 and JWT.fullmatch(token),"local token shape")
+        part=token.split(".")[1]
+        claims=strict_json(base64.urlsafe_b64decode(part+"="*(-len(part)%4)))
+        require(isinstance(claims,dict),"token claims")
+        subject=claims.get("sub");sid=claims.get("session_id");iat=claims.get("iat");exp=claims.get("exp")
+        require(all(isinstance(x,str) and UUID.fullmatch(x) for x in (subject,sid)),"session claims")
+        require(claims.get("role")=="authenticated" and claims.get("aud")=="authenticated" and claims.get("iss")==BASE+"/auth/v1","issuer scope")
+        require(integer(iat) and integer(exp) and exp>iat,"token times")
+        target=BASE+"/auth/v1/user"
+        req=Request(target,headers={"apikey":PUBLIC,"Authorization":"Bearer "+token,"Accept":"application/json"})
+        with opener.open(req,timeout=12) as response:
+            require(response.geturl()==target and response.status==200 and "application/json" in response.headers.get("Content-Type","").lower(),"verified user endpoint")
+            raw=response.read(65537)
+            require(len(raw)<=65536,"user response bound")
+            user=strict_json(raw)
+        require(isinstance(user,dict) and user.get("id")==subject and user.get("email")==EMAIL,"disposable provider user")
+        names=api.names()
+        require(isinstance(names,set) and all(isinstance(n,str) and not n.startswith(("BFIT_MIXED_QA_","BFIT_MIXED_TRANSPORT_TEST_")) for n in names),"empty runtime namespace")
+        db.rollback()
+        try:
+            db.execute("SET TRANSACTION READ ONLY")
+            require(db.execute("SHOW transaction_read_only").fetchone()==("on",),"read only")
+            require(db.execute(PINS).fetchone()==EXPECTED,"hosted source drift")
+            require(db.execute(LOCAL_DORMANT_SQL).fetchone()==(0,0,0,0,0,1),"dormant baseline or session count")
+            rows=db.execute(LOCAL_SESSION_SQL,(sid,subject,EMAIL)).fetchall()
+            require(len(rows)==1 and len(rows[0])==7,"unique confirmed session")
+            account,actual,revision,generation,head_digest,now,created=rows[0]
+            require(actual==subject and (revision,generation)==(2,0),"fictional native baseline")
+            require(integer(now) and integer(created) and 0<=now-created<=300000 and 0<=now-iat*1000<=300000,"fresh session")
+            require(integer(duration_ms) and 60000<=duration_ms<=240000 and exp*1000-now>=duration_ms+30000,"session expiry reserve")
+            lease=Lease.plan(account,subject,Head(revision,generation,head_digest),now,duration_ms,secrets.token_hex(12))
+        finally:db.rollback()
+        return OperatorSession(db,lease,sid),Readback(db,opener,account,subject,token)
+    except Exception:
+        from bounded_qa_operator_core import Hold
+        raise Hold("local session qualification failed; no activation") from None
