@@ -15,7 +15,7 @@ def qualify_inventory(db,snapshot):
     db.execute("SELECT set_config('bfit.training_subject','',true),set_config('bfit.training_account','',true)")
     def get(account=X,ir=1,cr=1,ep=1,role="authenticated"):
         db.execute("SET LOCAL ROLE "+role)
-        try:return db.execute("SELECT bfit_account.fixture_mixed_inventory(%s,%s,%s,%s)",(account,ir,cr,ep)).fetchone()[0]
+        try:return db.execute("SELECT public.bfit_fixture_mixed_inventory(%s,%s,%s,%s)",(account,ir,cr,ep)).fetchone()[0]
         finally:db.execute("RESET ROLE")
     hold=dict(status="review-required",releaseAdmission=False)
     bind();result=get();assert result["status"]=="qa-inventory"
@@ -30,7 +30,7 @@ def qualify_inventory(db,snapshot):
         try:
             with db.transaction():
                 db.execute("SET LOCAL ROLE "+role)
-                db.execute("SELECT bfit_account.fixture_mixed_inventory(%s,1,1,1)",(X,))
+                db.execute("SELECT public.bfit_fixture_mixed_inventory(%s,1,1,1)",(X,))
         except InsufficientPrivilege:pass
         else:raise AssertionError("unauthorized RPC")
     assert get()==result
