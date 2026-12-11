@@ -16,6 +16,7 @@ function testDiary(api,scaleServing,recipe,note,summarize){
  run({type:"edit",entry:{...e,item:scaleServing(f,240,"mL")}});check(day(s,e.date).summary.nutrients.kcal.knownSubtotal===120,"edit");check(s.savedMeals[0].items[0].nutrients.kcal===60,"saved snapshot");
  run({type:"delete",id:"b"});check(day(s,e.date).summary.nutrients.kcal.total===120,"delete");check(day(s,"2026-12-12").summary.nutrients.kcal.total===null,"other day preserved");
  run({type:"delete-meal",id:"m"});check(s.savedMeals.length===0&&s.entries.length===3,"delete template only");check(normalize(s).revision===s.revision,"normalize");throws(()=>normalize({...s,entries:[...s.entries,s.entries[0]]}),"malformed duplicate");
+ const named=recipe([a,b],4,1,"Sample recipe");check(named.name==="Sample recipe","recipe name");throws(()=>recipe([a,b],4,1," "),"blank recipe name");run({type:"add",entry:{id:"r",date:e.date,meal:"Lunch",item:named}});check(normalize(s).entries.find(x=>x.id==="r").item.name==="Sample recipe","recipe name preserved on reload");run({type:"save-meal",id:"rmeal",name:"Recipe meal",entryIds:["r"]});run({type:"copy-meal",id:"rmeal",newIds:["r2"],date:"2026-12-12",meal:"Lunch"});check(s.entries.find(x=>x.id==="r2").item.name==="Sample recipe","recipe name preserved on copy");check(recipe([a,note("Unknown sauce")],2,1,"Incomplete").nutrients.kcal===null,"unknown ingredient propagates");
  return n;
 }
 console.log(testDiary(api,scaleServing,recipe,note,summarize)+' assertions passed');
