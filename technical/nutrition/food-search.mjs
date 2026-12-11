@@ -45,3 +45,28 @@ export function searchPage(catalog,query,{limit=30,offset=0,order="relevance"}={
 }
 
 export function findFoods(catalog,query,limit=30){return searchPage(catalog,query,{limit}).rows;}
+
+// Rebuild recent choices from existing diary records, not a second private ledger.
+// This is latest logged *meal date*, then most recently appended entry for a tie,
+// not a claim to have a reliable timestamp for user activity.
+export function recentFoods(catalog,entries,limit=30){
+ if(!Array.isArray(catalog)||catalog.length>10000||!Array.isArray(entries)||entries.length>5000||!Number.isInteger(limit)||limit<1||limit>100)throw Error("invalid recent foods");
+ const current=new Map();
+ for(const raw of catalog){
+  const food=describeFood(raw).food,key=food.id+":"+food.version;
+  if(current.has(key))throw Error("duplicate food version");
+  current.set(key,food);
+ }
+ const dated=entries.map((e,i)=>({entry:e,index:i})).sort((a,b)=>b.entry.date.localeCompare(a.entry.date)||b.index-a.index);
+ const found=[],seen=new Set();
+ for(const {entry} of dated){
+  const item=entry.item;
+  if(!["food","serving"].includes(item?.kind)||!item.food)continue;
+  const original=describeFood(item.food).food,key=original.id+":"+original.version,food=current.get(key);
+  // A deleted food or changed source/version cannot reappear through a recent-food shortcut.
+  if(!food||seen.has(key)||JSON.stringify(food)!==JSON.stringify(original))continue;
+  seen.add(key);found.push(food);
+  if(found.length>=limit)break;
+ }
+ return found;
+}
