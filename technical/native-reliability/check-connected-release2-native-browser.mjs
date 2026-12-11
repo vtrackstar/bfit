@@ -970,6 +970,10 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    const bad=structuredClone(snapshot);bad.rows.find(([k])=>k===family.key)[1]="null";
    for(const x of [bad,{...snapshot,quarantined:true},{...snapshot,rows:[...snapshot.rows,["bfit-safety-v1:build-mobility","{}"]]},{...snapshot,rows:[...snapshot.rows,["unknown-record","{}"]]},{...snapshot,rows:[...snapshot.rows,expected[0]]},{...snapshot,rows:snapshot.rows.filter(([k])=>!nativeKeys.includes(k))},{...snapshot,rows:snapshot.rows.filter(([k])=>k!=="bfit-fixture-cutover-baseline-v1")}])assert.equal((await inspect(x)).status,"review-required");
    assert.deepEqual(await getSnapshot(p),snapshot);
+   for(const packet of [{snapshot,proof:result},{snapshot:one,proof:oneResult}]){
+    const out=execFileSync("python3",["-m","technical.backend.check_customer_initial_link_review"],{input:JSON.stringify(packet),encoding:"utf8",timeout:15000,maxBuffer:65536});
+    assert(out.includes("BFIT_CUSTOMER_INITIAL_LINK_BINDING_PASS;"));console.log(out.trim());
+   }
    console.log("BFIT_CUSTOMER_SINGLE_PROGRAM_SOURCE_PASS; browser=chromium; actual_native=true; one_row_fixture=true; denials=7; releaseAdmission=false");
    passed.push(name+":"+family.id);continue;
   }
