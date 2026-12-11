@@ -1,0 +1,29 @@
+name: Nutrition restaurant source probe
+on:
+  push:
+    branches: [audit/nutrition-framework-ecas-137]
+    paths: ['.github/workflows/nutrition-restaurant-source-probe.yml']
+permissions:
+  contents: read
+jobs:
+  official-canes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Attempt one public official chart retrieval
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          url='https://raisingcanes.cdn.prismic.io/raisingcanes/IxTKraMRo_HyNWx2_Allergen%26NutritionalInformation_ALL_DIGITAL_8.26.pdf'
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 40 --max-filesize 8388608 --output "$work/source.pdf" "$url"
+          test "$(stat -c %s "$work/source.pdf")" -le 8388608
+          printf 'SOURCE_SHA256 '; sha256sum "$work/source.pdf" | cut -d ' ' -f 1
+          command -v pdfinfo
+          command -v pdftotext
+          pdfinfo "$work/source.pdf" | grep -E '^(Pages|File size|CreationDate|ModDate):'
+          pdftotext -f 1 -l 2 -layout "$work/source.pdf" "$work/text.txt"
+          # Output only nutrient-table header and specific generic menu rows, no full document or artifact.
+          grep -Ei 'calories|total fat|sodium|carbohydrate|protein|chicken finger|crinkle.cut fries|texas toast|coleslaw|cane.s sauce|box combo|sandwich' "$work/text.txt" | cut -c 1-400 | head -n 35 || true
+          echo 'SOURCE_TEXT_PROBE_ONLY: rendered chart and exact serving review still required'
