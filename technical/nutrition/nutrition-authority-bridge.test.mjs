@@ -55,3 +55,21 @@ assert.equal(prepareNutritionMutation(ctx,plain).decide(storage).ok,false);
 assert.equal(store.get(key),v2Bytes);
 assert.equal(prepareNutritionMutation(allowed,plain).decide(storage).ok,true);
 assert.equal(projectNutrition(snap(),allowed).bundle.nutrition.favorites.length,1);
+
+ // Additional fail-closed read/write admission checks; context is still synthetic.
+for(const patch of [{nutritionEnabled:false},{namespaceAdmitted:false},{verified:false},{fresh:false},{actor:"another-owner"},{deletionPending:true}]) {
+ assert.throws(()=>projectNutrition(snap(),{...allowed,...patch}),/nutrition-unavailable/);
+}
+for(const patch of [{schema:2},{revision:-1},{quarantined:true},{rows:null}]) {
+ assert.throws(()=>projectNutrition({...snap(),...patch},allowed),/authority-unavailable/);
+}
+const beforeDenied=store.get(key),beforeReads=reads.length,beforeWrites=writes.length;
+for(const patch of [{nutritionEnabled:false},{namespaceAdmitted:false},{verified:false},{fresh:false},{actor:"another-owner"},{deletionPending:true}]) {
+ assert.throws(()=>prepareNutritionMutation({...allowed,...patch},plain),/nutrition-unavailable/);
+}
+assert.equal(reads.length,beforeReads);assert.equal(writes.length,beforeWrites);assert.equal(store.get(key),beforeDenied);
+const otherKey="bfit-nutrition-v1:another-owner";
+const otherBefore=store.get(otherKey);
+assert.throws(()=>projectNutrition({...snap(),rows:[[key,otherBefore]]},allowed));
+assert.equal(store.get(otherKey),otherBefore);
+console.log("PASS disabled/stale/deleting read and write admission, malformed snapshots and zero storage access on refused preflight");
