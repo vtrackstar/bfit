@@ -393,6 +393,7 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 self.assertEqual(os.environ.get("CI"),"true")
                 self.assertEqual(os.environ.get("BFIT_CUSTOMER_SUBSET_SQL"),"1")
                 from technical.backend.customer_initial_link_review import prepare_initial_link,raw as encode_source
+                from technical.backend.customer_native_review_worker import create_fixture_worker
                 from technical.backend.customer_receipt_executor import _execute_receipt_locked
                 from technical.backend.customer_history_executor import _execute_history_locked
                 with db.transaction(force_rollback=True):
@@ -408,10 +409,13 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                     db.execute("SELECT set_config('request.jwt.claims','',true)")
                     request=str(uuid4())
                     consent=dict(subject=A,session=S,account=aid,request=request,identityRevision=enabled["identityRevision"],consentRevision=enabled["consentRevision"],epoch=enabled["epoch"],sourceRevision=proof["sourceRevision"],sourceDigest=proof["sourceDigest"],nextDigest=proof["nextDigest"],explicit=True)
+                    source_worker,_=create_fixture_worker(packet["fixtureClock"])
                     def actual_proof(subject,source_raw):
                         self.assertEqual(subject,A)
                         self.assertEqual(sha(source_raw),proof["sourceDigest"])
-                        return proof
+                        computed=source_worker(subject,source_raw)
+                        self.assertEqual(computed,proof)
+                        return computed
                     command,review_exact=prepare_initial_link(claims=c,consent=consent,source_json=encode_source(source),review_native=actual_proof)
                     receipt_command={"claims":c,"name":"initial-receipt","args":[aid,request,proof["nextDigest"]]}
                     with db.transaction():
@@ -440,15 +444,18 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                         inc_consent=dict(consent,request=str(uuid4()),operation="increment",baseRevision=1,baseDigest=proof["nextDigest"],sourceRevision=next_proof["sourceRevision"],sourceDigest=next_proof["sourceDigest"],nextDigest=next_proof["nextDigest"])
                         def read_history(cmd):
                             with db.transaction():return _execute_history_locked(db,cmd)
+                        next_worker,strength_worker=create_fixture_worker(following["fixtureClock"])
                         def next_review(subject,source_raw):
                             self.assertEqual(subject,A)
                             self.assertEqual(sha(source_raw),next_proof["sourceDigest"])
-                            return next_proof
+                            computed=next_worker(subject,source_raw)
+                            self.assertEqual(computed,next_proof)
+                            return computed
                         # Exact independent strength evidence from the same
                         # isolated browser qualification, never a client flag.
                         def transition_review(evidence,source_raw):
                             e=json.loads(evidence)
-                            return e==dict(observed,subject=A,session=S,account=aid,operation="increment",baseRevision=1,baseDigest=proof["nextDigest"],nextDigest=next_proof["nextDigest"]) and source_raw==encode_source(next_source)
+                            return e==dict(observed,subject=A,session=S,account=aid,operation="increment",baseRevision=1,baseDigest=proof["nextDigest"],nextDigest=next_proof["nextDigest"]) and source_raw==encode_source(next_source) and strength_worker(evidence,source_raw)
                         def prepare_inc(conf=inc_consent,transition=transition_review):
                             return prepare_increment(claims=c,consent=conf,source_json=encode_source(next_source),read_history=read_history,review_native=next_review,review_transition=transition)
                         for conf,reviewer in ((dict(inc_consent,baseDigest="0"*64),transition_review),(dict(inc_consent,operation="add-family"),transition_review),(inc_consent,lambda *_:False)):
@@ -468,16 +475,19 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                         self.assertEqual(recovered["rows"],json.loads(next_proof["nextRaw"]))
                         self.assertEqual(recovered["revision"],2)
                         with self.assertRaises(ReviewHold):prepare_inc()
-                        print("BFIT_CUSTOMER_ACTUAL_RECURRING_SQL_PASS; native_strength_replay=true; binder=true; actual_postgres=true; rollback_only=true; hosted=false")
+                        print("BFIT_CUSTOMER_ACTUAL_RECURRING_SQL_PASS; native_strength_replay=true; independent_worker=true; binder=true; actual_postgres=true; rollback_only=true; hosted=false")
                         if "addition" in packet:
                             added=packet["addition"]
                             add_source,add_proof=added["snapshot"],added["proof"]
                             add_observed=added["transition"]
                             add_consent=dict(consent,request=str(uuid4()),operation="add-family",baseRevision=2,baseDigest=next_proof["nextDigest"],sourceRevision=add_proof["sourceRevision"],sourceDigest=add_proof["sourceDigest"],nextDigest=add_proof["nextDigest"])
+                            add_worker,_=create_fixture_worker(added["fixtureClock"])
                             def add_review(subject,source_raw):
                                 self.assertEqual(subject,A)
                                 self.assertEqual(sha(source_raw),add_proof["sourceDigest"])
-                                return add_proof
+                                computed=add_worker(subject,source_raw)
+                                self.assertEqual(computed,add_proof)
+                                return computed
                             # Trusted CI observation only. Native semantic source
                             # validation and actual UI initialization occurred
                             # upstream; never a customer-supplied verdict.
