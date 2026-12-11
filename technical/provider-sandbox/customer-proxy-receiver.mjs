@@ -19,7 +19,7 @@ export function createCustomerProxyReceiver({enabled=false,secret,runtime}={}){
    if(req.method==="POST"&&(u.search||req.headers.get("origin")!==ORIGIN||req.headers.get("sec-fetch-site")!=="same-origin"))return hold(403);
    const headers=new Headers();
    for(const k of ["cookie","origin","sec-fetch-site","content-type","content-length"]){const v=req.headers.get(k);if(v!==null)headers.set(k,v);}
-   return await runtime(new Request(u.href,{method:req.method,headers,body:req.method==="POST"?req.body:null}));
+   return await runtime(new Request(u.href,{method:req.method,headers,body:req.method==="POST"?req.body:null,...(req.method==="POST"&&req.body?{duplex:"half"}:{})}));
   }catch{return hold();}
  };
 }
