@@ -401,7 +401,7 @@ class CustomerSessionCandidateTests(unittest.TestCase):
                 from technical.backend.customer_history_executor import _execute_history_locked
                 with db.transaction(force_rollback=True):
                     # Replace only synthetic structural rows within this savepoint.
-                    for table in ("event","initial_receipt","anchor","head"):
+                    for table in ("initial_receipt","anchor","event","head"):
                         db.execute("DELETE FROM bfit_training_candidate."+table+" WHERE account_id=%s",(aid,))
                     source,proof=packet["snapshot"],packet["proof"]
                     self.assertEqual(proof["subject"],A)
