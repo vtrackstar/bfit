@@ -211,4 +211,51 @@ with tempfile.TemporaryDirectory() as tmp:
     try:load_plan(bad)
     except Hold:check(True)
     else:raise AssertionError("tampered plan accepted")
+
+# Read-only session bootstrap: provider identity and database session must
+# independently corroborate untrusted JWT lookup hints. No socket in rehearsal.
+import base64
+from bounded_qa_operator_assembly import qualify_local_session,LOCAL_SESSION_SQL,LOCAL_DORMANT_SQL
+from bounded_qa_provider_readback import BASE,EMAIL
+now=l.start
+def local_token(**patch):
+    claims={"sub":s,"session_id":sid,"role":"authenticated","aud":"authenticated",
+            "iss":BASE+"/auth/v1","iat":now//1000-10,"exp":now//1000+3600}
+    claims.update(patch)
+    return "x."+base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")+".z"
+class BootstrapDB(DB):
+    def execute(self,q,args=()):
+        if q==LOCAL_SESSION_SQL:
+            assert self.mode=="read" and args==(sid,s,EMAIL)
+            return Rows([(a,s,2,0,l.baseline.digest,now,now-(301000 if self.fault=="old-session" else 10000))])
+        if q==LOCAL_DORMANT_SQL:
+            assert self.mode=="read"
+            return Rows([(1 if self.fault=="gate" else 0,0,0,0,0,2 if self.fault=="extra-session" else 1)])
+        if q==PINS and self.fault=="pin":return Rows([("drift",)*3])
+        return super().execute(q,args)
+class BootstrapHTTP:
+    def __init__(self,fault):self.fault=fault
+    def open(self,req,timeout):
+        assert req.full_url==BASE+"/auth/v1/user" and req.get_method()=="GET"
+        return Response(req.full_url,401 if self.fault=="denied" else 200,
+            {"id":a if self.fault=="foreign" else s,"email":"foreign@example.invalid" if self.fault=="email" else EMAIL})
+d=BootstrapDB(None);api=API(d)
+sess,readback=qualify_local_session(d,BootstrapHTTP(None),local_token(),api)
+check(sess.pid is None and sess.lease.account==a and sess.auth_session==sid)
+check(readback.subject==s and sess.lease.baseline==l.baseline)
+check(d.mode is None and not d.held and not d.calls and not api.calls)
+for fault,patch in [(x,{}) for x in ("old-session","gate","extra-session","pin","denied","foreign","email")]+[
+    (None,{"iat":now//1000-301}),(None,{"exp":now//1000+90}),
+    (None,{"iss":"https://foreign.example.invalid/auth/v1"}),(None,{"role":"service_role"}),
+    (None,{"session_id":"invalid"})]:
+    d=BootstrapDB(fault);api=API(d)
+    try:qualify_local_session(d,BootstrapHTTP(fault),local_token(**patch),api)
+    except Hold:check(True)
+    else:raise AssertionError("unsafe bootstrap accepted")
+    check(d.mode is None and not d.held and not d.calls and not api.calls)
+d=BootstrapDB(None);api=API(d);api.values["BFIT_MIXED_QA_MODE"]="disabled"
+try:qualify_local_session(d,BootstrapHTTP(None),local_token(),api)
+except Hold:check(True)
+else:raise AssertionError("occupied namespace accepted")
+check(not d.held and not d.calls and not api.calls)
 print(f"BOUNDED_QA_ASSEMBLED_REHEARSAL_PASS; assertions={n}; full_adapter_flow=true; simulated_provider=true; hosted=false")
