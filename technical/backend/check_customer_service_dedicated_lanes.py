@@ -256,6 +256,27 @@ def main():
         assert edge("history",history_cmd)==expected
         assert edge("receipt",{"claims":c,"name":"increment-receipt","args":[account,payload["request"],2,next_proof["nextDigest"],added_proof["nextDigest"],added_proof["sourceDigest"]]})==dict(status="receipt-verified",revision=3,digest=added_proof["nextDigest"],releaseAdmission=False)
         print("BFIT_CUSTOMER_EDGE_NATIVE_SQL_PARITY_PASS; actual_postgres=true; committed_addition=true; independent_history=true; transition=observed_fixture; hosted=false")
+        # Separate fictional account exercises every edge service lane using
+        # the locked driver directly, no SQL forwarding IPC. Existing browser
+        # source is replayed for a fresh synthetic owner only.
+        if os.environ.get("BFIT_DIRECT_EDGE_SERVICE_FIXTURE")=="1":
+            subject2,session2=str(uuid4()),str(uuid4())
+            db.execute("INSERT INTO auth.users VALUES (%s,'direct-edge-fixture@example.invalid','authenticated',now(),false,NULL,NULL)",(subject2,))
+            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(session2,subject2))
+            t2=db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS n").fetchone()["n"]
+            c2=dict(c,sub=subject2,session_id=session2,iat=t2-1,exp=t2+240)
+            worker=Path(__file__).resolve().parents[1]/"provider-sandbox/customer-edge-driver-lock/check-edge-service.fixture.mjs"
+            result=subprocess.run([node,str(worker)],input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45,env={"CI":"true","BFIT_CUSTOMER_SUBSET_SQL":"1","RUNNER_TEMP":os.environ["RUNNER_TEMP"],"TZ":os.environ.get("TZ","UTC")})
+            if result.returncode:
+                # Never dump raw driver error text or input credentials.
+                lines=result.stderr.decode("utf-8",errors="replace").splitlines()
+                safe=[x for x in lines if "check-edge-service.fixture.mjs:" in x and not any(v in x for v in passwords.values())]
+                raise AssertionError("direct service fixture failed "+str(safe[:4]))
+            assert b"BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS;" in result.stdout
+            print(result.stdout.decode("utf-8").strip())
+            assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==2
+            assert db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==3
+            db.execute("DELETE FROM auth.sessions WHERE id=%s",(session2,))
         db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
         assert call(svc2,inc_receipt)==HOLD
         assert edge("control",control_cmd)==HOLD
@@ -264,7 +285,7 @@ def main():
         print("BFIT_CUSTOMER_EDGE_TRANSACTION_SQL_PARITY_PASS; actual_postgres=true; control_receipt=true; direct_edge_driver=false; hosted=false")
         with connection("history") as h:assert execute_customer_history(h,history_cmd)==HOLD
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
-        assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==1
+        assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==(2 if os.environ.get("BFIT_DIRECT_EDGE_SERVICE_FIXTURE")=="1" else 1)
         confirmation_db.close()
         store_dir.cleanup()
         print("BFIT_CUSTOMER_SERVICE_DEDICATED_LANES_PASS; durable_confirmation=true; committed_fictional_rows=true; separate_logins=4; independent_native_worker=true; hosted=false; releaseAdmission=false")
