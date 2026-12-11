@@ -64,7 +64,7 @@ BEGIN
   ELSIF hd.revision=p_base_revision AND hd.generation=0 AND hd.digest=p_base_digest
    AND (p_base_revision=1 OR EXISTS(SELECT 1 FROM bfit_training_candidate.event
     WHERE account_id=p_account AND revision=p_base_revision AND next_digest=p_base_digest
-    AND body->>'domain'='customer-native-row-replacement-v1')) THEN
+    AND body->>'domain' IN ('customer-native-row-replacement-v1','customer-native-family-addition-v1'))) THEN
    -- Require a customer first-link anchor, never a QA history.
    IF EXISTS(SELECT 1 FROM bfit_training_candidate.anchor WHERE account_id=p_account AND revision=1 AND body->>'domain'='customer-native-initial-v1')
       AND (p_base_revision<>1 OR EXISTS(SELECT 1 FROM bfit_training_candidate.anchor
@@ -125,7 +125,7 @@ BEGIN
  WHERE e.account_id=p_account AND i.auth_subject=sub AND i.lifecycle IN ('active','paused')
  AND e.intent='customer-native-append-v1:'||p_request::text AND e.revision=p_base_revision+1
  AND e.base_digest=p_base_digest AND e.next_digest=p_next_digest
- AND e.body->>'domain'='customer-native-row-replacement-v1' AND e.body->>'sourceDigest'=p_source_digest
+ AND e.body->>'domain' IN ('customer-native-row-replacement-v1','customer-native-family-addition-v1') AND e.body->>'sourceDigest'=p_source_digest
  AND h.generation=0 AND h.revision>=e.revision AND (h.revision>e.revision OR h.digest=e.next_digest);
  PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
