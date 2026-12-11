@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "held-source-candidates",
   "releaseAdmission": false,
-  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held.",
+  "notes": "No public catalog admission. USDA archive PDF transcription, not official bulk extract; manufacturer chart dated October 2024; verify current applicability and publication rights. Preserve source-native serving without guessing weight conversions. Two additional historical items (regular chips and burrito flour tortilla) compared to the same dated chart; no live admission. Chick-fil-A 15 dated web comparisons; standard recipes, serving variation and two historical mapping questions remain held. Panda Express 13 dated source comparisons with explicit standard portion; all four historical macro values match. No public admission.",
   "records": [
     {
       "reviewStatus": "hold",
@@ -1194,6 +1194,578 @@
           "protein_g": 4,
           "fiber_g": 4,
           "sodium_mg": 190
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 47,
+      "historicalFastFoodRow": 73,
+      "historicalMacros": {
+        "kcal": 480,
+        "fat_g": 27,
+        "carbs_g": 46,
+        "protein_g": 14
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-beijing-beef",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Beijing Beef",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Beijing Beef",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (5.6 oz)"
+        },
+        "nutrients": {
+          "kcal": 480,
+          "fat_g": 27,
+          "carbs_g": 46,
+          "protein_g": 14,
+          "fiber_g": 2,
+          "sodium_mg": 600
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 48,
+      "historicalFastFoodRow": 74,
+      "historicalMacros": {
+        "kcal": 190,
+        "fat_g": 7,
+        "carbs_g": 14,
+        "protein_g": 17
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-broccoli-beef",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Broccoli Beef",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Broccoli Beef",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (6.3 oz)"
+        },
+        "nutrients": {
+          "kcal": 190,
+          "fat_g": 7,
+          "carbs_g": 14,
+          "protein_g": 17,
+          "fiber_g": 2,
+          "sodium_mg": 600
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 56,
+      "historicalFastFoodRow": 75,
+      "historicalMacros": {
+        "kcal": 200,
+        "fat_g": 10,
+        "carbs_g": 20,
+        "protein_g": 6
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "roll"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-chicken-egg-roll",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Chicken Egg Roll",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Chicken Egg Roll",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (1 roll (2.75 oz))"
+        },
+        "nutrients": {
+          "kcal": 200,
+          "fat_g": 10,
+          "carbs_g": 20,
+          "protein_g": 6,
+          "fiber_g": 2,
+          "sodium_mg": 340
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 23,
+      "historicalFastFoodRow": 76,
+      "historicalMacros": {
+        "kcal": 520,
+        "fat_g": 12,
+        "carbs_g": 89,
+        "protein_g": 14
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-chow-mein",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Chow Mein",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Chow Mein",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (12 oz)"
+        },
+        "nutrients": {
+          "kcal": 520,
+          "fat_g": 12,
+          "carbs_g": 89,
+          "protein_g": 14,
+          "fiber_g": 5,
+          "sodium_mg": 1040
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 58,
+      "historicalFastFoodRow": 77,
+      "historicalMacros": {
+        "kcal": 190,
+        "fat_g": 8,
+        "carbs_g": 24,
+        "protein_g": 5
+      },
+      "historicalServing": {
+        "quantity": 3,
+        "unit": "pieces"
+      },
+      "mappingNote": "One listed serving is three pieces, not one piece.",
+      "food": {
+        "id": "panda-cream-cheese-rangoon-3",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Cream Cheese Rangoon (3 pieces)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Cream Cheese Rangoon (3 pieces)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (3 pieces (2.4 oz total))"
+        },
+        "nutrients": {
+          "kcal": 190,
+          "fat_g": 8,
+          "carbs_g": 24,
+          "protein_g": 5,
+          "fiber_g": 2,
+          "sodium_mg": 180
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 25,
+      "historicalFastFoodRow": 78,
+      "historicalMacros": {
+        "kcal": 610,
+        "fat_g": 13,
+        "carbs_g": 109,
+        "protein_g": 15
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-fried-rice",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Fried Rice",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Fried Rice",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (12 oz)"
+        },
+        "nutrients": {
+          "kcal": 610,
+          "fat_g": 13,
+          "carbs_g": 109,
+          "protein_g": 15,
+          "fiber_g": 3,
+          "sodium_mg": 810
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 37,
+      "historicalFastFoodRow": 79,
+      "historicalMacros": {
+        "kcal": 280,
+        "fat_g": 9,
+        "carbs_g": 13,
+        "protein_g": 38
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-grilled-teriyaki-chicken",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Grilled Teriyaki Chicken",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Grilled Teriyaki Chicken",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (6.1 oz)"
+        },
+        "nutrients": {
+          "kcal": 280,
+          "fat_g": 9,
+          "carbs_g": 13,
+          "protein_g": 38,
+          "fiber_g": 0,
+          "sodium_mg": 610
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 42,
+      "historicalFastFoodRow": 80,
+      "historicalMacros": {
+        "kcal": 420,
+        "fat_g": 20,
+        "carbs_g": 44,
+        "protein_g": 16
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-honey-sesame-chicken-breast",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Honey Sesame Chicken Breast",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Honey Sesame Chicken Breast",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (6.2 oz)"
+        },
+        "nutrients": {
+          "kcal": 420,
+          "fat_g": 20,
+          "carbs_g": 44,
+          "protein_g": 16,
+          "fiber_g": 2,
+          "sodium_mg": 540
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 36,
+      "historicalFastFoodRow": 81,
+      "historicalMacros": {
+        "kcal": 270,
+        "fat_g": 14,
+        "carbs_g": 16,
+        "protein_g": 20
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-kung-pao-chicken",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Kung Pao Chicken",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Kung Pao Chicken",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (6.7 oz)"
+        },
+        "nutrients": {
+          "kcal": 270,
+          "fat_g": 14,
+          "carbs_g": 16,
+          "protein_g": 20,
+          "fiber_g": 2,
+          "sodium_mg": 1300
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 38,
+      "historicalFastFoodRow": 82,
+      "historicalMacros": {
+        "kcal": 180,
+        "fat_g": 9,
+        "carbs_g": 12,
+        "protein_g": 13
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-mushroom-chicken",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Mushroom Chicken",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Mushroom Chicken",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (5.7 oz)"
+        },
+        "nutrients": {
+          "kcal": 180,
+          "fat_g": 9,
+          "carbs_g": 12,
+          "protein_g": 13,
+          "fiber_g": 1,
+          "sodium_mg": 820
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 39,
+      "historicalFastFoodRow": 83,
+      "historicalMacros": {
+        "kcal": 560,
+        "fat_g": 25,
+        "carbs_g": 63,
+        "protein_g": 19
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Standard 6.2 oz entree, not 4 oz Cub Meal portion.",
+      "food": {
+        "id": "panda-orange-chicken",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Original Orange Chicken",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Original Orange Chicken",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (6.2 oz)"
+        },
+        "nutrients": {
+          "kcal": 560,
+          "fat_g": 25,
+          "carbs_g": 63,
+          "protein_g": 19,
+          "fiber_g": 1,
+          "sodium_mg": 1000
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 28,
+      "historicalFastFoodRow": 84,
+      "historicalMacros": {
+        "kcal": 180,
+        "fat_g": 9,
+        "carbs_g": 17,
+        "protein_g": 8
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Base portion, not smaller entree portion.",
+      "food": {
+        "id": "panda-super-greens-base",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — Super Greens (base)",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: Super Greens (base)",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (10 oz)"
+        },
+        "nutrients": {
+          "kcal": 180,
+          "fat_g": 9,
+          "carbs_g": 17,
+          "protein_g": 8,
+          "fiber_g": 8,
+          "sodium_mg": 660
+        }
+      }
+    },
+    {
+      "reviewStatus": "hold",
+      "releaseAdmission": false,
+      "sourceUrl": "https://www.pandaexpress.com/nutritioninformation",
+      "reviewedOn": "2026-12-11",
+      "sourceEdition": "US web nutrition table accessed 2026-12-11; publication date not stated",
+      "sourceTableLine": 26,
+      "historicalFastFoodRow": 85,
+      "historicalMacros": {
+        "kcal": 570,
+        "fat_g": 0,
+        "carbs_g": 129,
+        "protein_g": 11
+      },
+      "historicalServing": {
+        "quantity": 1,
+        "unit": "serving"
+      },
+      "mappingNote": "Source-listed standard portion; no mass conversion inferred.",
+      "food": {
+        "id": "panda-white-steamed-rice",
+        "version": "web-2026-12-11",
+        "name": "Panda Express — White Steamed Rice",
+        "state": "prepared",
+        "source": {
+          "kind": "label",
+          "record": "Panda Express US nutrition table: White Steamed Rice",
+          "revision": "Retrieved 2026-12-11"
+        },
+        "basis": {
+          "unit": "serving",
+          "amount": 1,
+          "label": "1 listed serving (12 oz)"
+        },
+        "nutrients": {
+          "kcal": 570,
+          "fat_g": 0,
+          "carbs_g": 129,
+          "protein_g": 11,
+          "fiber_g": 0,
+          "sodium_mg": 0
         }
       }
     }
