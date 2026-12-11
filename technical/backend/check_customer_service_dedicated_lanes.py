@@ -181,8 +181,58 @@ def main():
         assert all(con.closed for con in opened)
         assert db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==1
         assert call(service,receipt)["status"]=="receipt-verified"
+        # Edge-compatible JS transaction layer, parity with actual dedicated
+        # PG17 lanes. CI subprocess only; direct edge driver unqualified.
+        import subprocess,select,shutil,re
+        from pathlib import Path
+        node=shutil.which("node");assert node
+        def edge(lane,command,login=None):
+            with connection(login or lane) as con:
+                worker=Path(__file__).with_name("customer_edge_transaction_bridge.fixture.mjs")
+                with subprocess.Popen([node,str(worker)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env={"BFIT_EDGE_TRANSACTION_FIXTURE":"1"}) as child:
+                    def send(v):
+                        child.stdin.write((json.dumps(v,separators=(",",":"))+chr(10)).encode());child.stdin.flush()
+                    def receive():
+                        assert select.select([child.stdout],[],[],15)[0],"edge bridge deadline"
+                        line=child.stdout.readline(100000)
+                        assert line and len(line)<100000
+                        return json.loads(line)
+                    try:
+                        send({"lane":lane,"command":command})
+                        count=0
+                        while True:
+                            q=receive()
+                            if q["kind"]=="result":
+                                assert q["closed"]==1
+                                child.stdin.close();assert child.wait(timeout=5)==0
+                                assert all(not con.execute("SELECT current_setting(%s,true) AS v",(k,)).fetchone()["v"] for k in GUC)
+                                assert con.execute("SELECT current_user=session_user AS clean").fetchone()["clean"]
+                                return q["result"]
+                            assert q["kind"]=="query" and count<40
+                            count+=1
+                            order=[]
+                            def param(match):
+                                order.append(q["params"][int(match.group(1))-1]);return "%s"
+                            statement=re.sub(r"\$([1-9][0-9]*)",param,q["sql"])
+                            try:
+                                cur=con.execute(statement,order or None)
+                                send({"ok":True,"rows":cur.fetchall() if cur.description else []})
+                            except psycopg.Error:send({"ok":False})
+                    finally:
+                        if child.poll() is None:child.kill();child.wait(timeout=5)
+        control_cmd={"claims":c,"name":"control","args":[account,"inspect",None,None,None,False]}
+        receipt_cmd={"claims":c,"name":"initial-receipt","args":[account,first["request"],proof["nextDigest"]]}
+        assert edge("control",control_cmd)==call(service,{"operation":"inspect","account":account})
+        assert edge("receipt",receipt_cmd)==dict(committed,status="receipt-verified")
+        assert edge("receipt",receipt_cmd,login="control")==HOLD
+        assert edge("control",control_cmd,login="writer")==HOLD
+        assert edge("receipt",dict(receipt_cmd,args=[B,first["request"],proof["nextDigest"]]))==HOLD
+        assert edge("receipt",dict(receipt_cmd,args=[account,first["request"],"0"*64]))==HOLD
         db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
         assert call(svc2,inc_receipt)==HOLD
+        assert edge("control",control_cmd)==HOLD
+        assert edge("receipt",receipt_cmd)==HOLD
+        print("BFIT_CUSTOMER_EDGE_TRANSACTION_SQL_PARITY_PASS; actual_postgres=true; control_receipt=true; direct_edge_driver=false; hosted=false")
         with connection("history") as h:assert execute_customer_history(h,history_cmd)==HOLD
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
         assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==1
