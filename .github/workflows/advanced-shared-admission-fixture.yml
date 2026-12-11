@@ -40,7 +40,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@v4
         with:
-          ref: 3affe93075c547b4ce5e3e52114ed76c3f7ce982
+          ref: 35793e5feb085106e4875ae6acee93d96a650d5e
           path: pinned-advanced
           persist-credentials: false
       - run: python -m pip install -r technical/backend/requirements.txt
@@ -61,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3affe93075c547b4ce5e3e52114ed76c3f7ce982
+          ref: 35793e5feb085106e4875ae6acee93d96a650d5e
           path: pinned-advanced
           persist-credentials: false
       - uses: actions/setup-python@v5
