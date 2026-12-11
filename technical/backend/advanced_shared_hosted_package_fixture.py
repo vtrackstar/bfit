@@ -109,6 +109,10 @@ def qualify_hosted_package(db):
         assert rows()==before and members()==membership and existing_acl()==acl
         assert db.execute("SELECT count(*) FROM bfit_mixed_gate_fixture.admission").fetchone()[0]==0
         assert db.execute("SELECT count(*) FROM bfit_mixed_key_fixture.keyring").fetchone()[0]==0
+        from .mixed_qa_key_lifecycle_fixture import qualify_keys
+        qualify_keys(db,admin)
+        assert rows()==before and members()==membership and existing_acl()==acl
+        assert db.execute("SELECT count(*) FROM bfit_mixed_key_fixture.keyring").fetchone()[0]==0
         db.execute("SET SESSION AUTHORIZATION "+admin)
         db.execute(r)
         db.execute("RESET SESSION AUTHORIZATION")
