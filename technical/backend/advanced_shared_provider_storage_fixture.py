@@ -233,6 +233,11 @@ def qualify_provider_storage(anchor,events,final,*,preexisting_native=False,mapp
                 db.execute("RESET ROLE");db.execute(statement,params)
                 db.execute("SET LOCAL ROLE bfit_training_reader");deny(load_head)
         assert independent_read()==(target,receipts)
+        import subprocess
+        from pathlib import Path
+        inventory=dict(account=X,subject=A,scope=target["scope"],head=dict(zip(("revision","generation","digest"),head())),anchors=[dict(zip(("revision","digest","body"),r)) for r in db.execute("SELECT revision,digest,body FROM "+SCHEMA+".anchor WHERE account_id=%s ORDER BY revision",(X,))],events=[dict(zip(("revision","intent","baseDigest","nextDigest","fingerprint","body"),r)) for r in db.execute("SELECT revision,intent,base_digest,next_digest,fingerprint,body FROM "+SCHEMA+".event WHERE account_id=%s ORDER BY revision",(X,))])
+        portable=Path(__file__).resolve().parents[1]/"provider-sandbox/check-portable-mixed-head.fixture.mjs"
+        subprocess.run(["node",str(portable)],input=json.dumps(dict(inventory=inventory,expected=dict(snapshot=snap,receipts=rs))),text=True,timeout=40,check=True)
         if mapped:
             import subprocess
             from pathlib import Path
