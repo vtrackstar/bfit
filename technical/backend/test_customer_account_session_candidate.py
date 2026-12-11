@@ -268,6 +268,46 @@ class CustomerSessionCandidateTests(unittest.TestCase):
             self.assertEqual(gateway_call(enroll),held)
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
             print("BFIT_CUSTOMER_CONTROL_GATEWAY_ROLE_PASS; real_postgres=true; simulated_claims=true; rollback_only=true; hosted=false")
+            # Rebind the simulated auth helpers to the same request.jwt.claims
+            # setting consumed by the production SQL candidate, not fixture.uid.
+            # Everything runs in a savepoint inside the outer rollback fixture.
+            from technical.backend.customer_control_executor import _execute_locked,ControlHold,execute_customer_control
+            with db.transaction(force_rollback=True):
+                db.execute("""CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE
+                  AS $test$ SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $test$""")
+                db.execute("""CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
+                  AS $test$ SELECT (auth.jwt()->>'sub')::uuid $test$""")
+                db.execute("SELECT set_config('request.jwt.claims','',true)")
+                fresh_t=db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint n").fetchone()["n"]
+                verified=dict(claims,iat=fresh_t-1,exp=fresh_t+240)
+                def command(args,name="control",c=verified):
+                    return {"name":name,"args":args,"claims":c}
+                def run(c):
+                    with db.transaction():
+                        return _execute_locked(db,c)
+                inspect=[aid,"inspect",None,None,None,False]
+                self.assertEqual(run(command(inspect)),dict(enabled,status="account-state"))
+                self.assertEqual(run(command([True],"enroll"))["accountId"],aid)
+                self.assertEqual(run(command([B,"inspect",None,None,None,False])),held)
+                self.assertEqual(run(command(inspect,c=dict(verified,session_id=B))),held)
+                self.assertEqual(run(command(inspect,c=dict(verified,iat=fresh_t-301))),held)
+                for bad in (command(inspect,c=dict(verified,user_metadata={"role":"admin"})),command(inspect,c=dict(verified,role="service_role")),command([True],"native-write"),command([aid,"pause",True,0,1,True]),command([aid,"initialize",None,None,None,True]),command([aid,"inspect",None,None,None,True])):
+                    with self.assertRaises(ControlHold):run(bad)
+                db.execute("SELECT set_config('request.jwt.claims','{}',true)")
+                with self.assertRaises(ControlHold):run(command(inspect))
+                db.execute("SELECT set_config('request.jwt.claims','',true)")
+                # Run an actual consent transition, then verify claims and role
+                # were cleared even within the containing test transaction.
+                p=run(command([aid,"pause",enabled["identityRevision"],enabled["consentRevision"],enabled["epoch"],True]))
+                self.assertEqual(p["lifecycle"],"paused")
+                self.assertFalse(p["enabled"])
+                self.assertEqual(run(command(inspect))["lifecycle"],"paused")
+                self.assertEqual(run(command([aid,"pause",enabled["identityRevision"],enabled["consentRevision"],enabled["epoch"],True])),held)
+                self.assertEqual(db.execute("SELECT current_user=session_user AS clean, current_setting('request.jwt.claims',true) AS claims").fetchone(),{"clean":True,"claims":""})
+                self.assertEqual(execute_customer_control(db,command(inspect)),held) # no borrowed transaction
+                db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+                self.assertEqual(run(command(inspect)),held)
+            print("BFIT_CUSTOMER_CONTROL_EXECUTOR_PASS; actual_postgres=true; rollback_only=true; provider_claims=simulated; hosted=false")
             self.assertEqual(control(aid,"pause",initial,True),held)
             paused=control(aid,"pause",enabled,True)
             self.assertEqual(paused["lifecycle"],"paused")
