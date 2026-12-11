@@ -4,7 +4,8 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {createServer} from "node:http";
-import {chromium} from "playwright";
+import {chromium,firefox,webkit} from "playwright";
+const engine=process.env.BFIT_BROWSER||"chromium",type={chromium,firefox,webkit}[engine];assert(type,"Unknown browser");
 const root="consolidated-nutrition-rehearsal",prefix="/bfit/app-rehearsal/",sha=b=>createHash("sha256").update(b).digest("hex");
 const inventory=JSON.parse(readFileSync(join(root,"app/package-inventory.json"),"utf8"));
 assert.equal(inventory.releaseAdmission,false);
@@ -33,7 +34,7 @@ try{
  const entries=[...bytes].map(([path,b])=>({path,bytes:b.length,sha256:sha(b)})),cohort={id:sha(JSON.stringify(entries)),entries};
  worker="const COHORT="+JSON.stringify(cohort)+";\n"+readFileSync("upstream-app/technical/native-reliability/training-offline-worker-diagnostic.js","utf8");
  const cacheName="bfit-training-diagnostic-"+cohort.id;
- browser=await chromium.launch();
+ browser=await type.launch();
  const ctx=await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/New_York"}),p=await ctx.newPage(),errors=[];
  p.on("pageerror",e=>errors.push(e.message));
  await p.goto(base+"app/index.html");
@@ -74,6 +75,6 @@ try{
  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
  assert.deepEqual(await read(),after,"Reconnect must not mutate or duplicate local records");
  assert.deepEqual(await cacheKeys(),installed);assert.deepEqual(errors,[]);
- console.log("PASS combined offline food search, logging, habits, reload, reconnect and unchanged shared workout records "+JSON.stringify({files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),offlineServerRequests:0,releaseAdmission:false}));
+ console.log(engine+" PASS combined offline food search, logging, habits, reload, reconnect and unchanged shared workout records "+JSON.stringify({files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),offlineServerRequests:0,releaseAdmission:false}));
  await ctx.close();
 }finally{if(browser)await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
