@@ -41,6 +41,8 @@ def qualify_transition(db,inv,commands,scope):
         from .qualify_mixed_legacy_guard_fixture import install_baseline,qualify_full_package,legacy_calls
         from .mixed_legacy_guard_package import package as lifecycle_package
         install_baseline(db)
+        from .advanced_shared_first_link_compatibility_fixture import install_first_link,qualify_first_link
+        install_first_link(db)
         qualify_full_package(db)
         from .advanced_shared_hosted_package_fixture import qualify_hosted_package
         qualify_hosted_package(db)
@@ -102,6 +104,7 @@ def qualify_transition(db,inv,commands,scope):
                 after=inventory()
                 # Old endpoints cannot replay even a legacy prefix once mixed.
                 assert legacy_calls(db,rev,d,raw)==[hold]*4
+                qualify_first_link(db,raw)
                 assert inventory()==after
                 assert after["anchors"]==before["anchors"] and after["events"][:len(before["events"])]==before["events"]
                 db.execute("SELECT set_config('bfit.training_subject',%s,true),set_config('bfit.training_account',%s,true)",(A,X));db.execute("SET LOCAL ROLE bfit_training_reader")
