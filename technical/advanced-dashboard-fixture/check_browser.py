@@ -17,6 +17,19 @@ try:
         page.locator("#dashboard").wait_for(state="visible")
         assert page.locator("#calendar li").count()==7
         assert page.locator("#metrics .metric").count()==6
+        assert page.locator("#metrics .metric:visible").count()==5
+        assert page.locator("#comparison-detail").is_hidden()
+        before=page.locator("#metrics").text_content()
+        detailed=page.get_by_role("button",name="Detailed",exact=True)
+        detailed.focus();page.keyboard.press("Enter")
+        assert detailed.get_attribute("aria-pressed")=="true"
+        assert page.locator("#metrics .metric:visible").count()==6
+        assert "Higher is better" in page.locator("#comparison-detail").inner_text()
+        assert page.locator("#metrics").text_content()==before
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.get_by_role("button",name="Simple",exact=True).click()
+        assert page.locator("#metrics .metric:visible").count()==5
+        assert page.locator("#comparison-detail").is_hidden()
         assert page.locator("#native").inner_text().count("Period totals unavailable")==2
         assert page.locator("#comparison").inner_text().startswith("Window best: 59 kg")
         assert page.get_by_role("table").count()==1
