@@ -4,6 +4,9 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/customer-native-source-subset-review.mjs'
+      - 'technical/backend/customer_initial_link_review.py'
+      - 'technical/backend/check_customer_initial_link_review.py'
+      - 'technical/backend/customer_native_replay_review.py'
       - 'technical/provider-sandbox/build-portable-native-review.mjs'
       - 'technical/provider-sandbox/build-request-clock-native-review-candidate.mjs'
       - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
