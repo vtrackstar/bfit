@@ -24,7 +24,12 @@ try{
    await page.locator("#diary-tab").click();assert.ok((await diary.locator("#history").innerText()).includes("Sample meal"));
    const frame=page.frames().find(f=>f.url().includes("diary-preview.html?shared=1"));assert.ok(frame);await frame.goto(frame.url());
    assert.ok((await diary.locator("#custom-library").innerText()).includes("Sample saved food"));assert.ok((await diary.locator("#history").innerText()).includes("Sample meal"));
+   await diary.locator("#mode").selectOption("search");await diary.locator("#recent").click();
+   assert.ok((await diary.locator("#results").innerText()).includes("Sample saved food"));
+   assert.equal(await diary.locator("#results").getByRole("button",{name:"Sample saved food",exact:true}).count(),1);
    await diary.getByRole("button",{name:"Remove saved food: Sample saved food"}).click();assert.ok((await diary.locator("#history").innerText()).includes("Sample saved food"));
+   assert.ok((await diary.locator("#results").innerText()).includes("No recent foods match."));
+
    await page.locator("#habit-tab").click();assert.ok((await habit.locator("#checklist").innerText()).includes("Done"));
    await page.locator("#summary-tab").click();assert.equal(await page.locator("#food-count").textContent(),"Food entries today: 2");assert.equal(await page.locator("#habit-count").textContent(),"Habit check-ins marked done: 1");
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)<=2);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
