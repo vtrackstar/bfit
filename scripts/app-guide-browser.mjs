@@ -18,6 +18,19 @@ try{for(const scenario of cases)for(const width of [320,390,768,1366]){
  assert.equal(await p.locator('.open-app').count(),live?1:0);assert.equal(await p.locator('meta[name=robots]').getAttribute('content'),live?'index,follow':'noindex,follow');
  assert.equal(await p.locator('[data-feature]').count(),scenario.cfg.features.filter(f=>f.status===(live?'available':'planned')).length);
  for(const id of ['first-visit','use','install','records','help']){await p.locator('nav a[href="#'+id+'"]').click();assert.equal(new URL(p.url()).hash,'#'+id);assert.ok(await p.locator('#'+id).isVisible());}
+ const noteList=live?scenario.cfg.release.notes:[];
+ const updateLink=p.getByRole('link',{name:'What’s new',exact:true}),updateRegion=p.getByRole('region',{name:'What’s new',exact:true});
+ assert.equal(await updateLink.count(),noteList.length?1:0);
+ assert.equal(await p.locator('#updates').count(),noteList.length?1:0);
+ if(noteList.length){
+  assert.equal(await updateRegion.count(),1);
+  assert.deepEqual(await updateRegion.locator('article h3').allTextContents(),noteList.map(n=>n.title));
+  assert.deepEqual(await updateRegion.locator('article p').allTextContents(),noteList.map(n=>n.description));
+  await updateLink.focus();assert.equal(await updateLink.evaluate(el=>document.activeElement===el),true);
+  await p.keyboard.press('Enter');assert.equal(new URL(p.url()).hash,'#updates');assert.ok(await updateRegion.isVisible());
+  await p.reload();assert.equal(new URL(p.url()).hash,'#updates');assert.ok(await updateRegion.isVisible());
+  assert.equal(appRequests,0);
+ }
  if(browserOnly){assert.match(await p.locator('#first-visit').innerText(),/Choose Train and pick one goal/);assert.match(await p.locator('#first-visit').innerText(),/no known previous BFit training records/);assert.match(await p.locator('#records').innerText(),/same browser and device/);assert.match(await p.locator('#install').innerText(),/Home-screen setup has not been verified on physical devices/);assert.match(await p.locator('header').innerText(),/early public beta/);assert.equal(await p.locator('#install summary').count(),0);}else if(live){assert.match(await p.locator('#first-visit').innerText(),/Choose Train and pick one workout/);assert.match(await p.locator('#first-visit').innerText(),/keep the original browser and saved files/);assert.match(await p.locator('#records').innerText(),/separate from Safari/);assert.match(await p.locator('#first-visit').innerText(),/no known previous BFit training records/);assert.match(await p.locator('#install').innerText(),/optional, not a requirement/);}else{assert.match(await p.locator('#first-visit').innerText(),/While I finish the app/);assert.match(await p.locator('#records').innerText(),/separate workout histories/);}
  if(!browserOnly)for(const label of ['iPhone or iPad','Android phone or tablet','Computer']){const summary=p.locator('#install summary').filter({hasText:label});await summary.click();assert.equal(await summary.locator('..').getAttribute('open'),'');assert.ok(await summary.locator('..').locator('ol').isVisible());await summary.click();assert.equal(await summary.locator('..').getAttribute('open'),null);}
  const recovery=p.locator('#help summary').filter({hasText:'I can’t find my saved workouts'});await recovery.focus();await p.keyboard.press('Enter');assert.equal(await recovery.locator('..').getAttribute('open'),'');assert.match(await recovery.locator('..').innerText(),/Don’t clear data, delete the app or start over/);
