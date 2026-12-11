@@ -6,6 +6,7 @@
 <label for="date">Day</label><input id="date" type="date" required>
 <label class="check"><input id="show-numbers" type="checkbox">Show calories, protein, carbs and fat</label>
 <p id="status" role="status" aria-live="polite"></p>
+<div id="draft-navigation" hidden role="group" aria-label="Keep unfinished entry"><p id="draft-navigation-message"></p><div class="row"><button id="keep-entry-draft" type="button">Keep current entry</button><button id="discard-entry-draft" type="button">Discard and continue</button></div></div>
 <form id="log-form"><h2 id="log-heading">What did you eat?</h2>
 <label for="meal">Which meal?</label><select id="meal"><option>Breakfast</option><option>Snack</option><option>Lunch</option><option>Pre-workout</option><option>Post-workout</option><option>Dinner</option><option>Unassigned</option></select>
 <label for="mode">How would you like to log it?</label><select id="mode"><option value="note">Write a food note</option><option value="search">Find a sample food</option><option value="custom">Use a sample nutrition label</option><option value="recipe">Make or use a recipe</option></select>
