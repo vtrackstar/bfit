@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createCustomerCredentialVault} from "./customer-credential-vault-candidate.mjs";
 import {createCustomerRenewal} from "./customer-session-renewal-candidate.mjs";
+import {createCustomerSessionResolver} from "./customer-session-resolver-candidate.mjs";
 const dir=mkdtempSync(join(tmpdir(),"bfit-customer-vault-")),file=join(dir,"fixture.sqlite"),dbs=[];
 const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 const wrong=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
@@ -52,6 +53,26 @@ try{
  // New adapter on same file sees committed generation; pending reservation
  // cannot be reused after opening another worker, even if old caller died.
  const restart=open();ok((await restart.v.get(b.ref)).binding.generation===1);
+ // Direct resolver uses actual encrypted persistent vault, simulated provider,
+ // and separate live session fence. Never returns bearer/refresh credentials.
+ let live=true,providerCalls=0,liveCalls=0;
+ const resolver=v=>createCustomerSessionResolver({enabled:true,vault:v,publishableKey:"sb_publishable_fixture-only",clock:()=>now,verifyLive:async(binding,claims)=>{liveCalls++;return live&&binding.account===b.account&&claims.sub===b.subject&&claims.session_id===b.session;},fetcher:async(url,o)=>{
+  providerCalls++;assert.equal(url,base+"/auth/v1/user");assert.equal(o.headers.authorization,bearer(next));
+  return new Response(JSON.stringify({id:b.subject,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
+ }});
+ ok(await createCustomerSessionResolver()(b.ref)===null);
+ const resolve=resolver(restart.v),context=await resolve(b.ref);
+ ok(context.account===b.account&&context.claims.sub===b.subject&&Object.keys(context).sort().join(",")==="account,claims");
+ ok(Object.keys(context.claims).length===8&&!JSON.stringify(context).includes("fixture-refresh"));
+ ok(await resolve("z".repeat(64))===null);
+ live=false;ok(await resolve(b.ref)===null);live=true;
+ ok(providerCalls===2&&liveCalls===2);
+ // Changed binding at the second vault read is rejected, even after a
+ // successful upstream check; no login or renewal is inferred.
+ let reads=0;
+ const unstable={get:async ref=>{const v=await restart.v.get(ref);if(++reads===2)v.binding.generation++;return v;}};
+ ok(await resolver(unstable)(b.ref)===null);
+ console.log("BFIT_CUSTOMER_SESSION_RESOLVER_PASS; encrypted_vault=true; provider=simulated; live_fence=simulated; hosted=false");
  const reserved=await restart.v.reserve(next);ok(reserved.refreshToken===rotated);
  const restarted=open();ok(await restarted.v.get(b.ref)===null);ok(await restarted.v.reserve(next)===null);
  ok(await restarted.v.revoke(b.ref));ok(!await restart.v.commit(next,entry(newBinding(next,now+1),"fixture-third-refresh-only")));ok(!await restarted.v.create(entry(b)));
