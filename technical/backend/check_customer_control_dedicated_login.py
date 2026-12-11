@@ -56,8 +56,9 @@ def main():
             db.execute(sql.SQL("CREATE ROLE {} LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}").format(sql.Identifier(login),sql.Literal(password)))
             db.execute(sql.SQL("GRANT bfit_customer_control_gateway TO {} WITH INHERIT FALSE, SET TRUE").format(sql.Identifier(login)))
             # Second fictional customer, separate session, no QA subject.
-            other="33333333-3333-4333-8333-333333333333"
-            second="44444444-4444-4444-8444-444444444444"
+            from uuid import uuid4
+            other,second=str(uuid4()),str(uuid4())
+            assert len({A,B,S,other,second})==5
             db.execute("INSERT INTO auth.users VALUES (%s,'second@example.invalid','authenticated',now(),false,NULL,NULL)",(other,))
             db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(second,other))
         def connection():
