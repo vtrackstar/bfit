@@ -71,6 +71,9 @@ jobs:
           sparse-checkout: |
             technical/native-reliability/common-transaction.fixture.mjs
             technical/app-integration/training-sync-contract.mjs
+            technical/backend/privacy_review.py
+            technical/backend/private_http.py
+            technical/backend/account_deletion_review.py
           sparse-checkout-cone-mode: false
       - name: Read exact previous nutrition storage reader for compatibility test
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -101,3 +104,4 @@ jobs:
           node technical/nutrition/common-authority-browser.test.mjs
           node technical/nutrition/nutrition-sync-review.test.mjs
           node technical/nutrition/legacy-reader-compatibility.test.mjs
+          python3 technical/nutrition/nutrition_lifecycle_review_test.py
