@@ -2,7 +2,7 @@ name: BFit site smoke tests
 
 on:
   push:
-    branches: [main, first-5k-programming-review, feature/mobility-guide-workout]
+    branches: [main, first-5k-programming-review, feature/mobility-guide-workout, integration/advanced-workout-controlled-2026-12-10]
   pull_request:
     branches: [main]
   workflow_dispatch:
