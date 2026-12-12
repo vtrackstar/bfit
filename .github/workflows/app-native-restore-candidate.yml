@@ -1,0 +1,32 @@
+name: BFit native restore candidate (isolated)
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/*.mjs'
+      - '.github/workflows/app-native-restore-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bfit-native-restore-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  restore-candidate:
+    if: github.ref == 'refs/heads/design/app-coaching-integration-2026-12-07'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 13ee86288e9be7254a11c2cf7f6a439324d97516
+          path: native-source
+          persist-credentials: false
+      - name: Verify pinned guard and test isolated restore candidate
+        run: node technical/native-reliability/check-paid-restore-candidate.mjs native-source

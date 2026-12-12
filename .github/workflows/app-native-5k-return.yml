@@ -1,0 +1,48 @@
+name: BFit native 5K return and reentry diagnostics
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/native-5k-return-*.mjs'
+      - '.github/workflows/app-native-5k-return.yml'
+permissions:
+  contents: read
+concurrency:
+  group: app-native-5k-return-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checkpoint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: 5k-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - name: Install diagnostic browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Test actual pinned 5K timing and recovery
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-5k-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/5k-source/milestones/first-5k/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/5k-source/milestones/first-5k/index.html >/dev/null
+          node technical/native-reliability/native-5k-return-browser.mjs

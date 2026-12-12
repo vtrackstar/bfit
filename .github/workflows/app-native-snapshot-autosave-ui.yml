@@ -1,0 +1,56 @@
+name: BFit native automatic snapshot draft diagnostics
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/native-snapshot-autosave-*.mjs'
+      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
+      - '.github/workflows/app-native-snapshot-autosave-ui.yml'
+permissions:
+  contents: read
+concurrency:
+  group: app-native-snapshot-autosave-ui-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 386398b65b499046798c1db5d17753207691b781
+          path: free-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - name: Verify native source identities
+        run: |
+          test "$(git -C free-source rev-parse HEAD)" = 386398b65b499046798c1db5d17753207691b781
+          test "$(git -C paid-source rev-parse HEAD)" = d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          test "$(git -C free-source hash-object milestones/first-pistol-squat/journal.js)" = 36b8278688925f416a2b2921b560ffcebabdf285
+          test "$(git -C paid-source hash-object technical/scaling/tracker/paid-session-guard.mjs)" = 57b0dcf09c2f48ecbf5ed1f14dea4c161b37f715
+          test "$(git -C paid-source hash-object shared/safety-ledger.js)" = d057eff304eadd830d0c6828a9632b778447e73f
+      - name: Install diagnostic browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Run both native adapters against shared authority
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-common-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/free-source/technical/offline/native/transaction-fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/free-source/technical/offline/native/transaction-fixture.html >/dev/null
+          node technical/native-reliability/native-snapshot-autosave-browser.mjs
