@@ -20,7 +20,7 @@ function visit(path){
 }
 visit(entry);
 assert(files.has("app-integration/connected-family-coverage.mjs"));
-assert.equal(files.size,17,"Unexpected dependency graph change");
+assert.equal(files.size,18,"Unexpected dependency graph change");
 for(const [path,content] of files){const p=resolve(out,"source",path);mkdirSync(dirname(p),{recursive:true});writeFileSync(p,content,{flag:"wx"});if(/\.(mjs|ts)$/.test(path))execFileSync(process.execPath,["--experimental-strip-types","--check",p]);}
 const sha=b=>createHash("sha256").update(b).digest("hex");
 writeFileSync(out+"/manifest.json",JSON.stringify({name:"bfit-owner-account-pilot",entrypoint_path:entry,verify_jwt:false,customProxyAuthentication:true,publicEnrollment:false,ownerEnrollmentEnabledByDefault:false,providerCreation:false,trainingWrites:false,enabledByDefault:false,files:[...files].sort(([a],[b])=>a.localeCompare(b)).map(([name,content])=>({name,bytes:Buffer.byteLength(content),sha256:sha(content)}))},null,2),{flag:"wx"});

@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
+      - name: Check protected read-only readiness probe
+        run: node technical/provider-sandbox/owner-readiness-probe.test.mjs
       - name: Assemble exact dependency graph for disabled owner-only endpoint
         run: node technical/provider-sandbox/build-owner-account-pilot.mjs
       - name: Verify packaged source and inactive entry point
@@ -30,7 +32,7 @@ jobs:
           import {readFileSync} from "node:fs";
           import {createHash} from "node:crypto";
           const m=JSON.parse(readFileSync("owner-account-pilot/manifest.json","utf8"));
-          assert.equal(m.files.length,17);
+          assert.equal(m.files.length,18);
           assert.equal(m.enabledByDefault,false);
           assert.equal(m.publicEnrollment,false);
           assert.equal(m.trainingWrites,false);
