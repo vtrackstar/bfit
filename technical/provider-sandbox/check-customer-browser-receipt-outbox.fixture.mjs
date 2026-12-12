@@ -34,7 +34,7 @@ try{
  const a=await browser.newContext(),b=await browser.newContext();
  let p=await a.newPage();await p.goto(url);const peer=await b.newPage();await peer.goto(url);
  const setup=async page=>page.evaluate(async scope=>{
-  const m=await import("/module.mjs");globalThis.q=m.createCustomerReceiptOutbox(scope);globalThis.recover=m.recoverCustomerReceipt;
+  const m=await import("/module.mjs");globalThis.q=m.createCustomerReceiptOutbox(scope);globalThis.recover=m.recoverCustomerReceipt;globalThis.submit=m.submitCustomerConfirmedWrite;
  },scope);
  await setup(p);await setup(peer);
  assert.deepEqual(await p.evaluate(r=>q.reserve(r),intent),{intent,receipt:null});
@@ -76,5 +76,40 @@ try{
  await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
  assert.equal(await tab.evaluate(()=>q.read()),null);assert.equal(await peer.evaluate(()=>q.read()),null);
  console.log("BFIT_BROWSER_RECEIPT_OUTBOX_PASS; real IndexedDB, offline page reopen, separate contexts, exact receipt and readback, no write transport, "+(evidence?"recorded disposable PostgreSQL receipt and head":"synthetic receipt")+"; live authenticated browser transport not qualified");
+ // Simulate a confirmed write that commits but loses its response. Two
+ // tabs compete for the same intent; exactly one may issue a mutation.
+ const request={...intent,operation:"increment",identityRevision:2,consentRevision:1,epoch:2,sourceRevision:3,explicit:true,source:"{}",confirmation:"fictional-ephemeral-grant"};
+ const race=await Promise.all([p,tab].map(page=>page.evaluate(async ({s,r})=>{
+  let writes=0;
+  const result=await submit({outbox:q,scope:s,readScope:async()=>s,confirmedRequest:r,fetcher:async(path,opts)=>{
+   if(JSON.parse(opts.body).operation!=="increment")throw Error("unexpected request");
+   writes++;throw Error("simulated response loss after commit");
+  }});
+  return {result,writes};
+ },{s:scope,r:request})));
+ assert.equal(race.reduce((sum,v)=>sum+v.writes,0),1);
+ assert(race.every(v=>v.result.status==="review-required"));
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
+ // Persisted content excludes the source and confirmation.
+ assert(!JSON.stringify(await p.evaluate(()=>q.read())).includes(request.confirmation));
+ await p.reload();await setup(p);
+ const again=await p.evaluate(async ({s,r})=>{
+  let calls=0;const result=await submit({outbox:q,scope:s,readScope:async()=>s,confirmedRequest:r,fetcher:async()=>{calls++;throw Error("unexpected");}});return {result,calls};
+ },{s:scope,r:request});
+ assert.equal(again.calls,0);assert.equal(again.result.status,"review-required");
+ const recovered=await p.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope);
+ assert.deepEqual(recovered,receipt);
+ await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
+ // A successful mutation acknowledgement still requires an independent
+ // receipt request, not a second mutation.
+ const clean=await p.evaluate(async ({s,r,receipt})=>{
+  const ops=[];const result=await submit({outbox:q,scope:s,readScope:async()=>s,confirmedRequest:r,fetcher:async(path,opts)=>{
+   const body=JSON.parse(opts.body);ops.push(body.operation);
+   return new Response(JSON.stringify(body.operation==="increment"?{...receipt,status:"committed"}:receipt),{status:200});
+  }});return {result,ops};
+ },{s:scope,r:request,receipt});
+ assert.deepEqual(clean,{result:receipt,ops:["increment","increment-receipt"]});
+ await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
+ console.log("BFIT_CONFIRMED_BROWSER_WRITE_BOUNDARY_PASS; atomic reservation; two tabs; lost response; no write retry; exact receipt lookup; synthetic writes");
  await a.close();await b.close();
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
