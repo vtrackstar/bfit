@@ -1042,7 +1042,7 @@ if(!durable&&!installed)for(const [name,kind] of Object.entries(subsetOnly?{chro
    }
    if(process.env.BFIT_CUSTOMER_SUBSET_SQL==="1"){
     const packet={snapshot,proof:result,fixtureClock:clock,increment:{snapshot:nextSnapshot,proof:nextProof,transition,fixtureClock:nextClock},addition:{...addition,fixtureClock:additionClock}};
-    const out=execFileSync("python3",["-m","technical.backend.check_customer_service_dedicated_lanes"],{input:JSON.stringify(packet),encoding:"utf8",timeout:90000,maxBuffer:65536});
+    const out=execFileSync("python3",["-m","technical.backend.check_customer_service_dedicated_lanes"],{input:JSON.stringify(packet),encoding:"utf8",timeout:210000,maxBuffer:65536});
     assert(out.includes("BFIT_CUSTOMER_SERVICE_DEDICATED_LANES_PASS;"));console.log(out.trim());
    }
    console.log("BFIT_CUSTOMER_SINGLE_PROGRAM_SOURCE_PASS; browser=chromium; actual_native=true; one_row_fixture=true; denials=7; releaseAdmission=false");

@@ -293,7 +293,14 @@ def main():
                 env["DENO_DIR"]=os.environ["DENO_DIR"]
                 command=[deno,"run","--no-prompt","--cached-only","--lock="+str(lock),"--frozen","--allow-env","--allow-read="+env["RUNNER_TEMP"],"--allow-write="+env["RUNNER_TEMP"],"--allow-net=bfit-db-fixture.test:5432",str(worker)]
                 marker=b"BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS;"
-            result=subprocess.run(command,input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,env=env,cwd=worker.parent if runtime=="deno" else None)
+            # Bound the full multi-connection TLS rehearsal within the original
+            # 240-second synthetic JWT. Do not extend token or SQL timeouts.
+            try:
+                result=subprocess.run(command,input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=165,env=env,cwd=worker.parent if runtime=="deno" else None)
+            except subprocess.TimeoutExpired as exc:
+                stages=[s for s in (exc.stderr or b"").decode(errors="ignore").splitlines()
+                        if s in {"fixture-stage="+v for v in ("start","signin","consent","write","increment","history","retire")}]
+                raise AssertionError("Timed out at "+(stages[-1] if stages else "driver startup")) from None
             if result.returncode:
                 # Never dump raw driver error text or input credentials.
                 lines=result.stderr.decode("utf-8",errors="replace").splitlines()

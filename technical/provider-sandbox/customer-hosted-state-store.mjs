@@ -5,7 +5,7 @@ import {sha,digest} from "./customer-edge-native-replay.mjs";
 const ROLE="bfit_customer_state_gateway",LOGIN="bfit_customer_state_login";
 const F=["ref","account","subject","session","generation","issuedAt","expiresAt","localUntil"];
 const CF=["sessionRef","subject","session","account","operation","requestDigest"];
-const OPS=new Set(["enroll","enable-sync","pause","resume","request-deletion","initial-link","increment","add-family"]);
+const OPS=new Set(["current-training-export","enroll","enable-sync","pause","resume","request-deletion","initial-link","increment","add-family"]);
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 const uint=x=>Number.isSafeInteger(x)&&x>=0;
