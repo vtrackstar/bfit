@@ -3,6 +3,7 @@
 -- No gateway grant here. Only a disposable fixture may grant execution.
 CREATE ROLE bfit_partition_purger NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
 GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_partition_purger;
+GRANT EXECUTE ON FUNCTION bfit_account.customer_session_subject() TO bfit_partition_purger;
 GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_partition_purger;
 GRANT SELECT ON bfit_training_candidate.consent TO bfit_partition_purger;
 CREATE POLICY purge_identity_read ON bfit_account.identity FOR SELECT TO bfit_partition_purger USING (
