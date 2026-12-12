@@ -8,6 +8,8 @@ on:
       - 'technical/provider-sandbox/check-current-native-source-compatibility.mjs'
       - 'technical/provider-sandbox/customer-mixed-*.mjs'
       - 'technical/backend/check_customer_service_dedicated_lanes.py'
+      - 'technical/backend/check_current_mixed_initial_sql.py'
+      - 'technical/provider-sandbox/customer-mixed-initial-link-candidate.sql'
       - 'technical/provider-sandbox/customer-native-*-candidate.sql'
       - '.github/workflows/bfit-current-native-database.yml'
 permissions:
@@ -101,3 +103,5 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium
       - name: Qualify actual fresh single-program source with private native validator
         run: node technical/native-reliability/check-current-native-runtime.mjs
+      - name: Qualify atomic mixed initial link in disposable database only
+        run: python3 -m technical.backend.check_current_mixed_initial_sql check
