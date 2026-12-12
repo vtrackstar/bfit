@@ -241,7 +241,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const familyRaw=ordered([...laterRows,[target[0],JSON.stringify(nextBundle)]]);
     const familyEvidence={raw:familyRaw,digest:digest(familyRaw),sourceDigest:await mixedGuestSourceDigest(later),key:extraProgram.key};
     console.log("BFIT_CURRENT_MIXED_FAMILY_REVIEW_PASS; actual additional pistol program; unchanged diary and prior training");
-    const workoutReplay=await replay_first_push_up(p,later,base,name);
+    const workoutReplay=await replay_first_push_up(p,later,new URL("../../",p.url()).href,name);
     const progressed=await getSnapshot(p),progressClock=await p.evaluate(()=>Date.now());
     const progressedProof=await reviewCustomerNativeSource({subject:sqlSubject,snapshot:{...progressed,rows:progressed.rows.filter(([k])=>k!==foodRow[0])},reviewNative:createRequestSnapshotReview(progressClock).reviewNative});
     assert.equal(progressedProof.status,"source-subset-reviewed");
