@@ -12,6 +12,8 @@ on:
       - 'technical/provider-sandbox/customer-mixed-initial-link-candidate.sql'
       - 'technical/provider-sandbox/customer-mixed-initial-history-candidate.sql'
       - 'technical/provider-sandbox/customer-mixed-diary-increment-candidate.sql'
+      - 'technical/provider-sandbox/customer-mixed-family-addition-candidate.sql'
+      - 'technical/provider-sandbox/customer-mixed-history-capacity-candidate.sql'
       - 'technical/provider-sandbox/customer-mixed-recurring-history-candidate.sql'
       - 'technical/provider-sandbox/customer-mixed-diary-receipt-candidate.sql'
       - 'technical/provider-sandbox/check-customer-mixed-history.fixture.mjs'
