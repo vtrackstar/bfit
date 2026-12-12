@@ -719,13 +719,13 @@ def check(db):
                             db.execute("GRANT EXECUTE ON FUNCTION "+retire_sig+" TO bfit_partition_purge_fixture")
                             combined_sig="bfit_account.customer_complete_reviewed_deletion(uuid,uuid,bigint,bigint,bigint,boolean)"
                             combined_stmt="SELECT bfit_account.customer_complete_reviewed_deletion(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
-                            db.execute("CREATE ROLE bfit_reviewed_deletion_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
-                            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_state_gateway","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_control_gateway","bfit_partition_write_gateway","bfit_reviewed_deletion_fixture","bfit_partition_purge_fixture"):
+                            # Test exact candidate gateway, not a fixture-only substitute.
+                            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_state_gateway","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_control_gateway","bfit_partition_write_gateway","bfit_partition_purge_fixture"):
                                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,combined_sig))
-                            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_reviewed_deletion_fixture")
-                            db.execute("GRANT EXECUTE ON FUNCTION "+combined_sig+" TO bfit_reviewed_deletion_fixture")
+                            db.execute((ROOT/"customer-reviewed-deletion-gateway-candidate.sql").read_text())
+                            assert one(db,"SELECT has_function_privilege(%s,%s,\x27EXECUTE\x27) AS result",("bfit_reviewed_deletion_gateway",combined_sig))
                             for sub_sig in (purge_sig,retire_sig):
-                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",("bfit_reviewed_deletion_fixture",sub_sig))
+                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",("bfit_reviewed_deletion_gateway",sub_sig))
 
 
                             purge_stmt="SELECT bfit_account.customer_purge_reviewed_training(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
@@ -743,7 +743,7 @@ def check(db):
                                 try:return one(db,retire_stmt,a)
                                 finally:db.execute("RESET ROLE")
                             def combined_delete(a=purge_args):
-                                db.execute("SET LOCAL ROLE bfit_reviewed_deletion_fixture")
+                                db.execute("SET LOCAL ROLE bfit_reviewed_deletion_gateway")
                                 try:return one(db,combined_stmt,a)
                                 finally:db.execute("RESET ROLE")
                             assert combined_delete()==HOLD
@@ -771,7 +771,7 @@ def check(db):
                             db.execute("CREATE TRIGGER bfit_purge_fault BEFORE DELETE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
                             try:
                                 with db.transaction():
-                                    db.execute("SET LOCAL ROLE bfit_reviewed_deletion_fixture")
+                                    db.execute("SET LOCAL ROLE bfit_reviewed_deletion_gateway")
                                     one(db,combined_stmt,purge_args)
                             except psycopg.errors.RaiseException:pass
                             else:raise AssertionError("purge fault unexpectedly committed")
@@ -788,6 +788,9 @@ def check(db):
                             assert combined_delete()==combined_expected
                             assert combined_delete()==combined_expected
                             assert purge_counts()==[0]*8
+                            assert not one(db,"SELECT has_any_column_privilege('bfit_reviewed_deletion_gateway','bfit_account.identity','SELECT,UPDATE,REFERENCES') AS result")
+                            assert not one(db,"SELECT has_any_column_privilege('bfit_reviewed_deletion_gateway','bfit_customer_state.credential','SELECT,UPDATE,REFERENCES') AS result")
+                            print("BFIT_REVIEWED_DELETION_GATEWAY_SQL_PASS; exact dormant gateway; atomic purge and retirement; no direct table or sub-operation access")
                             print("BFIT_REVIEWED_DELETION_ATOMIC_SQL_PASS; single restricted operation; no direct sub-operation grants; fault rollback; repeat and stale denial; no provider erasure")
                             assert retire()==retire_expected
                             assert credential_status()==["retired","retired","ready"]
