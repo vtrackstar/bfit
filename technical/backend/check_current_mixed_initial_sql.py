@@ -15,6 +15,7 @@ SUBJECT="77777777-7777-4777-8777-777777777777"
 SESSION="88888888-8888-4888-8888-888888888888"
 HOLD={"status":"review-required","releaseAdmission":False}
 SIG="bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean,boolean)"
+RECEIPT="bfit_account.customer_initial_mixed_receipt(uuid,uuid,text,text)"
 ROOT=Path(__file__).resolve().parents[1]/"provider-sandbox"
 def sha(s):return hashlib.sha256(s.encode()).hexdigest()
 def raw(x):return json.dumps(x,ensure_ascii=False,separators=(",",":"),allow_nan=False)
@@ -61,8 +62,11 @@ def check(db):
             db.execute((ROOT/"customer-mixed-initial-link-candidate.sql").read_text())
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,SIG))
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,RECEIPT))
             # Test-only grant; rolled back with all writes and DDL.
             db.execute("GRANT EXECUTE ON FUNCTION "+SIG+" TO bfit_customer_native_write_gateway")
+            db.execute("GRANT EXECUTE ON FUNCTION "+RECEIPT+" TO bfit_customer_receipt_gateway")
             set_claims(db,claims(db))
             args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],p["sourceDigest"],p["raw"],p["digest"],True,True)
             statement="SELECT bfit_account.customer_link_reviewed_mixed_initial(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
@@ -74,6 +78,11 @@ def check(db):
                 assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
                 assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.anchor WHERE account_id=%s",(account,))
                 assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))
+            def receipt(a=None):
+                db.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
+                try:return one(db,"SELECT bfit_account.customer_initial_mixed_receipt(%s::uuid,%s::uuid,%s,%s) AS result",a or (account,args[1],p["sourceDigest"],p["digest"]))
+                finally:db.execute("RESET ROLE")
+            assert receipt()==HOLD
             assert call()==HOLD;empty()
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
             assert call(args[:-2]+(False,True))==HOLD
@@ -83,7 +92,7 @@ def check(db):
             for changed in [native,rows+[food[0]],[[r[0],r[1]] if r[0]!=food[0][0] else ["bfit-nutrition-v1:foreign",r[1]] for r in rows]]:
                 bad=raw(changed)
                 assert call(args[:6]+(bad,sha(bad),True,True))==HOLD
-            empty()
+            empty();assert receipt()==HOLD
             # Force the third insert to fail; neither lane nor receipt may remain.
             db.execute("""CREATE FUNCTION pg_temp.bfit_mixed_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fictional receipt fault'; END; $$""")
             db.execute("CREATE TRIGGER bfit_mixed_fault BEFORE INSERT ON bfit_training_candidate.initial_receipt FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
@@ -94,10 +103,13 @@ def check(db):
                     one(db,statement,args)
             except psycopg.errors.RaiseException:pass
             else:raise AssertionError("receipt fault unexpectedly committed")
-            empty()
+            empty();assert receipt()==HOLD
             db.execute("DROP TRIGGER bfit_mixed_fault ON bfit_training_candidate.initial_receipt")
             assert call()=={"status":"committed","revision":1,"digest":p["digest"],"releaseAdmission":False}
             assert call()["status"]=="replay-noop"
+            assert receipt()=={"status":"receipt-verified","revision":1,"digest":p["digest"],"releaseAdmission":False}
+            for bad in [(str(uuid4()),args[1],p["sourceDigest"],p["digest"]),(account,str(uuid4()),p["sourceDigest"],p["digest"]),(account,args[1],"0"*64,p["digest"]),(account,args[1],p["sourceDigest"],"0"*64)]:
+                assert receipt(bad)==HOLD
             assert call((args[0],str(uuid4()),*args[2:]))==HOLD
             body=one(db,"SELECT body AS result FROM bfit_training_candidate.anchor WHERE account_id=%s AND revision=1",(account,))
             assert body=={"domain":"customer-mixed-initial-v1","revision":1,"digest":p["digest"],"sourceDigest":p["sourceDigest"],"rows":rows}
@@ -107,13 +119,14 @@ def check(db):
             assert one(db,"SELECT bfit_account.customer_history_head(%s::uuid) AS result",(account,))==HOLD
             assert one(db,"SELECT bfit_account.customer_initial_native_receipt(%s::uuid,%s::uuid,%s) AS result",(account,args[1],p["digest"]))==HOLD
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
-            assert call()==HOLD
+            assert call()==HOLD;assert receipt()==HOLD
             raise Rollback()
     except Rollback:pass
     assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(SIG,))
-    print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; replay; old reader isolation; rollback only; hosted=false")
+    assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(RECEIPT,))
+    print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; exact read-only receipt recovery; replay; old reader isolation; rollback only; hosted=false")
 def main():
     guard()
     with connect() as db:
