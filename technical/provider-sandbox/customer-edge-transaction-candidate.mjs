@@ -4,7 +4,7 @@
 // No customer route, secrets or provider-side activation in this module.
 import {canonical,strict,sha,replay} from "./customer-edge-native-replay.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
-const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway",deletion:"bfit_reviewed_deletion_gateway",deletionJob:"bfit_deletion_job_gateway"});
+const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway",deletion:"bfit_reviewed_deletion_gateway",deletionJob:"bfit_deletion_job_gateway",deletionWorker:"bfit_deletion_worker_gateway"});
 const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
 const GUC=["request.jwt.claims","bfit.training_subject","bfit.training_account","bfit.enrollment_subject","bfit.deletion_job_account","bfit.deletion_job_subject","bfit.deletion_worker_job"];
 const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
@@ -112,8 +112,19 @@ async function reviewedDeletionJob(c,reviewExact){
  need(typeof reviewExact==="function"&&await reviewExact(evidence)===true);
  return {sql:"SELECT bfit_account.customer_complete_reviewed_deletion_job($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.claims.sub,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>isHold(v)||exact(v,["status","jobId","databaseComplete","providerErasureComplete","releaseAdmission"])&&v.status==="reviewed-deletion-job-committed"&&v.jobId===c.jobId&&v.databaseComplete===true&&v.providerErasureComplete===false&&v.releaseAdmission===false};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false}={}){
- if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD()});
+// Worker commands are private and deliberately do not install customer JWTs.
+function deletionWorkerRead(c){
+ need(exact(c,["jobId"])&&uid(c.jobId));
+ return {sql:"SELECT bfit_account.customer_read_reviewed_deletion_job($1::uuid) AS result",args:[c.jobId],ok:v=>v===null||exact(v,["jobId","account","subject","identityRevision","consentRevision","epoch","reviewDigest","state"])&&v.jobId===c.jobId&&uid(v.account)&&uid(v.subject)&&v.account!==v.subject&&[v.identityRevision,v.consentRevision,v.epoch].every(uint)&&v.identityRevision>=1&&v.epoch>=1&&digest(v.reviewDigest)&&["database-complete","revocation-verified"].includes(v.state)};
+}
+async function deletionWorkerRecord(c,verifyExact){
+ need(exact(c,["jobId","account","subject","identityRevision","consentRevision","epoch","reviewDigest"])&&uid(c.jobId)&&uid(c.account)&&uid(c.subject)&&c.account!==c.subject&&[c.identityRevision,c.consentRevision,c.epoch].every(uint)&&c.identityRevision>=1&&c.epoch>=1&&digest(c.reviewDigest));
+ const binding={jobId:c.jobId,account:c.account,subject:c.subject,identityRevision:c.identityRevision,consentRevision:c.consentRevision,epoch:c.epoch,reviewDigest:c.reviewDigest};
+ need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
+ return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
+}
+export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+ if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -135,7 +146,7 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,partit
    // Role text is selected exclusively from immutable built-in lane constants.
    await query("SET LOCAL ROLE "+role);
    const during=await scope();need(during.original===false&&during.role===role);
-   await query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(command.claims)]);
+   if(name!=="deletionWorker")await query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(command.claims)]);
    let result;
    if(spec.read)result=await spec.read(one);
    else{const row=await one(spec.sql,spec.args);need(exact(row,["result"])&&spec.ok(row.result));result=row.result;}
@@ -148,5 +159,5 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,partit
    if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}
   }
  }
- return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD())});
+ return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD()),deletionWorkerRead:c=>deletionWorkerEnabled===true?run("deletionWorker",c,deletionWorkerRead):Promise.resolve(HOLD()),deletionWorkerRecord:(c,verifyExact)=>deletionWorkerEnabled===true?run("deletionWorker",c,v=>deletionWorkerRecord(v,verifyExact)):Promise.resolve(HOLD())});
 }
