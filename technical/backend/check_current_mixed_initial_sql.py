@@ -633,12 +633,35 @@ def check(db):
                             print(reviewed_history.stdout.strip())
                             # Disposable deletion review simulation only: no hosted identity mutation.
                             db.execute((ROOT/"customer-partition-purge-candidate.sql").read_text())
+                            # Install exact private state schema only when not already present.
+                            # Its installer requires the disabled release gate.
+                            if one(db,"SELECT to_regnamespace('bfit_customer_state') IS NULL AS result"):
+                                db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+                                private_state=(ROOT/"customer-hosted-state-dormant-candidate.sql").read_text()
+                                db.execute(private_state.replace("BEGIN;","",1).rsplit("COMMIT;",1)[0])
+                                db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+                            db.execute((ROOT/"customer-deletion-credential-fence-candidate.sql").read_text())
+                            retire_sig="bfit_account.customer_retire_reviewed_credentials(uuid,uuid,bigint,bigint,bigint,boolean)"
+                            retire_stmt="SELECT bfit_account.customer_retire_reviewed_credentials(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
+                            credential_refs=[sha("deletion-fixture-"+str(i)) for i in range(3)]
+                            foreign_account,foreign_subject,foreign_session=str(uuid4()),str(uuid4()),str(uuid4())
+                            credential_insert="INSERT INTO bfit_customer_state.credential(ref,account,subject,session,generation,issued_at,expires_at,local_until,state,nonce,ciphertext) VALUES(%s,%s,%s,%s,0,1,61,121,%s,%s,%s)"
+                            for ref_value,acct,subj,sess,state_value in [(credential_refs[0],account,SUBJECT,SESSION,"ready"),(credential_refs[1],account,SUBJECT,str(uuid4()),"pending"),(credential_refs[2],foreign_account,foreign_subject,foreign_session,"ready")]:
+                                db.execute(credential_insert,(ref_value,acct,subj,sess,state_value,b"0"*12,b"1"*17))
+                            def credential_status():
+                                return [one(db,"SELECT state AS result FROM bfit_customer_state.credential WHERE ref=%s",(ref_value,)) for ref_value in credential_refs]
+                            assert credential_status()==["ready","pending","ready"]
+
                             purge_sig="bfit_account.customer_purge_reviewed_training(uuid,uuid,bigint,bigint,bigint,boolean)"
                             db.execute("CREATE ROLE bfit_partition_purge_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
                             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_write_gateway","bfit_partition_migration_gateway","bfit_partition_purge_fixture"):
                                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,purge_sig))
                             db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_partition_purge_fixture")
                             db.execute("GRANT EXECUTE ON FUNCTION "+purge_sig+" TO bfit_partition_purge_fixture")
+                            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_state_gateway","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_partition_write_gateway","bfit_partition_purge_fixture"):
+                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,retire_sig))
+                            db.execute("GRANT EXECUTE ON FUNCTION "+retire_sig+" TO bfit_partition_purge_fixture")
+
                             purge_stmt="SELECT bfit_account.customer_purge_reviewed_training(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
                             purge_args=(account,SUBJECT,p["controlRevision"]+1,p["consentGeneration"]+1,p["sessionEpoch"]+1,True)
                             def purge(a=purge_args):
@@ -648,6 +671,12 @@ def check(db):
                             purge_tables=("partition_entry_index","partition_manifest_page","partition_manifest","partition_page","initial_receipt","anchor","event","head")
                             def purge_counts():
                                 return [one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+t+" WHERE account_id=%s",(account,)) for t in purge_tables]
+
+                            def retire(a=purge_args):
+                                db.execute("SET LOCAL ROLE bfit_partition_purge_fixture")
+                                try:return one(db,retire_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            assert retire()==HOLD and credential_status()==["ready","pending","ready"]
                             before_purge=purge_counts()
                             assert all(n>0 for n in before_purge)
                             assert purge()==HOLD and purge_counts()==before_purge
@@ -658,16 +687,36 @@ def check(db):
                             assert purge((account,str(uuid4()),*purge_args[2:]))==HOLD
                             assert purge((account,SUBJECT,p["controlRevision"],*purge_args[3:]))==HOLD
                             assert purge_counts()==before_purge
+                            assert retire(purge_args[:-1]+(False,))==HOLD
+                            assert retire((str(uuid4()),*purge_args[1:]))==HOLD
+                            assert retire((account,str(uuid4()),*purge_args[2:]))==HOLD
+                            assert retire((account,SUBJECT,p["controlRevision"],*purge_args[3:]))==HOLD
+                            assert credential_status()==["ready","pending","ready"]
                             assert current_read(rev,item["rootDigest"],item["manifestDigest"])==HOLD
                             db.execute("CREATE TRIGGER bfit_purge_fault BEFORE DELETE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
                             try:
                                 with db.transaction():
                                     db.execute("SET LOCAL ROLE bfit_partition_purge_fixture")
+                                    assert one(db,retire_stmt,purge_args)["status"]=="credentials-retired"
                                     one(db,purge_stmt,purge_args)
                             except psycopg.errors.RaiseException:pass
                             else:raise AssertionError("purge fault unexpectedly committed")
                             db.execute("DROP TRIGGER bfit_purge_fault ON bfit_training_candidate.head")
                             assert purge_counts()==before_purge
+                            assert credential_status()==["ready","pending","ready"]
+                            retire_expected={"status":"credentials-retired","providerRevoked":False,"releaseAdmission":False}
+                            with db.transaction():
+                                assert retire()==retire_expected
+                                assert purge()=={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
+                            assert retire()==retire_expected
+                            assert credential_status()==["retired","retired","ready"]
+                            assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.credential WHERE account=%s AND state='retired' AND nonce IS NULL AND ciphertext IS NULL",(account,))
+                            db.execute("SET LOCAL ROLE bfit_customer_state_gateway")
+                            try:
+                                assert db.execute("UPDATE bfit_customer_state.credential SET state='ready',nonce=%s,ciphertext=%s WHERE ref=%s",(b"0"*12,b"1"*17,credential_refs[0])).rowcount==0
+                            finally:db.execute("RESET ROLE")
+                            assert credential_status()==["retired","retired","ready"]
+                            print("BFIT_DELETION_CREDENTIAL_RETIRE_SQL_PASS; ready and pending scrubbed; unrelated retained; rollback; repeat and resurrection denial; provider not revoked")
                             purge_expected={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
                             assert purge()==purge_expected and purge_counts()==[0]*8
                             assert purge()==purge_expected and purge_counts()==[0]*8
