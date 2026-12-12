@@ -11,6 +11,7 @@ on:
       - 'technical/backend/check_current_mixed_initial_sql.py'
       - 'technical/provider-sandbox/customer-mixed-initial-link-candidate.sql'
       - 'technical/provider-sandbox/customer-mixed-initial-history-candidate.sql'
+      - 'technical/provider-sandbox/customer-mixed-diary-increment-candidate.sql'
       - 'technical/provider-sandbox/check-customer-mixed-history.fixture.mjs'
       - 'technical/provider-sandbox/customer-native-*-candidate.sql'
       - '.github/workflows/bfit-current-native-database.yml'
