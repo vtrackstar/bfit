@@ -32,6 +32,8 @@ BEGIN
  RETURN coalesce(result,hold);
 END;
 $receipt$;
--- Existing SELECT-only receipt reader; no new gateway grant.
-ALTER FUNCTION bfit_account.customer_compact_diary_receipt(uuid,uuid,bigint,text,text,text) OWNER TO bfit_customer_receipt_reader;
+-- Existing SELECT-only history reader already has scoped event access. Receipt
+-- gateway may execute this metadata-only function, not access history tables.
+-- No broadened table grants or gateway membership.
+ALTER FUNCTION bfit_account.customer_compact_diary_receipt(uuid,uuid,bigint,text,text,text) OWNER TO bfit_customer_history_reader;
 REVOKE ALL ON FUNCTION bfit_account.customer_compact_diary_receipt(uuid,uuid,bigint,text,text,text) FROM PUBLIC,anon,authenticated,service_role,authenticator;
