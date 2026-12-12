@@ -18,6 +18,7 @@ SIG="bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,b
 RECEIPT="bfit_account.customer_initial_mixed_receipt(uuid,uuid,text,text)"
 HEAD="bfit_account.customer_mixed_history_head(uuid)"
 SNAP="bfit_account.customer_mixed_history_snapshot(uuid,bigint,text)"
+INCREMENT="bfit_account.customer_append_reviewed_mixed_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean,boolean)"
 ROOT=Path(__file__).resolve().parents[1]/"provider-sandbox"
 def sha(s):return hashlib.sha256(s.encode()).hexdigest()
 def raw(x):return json.dumps(x,ensure_ascii=False,separators=(",",":"),allow_nan=False)
@@ -63,6 +64,10 @@ def check(db):
             assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
             db.execute((ROOT/"customer-mixed-initial-link-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-initial-history-candidate.sql").read_text())
+            db.execute((ROOT/"customer-mixed-diary-increment-candidate.sql").read_text())
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,INCREMENT))
+            db.execute("GRANT EXECUTE ON FUNCTION "+INCREMENT+" TO bfit_customer_native_write_gateway")
             for name in (HEAD,SNAP):
                 for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
@@ -144,7 +149,34 @@ def check(db):
             # Existing workout-only read and receipt lanes cannot reinterpret mixed history.
             assert one(db,"SELECT bfit_account.customer_history_head(%s::uuid) AS result",(account,))==HOLD
             assert one(db,"SELECT bfit_account.customer_initial_native_receipt(%s::uuid,%s::uuid,%s) AS result",(account,args[1],p["digest"]))==HOLD
+            # A real second diary entry replayed in the sealed browser module.
+            nxt=p["increment"]
+            assert sha(nxt["raw"])==nxt["digest"]
+            nr=json.loads(nxt["raw"])
+            assert [r for r in nr if r[0]!=food[0][0]]==native
+            inc=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],1,p["digest"],p["raw"],nxt["raw"],nxt["sourceDigest"],nxt["digest"],True,True)
+            stmt="SELECT bfit_account.customer_append_reviewed_mixed_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+            def append(a=inc):
+                db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+                try:return one(db,stmt,a)
+                finally:db.execute("RESET ROLE")
+            assert append(inc[:-2]+(True,False))==HOLD
+            assert append(inc[:5]+(2,)+inc[6:])==HOLD
+            assert append(inc[:10]+("0"*64,True,True))==HOLD
+            assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+            assert append()=={"status":"committed","revision":2,"digest":nxt["digest"],"releaseAdmission":False}
+            assert append()["status"]=="replay-noop"
+            assert append((inc[0],str(uuid4()),*inc[2:]))==HOLD
+            event=one(db,"SELECT body AS result FROM bfit_training_candidate.event WHERE account_id=%s AND revision=2",(account,))
+            assert event["domain"]=="customer-mixed-diary-addition-v1" and event["key"]==food[0][0]
+            assert event["oldBlobDigest"]==sha(food[0][1]) and event["newBlobDigest"]==sha(dict(nr)[food[0][0]])
+            assert event["newRaw"]==dict(nr)[food[0][0]] and event["sourceDigest"]==nxt["sourceDigest"]
+            assert one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))==nxt["digest"]
+            # Initial-only readers intentionally hold after recurring change.
+            assert receipt()==HOLD and history()==HOLD and history("snapshot")==HOLD
+            print("BFIT_CURRENT_MIXED_DIARY_SQL_PASS; exact native replay; revision conflict and duplicate denial; rollback only; hosted=false")
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+            assert append()==HOLD
             assert call()==HOLD;assert receipt()==HOLD
             assert history()==HOLD and history("snapshot")==HOLD
             raise Rollback()
@@ -152,7 +184,7 @@ def check(db):
     assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(SIG,))
-    for name in (RECEIPT,HEAD,SNAP):
+    for name in (RECEIPT,HEAD,SNAP,INCREMENT):
         assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(name,))
     print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; exact read-only receipt recovery; replay; old reader isolation; rollback only; hosted=false")
 def main():
