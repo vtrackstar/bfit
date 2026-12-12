@@ -177,13 +177,14 @@ try{
      const verifiedFixture=await buildFictionalExport(plan);
      let signed=false,pending=false,contextBlocked=false,historyReads=0,logoutCalls=0;
      const localJSON=v=>new Response(JSON.stringify(v),{headers:{"content-type":"application/json","cache-control":"no-store"}});
-     privateAccountHandler=createAccountServiceHttp({origin:base,session:{
+     const fictionalSession={
       async start(){pending=true;return localJSON({status:"sign-in-ready",releaseAdmission:false});},
       async signIn(){if(!pending)return new Response("Unavailable",{status:409});pending=false;signed=true;return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});},
       async resolveContext(){const now=Date.now();return signed&&!contextBlocked?{...verifiedFixture.trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+30000,releaseAdmission:false}:null;},
       async loadVerifiedExport(){historyReads++;return verifiedFixture.exportResponse;},
       async signOut(){logoutCalls++;signed=false;return localJSON({status:"signed-out",releaseAdmission:false});}
-     }});
+     };
+     privateAccountHandler=createAccountServiceHttp({origin:base,session:fictionalSession});
      const mount=()=>page.evaluate(async service=>{
       const {mountBrowserAccountReview}=await import(service);
       mountBrowserAccountReview({root:document.getElementById("root"),returnToGuest(){}});
@@ -252,18 +253,15 @@ try{
       assert(guestBefore.rows.some(([k,v])=>k.startsWith("bfit-nutrition-v1:")&&v.includes("Bananas, raw")));
       await page.goto(guestOrigin+reviewPage);assert.deepEqual(await readGuest(),guestBefore);
       signed=true;contextBlocked=false;
-      // The previous loopback cases exercise the actual HTTP handler.
-      // This replay uses explicitly fictional response fixtures only.
+      // Use the same existing private HTTP handler and fictional session
+      // adapter in the combined case. Preserve actual browser request
+      // metadata and handler response; never contact the public host.
+      const combinedHandler=createAccountServiceHttp({origin:guestOrigin,session:fictionalSession});
+      const priorReads=historyReads,priorLogouts=logoutCalls;
       await page.route(guestOrigin+"/bfit/account/**",async route=>{
-       const req=route.request(),kind=new URL(req.url()).pathname.split("/").pop();
-       assert.equal(req.method(),"POST");
-       const now=Date.now();
-       let result;
-       if(kind==="context")result=signed?{status:"account-context-reviewed",context:{...verifiedFixture.trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+30000,releaseAdmission:false},releaseAdmission:false}:{status:"account-unavailable",releaseAdmission:false};
-       else if(kind==="training-review"){assert(signed);result=verifiedFixture.exportResponse;}
-       else if(kind==="sign-out"){signed=false;result={status:"signed-out",releaseAdmission:false};}
-       else throw Error("Unexpected fictional review request");
-       return route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"no-store"},body:JSON.stringify(result)});
+       const req=route.request(),body=req.postDataBuffer();
+       const reply=await combinedHandler(new Request(req.url(),{method:req.method(),headers:await req.allHeaders(),...(body===null?{}:{body})}));
+       return route.fulfill({status:reply.status,headers:Object.fromEntries(reply.headers),body:Buffer.from(await reply.arrayBuffer())});
       });
       const trusted=verifiedFixture.trusted;
       const scope={subject:trusted.subject,account:trusted.account};
@@ -321,7 +319,9 @@ try{
       await page.goto(guestOrigin+guestPrefix+"nutrition/full-session-preview.html");
       await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
       assert.deepEqual(await readGuest(),guestBefore);
-      console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, private receipt/history review and logout, native snapshot unchanged");
+      assert.equal(historyReads-priorReads,2,"Both history reviews must pass through the actual private handler");
+      assert.equal(logoutCalls-priorLogouts,1,"Combined sign-out must pass through the actual private handler");
+      console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, actual private HTTP handler with fictional session, receipt/history review and logout, native snapshot unchanged");
      }
      privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
