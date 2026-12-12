@@ -96,15 +96,19 @@ for(const [engine,type] of Object.entries(engines)){
   const p=await ctx.newPage();p.on("pageerror",e=>errors.push(e.message));
   const goto=path=>p.goto(origin+base+path);
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const r=await m.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("authority not ready");return r.snapshot;});
-  const first=await goto("app/index.html#today");
-  assert.equal(first.status(),200,"Exact guest index must load through fixture tunnel");
-  assert.equal(await p.evaluate(()=>location.origin),origin);
   if(serviceWorkerMode){
-   await p.waitForFunction(()=>navigator.serviceWorker.getRegistrations().then(rs=>rs.some(r=>r.active)),{},{timeout:30000});
-   await p.reload();
+   // The current beta intentionally installs the worker only after the user
+   // requests and verifies the download, not on a fresh app navigation.
+   assert.equal((await goto("install/download.html")).status(),200);
+   await p.getByRole("button",{name:"Download training",exact:true}).click();
+   await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
+   await p.getByRole("link",{name:"Open BFit training"}).click();
    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
    console.log("Active service worker controls verified guest app");
   }
+  const first=await goto("app/index.html#today");
+  assert.equal(first.status(),200,"Exact guest index must load through fixture tunnel");
+  assert.equal(await p.evaluate(()=>location.origin),origin);
   const assertNoCachedAccount=async()=>{
    const cached=await p.evaluate(async()=>{const out=[];for(const name of await caches.keys()){const cache=await caches.open(name);for(const req of await cache.keys()){const u=new URL(req.url);if(u.pathname.startsWith("/bfit/api/")||u.pathname==="/bfit/app/app/account.html")out.push(u.pathname);}}return out;});
    assert.deepEqual(cached,[],"Account routes must never persist in offline asset caches");
