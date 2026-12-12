@@ -30,6 +30,42 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
    assert.equal(mixedProof.uploadAuthorized,false);assert.equal(mixedProof.restoreAuthorized,false);
    assert.deepEqual(await getSnapshot(p),mixed);
    console.log("BFIT_CURRENT_MIXED_SOURCE_HOLD_PASS; actual food record retained; workout-only review rejects mixed snapshot; no upload");
+   const {mixedGuestSourceDigest,reviewMixedGuestSource}=await import("../provider-sandbox/customer-mixed-guest-source-review.mjs");
+   const deviceOwner=await p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),n=await import("/bfit/app/nutrition/local-device-namespace.mjs");return n.localNutritionOwner(await a.inspectFixture(indexedDB)).owner;});
+   const ctx={fictional:true,subject,deviceOwner,controlRevision:1,sessionEpoch:2,consentGeneration:3,accountFenced:false,deletionPending:false,syncState:"not-paused"};
+   const consentForMixed=async s=>({subject,deviceOwner,controlRevision:1,sessionEpoch:2,consentGeneration:3,sourceRevision:s.revision,sourceDigest:await mixedGuestSourceDigest(s),explicitTraining:true,explicitNutrition:true});
+   const validateNutrition=(k,v)=>p.evaluate(async ([key,raw])=>{const m=await import("/bfit/app/nutrition/nutrition-authority-bridge.mjs");return m.validateNutritionRow(key,raw);},[k,v]);
+   const mixedArgs={context:ctx,consent:await consentForMixed(mixed),snapshot:mixed,reviewNative:createRequestSnapshotReview(await p.evaluate(()=>Date.now())).reviewNative,validateNutrition,readCurrentContext:async()=>ctx,readCurrentSnapshot:()=>getSnapshot(p)};
+   const combined=await reviewMixedGuestSource(mixedArgs);
+   assert.equal(combined.status,"mixed-guest-source-reviewed");
+   assert.equal(combined.workoutRecords,addedRows.size);assert.equal(combined.nutritionRecords,1);
+   assert.equal(combined.workoutDigest,additionProof.nextDigest);
+   assert.equal(combined.sourceDigest,mixedArgs.consent.sourceDigest);
+   for(const k of ["uploadAuthorized","restoreAuthorized","applyAuthorized","releaseAdmission"])assert.equal(combined[k],false);
+   assert(!JSON.stringify(combined).includes("Bananas, raw"));
+   const denials=[
+    {...mixedArgs,consent:{...mixedArgs.consent,explicitNutrition:false}},
+    {...mixedArgs,consent:{...mixedArgs.consent,explicitTraining:false}},
+    {...mixedArgs,consent:{...mixedArgs.consent,sourceDigest:"0".repeat(64)}},
+    {...mixedArgs,readCurrentContext:async()=>({...ctx,consentGeneration:4})},
+    {...mixedArgs,readCurrentContext:async()=>({...ctx,accountFenced:true})},
+    {...mixedArgs,readCurrentContext:async()=>({...ctx,deletionPending:true})},
+    {...mixedArgs,readCurrentContext:async()=>({...ctx,syncState:"paused"})},
+    {...mixedArgs,readCurrentSnapshot:async()=>({...mixed,revision:mixed.revision+1})}
+   ];
+   const foodRow=mixed.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));
+   const corrupted=structuredClone(mixed);corrupted.rows.find(([k])=>k===foodRow[0])[1]="null";
+   const foreign=structuredClone(mixed);foreign.rows.find(([k])=>k===foodRow[0])[0]="bfit-nutrition-v1:device-00000000-0000-4000-8000-000000000000";
+   const unknown={...mixed,rows:[...mixed.rows,["unknown-record","{}"]]};
+   const missing={...mixed,rows:mixed.rows.filter(([k])=>k!==foodRow[0])};
+   const extraFood={...mixed,rows:[...mixed.rows,["bfit-nutrition-v1:device-00000000-0000-4000-8000-000000000000",foodRow[1]]]};
+   const noncanonical=structuredClone(mixed);noncanonical.rows.find(([k])=>k===foodRow[0])[1]=foodRow[1]+" ";
+   for(const s of [corrupted,foreign,unknown,missing,extraFood,noncanonical])denials.push({...mixedArgs,snapshot:s,consent:await consentForMixed(s),readCurrentSnapshot:async()=>s});
+   denials.push({...mixedArgs,snapshot:{...mixed,rows:[...mixed.rows,foodRow]}});
+   for(const x of denials){const r=await reviewMixedGuestSource(x);assert.equal(r.status,"review-required");for(const k of ["uploadAuthorized","restoreAuthorized","applyAuthorized","releaseAdmission"])assert.equal(r[k],false);}
+   assert.deepEqual(await getSnapshot(p),mixed);
+   console.log("BFIT_CURRENT_MIXED_GUEST_REVIEW_PASS; actual workout and nutrition validators; separate consent; denials="+denials.length+"; exact source preserved; hosted=false");
+
 `+anchor);
 cpSync("combined-guest-release2-source","account-release2-source",{recursive:true,force:false,errorOnExist:true});
 writeFileSync(temp,s,{flag:"wx"});
