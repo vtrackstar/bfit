@@ -30,7 +30,7 @@ jobs:
           node technical/provider-sandbox/check-owner-pilot-proxy.mjs
       - name: Retrieve and preserve the exact live guest package
         run: |
-          python3 technical/combined-qualification/fetch-release2-guest-source.py
+          python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
           python3 technical/provider-sandbox/prepare-owner-pilot-worker.py
       - name: Dry run inactive version
         env:
@@ -75,4 +75,4 @@ jobs:
           print(json.dumps({"versionUploadSucceeded":True,"activeDeploymentUnchanged":True,"uploadedVersion":ids[-1] if ids else "readback required","proxyEnabled":False,"enrollmentEnabled":False}))
           PY
       - name: Confirm the live guest inventory remains identical
-        run: python3 technical/combined-qualification/fetch-release2-guest-source.py --output account-release2-source
+        run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta --output account-release2-source
