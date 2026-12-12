@@ -41,6 +41,7 @@ const metadataCommands=[
  {type:"save-library",customFoods:native.nutrition.customFoods,recipes:native.nutrition.recipes}
 ];
 const initialPages=structuredClone(part.pages);
+const metadata=[];
 let metadataPart=part,metadataNative=native;
 for(const command of metadataCommands){
  const args={subject,...metadataPart,trustedManifestDigest:metadataPart.manifestDigest,expectedRevision:metadataNative.revision,command,today,catalog,foodRefs};
@@ -51,6 +52,7 @@ for(const command of metadataCommands){
  assert.deepEqual(next.pages,initialPages);
  assert.equal(next.reusedPages,initialPages.length);
  assert.equal((await reviewStablePartitionMetadata({...args,expectedRevision:args.expectedRevision-1})).status,"review-required");
+ metadata.push({manifestRaw:next.manifestRaw,manifestDigest:next.manifestDigest,commandRaw:JSON.stringify(command)});
  metadataPart=next;
 }
 const metaArgs={subject,...metadataPart,trustedManifestDigest:metadataPart.manifestDigest,expectedRevision:metadataNative.revision,today,catalog,foodRefs};
@@ -63,4 +65,4 @@ for(const command of [
 ])assert.equal((await reviewStablePartitionMetadata({...metaArgs,command})).status,"review-required");
 assert.equal((await reviewStablePartitionMetadata({...metaArgs,pages:[],command:metadataCommands[2]})).status,"review-required");
 console.error("BFIT_PARTITION_METADATA_REVIEW_PASS; five native metadata commands; exact diary pages; stale and six invalid candidates held; no persistence");
-console.log(JSON.stringify(results));
+console.log(JSON.stringify({mutations:results,metadata,context:{today,catalog,foodRefs}}));
