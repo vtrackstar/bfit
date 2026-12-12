@@ -166,7 +166,13 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
   closed=true;invalidate();unsubscribe();
   doc.removeEventListener("visibilitychange",onHide);win.removeEventListener("pagehide",onPageHide);
  }
- return Object.freeze({open,invalidate,dispose,releaseAdmission:false,trainingAuthorized:false});
+ // Compare only against the account head that was independently replayed
+ // by open(). No receipt retirement, mutation or local apply authority.
+ function compareReceipt(evidence){
+  if(!isCurrent()||!exact(evidence,["subject","account","session","revision","digest"])||evidence.subject!==active.subject||evidence.account!==active.account||evidence.session!==active.session)return "unavailable";
+  return evidence.revision===active.head.revision&&evidence.digest===active.head.digest?"matches":"different";
+ }
+ return Object.freeze({open,invalidate,dispose,compareReceipt,releaseAdmission:false,trainingAuthorized:false});
 }
 
 // Account screen candidate, not an authentication provider. The host owns
@@ -188,18 +194,18 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest,receip
  root.replaceChildren(heading,intro,status,signIn,check,review,signOut,guest,...(receiptEnabled?[recovery,recoveryStatus]:[]),body);
  const clock=history.clock??Date.now;
  const host=createScopedMixedReviewHost({root:body,resolveContext:opts=>auth.resolveContext(opts),loadVerifiedExport:opts=>history.loadVerifiedExport(opts),subscribe:fn=>auth.subscribe(fn),clock});
- let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null,signingOut=false,receiptContext=null;
+ let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null,signingOut=false,receiptContext=null,verifiedReceipt=null;
  // A failed or expired context does not prove the upstream session is gone.
  function controls(){const blocked=busy||signingOut;signIn.disabled=blocked||connected;check.disabled=blocked;review.disabled=blocked||!connected||!hasHistory;signOut.disabled=blocked;guest.disabled=signingOut;recovery.disabled=blocked||!connected||!receiptContext;}
  function clearExpiry(){if(expiryTimer!==null){doc.defaultView.clearTimeout(expiryTimer);expiryTimer=null;}}
- function reset(message){generation++;busy=false;connected=false;hasHistory=false;receiptContext=null;recoveryStatus.textContent="";clearExpiry();host.invalidate();status.textContent=message;controls();}
+ function reset(message){generation++;busy=false;connected=false;hasHistory=false;receiptContext=null;verifiedReceipt=null;recoveryStatus.textContent="";clearExpiry();host.invalidate();status.textContent=message;controls();}
  function valid(c){
   const now=clock();
   return exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&(c.head===null||headOk(c.head))&&c.releaseAdmission===false&&Number.isSafeInteger(now)&&Number.isSafeInteger(c.checkedAtMs)&&Number.isSafeInteger(c.validUntilMs)&&c.checkedAtMs<=now&&now<c.validUntilMs&&now-c.checkedAtMs<=300000&&c.validUntilMs-c.checkedAtMs<=300000;
  }
  async function inspect(){
   if(disposed||busy||signingOut)return false;
-  const g=++generation;busy=true;connected=false;hasHistory=false;receiptContext=null;recoveryStatus.textContent="";clearExpiry();host.invalidate();controls();status.textContent="Checking account access…";
+  const g=++generation;busy=true;connected=false;hasHistory=false;receiptContext=null;verifiedReceipt=null;recoveryStatus.textContent="";clearExpiry();host.invalidate();controls();status.textContent="Checking account access…";
   try{
    const c=await auth.resolveContext({});
    if(g!==generation||disposed)return false;
@@ -228,11 +234,17 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest,receip
   if(g!==generation||disposed)return;
   busy=false;
   if(!ok){reset("Account or saved training needs another check.");return;}
+  if(verifiedReceipt){
+   const comparison=host.compareReceipt(verifiedReceipt);
+   if(comparison==="unavailable"){reset("Account or saved training needs another check.");return;}
+   recoveryStatus.textContent=comparison==="matches"?"Save receipt matches verified training history. The interrupted save remains recorded for review.":"Save receipt does not match the currently verified training history. The interrupted save remains recorded for review.";
+  }
   controls();
  };
  recovery.onclick=async()=>{
   if(!receiptEnabled||disposed||busy||signingOut||!connected||!valid(receiptContext))return;
   const expected=structuredClone(receiptContext),g=++generation;busy=true;controls();
+  verifiedReceipt=null;host.invalidate();
   recoveryStatus.textContent="Checking an interrupted save…";
   try{
    // The account screen does not own the receipt scope. The adapter must
@@ -242,7 +254,10 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest,receip
    const current=await auth.resolveContext({});
    if(g!==generation||disposed)return;
    if(!valid(current)||current.subject!==expected.subject||current.account!==expected.account||current.session!==expected.session){reset("Account access changed. Check your account again.");return;}
-   recoveryStatus.textContent=result?.status==="receipt-verified"?"Save receipt verified. Review your saved training before resolving the interrupted save.":result?.status==="empty"?"No interrupted save on this device.":"Interrupted save needs review. No save was retried or device records changed.";
+   if(exact(result,["status","revision","digest","releaseAdmission"])&&result.status==="receipt-verified"&&result.releaseAdmission===false&&Number.isSafeInteger(result.revision)&&result.revision>=1&&typeof result.digest==="string"&&/^[0-9a-f]{64}$/.test(result.digest)){
+    verifiedReceipt={subject:current.subject,account:current.account,session:current.session,revision:result.revision,digest:result.digest};
+    recoveryStatus.textContent="Save receipt verified. Review your saved training before resolving the interrupted save.";
+   }else recoveryStatus.textContent=result?.status==="empty"?"No interrupted save on this device.":"Interrupted save needs review. No save was retried or device records changed.";
   }catch{if(g===generation&&!disposed)recoveryStatus.textContent="Interrupted save needs review. No save was retried or device records changed.";}
   finally{if(g===generation&&!disposed){busy=false;controls();}}
  };

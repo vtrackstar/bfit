@@ -221,7 +221,28 @@ try{
       assert.equal(receiptCalls,0);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt:null});
       wrongScope=false;await recovery.click();await page.getByText("Save receipt verified. Review your saved training before resolving the interrupted save.",{exact:true}).waitFor();
       assert.equal(receiptCalls,1);assert(scopeCalls>=4);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
-      await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();assert(await recovery.isDisabled());assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
+      await accountReview.click();await page.getByText("Save receipt does not match the currently verified training history. The interrupted save remains recorded for review.",{exact:true}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
+      // Seed a distinct fictional exact-head receipt through the fixture
+      // outbox, not the UI. The screen must compare independent replay
+      // evidence and leave even the matching intent intact.
+      const matching={...intent,request:"66666666-6666-4666-8666-666666666666",baseRevision:trusted.head.revision-1,nextDigest:trusted.head.digest};
+      const matchingReceipt={...receipt,revision:trusted.head.revision,digest:trusted.head.digest};
+      await page.evaluate(async ({scope,intent,receipt,matching})=>{
+       const {createCustomerReceiptOutbox}=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
+       const q=createCustomerReceiptOutbox(scope);await q.retire(intent,{...scope,revision:receipt.revision,digest:receipt.digest});await q.reserveNew(matching);
+      },{scope,intent,receipt,matching});
+      await page.unroute("**/bfit/api/customer-service");
+      await page.route("**/bfit/api/customer-service",async route=>{
+       receiptCalls++;assert.deepEqual(route.request().postDataJSON(),matching);
+       await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify(matchingReceipt)});
+      });
+      await recovery.click();await page.getByText("Save receipt verified. Review your saved training before resolving the interrupted save.",{exact:true}).waitFor();
+      await accountReview.click();await page.getByText("Save receipt matches verified training history. The interrupted save remains recorded for review.",{exact:true}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent:matching,receipt:matchingReceipt});
+      await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();assert(await recovery.isDisabled());assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent:matching,receipt:matchingReceipt});
+      assert.equal(await page.getByText("Save receipt matches verified training history.",{exact:false}).count(),0);
+      console.log("BFIT_RECEIPT_HISTORY_REVIEW_PASS; mismatched and exact replayed head comparison, both held, sign-out clears review, no write or retirement from UI");
       await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
       await page.unroute("**/bfit/api/customer-auth/receipt-scope");await page.unroute("**/bfit/api/customer-service");
       console.log("BFIT_PRIVATE_ACCOUNT_RECEIPT_UI_PASS; explicit opt-in, foreign scope denial, exact receipt, logout preserves outbox, no mutation or retirement");
