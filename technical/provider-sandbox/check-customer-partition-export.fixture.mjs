@@ -28,3 +28,37 @@ let sessions=0;await held({readContext:async()=>({...context,session:sessions++?
 const paused={...context,lifecycle:"paused"};
 assert.equal((await reviewCurrentPartitionExport({...args,expectedContext:paused,readContext:async()=>paused})).status,"current-partition-export-reviewed");
 console.log("BFIT_PARTITION_EXPORT_REVIEW_PASS; exact current SQL readback; ten denials; paused context; no delivery or restore");
+
+const {createPrivatePartitionExportDelivery}=await import("./customer-partition-export-delivery-candidate.mjs");
+const {sha}=await import("./customer-edge-native-replay.mjs");
+const sessionRef="fixture-export-session",session={subject,account,session:context.session};
+const request={operation:"current-training-export",account,explicit:true,confirmation:"fixture-one-use"};
+const binding={sessionRef,...session,operation:request.operation,requestDigest:await sha(JSON.stringify({operation:request.operation,account,explicit:true}))};
+const packet={status:"partition-export-context-ready",context,trustedHead,releaseAdmission:false};
+function setup(overrides={}){
+ let used=false;
+ const deps={enabled:true,resolveSession:async ref=>ref===sessionRef?session:null,
+ consumeConfirmation:async(ticket,b)=>{if(used||ticket!==request.confirmation||JSON.stringify(b)!==JSON.stringify(binding))return false;used=true;return true;},
+ discoverContext:async()=>structuredClone(packet),readCurrent:async(s,h,i)=>readCurrent(i),...overrides};
+ return createPrivatePartitionExportDelivery(deps);
+}
+const deliver=setup(),delivered=await deliver(sessionRef,request);
+assert.equal(delivered.status,"current-export-delivery-ready");
+assert.deepEqual(JSON.parse(delivered.body),r.archive);
+assert.equal(delivered.archiveDigest,await sha(delivered.body));
+assert.equal(delivered.cacheControl,"no-store, private");
+assert.equal(delivered.restoreAuthorized,false);
+const denial=async result=>{assert.equal(result.status,"review-required");assert.equal(Object.hasOwn(result,"body"),false);};
+await denial(await deliver(sessionRef,request));
+await denial(await setup({enabled:false})(sessionRef,request));
+await denial(await setup()("invalid-session",request));
+await denial(await setup()(sessionRef,{...request,explicit:false}));
+await denial(await setup()(sessionRef,{...request,account:"11111111-1111-4111-8111-111111111111"}));
+await denial(await setup()(sessionRef,{...request,confirmation:"wrong"}));
+await denial(await setup()(sessionRef,{...request,extra:true}));
+await denial(await setup({readCurrent:async(s,h,i)=>i===0?null:readCurrent(i)})(sessionRef,request));
+let calls=0;
+await denial(await setup({discoverContext:async()=>++calls>=5?{status:"review-required"}:structuredClone(packet)})(sessionRef,request));
+let checks=0;
+await denial(await setup({resolveSession:async()=>++checks>=5?null:session})(sessionRef,request));
+console.log("BFIT_PARTITION_EXPORT_DELIVERY_PASS; exact bytes; ten denials including replay and final context; simulated transport only");
