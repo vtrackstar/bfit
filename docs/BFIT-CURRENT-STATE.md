@@ -1,0 +1,28 @@
+# BFit current state — ECAS resume index
+Verified 2026-12-12. This is the canonical resume index, not a new release authority. Historical workstream checkpoints remain evidence, not competing current status. Recheck actual heads and workflow/provider evidence before acting; update this index on material change. Never record secrets or customer data.
+
+## Resume first
+- Main at observation: aa3371198f8317a273c41490dacfc1f9ffb28271 (PR143 published).
+- Active integration: integration/advanced-workout-controlled-2026-12-10 at 194b2f2626ceb94840ad6808e15568ee4503c79f. Latest observed change: empty POST handling and non-sensitive readiness stage diagnostics in technical/provider-sandbox/owner-readiness-probe.mjs.
+- Next: inspect .github/workflows/bfit-owner-live-readiness.yml and its latest exact run; verify owner-reported new repository configuration through an existing bounded readiness workflow. Do not ask for secret values, enable customer access, or deploy unqualified code. Secret name/purpose not yet recovered in this chat.
+- Public app: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html
+- Authoritative public feature scope: config/bfit-app-guide.json on main. Actual deployed evidence takes precedence over older draft branch descriptions.
+
+## Current workstreams
+| Scope | Status | Evidence / remaining gate |
+|---|---|---|
+| Local workout, food and habit logging, offline browser use, combined local archive | Live-verified Dec 11 | Actions 48920286068 (174/174 file readback), 48920863547 (three hosted browser engines); limited USDA library, archive not restore, physical installation not established. Supersedes earlier basic nutrition integration pending descriptions. |
+| Connected accounts and cloud sync | Blocked / unverified live | Latest integration head above; customer endpoints intentionally disabled in local beta. Verify actual hosted readiness and consent, identity, cross-device, replay, deletion and preservation before activation. Do not infer nutrition cloud sync from local tests. |
+| Advanced workout scope | Qualification pending | Inspect active branch exact evidence; do not infer all advanced modalities deployed from nine-routine local beta. |
+| Nutrition PR139 | Draft; local subset already live via separate release | ddf58543dfbefa931f38ce770e591d7369564100, six PR workflows passed; reconcile remaining catalog rights, sync, reminders, coach sharing and other scope separately. |
+| Update history PR140 | Draft | 09ce699df2972ed329064737becae135336498bb, two checks passed; main already has Dec 11 release note; reconcile before merge. |
+| Website readability PR141 | Draft, conflict | a558a5d228afaf4d6157d2e2e64ec553b2b36f98; six checks passed at that head, not current merged source. |
+| Ecosystem reconciliation PR128 | Draft framework | 6d44205932ea27ac7d372f07eb5400e43fd993ca; execute on accepted candidate. |
+| Google sign-in | Deferred, owner approved design | Google / email-password / guest; no Apple or other providers now; preserve guest records; no added subscription cost assumption until checked. |
+| Other open PRs | Not reconciled in this checkpoint | Inspect current PR list and exact evidence as relevant; do not infer completion. |
+
+## Known release guard
+Integration branch site smoke run 48977362782 failed app-publication-guard because source fingerprint differs from its old public release evidence. Main has newer verified public copy. Do not bypass guard, falsify fingerprint or replace live release evidence to make private development green. PostgreSQL 17 compatibility run 48977362748 passed, not proof of hosted readiness.
+
+## Mandatory checkpoint format
+For each material change record scope, owning branch, exact head, implementation / integration / deployment / verification separately, evidence link and test environment, outstanding gate, next executable action, owner-only action if any, and superseded records. PR top summaries link here and distinguish historical assertions from current status. Read main's index first on every new chat or scheduled run; reconcile newer branch/provider evidence before claiming progress. Investigation is not implementation. No automatic release authority. Existing ECAS applies.
