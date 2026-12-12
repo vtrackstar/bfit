@@ -78,13 +78,13 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
 }
 // Private receipts, write acknowledgements and identity replies are small,
 // noncached JSON envelopes. All three must meet the same transport boundary.
-async function readPrivateReply(response,signal){
+async function readPrivateReply(response,signal,limit=2048){
  if(response.status!==200||response.redirected||response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json"||!response.headers.get("cache-control")?.split(",").some(v=>v.trim().toLowerCase()==="no-store")||!response.body||signal.aborted)return null;
  const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let size=0,raw="";
  const abort=()=>{void reader.cancel().catch(()=>{});};
  signal.addEventListener("abort",abort,{once:true});
  try{
-  for(;;){const p=await reader.read();if(p.done)break;size+=p.value.byteLength;if(size>2048||signal.aborted){abort();return null;}raw+=decoder.decode(p.value,{stream:true});}
+  for(;;){const p=await reader.read();if(p.done)break;size+=p.value.byteLength;if(size>limit||signal.aborted){abort();return null;}raw+=decoder.decode(p.value,{stream:true});}
   raw+=decoder.decode();return signal.aborted?null:JSON.parse(raw);
  }finally{signal.removeEventListener("abort",abort);reader.releaseLock();}
 }
@@ -197,4 +197,30 @@ export async function reconcileCustomerReceipt({outbox,scope,explicit,fetcher=gl
   await outbox.retire(pending.intent,{...scope,revision:head.revision,digest:head.digest});
   return await current()?{status:"receipt-reconciled",releaseAdmission:false}:hold;
  }catch{return hold;}
+}
+
+// Only summarize the current server-reviewed archive. It is neither a
+// history chain nor evidence that a particular pending intent committed.
+export async function readCurrentCustomerTraining({scope,explicit,fetcher=globalThis.fetch}){
+ try{
+  scope=copy(scope);
+  const current=async()=>same(scope,await readCustomerReceiptScope({fetcher}));
+  if(explicit!==true||!scope||!await current())return null;
+  const request={operation:"current-training-export",account:scope.account,explicit:true};
+  const grant=await requestPrivateReply(fetcher,"/bfit/api/customer-auth/confirm-export",request);
+  if(!exact(grant,["status","confirmation","releaseAdmission"])||grant.status!=="confirmation-ready"||
+     !hash(grant.confirmation)||grant.releaseAdmission!==false||!await current())return null;
+  const signal=AbortSignal.timeout(120000);
+  const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",
+   redirect:"error",headers:{"content-type":"application/json","accept":"application/json"},
+   body:JSON.stringify({...request,confirmation:grant.confirmation}),signal});
+  if(response.headers.get("content-disposition")!=='attachment; filename="bfit-training-export.json"'||
+     response.headers.get("cache-control")!=="private, no-store")return null;
+  const archive=await readPrivateReply(response,signal,70000000);
+  if(!exact(archive,["schema","revision","workouts","nutrition","habits"])||
+     archive.schema!=="bfit-current-training-nutrition-export-v1"||!uint(archive.revision)||
+     !Array.isArray(archive.workouts)||!Array.isArray(archive.nutrition?.diary?.entries)||
+     !archive.habits||!await current())return null;
+  return {revision:archive.revision,workouts:archive.workouts.length,entries:archive.nutrition.diary.entries.length};
+ }catch{return null;}
 }

@@ -46,7 +46,8 @@ print("BFIT_PRESENTATION_HANDOFF "+json.dumps({"revision":revision,"files":len(f
 # Assemble the existing sealed local app and review UI for the isolated
 # application rehearsal. Keep the original guest tree byte-for-byte, plus
 # one explicitly private navigation overlay. No runnable host configuration.
-if "--combined" in sys.argv[2:]:
+connected="--connected" in sys.argv[2:]
+if "--combined" in sys.argv[2:] or connected:
     guest=ROOT/"combined-guest-release2-source"
     original_manifest=(guest/"app/package-inventory.json").read_bytes()
     guest_seal="c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619"
@@ -77,9 +78,28 @@ if "--combined" in sys.argv[2:]:
     combined["private-overlay/bfit/app/private-review-fixture.html"]=files[review_page][0]
     for p in sorted(visited):
         combined["private-overlay/"+p]=files[p][0]
+    if connected:
+        entry="technical/ux-launch-audit/connected-account-entry.mjs"
+        visited.clear()
+        collect(entry)
+        assert visited=={entry,"technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs"}
+        panel=b'''<section data-connected-training aria-labelledby="account-review-title">
+<h2 id="account-review-title">Private training review</h2>
+<p>Check current workout and food records from your account. This does not import anything onto this device.</p>
+<button type="button" data-action="history">Check account records</button>
+<p>For an interrupted save, verify the receipt and clear the pending check only if the account still matches.</p>
+<button type="button" data-action="receipt">Verify interrupted save</button>
+<p role="status"></p><a href="/bfit/app/app/index.html">Return to training</a>
+</section><script type="module" src="/technical/ux-launch-audit/connected-account-entry.mjs"></script>'''
+        combined={"guest/"+p:raw for p,raw in original.items()}
+        combined["private-overlay/bfit/app/app/account.html"]=account.replace(b"</body>",panel+b"</body>")
+        for name in visited:
+            combined["private-overlay/"+name]=files[name][0]
     contract={"format":1,"scope":"isolated application assembly; fictional review only","sourceRevision":revision,"guestSeal":guest_seal,"releaseAdmission":False,"deploy":False,"publicAccess":False,"cloudSync":False,"guestFiles":len(original),"overlayBaseSHA256":digest(account),"files":[{"path":p,"bytes":len(raw),"sha256":digest(raw)} for p,raw in sorted(combined.items())]}
+    if connected:
+        contract["scope"]="isolated authenticated account summary and receipt reconciliation only"
     contract_raw=(json.dumps(contract,sort_keys=True,indent=2)+"\n").encode()
-    archive=out/"PRIVATE-ONLY-combined-app-review.zip"
+    archive=out/("PRIVATE-ONLY-connected-account.zip" if connected else "PRIVATE-ONLY-combined-app-review.zip")
     with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
         for name,body in sorted([*combined.items(),("combined-manifest.json",contract_raw)]):
             zi=zipfile.ZipInfo(name,(1980,1,1,0,0,0));zi.compress_type=zipfile.ZIP_DEFLATED
@@ -88,4 +108,5 @@ if "--combined" in sys.argv[2:]:
         assert set(z.namelist())==set(combined)|{"combined-manifest.json"}
         for item in contract["files"]:
             raw=z.read(item["path"]);assert len(raw)==item["bytes"] and digest(raw)==item["sha256"]
-    print("BFIT_PRIVATE_COMBINED_APP_PACKAGE_PASS "+json.dumps({"guestFiles":len(original),"overlayFiles":len(combined)-len(original),"manifestSHA256":digest(contract_raw),"zipSHA256":digest(archive.read_bytes()),"releaseAdmission":False}),flush=True)
+    marker="BFIT_PRIVATE_CONNECTED_ACCOUNT_PACKAGE_PASS " if connected else "BFIT_PRIVATE_COMBINED_APP_PACKAGE_PASS "
+    print(marker+json.dumps({"guestFiles":len(original),"overlayFiles":len(combined)-len(original),"manifestSHA256":digest(contract_raw),"zipSHA256":digest(archive.read_bytes()),"releaseAdmission":False}),flush=True)

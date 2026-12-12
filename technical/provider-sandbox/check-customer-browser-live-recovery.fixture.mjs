@@ -8,12 +8,31 @@ assert.equal(process.env.CI,"true");
 assert.equal(process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE,"1");
 const p=JSON.parse(readFileSync(0,"utf8"));
 assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
-assert(["write","recover"].includes(p.phase));
-const profile=join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
+assert(["write","recover","history"].includes(p.phase));
+const profile=join(process.env.RUNNER_TEMP,p.phase==="history"?"bfit-live-account-profile":"bfit-live-receipt-profile");
 let context;
 try{
  context=await chromium.launchPersistentContext(profile,{headless:true});
  const page=context.pages()[0]??await context.newPage();
+ if(p.phase==="history"){
+  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
+  await page.goto(p.origin+"/bfit/app/app/account.html");
+  const panel=page.locator("[data-connected-training]");
+  const read=page.waitForResponse(r=>r.url()===p.origin+"/bfit/api/customer-service",{timeout:125000});
+  await panel.getByRole("button",{name:"Check account records"}).click();
+  const response=await read;
+  assert.equal(response.status(),200);
+  const bytes=await response.body();
+  const {createHash}=await import("node:crypto");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),p.archiveDigest);
+  const archive=JSON.parse(bytes.toString());
+  assert.equal(archive.revision,p.revision);
+  const expected="Current account revision "+p.revision+". Workout records: "+archive.workouts.length+". Food diary entries: "+archive.nutrition.diary.entries.length+". Your device records are unchanged.";
+  await panel.getByText(expected,{exact:true}).waitFor({timeout:30000});
+  await page.reload();
+  assert.equal(await panel.getByRole("status").textContent(),"");
+  console.log("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; actual private module and current archive");
+ }else{
  await page.goto(p.origin);
  assert.equal(await page.evaluate(async()=>{
   const reply=await fetch("/bfit/api/customer-auth/receipt-scope",{method:"POST",body:"x"});
@@ -58,7 +77,8 @@ try{
   assert.equal(await pending(),null);
   console.log("BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS; same disk profile after process restart, second synthetic session, real receipt and independent SQL history");
  }
+ }
 }finally{
  if(context)await context.close();
- if(p.phase==="recover")rmSync(profile,{recursive:true,force:true});
+ if(p.phase!=="write")rmSync(profile,{recursive:true,force:true});
 }

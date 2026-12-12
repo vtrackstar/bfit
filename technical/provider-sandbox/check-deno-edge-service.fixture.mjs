@@ -73,12 +73,13 @@ class BrowserClient {
     // DISCARD ALL also refuses to run inside a transaction.
     await db.queryArray("DISCARD ALL");
     if(!idle.has(this.lane)){idle.set(this.lane,db);return;}
-   }catch{ /* never reuse on reset failure */ }
+   }catch{ /* never reuse an unclean connection */ }
   }
   await db.end();
  }
 }
-let browserPhase=false;
+const browserLive=process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE==="1";
+let browserPhase=browserLive;
 const closeBrowserConnections=async()=>{
  browserPhase=false;
  const clients=[...idle.values()];idle.clear();
@@ -175,7 +176,96 @@ const runtimePost=(payload,handler=exportRuntime,path="customer-auth/confirm-exp
 assert.equal((await runtimePost(exportRequest,createCustomerRuntime(runtimeOptions))).status,503);
 assert.equal((await runtimePost({...exportRequest,claims})).status,503);
 assert.equal((await runtimePost({operation:"inspect",account},exportRuntime,"customer-service")).status,409);
-const issued=await runtimePost(exportRequest);
+let bridgeExpected=null,bridgeForward=null,bridgeScope=null,bridgeCalls=0;
+const scopeRequest=(runtime,sessionCookie)=>runtime(new Request(origin+"/bfit/api/customer-auth/receipt-scope",{
+ method:"POST",headers:{origin,"sec-fetch-site":"same-origin",cookie:sessionCookie}}));
+const ownScope=()=>scopeRequest(createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true}),"__Host-bfit-customer="+cookie);
+const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
+ const u=new URL(req.url);
+ if(u.search||u.hostname!=="127.0.0.1")return new Response(null,{status:404});
+ if(populated&&req.method==="GET"){
+  if(!["/bfit/app/app/account.html","/technical/ux-launch-audit/connected-account-entry.mjs",
+     "/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs"].includes(u.pathname))return new Response(null,{status:404});
+  return new Response(readFileSync(join(root,"bfit-private-connected/private-overlay",u.pathname.slice(1))),
+   {headers:{"content-type":u.pathname.endsWith(".html")?"text/html; charset=utf-8":"text/javascript","cache-control":"private, no-store"}});
+ }
+ if(req.method==="GET"&&u.pathname==="/")return new Response("<!doctype html><title>Disposable receipt qualification</title>",{headers:{"content-type":"text/html","cache-control":"no-store"}});
+ if(req.method==="GET"&&u.pathname==="/module.mjs")return new Response(readFileSync(new URL("./customer-browser-receipt-outbox-candidate.mjs",import.meta.url)),{headers:{"content-type":"text/javascript","cache-control":"no-store"}});
+ if(req.method==="POST"&&u.pathname==="/bfit/api/customer-auth/receipt-scope"&&req.headers.get("origin")===u.origin&&bridgeScope){
+  const resolveScope=bridgeScope;
+  // Deno.serve can expose an empty POST as a stream. Require immediate EOF,
+  // never buffer a payload or trust a declared length as proof of absence.
+  if(req.body!==null){
+   const reader=req.body.getReader();
+   let timer,empty=false;
+   try{
+    empty=await Promise.race([
+     reader.read().then(chunk=>chunk.done===true),
+     new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2000);})
+    ]);
+   }catch{empty=false;}
+   finally{
+    clearTimeout(timer);
+    if(!empty)void reader.cancel().catch(()=>{});
+    reader.releaseLock();
+   }
+   if(!empty)return Response.json(hold,{status:409});
+  }
+  if(bridgeScope!==resolveScope)return Response.json(hold,{status:409});
+  return await resolveScope();
+ }
+ // Only relay the exact fixture request. No general proxy or provider access;
+ // browser cookies are not used as real provider credentials in this harness.
+ const route=populated&&bridgeCalls===0?"/bfit/api/customer-auth/confirm-export":"/bfit/api/customer-service";
+ if(req.method!=="POST"||u.pathname!==route||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json"||!bridgeForward)
+  return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
+ const body=await req.text();
+ if(body!==bridgeExpected)return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
+ bridgeCalls++;
+ return await bridgeForward(body);
+}):null;
+const runBrowser=async packet=>{
+ const node=process.env.BFIT_BROWSER_NODE,script=process.env.BFIT_BROWSER_SCRIPT;
+ assert(node?.startsWith("/")&&script?.endsWith("/check-customer-browser-live-recovery.fixture.mjs"));
+ const child=new Deno.Command(node,{args:[script],stdin:"piped",stdout:"piped",stderr:"piped",clearEnv:true,
+  env:{CI:"true",BFIT_BROWSER_RECEIPT_LIVE_FIXTURE:"1",RUNNER_TEMP:root,HOME:process.env.BFIT_BROWSER_HOME}}).spawn();
+ const input=child.stdin.getWriter();
+ await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
+ await input.close();
+ const result=await child.output();
+ const marker=packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
+ assert(new TextDecoder().decode(result.stdout).includes(marker));
+ console.log(marker);
+};
+let accountResponse=null,browserIssued;
+if(populated&&bridge){
+ // Require the browser's exact explicit request and let the runtime issue
+ // its own grant. The peer independently downloads the same reviewed state.
+ browserPhase=true;
+ bridgeScope=ownScope;bridgeExpected=JSON.stringify(exportRequest);
+ let issuedReply;
+ bridgeForward=async body=>{
+  bridgeExpected=null;
+  if(bridgeCalls===1){
+   const reply=await runtimePost(JSON.parse(body));
+   issuedReply=reply.clone();
+   const grant=await reply.clone().json();
+   assert.equal(grant.status,"confirmation-ready");
+   bridgeExpected=JSON.stringify({...exportRequest,confirmation:grant.confirmation});
+   return reply;
+  }
+  const reply=await runtimePost(JSON.parse(body),exportRuntime,"customer-service");
+  accountResponse=reply.clone();
+  return reply;
+ };
+ try{
+  await runBrowser({phase:"history",revision:packet.revision,archiveDigest:packet.archiveDigest});
+  assert.equal(bridgeCalls,2);assert(accountResponse);
+ }finally{await bridge.shutdown();await closeBrowserConnections();}
+ browserIssued=issuedReply;
+}
+const issued=browserIssued??await runtimePost(exportRequest);
 assert.equal(issued.status,200);
 const exportGrant=await issued.json();
 assert.equal(exportGrant.status,"confirmation-ready");
@@ -183,7 +273,7 @@ if(populated){
  console.error("fixture-stage=populated");
  const payload={...exportRequest,confirmation:exportGrant.confirmation};
  const download=()=>runtimePost(payload,exportRuntime,"customer-service");
- const response=await download();
+ const response=accountResponse??await download();
  assert.equal(response.status,200);
  assert.equal(response.headers.get("cache-control"),"private, no-store");
  assert.equal(response.headers.get("content-disposition"),'attachment; filename="bfit-training-export.json"');
@@ -231,66 +321,11 @@ assert.deepEqual(await call(nextReceipt),hold);
 // the harness observes the response. Recovery has just the original intent.
 const guestBefore=JSON.stringify(packet.increment.snapshot);
 let confirmedIncrement;
-const browserLive=process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE==="1";
-let bridgeExpected=null,bridgeForward=null,bridgeScope=null,bridgeCalls=0;
-const scopeRequest=(runtime,sessionCookie)=>runtime(new Request(origin+"/bfit/api/customer-auth/receipt-scope",{
- method:"POST",headers:{origin,"sec-fetch-site":"same-origin",cookie:sessionCookie}}));
-const ownScope=()=>scopeRequest(createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true}),"__Host-bfit-customer="+cookie);
 const expectedScope={status:"receipt-scope-verified",scope:{subject:claims.sub,account},releaseAdmission:false};
 assert.equal((await scopeRequest(createCustomerRuntime(runtimeOptions),"__Host-bfit-customer="+cookie)).status,503);
 const ownScopeResponse=await ownScope();assert.equal(ownScopeResponse.status,200);assert.deepEqual(await ownScopeResponse.json(),expectedScope);
 const sendConfirmed=body=>http(new Request(origin+"/bfit/api/customer-service",{method:"POST",
  headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json","cookie":"__Host-bfit-customer="+cookie},body}));
-const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
- const u=new URL(req.url);
- if(req.method==="GET"&&u.pathname==="/")return new Response("<!doctype html><title>Disposable receipt qualification</title>",{headers:{"content-type":"text/html","cache-control":"no-store"}});
- if(req.method==="GET"&&u.pathname==="/module.mjs")return new Response(readFileSync(new URL("./customer-browser-receipt-outbox-candidate.mjs",import.meta.url)),{headers:{"content-type":"text/javascript","cache-control":"no-store"}});
- if(req.method==="POST"&&u.pathname==="/bfit/api/customer-auth/receipt-scope"&&req.headers.get("origin")===u.origin&&bridgeScope){
-  const resolveScope=bridgeScope;
-  // Deno.serve can expose an empty POST as a stream. Require immediate EOF,
-  // never buffer a payload or trust a declared length as proof of absence.
-  if(req.body!==null){
-   const reader=req.body.getReader();
-   let timer,empty=false;
-   try{
-    empty=await Promise.race([
-     reader.read().then(chunk=>chunk.done===true),
-     new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2000);})
-    ]);
-   }catch{empty=false;}
-   finally{
-    clearTimeout(timer);
-    if(!empty)void reader.cancel().catch(()=>{});
-    reader.releaseLock();
-   }
-   if(!empty)return Response.json(hold,{status:409});
-  }
-  if(bridgeScope!==resolveScope)return Response.json(hold,{status:409});
-  return await resolveScope();
- }
- // Only relay the exact fixture request. No general proxy or provider access;
- // browser cookies are not used as real provider credentials in this harness.
- if(req.method!=="POST"||u.pathname!=="/bfit/api/customer-service"||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json"||!bridgeForward)
-  return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
- const body=await req.text();
- if(body!==bridgeExpected)return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
- bridgeCalls++;
- return await bridgeForward(body);
-}):null;
-const runBrowser=async packet=>{
- const node=process.env.BFIT_BROWSER_NODE,script=process.env.BFIT_BROWSER_SCRIPT;
- assert(node?.startsWith("/")&&script?.endsWith("/check-customer-browser-live-recovery.fixture.mjs"));
- const child=new Deno.Command(node,{args:[script],stdin:"piped",stdout:"piped",stderr:"piped",clearEnv:true,
-  env:{CI:"true",BFIT_BROWSER_RECEIPT_LIVE_FIXTURE:"1",RUNNER_TEMP:root,HOME:process.env.BFIT_BROWSER_HOME}}).spawn();
- const input=child.stdin.getWriter();
- await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,scope:{subject:claims.sub,account},intent:nextReceipt})));
- await input.close();
- const result=await child.output();
- const marker=packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
- assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
- assert(new TextDecoder().decode(result.stdout).includes(marker));
- console.log(marker);
-};
 try{
  if(bridge){
   browserPhase=true;
@@ -314,7 +349,8 @@ try{
    }
    return response;
   };
-  await runBrowser({phase:"write",request:second});
+  console.error("fixture-stage=browser-write");
+  await runBrowser({phase:"write",request:second,intent:nextReceipt});
   await closeBrowserConnections();
   assert.equal(bridgeCalls,2);
   bridgeExpected=null;bridgeForward=null;bridgeScope=null;
@@ -327,6 +363,8 @@ try{
 assert.deepEqual(await call(confirmedIncrement),hold);
 {
  const now=Math.floor(Date.now()/1000);
+ browserPhase=browserLive;
+ console.error("fixture-stage=peer");
  const peerClaims={...claims,session_id:packet.recoverySession,iat:now-1,exp:now+240};
  assert(peerClaims.session_id&&peerClaims.session_id!==claims.session_id);
  const peerAuth="Bearer "+enc({alg:"ES256"})+"."+enc(peerClaims)+".fictional";
@@ -386,8 +424,8 @@ assert.deepEqual(await call(confirmedIncrement),hold);
    return readRuntime(new Request(origin+"/bfit/api/customer-service",{method:"POST",
     headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:peerCookie},body}));
   };
-  await runBrowser({phase:"recover",receipt:expected});
-  await closeBrowserConnections();
+  console.error("fixture-stage=browser-read");
+  await runBrowser({phase:"recover",receipt:expected,intent:nextReceipt});
   assert.equal(bridgeCalls,2);
   console.log("BFIT_BROWSER_TRAINING_CONFIRMATION_AND_HEAD_PASS; runtime-issued grant, lost response, peer history read and retirement");
   assert(!lanes.slice(mark).includes("writer"));

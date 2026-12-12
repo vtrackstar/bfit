@@ -10,6 +10,11 @@ on:
       - 'technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs'
       - 'technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-browser-live-recovery.fixture.mjs'
+      - 'technical/ux-launch-audit/connected-account-entry.mjs'
+      - 'technical/ux-launch-audit/package_reviewed_presentation.py'
+      - 'technical/provider-sandbox/customer-runtime-composition.mjs'
+      - 'technical/provider-sandbox/customer-edge-http-candidate.mjs'
+      - 'technical/provider-sandbox/customer-edge-service-candidate.mjs'
       - 'technical/provider-sandbox/customer-mixed-*.mjs'
       - 'technical/backend/check_customer_service_dedicated_lanes.py'
       - 'technical/backend/check_current_mixed_initial_sql.py'
@@ -167,4 +172,6 @@ jobs:
       - name: Qualify atomic mixed initial link in disposable database only
         run: python3 -m technical.backend.check_current_mixed_initial_sql check
       - name: Exercise concurrent authenticated downloads and retirement in the disposable service
+        env:
+          BFIT_BROWSER_RECEIPT_LIVE_FIXTURE: '1'
         run: python3 -m technical.backend.check_current_mixed_initial_sql connected

@@ -1210,14 +1210,41 @@ def connected(db):
     env={k:os.environ[k] for k in ("CI","RUNNER_TEMP","DENO_DIR","BFIT_CUSTOMER_SUBSET_SQL","BFIT_SERVER_NATIVE_REVIEW","BFIT_CUSTOMER_SUBSET_SOURCE")}
     env.update(NO_COLOR="1",TZ="UTC")
     command=[shutil.which("deno"),"run","--no-prompt","--cached-only","--lock="+str(script.with_name("customer-deno-service.lock")),"--frozen","--allow-env","--allow-read="+str(temp),"--allow-write="+str(temp),"--allow-net=bfit-db-fixture.test:5432",str(script)]
+    assert os.environ.get("BFIT_BROWSER_RECEIPT_LIVE_FIXTURE")=="1"
+    node=shutil.which("node")
+    assert node and Path(node).is_absolute()
+    import tempfile,zipfile
+    with tempfile.TemporaryDirectory(dir=temp) as build:
+        subprocess.run([sys.executable,str(ROOT.parent/"ux-launch-audit/package_reviewed_presentation.py"),build,"--connected"],check=True)
+        package=temp/"bfit-private-connected"
+        package.mkdir()
+        with zipfile.ZipFile(Path(build)/"PRIVATE-ONLY-connected-account.zip") as bundle:
+            for item in json.loads(bundle.read("combined-manifest.json"))["files"]:
+                name=item["path"]
+                if name.startswith("private-overlay/"):
+                    data=bundle.read(name)
+                    assert hashlib.sha256(data).hexdigest()==item["sha256"]
+                    path=(package/name).resolve()
+                    assert path.is_relative_to(package)
+                    path.parent.mkdir(parents=True,exist_ok=True)
+                    path.write_bytes(data)
     def download(c):
         # Two isolated cold processes must not contend over the same Deno cache.
         # Use the exact frozen artifacts already verified by the first pass.
         import tempfile
         with tempfile.TemporaryDirectory(dir=temp) as isolated:
             cache=shutil.copytree(env["DENO_DIR"],Path(isolated)/"cache")
-            result=subprocess.run(command,input=raw(dict(packet=packet,claims=c,passwords=passwords)).encode(),
-                capture_output=True,timeout=220,env={**env,"DENO_DIR":str(cache)},cwd=script.parent)
+            live=c["session_id"]==primary
+            cmd=list(command)
+            extra={}
+            if live:
+                assert cmd[-2]=="--allow-net=bfit-db-fixture.test:5432"
+                cmd[-2]+=",127.0.0.1"
+                cmd.insert(-1,"--allow-run="+node)
+                extra=dict(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,BFIT_BROWSER_HOME=os.environ["HOME"],
+                    BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
+            result=subprocess.run(cmd,input=raw(dict(packet=packet,claims=c,passwords=passwords)).encode(),
+                capture_output=True,timeout=220,env={**env,**extra,"DENO_DIR":str(cache)},cwd=script.parent)
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
@@ -1225,6 +1252,9 @@ def connected(db):
             categories=[name for name in ("AssertionError","NotCapable","PermissionDenied","TypeError","SyntaxError","Timeout","Uncaught","Busy","InvalidData","BrokenPipe","UnexpectedEof","NotFound","BadResource","Permission denied","Requires write access") if name.encode() in result.stderr]
             raise AssertionError(("Populated Deno",result.returncode,stages[-3:],lines[:4],categories))
         assert b"BFIT_POPULATED_RUNTIME_PASS;" in result.stdout
+        if live:
+            assert b"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;" in result.stdout
+            print("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; packaged private account summary, authenticated current workout and food records")
     try:
         # SESSION already owns the deliberate retirement sentinel. Never reuse
         # that credential or relax the unique subject/session constraint.

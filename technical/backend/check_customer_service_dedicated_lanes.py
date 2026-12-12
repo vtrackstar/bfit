@@ -317,14 +317,14 @@ def main():
                 result=subprocess.run(command,input=json.dumps({"packet":packet,"claims":c2,"passwords":passwords},separators=(",",":")).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=165,env=env,cwd=worker.parent if runtime=="deno" else None)
             except subprocess.TimeoutExpired as exc:
                 stages=[s for s in (exc.stderr or b"").decode(errors="ignore").splitlines()
-                        if s in {"fixture-stage="+v for v in ("start","signin","consent","write","increment","history","retire")}]
+                        if s in {"fixture-stage="+v for v in ("start","signin","consent","write","increment","browser-write","peer","browser-read","history","retire")}]
                 raise AssertionError("Timed out at "+(stages[-1] if stages else "driver startup")) from None
             if result.returncode:
                 # Never dump raw driver error text or input credentials.
                 # Allow only fixed diagnostic labels and numeric exit status;
                 # never print arbitrary subprocess output or input material.
                 streams=result.stdout+b"\n"+result.stderr
-                stages=[v for v in ("start","signin","consent","write","increment","history","retire")
+                stages=[v for v in ("start","signin","consent","write","increment","browser-write","peer","browser-read","history","retire")
                         if ("fixture-stage="+v).encode() in streams]
                 markers=[v for v in ("BFIT_LIVE_BROWSER_WRITE_LOST_PASS;","BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;","BFIT_RECOVERY_INTENT_BINDING_PASS;","BFIT_SECOND_SESSION_RECOVERY_PASS;")
                          if v.encode() in streams]
