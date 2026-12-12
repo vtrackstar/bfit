@@ -1327,6 +1327,35 @@ def concurrent_diary(db):
                 packet=one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",(account,2,expected))
                 reviewed=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=packet,trustedRevision=2,trustedDigest=expected,trustedInitialDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=initial)),text=True,capture_output=True,timeout=15)
                 assert reviewed.returncode==0 and "BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS;" in reviewed.stdout
+        # Revoke the losing synthetic session after its independent readback.
+        # Keep the winning session and exact committed training state intact.
+        revoked=sessions[loser]
+        revoked_claims=dict(claims(db),session_id=revoked)
+        db.execute("DELETE FROM auth.sessions WHERE id=%s",(revoked,))
+        winning=candidates[winner]
+        receipt_query="SELECT bfit_account.customer_mixed_diary_receipt(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
+        receipt_args=(account,winning[1],1,p["digest"],winning[10],winning[9])
+        head_query="SELECT bfit_account.customer_mixed_recurring_history_head(%s::uuid) AS result"
+        with connect() as worker,worker.transaction():
+            set_claims(worker,revoked_claims)
+            worker.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
+            assert one(worker,receipt_query,receipt_args)==HOLD
+            worker.execute("RESET ROLE")
+            worker.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+            assert one(worker,head_query,(account,))==HOLD
+            assert one(worker,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",(account,2,expected))==HOLD
+            worker.execute("RESET ROLE")
+            worker.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+            assert one(worker,stmt,candidates[loser])==HOLD
+        with connect() as worker,worker.transaction():
+            set_claims(worker,dict(claims(worker),session_id=sessions[winner]))
+            worker.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
+            assert one(worker,receipt_query,receipt_args)=={"status":"receipt-verified","revision":2,"digest":expected,"releaseAdmission":False}
+            worker.execute("RESET ROLE")
+            worker.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+            assert one(worker,head_query,(account,))=={"status":"head-verified","revision":2,"generation":0,"digest":expected,"releaseAdmission":False}
+        assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+        print("BFIT_CONCURRENT_DIARY_SESSION_FENCE_PASS; revoked synthetic session denied receipt, history, write; remaining session and exact head preserved")
         print("BFIT_CONCURRENT_NATIVE_DIARY_SQL_PASS; two synthetic sessions, independent PostgreSQL connections, one winning write, stale receipt denied, exact independent history; disposable CI only")
     finally:
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
