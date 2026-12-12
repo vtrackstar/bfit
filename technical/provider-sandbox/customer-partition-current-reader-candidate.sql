@@ -19,7 +19,7 @@ BEGIN
  JOIN bfit_training_candidate.partition_manifest m ON m.account_id=h.account_id AND m.head_revision=h.revision
  WHERE h.account_id=p_account AND i.auth_subject=sub AND i.lifecycle IN ('active','paused')
  AND h.generation=1 AND h.revision=p_revision AND h.digest=p_root_digest
- AND e.next_digest=h.digest AND e.body->>'domain'=CASE WHEN p_revision=2 THEN 'customer-partition-cutover-v3' ELSE 'customer-partition-diary-v3' END
+ AND e.next_digest=h.digest AND ((p_revision=2 AND e.body->>'domain'='customer-partition-cutover-v3') OR (p_revision>2 AND e.body->>'domain' IN ('customer-partition-diary-v3','customer-partition-workout-add-v3')))
  AND e.body->>'manifestDigest'=p_manifest_digest AND m.head_digest=h.digest AND m.digest=p_manifest_digest
  AND encode(sha256(convert_to(e.body->>'rootRaw','UTF8')),'hex')=h.digest AND encode(sha256(convert_to(m.raw,'UTF8')),'hex')=m.digest
  AND (e.body->>'rootRaw')::jsonb->>'nutritionManifestDigest'=m.digest
