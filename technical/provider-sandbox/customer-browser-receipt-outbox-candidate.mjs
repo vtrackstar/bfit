@@ -1,0 +1,80 @@
+// Private receipt-only browser recovery candidate. Not a public app entry point.
+// Keep the exact intent before sending a confirmed write. No source rows,
+// provider tokens, cookies, confirmation grants or automatic write retries.
+const exact=(v,keys)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const uid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+const hash=v=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
+const uint=v=>Number.isSafeInteger(v)&&v>=1&&v<Number.MAX_SAFE_INTEGER;
+const copy=v=>structuredClone(v);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function intentFor(account,r){
+ const first=r?.operation==="initial-receipt";
+ if(!exact(r,first?["operation","account","request","nextDigest"]:["operation","account","request","baseRevision","baseDigest","nextDigest","sourceDigest"])||
+  (!first&&r.operation!=="increment-receipt")||r.account!==account||!uid(r.request)||!hash(r.nextDigest)||
+  (!first&&(!uint(r.baseRevision)||!hash(r.baseDigest)||!hash(r.sourceDigest)||r.baseDigest===r.nextDigest)))throw Error("invalid receipt intent");
+ return first?{operation:r.operation,account,request:r.request,nextDigest:r.nextDigest}:
+ {operation:r.operation,account,request:r.request,baseRevision:r.baseRevision,baseDigest:r.baseDigest,nextDigest:r.nextDigest,sourceDigest:r.sourceDigest};
+}
+function receiptFor(intent,r){
+ const revision=intent.operation==="initial-receipt"?1:intent.baseRevision+1;
+ return exact(r,["status","revision","digest","releaseAdmission"])&&r.status==="receipt-verified"&&r.revision===revision&&r.digest===intent.nextDigest&&r.releaseAdmission===false;
+}
+export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=globalThis.indexedDB}={}){
+ if(!uid(subject)||!uid(account)||subject===account||!factory)throw Error("invalid account scope");
+ const key=JSON.stringify([subject,account]);
+ function open(){return new Promise((resolve,reject)=>{
+  const q=factory.open("bfit-private-receipt-candidate-v1",1);
+  q.onupgradeneeded=()=>q.result.createObjectStore("pending");
+  q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error("queue unavailable"));
+ });}
+ async function run(action){
+  const db=await open();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction("pending","readwrite"),store=tx.objectStore("pending"),q=store.get(key);
+   let result,error;
+   tx.oncomplete=()=>resolve(copy(result));tx.onabort=()=>reject(error??tx.error??Error("queue aborted"));
+   q.onsuccess=()=>{try{
+    const current=q.result??null;
+    if(current!==null&&(!exact(current,["intent","receipt"])||!same(current.intent,intentFor(account,current.intent))||(current.receipt!==null&&!receiptFor(current.intent,current.receipt))))throw Error("stored receipt invalid");
+    result=action(current);
+    if(result===undefined){result=current;return;}
+    if(result===null)store.delete(key);else store.put(result,key);
+   }catch(e){error=e;tx.abort();}};
+  });}finally{db.close();}
+ }
+ const read=()=>run(()=>undefined);
+ const reserve=r=>{const intent=intentFor(account,r);return run(current=>{
+  if(current&&!same(current.intent,intent))throw Error("unresolved pending receipt");
+  return current??{intent,receipt:null};
+ });};
+ const accept=(intent,r)=>run(current=>{
+  if(!current||!same(current.intent,intentFor(account,intent))||!receiptFor(current.intent,r))throw Error("receipt mismatch");
+  return {...current,receipt:current.receipt??copy(r)};
+ });
+ // Only exact verified readback can retire the pending intent. A later head,
+ // absent readback, logout or network error must not silently discard it.
+ const retire=(intent,head)=>run(current=>{
+  if(!current||!current.receipt||!same(current.intent,intentFor(account,intent))||
+    !exact(head,["subject","account","revision","digest"])||head.subject!==subject||head.account!==account||
+    head.revision!==current.receipt.revision||head.digest!==current.receipt.digest)throw Error("readback mismatch");
+  return null;
+ });
+ return {read,reserve,accept,retire};
+}
+// Receipt-only transport, never a write or restore. Caller must establish
+// the current authenticated scope from the server; do not infer it from disk.
+export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=globalThis.fetch}){
+ const match=s=>exact(s,["subject","account"])&&s.subject===scope.subject&&s.account===scope.account;
+ try{
+  if(!match(await readScope()))return {status:"review-required"};
+  const pending=await outbox.read();
+  if(!pending)return {status:"empty"};
+  if(pending.intent.account!==scope.account)return {status:"review-required"};
+  const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"content-type":"application/json"},body:JSON.stringify(pending.intent)});
+  if(response.status!==200)return {status:"review-required"};
+  const receipt=await response.json();
+  if(!receiptFor(pending.intent,receipt)||!match(await readScope()))return {status:"review-required"};
+  await outbox.accept(pending.intent,receipt);
+  return {status:"receipt-verified",revision:receipt.revision,digest:receipt.digest,releaseAdmission:false};
+ }catch{return {status:"review-required"};}
+}
