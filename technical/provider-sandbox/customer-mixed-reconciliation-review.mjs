@@ -50,7 +50,11 @@ export async function reviewMixedReconciliation({context,base,local,remote,recei
   const candidateRaw=canonicalMixed(proposed,subject),candidateDigest=await sha(candidateRaw);
   if(await reviewCandidate({subject,raw:candidateRaw,digest:candidateDigest})!==true)return hold();
   if(!same(fence(await readCurrentContext()),binding))return hold();
-  const [nowLocal,nowRemote]=await Promise.all([readCurrentLocal(),readCurrentRemote()]);
+  // Capture each observation as it arrives, not when its peer finishes.
+  // A mutable adapter result must not be rewritten while waiting for the
+  // other device or the asynchronous digest calculation.
+  const observe=async read=>structuredClone(await read());
+  const [nowLocal,nowRemote]=await Promise.all([observe(readCurrentLocal),observe(readCurrentRemote)]);
   await Promise.all([snapshot(nowLocal,subject),snapshot(nowRemote,subject)]);
   if(!same(nowLocal,l)||!same(nowRemote,r)||!same(fence(await readCurrentContext()),binding))return hold();
   // No candidate record bytes returned and no automatic local or server apply.

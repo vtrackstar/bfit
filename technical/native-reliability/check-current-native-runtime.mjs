@@ -235,8 +235,21 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const consentRace=reviewMixedReconciliation({...valid,consent:lateConsent});
     lateConsent.explicitNutrition=true;
     assert.equal((await consentRace).status,"review-required");
+    // A stale observation must remain stale if its adapter mutates the
+    // returned object while the other independent read is still pending.
+    for(const side of ["local","remote"]){
+     const expected=side==="local"?left:right;
+     const mutable=structuredClone(base);
+     let release;
+     const gate=new Promise(resolve=>{release=resolve;});
+     const first=async()=>{release();return mutable;};
+     const second=async()=>{await gate;await new Promise(resolve=>setTimeout(resolve,0));Object.assign(mutable,expected);return side==="local"?right:left;};
+     const r=await reviewMixedReconciliation({...valid,readCurrentLocal:side==="local"?first:second,readCurrentRemote:side==="remote"?first:second});
+     assert.equal(r.status,"review-required");
+    }
     assert.deepEqual(await getSnapshot(p),subsequent);
-    console.log("BFIT_CURRENT_MIXED_RECONCILIATION_PASS; actual browser-derived branches; disjoint candidate, same-row conflict; denials="+(failures.length+1)+"; no apply");
+    console.log("BFIT_CURRENT_MIXED_RECONCILIATION_PASS; actual browser-derived branches; disjoint candidate, same-row conflict; denials="+(failures.length+5)+"; no apply");
+    console.log("BFIT_RECONCILIATION_OBSERVATION_RACE_PASS; stale local and remote observation retained before peer read completes");
     // A second isolated native guest device contributes its own actual diary
     // entry. Keep both device-local authorities intact; account-mapped branch
     // replay is review-only, not restoration or synchronized storage.
