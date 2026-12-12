@@ -3,8 +3,8 @@ Verified 2026-12-12. This is the canonical resume index, not a new release autho
 
 ## Resume first
 - Main at observation: aa3371198f8317a273c41490dacfc1f9ffb28271 (PR143 published).
-- Active integration: integration/advanced-workout-controlled-2026-12-10 at 815945f68e728fd5c47003a8c94ae922def6bde6. Owner package run 48980563178 passed (0a28e796); SQL admission run 48980661399 passed (62e8696). Protected readiness run 48980404402 passed.
-- Next: reconcile the inactive owner host version from successful run 48980777496 (job 150652933177), then prepare attended owner-only sign-in activation with guest preservation and no training writes. All staging steps passed, including inactive version upload, unchanged active deployment and 174-file live readback. No public registration or sync enabled. Do not shift traffic until exact provider version and owner-only admission gates are verified.
+- Active integration: integration/advanced-workout-controlled-2026-12-10 at dfe9eca234f35e45e20a10216c903a2ce41590d3. Protected readiness run 48980404402, owner package 48980563178, SQL admission 48980661399, and inactive host staging 48980777496 passed.
+- Next: inspect exact-head read-only Cloudflare metadata workflow bfit-owner-host-readback.yml for dfe9eca2. Staging job 150652933177 confirmed inactive upload and unchanged 174-file public release but did not capture version ID. Readback requires exactly one matching staged version and unchanged approved active version. If it passes, record exact version and prepare attended owner-only authentication gates; no traffic changes, public enrollment or sync authorization implied.
 - Public app: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html
 - Authoritative public feature scope: config/bfit-app-guide.json on main. Actual deployed evidence takes precedence over older draft branch descriptions.
 
