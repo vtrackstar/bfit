@@ -746,6 +746,25 @@ def check(db):
                                 db.execute("SET LOCAL ROLE bfit_reviewed_deletion_gateway")
                                 try:return one(db,combined_stmt,a)
                                 finally:db.execute("RESET ROLE")
+                            db.execute((ROOT/"customer-reviewed-deletion-job-candidate.sql").read_text())
+                            job_sig="bfit_account.customer_complete_reviewed_deletion_job(uuid,uuid,uuid,bigint,bigint,bigint,text,boolean)"
+                            job_stmt="SELECT bfit_account.customer_complete_reviewed_deletion_job(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,%s) AS result"
+                            for role in ("anon","authenticated","service_role","authenticator","bfit_reviewed_deletion_gateway","bfit_customer_control_gateway","bfit_customer_state_gateway","bfit_customer_history_gateway","bfit_partition_write_gateway"):
+                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,job_sig))
+                            db.execute("CREATE ROLE bfit_deletion_job_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
+                            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_deletion_job_fixture")
+                            db.execute("GRANT EXECUTE ON FUNCTION "+job_sig+" TO bfit_deletion_job_fixture")
+                            assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",("bfit_deletion_job_fixture",combined_sig))
+                            assert not one(db,"SELECT has_table_privilege('bfit_deletion_job_fixture','bfit_deletion_job.job','SELECT,INSERT,UPDATE,DELETE') AS result")
+                            job_id=str(uuid4())
+                            job_args=(job_id,*purge_args[:-1],sha("fictional reviewed deletion"),True)
+                            def job_delete(a=job_args):
+                                db.execute("SET LOCAL ROLE bfit_deletion_job_fixture")
+                                try:return one(db,job_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            def job_count():
+                                return one(db,"SELECT count(*) AS result FROM bfit_deletion_job.job")
+                            assert job_delete()==HOLD and job_count()==0
                             assert combined_delete()==HOLD
                             assert retire()==HOLD and credential_status()==["ready","pending","ready"]
                             before_purge=purge_counts()
@@ -775,6 +794,13 @@ def check(db):
                                     one(db,combined_stmt,purge_args)
                             except psycopg.errors.RaiseException:pass
                             else:raise AssertionError("purge fault unexpectedly committed")
+                            try:
+                                with db.transaction():
+                                    db.execute("SET LOCAL ROLE bfit_deletion_job_fixture")
+                                    one(db,job_stmt,job_args)
+                            except psycopg.errors.RaiseException:pass
+                            else:raise AssertionError("job purge fault unexpectedly committed")
+                            assert job_count()==0
                             db.execute("DROP TRIGGER bfit_purge_fault ON bfit_training_candidate.head")
                             assert purge_counts()==before_purge
                             assert credential_status()==["ready","pending","ready"]
@@ -785,8 +811,31 @@ def check(db):
                             assert combined_delete((account,SUBJECT,p["controlRevision"],*purge_args[3:]))==HOLD
                             assert purge_counts()==before_purge and credential_status()==["ready","pending","ready"]
                             combined_expected={"status":"reviewed-database-deletion-complete","trainingDataPurged":True,"credentialsRetired":True,"identityRetained":True,"providerRevoked":False,"providerErasureComplete":False,"releaseAdmission":False}
+                            assert job_delete(job_args[:-1]+(False,))==HOLD
+                            assert job_delete(job_args[:-2]+("invalid",True))==HOLD
+                            assert job_delete((job_id,str(uuid4()),*job_args[2:]))==HOLD
+                            assert job_delete((job_id,account,str(uuid4()),*job_args[3:]))==HOLD
+                            assert job_count()==0 and purge_counts()==before_purge
+                            # A job insertion fault after purge must roll back both effects.
+                            db.execute("CREATE TRIGGER bfit_job_fault BEFORE INSERT ON bfit_deletion_job.job FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+                            try:
+                                with db.transaction():
+                                    db.execute("SET LOCAL ROLE bfit_deletion_job_fixture")
+                                    one(db,job_stmt,job_args)
+                            except psycopg.errors.RaiseException:pass
+                            else:raise AssertionError("job insertion fault unexpectedly committed")
+                            db.execute("DROP TRIGGER bfit_job_fault ON bfit_deletion_job.job")
+                            assert job_count()==0 and purge_counts()==before_purge and credential_status()==["ready","pending","ready"]
+                            job_expected={"status":"reviewed-deletion-job-committed","jobId":job_id,"databaseComplete":True,"providerErasureComplete":False,"releaseAdmission":False}
+                            assert job_delete()==job_expected
+                            assert job_delete()==job_expected
+                            assert job_delete((str(uuid4()),*job_args[1:]))==HOLD
+                            assert job_delete(job_args[:-2]+(sha("different review"),True))==HOLD
+                            assert job_count()==1
+                            assert one(db,"SELECT state='database-complete' AND verified_at IS NULL AND subject=%s AND account_id=%s AND review_digest=%s AS result FROM bfit_deletion_job.job WHERE job_id=%s",(SUBJECT,account,job_args[-2],job_id))
                             assert combined_delete()==combined_expected
                             assert combined_delete()==combined_expected
+                            print("BFIT_REVIEWED_DELETION_JOB_SQL_PASS; atomic record and purge; insert and purge faults rollback; exact retry; changed binding denied; provider not verified")
                             assert purge_counts()==[0]*8
                             assert not one(db,"SELECT has_any_column_privilege('bfit_reviewed_deletion_gateway','bfit_account.identity','SELECT,UPDATE,REFERENCES') AS result")
                             assert not one(db,"SELECT has_any_column_privilege('bfit_reviewed_deletion_gateway','bfit_customer_state.credential','SELECT,UPDATE,REFERENCES') AS result")
