@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {createOwnerReadinessProbe} from "./owner-readiness-probe.mjs";
+const env={BFIT_PROXY_SECRET:"a".repeat(64),BFIT_CUSTOMER_VAULT_KEY:"b".repeat(64),BFIT_CUSTOMER_FLOW_KEY:"c".repeat(64),BFIT_OWNER_PILOT_SUBJECT:"11111111-1111-1111-1111-111111111111",BFIT_OWNER_PILOT_EMAIL:"owner@example.invalid",BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fictionaltest"};
+let opened=0,closed=0;const names={control:"bfit_customer_control_login",receipt:"bfit_customer_receipt_login",history:"bfit_customer_history_login",writer:"bfit_customer_native_write_login",state:"bfit_customer_state_login"};
+const connectLane=async lane=>{opened++;return {query:async(text,args)=>{assert(text.startsWith("SELECT session_user"));assert.deepEqual(args,[]);return [{login:names[lane],original:true,restricted:true}]},close:async()=>{closed++}}};
+const run=createOwnerReadinessProbe({env:k=>env[k]??"",connectLane});
+const req=(key=env.BFIT_PROXY_SECRET)=>new Request("https://example.invalid/probe",{method:"POST",headers:{"x-bfit-request-path":"/bfit/internal/owner-readiness","x-bfit-proxy-secret":key}});
+assert.equal((await run(req("d".repeat(64)))).status,503);assert.equal(opened,0);
+assert.equal((await run(req())).status,204);assert.equal(opened,5);assert.equal(closed,5);
+env.BFIT_OWNER_PILOT_ENABLED="enabled";assert.equal((await run(req())).status,503);assert.equal(opened,5);
+delete env.BFIT_OWNER_PILOT_ENABLED;env.BFIT_CUSTOMER_FLOW_KEY=env.BFIT_PROXY_SECRET;assert.equal((await run(req())).status,503);assert.equal(opened,5);
+console.log("BFIT_OWNER_READINESS_PROBE_PASS; rejected unauthorized; no database writes; closes all connections");
