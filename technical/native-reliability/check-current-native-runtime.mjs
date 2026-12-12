@@ -168,7 +168,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      for(const k of ["uploadAuthorized","applyAuthorized","restoreAuthorized","releaseAdmission"])assert.equal(result[k],false);
     }
     const conflict=await reviewMixedReconciliation(argsFor(left,conflicting));assert.equal(conflict.status,"review-required");assert.equal(conflict.conflictCount,1);
-    const missing=snap(ordered([...priorNative.slice(0,1),target]),2);
+    const missing=snap(ordered([...native.filter(([k])=>k!==priorNative[0][0]),target]),2);
     const valid=argsFor(left,right);
     const failures=[argsFor(left,missing),argsFor({...left,revision:1},right),{...valid,receipt:{...receipt,baseDigest:"0".repeat(64)}},{...valid,receipt:{...receipt,account:sqlSubject}},{...valid,consent:{...valid.consent,explicitNutrition:false}},{...valid,consent:{...valid.consent,explicitTraining:false}},{...valid,reviewBranch:async()=>false},{...valid,reviewCandidate:async()=>false},{...valid,readCurrentLocal:async()=>conflicting},{...valid,readCurrentRemote:async()=>base},{...valid,readCurrentContext:async()=>({...sqlContext,sessionEpoch:sqlContext.sessionEpoch+1})},{...valid,readCurrentContext:async()=>({...sqlContext,deletionPending:true})}];
     for(const args of failures){const r=await reviewMixedReconciliation(args);assert.equal(r.status,"review-required");for(const k of ["uploadAuthorized","applyAuthorized","restoreAuthorized","releaseAdmission"])assert.equal(r[k],false);}
