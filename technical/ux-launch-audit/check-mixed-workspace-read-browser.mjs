@@ -220,15 +220,28 @@ try{
       // seed the guest database or apply the fictional account's history.
       assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
       const readGuest=()=>page.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const r=await m.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("Guest authority not ready");return r.snapshot;});
-      await page.goto(base+guestPrefix+"app/index.html#today");
+      const guestOrigin="https://bfit-app.trainwithbfit.workers.dev",reviewPage=guestPrefix+"private-review-fixture.html";
+      // The native authority requires the sealed origin and /bfit/app/
+      // path. Replay exact bytes using the existing native browser testing
+      // technique. All routes remain intercepted; no public traffic.
+      await page.route(guestOrigin+"/**",async route=>{
+       const req=route.request(),path=new URL(req.url()).pathname;
+       if(req.method()==="GET"){
+        if(path===reviewPage)return route.fulfill({status:200,contentType:"text/html",body:html});
+        if(guestFiles.has(path))return route.fulfill({status:200,contentType:guestMime(path),body:guestFiles.get(path)});
+        if(modules.has(path))return route.fulfill({status:200,contentType:"text/javascript",body:modules.get(path)});
+       }
+       return route.abort();
+      });
+      await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
       await page.getByRole("checkbox",{name:/starting fresh/i}).check();
       await page.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
       await page.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
-      await page.goto(base+guestPrefix+"guides/build-your-glutes/index.html");
+      await page.goto(guestOrigin+guestPrefix+"guides/build-your-glutes/index.html");
       const idle=()=>page.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
       await idle();await page.locator("#week").selectOption("4");await idle();await page.locator("#day").selectOption("B");await idle();
       await page.locator("#note").fill("Fictional combined review workout");await page.locator("#note").blur();await idle();
-      await page.goto(base+guestPrefix+"nutrition/full-session-preview.html");
+      await page.goto(guestOrigin+guestPrefix+"nutrition/full-session-preview.html");
       const diary=page.frameLocator("#diary-frame");
       await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
       await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
@@ -237,8 +250,21 @@ try{
       const guestBefore=await readGuest();
       assert(guestBefore.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional combined review workout")));
       assert(guestBefore.rows.some(([k,v])=>k.startsWith("bfit-nutrition-v1:")&&v.includes("Bananas, raw")));
-      await page.goto(base);assert.deepEqual(await readGuest(),guestBefore);
+      await page.goto(guestOrigin+reviewPage);assert.deepEqual(await readGuest(),guestBefore);
       signed=true;contextBlocked=false;
+      // The previous loopback cases exercise the actual HTTP handler.
+      // This replay uses explicitly fictional response fixtures only.
+      await page.route(guestOrigin+"/bfit/account/**",async route=>{
+       const req=route.request(),kind=new URL(req.url()).pathname.split("/").pop();
+       assert.equal(req.method(),"POST");
+       const now=Date.now();
+       let result;
+       if(kind==="context")result=signed?{status:"account-context-reviewed",context:{...verifiedFixture.trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+30000,releaseAdmission:false},releaseAdmission:false}:{status:"account-unavailable",releaseAdmission:false};
+       else if(kind==="training-review"){assert(signed);result=verifiedFixture.exportResponse;}
+       else if(kind==="sign-out"){signed=false;result={status:"signed-out",releaseAdmission:false};}
+       else throw Error("Unexpected fictional review request");
+       return route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"no-store"},body:JSON.stringify(result)});
+      });
       const trusted=verifiedFixture.trusted;
       const scope={subject:trusted.subject,account:trusted.account};
       const intent={operation:"increment-receipt",account:scope.account,request:"33333333-3333-4333-8333-333333333333",baseRevision:1,baseDigest:"a".repeat(64),nextDigest:"b".repeat(64),sourceDigest:"c".repeat(64)};
@@ -290,9 +316,9 @@ try{
       await page.unroute("**/bfit/api/customer-auth/receipt-scope");await page.unroute("**/bfit/api/customer-service");
       console.log("BFIT_PRIVATE_ACCOUNT_RECEIPT_UI_PASS; explicit opt-in, foreign scope denial, exact receipt, logout preserves outbox, no mutation or retirement");
       assert.deepEqual(await readGuest(),guestBefore);
-      await page.goto(base+guestPrefix+"guides/build-your-glutes/index.html");await idle();
+      await page.goto(guestOrigin+guestPrefix+"guides/build-your-glutes/index.html");await idle();
       assert.equal(await page.locator("#note").inputValue(),"Fictional combined review workout");
-      await page.goto(base+guestPrefix+"nutrition/full-session-preview.html");
+      await page.goto(guestOrigin+guestPrefix+"nutrition/full-session-preview.html");
       await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
       assert.deepEqual(await readGuest(),guestBefore);
       console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, private receipt/history review and logout, native snapshot unchanged");
