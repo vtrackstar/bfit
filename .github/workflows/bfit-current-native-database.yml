@@ -138,6 +138,12 @@ jobs:
         run: node technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs
       - name: Qualify actual fresh single-program source with private native validator
         run: node technical/native-reliability/check-current-native-runtime.mjs
+        env:
+          BFIT_BROWSER_RECEIPT_EVIDENCE: '1'
+      - name: Replay actual disposable receipt evidence in persistent browser storage
+        env:
+          BFIT_BROWSER_RECEIPT_EVIDENCE: '1'
+        run: node technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs
       - name: Qualify atomic mixed initial link in disposable database only
         run: python3 -m technical.backend.check_current_mixed_initial_sql check
       - name: Exercise concurrent authenticated downloads and retirement in the disposable service
