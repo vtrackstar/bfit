@@ -23,6 +23,7 @@ on:
       - 'technical/ux-launch-audit/check-account-review-session.mjs'
       - 'technical/ux-launch-audit/check-account-service-http.mjs'
       - 'technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs'
+      - 'technical/ux-launch-audit/package_reviewed_presentation.py'
       - 'technical/ux-launch-audit/private-account-review*.fixture.*'
       - 'technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
@@ -109,5 +110,9 @@ jobs:
         run: node --experimental-sqlite technical/ux-launch-audit/check-account-review-qa-vault.mjs
       - name: Retrieve exact existing public guest assets for private combined review
         run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
-      - name: Verify actual history review across browsers and widths
-        run: node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
+      - name: Assemble and exercise exact private application package
+        run: |
+          python3 technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/combined-review" --combined
+          export BFIT_COMBINED_REVIEW_ROOT="$RUNNER_TEMP/combined-review-extracted"
+          python3 -m zipfile -e "$RUNNER_TEMP/combined-review/PRIVATE-ONLY-combined-app-review.zip" "$BFIT_COMBINED_REVIEW_ROOT"
+          node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs

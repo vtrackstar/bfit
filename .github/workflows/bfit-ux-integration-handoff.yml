@@ -20,7 +20,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: python technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/ux-handoff"
+      - run: python technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+      - run: python technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/ux-handoff" --combined
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: bfit-ux-review-package

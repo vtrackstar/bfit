@@ -42,3 +42,50 @@ with zipfile.ZipFile(out/"bfit-presentation-review.zip") as z:
     for item in manifest["files"]:assert digest(z.read(item["path"]))==item["sha256"]
 (out/"manifest.json").write_bytes(data)
 print("BFIT_PRESENTATION_HANDOFF "+json.dumps({"revision":revision,"files":len(files),"manifestSHA256":digest(data),"zipSHA256":digest((out/"bfit-presentation-review.zip").read_bytes()),"releaseAdmission":False}),flush=True)
+
+# Assemble the existing sealed local app and review UI for the isolated
+# application rehearsal. Keep the original guest tree byte-for-byte, plus
+# one explicitly private navigation overlay. No runnable host configuration.
+if "--combined" in sys.argv[2:]:
+    guest=ROOT/"combined-guest-release2-source"
+    original_manifest=(guest/"app/package-inventory.json").read_bytes()
+    guest_seal="c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619"
+    assert digest(original_manifest)==guest_seal
+    inventory=json.loads(original_manifest)
+    assert inventory["releaseAdmission"] is False and len(inventory["entries"])==173
+    original={"app/package-inventory.json":original_manifest}
+    for item in inventory["entries"]:
+        p=item["path"]
+        assert p not in original and all(x and x not in (".","..") for x in p.split("/")) and "\\" not in p
+        raw=(guest/p).read_bytes()
+        assert len(raw)==item["bytes"] and digest(raw)==item["sha256"],p
+        original[p]=raw
+    assert set(original)=={p.relative_to(guest).as_posix() for p in guest.rglob("*") if p.is_file()}
+    # Account and private review routes must remain outside the existing
+    # offline cohort. Do not change worker, cache identity or guest authority.
+    first=original["install-worker.js"].splitlines()[0].decode()
+    assert first.startswith("const COHORT=") and first.endswith(";")
+    cohort=json.loads(first[len("const COHORT="):-1])
+    assert all(not e["path"].startswith(("app/account.","technical/","account/","private-review")) for e in cohort["entries"])
+    account=original["app/account.html"]
+    assert b'<form id="auth" hidden inert>' in account and account.count(b"</body>")==1
+    overlay=account.replace(b"</body>",b'<aside aria-label="Private review"><p>Fictional account review for isolated testing only. No account activation or cloud saving.</p><a href="/bfit/app/private-review-fixture.html">Open private account review</a></aside></body>')
+    # The exact original guest bytes and manifest remain separate from the
+    # navigation overlay. The private browser runner alone selects it.
+    combined={"guest/"+p:raw for p,raw in original.items()}
+    combined["private-overlay/bfit/app/app/account.html"]=overlay
+    combined["private-overlay/bfit/app/private-review-fixture.html"]=files[review_page][0]
+    for p in sorted(visited):
+        combined["private-overlay/"+p]=files[p][0]
+    contract={"format":1,"scope":"isolated application assembly; fictional review only","sourceRevision":revision,"guestSeal":guest_seal,"releaseAdmission":False,"deploy":False,"publicAccess":False,"cloudSync":False,"guestFiles":len(original),"overlayBaseSHA256":digest(account),"files":[{"path":p,"bytes":len(raw),"sha256":digest(raw)} for p,raw in sorted(combined.items())]}
+    contract_raw=(json.dumps(contract,sort_keys=True,indent=2)+"\n").encode()
+    archive=out/"PRIVATE-ONLY-combined-app-review.zip"
+    with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
+        for name,body in sorted([*combined.items(),("combined-manifest.json",contract_raw)]):
+            zi=zipfile.ZipInfo(name,(1980,1,1,0,0,0));zi.compress_type=zipfile.ZIP_DEFLATED
+            z.writestr(zi,body)
+    with zipfile.ZipFile(archive) as z:
+        assert set(z.namelist())==set(combined)|{"combined-manifest.json"}
+        for item in contract["files"]:
+            raw=z.read(item["path"]);assert len(raw)==item["bytes"] and digest(raw)==item["sha256"]
+    print("BFIT_PRIVATE_COMBINED_APP_PACKAGE_PASS "+json.dumps({"guestFiles":len(original),"overlayFiles":len(combined)-len(original),"manifestSHA256":digest(contract_raw),"zipSHA256":digest(archive.read_bytes()),"releaseAdmission":False}),flush=True)

@@ -30,7 +30,9 @@ collect(combinedEntry);
 // The final mobile case shares the actual, sealed guest application and
 // private account-review screen on one loopback origin. Never modify the
 // approved guest files or publish the test server.
-const guestPrefix="/bfit/app/",guestRoot="combined-guest-release2-source/";
+const guestPrefix="/bfit/app/",assembledRoot=process.env.BFIT_COMBINED_REVIEW_ROOT;
+assert(assembledRoot,"Build and extract the private combined review package first");
+const guestRoot=assembledRoot+"/guest/";
 const digest=b=>createHash("sha256").update(b).digest("hex");
 const guestManifest=readFileSync(guestRoot+"app/package-inventory.json");
 assert.equal(digest(guestManifest),"c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619");
@@ -41,6 +43,19 @@ for(const item of guestInventory.entries){
  const bytes=readFileSync(guestRoot+item.path);assert.equal(bytes.length,item.bytes);assert.equal(digest(bytes),item.sha256);
  guestFiles.set(guestPrefix+item.path,bytes);
 }
+const assembly=JSON.parse(readFileSync(assembledRoot+"/combined-manifest.json"));
+assert.equal(assembly.guestSeal,digest(guestManifest));assert.equal(assembly.guestFiles,174);
+for(const k of ["releaseAdmission","deploy","publicAccess","cloudSync"])assert.equal(assembly[k],false);
+const overlay=new Map();
+for(const item of assembly.files){
+ assert(item.path.split("/").every(p=>p&&p!=="."&&p!==".."));
+ const bytes=readFileSync(assembledRoot+"/"+item.path);assert.equal(bytes.length,item.bytes);assert.equal(digest(bytes),item.sha256);
+ if(item.path.startsWith("private-overlay/")){
+  const p="/"+item.path.slice("private-overlay/".length);assert(!overlay.has(p));overlay.set(p,bytes);
+ }
+}
+assert.equal(assembly.overlayBaseSHA256,digest(guestFiles.get(guestPrefix+"app/account.html")));
+assert.deepEqual(overlay.get(guestPrefix+"private-review-fixture.html"),combinedHTML);
 const guestMime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript; charset=utf-8":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webp")?"image/webp":p.endsWith(".jpg")?"image/jpeg":"application/octet-stream";
 const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private fictional review</title><style>body{font:16px/1.5 system-ui;margin:16px}main{max-width:620px;margin:auto}label,button{display:block;margin:12px 0}button,input{font:inherit;min-height:44px;max-width:100%}button:focus-visible,input:focus-visible{outline:3px solid currentColor}</style><main id="root"></main></html>';
 let privateAccountHandler=null;
@@ -251,7 +266,7 @@ try{
       await page.route(guestOrigin+"/**",async route=>{
        const req=route.request(),path=new URL(req.url()).pathname;
        if(req.method()==="GET"){
-        if(path===reviewPage)return route.fulfill({status:200,contentType:"text/html",body:combinedHTML});
+        if(overlay.has(path))return route.fulfill({status:200,contentType:guestMime(path),body:overlay.get(path)});
         if(guestFiles.has(path))return route.fulfill({status:200,contentType:guestMime(path),body:guestFiles.get(path)});
         if(modules.has(path))return route.fulfill({status:200,contentType:"text/javascript",body:modules.get(path)});
        }
@@ -298,7 +313,15 @@ try{
        receiptCalls++;assert.deepEqual(route.request().postDataJSON(),intent);
        await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify(receipt)});
       });
-      await page.goto(guestOrigin+reviewPage);assert.deepEqual(await readGuest(),guestBefore);
+      // Enter the actual combined package through its ordinary More menu
+      // and disabled account surface, not a manually supplied review URL.
+      await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
+      await page.getByRole("button",{name:"More",exact:true}).click();
+      await page.getByRole("link",{name:"Account settings",exact:true}).click();
+      await page.waitForURL(guestOrigin+guestPrefix+"app/account.html");
+      assert(await page.locator("#auth").isHidden());
+      await Promise.all([page.waitForURL(guestOrigin+reviewPage),page.getByRole("link",{name:"Open private account review",exact:true}).click()]);
+      assert.deepEqual(await readGuest(),guestBefore);
       await page.getByRole("heading",{name:"Your account",exact:true}).waitFor();
       await page.evaluate(async ({scope,intent})=>{
        const {createCustomerReceiptOutbox}=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
@@ -351,7 +374,7 @@ try{
       assert.deepEqual(await readGuest(),guestBefore);
       assert.equal(historyReads-priorReads,2,"Both history reviews must pass through the actual private handler");
       assert.equal(logoutCalls-priorLogouts,1,"Combined sign-out must pass through the actual private handler");
-      console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, actual private HTTP handler with fictional session, packaged review entry, real guest return navigation, receipt/history review and logout, native snapshot unchanged");
+      console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, actual private HTTP handler with fictional session, combined artifact navigation from More through private review and back, receipt/history review and logout, native snapshot unchanged");
      }
      privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
