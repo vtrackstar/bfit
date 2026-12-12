@@ -15,6 +15,16 @@
         "title": "December 11, 2026 · Training and nutrition update",
         "description": "Log meals and habits, save workouts offline, and download a copy of your local records. Updated guides and exercise illustrations are included. Accounts and cloud sync are not available yet.",
         "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547; https://github.com/vtrackstar/bfit/actions/runs/48918126401"
+      },
+      {
+        "title": "December 8, 2026 — First public app beta",
+        "description": "Introduced the first browser-based BFit App beta for following workouts, reviewing progress and looking up exercises. At that time, an internet connection was required; offline training and record restoration were not included.",
+        "evidence": "Approved beta revision 57c12476ed0be723f9823e56e5272987a99599bc; config/bfit-app-guide.json release and available feature evidence; successful hosted verification https://github.com/vtrackstar/bfit/actions/runs/48184316732"
+      },
+      {
+        "title": "November 2026 — BFit Training Hub (website)",
+        "description": "Expanded interactive training guides, added Your First 5K, improved beginner navigation and integrated the exercise and movement library.",
+        "evidence": "CHANGELOG.md dated November 4, November 26 and November 27, 2026; historical Hub scope only."
       }
     ],
     "installScreenshots": [],
