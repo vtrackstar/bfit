@@ -1,7 +1,7 @@
 // Private partitioned diary codec. Immutable content-addressed pages,
 // stable entry IDs and original sequence. No persistence, network or restore.
 // This is not a replacement for the native local diary authority.
-import {normalizeBundle} from "../nutrition/nutrition-local-adapter.mjs";
+import {normalizeBundle,transition} from "../nutrition/nutrition-local-adapter.mjs";
 import {normalize as normalizeDiary,empty as emptyDiary} from "../nutrition/diary-core.mjs";
 import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
 export const PAGE_ENTRIES=128,PAGE_BYTES=262144,MAX_PAGES=4096,MAX_ENTRIES=100000,MAX_LOGICAL_BYTES=67108864;
@@ -175,5 +175,24 @@ export async function reviewStablePartitionMutation({subject,manifestRaw,pages,t
   const checked=await inspect({subject,...next,trustedManifestDigest:next.manifestDigest},true);
   need(JSON.stringify(checked.records)===JSON.stringify(records));
   return {status:"stable-partition-mutation-reviewed",...next,previousManifestDigest:trustedManifestDigest,reusedPages:nextPages.filter(([d])=>supplied.has(d)).length,affectedMonths:affected.size,...flags};
+ }catch{return hold();}
+}
+
+// Private metadata review: retain all diary pages, IDs, sequence and revision.
+// Catalog and foodRefs must come from the trusted caller, never customer input.
+export async function reviewStablePartitionMetadata({subject,manifestRaw,pages,trustedManifestDigest,expectedRevision,command,today,catalog=[],foodRefs=[]}={}){
+ try{
+  const r=await inspect({subject,manifestRaw,pages,trustedManifestDigest},true),m=r.manifest;
+  need(m.revision===expectedRevision&&uint(expectedRevision+1));
+  need(command&&["habit","save-library","favorite"].includes(command.type));
+  need(exact(command,command.type==="habit"?["type","action"]:command.type==="save-library"?["type","customFoods","recipes"]:["type","id","version","value"]));
+  const shell=transition(r.shell,subject,expectedRevision,command,{today,catalog,foodRefs});
+  need(shell.revision===expectedRevision+1&&JSON.stringify(shell.nutrition.diary)===JSON.stringify(r.shell.nutrition.diary));
+  if(command.type==="habit")need(JSON.stringify(shell.nutrition)===JSON.stringify(r.shell.nutrition));
+  else need(JSON.stringify(shell.habits)===JSON.stringify(r.shell.habits));
+  const next=await stableManifest(subject,shell,m.pages,pages,m.entryCount,m.nextSequence,m.retiredIds);
+  const checked=await inspect({subject,...next,trustedManifestDigest:next.manifestDigest},true);
+  need(JSON.stringify(checked.records)===JSON.stringify(r.records)&&JSON.stringify(checked.manifest.pages)===JSON.stringify(m.pages));
+  return {status:"stable-partition-metadata-reviewed",...next,previousManifestDigest:trustedManifestDigest,reusedPages:pages.length,...flags};
  }catch{return hold();}
 }
