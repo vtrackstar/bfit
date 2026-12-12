@@ -24,6 +24,8 @@ function collect(path){
 }
 collect(entry);collect(fixture);
 const service="/technical/ux-launch-audit/account-service-browser-candidate.mjs";collect(service);
+const combinedEntry="/technical/ux-launch-audit/private-account-review-entry.fixture.mjs",combinedHTML=readFileSync("technical/ux-launch-audit/private-account-review.fixture.html");
+collect(combinedEntry);
 // The final mobile case shares the actual, sealed guest application and
 // private account-review screen on one loopback origin. Never modify the
 // approved guest files or publish the test server.
@@ -228,7 +230,7 @@ try{
       await page.route(guestOrigin+"/**",async route=>{
        const req=route.request(),path=new URL(req.url()).pathname;
        if(req.method()==="GET"){
-        if(path===reviewPage)return route.fulfill({status:200,contentType:"text/html",body:html});
+        if(path===reviewPage)return route.fulfill({status:200,contentType:"text/html",body:combinedHTML});
         if(guestFiles.has(path))return route.fulfill({status:200,contentType:guestMime(path),body:guestFiles.get(path)});
         if(modules.has(path))return route.fulfill({status:200,contentType:"text/javascript",body:modules.get(path)});
        }
@@ -251,7 +253,6 @@ try{
       const guestBefore=await readGuest();
       assert(guestBefore.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional combined review workout")));
       assert(guestBefore.rows.some(([k,v])=>k.startsWith("bfit-nutrition-v1:")&&v.includes("Bananas, raw")));
-      await page.goto(guestOrigin+reviewPage);assert.deepEqual(await readGuest(),guestBefore);
       signed=true;contextBlocked=false;
       // Use the same existing private HTTP handler and fictional session
       // adapter in the combined case. Preserve actual browser request
@@ -276,12 +277,12 @@ try{
        receiptCalls++;assert.deepEqual(route.request().postDataJSON(),intent);
        await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify(receipt)});
       });
-      await page.evaluate(async ({service,scope,intent})=>{
-       const {mountBrowserAccountReview}=await import(service);
+      await page.goto(guestOrigin+reviewPage);assert.deepEqual(await readGuest(),guestBefore);
+      await page.getByRole("heading",{name:"Your account",exact:true}).waitFor();
+      await page.evaluate(async ({scope,intent})=>{
        const {createCustomerReceiptOutbox}=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
        const q=createCustomerReceiptOutbox(scope);await q.reserveNew(intent);window.readReceiptFixture=()=>q.read();
-       mountBrowserAccountReview({root:document.getElementById("root"),returnToGuest(){},enableReceiptRecovery:true});
-      },{service,scope,intent});
+      },{scope,intent});
       const recovery=page.getByRole("button",{name:"Check interrupted save"});
       assert(await recovery.isDisabled());await accountCheck.click();await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check interrupted save"&&!x.disabled));
       wrongScope=true;await recovery.click();await page.getByText("Interrupted save needs review. No save was retried or device records changed.",{exact:true}).waitFor();
@@ -310,7 +311,7 @@ try{
       await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();assert(await recovery.isDisabled());assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent:matching,receipt:matchingReceipt});
       assert.equal(await page.getByText("Save receipt matches verified training history.",{exact:false}).count(),0);
       console.log("BFIT_RECEIPT_HISTORY_REVIEW_PASS; mismatched and exact replayed head comparison, both held, sign-out clears review, no write or retirement from UI");
-      await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
+      await Promise.all([page.waitForURL(guestOrigin+guestPrefix+"app/index.html"),page.getByRole("button",{name:"Continue as guest",exact:true}).click()]);
       await page.unroute("**/bfit/api/customer-auth/receipt-scope");await page.unroute("**/bfit/api/customer-service");
       console.log("BFIT_PRIVATE_ACCOUNT_RECEIPT_UI_PASS; explicit opt-in, foreign scope denial, exact receipt, logout preserves outbox, no mutation or retirement");
       assert.deepEqual(await readGuest(),guestBefore);
@@ -321,7 +322,7 @@ try{
       assert.deepEqual(await readGuest(),guestBefore);
       assert.equal(historyReads-priorReads,2,"Both history reviews must pass through the actual private handler");
       assert.equal(logoutCalls-priorLogouts,1,"Combined sign-out must pass through the actual private handler");
-      console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, actual private HTTP handler with fictional session, receipt/history review and logout, native snapshot unchanged");
+      console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, actual private HTTP handler with fictional session, packaged review entry, real guest return navigation, receipt/history review and logout, native snapshot unchanged");
      }
      privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

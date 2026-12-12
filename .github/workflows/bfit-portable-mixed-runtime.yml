@@ -23,6 +23,7 @@ on:
       - 'technical/ux-launch-audit/check-account-review-session.mjs'
       - 'technical/ux-launch-audit/check-account-service-http.mjs'
       - 'technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs'
+      - 'technical/ux-launch-audit/private-account-review*.fixture.*'
       - 'technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs'
       - 'technical/provider-sandbox/attended-qa-fictional-plan.json'
       - 'technical/provider-sandbox/check-attended-qa-fictional-plan.mjs'

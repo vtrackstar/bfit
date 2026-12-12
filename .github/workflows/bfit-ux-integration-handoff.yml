@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/ux-launch-audit/package_reviewed_presentation.py'
       - 'technical/ux-launch-audit/build_focused_workout.py'
+      - 'technical/ux-launch-audit/private-account-review*.fixture.*'
       - '.github/workflows/bfit-ux-integration-handoff.yml'
 permissions:
   contents: read
