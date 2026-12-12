@@ -86,6 +86,12 @@ def check(db):
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,workout_sig))
             db.execute("GRANT EXECUTE ON FUNCTION "+workout_sig+" TO bfit_partition_write_gateway")
+            db.execute((ROOT/"customer-partition-workout-update-candidate.sql").read_text())
+            update_sig=workout_sig.replace("customer_add_partition_workout","customer_update_partition_workout")
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,update_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+update_sig+" TO bfit_partition_write_gateway")
+
 
             db.execute((ROOT/"customer-partition-current-reader-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-event-page-candidate.sql").read_text())
@@ -497,6 +503,56 @@ def check(db):
                             rev+=1
                             item=dict(item,rootDigest=workout_digest,rootRaw=workout_raw)
                             print("BFIT_PARTITION_WORKOUT_ADD_SQL_PASS; actual pistol family; identical nutrition pages; shared intent denial; atomic rollback")
+                            # Independently replayed third native session, captured
+                            # from the sealed browser, not fabricated SQL history.
+                            evidence=p["workoutUpdate"]
+                            changed=evidence["rows"];prior_workouts=json.loads(workout_raw)["workouts"]
+                            assert len(changed)==len(prior_workouts)
+                            assert set(dict(changed))==set(dict(prior_workouts))
+                            assert [k for k,v in prior_workouts if dict(changed)[k]!=v]==[evidence["key"]]
+                            old_record=json.loads(dict(prior_workouts)[evidence["key"]])
+                            new_record=json.loads(dict(changed)[evidence["key"]])
+                            assert len(new_record["history"])==len(old_record["history"])+1
+                            assert new_record["history"][:-1]==old_record["history"]
+                            updated_root=dict(json.loads(workout_raw),revision=rev+1,workouts=changed,workoutDigest=sha(raw(changed)))
+                            updated_raw=raw(updated_root);updated_digest=sha(updated_raw)
+                            ua=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],rev,workout_digest,updated_raw,updated_digest,evidence["sourceDigest"],True,True)
+                            update_stmt=workout_stmt.replace("customer_add_partition_workout","customer_update_partition_workout")
+                            def update_workout(a=ua):
+                                db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                try:return one(db,update_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            assert update_workout(ua[:-1]+(False,))==HOLD
+                            assert update_workout((account,workout_args[1],*ua[2:]))==HOLD
+                            assert update_workout((account,request,*ua[2:]))==HOLD
+                            assert update_workout(ua[:8]+("0"*64,)+ua[9:])==HOLD
+                            assert add_workout(ua)==HOLD
+                            bad=dict(updated_root,workouts=prior_workouts,workoutDigest=sha(raw(prior_workouts)))
+                            bad_raw=raw(bad)
+                            assert update_workout(ua[:7]+(bad_raw,sha(bad_raw),*ua[9:]))==HOLD
+                            db.execute("CREATE TRIGGER bfit_workout_update_fault BEFORE UPDATE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+                            try:
+                                with db.transaction():
+                                    db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                    one(db,update_stmt,ua)
+                            except psycopg.errors.RaiseException:pass
+                            else:raise AssertionError("workout update fault unexpectedly committed")
+                            db.execute("DROP TRIGGER bfit_workout_update_fault ON bfit_training_candidate.head")
+                            assert one(db,"SELECT revision=%s AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(rev,workout_digest,account))
+                            assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=%s",(account,rev+1))
+                            assert update_workout()=={"status":"partition-workout-committed","revision":rev+1,"generation":1,"digest":updated_digest,"releaseAdmission":False}
+                            assert update_workout()["status"]=="replay-noop"
+                            assert update_workout((account,str(uuid4()),*ua[2:]))==HOLD
+                            assert current_read(rev+1,updated_digest,item["manifestDigest"])["manifestRaw"]==item["manifestRaw"]
+                            assert current_read(rev+1,updated_digest,item["manifestDigest"])["rootRaw"]==updated_raw
+                            assert current_read(rev,workout_digest,item["manifestDigest"])==HOLD
+                            for i,(page_digest,body_value) in enumerate(item["pages"]):
+                                assert current_read(rev+1,updated_digest,item["manifestDigest"],i)["raw"]==body_value
+                            assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(len(stored_pages),account))
+                            rev+=1
+                            item=dict(item,rootDigest=updated_digest,rootRaw=updated_raw)
+                            print("BFIT_PARTITION_WORKOUT_UPDATE_SQL_PASS; actual third session; previous history preserved; unchanged nutrition; atomic rollback")
+
 
                             def history_page(revision=rev,digest=item["rootDigest"],after=2,limit=2,who=account):
                                 db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
