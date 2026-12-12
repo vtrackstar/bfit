@@ -6,7 +6,7 @@ assert(process.env.CI==="true"&&process.env.BFIT_CUSTOMER_SUBSET_SQL==="1");
 const input=JSON.parse(readFileSync(0,"utf8")),original=JSON.stringify(input);
 if(input.trustedRevision!==undefined){
  const ok=await reviewRecurringMixedHistory(input);
- assert.deepEqual(ok,{status:"mixed-recurring-history-integrity-verified",revision:input.trustedRevision,digest:input.trustedDigest,recordCount:input.packet.anchors[0].body.rows.length,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false});
+ assert.deepEqual(ok,{status:"mixed-recurring-history-integrity-verified",revision:input.trustedRevision,digest:input.trustedDigest,recordCount:input.packet.anchors[0].body.rows.length+input.packet.events.filter(e=>e.body.domain==='customer-mixed-family-addition-v1').length,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false});
  const mutations=[
   x=>x.packet.events.pop(),x=>x.packet.events[0].base_digest="0".repeat(64),
   x=>x.packet.events[0].next_digest="0".repeat(64),x=>x.packet.events[0].body.oldBlobDigest="0".repeat(64),
