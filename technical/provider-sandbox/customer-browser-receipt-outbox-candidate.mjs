@@ -155,3 +155,46 @@ export async function submitCustomerConfirmedWrite({outbox,scope,readScope,confi
   return await recoverCustomerReceipt({outbox,scope,readScope,fetcher});
  }catch{return hold();}
 }
+
+// Called only from explicit review. The same server validates the exact
+// request again at commit. Never keep a grant in the persistent outbox.
+export async function confirmCustomerTraining({outbox,scope,reviewedRequest,explicit,readCurrentSource,fetcher=globalThis.fetch}){
+ const hold={status:"review-required",releaseAdmission:false};
+ try{
+  scope=copy(scope);
+  const r=copy(reviewedRequest);
+  const readScope=()=>readCustomerReceiptScope({fetcher});
+  const current=async()=>outbox.matchesScope(scope)&&!await outbox.read()&&
+   outbox.matchesScope(await readScope())&&await readCurrentSource()===r.source;
+  if(explicit!==true||r.explicit!==true||!["initial-link","increment"].includes(r.operation)||
+     r.account!==scope.account||Object.hasOwn(r,"confirmation")||typeof r.source!=="string"||
+     !r.source.length||new TextEncoder().encode(r.source).length>8500000||!await current())return hold;
+  const grant=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{operation:"confirm-training",payload:r});
+  if(!exact(grant,["status","confirmation","releaseAdmission"])||grant.status!=="confirmation-ready"||
+     grant.releaseAdmission!==false||!hash(grant.confirmation)||!await current())return hold;
+  const stillReviewed=async()=>{
+   const live=await readScope();
+   return outbox.matchesScope(live)&&await readCurrentSource()===r.source?live:null;
+  };
+  return await submitCustomerConfirmedWrite({outbox,scope,readScope:stillReviewed,fetcher,confirmedRequest:{...r,confirmation:grant.confirmation}});
+ }catch{return hold;}
+}
+
+// Explicit resolution requires an already verified receipt and a separate
+// fresh history read. A newer server head always keeps the local intent.
+export async function reconcileCustomerReceipt({outbox,scope,explicit,fetcher=globalThis.fetch}){
+ const hold={status:"review-required",releaseAdmission:false};
+ try{
+  scope=copy(scope);
+  const current=async()=>outbox.matchesScope(scope)&&outbox.matchesScope(await readCustomerReceiptScope({fetcher}));
+  if(explicit!==true||!await current())return hold;
+  const pending=await outbox.read();
+  if(!pending?.receipt||!receiptFor(pending.intent,pending.receipt)||!await current())return hold;
+  const head=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{operation:"current-training-head",account:scope.account});
+  if(!exact(head,["status","revision","digest","releaseAdmission"])||head.status!=="current-head-verified"||
+     head.releaseAdmission!==false||head.revision!==pending.receipt.revision||head.digest!==pending.receipt.digest||
+     !await current())return hold;
+  await outbox.retire(pending.intent,{...scope,revision:head.revision,digest:head.digest});
+  return await current()?{status:"receipt-reconciled",releaseAdmission:false}:hold;
+ }catch{return hold;}
+}

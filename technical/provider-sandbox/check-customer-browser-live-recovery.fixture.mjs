@@ -26,19 +26,21 @@ try{
   if(!current||current.account!==scope.account||current.subject!==scope.subject)throw Error("server scope mismatch");
   globalThis.q=m.createCustomerReceiptOutbox(current);
   globalThis.recover=m.recoverCustomerReceipt;
-  globalThis.submit=m.submitCustomerConfirmedWrite;
+  globalThis.submit=m.confirmCustomerTraining;
+  globalThis.reconcile=m.reconcileCustomerReceipt;
  },p.scope);
  const pending=()=>page.evaluate(()=>q.read());
  if(p.phase==="write"){
   assert.equal(await pending(),null);
   let observed=null;
   await page.route("**/bfit/api/customer-service",async route=>{
+   if(route.request().postDataJSON().operation==="confirm-training")return route.continue();
    try{
     const response=await route.fetch({maxRetries:0});
     observed={status:response.status(),body:await response.json()};
    }finally{await route.abort();}
-  },{times:1});
-  const result=await page.evaluate(({scope,request})=>submit({outbox:q,scope,readScope,confirmedRequest:request}),p);
+  });
+  const result=await page.evaluate(({scope,request})=>submit({outbox:q,scope,explicit:true,readCurrentSource:async()=>request.source,reviewedRequest:request}),p);
   assert.deepEqual(observed,{status:200,body:{status:"committed",revision:p.intent.baseRevision+1,digest:p.intent.nextDigest,releaseAdmission:false}});
   assert.equal(result.status,"review-required");
   assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
@@ -51,7 +53,8 @@ try{
   const result=await page.evaluate(scope=>recover({outbox:q,scope,readScope}),p.scope);
   assert.deepEqual(result,p.receipt);
   assert.deepEqual(await pending(),{intent:p.intent,receipt:p.receipt});
-  await page.evaluate(({intent,head})=>q.retire(intent,head),p);
+  const resolved=await page.evaluate(scope=>reconcile({outbox:q,scope,explicit:true}),p.scope);
+  assert.equal(resolved.status,"receipt-reconciled");
   assert.equal(await pending(),null);
   console.log("BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS; same disk profile after process restart, second synthetic session, real receipt and independent SQL history");
  }

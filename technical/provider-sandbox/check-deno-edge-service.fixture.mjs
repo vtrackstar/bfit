@@ -41,7 +41,52 @@ const FixtureClient=class extends Client{
   super({...options,hostname:"bfit-db-fixture.test",port:5432,database:"bfit_synthetic",user:lane==="state"?"bfit_customer_state_login":"bfit_lane_fixture_"+lane});
  }
 };
-const connect=createCustomerDenoDriver({enabled:true,Client:FixtureClient,readLane:lane=>({host:"aws-2-us-east-1.pooler.supabase.com",port:6543,database:"postgres",user:names[lane]+"."+project,password:passwords[lane],ca})});
+// Live Chromium makes repeated foreground checks on the same disposable
+// logins. Reuse at most one clean TLS connection per role within this process.
+// Leave the standalone cold-connection and concurrent export paths unchanged.
+const idle=new Map();
+class BrowserClient {
+ constructor(options){
+  this.lane=Object.keys(names).find(k=>options.user===names[k]+"."+project);
+  assert(this.lane);
+  this.options=options;
+ }
+ async connect(){
+  if(idle.has(this.lane)){
+   this.db=idle.get(this.lane);
+   idle.delete(this.lane);
+   lanes.push(this.lane);
+  }else{
+   this.db=new FixtureClient(this.options);
+   await this.db.connect();
+  }
+ }
+ async queryObject(q){
+  try{return await this.db.queryObject(q);}
+  catch(e){this.failed=true;throw e;}
+ }
+ async end(){
+  const db=this.db;this.db=null;
+  if(!db)return;
+  if(!this.failed&&!idle.has(this.lane)){
+   try{
+    // DISCARD ALL also refuses to run inside a transaction.
+    await db.queryArray("DISCARD ALL");
+    if(!idle.has(this.lane)){idle.set(this.lane,db);return;}
+   }catch{ /* never reuse on reset failure */ }
+  }
+  await db.end();
+ }
+}
+let browserPhase=false;
+const closeBrowserConnections=async()=>{
+ browserPhase=false;
+ const clients=[...idle.values()];idle.clear();
+ await Promise.all(clients.map(client=>client.end()));
+};
+const connect=createCustomerDenoDriver({enabled:true,Client:class {
+ constructor(options){return browserPhase?new BrowserClient(options):new FixtureClient(options);}
+},readLane:lane=>({host:"aws-2-us-east-1.pooler.supabase.com",port:6543,database:"postgres",user:names[lane]+"."+project,password:passwords[lane],ca})});
 const transactions=createCustomerEdgeTransactions({enabled:true,connectLane:connect});
 const hold={status:"review-required",releaseAdmission:false};
 let cookie=null,ref=null,account=null,at=packet.fixtureClock,sessionLive=true;
@@ -185,7 +230,7 @@ assert.deepEqual(await call(nextReceipt),hold);
 // Simulate the client losing the response after the server commits. Only
 // the harness observes the response. Recovery has just the original intent.
 const guestBefore=JSON.stringify(packet.increment.snapshot);
-const confirmedIncrement=await confirm(second);
+let confirmedIncrement;
 const browserLive=process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE==="1";
 let bridgeExpected=null,bridgeForward=null,bridgeScope=null,bridgeCalls=0;
 const scopeRequest=(runtime,sessionCookie)=>runtime(new Request(origin+"/bfit/api/customer-auth/receipt-scope",{
@@ -248,11 +293,33 @@ const runBrowser=async packet=>{
 };
 try{
  if(bridge){
-  bridgeExpected=JSON.stringify(confirmedIncrement);bridgeForward=sendConfirmed;bridgeScope=ownScope;bridgeCalls=0;
-  await runBrowser({phase:"write",request:confirmedIncrement});
-  assert.equal(bridgeCalls,1);
+  browserPhase=true;
+  const settings={...runtimeOptions,allowReceiptRecovery:true,allowTrainingWrites:true};
+  const training=createCustomerRuntime({...settings,allowTrainingConfirmation:true});
+  const send=payload=>runtimePost(payload,training,"customer-service");
+  const issuance={operation:"confirm-training",payload:second};
+  assert.equal((await runtimePost(issuance,createCustomerRuntime(settings),"customer-service")).status,409);
+  assert.equal((await send({...issuance,payload:{...second,explicit:false}})).status,409);
+  assert.equal((await send({...issuance,payload:{...second,account:claims.sub}})).status,409);
+  assert.equal((await send({...issuance,payload:{...second,consentRevision:second.consentRevision+1}})).status,409);
+  bridgeExpected=JSON.stringify(issuance);bridgeScope=ownScope;bridgeCalls=0;
+  bridgeForward=async body=>{
+   bridgeExpected=null;
+   const response=await send(JSON.parse(body));
+   if(!confirmedIncrement&&response.status===200){
+    const grant=await response.clone().json();
+    assert.equal(grant.status,"confirmation-ready");
+    confirmedIncrement={...second,confirmation:grant.confirmation};
+    bridgeExpected=JSON.stringify(confirmedIncrement);
+   }
+   return response;
+  };
+  await runBrowser({phase:"write",request:second});
+  await closeBrowserConnections();
+  assert.equal(bridgeCalls,2);
   bridgeExpected=null;bridgeForward=null;bridgeScope=null;
  }else{
+  confirmedIncrement=await confirm(second);
   const lost=await sendConfirmed(JSON.stringify(confirmedIncrement));
   assert.equal(lost.status,200);
   assert.deepEqual(await lost.json(),{status:"committed",revision:2,digest:second.nextDigest,releaseAdmission:false});
@@ -309,9 +376,20 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  assert.equal(JSON.stringify(peerHistory.rows),packet.increment.proof.nextRaw);
  assert.equal(JSON.stringify(packet.increment.snapshot),guestBefore);
  if(bridge){
-  bridgeExpected=JSON.stringify(nextReceipt);bridgeForward=body=>post(JSON.parse(body));bridgeScope=()=>scopeRequest(createCustomerRuntime(options),peerCookie);bridgeCalls=0;
-  await runBrowser({phase:"recover",receipt:expected,head:{subject:claims.sub,account,revision:peerHistory.revision,digest:peerHistory.digest}});
-  assert.equal(bridgeCalls,1);
+  browserPhase=true;
+  const headRequest={operation:"current-training-head",account};
+  assert.equal((await post(headRequest)).status,409);
+  const readRuntime=createCustomerRuntime({...options,allowHistoryHead:true});
+  bridgeExpected=JSON.stringify(nextReceipt);bridgeScope=()=>scopeRequest(readRuntime,peerCookie);bridgeCalls=0;
+  bridgeForward=async body=>{
+   bridgeExpected=bridgeCalls===1?JSON.stringify(headRequest):null;
+   return readRuntime(new Request(origin+"/bfit/api/customer-service",{method:"POST",
+    headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:peerCookie},body}));
+  };
+  await runBrowser({phase:"recover",receipt:expected});
+  await closeBrowserConnections();
+  assert.equal(bridgeCalls,2);
+  console.log("BFIT_BROWSER_TRAINING_CONFIRMATION_AND_HEAD_PASS; runtime-issued grant, lost response, peer history read and retirement");
   assert(!lanes.slice(mark).includes("writer"));
   bridgeExpected=null;bridgeForward=null;bridgeScope=null;
  }
@@ -332,7 +410,7 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  console.log("BFIT_RECEIPT_SCOPE_FENCE_PASS; private opt-in, current authenticated subject and account, revoked session denied");
  console.log("BFIT_SECOND_SESSION_RECOVERY_PASS; lost response, second PKCE session and fresh runtimes, exact receipt and history, no duplicate write, revoked session denied");
 }
-}finally{if(bridge)await bridge.shutdown();}
+}finally{if(bridge)await bridge.shutdown();await closeBrowserConnections();}
 assert.deepEqual(await call(nextReceipt),{status:"receipt-verified",revision:2,digest:second.nextDigest,releaseAdmission:false});
 console.error("fixture-stage=history");
 const history=await transactions.history({claims,account});

@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service,partitionExportEnabled=false}={}){
+export function createCustomerEdgeHttp({enabled=false,service,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -70,6 +70,17 @@ export function createCustomerEdgeHttp({enabled=false,service,partitionExportEna
     if(!exact(archive,["schema","revision","workouts","nutrition","habits"])||
        archive.schema!=="bfit-current-training-nutrition-export-v1"||!uint(archive.revision)||!Array.isArray(archive.workouts))return reply(409);
     return new Response(result.body,{headers:{...HEADERS,"content-disposition":'attachment; filename="bfit-training-export.json"'}});
+   }
+   if(result?.status==="confirmation-ready"){
+    if(trainingConfirmationEnabled!==true||strict(body)?.operation!=="confirm-training"||
+       !exact(result,["status","confirmation","releaseAdmission"])||!digest(result.confirmation)||result.releaseAdmission!==false)return reply(409);
+    return reply(200,result);
+   }
+   if(result?.status==="current-head-verified"){
+    if(headReadEnabled!==true||strict(body)?.operation!=="current-training-head"||
+       !exact(result,["status","revision","digest","releaseAdmission"])||!uint(result.revision)||result.revision<1||
+       !digest(result.digest)||result.releaseAdmission!==false)return reply(409);
+    return reply(200,result);
    }
    return responseOk(result)?reply(200,result):reply(409);
   }catch{return reply(409);}

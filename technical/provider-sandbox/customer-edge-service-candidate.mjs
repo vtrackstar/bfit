@@ -1,6 +1,6 @@
 // Private composition. No route, enrollment credential issuance, storage
 // provisioning or deployment. Only the trusted runtime supplies dependencies.
-import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
+import {strict,sha,digest,canonical} from "./customer-edge-native-replay.mjs";
 import {CONSENT,prepareInitialLink,prepareIncrement} from "./customer-edge-review-binder.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
 const enc=new TextEncoder(),raw=JSON.stringify;
@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,allowHeadRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -21,7 +21,9 @@ export function createCustomerEdgeService({enabled=false,createPartitionExport,r
  return async (ref,body)=>{
   try{
    need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
-   const r=strict(body);need(r&&typeof r==="object"&&!Array.isArray(r));
+   const envelope=strict(body),issuing=envelope?.operation==="confirm-training";
+   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment"].includes(envelope.payload?.operation));
+   const r=issuing?envelope.payload:envelope;need(r&&typeof r==="object"&&!Array.isArray(r));
    const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
    async function same(){need(raw(await resolve(ref))===raw(state));}
    async function confirm(){
@@ -43,6 +45,14 @@ export function createCustomerEdgeService({enabled=false,createPartitionExport,r
     });
     return await deliver(ref,r);
    }
+   if(op==="current-training-head"){
+    need(allowHeadRead===true&&exact(r,["operation","account"]));
+    const h=await transactions.history({claims:c,account});
+    need(h?.status==="history-integrity-verified"&&h.releaseAdmission===false&&h.restoreAuthorized===false&&
+     h.semanticVerified===false&&uint(h.revision)&&h.revision>0&&digest(h.digest)&&await sha(canonical(h.rows))===h.digest);
+    await same();
+    return {status:"current-head-verified",revision:h.revision,digest:h.digest,releaseAdmission:false};
+   }
    if(op==="inspect"){
     need(exact(r,["operation","account"]));await same();
     return await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
@@ -61,10 +71,23 @@ export function createCustomerEdgeService({enabled=false,createPartitionExport,r
    }
    need(["initial-link","increment","add-family"].includes(op));
    const fields=["operation","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","explicit","source","confirmation"];
+   if(issuing)fields.pop(); // the one-use grant has not been issued yet
    need(exact(r,op==="initial-link"?fields:[...fields,"baseRevision","baseDigest"])&&r.explicit===true&&typeof r.source==="string");
    const consent=Object.fromEntries(CONSENT.map(k=>[k,k==="subject"?c.sub:k==="session"?c.session_id:r[k]]));
    const options={claims:c,consent,sourceJson:r.source,reviewNative,clock};
    const prepared=op==="initial-link"?await prepareInitialLink(options):await prepareIncrement({...options,consent:{...consent,operation:op,baseRevision:r.baseRevision,baseDigest:r.baseDigest},readHistory:transactions.history,reviewTransition});
+   if(issuing){
+    const current=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
+    need(current.status==="account-state"&&current.lifecycle==="active"&&current.enabled===true&&
+     ["identityRevision","consentRevision","epoch"].every(k=>current[k]===r[k]));
+    await same();
+    need(prepared.reviewExact(raw({subject:c.sub,session:c.session_id,review:prepared.command.review})));
+    const confirmation=await issueTrainingConfirmation({sessionRef:ref,subject:c.sub,session:c.session_id,
+     account,operation:op,requestDigest:await sha(raw(r))},{explicit:true,ttl:60});
+    need(digest(confirmation));
+    await same();
+    return {status:"confirmation-ready",confirmation,releaseAdmission:false};
+   }
    await confirm();
    return await transactions.writer(prepared.command,prepared.reviewExact);
   }catch{return HOLD();}
