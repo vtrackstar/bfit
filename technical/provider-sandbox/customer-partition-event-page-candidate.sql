@@ -16,7 +16,7 @@ BEGIN
  WHERE h.account_id=p_account AND i.auth_subject=sub AND i.lifecycle IN ('active','paused') AND h.generation=1 AND h.revision=p_revision AND h.digest=p_digest)
  AND EXISTS(SELECT 1 FROM bfit_training_candidate.event e WHERE e.account_id=p_account AND e.revision=2 AND e.body->>'domain'='customer-partition-cutover-v3') THEN
   last_rev:=least(p_after+p_limit,p_revision);
-  SELECT count(*),coalesce(sum(octet_length(body::text)),0),count(*) FILTER(WHERE coalesce(body->>'domain','') NOT IN ('customer-partition-diary-v3','customer-partition-workout-add-v3','customer-partition-workout-update-v3') OR body->'revision' IS DISTINCT FROM to_jsonb(revision) OR encode(sha256(convert_to(body->>'rootRaw','UTF8')),'hex') IS DISTINCT FROM next_digest)
+  SELECT count(*),coalesce(sum(octet_length(body::text)),0),count(*) FILTER(WHERE coalesce(body->>'domain','') NOT IN ('customer-partition-diary-v3','customer-partition-workout-add-v3','customer-partition-workout-update-v3','customer-partition-metadata-v3') OR body->'revision' IS DISTINCT FROM to_jsonb(revision) OR encode(sha256(convert_to(body->>'rootRaw','UTF8')),'hex') IS DISTINCT FROM next_digest)
   INTO n,sz,bad FROM bfit_training_candidate.event WHERE account_id=p_account AND revision>p_after AND revision<=last_rev;
   IF n=last_rev-p_after AND bad=0 AND sz<=8388608 THEN
    SELECT coalesce(jsonb_agg(jsonb_build_object('revision',revision,'intent',intent,'base_digest',base_digest,'next_digest',next_digest,'fingerprint',fingerprint,'body',body) ORDER BY revision),'[]'::jsonb) INTO events
