@@ -138,3 +138,54 @@ console.log("BFIT_PARTITION_EXPORT_SERVICE_PASS; exact composed delivery; replay
  await denial(await serviceSetup({transactions:failingTransactions}).service(sessionRef,request));
  assert.equal(rolledBack,1);assert.equal(closed,committed+rolledBack);
  console.log("BFIT_PARTITION_EXPORT_TRANSACTION_PROTOCOL_PASS; composed fixed SQL, dedicated role, claims cleanup, commit/close and rollback on reader fault; scripted driver only");
+
+ // Provider contract qualification only: no real account, provider call,
+ // credential, network or durable job store. Test acknowledgement vs proof.
+ const {createReviewedProviderRevocation}=await import("./customer-reviewed-deletion-provider-candidate.mjs");
+ const jobId="22222222-2222-4222-8222-222222222222";
+ const providerJob={jobId,account,subject,identityRevision:context.identityRevision+1,consentRevision:2,epoch:context.epoch+1,reviewDigest:await sha("fictional owner review"),state:"database-complete"};
+ const {state:providerJobState,...providerBinding}=providerJob;
+ const providerDigest=await sha(JSON.stringify(providerBinding));
+ const databaseDeletionResult={status:"reviewed-database-deletion-complete",trainingDataPurged:true,credentialsRetired:true,identityRetained:true,providerRevoked:false,providerErasureComplete:false,releaseAdmission:false};
+ function providerFixture(overrides={}){
+  let state="database-complete",revocations=0,records=0;
+  const check=b=>assert.deepEqual(b,providerBinding);
+  const deps={enabled:true,
+   loadReviewedJob:async id=>id===jobId?{...providerJob,state}:null,
+   readDatabaseProof:async b=>{check(b);return {bindingDigest:providerDigest,result:databaseDeletionResult};},
+   revokeProviderSessions:async b=>{check(b);revocations++;return {bindingDigest:providerDigest,accepted:true};},
+   verifyProviderRevocation:async b=>{check(b);return {bindingDigest:providerDigest,sessionsRevoked:true,credentialRefreshBlocked:true};},
+   recordVerifiedRevocation:async b=>{check(b);records++;state="revocation-verified";return true;},...overrides};
+  return {process:createReviewedProviderRevocation(deps),counts:()=>({state,revocations,records})};
+ }
+ const providerSuccess=providerFixture();
+ const providerExpected={status:"provider-session-revocation-verified",providerRevoked:true,providerErasureComplete:false,backupErasureComplete:false,identityRetained:true,releaseAdmission:false};
+ assert.deepEqual(await providerSuccess.process(jobId),providerExpected);
+ assert.deepEqual(await providerSuccess.process(jobId),providerExpected);
+ assert.deepEqual(providerSuccess.counts(),{state:"revocation-verified",revocations:1,records:2});
+ const providerHold={status:"review-required",releaseAdmission:false};
+ for(const overrides of [
+  {enabled:false},
+  {loadReviewedJob:async()=>null},
+  {loadReviewedJob:async()=>({...providerJob,jobId:"33333333-3333-4333-8333-333333333333"})},
+  {loadReviewedJob:async()=>({...providerJob,subject:account})},
+  {loadReviewedJob:async()=>({...providerJob,state:"review-required"})},
+  {readDatabaseProof:async()=>({bindingDigest:"0".repeat(64),result:databaseDeletionResult})},
+  {readDatabaseProof:async()=>({bindingDigest:providerDigest,result:{...databaseDeletionResult,credentialsRetired:false}})},
+  {revokeProviderSessions:async()=>({bindingDigest:providerDigest,accepted:false})},
+  {revokeProviderSessions:async()=>{throw Error("provider unavailable");}},
+  {verifyProviderRevocation:async()=>({bindingDigest:providerDigest,sessionsRevoked:false,credentialRefreshBlocked:true})},
+  {verifyProviderRevocation:async()=>({bindingDigest:providerDigest,sessionsRevoked:true,credentialRefreshBlocked:false})},
+  {verifyProviderRevocation:async()=>({bindingDigest:"0".repeat(64),sessionsRevoked:true,credentialRefreshBlocked:true})},
+  {recordVerifiedRevocation:async()=>false}
+ ]){
+  const test=providerFixture(overrides);
+  assert.deepEqual(await test.process(jobId),providerHold);
+  assert.equal(test.counts().records,0);
+ }
+ let providerAttempts=0;
+ const providerRetry=providerFixture({verifyProviderRevocation:async()=>({bindingDigest:providerDigest,sessionsRevoked:++providerAttempts>1,credentialRefreshBlocked:true})});
+ assert.deepEqual(await providerRetry.process(jobId),providerHold);
+ assert.deepEqual(await providerRetry.process(jobId),providerExpected);
+ assert.deepEqual(providerRetry.counts(),{state:"revocation-verified",revocations:2,records:1});
+ console.log("BFIT_PROVIDER_REVOCATION_CONTRACT_PASS; thirteen denials; verified retry; no repeated revocation after verified state; fictional adapters only");
