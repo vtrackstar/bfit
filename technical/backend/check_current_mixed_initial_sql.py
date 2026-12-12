@@ -306,6 +306,11 @@ def check(db,*,stage=False):
                 assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
                 assert history()=={"status":"head-verified","revision":1,"generation":0,"digest":p["digest"],"releaseAdmission":False}
             print("BFIT_INDEPENDENT_DIARY_SQL_CONFLICT_PASS; two native browser entries; both sequential winner orderings; stale receipt denied; exact history; rollback only")
+            if stage=="rival":
+                # Final standalone job only: commit the already reviewed
+                # fictional initial state to its disposable service for a
+                # race across independent connections. Never stage on hosted DB.
+                return p,args[1],inc,rival
             # Exercise compact format in its own savepoint; retain previous
             # qualified v1 scenario unchanged after rollback.
             class CompactRollback(Exception):pass
@@ -1270,11 +1275,69 @@ def connected(db):
             db.execute(sql.SQL("ALTER ROLE {} NOLOGIN PASSWORD NULL").format(sql.Identifier(name)))
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
 
+def concurrent_diary(db):
+    """Final standalone CI step; separate synthetic sessions and SQL transactions."""
+    import threading,subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    guard()
+    assert os.environ.get("GITHUB_ACTIONS")=="true"
+    assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
+    assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+    try:
+        p,initial,first,second=check(db,stage="rival")
+        account=p["account"]
+        sessions=[str(uuid4()),str(uuid4())]
+        with db.transaction():
+            for sid in sessions:db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(sid,SUBJECT))
+        barrier=threading.Barrier(2,timeout=10)
+        stmt="SELECT bfit_account.customer_append_reviewed_mixed_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+        def write(item):
+            index,argv=item
+            with connect() as worker,worker.transaction():
+                worker.execute("SET LOCAL lock_timeout='5s'")
+                worker.execute("SET LOCAL statement_timeout='15s'")
+                pid=one(worker,"SELECT pg_backend_pid() AS result")
+                set_claims(worker,dict(claims(worker),session_id=sessions[index]))
+                worker.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+                barrier.wait()
+                return pid,one(worker,stmt,argv)
+        candidates=[first,second]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes=list(pool.map(write,enumerate(candidates)))
+        assert len({pid for pid,_ in outcomes})==2
+        successes=[i for i,(_,r) in enumerate(outcomes) if r.get("status")=="committed"]
+        assert len(successes)==1
+        winner=successes[0];loser=1-winner
+        expected=candidates[winner][10]
+        assert outcomes[winner][1]=={"status":"committed","revision":2,"digest":expected,"releaseAdmission":False}
+        assert outcomes[loser][1]==HOLD
+        assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+        # Both sessions can independently verify the winner's receipt and
+        # exact history; neither can turn the losing intent into a receipt.
+        for sid in sessions:
+            with db.transaction():
+                set_claims(db,dict(claims(db),session_id=sid))
+                db.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
+                for index,argv in enumerate(candidates):
+                    result=one(db,"SELECT bfit_account.customer_mixed_diary_receipt(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result",(account,argv[1],1,p["digest"],argv[10],argv[9]))
+                    assert result==({"status":"receipt-verified","revision":2,"digest":expected,"releaseAdmission":False} if index==winner else HOLD)
+                db.execute("RESET ROLE")
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                assert one(db,"SELECT bfit_account.customer_mixed_recurring_history_head(%s::uuid) AS result",(account,))=={"status":"head-verified","revision":2,"generation":0,"digest":expected,"releaseAdmission":False}
+                packet=one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",(account,2,expected))
+                reviewed=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=packet,trustedRevision=2,trustedDigest=expected,trustedInitialDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=initial)),text=True,capture_output=True,timeout=15)
+                assert reviewed.returncode==0 and "BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS;" in reviewed.stdout
+        print("BFIT_CONCURRENT_NATIVE_DIARY_SQL_PASS; two synthetic sessions, independent PostgreSQL connections, one winning write, stale receipt denied, exact independent history; disposable CI only")
+    finally:
+        db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+        assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+
 def main():
     guard()
     with connect() as db:
         if sys.argv[1:]==["prepare"]:print(raw(prepare(db)))
         elif sys.argv[1:]==["check"]:check(db)
         elif sys.argv[1:]==["connected"]:connected(db)
+        elif sys.argv[1:]==["concurrent-diary"]:concurrent_diary(db)
         else:raise AssertionError("fixture mode")
 if __name__=="__main__":main()

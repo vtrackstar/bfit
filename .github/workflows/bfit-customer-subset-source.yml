@@ -149,3 +149,5 @@ jobs:
         run: node technical/native-reliability/check-current-native-runtime.mjs
       - name: Qualify rollback-only mixed SQL and independent diary conflict
         run: python3 -m technical.backend.check_current_mixed_initial_sql check
+      - name: Qualify simultaneous native diary candidates in disposable PostgreSQL
+        run: python3 -m technical.backend.check_current_mixed_initial_sql concurrent-diary
