@@ -13,7 +13,7 @@ Prepared 2026-12-12 against main 0f777feeaf80bdcbab3059cbbf0429a024c63d86 and re
 | Modify app, workout tracking, nutrition, accounts, offline behavior or integrations | [App and data recipes](APP-AND-DATA.md) |
 | Test, review, release, roll back, diagnose | [Quality, releases and troubleshooting](RELEASE-AND-QA.md) |
 | Gain access, secure information, recover sources, offboard | [Security and recovery](SECURITY-AND-RECOVERY.md) |
-| Resume work or hand over unfinished work | [Canonical current state](../BFIT-CURRENT-STATE.md), [handoff and maintenance](HANDOFF-AND-MAINTENANCE.md) |
+| Resume work or hand over unfinished work | [Canonical current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md), [handoff and maintenance](HANDOFF-AND-MAINTENANCE.md) |
 
 ## Read before changing behavior
 - [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md): applicable three-pass review, decision and evidence records, exact-revision release gates.

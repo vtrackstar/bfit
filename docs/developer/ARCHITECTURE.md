@@ -1,6 +1,6 @@
 # Architecture, source ownership and local setup
 
-[Packet index](README.md) | [Live continuity](../BFIT-CURRENT-STATE.md)
+[Packet index](README.md) | [Live continuity](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)
 
 ## System boundaries
 Public Hub (GitHub Pages) teaches and routes people to resources, app and separate storefront. The app is a browser/PWA training companion hosted separately on Cloudflare; public release is not a native app-store package. Website and app may share source logic and assets but do not automatically publish together. The storefront is a separate Tiiny-hosted HTML artifact maintained from an approved owner-controlled source. Stripe is payment authority; Forms collect appropriate intake; approved email/automation acknowledges or routes orders; the private Acquisition Workbook records fulfillment and the Programming Lab supports coach decisions. Supabase/connected identity is a gated workstream, not a declaration of availability. Python/SQL technical demos are not the live sales ledger.

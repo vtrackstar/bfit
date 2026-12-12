@@ -1,6 +1,6 @@
 # Continuity, contractor acceptance and documentation upkeep
 
-[Packet index](README.md) | **[Canonical living continuity document](../BFIT-CURRENT-STATE.md)**
+[Packet index](README.md) | **[Canonical living continuity document](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)**
 
 ## One authoritative current record
 The canonical continuity index on main is the living shared document for humans, AI agents and existing audits. Do not copy its changing status into this packet. Durable instructions live here; release evidence lives in actual PRs/workflows and provider records; history in changelog and historical reports; private decisions and records in their authorized private systems. PR128's earlier project continuity and maintenance handbook are complementary methods, not a competing current-status file. PR133 history and PR142 recovery are linked from the packet index until adopted; after disposition, reconcile references. No automatic cross-chat sync or guaranteed future permission is assumed.

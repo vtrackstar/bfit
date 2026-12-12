@@ -1,6 +1,6 @@
 # Quality, release, rollback and troubleshooting
 
-[Packet index](README.md) | [Current state](../BFIT-CURRENT-STATE.md) | [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
+[Packet index](README.md) | [Current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md) | [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 ## Before opening a PR
 1. Confirm owner scope, current main and owning branch, live baseline, exact source and dependent generated outputs; inspect other PRs for conflict. Agree acceptance criteria and tests, including unchanged behavior.

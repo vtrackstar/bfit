@@ -2,7 +2,7 @@
 
 This is the permanent entry point for changing any part of BFit. It is not a release approval. Read the current state before editing anything.
 
-1. **[Living continuity / current state](docs/BFIT-CURRENT-STATE.md)** — the single canonical resume index for actual current work, evidence, blockers and next steps. Do not copy it into another handbook.
+1. **[Living continuity / current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)** — the single canonical resume index for actual current work, evidence, blockers and next steps. Do not copy it into another handbook.
 2. **[Developer handoff packet](docs/developer/README.md)** — architecture, source ownership, setup, common change recipes, testing, deployment, security and recovery.
 3. **[Owner guide](OWNER-README.md)** — business and coaching orientation; dated statements must be reconciled against current state and provider evidence.
 4. **[ECAS](docs/BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)** — mandatory ecosystem change assurance, including evidence, safety, language and release controls.

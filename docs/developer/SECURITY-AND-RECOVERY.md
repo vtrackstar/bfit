@@ -1,6 +1,6 @@
 # Contractor access, security and source recovery
 
-[Packet index](README.md) | [Current state](../BFIT-CURRENT-STATE.md)
+[Packet index](README.md) | [Current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)
 
 BFit repository is public at authoring. Treat everything committed, including history, PRs, Actions logs/artifacts and deleted files, as potentially public. A documentation file must not contain customer or private paid content, secret keys, passwords, access tokens, private folder identifiers, actual account/admin IDs or sensitive exports. Public endpoint/config values are not a substitute for authorization; avoid exposing internal operational details unnecessarily.
 
