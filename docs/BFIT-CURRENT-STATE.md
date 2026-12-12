@@ -3,8 +3,8 @@ Verified 2026-12-12. This is the canonical resume index, not a new release autho
 
 ## Resume first
 - Main at observation: aa3371198f8317a273c41490dacfc1f9ffb28271 (PR143 published).
-- Active integration: integration/advanced-workout-controlled-2026-12-10 at dfe9eca234f35e45e20a10216c903a2ce41590d3. Protected readiness run 48980404402, owner package 48980563178, SQL admission 48980661399, and inactive host staging 48980777496 passed.
-- Next: reconcile configured edge owner subject with the correct existing eligible provider identity using a protected read-only check, then qualify attended owner-only activation. Live Supabase readback Dec 12 confirmed owner pilot schema/helper already installed, gate RLS forced, public and owner admission false, database owner subject NULL. Do not rerun migration or guess owner identity. Exact inactive Cloudflare version cec22d1a-403b-442c-9cda-b18b27672b01; readback run 48981017200 passed. No public enrollment or sync authorized.
+- Active integration: integration/advanced-workout-controlled-2026-12-10 at d0bb43277d61f67ccd3162c7c6f20ca11211898f. Added psql read-only identity reconciliation and separate guarded disabled assignment, plus disposable SQL regression in existing owner pilot workflow. Protected readiness, package, prior SQL admission, inactive staging and version readback passed.
+- Next: inspect exact-head SQL regression at d0bb4327; confirm owner-configured UUID/email independently before running preflight and any assignment. Live read-only aggregate showed one eligible non-QA identity among two authenticated identities; uniqueness is not proof of owner configuration match. No hosted assignment performed. Owner gate NULL and both admissions disabled. Exact inactive Cloudflare version cec22d1a-403b-442c-9cda-b18b27672b01; do not shift traffic or enable sync. No need to rerun migration.
 - Public app: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html
 - Authoritative public feature scope: config/bfit-app-guide.json on main. Actual deployed evidence takes precedence over older draft branch descriptions.
 
