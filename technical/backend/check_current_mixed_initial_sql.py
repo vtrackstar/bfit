@@ -72,6 +72,16 @@ def check(db):
             db.execute((ROOT/"customer-mixed-history-capacity-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-diary-increment-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-family-addition-candidate.sql").read_text())
+            db.execute((ROOT/"customer-compact-diary-increment-candidate.sql").read_text())
+            db.execute((ROOT/"customer-compact-history-tail-candidate.sql").read_text())
+            compact_sig="bfit_account.customer_append_reviewed_compact_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,text,boolean,boolean)"
+            compact_tail_sig="bfit_account.customer_compact_history_tail(uuid,bigint,text)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
+                for name in (compact_sig,compact_tail_sig):
+                    assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
+            db.execute("GRANT EXECUTE ON FUNCTION "+compact_sig+" TO bfit_customer_native_write_gateway")
+            db.execute("GRANT EXECUTE ON FUNCTION "+compact_tail_sig+" TO bfit_customer_history_gateway")
+
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                 for name in (FAMILY,CAPACITY):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
@@ -187,6 +197,46 @@ def check(db):
                     return one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",a or (account,2,nxt["digest"]))
                 finally:db.execute("RESET ROLE")
             for name in ("receipt","head","snapshot"):assert recurring_read(name)==HOLD
+            # Exercise compact format in its own savepoint; retain previous
+            # qualified v1 scenario unchanged after rollback.
+            class CompactRollback(Exception):pass
+            try:
+                with db.transaction():
+                    delta=p["compactDelta"]
+                    compact_args=inc[:11]+(delta["entryRaw"],True,True)
+                    compact_stmt="SELECT bfit_account.customer_append_reviewed_compact_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+                    def compact_write(a=compact_args):
+                        db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+                        try:return one(db,compact_stmt,a)
+                        finally:db.execute("RESET ROLE")
+                    def compact_read(revision=2,digest=nxt["digest"]):
+                        db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                        try:return one(db,"SELECT bfit_account.customer_compact_history_tail(%s::uuid,%s,%s) AS result",(account,revision,digest))
+                        finally:db.execute("RESET ROLE")
+                    assert compact_read()==HOLD
+                    assert compact_write(compact_args[:-2]+(True,False))==HOLD
+                    assert compact_write(compact_args[:11]+("{}",True,True))==HOLD
+                    assert compact_write(compact_args[:5]+(2,)+compact_args[6:])==HOLD
+                    assert compact_write()=={"status":"committed","revision":2,"digest":nxt["digest"],"releaseAdmission":False}
+                    assert compact_write()["status"]=="replay-noop"
+                    assert compact_write((account,str(uuid4()),*compact_args[2:]))==HOLD
+                    assert append()==HOLD
+                    event=one(db,"SELECT body AS result FROM bfit_training_candidate.event WHERE account_id=%s AND revision=2",(account,))
+                    assert event==delta and "newRaw" not in event
+                    assert recurring_read("snapshot")==HOLD
+                    assert compact_read(2,"0"*64)==HOLD
+                    packet=compact_read()
+                    result=subprocess.run(["node",str(ROOT/"check-customer-compact-sql-tail.fixture.mjs")],input=raw(dict(packet=packet,trustedCheckpoint=dict(subject=SUBJECT,revision=1,digest=p["digest"]),trustedHead=dict(subject=SUBJECT,revision=2,digest=nxt["digest"]))),text=True,capture_output=True,timeout=15)
+                    assert result.returncode==0,"independent compact SQL tail review failed"
+                    assert "BFIT_COMPACT_SQL_TAIL_REPLAY_PASS;" in result.stdout
+                    print(result.stdout.strip())
+                    db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+                    assert compact_read()==HOLD and compact_write()==HOLD
+                    raise CompactRollback()
+            except CompactRollback:pass
+            assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+            assert one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))==p["digest"]
+            print("BFIT_COMPACT_SQL_WRITE_PASS; exact actual browser delta; duplicate, stale and legacy denial; savepoint rollback only")
             assert append(inc[:-2]+(True,False))==HOLD
             assert append(inc[:5]+(2,)+inc[6:])==HOLD
             assert append(inc[:10]+("0"*64,True,True))==HOLD
