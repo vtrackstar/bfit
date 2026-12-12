@@ -91,6 +91,12 @@ def check(db):
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,update_sig))
             db.execute("GRANT EXECUTE ON FUNCTION "+update_sig+" TO bfit_partition_write_gateway")
+            db.execute((ROOT/"customer-partition-metadata-candidate.sql").read_text())
+            metadata_sig="bfit_account.customer_update_partition_metadata(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,text,boolean,boolean)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,metadata_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+metadata_sig+" TO bfit_partition_write_gateway")
+
 
 
             db.execute((ROOT/"customer-partition-current-reader-candidate.sql").read_text())
@@ -398,7 +404,9 @@ def check(db):
 
                             generated_mutations=subprocess.run(["node",str(ROOT/"check-customer-partition-mutations.fixture.mjs")],input=raw(dict(subject=SUBJECT,cutover=cut,pages=parts[0]["pages"],expectedNextFood=dict(nr)[food[0][0]],entry=json.loads(delta["entryRaw"]))),text=True,capture_output=True,timeout=30)
                             assert generated_mutations.returncode==0,"native-reviewed partition mutation generation failed"
-                            mutations=json.loads(generated_mutations.stdout)
+                            generated=json.loads(generated_mutations.stdout)
+                            mutations=generated["mutations"]
+                            assert len(generated["metadata"])==5
                             assert len(mutations)==6
                             mutation_stmt="SELECT bfit_account.customer_mutate_partition_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
                             def mutate(a):
@@ -552,6 +560,50 @@ def check(db):
                             rev+=1
                             item=dict(item,rootDigest=updated_digest,rootRaw=updated_raw)
                             print("BFIT_PARTITION_WORKOUT_UPDATE_SQL_PASS; actual third session; previous history preserved; unchanged nutrition; atomic rollback")
+                            metadata_stmt="SELECT bfit_account.customer_update_partition_metadata(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+                            def publish_metadata(a):
+                                db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                try:return one(db,metadata_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            for m in generated["metadata"]:
+                                old_manifest=json.loads(item["manifestRaw"])
+                                nm=json.loads(m["manifestRaw"])
+                                assert nm["pages"]==old_manifest["pages"]
+                                assert nm["nextSequence"]==old_manifest["nextSequence"] and nm["retiredIds"]==old_manifest["retiredIds"]
+                                rr=raw(dict(json.loads(item["rootRaw"]),revision=rev+1,nutritionManifestDigest=m["manifestDigest"]))
+                                rd=sha(rr)
+                                args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],rev,item["rootDigest"],rr,rd,m["manifestRaw"],m["manifestDigest"],m["commandRaw"],True,True)
+                                assert publish_metadata(args[:-1]+(False,))==HOLD
+                                assert publish_metadata((account,workout_args[1],*args[2:]))==HOLD
+                                assert publish_metadata((account,request,*args[2:]))==HOLD
+                                assert publish_metadata(args[:10]+("0"*64,)+args[11:])==HOLD
+                                bad=dict(nm,pages=[])
+                                br=raw(bad);bd=sha(br)
+                                badroot=raw(dict(json.loads(rr),nutritionManifestDigest=bd))
+                                assert publish_metadata(args[:7]+(badroot,sha(badroot),br,bd,*args[11:]))==HOLD
+                                db.execute("CREATE TRIGGER bfit_meta_fault BEFORE UPDATE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+                                try:
+                                    with db.transaction():
+                                        db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                        one(db,metadata_stmt,args)
+                                except psycopg.errors.RaiseException:pass
+                                else:raise AssertionError("metadata fault unexpectedly committed")
+                                db.execute("DROP TRIGGER bfit_meta_fault ON bfit_training_candidate.head")
+                                assert one(db,"SELECT revision=%s AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(rev,item["rootDigest"],account))
+                                assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=%s",(account,rev+1))
+                                assert publish_metadata(args)=={"status":"partition-metadata-committed","revision":rev+1,"generation":1,"digest":rd,"releaseAdmission":False}
+                                assert publish_metadata(args)["status"]=="replay-noop"
+                                assert publish_metadata((account,str(uuid4()),*args[2:]))==HOLD
+                                assert current_read(rev,item["rootDigest"],item["manifestDigest"])==HOLD
+                                assert current_read(rev+1,rd,m["manifestDigest"])["manifestRaw"]==m["manifestRaw"]
+                                assert current_read(rev+1,rd,m["manifestDigest"])["rootRaw"]==rr
+                                for i,(page_digest,body_value) in enumerate(item["pages"]):
+                                    assert current_read(rev+1,rd,m["manifestDigest"],i)["raw"]==body_value
+                                assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(len(stored_pages),account))
+                                rev+=1
+                                item=dict(item,rootDigest=rd,rootRaw=rr,manifestDigest=m["manifestDigest"],manifestRaw=m["manifestRaw"])
+                            print("BFIT_PARTITION_METADATA_SQL_PASS; five native-reviewed commands; unchanged workout and diary; cross-domain intents; exact rollback")
+
 
 
                             def history_page(revision=rev,digest=item["rootDigest"],after=2,limit=2,who=account):
@@ -563,11 +615,11 @@ def check(db):
                                 page=history_page(after=cursor)
                                 assert page["status"]=="partition-event-page-ready" and page["nextAfter"]>cursor
                                 cursor=page["nextAfter"];history_pages.append(page)
-                            assert len(history_pages)==4 and history_pages[-1]["complete"] is True
+                            assert len(history_pages)==7 and history_pages[-1]["complete"] is True
                             assert history_page(after=rev)["events"]==[]
                             for bad_page in [history_page(after=1),history_page(after=rev+1),history_page(limit=17),history_page(who=str(uuid4())),history_page(digest="0"*64),history_page(revision=2,digest=cut["rootDigest"])]:
                                 assert bad_page==HOLD
-                            reviewed_history=subprocess.run(["node",str(ROOT/"check-customer-partition-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,initial=dict(**cut,pages=parts[0]["pages"]),trustedInitialDigest=cut["rootDigest"],trustedHead=dict(subject=SUBJECT,account=account,revision=rev,generation=1,digest=item["rootDigest"]),pages=history_pages,finalManifestDigest=item["manifestDigest"])),text=True,capture_output=True,timeout=30)
+                            reviewed_history=subprocess.run(["node",str(ROOT/"check-customer-partition-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,initial=dict(**cut,pages=parts[0]["pages"]),trustedInitialDigest=cut["rootDigest"],trustedHead=dict(subject=SUBJECT,account=account,revision=rev,generation=1,digest=item["rootDigest"]),pages=history_pages,finalManifestDigest=item["manifestDigest"],metadataContext=generated["context"])),text=True,capture_output=True,timeout=30)
                             assert reviewed_history.returncode==0,"independent partition history review failed"
                             assert "BFIT_PARTITION_HISTORY_SQL_PASS;" in reviewed_history.stdout
                             print(reviewed_history.stdout.strip())
