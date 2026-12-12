@@ -4,6 +4,7 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/customer-owner-pilot-gate-review.sql'
+      - 'technical/provider-sandbox/owner-pilot-identity-*.sql'
       - 'technical/provider-sandbox/customer-owner-pilot-entry.ts'
       - 'technical/provider-sandbox/customer-runtime-composition.mjs'
       - 'technical/backend/check_customer_control_dedicated_login.py'
@@ -37,3 +38,39 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r technical/backend/requirements.txt
       - run: python -m technical.backend.check_customer_control_dedicated_login
+
+      - name: Test guarded identity reconciliation in separate disposable database
+        env:
+          PGPASSWORD: local_fixture_only
+        run: |
+          set -eu
+          createdb -h 127.0.0.1 -U bfit_fixture bfit_owner_identity_fixture
+          export PGHOST=127.0.0.1 PGUSER=bfit_fixture PGDATABASE=bfit_owner_identity_fixture
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA auth;
+          CREATE SCHEMA bfit_account;
+          CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, role text, email_confirmed_at timestamptz, deleted_at timestamptz, is_anonymous boolean, banned_until timestamptz);
+          CREATE TABLE bfit_account.qa_native_subject (subject uuid PRIMARY KEY);
+          CREATE TABLE bfit_account.customer_release_gate (singleton boolean PRIMARY KEY CHECK(singleton), enabled boolean NOT NULL, owner_pilot_enabled boolean NOT NULL, owner_pilot_subject uuid REFERENCES auth.users(id));
+          INSERT INTO auth.users VALUES ('11111111-1111-4111-8111-111111111111','owner@example.test','authenticated',now(),NULL,false,NULL), ('22222222-2222-4222-8222-222222222222','qa@example.test','authenticated',now(),NULL,false,NULL);
+          INSERT INTO bfit_account.qa_native_subject VALUES ('22222222-2222-4222-8222-222222222222');
+          INSERT INTO bfit_account.customer_release_gate VALUES(true,false,false,NULL);
+          SQL
+          pre=technical/provider-sandbox/owner-pilot-identity-preflight.sql
+          assign=technical/provider-sandbox/owner-pilot-identity-assign.sql
+          export BFIT_OWNER_PILOT_SUBJECT=11111111-1111-4111-8111-111111111111 BFIT_OWNER_PILOT_EMAIL=wrong@example.test
+          if psql -X -f "$pre"; then exit 1; fi
+          if psql -X -f "$assign"; then exit 1; fi
+          test "$(psql -XAtc 'SELECT owner_pilot_subject IS NULL AND NOT enabled AND NOT owner_pilot_enabled FROM bfit_account.customer_release_gate')" = t
+          export BFIT_OWNER_PILOT_SUBJECT=22222222-2222-4222-8222-222222222222 BFIT_OWNER_PILOT_EMAIL=qa@example.test
+          if psql -X -f "$pre"; then exit 1; fi
+          if psql -X -f "$assign"; then exit 1; fi
+          export BFIT_OWNER_PILOT_SUBJECT=11111111-1111-4111-8111-111111111111 BFIT_OWNER_PILOT_EMAIL=owner@example.test
+          psql -X -f "$pre"
+          psql -X -f "$assign"
+          psql -X -f "$assign"
+          test "$(psql -XAtc "SELECT owner_pilot_subject='11111111-1111-4111-8111-111111111111' AND NOT enabled AND NOT owner_pilot_enabled FROM bfit_account.customer_release_gate")" = t
+          psql -X -v ON_ERROR_STOP=1 -c 'UPDATE bfit_account.customer_release_gate SET enabled=true'
+          if psql -X -f "$assign"; then exit 1; fi
+          test "$(psql -XAtc 'SELECT enabled AND NOT owner_pilot_enabled FROM bfit_account.customer_release_gate')" = t
+          echo BFIT_OWNER_IDENTITY_FIXTURE_PASS
