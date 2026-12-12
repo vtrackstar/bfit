@@ -19,6 +19,8 @@ RECEIPT="bfit_account.customer_initial_mixed_receipt(uuid,uuid,text,text)"
 HEAD="bfit_account.customer_mixed_history_head(uuid)"
 SNAP="bfit_account.customer_mixed_history_snapshot(uuid,bigint,text)"
 INCREMENT="bfit_account.customer_append_reviewed_mixed_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean,boolean)"
+FAMILY="bfit_account.customer_add_reviewed_mixed_family(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean,boolean)"
+CAPACITY="bfit_account.customer_mixed_history_capacity(uuid,bigint,jsonb,jsonb,text)"
 RECUR_HEAD="bfit_account.customer_mixed_recurring_history_head(uuid)"
 RECUR_SNAP="bfit_account.customer_mixed_recurring_history_snapshot(uuid,bigint,text)"
 RECUR_RECEIPT="bfit_account.customer_mixed_diary_receipt(uuid,uuid,bigint,text,text,text)"
@@ -67,7 +69,13 @@ def check(db):
             assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
             db.execute((ROOT/"customer-mixed-initial-link-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-initial-history-candidate.sql").read_text())
+            db.execute((ROOT/"customer-mixed-history-capacity-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-diary-increment-candidate.sql").read_text())
+            db.execute((ROOT/"customer-mixed-family-addition-candidate.sql").read_text())
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
+                for name in (FAMILY,CAPACITY):
+                    assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
+            db.execute("GRANT EXECUTE ON FUNCTION "+FAMILY+" TO bfit_customer_native_write_gateway")
             db.execute((ROOT/"customer-mixed-recurring-history-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-diary-receipt-candidate.sql").read_text())
             for name,role in ((RECUR_HEAD,"bfit_customer_history_gateway"),(RECUR_SNAP,"bfit_customer_history_gateway"),(RECUR_RECEIPT,"bfit_customer_receipt_gateway")):
@@ -205,8 +213,42 @@ def check(db):
             # Initial-only readers intentionally hold after recurring change.
             assert receipt()==HOLD and history()==HOLD and history("snapshot")==HOLD
             print("BFIT_CURRENT_MIXED_DIARY_SQL_PASS; exact native replay; revision conflict and duplicate denial; rollback only; hosted=false")
+            family=p["family"];fr=json.loads(family["raw"])
+            assert sha(family["raw"])==family["digest"]
+            assert {k:v for k,v in fr if k!=family["key"]}==dict(nr)
+            assert family["key"] not in dict(nr)
+            add=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],2,nxt["digest"],nxt["raw"],family["raw"],family["sourceDigest"],family["digest"],True,True)
+            family_stmt="SELECT bfit_account.customer_add_reviewed_mixed_family(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+            def add_family(a=add):
+                db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+                try:return one(db,family_stmt,a)
+                finally:db.execute("RESET ROLE")
+            assert add_family(add[:-2]+(False,True))==HOLD
+            assert add_family(add[:5]+(1,)+add[6:])==HOLD
+            assert add_family((add[0],inc[1],*add[2:]))==HOLD
+            # Oversized existing history is simulated within a rolled-back
+            # savepoint. The write must hold, not trim or change its head.
+            class CapacityRollback(Exception):pass
+            try:
+                with db.transaction():
+                    db.execute("UPDATE bfit_training_candidate.anchor SET body=body||jsonb_build_object('fixturePadding',repeat('x',8388608)) WHERE account_id=%s AND revision=1",(account,))
+                    assert add_family()==HOLD
+                    assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+                    assert one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))==nxt["digest"]
+                    raise CapacityRollback()
+            except CapacityRollback:pass
+            assert add_family()=={"status":"committed","revision":3,"digest":family["digest"],"releaseAdmission":False}
+            assert add_family()["status"]=="replay-noop"
+            assert add_family((add[0],str(uuid4()),*add[2:]))==HOLD
+            assert recurring_read("receipt")==HOLD
+            packet=recurring_read("snapshot",(account,3,family["digest"]))
+            result=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=packet,trustedRevision=3,trustedDigest=family["digest"],trustedInitialDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=args[1])),text=True,capture_output=True,timeout=15)
+            assert result.returncode==0,"independent mixed family history review failed"
+            assert "BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS;" in result.stdout
+            print("BFIT_CURRENT_MIXED_FAMILY_SQL_PASS; diary preserved; shared intent conflict; history cap hold; independent chain readback; rollback only")
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
             assert append()==HOLD
+            assert add_family()==HOLD
             for name in ("receipt","head","snapshot"):assert recurring_read(name)==HOLD
             assert call()==HOLD;assert receipt()==HOLD
             assert history()==HOLD and history("snapshot")==HOLD
@@ -215,7 +257,7 @@ def check(db):
     assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(SIG,))
-    for name in (RECEIPT,HEAD,SNAP,INCREMENT,RECUR_HEAD,RECUR_SNAP,RECUR_RECEIPT):
+    for name in (RECEIPT,HEAD,SNAP,INCREMENT,RECUR_HEAD,RECUR_SNAP,RECUR_RECEIPT,FAMILY,CAPACITY):
         assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(name,))
     print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; exact read-only receipt recovery; replay; old reader isolation; rollback only; hosted=false")
 def main():
