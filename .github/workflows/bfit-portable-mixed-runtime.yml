@@ -112,7 +112,10 @@ jobs:
         run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
       - name: Assemble and exercise exact private application package
         run: |
-          python3 technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/combined-review" --combined
+          # Checkout registers the mounted repository in its temporary HOME.
+          # Use the exact checked-out workspace as the single trusted directory
+          # for this invocation, not a wildcard or persistent global setting.
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" python3 technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/combined-review" --combined
           export BFIT_COMBINED_REVIEW_ROOT="$RUNNER_TEMP/combined-review-extracted"
           python3 -m zipfile -e "$RUNNER_TEMP/combined-review/PRIVATE-ONLY-combined-app-review.zip" "$BFIT_COMBINED_REVIEW_ROOT"
           node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
