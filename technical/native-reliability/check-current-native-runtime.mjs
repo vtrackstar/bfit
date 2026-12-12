@@ -97,9 +97,9 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
    if(process.env.BFIT_CUSTOMER_SUBSET_SQL==="1"){
     // Use a fresh fictional account identity for the isolated mixed SQL test.
     // The browser's native source and local device bundle are not modified.
-    const sqlSubject="77777777-7777-4777-8777-777777777777";
-    const sqlAccount="99999999-9999-4999-8999-999999999999";
-    const sqlContext={...ctx,subject:sqlSubject,account:sqlAccount};
+    const prepared=JSON.parse(execFileSync("python3",["-m","technical.backend.check_current_mixed_initial_sql","prepare"],{encoding:"utf8",timeout:15000,maxBuffer:4096}));
+    const sqlSubject=prepared.subject,sqlAccount=prepared.account;
+    const sqlContext={...ctx,...prepared};
     const sqlLink=createMixedLinkReview({readContext:async()=>sqlContext,readSnapshot:()=>getSnapshot(p),readDestination:async()=>({subject:sqlSubject,account:sqlAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]}),reviewNative:mixedArgs.reviewNative,validateNutrition});
     const observed=await sqlLink.review();assert.equal(observed.status,"mixed-link-preview");
     const confirmed=await sqlLink.confirm({...observed.preview,explicitTraining:true,explicitNutrition:true});assert.equal(confirmed.status,"mixed-link-evidence-reviewed");
@@ -111,7 +111,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const rows=[...native,target].sort(([a],[b])=>a<b?-1:a>b?1:0),raw=JSON.stringify(rows);
     // This is fixture-only reviewed content, not a client-supplied authorization.
     // Bind the expected destination account in the SQL fixture before writing.
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({subject:sqlSubject,previewAccount:sqlAccount,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw)}),{flag:"wx",mode:0o600});
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw)}),{flag:"wx",mode:0o600});
     assert.deepEqual(await getSnapshot(p),mixed);
    }
 
