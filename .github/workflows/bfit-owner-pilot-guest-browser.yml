@@ -35,4 +35,8 @@ jobs:
       - name: Retrieve verified current guest assets read-only
         run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
       - name: Check guest preservation through fictional pilot authentication
-        run: node technical/provider-sandbox/check-owner-pilot-guest-browser.mjs
+        run: |
+          umask 077
+          export BFIT_FIXTURE_TLS_KEY="$RUNNER_TEMP/bfit-loopback.key" BFIT_FIXTURE_TLS_CERT="$RUNNER_TEMP/bfit-loopback.crt"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout "$BFIT_FIXTURE_TLS_KEY" -out "$BFIT_FIXTURE_TLS_CERT" 2>/dev/null
+          node technical/provider-sandbox/check-owner-pilot-guest-browser.mjs
