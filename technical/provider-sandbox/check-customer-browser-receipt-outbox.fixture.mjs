@@ -2,7 +2,9 @@
 // and synthetic receipt transport. No hosted endpoints or customer data.
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
-import {readFileSync} from "node:fs";
+import {readFileSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {chromium} from "playwright";
 assert.equal(process.env.CI,"true");
 const module=readFileSync(new URL("./customer-browser-receipt-outbox-candidate.mjs",import.meta.url));
@@ -111,5 +113,32 @@ try{
  assert.deepEqual(clean,{result:receipt,ops:["increment","increment-receipt"]});
  await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
  console.log("BFIT_CONFIRMED_BROWSER_WRITE_BOUNDARY_PASS; atomic reservation; two tabs; lost response; no write retry; exact receipt lookup; synthetic writes");
+ // Use a disk-backed profile to prove recovery across actual Chromium
+ // process termination, not just page reload or a fresh tab.
+ const profile=mkdtempSync(join(tmpdir(),"bfit-receipt-profile-"));
+ let persistent;
+ try{
+  persistent=await chromium.launchPersistentContext(profile,{headless:true});
+  let first=persistent.pages()[0]??await persistent.newPage();
+  await first.goto(url);await setup(first);
+  await first.evaluate(r=>q.reserveNew(r),intent);
+  await persistent.setOffline(true);
+  assert.equal((await first.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope)).status,"review-required");
+  await persistent.close();persistent=null;
+  persistent=await chromium.launchPersistentContext(profile,{headless:true});
+  const next=persistent.pages()[0]??await persistent.newPage();
+  await next.goto(url);await setup(next);
+  assert.deepEqual(await next.evaluate(()=>q.read()),{intent,receipt:null});
+  const result=await next.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope);
+  assert.deepEqual(result,receipt);
+  await persistent.close();persistent=null;
+  persistent=await chromium.launchPersistentContext(profile,{headless:true});
+  const final=persistent.pages()[0]??await persistent.newPage();
+  await final.goto(url);await setup(final);
+  assert.deepEqual(await final.evaluate(()=>q.read()),{intent,receipt});
+  await final.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
+  assert.equal(await final.evaluate(()=>q.read()),null);
+  console.log("BFIT_PERSISTENT_BROWSER_PROCESS_RESTART_PASS; disk profile, offline interruption, three browser launches, exact receipt and readback; online shell reopen");
+ }finally{if(persistent)await persistent.close();rmSync(profile,{recursive:true,force:true});}
  await a.close();await b.close();
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
