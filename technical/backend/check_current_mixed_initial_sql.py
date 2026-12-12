@@ -3,6 +3,8 @@
 Prepare a synthetic account using existing enrollment/control, then bind the
 browser-generated review to that exact identity. Exercise the candidate with
 the existing restricted writer role inside a rolled-back test transaction.
+The opt-in connected step repeats preparation and commits fictional rows in
+the ephemeral CI service for concurrent, restricted TLS readers only.
 """
 import json,os,sys,hashlib
 from pathlib import Path
@@ -1165,13 +1167,22 @@ def connected(db):
     temp=Path(os.environ["RUNNER_TEMP"])
     script=temp/"bfit-native-service-source/technical/provider-sandbox/check-deno-edge-service.fixture.mjs"
     env={k:os.environ[k] for k in ("CI","RUNNER_TEMP","DENO_DIR","BFIT_CUSTOMER_SUBSET_SQL","BFIT_SERVER_NATIVE_REVIEW","BFIT_CUSTOMER_SUBSET_SOURCE")}
-    command=[shutil.which("deno"),"run","--no-prompt","--cached-only","--lock="+str(script.with_name("customer-deno-service.lock")),"--frozen","--allow-env","--allow-read="+str(temp),"--allow-net=bfit-db-fixture.test:5432",str(script)]
+    env.update(NO_COLOR="1",TZ="UTC")
+    command=[shutil.which("deno"),"run","--no-prompt","--cached-only","--lock="+str(script.with_name("customer-deno-service.lock")),"--frozen","--allow-env","--allow-read="+str(temp),"--allow-write="+str(temp),"--allow-net=bfit-db-fixture.test:5432",str(script)]
     def download(c):
-        result=subprocess.run(command,input=raw(dict(packet=packet,claims=c,passwords=passwords)).encode(),capture_output=True,timeout=220,env=env,cwd=script.parent)
+        # Two isolated cold processes must not contend over the same Deno cache.
+        # Use the exact frozen artifacts already verified by the first pass.
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=temp) as isolated:
+            cache=shutil.copytree(env["DENO_DIR"],Path(isolated)/"cache")
+            result=subprocess.run(command,input=raw(dict(packet=packet,claims=c,passwords=passwords)).encode(),
+                capture_output=True,timeout=220,env={**env,"DENO_DIR":str(cache)},cwd=script.parent)
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError("Populated Deno failure at fixture lines "+str(lines[:4]))
+            stages=re.findall(rb"fixture-stage=(start|signin|populated|issued|received|replayed|history|archive)",result.stderr)
+            categories=[name for name in ("AssertionError","NotCapable","PermissionDenied","TypeError","SyntaxError","Timeout","Uncaught","Busy","InvalidData","BrokenPipe","UnexpectedEof","NotFound","BadResource","Permission denied","Requires write access") if name.encode() in result.stderr]
+            raise AssertionError(("Populated Deno",result.returncode,stages[-3:],lines[:4],categories))
         assert b"BFIT_POPULATED_RUNTIME_PASS;" in result.stdout
     try:
         second=str(uuid4())
