@@ -95,3 +95,46 @@ await denial(await guardedTransactions.partitionExportRead({claims:fixtureClaims
 assert.equal(connections,0);
 await denial(await serviceSetup({transactions:guardedTransactions}).service(sessionRef,request));assert.equal(connections,1);
 console.log("BFIT_PARTITION_EXPORT_SERVICE_PASS; exact composed delivery; replay, forged claims, session change, disabled lanes and invalid commands held; simulated database driver");
+
+ // Exercise the actual transaction implementation against a strict scripted
+ // driver using exact SQL-derived records. This is not a live database test.
+ const trace=[];
+ let closed=0,committed=0,rolledBack=0;
+ function scriptedConnection(fault=false){
+  let role="fixture_export_login",begun=false,claimValue="";
+  return {async query(q,a=[]){
+   trace.push(q);
+   if(q==="BEGIN"){assert(!begun);begun=true;return [];}
+   if(q==="COMMIT"){assert.equal(role,"fixture_export_login");assert.equal(claimValue,"");committed++;return [];}
+   if(q==="ROLLBACK"){rolledBack++;return [];}
+   assert(begun);
+   if(q.startsWith("SET LOCAL statement_timeout")||q.startsWith("SET LOCAL lock_timeout"))return [];
+   if(q.includes("rolcanlogin AND NOT"))return [{restricted:true}];
+   if(q.includes("pg_has_role(session_user,oid,'MEMBER')"))return [{role:"bfit_customer_history_gateway"}];
+   if(q.includes("pg_has_role(session_user,$1,'USAGE')"))return [{inherited:false}];
+   if(q.startsWith("SELECT current_user=session_user"))return [{original:role==="fixture_export_login",role}];
+   if(q==="SELECT current_setting($1,true) AS v")return [{v:a[0]==="request.jwt.claims"?claimValue:""}];
+   if(q==="SET LOCAL ROLE bfit_customer_history_gateway"){role="bfit_customer_history_gateway";return [];}
+   if(q==="RESET ROLE"){role="fixture_export_login";return [];}
+   if(q==="SELECT set_config('request.jwt.claims',$1,true)"){assert.deepEqual(JSON.parse(a[0]),fixtureClaims);claimValue=a[0];return [];}
+   if(q==="SELECT set_config('request.jwt.claims','',true)"){claimValue="";return [];}
+   assert.equal(role,"bfit_customer_history_gateway");assert(claimValue);
+   if(q==="SELECT bfit_account.customer_partition_export_context($1::uuid) AS result"){assert.deepEqual(a,[account]);return [{result:structuredClone(packet)}];}
+   if(q==="SELECT bfit_account.customer_partition_current_read($1::uuid,$2,$3,$4,$5) AS result"){
+    assert.deepEqual(a.slice(0,4),[account,trustedHead.revision,trustedHead.digest,trustedHead.manifestDigest]);
+    if(fault)throw Error("synthetic reader fault");
+    return [{result:await readCurrent(a[4])}];
+   }
+   throw Error("unexpected SQL");
+  },async close(){closed++;}};
+ }
+ const realTransactions=createCustomerEdgeTransactions({enabled:true,partitionExportEnabled:true,connectLane:async lane=>{assert.equal(lane,"history");return scriptedConnection();}});
+ const completeService=serviceSetup({transactions:realTransactions});
+ const completeResult=await completeService.service(sessionRef,request);
+ assert.equal(completeResult.status,"current-export-delivery-ready");
+ assert.equal(completeResult.body,delivered.body);
+ assert(committed>=pages.length+2);assert.equal(closed,committed);assert.equal(rolledBack,0);
+ const failingTransactions=createCustomerEdgeTransactions({enabled:true,partitionExportEnabled:true,connectLane:async()=>scriptedConnection(true)});
+ await denial(await serviceSetup({transactions:failingTransactions}).service(sessionRef,request));
+ assert.equal(rolledBack,1);assert.equal(closed,committed+rolledBack);
+ console.log("BFIT_PARTITION_EXPORT_TRANSACTION_PROTOCOL_PASS; composed fixed SQL, dedicated role, claims cleanup, commit/close and rollback on reader fault; scripted driver only");
