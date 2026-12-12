@@ -75,15 +75,18 @@ def check(db):
             db.execute((ROOT/"customer-compact-diary-increment-candidate.sql").read_text())
             db.execute((ROOT/"customer-compact-history-tail-candidate.sql").read_text())
             db.execute((ROOT/"customer-compact-event-page-candidate.sql").read_text())
+            db.execute((ROOT/"customer-compact-diary-receipt-candidate.sql").read_text())
+            compact_receipt_sig="bfit_account.customer_compact_diary_receipt(uuid,uuid,bigint,text,text,text)"
             compact_page_sig="bfit_account.customer_compact_event_page(uuid,bigint,text,bigint,integer)"
             compact_sig="bfit_account.customer_append_reviewed_compact_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,text,boolean,boolean)"
             compact_tail_sig="bfit_account.customer_compact_history_tail(uuid,bigint,text)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
-                for name in (compact_sig,compact_tail_sig,compact_page_sig):
+                for name in (compact_sig,compact_tail_sig,compact_page_sig,compact_receipt_sig):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
             db.execute("GRANT EXECUTE ON FUNCTION "+compact_sig+" TO bfit_customer_native_write_gateway")
             db.execute("GRANT EXECUTE ON FUNCTION "+compact_tail_sig+" TO bfit_customer_history_gateway")
             db.execute("GRANT EXECUTE ON FUNCTION "+compact_page_sig+" TO bfit_customer_history_gateway")
+            db.execute("GRANT EXECUTE ON FUNCTION "+compact_receipt_sig+" TO bfit_customer_receipt_gateway")
 
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                 for name in (FAMILY,CAPACITY):
@@ -247,8 +250,49 @@ def check(db):
                     assert result.returncode==0,"independent compact SQL tail review failed"
                     assert "BFIT_COMPACT_SQL_TAIL_REPLAY_PASS;" in result.stdout
                     print(result.stdout.strip())
+                    def compact_receipt(a):
+                        db.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
+                        try:return one(db,"SELECT bfit_account.customer_compact_diary_receipt(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result",a)
+                        finally:db.execute("RESET ROLE")
+                    first_receipt=(account,inc[1],1,p["digest"],nxt["digest"],nxt["sourceDigest"])
+                    assert compact_receipt(first_receipt)=={"status":"receipt-verified","revision":2,"digest":nxt["digest"],"releaseAdmission":False}
+                    assert compact_receipt(first_receipt[:-1]+("0"*64,))==HOLD
+                    generated=subprocess.run(["node",str(ROOT/"check-customer-compact-chain.fixture.mjs"),"generate"],input=raw(dict(subject=SUBJECT,raw=nxt["raw"])),text=True,capture_output=True,timeout=60)
+                    assert generated.returncode==0,"fictional checkpoint generation failed"
+                    chain=json.loads(generated.stdout)
+                    assert len(chain)==128
+                    checkpoint_digest=None
+                    for item in chain:
+                        d=item["delta"]
+                        req=str(uuid4())
+                        argv=(account,req,p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],d["revision"]-1,d["baseDigest"],item["priorRaw"],item["nextRaw"],d["sourceDigest"],d["nextDigest"],d["entryRaw"],True,True)
+                        assert compact_write(argv)=={"status":"committed","revision":d["revision"],"digest":d["nextDigest"],"releaseAdmission":False}
+                        if d["revision"]==129:
+                            checkpoint_digest=d["nextDigest"]
+                            boundary=compact_read(129,checkpoint_digest)
+                            assert boundary["checkpoint"]["revision"]==129 and boundary["tail"]==[]
+                    assert checkpoint_digest is not None
+                    assert d["revision"]==130
+                    latest=d["nextDigest"]
+                    assert compact_receipt(first_receipt)==HOLD
+                    last_receipt=(account,req,129,d["baseDigest"],latest,d["sourceDigest"])
+                    assert compact_receipt(last_receipt)=={"status":"receipt-verified","revision":130,"digest":latest,"releaseAdmission":False}
+                    pages=[];cursor=1
+                    while cursor<130:
+                        page=compact_page(130,latest,cursor,32)
+                        assert page["status"]=="compact-event-page-ready" and page["nextAfter"]>cursor
+                        cursor=page["nextAfter"];pages.append(page)
+                    assert len(pages)==5 and pages[-1]["complete"] is True
+                    assert compact_page()==HOLD
+                    packet=compact_read(130,latest)
+                    assert packet["checkpoint"]["revision"]==129 and len(packet["tail"])==1
+                    verify=subprocess.run(["node",str(ROOT/"check-customer-compact-chain.fixture.mjs"),"verify"],input=raw(dict(subject=SUBJECT,initialRaw=p["raw"],trustedInitialDigest=p["digest"],trustedHead=dict(subject=SUBJECT,revision=130,digest=latest),trustedCheckpoint=dict(subject=SUBJECT,revision=129,digest=checkpoint_digest),pages=pages,packet=packet)),text=True,capture_output=True,timeout=60)
+                    assert verify.returncode==0,"checkpoint and complete paginated chain review failed"
+                    assert "BFIT_COMPACT_SQL_CHECKPOINT_EXPORT_PASS;" in verify.stdout
+                    print(verify.stdout.strip())
                     db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
-                    assert compact_read()==HOLD and compact_write()==HOLD and compact_page()==HOLD
+                    assert compact_receipt(last_receipt)==HOLD
+                    assert compact_read(130,latest)==HOLD and compact_write()==HOLD and compact_page(130,latest)==HOLD
                     raise CompactRollback()
             except CompactRollback:pass
             assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
