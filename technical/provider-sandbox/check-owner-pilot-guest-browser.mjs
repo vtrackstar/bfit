@@ -52,8 +52,11 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    if(u.origin!==origin){foreign.push(u.origin);await route.abort();return;}
    if(u.pathname.startsWith("/bfit/api/")&&u.pathname!==api+"owner-ui.mjs")requests.push(u.pathname);
    const body=q.postDataBuffer();
-   const req=new Request(q.url(),{method:q.method(),headers:await q.allHeaders(),...(body&&body.length?{body}:{} )});
+   const incoming=await q.allHeaders();
+   const req=new Request(q.url(),{method:q.method(),headers:incoming,...(body&&body.length?{body}:{} )});
+   const upstreamBefore=calls.length;
    const r=await host.fetch(req,{ASSETS:assets,BFIT_OWNER_PILOT_PROXY:enabled?"enabled":"disabled",BFIT_OWNER_PILOT_ENROLLMENT:"disabled",BFIT_PROXY_SECRET:"a".repeat(64),BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fictionaltest"});
+   if(u.pathname.startsWith(api)&&u.pathname!==api+"owner-ui.mjs")console.log(JSON.stringify({engine,route:u.pathname.slice(api.length),method:q.method(),originMatches:incoming.origin===origin,originNull:incoming.origin==="null",originPresent:typeof incoming.origin==="string",sameOrigin:incoming["sec-fetch-site"]==="same-origin",fetchSitePresent:typeof incoming["sec-fetch-site"]==="string",json:incoming["content-type"]==="application/json",lengthMatches:incoming["content-length"]===undefined||Number(incoming["content-length"])===(body?.length??0),bodyBytes:body?.length??0,upstreamCalled:calls.length>upstreamBefore,status:r.status}));
    const headers=Object.fromEntries(r.headers);
    const b=r.body?Buffer.from(await r.arrayBuffer()):undefined;
    await route.fulfill({status:r.status,headers,...(b?{body:b}:{})});
@@ -85,7 +88,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert(await p.locator("#enroll").isHidden());assert.deepEqual(await read(),before);
   await p.getByLabel("Owner email").fill("fictional@example.test");
   await p.getByRole("button",{name:"Sign in",exact:true}).click();
-  await p.getByRole("status").filter({hasText:"Check your email"}).waitFor();
+  await p.getByRole("status").filter({hasText:/Check your email|Sign-in could not be started|Account service unavailable/}).waitFor();
+  assert.match(await p.getByRole("status").innerText(),/Check your email/,"Fixture sign-in must be accepted");
   assert.equal(await p.getByLabel("Owner email").inputValue(),"");
   await p.goto(origin+api+"callback?code=fictional&state=fictional");
   await p.getByRole("status").filter({hasText:"Signed in."}).waitFor();
