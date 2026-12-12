@@ -27,5 +27,5 @@ for name in ("customer-owner-pilot-host.mjs","customer-owner-pilot-proxy.mjs"):
     shutil.copyfile(pathlib.Path("technical/provider-sandbox")/name,root/name)
 config={"name":"bfit-app","main":"customer-owner-pilot-host.mjs","compatibility_date":"2026-12-08","workers_dev":True,"preview_urls":False,"assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":["/bfit/api/*","/bfit/app/app/account.html"]},"vars":{"BFIT_OWNER_PILOT_PROXY":"disabled","BFIT_OWNER_PILOT_ENROLLMENT":"disabled"}}
 (root/"wrangler.jsonc").write_text(json.dumps(config,indent=2)+"\n")
-assert len([p for p in dest.rglob("*") if p.is_file()])==96
-print("BFIT_OWNER_PILOT_LAYOUT_READY; existing_guest_files=96; proxy_disabled=true; enrollment_disabled=true")
+assert len([p for p in dest.rglob("*") if p.is_file()])==174
+print("BFIT_OWNER_PILOT_LAYOUT_READY; existing_guest_files=174; proxy_disabled=true; enrollment_disabled=true")
