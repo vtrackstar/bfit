@@ -1,8 +1,10 @@
 // Browser integration of exact current public guest bytes and real owner pilot host.
-// All provider authentication responses are fictional. Every browser request is
-// intercepted; no network, actual login, customer records or provider mutations.
+// All provider authentication responses are fictional; real browser HTTPS to loopback.
+// No actual login, customer records or provider mutations.
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {createServer} from "node:https";
+import {once} from "node:events";
 import {resolve,extname,sep} from "node:path";
 import {chromium,firefox,webkit} from "playwright";
 import {createOwnerPilotHost} from "./customer-owner-pilot-host.mjs";
@@ -13,7 +15,8 @@ const flow="b".repeat(64),session="c".repeat(64);
 const cookie=(name,value,age)=>"__Host-bfit-"+name+"="+value+"; Max-Age="+age+"; Path=/; Secure; HttpOnly; SameSite=Lax";
 for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch();
- const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",acceptDownloads:true});
+ const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",acceptDownloads:true,ignoreHTTPSErrors:true});
+ let server;
  const calls=[],errors=[],foreign=[],requests=[];
  let enabled=false, signed=false, failStatus=false;
  const host=createOwnerPilotHost(async(url,opts)=>{
@@ -47,22 +50,38 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   try{return new Response(await readFile(p),{headers:{"content-type":mime[extname(p)]??"application/octet-stream","cache-control":"no-store","service-worker-allowed":base}});}catch{return new Response(null,{status:404});}
  }};
  try{
-  await ctx.route("**/*",async route=>{
-   const q=route.request(),u=new URL(q.url());
-   if(u.origin!==origin){foreign.push(u.origin);await route.abort();return;}
-   if(u.pathname.startsWith("/bfit/api/")&&u.pathname!==api+"owner-ui.mjs")requests.push(u.pathname);
-   const body=q.postDataBuffer();
-   const incoming=await q.allHeaders();
-   const req=new Request(q.url(),{method:q.method(),headers:incoming,...(body&&body.length?{body}:{} )});
-   const upstreamBefore=calls.length;
-   const r=await host.fetch(req,{ASSETS:assets,BFIT_OWNER_PILOT_PROXY:enabled?"enabled":"disabled",BFIT_OWNER_PILOT_ENROLLMENT:"disabled",BFIT_PROXY_SECRET:"a".repeat(64),BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fictionaltest"});
-   if(u.pathname.startsWith(api)&&u.pathname!==api+"owner-ui.mjs")console.log(JSON.stringify({engine,route:u.pathname.slice(api.length),method:q.method(),originMatches:incoming.origin===origin,originNull:incoming.origin==="null",originPresent:typeof incoming.origin==="string",sameOrigin:incoming["sec-fetch-site"]==="same-origin",fetchSitePresent:typeof incoming["sec-fetch-site"]==="string",json:incoming["content-type"]==="application/json",lengthMatches:incoming["content-length"]===undefined||Number(incoming["content-length"])===(body?.length??0),bodyBytes:body?.length??0,upstreamCalled:calls.length>upstreamBefore,status:r.status}));
-   const headers=Object.fromEntries(r.headers);
-   const b=r.body?Buffer.from(await r.arrayBuffer()):undefined;
-   await route.fulfill({status:r.status,headers,...(b?{body:b}:{})});
+  server=createServer({key:await readFile(process.env.BFIT_FIXTURE_TLS_KEY),cert:await readFile(process.env.BFIT_FIXTURE_TLS_CERT)},async (incoming,out)=>{
+   try{
+    const u=new URL(incoming.url,origin);
+    if(u.origin!==origin||!u.pathname.startsWith("/bfit/")){out.writeHead(404);out.end();return;}
+    const chunks=[];let size=0;
+    for await(const chunk of incoming){size+=chunk.length;if(size>8192){out.writeHead(413);out.end();return;}chunks.push(chunk);}
+    const body=Buffer.concat(chunks);
+    const h=new Headers();
+    for(const [k,v] of Object.entries(incoming.headers))if(v!==undefined)h.set(k,Array.isArray(v)?v.join(", "):v);
+    const localOrigin="https://127.0.0.1:"+server.address().port;
+    const realOrigin=h.get("origin");
+    // Translate only the exact fixture origin; preserve actual browser Fetch Metadata.
+    if(realOrigin===localOrigin)h.set("origin",origin);
+    const req=new Request(u.href,{method:incoming.method,headers:h,...(body.length?{body}:{})});
+    const upstreamBefore=calls.length;
+    if(u.pathname.startsWith("/bfit/api/")&&u.pathname!==api+"owner-ui.mjs")requests.push(u.pathname);
+    const r=await host.fetch(req,{ASSETS:assets,BFIT_OWNER_PILOT_PROXY:enabled?"enabled":"disabled",BFIT_OWNER_PILOT_ENROLLMENT:"disabled",BFIT_PROXY_SECRET:"a".repeat(64),BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fictionaltest"});
+    if(u.pathname.startsWith(api)&&u.pathname!==api+"owner-ui.mjs")console.log(JSON.stringify({engine,route:u.pathname.slice(api.length),method:incoming.method,originMatches:realOrigin===localOrigin,sameOrigin:h.get("sec-fetch-site")==="same-origin",upstreamCalled:calls.length>upstreamBefore,status:r.status}));
+    const headers=Object.fromEntries(r.headers);
+    delete headers["set-cookie"];
+    if(r.headers.getSetCookie().length)headers["set-cookie"]=r.headers.getSetCookie();
+    if(headers.location===origin+base+"app/account.html")headers.location=localOrigin+base+"app/account.html";
+    // Deny off-origin subresources in this synthetic harness, not in production.
+    if(!headers["content-security-policy"])headers["content-security-policy"]="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'";
+    out.writeHead(r.status,headers);out.end(r.body?Buffer.from(await r.arrayBuffer()):undefined);
+   }catch(e){errors.push("fixture transport: "+e.name);if(!out.headersSent)out.writeHead(500);out.end();}
   });
+  server.listen(0,"127.0.0.1");await once(server,"listening");
+  const localOrigin="https://127.0.0.1:"+server.address().port;
+  ctx.on("request",r=>{if(new URL(r.url()).origin!==localOrigin)foreign.push(new URL(r.url()).origin);});
   const p=await ctx.newPage();p.on("pageerror",e=>errors.push(e.message));
-  const goto=path=>p.goto(origin+base+path);
+  const goto=path=>p.goto(localOrigin+base+path);
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const r=await m.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("authority not ready");return r.snapshot;});
   await goto("app/index.html#today");
   await p.getByRole("checkbox",{name:/starting fresh/i}).check();
@@ -91,7 +110,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("status").filter({hasText:/Check your email|Sign-in could not be started|Account service unavailable/}).waitFor();
   assert.match(await p.getByRole("status").innerText(),/Check your email/,"Fixture sign-in must be accepted");
   assert.equal(await p.getByLabel("Owner email").inputValue(),"");
-  await p.goto(origin+api+"callback?code=fictional&state=fictional");
+  await p.goto(localOrigin+api+"callback?code=fictional&state=fictional");
   await p.getByRole("status").filter({hasText:"Signed in."}).waitFor();
   assert(await p.getByText("Cloud synchronization is disabled.").isVisible());
   assert.deepEqual(await read(),before);
@@ -111,5 +130,5 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert(requests.every(x=>["status","start","callback","logout"].some(k=>x===api+k)));
   assert(calls.includes(api+"start")&&calls.includes(api+"callback")&&calls.includes(api+"logout"));
   console.log(JSON.stringify({engine,guestRecordsPreserved:true,fictionalAuthOnly:true,noTrainingUploads:true,serviceWorkerCoverage:false}));
- }finally{await ctx.close();await browser.close();}
+ }finally{await ctx.close();await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
 }
