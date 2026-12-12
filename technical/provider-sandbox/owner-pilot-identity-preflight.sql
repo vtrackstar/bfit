@@ -8,12 +8,12 @@
 \if :{?owner_subject}
 \else
 \echo Missing independently verified owner subject
-\quit 3
+DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
 \endif
 \if :{?owner_email}
 \else
 \echo Missing independently verified owner email
-\quit 3
+DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
 \endif
 BEGIN READ ONLY;
 SELECT count(*)=1 AS owner_match
@@ -38,9 +38,9 @@ ROLLBACK;
     \echo BFIT_OWNER_IDENTITY_PREFLIGHT_PASS; no configuration changed
   \else
     \echo Owner gate state does not permit assignment
-    \quit 3
+    DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
   \endif
 \else
   \echo Owner identity mismatch or ineligible
-  \quit 3
+  DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
 \endif
