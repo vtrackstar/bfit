@@ -1,0 +1,7 @@
+# BFit repository instructions for agents and maintainers
+
+Read [START_HERE.md](START_HERE.md), [canonical current state](docs/BFIT-CURRENT-STATE.md) on current main, [ECAS](docs/BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md) and the [developer packet](docs/developer/README.md) before editing or resuming work. Reconcile actual branch, deployed version and owner approval; do not rely on chat history alone.
+
+For each material development change, update applicable developer instructions and the canonical current-state record (or link a candidate checkpoint for reconciliation at acceptance). Update release notes for actual verified user-facing releases. In the PR document changed paths, source/derived relationships, test evidence, remaining gates, next action and any rationale for no durable documentation changes. Do not mark material work fully complete without applicable documentation. This is a standing owner requirement, not a separate request. Never duplicate the current-state index or record private customer data, credentials or private paid materials. Preserve scope, safety, approval, release and rollback gates; no implied new publication or provider authority. Use the existing audits; no new scheduled task or cost.
+
+If current main or source is inaccessible, report the limitation and distinguish pinned historical evidence from current state. Do not assume instructions are automatically loaded by every AI platform; explicitly read them at the start of each session.
