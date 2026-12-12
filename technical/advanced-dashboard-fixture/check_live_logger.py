@@ -136,6 +136,17 @@ def run():
                 page.locator("#dashboard").wait_for(state="visible")
                 assert "Completed sessions\n1" in page.locator("#metrics").inner_text()
                 assert "Recorded attempts\n2" in page.locator("#metrics").inner_text()
+                # A separate browser storage partition must only see committed
+                # journal state, even while the first has unsent local entries.
+                reader=browser.new_context(viewport={"width":360,"height":780})
+                other=reader.new_page()
+                other.goto(url+"/overview/")
+                other.locator("#dashboard").wait_for(state="visible")
+                assert "Completed sessions\n1" in other.locator("#metrics").inner_text()
+                assert "Recorded attempts\n2" in other.locator("#metrics").inner_text()
+                assert journal.read(token)["version"]==v
+                reader.set_offline(True)
+                expect(other.locator("#status")).to_contain_text("Training overview requires a connection")
                 tc("Reconnect and reopen")
                 expect(traveler.get_by_role("button",name="Confirm and synchronize offline workout")).to_be_visible(timeout=15000)
                 tc("Confirm and synchronize offline workout")
@@ -148,6 +159,18 @@ def run():
                 assert "Recorded attempts\n4" in page.locator("#metrics").inner_text()
                 assert "confirmed revision "+str(after) in page.locator("#dates").inner_text()
                 assert journal.read(token)["version"]==after
+                reader.set_offline(False)
+                expect(other.locator("#status")).to_contain_text("Connection restored.")
+                other.get_by_role("button",name="Refresh training overview").click()
+                other.locator("#dashboard").wait_for(state="visible")
+                assert other.locator("#metrics").inner_text()==page.locator("#metrics").inner_text()
+                assert "confirmed revision "+str(after) in other.locator("#dates").inner_text()
+                other.reload()
+                other.locator("#dashboard").wait_for(state="visible")
+                assert "Recorded attempts\n4" in other.locator("#metrics").inner_text()
+                assert journal.read(token)["version"]==after
+                reader.close()
+                print("BFIT_INDEPENDENT_OVERVIEW_PASS; offline reader catches up without duplicate writes")
                 traveler.close()
                 context.close()
                 browser.close()

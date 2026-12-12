@@ -33,12 +33,17 @@ for(const [i,action] of actions.entries()){
 // adapter transitions on the same actual browser-derived diary.
 const today="2026-12-12",catalog=[{id:"fixture-water",version:1,reminderCategory:"nutrition",title:"Water",action:"Drink water",why:"Hydration",cue:"At lunch",easier:"One sip",next:"Repeat"}];
 const foodRefs=[{id:"fixture-admitted-food",version:"1"}];
+const custom={id:"fixture-private",version:"v1",name:"Private oats",state:"as-sold",
+ source:{kind:"user-estimate",record:"fixture-private",revision:"1"},basisGrams:100,
+ portions:[],nutrients:{kcal:360,protein_g:12,carbs_g:64,fat_g:6}};
+const recipe={id:"fixture-recipe",name:"Breakfast",yieldServings:2,
+ ingredients:[{kind:"food",food:custom,qty:80,unit:"g"}]};
 const metadataCommands=[
  {type:"habit",action:{type:"choose",id:"fixture-habit",templateId:"fixture-water",version:1,schedule:{days:[0,1,2,3,4,5,6],remind:false,minute:null}}},
  {type:"habit",action:{type:"record",id:"fixture-habit",date:today,status:"done"}},
  {type:"favorite",id:"fixture-admitted-food",version:"1",value:true},
  {type:"favorite",id:"fixture-admitted-food",version:"1",value:false},
- {type:"save-library",customFoods:native.nutrition.customFoods,recipes:native.nutrition.recipes}
+ {type:"save-library",customFoods:[...native.nutrition.customFoods,custom],recipes:[...native.nutrition.recipes,recipe]}
 ];
 const initialPages=structuredClone(part.pages);
 const metadata=[];
@@ -55,14 +60,20 @@ for(const command of metadataCommands){
  metadata.push({manifestRaw:next.manifestRaw,manifestDigest:next.manifestDigest,commandRaw:JSON.stringify(command)});
  metadataPart=next;
 }
+assert.equal(metadataNative.nutrition.customFoods.at(-1).id,custom.id);
+assert.equal(metadataNative.nutrition.recipes.at(-1).ingredients[0].nutrients.kcal,288);
 const metaArgs={subject,...metadataPart,trustedManifestDigest:metadataPart.manifestDigest,expectedRevision:metadataNative.revision,today,catalog,foodRefs};
 for(const command of [
  {type:"diary",action:{type:"delete",id:entry.id}},
  {type:"favorite",id:"unadmitted",version:"1",value:true},
  {type:"habit",action:{type:"schedule",id:"fixture-habit",schedule:{days:[1],remind:true,minute:600}}},
  {type:"save-library",customFoods:[],recipes:[],diary:[]},
+ {type:"save-library",customFoods:[custom,custom],recipes:[]},
+ {type:"save-library",customFoods:[{...custom,name:"Changed without new version"}],recipes:[]},
+ {type:"save-library",customFoods:[custom],recipes:[{...recipe,yieldServings:0}]},
+ {type:"save-library",customFoods:[custom],recipes:[recipe,recipe]},
  {type:"habit",action:{type:"record",id:"fixture-habit",date:"2026-12-13",status:"done"}}
 ])assert.equal((await reviewStablePartitionMetadata({...metaArgs,command})).status,"review-required");
 assert.equal((await reviewStablePartitionMetadata({...metaArgs,pages:[],command:metadataCommands[2]})).status,"review-required");
-console.error("BFIT_PARTITION_METADATA_REVIEW_PASS; five native metadata commands; exact diary pages; stale and six invalid candidates held; no persistence");
+console.error("BFIT_PARTITION_METADATA_REVIEW_PASS; five native metadata commands; exact diary pages; custom food and recipe preserved, stale and invalid candidates held; no persistence");
 console.log(JSON.stringify({mutations:results,metadata,context:{today,catalog,foodRefs}}));

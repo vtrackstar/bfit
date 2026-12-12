@@ -7,6 +7,29 @@ const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).le
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const need=v=>{if(!v)throw Error("partition history held");};
 const flags={restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+// Snapshot server-supplied review inputs before replay. Never populate these
+// bindings from a browser or from the event pages being verified.
+export function bindMetadataHistory({subject,account,records}){
+ need(uid(subject)&&uid(account)&&subject!==account&&Array.isArray(records)&&records.length<=5000);
+ const byRevision=new Map(),requests=new Set();
+ for(const record of structuredClone(records)){
+  need(exact(record,["subject","account","revision","request","commandDigest","context","contextDigest"]));
+  const {revision,request,context}=record;
+  need(record.subject===subject&&record.account===account&&uid(request)&&!requests.has(request));
+  need(Number.isSafeInteger(revision)&&revision>=3&&revision<=5001&&!byRevision.has(revision));
+  need(digest(record.commandDigest)&&digest(record.contextDigest)&&exact(context,["today","catalog","foodRefs"]));
+  need(typeof context.today==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(context.today)&&new Date(context.today).toISOString().slice(0,10)===context.today);
+  need(Array.isArray(context.catalog)&&Array.isArray(context.foodRefs));
+  byRevision.set(revision,record);requests.add(request);
+ }
+ return async input=>{
+  const r=byRevision.get(input.revision);
+  if(!r||input.subject!==subject||input.account!==account||input.request!==r.request||
+    await sha(JSON.stringify(input.command))!==r.commandDigest||
+    await sha(JSON.stringify(r.context))!==r.contextDigest)return null;
+  return structuredClone(r.context);
+ };
+}
 export async function reviewPartitionHistory({subject,account,initial,trustedInitialDigest,trustedHead,readPage,resolveMetadataContext}={}){
  try{
   need(uid(subject)&&uid(account)&&subject!==account&&digest(trustedInitialDigest)&&typeof readPage==="function");
@@ -39,7 +62,7 @@ export async function reviewPartitionHistory({subject,account,initial,trustedIni
      const command=strict(b.commandRaw);need(JSON.stringify(command)===b.commandRaw);
      // Trusted historical date and catalog context must be resolved externally,
      // not accepted from the event packet or current catalog by default.
-     const context=await resolveMetadataContext({revision:e.revision,request,command});
+     const context=await resolveMetadataContext({subject,account,revision:e.revision,request,command:structuredClone(command)});
      need(exact(context,["today","catalog","foodRefs"]));
      next=await reviewStablePartitionMetadata({subject,...part,trustedManifestDigest:part.manifestDigest,expectedRevision:strict(part.manifestRaw).revision,command,...context});
      need(next.status==="stable-partition-metadata-reviewed"&&next.manifestDigest===b.manifestDigest);

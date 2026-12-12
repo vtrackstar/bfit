@@ -38,6 +38,23 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   let after;
   for(let i=0;i<100;i++){const s=await read(),raw=s.rows.find(([k])=>k==="bfit-glutes-v1")?.[1];if(raw&&Object.values(JSON.parse(raw).records||{}).some(x=>x.note==="Fictional hosted browser check")){after=s;break;}await new Promise(r=>setTimeout(r,100));}
   assert(after,"offline workout save");assert.deepEqual(after.rows.find(([k])=>k===row[0]),row);
+  // Reopen the installed guest app in a new page with no network. Exercise
+  // repeated network transitions while another page holds the workout.
+  const reopened=await ctx.newPage();
+  reopened.on("pageerror",e=>errors.push(e.message));
+  reopened.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/bfit/api/"))api.push(r.method());});
+  const recovered=async()=>reopened.evaluate(async()=>{
+   const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+   return (await m.inspectFixture(indexedDB)).snapshot;
+  });
+  await reopened.goto(base+"nutrition/full-session-preview.html");
+  await reopened.frameLocator("#diary-frame").locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+  assert.deepEqual(await recovered(),after);
+  await ctx.setOffline(false);await ctx.setOffline(true);
+  await reopened.reload();
+  assert.deepEqual(await recovered(),after);
+  assert.equal(JSON.parse(row[1]).nutrition.diary.entries.length,1);
+  await reopened.close();
   await p.goto(base+"app/combined-local-archive.html");
   await p.getByRole("button",{name:"Review local records",exact:true}).click();
   await p.getByRole("status").filter({hasText:"Local records ready"}).waitFor();

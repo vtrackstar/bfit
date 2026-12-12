@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {reviewPartitionHistory} from "./customer-partition-history-review.mjs";
+import {reviewPartitionHistory,bindMetadataHistory} from "./customer-partition-history-review.mjs";
 assert(process.env.CI==="true"&&process.env.BFIT_CUSTOMER_SUBSET_SQL==="1");
 const {subject,account,initial,trustedInitialDigest,trustedHead,pages,finalManifestDigest,metadataContext}=JSON.parse(readFileSync(0,"utf8"));
-const args={subject,account,initial,trustedInitialDigest,trustedHead,readPage:async after=>pages.find(p=>p.after===after),resolveMetadataContext:async()=>metadataContext};
+const args={subject,account,initial,trustedInitialDigest,trustedHead,readPage:async after=>pages.find(p=>p.after===after),resolveMetadataContext:bindMetadataHistory({subject,account,records:metadataContext})};
 const r=await reviewPartitionHistory(args);
 assert.equal(r.status,"partition-complete-history-reviewed");assert.equal(r.eventCount,13);assert.equal(r.pageCount,7);assert.equal(r.manifestDigest,finalManifestDigest);assert.equal(r.restoreAuthorized,false);
 const changes=[
@@ -13,4 +13,15 @@ const changes=[
 for(const change of changes){const bad=structuredClone(pages);change(bad);assert.equal((await reviewPartitionHistory({...args,readPage:async after=>bad.find(p=>p.after===after)})).status,"review-required");}
 assert.equal((await reviewPartitionHistory({...args,trustedInitialDigest:"0".repeat(64)})).status,"review-required");
 assert.equal((await reviewPartitionHistory({...args,resolveMetadataContext:undefined})).status,"review-required");
-console.log("BFIT_PARTITION_HISTORY_SQL_PASS; six diary mutations, two workout changes and five metadata commands; seven complete ordered pages; eleven independent denials; no restore");
+for(const change of [
+ records=>records.shift(),records=>records[0].context.today="2026-12-11",
+ records=>records[0].context.catalog[0].title="changed",
+ records=>records.at(-1).commandDigest="0".repeat(64),
+ records=>records[0].request="11111111-1111-4111-8111-111111111111"
+]){
+ const records=structuredClone(metadataContext);change(records);
+ const resolveMetadataContext=bindMetadataHistory({subject,account,records});
+ assert.equal((await reviewPartitionHistory({...args,resolveMetadataContext})).status,"review-required");
+}
+assert.throws(()=>bindMetadataHistory({subject,account,records:[...metadataContext,metadataContext[0]]}));
+console.log("BFIT_PARTITION_HISTORY_SQL_PASS; six diary mutations, two workout changes and five metadata commands; seven complete ordered pages; date, catalog, request and command drift held; no restore");

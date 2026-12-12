@@ -571,6 +571,7 @@ def check(db,*,stage=False):
                                 db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
                                 try:return one(db,metadata_stmt,a)
                                 finally:db.execute("RESET ROLE")
+                            trusted_metadata=[]
                             for m in generated["metadata"]:
                                 old_manifest=json.loads(item["manifestRaw"])
                                 nm=json.loads(m["manifestRaw"])
@@ -598,6 +599,8 @@ def check(db,*,stage=False):
                                 assert one(db,"SELECT revision=%s AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(rev,item["rootDigest"],account))
                                 assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=%s",(account,rev+1))
                                 assert publish_metadata(metadata_args)=={"status":"partition-metadata-committed","revision":rev+1,"generation":1,"digest":rd,"releaseAdmission":False}
+                                trusted_metadata.append(dict(subject=SUBJECT,account=account,revision=rev+1,request=metadata_args[1],
+                                    commandDigest=sha(m["commandRaw"]),context=generated["context"],contextDigest=sha(raw(generated["context"]))))
                                 assert publish_metadata(metadata_args)["status"]=="replay-noop"
                                 assert publish_metadata((account,str(uuid4()),*metadata_args[2:]))==HOLD
                                 assert current_read(rev,item["rootDigest"],item["manifestDigest"])==HOLD
@@ -717,7 +720,7 @@ def check(db,*,stage=False):
                             assert history_page(after=rev)["events"]==[]
                             for bad_page in [history_page(after=1),history_page(after=rev+1),history_page(limit=17),history_page(who=str(uuid4())),history_page(digest="0"*64),history_page(revision=2,digest=cut["rootDigest"])]:
                                 assert bad_page==HOLD
-                            reviewed_history=subprocess.run(["node",str(ROOT/"check-customer-partition-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,initial=dict(**cut,pages=parts[0]["pages"]),trustedInitialDigest=cut["rootDigest"],trustedHead=dict(subject=SUBJECT,account=account,revision=rev,generation=1,digest=item["rootDigest"]),pages=history_pages,finalManifestDigest=item["manifestDigest"],metadataContext=generated["context"])),text=True,capture_output=True,timeout=30)
+                            reviewed_history=subprocess.run(["node",str(ROOT/"check-customer-partition-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,initial=dict(**cut,pages=parts[0]["pages"]),trustedInitialDigest=cut["rootDigest"],trustedHead=dict(subject=SUBJECT,account=account,revision=rev,generation=1,digest=item["rootDigest"]),pages=history_pages,finalManifestDigest=item["manifestDigest"],metadataContext=trusted_metadata)),text=True,capture_output=True,timeout=30)
                             assert reviewed_history.returncode==0,"independent partition history review failed"
                             assert "BFIT_PARTITION_HISTORY_SQL_PASS;" in reviewed_history.stdout
                             print(reviewed_history.stdout.strip())
