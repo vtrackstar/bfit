@@ -148,6 +148,18 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     }
     for(const invalid of [{...tailArgs,trustedCheckpoint:{...trustedCheckpoint,digest:"0".repeat(64)}},{...tailArgs,tail:[]},{...tailArgs,tail:[compact.delta,compact.delta]},{...tailArgs,trustedHead:{...trustedHead,subject:"11111111-1111-4111-8111-111111111111"}}])assert.equal((await reviewCheckpointTail(invalid)).status,"review-required");
     console.log("BFIT_CURRENT_COMPACT_DIARY_DELTA_PASS; actual sealed diary replay; exact reconstructed bytes; checkpoint receipt binding; 10 denials; no apply");
+    const {partitionNativeDiary,reconstructNativeDiary,appendPartitionedDiary}=await import("../provider-sandbox/customer-partitioned-diary.mjs");
+    const beforePartition=await partitionNativeDiary({subject:sqlSubject,nativeRaw:target[1],sourceDigest:digest(target[1]),validateNutrition});
+    assert.equal(beforePartition.status,"partitioned-native-diary-reviewed");
+    const partitionArgs={subject:sqlSubject,manifestRaw:beforePartition.manifestRaw,pages:beforePartition.pages,trustedManifestDigest:beforePartition.manifestDigest};
+    assert.equal(await reconstructNativeDiary(partitionArgs),target[1]);
+    const afterPartition=await appendPartitionedDiary({...partitionArgs,expectedRevision:bundle.revision,newEntry:nextBundle.nutrition.diary.entries.at(-1)});
+    assert.equal(afterPartition.status,"partitioned-append-reviewed");
+    assert.equal(await reconstructNativeDiary({subject:sqlSubject,manifestRaw:afterPartition.manifestRaw,pages:afterPartition.pages,trustedManifestDigest:afterPartition.manifestDigest}),JSON.stringify(nextBundle));
+    assert.equal(await reconstructNativeDiary(partitionArgs),target[1]);
+    assert.equal((await appendPartitionedDiary({...partitionArgs,expectedRevision:bundle.revision,newEntry:bundle.nutrition.diary.entries[0]})).status,"review-required");
+    console.log("BFIT_CURRENT_PARTITIONED_DIARY_PASS; actual browser source; exact original and subsequent native bundle bytes; prior manifest preserved; duplicate held");
+
 
     // Construct two fictional branches from actual browser-observed workout
     // and nutrition transitions. Not a claim of two physical devices.
