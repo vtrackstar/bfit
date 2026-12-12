@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createServer} from "node:https";
+import {createServer as createProxy} from "node:http";
+import {connect} from "node:net";
 import {once} from "node:events";
 import {resolve,extname,sep} from "node:path";
 import {chromium,firefox,webkit} from "playwright";
@@ -14,9 +16,8 @@ const mime={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=
 const flow="b".repeat(64),session="c".repeat(64);
 const cookie=(name,value,age)=>"__Host-bfit-"+name+"="+value+"; Max-Age="+age+"; Path=/; Secure; HttpOnly; SameSite=Lax";
 for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
- const browser=await type.launch();
- const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",acceptDownloads:true,ignoreHTTPSErrors:true});
- let server;
+ let browser,ctx,server,tunnel;
+ const sockets=new Set();
  const calls=[],errors=[],foreign=[],requests=[];
  let enabled=false, signed=false, failStatus=false;
  const host=createOwnerPilotHost(async(url,opts)=>{
@@ -53,37 +54,48 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   server=createServer({key:await readFile(process.env.BFIT_FIXTURE_TLS_KEY),cert:await readFile(process.env.BFIT_FIXTURE_TLS_CERT)},async (incoming,out)=>{
    try{
     const u=new URL(incoming.url,origin);
-    if(u.origin!==origin||!u.pathname.startsWith("/bfit/")){out.writeHead(404);out.end();return;}
+    if(u.origin!==origin||incoming.headers.host!==new URL(origin).host||!u.pathname.startsWith("/bfit/")){out.writeHead(404);out.end();return;}
     const chunks=[];let size=0;
     for await(const chunk of incoming){size+=chunk.length;if(size>8192){out.writeHead(413);out.end();return;}chunks.push(chunk);}
     const body=Buffer.concat(chunks);
     const h=new Headers();
     for(const [k,v] of Object.entries(incoming.headers))if(v!==undefined)h.set(k,Array.isArray(v)?v.join(", "):v);
-    const localOrigin="https://127.0.0.1:"+server.address().port;
     const realOrigin=h.get("origin");
-    // Translate only the exact fixture origin; preserve actual browser Fetch Metadata.
-    if(realOrigin===localOrigin)h.set("origin",origin);
     const req=new Request(u.href,{method:incoming.method,headers:h,...(body.length?{body}:{})});
     const upstreamBefore=calls.length;
     if(u.pathname.startsWith("/bfit/api/")&&u.pathname!==api+"owner-ui.mjs")requests.push(u.pathname);
     const r=await host.fetch(req,{ASSETS:assets,BFIT_OWNER_PILOT_PROXY:enabled?"enabled":"disabled",BFIT_OWNER_PILOT_ENROLLMENT:"disabled",BFIT_PROXY_SECRET:"a".repeat(64),BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fictionaltest"});
-    if(u.pathname.startsWith(api)&&u.pathname!==api+"owner-ui.mjs")console.log(JSON.stringify({engine,route:u.pathname.slice(api.length),method:incoming.method,originMatches:realOrigin===localOrigin,sameOrigin:h.get("sec-fetch-site")==="same-origin",upstreamCalled:calls.length>upstreamBefore,status:r.status}));
+    if(u.pathname.startsWith(api)&&u.pathname!==api+"owner-ui.mjs")console.log(JSON.stringify({engine,route:u.pathname.slice(api.length),method:incoming.method,originMatches:realOrigin===origin,sameOrigin:h.get("sec-fetch-site")==="same-origin",upstreamCalled:calls.length>upstreamBefore,status:r.status}));
     const headers=Object.fromEntries(r.headers);
     delete headers["set-cookie"];
     if(r.headers.getSetCookie().length)headers["set-cookie"]=r.headers.getSetCookie();
-    if(headers.location===origin+base+"app/account.html")headers.location=localOrigin+base+"app/account.html";
-    // Deny off-origin subresources in this synthetic harness, not in production.
-    if(!headers["content-security-policy"])headers["content-security-policy"]="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'";
+    // The CONNECT tunnel rejects every destination except the fictional host.
     out.writeHead(r.status,headers);out.end(r.body?Buffer.from(await r.arrayBuffer()):undefined);
    }catch(e){errors.push("fixture transport: "+e.name);if(!out.headersSent)out.writeHead(500);out.end();}
   });
   server.listen(0,"127.0.0.1");await once(server,"listening");
-  const localOrigin="https://127.0.0.1:"+server.address().port;
-  ctx.on("request",r=>{if(new URL(r.url()).origin!==localOrigin)foreign.push(new URL(r.url()).origin);});
+  // Preserve the actual app origin, including its storage namespace and secure cookies.
+  // The browser cannot reach the public host: the only permitted CONNECT target
+  // is tunneled to this local TLS listener, with no upstream DNS or network access.
+  tunnel=createProxy((req,res)=>{res.writeHead(403);res.end();});
+  tunnel.on("connection",s=>{sockets.add(s);s.once("close",()=>sockets.delete(s));});
+  tunnel.on("connect",(req,client,head)=>{
+   if(req.url!==new URL(origin).host+":443"){client.end("HTTP/1.1 403 Forbidden\r\n\r\n");return;}
+   const peer=connect(server.address().port,"127.0.0.1");
+   sockets.add(peer);peer.once("close",()=>sockets.delete(peer));
+   peer.once("error",()=>client.destroy());client.once("error",()=>peer.destroy());
+   peer.once("connect",()=>{client.write("HTTP/1.1 200 Connection Established\r\n\r\n");if(head.length)peer.write(head);client.pipe(peer);peer.pipe(client);});
+  });
+  tunnel.listen(0,"127.0.0.1");await once(tunnel,"listening");
+  browser=await type.launch({proxy:{server:"http://127.0.0.1:"+tunnel.address().port}});
+  ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",acceptDownloads:true,ignoreHTTPSErrors:true});
+  ctx.on("request",r=>{if(new URL(r.url()).origin!==origin)foreign.push(new URL(r.url()).origin);});
   const p=await ctx.newPage();p.on("pageerror",e=>errors.push(e.message));
-  const goto=path=>p.goto(localOrigin+base+path);
+  const goto=path=>p.goto(origin+base+path);
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const r=await m.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("authority not ready");return r.snapshot;});
-  await goto("app/index.html#today");
+  const first=await goto("app/index.html#today");
+  assert.equal(first.status(),200,"Exact guest index must load through fixture tunnel");
+  assert.equal(await p.evaluate(()=>location.origin),origin);
   await p.getByRole("checkbox",{name:/starting fresh/i}).check();
   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
   await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
@@ -110,7 +122,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("status").filter({hasText:/Check your email|Sign-in could not be started|Account service unavailable/}).waitFor();
   assert.match(await p.getByRole("status").innerText(),/Check your email/,"Fixture sign-in must be accepted");
   assert.equal(await p.getByLabel("Owner email").inputValue(),"");
-  await p.goto(localOrigin+api+"callback?code=fictional&state=fictional");
+  await p.goto(origin+api+"callback?code=fictional&state=fictional");
   await p.getByRole("status").filter({hasText:"Signed in."}).waitFor();
   assert(await p.getByText("Cloud synchronization is disabled.").isVisible());
   assert.deepEqual(await read(),before);
@@ -130,5 +142,6 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert(requests.every(x=>["status","start","callback","logout"].some(k=>x===api+k)));
   assert(calls.includes(api+"start")&&calls.includes(api+"callback")&&calls.includes(api+"logout"));
   console.log(JSON.stringify({engine,guestRecordsPreserved:true,fictionalAuthOnly:true,noTrainingUploads:true,serviceWorkerCoverage:false}));
- }finally{await ctx.close();await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
+ }catch(e){console.log(JSON.stringify({engine,fixtureErrors:errors,foreignRequestCount:foreign.length,upstreamCalls:calls.length}));throw e;}
+ finally{if(ctx)await ctx.close();if(browser)await browser.close();for(const s of sockets)s.destroy();if(tunnel)await new Promise(resolve=>tunnel.close(resolve));if(server)await new Promise(resolve=>server.close(resolve));}
 }
