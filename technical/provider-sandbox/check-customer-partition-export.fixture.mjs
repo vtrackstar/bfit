@@ -189,3 +189,60 @@ console.log("BFIT_PARTITION_EXPORT_SERVICE_PASS; exact composed delivery; replay
  assert.deepEqual(await providerRetry.process(jobId),providerExpected);
  assert.deepEqual(providerRetry.counts(),{state:"revocation-verified",revocations:2,records:1});
  console.log("BFIT_PROVIDER_REVOCATION_CONTRACT_PASS; thirteen denials; verified retry; no repeated revocation after verified state; fictional adapters only");
+
+{
+ const {createPrivateCustomerHttp}=await import("./customer-partition-export-service-candidate.mjs");
+ const {createEdgeConfirmationStore}=await import("./customer-edge-confirmation-store.mjs");
+ const {DatabaseSync}=await import("node:sqlite");
+ const db=new DatabaseSync(":memory:");
+ const storage={sql:{exec:(s,...a)=>({toArray:()=>db.prepare(s).all(...a)})},
+  transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const v=fn();db.exec("COMMIT");return v;}catch(e){db.exec("ROLLBACK");throw e;}}};
+ const tickets=createEdgeConfirmationStore({storage,clock:()=>150});
+ const cookie="d".repeat(64),ref=await sha(cookie),origin="https://bfit-app.trainwithbfit.workers.dev";
+ const issue=()=>tickets.issue({...binding,sessionRef:ref},{explicit:true});
+ const options={enabled:true,partitionExportEnabled:true,transactions:realTransactions,
+  consumeConfirmation:tickets.consume,resolveSession:async key=>key===ref?identity:null,
+  reviewNative:assert.fail,reviewTransition:assert.fail,clock:()=>150};
+ const app=createPrivateCustomerHttp(options);
+ const post=(confirmation,handler=app,changes={})=>handler(new Request(origin+"/bfit/api/customer-service",{
+  method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:"__Host-bfit-customer="+cookie},
+  body:JSON.stringify({...request,confirmation,...changes})}));
+ const token=await issue();assert(token);
+ const prior=committed;
+ assert.equal((await post(token,createPrivateCustomerHttp())).status,503);
+ assert.equal((await post(token,createPrivateCustomerHttp({...options,partitionExportEnabled:false}))).status,409);
+ assert.equal((await post(token,app,{claims:fixtureClaims})).status,409);
+ assert.equal((await post(token,createPrivateCustomerHttp({...options,clock:()=>200}))).status,409);
+ assert.equal(committed,prior);
+ const pair=await Promise.all([post(token),post(token)]);
+ assert.deepEqual(pair.map(x=>x.status).sort(),[200,409]);
+ const download=pair.find(x=>x.status===200);
+ assert.equal(download.headers.get("cache-control"),"private, no-store");
+ assert.equal(download.headers.get("content-disposition"),'attachment; filename="bfit-training-export.json"');
+ assert.equal(await download.text(),delivered.body);
+ assert.deepEqual(await pair.find(x=>x.status===409).json(),{status:"review-required",releaseAdmission:false});
+ let reads=0;
+ const stale=createPrivateCustomerHttp({...options,resolveSession:async()=>++reads>4?null:identity});
+ const staleTicket=await issue();
+ assert.equal((await post(staleTicket,stale)).status,409);
+ assert.equal((await post(staleTicket)).status,409);
+ db.close();
+ console.log("BFIT_EXPORT_HTTP_PASS; one SQLite ticket, two simultaneous Fetch requests, one exact archive; stale session and replay held");
+}
+{
+ const {createTransactionRevocationWorker}=await import("./customer-reviewed-deletion-provider-candidate.mjs");
+ let calls=0,state="database-complete";
+ const worker=createTransactionRevocationWorker({enabled:true,transactions:{
+  deletionWorkerRead:async({jobId:id})=>id===jobId?{...providerJob,state}:null,
+  deletionWorkerRecord:async(b,review)=>{
+   assert(!review(JSON.stringify({...b,epoch:0})));
+   assert(review(JSON.stringify(providerBinding)));state="revocation-verified";return true;
+  }},
+  readDatabaseProof:async()=>({bindingDigest:providerDigest,result:databaseDeletionResult}),
+  revokeProviderSessions:async()=>{calls++;return {bindingDigest:providerDigest,accepted:true};},
+  verifyProviderRevocation:async()=>({bindingDigest:providerDigest,sessionsRevoked:true,credentialRefreshBlocked:true})});
+ assert.deepEqual(await Promise.all([worker(jobId),worker(jobId)]),[providerExpected,providerExpected]);
+ assert.deepEqual(await worker(jobId),providerExpected);
+ assert.equal(calls,1);
+ console.log("BFIT_WORKER_RETRY_PASS; synthetic provider, same-instance concurrency and verified retry");
+}

@@ -17,7 +17,7 @@ export function createReviewedProviderRevocation({enabled=false,loadReviewedJob,
    if(enabled!==true||!uid(jobId)||![loadReviewedJob,readDatabaseProof,revokeProviderSessions,verifyProviderRevocation,recordVerifiedRevocation].every(f=>typeof f==="function"))return hold();
    const job=await loadReviewedJob(jobId);
    if(!exact(job,["jobId","account","subject","identityRevision","consentRevision","epoch","reviewDigest","state"])||job.jobId!==jobId||!uid(job.account)||!uid(job.subject)||job.account===job.subject||![job.identityRevision,job.consentRevision,job.epoch].every(uint)||job.identityRevision<1||job.epoch<1||!digest(job.reviewDigest)||!["database-complete","revocation-verified"].includes(job.state))return hold();
-   const binding={jobId,account:job.account,subject:job.subject,identityRevision:job.identityRevision,consentRevision:job.consentRevision,epoch:job.epoch,reviewDigest:job.reviewDigest};
+   const binding=Object.freeze({jobId,account:job.account,subject:job.subject,identityRevision:job.identityRevision,consentRevision:job.consentRevision,epoch:job.epoch,reviewDigest:job.reviewDigest});
    const bindingDigest=await sha(JSON.stringify(binding));
    const proof=await readDatabaseProof(binding);
    if(!exact(proof,["bindingDigest","result"])||proof.bindingDigest!==bindingDigest||!dbComplete(proof.result))return hold();
@@ -32,5 +32,26 @@ export function createReviewedProviderRevocation({enabled=false,loadReviewedJob,
    if(await recordVerifiedRevocation(binding)!==true)return hold();
    return {status:"provider-session-revocation-verified",providerRevoked:true,providerErasureComplete:false,backupErasureComplete:false,identityRetained:true,releaseAdmission:false};
   }catch{return hold();}
+ };
+}
+
+// Only the private worker can provide these adapters. Coalesce simultaneous
+// retries within this instance. Cross-process retries require provider idempotency.
+export function createTransactionRevocationWorker({enabled=false,transactions,
+ readDatabaseProof,revokeProviderSessions,verifyProviderRevocation}={}){
+ const pending=new Map();
+ const process=createReviewedProviderRevocation({enabled,readDatabaseProof,
+  revokeProviderSessions,verifyProviderRevocation,
+  loadReviewedJob:jobId=>transactions.deletionWorkerRead({jobId}),
+  recordVerifiedRevocation:binding=>{
+   const expected=JSON.stringify(binding);
+   return transactions.deletionWorkerRecord(binding,bytes=>bytes===expected);
+  }
+ });
+ return async jobId=>{
+  if(enabled!==true||!uid(jobId)||typeof transactions?.deletionWorkerRead!=="function"||
+     typeof transactions?.deletionWorkerRecord!=="function")return hold();
+  if(!pending.has(jobId))pending.set(jobId,process(jobId).finally(()=>pending.delete(jobId)));
+  return pending.get(jobId);
  };
 }

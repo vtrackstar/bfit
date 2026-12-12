@@ -33,3 +33,15 @@ export function createPrivatePartitionExportService({enabled=false,resolveSessio
   }catch{return hold();}
  };
 }
+
+// Private host composition only. Leave the regular customer transport unchanged
+// unless the server explicitly admits both the service and the download lane.
+import {createCustomerEdgeService} from "./customer-edge-service-candidate.mjs";
+import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
+export function createPrivateCustomerHttp({enabled=false,partitionExportEnabled=false,
+ resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock}={}){
+ const service=createCustomerEdgeService({enabled,resolveSession,consumeConfirmation,
+  transactions,reviewNative,reviewTransition,clock,
+  createPartitionExport:partitionExportEnabled===true?createPrivatePartitionExportService:undefined});
+ return createCustomerEdgeHttp({enabled,service,partitionExportEnabled});
+}

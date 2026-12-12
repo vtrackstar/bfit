@@ -3,7 +3,7 @@
 // Host must qualify private storage, clock, retention and failover separately.
 import {sha,digest} from "./customer-edge-native-replay.mjs";
 const F=["sessionRef","subject","session","account","operation","requestDigest"];
-const OPS=new Set(["enroll","enable-sync","pause","resume","request-deletion","initial-link","increment","add-family"]);
+const OPS=new Set(["current-training-export","enroll","enable-sync","pause","resume","request-deletion","initial-link","increment","add-family"]);
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 const valid=b=>exact(b,F)&&digest(b.sessionRef)&&digest(b.requestDigest)&&uid(b.subject)&&uid(b.session)&&OPS.has(b.operation)&&(b.operation==="enroll"?b.account===null:uid(b.account)&&b.account!==b.subject);

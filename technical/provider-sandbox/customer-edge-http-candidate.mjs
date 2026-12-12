@@ -1,7 +1,7 @@
 // Same-origin Fetch transport candidate. Not a deployed worker or proxy.
 // The host must separately qualify origin routing, request timeouts, log
 // suppression, authenticated cookie issuance and storage/key custody.
-import {sha,digest} from "./customer-edge-native-replay.mjs";
+import {sha,digest,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev",PATH="/bfit/api/customer-service",COOKIE="__Host-bfit-customer",MAX=8500000;
 const HOLD={status:"review-required",releaseAdmission:false};
 const HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"private, no-store","vary":"Cookie","x-content-type-options":"nosniff","referrer-policy":"no-referrer"};
@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service}={}){
+export function createCustomerEdgeHttp({enabled=false,service,partitionExportEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -60,6 +60,17 @@ export function createCustomerEdgeHttp({enabled=false,service}={}){
    for(const p of parts){data.set(p,offset);offset+=p.length;}parts=[];
    const body=new TextDecoder("utf-8",{fatal:true}).decode(data);
    const result=await service(await sha(token),body);
+   if(result?.status==="current-export-delivery-ready"){
+    if(partitionExportEnabled!==true||strict(body)?.operation!=="current-training-export"||
+       !exact(result,["status","contentType","contentDisposition","cacheControl","body","archiveDigest","historyComplete","restoreAuthorized","releaseAdmission"])||
+       result.historyComplete!==false||result.restoreAuthorized!==false||result.releaseAdmission!==false||
+       typeof result.body!=="string"||new TextEncoder().encode(result.body).length>70000000||
+       !digest(result.archiveDigest)||await sha(result.body)!==result.archiveDigest)return reply(409);
+    const archive=JSON.parse(result.body);
+    if(!exact(archive,["schema","revision","workouts","nutrition","habits"])||
+       archive.schema!=="bfit-current-training-nutrition-export-v1"||!uint(archive.revision)||!Array.isArray(archive.workouts))return reply(409);
+    return new Response(result.body,{headers:{...HEADERS,"content-disposition":'attachment; filename="bfit-training-export.json"'}});
+   }
    return responseOk(result)?reply(200,result):reply(409);
   }catch{return reply(409);}
  };

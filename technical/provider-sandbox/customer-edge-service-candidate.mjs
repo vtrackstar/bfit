@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -35,6 +35,14 @@ export function createCustomerEdgeService({enabled=false,resolveSession,consumeC
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
+   if(op==="current-training-export"){
+    need(typeof createPartitionExport==="function"&&digest(r.confirmation));
+    // Keep the exact authenticated claims stable through the last lifecycle read.
+    const deliver=createPartitionExport({enabled:true,consumeConfirmation,transactions,
+     resolveSession:async key=>{need(key===ref);await same();return structuredClone(state);}
+    });
+    return await deliver(ref,r);
+   }
    if(op==="inspect"){
     need(exact(r,["operation","account"]));await same();
     return await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
