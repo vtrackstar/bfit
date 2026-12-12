@@ -47,6 +47,12 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
   if(current&&!same(current.intent,intent))throw Error("unresolved pending receipt");
   return current??{intent,receipt:null};
  });};
+ // Atomically claim a new write attempt. Existing pending intent, even
+ // identical, must use receipt recovery rather than resending a mutation.
+ const reserveNew=r=>{const intent=intentFor(account,r);return run(current=>{
+  if(current!==null)throw Error("pending receipt requires recovery");
+  return {intent,receipt:null};
+ });};
  const accept=(intent,r)=>run(current=>{
   if(!current||!same(current.intent,intentFor(account,intent))||!receiptFor(current.intent,r))throw Error("receipt mismatch");
   return {...current,receipt:current.receipt??copy(r)};
@@ -60,7 +66,7 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
   return null;
  });
  const matchesScope=s=>exact(s,["subject","account"])&&s.subject===subject&&s.account===account;
- return {read,reserve,accept,retire,matchesScope};
+ return {read,reserve,reserveNew,accept,retire,matchesScope};
 }
 // Receipt-only transport, never a write or restore. Caller must establish
 // the current authenticated scope from the server; do not infer it from disk.
@@ -78,4 +84,36 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
   await outbox.accept(pending.intent,receipt);
   return {status:"receipt-verified",revision:receipt.revision,digest:receipt.digest,releaseAdmission:false};
  }catch{return {status:"review-required"};}
+}
+
+// Private confirmed-write boundary. The supplied confirmed request must be
+// produced by the existing explicit review/confirmation flow. This function
+// never issues confirmation, retries a write, applies local rows or restores.
+export async function submitCustomerConfirmedWrite({outbox,scope,readScope,confirmedRequest,fetcher=globalThis.fetch}){
+ const hold=()=>({status:"review-required",releaseAdmission:false});
+ const match=s=>exact(s,["subject","account"])&&s.subject===scope.subject&&s.account===scope.account;
+ try{
+  const r=copy(confirmedRequest),first=r?.operation==="initial-link";
+  const fields=["operation","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","explicit","source","confirmation"];
+  if(!exact(r,first?fields:[...fields,"baseRevision","baseDigest"])||
+    (!first&&r.operation!=="increment")||r.account!==scope.account||r.explicit!==true||
+    ![r.identityRevision,r.consentRevision,r.epoch,r.sourceRevision].every(uint)||
+    !hash(r.sourceDigest)||typeof r.source!=="string"||!r.source.length||
+    new TextEncoder().encode(r.source).length>10*1024*1024||
+    typeof r.confirmation!=="string"||!r.confirmation.length||r.confirmation.length>512||
+    !outbox.matchesScope(scope)||!match(await readScope()))return hold();
+  const intent=intentFor(scope.account,first?
+    {operation:"initial-receipt",account:r.account,request:r.request,nextDigest:r.nextDigest}:
+    {operation:"increment-receipt",account:r.account,request:r.request,baseRevision:r.baseRevision,baseDigest:r.baseDigest,nextDigest:r.nextDigest,sourceDigest:r.sourceDigest});
+  await outbox.reserveNew(intent);
+  // If the account changes while reserving, retain the unconfirmed intent.
+  if(!match(await readScope()))return hold();
+  const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"content-type":"application/json"},body:JSON.stringify(r)});
+  if(response.status!==200)return hold();
+  const ack=await response.json(),revision=first?1:intent.baseRevision+1;
+  if(!exact(ack,["status","revision","digest","releaseAdmission"])||ack.status!=="committed"||ack.revision!==revision||ack.digest!==intent.nextDigest||ack.releaseAdmission!==false||!match(await readScope()))return hold();
+  // Acknowledgement alone is not a receipt. Verify independently before
+  // recording success; retain the pending intent if that lookup fails.
+  return await recoverCustomerReceipt({outbox,scope,readScope,fetcher});
+ }catch{return hold();}
 }
