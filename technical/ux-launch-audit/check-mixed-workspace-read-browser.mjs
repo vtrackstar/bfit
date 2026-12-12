@@ -304,13 +304,14 @@ try{
       const scope={subject:trusted.subject,account:trusted.account};
       const intent={operation:"increment-receipt",account:scope.account,request:"33333333-3333-4333-8333-333333333333",baseRevision:1,baseDigest:"a".repeat(64),nextDigest:"b".repeat(64),sourceDigest:"c".repeat(64)};
       const receipt={status:"receipt-verified",revision:2,digest:intent.nextDigest,releaseAdmission:false};
-      let receiptCalls=0,scopeCalls=0,wrongScope=false;
+      let receiptCalls=0,scopeCalls=0,wrongScope=false,receiptInterrupted=false;
       await page.route("**/bfit/api/customer-auth/receipt-scope",async route=>{
        assert.equal(route.request().method(),"POST");assert.equal(route.request().postData(),null);scopeCalls++;
        await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify({status:"receipt-scope-verified",scope:wrongScope?{...scope,subject:"55555555-5555-4555-8555-555555555555"}:scope,releaseAdmission:false})});
       });
       await page.route("**/bfit/api/customer-service",async route=>{
        receiptCalls++;assert.deepEqual(route.request().postDataJSON(),intent);
+       if(receiptInterrupted)return route.abort("internetdisconnected");
        await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify(receipt)});
       });
       // Enter the actual combined package through its ordinary More menu
@@ -331,8 +332,38 @@ try{
       assert(await recovery.isDisabled());await accountCheck.click();await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check interrupted save"&&!x.disabled));
       wrongScope=true;await recovery.click();await page.getByText("Interrupted save needs review. No save was retried or device records changed.",{exact:true}).waitFor();
       assert.equal(receiptCalls,0);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt:null});
-      wrongScope=false;await recovery.click();await page.getByText("Save receipt verified. Review your saved training before resolving the interrupted save.",{exact:true}).waitFor();
-      assert.equal(receiptCalls,1);assert(scopeCalls>=4);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
+      wrongScope=false;
+      // An in-flight receipt-only read loses its connection after the
+      // independently checked scope. The actual outbox must survive without
+      // automatically sending another request or losing the original intent.
+      receiptInterrupted=true;
+      await recovery.click();await page.getByText("Interrupted save needs review. No save was retried or device records changed.",{exact:true}).waitFor();
+      assert.equal(receiptCalls,1);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt:null});
+      assert.deepEqual(await readGuest(),guestBefore);
+      // Close the review by returning through the existing guest navigation.
+      // Reopen from More, with all module/UI memory replaced by navigation.
+      // This intercepted package case models an interrupted account connection;
+      // actual offline worker installation is covered by the existing guest
+      // browser workflow, not asserted by this case.
+      await Promise.all([page.waitForURL(guestOrigin+guestPrefix+"app/index.html"),page.getByRole("button",{name:"Continue as guest",exact:true}).click()]);
+      await page.getByRole("button",{name:"More",exact:true}).click();
+      await page.getByRole("link",{name:"Account settings",exact:true}).click();
+      await Promise.all([page.waitForURL(guestOrigin+reviewPage),page.getByRole("link",{name:"Open private account review",exact:true}).click()]);
+      await page.getByRole("heading",{name:"Your account",exact:true}).waitFor();
+      await page.evaluate(async scope=>{
+       const {createCustomerReceiptOutbox}=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
+       const q=createCustomerReceiptOutbox(scope);window.readReceiptFixture=()=>q.read();
+      },scope);
+      assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt:null});
+      assert.deepEqual(await readGuest(),guestBefore);
+      assert.equal(receiptCalls,1,"Reopening must not retry any receipt or write");
+      assert(await recovery.isDisabled());await accountCheck.click();
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check interrupted save"&&!x.disabled));
+      assert.equal(receiptCalls,1,"Account check must not retry pending save");
+      receiptInterrupted=false;
+      await recovery.click();await page.getByText("Save receipt verified. Review your saved training before resolving the interrupted save.",{exact:true}).waitFor();
+      assert.equal(receiptCalls,2);assert(scopeCalls>=4);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
+      console.log("BFIT_COMBINED_INTERRUPTED_REVIEW_REOPEN_PASS; connection loss during receipt-only check, guest return and review reopen, durable pending intent, no automatic retry, explicit receipt recovery, exact guest snapshot preserved");
       await accountReview.click();await page.getByText("Save receipt does not match the currently verified training history. The interrupted save remains recorded for review.",{exact:true}).waitFor();
       assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
       // Seed a distinct fictional exact-head receipt through the fixture
@@ -350,6 +381,7 @@ try{
        await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify(matchingReceipt)});
       });
       await recovery.click();await page.getByText("Save receipt verified. Review your saved training before resolving the interrupted save.",{exact:true}).waitFor();
+      assert.equal(receiptCalls,3);
       await accountReview.click();await page.getByText("Save receipt matches verified training history. The interrupted save remains recorded for review.",{exact:true}).waitFor();
       await date.fill("2027-09-01");await review.click();
       await output.getByText("Load: 60 kg",{exact:true}).waitFor();
