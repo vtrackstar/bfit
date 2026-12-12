@@ -1,7 +1,7 @@
 // Independent partition history review. Trusted initial cutover and final head
 // must come from separately verified receipts, not the history packet itself.
 // Replays the deterministic partition mutation codec; not restore authority.
-import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
+import {strict,sha,digest,canonical} from "./customer-edge-native-replay.mjs";
 import {verifyStablePartitionDiary,reviewStablePartitionMutation} from "./customer-partitioned-diary.mjs";
 const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
@@ -20,14 +20,27 @@ export async function reviewPartitionHistory({subject,account,initial,trustedIni
    need(exact(page,["status","revision","digest","generation","after","nextAfter","complete","events","releaseAdmission"])&&page.status==="partition-event-page-ready"&&page.revision===trustedHead.revision&&page.digest===trustedHead.digest&&page.generation===1&&page.after===rev&&page.releaseAdmission===false&&Array.isArray(page.events)&&page.events.length>=1&&page.events.length<=16&&new TextEncoder().encode(JSON.stringify(page)).length<=10485760);
    need(page.nextAfter===rev+page.events.length&&page.nextAfter<=trustedHead.revision&&page.complete===(page.nextAfter===trustedHead.revision));
    for(const e of page.events){
-    need(exact(e,["revision","intent","base_digest","next_digest","fingerprint","body"])&&e.revision===rev+1&&e.base_digest===hash&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string"&&e.intent.startsWith("customer-partition-diary-v3:")&&uid(e.intent.slice("customer-partition-diary-v3:".length))&&!intents.has(e.intent));
-    const b=e.body;need(exact(b,["domain","revision","rootRaw","manifestDigest","actionRaw"])&&b.domain==="customer-partition-diary-v3"&&b.revision===e.revision&&digest(b.manifestDigest)&&await sha(b.rootRaw)===e.next_digest);
-    const action=strict(b.actionRaw);need(JSON.stringify(action)===b.actionRaw);
-    const next=await reviewStablePartitionMutation({subject,...part,trustedManifestDigest:part.manifestDigest,expectedRevision:strict(part.manifestRaw).revision,action});
-    need(next.status==="stable-partition-mutation-reviewed"&&next.manifestDigest===b.manifestDigest);
-    const newRoot={...root,revision:rev+1,nutritionManifestDigest:next.manifestDigest};
+    need(exact(e,["revision","intent","base_digest","next_digest","fingerprint","body"])&&e.revision===rev+1&&e.base_digest===hash&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string");
+    const b=e.body,workout=b?.domain==="customer-partition-workout-add-v3";
+    const prefix=workout?"customer-partition-workout-v3:":"customer-partition-diary-v3:",request=e.intent.slice(prefix.length);
+    need(e.intent.startsWith(prefix)&&uid(request)&&!intents.has(request)&&b.revision===e.revision&&digest(b.manifestDigest)&&await sha(b.rootRaw)===e.next_digest);
+    let next,newRoot;
+    if(workout){
+     need(exact(b,["domain","revision","rootRaw","manifestDigest","key","newBlobDigest","sourceDigest"])&&b.manifestDigest===part.manifestDigest&&digest(b.sourceDigest)&&digest(b.newBlobDigest));
+     const claimed=strict(b.rootRaw),rows=claimed.workouts;
+     need(Array.isArray(rows)&&rows.length===root.workouts.length+1&&canonical(rows)===JSON.stringify(rows)&&await sha(JSON.stringify(rows))===claimed.workoutDigest);
+     const prior=new Map(root.workouts),updated=new Map(rows);
+     need(!prior.has(b.key)&&updated.has(b.key)&&await sha(updated.get(b.key))===b.newBlobDigest&&[...prior].every(([k,v])=>updated.get(k)===v));
+     next=part;newRoot={...root,revision:rev+1,workouts:rows,workoutDigest:claimed.workoutDigest};
+    }else{
+     need(exact(b,["domain","revision","rootRaw","manifestDigest","actionRaw"])&&b.domain==="customer-partition-diary-v3");
+     const action=strict(b.actionRaw);need(JSON.stringify(action)===b.actionRaw);
+     next=await reviewStablePartitionMutation({subject,...part,trustedManifestDigest:part.manifestDigest,expectedRevision:strict(part.manifestRaw).revision,action});
+     need(next.status==="stable-partition-mutation-reviewed"&&next.manifestDigest===b.manifestDigest);
+     newRoot={...root,revision:rev+1,nutritionManifestDigest:next.manifestDigest};
+    }
     need(JSON.stringify(newRoot)===b.rootRaw);
-    root=newRoot;part=next;hash=e.next_digest;rev++;intents.add(e.intent);
+    root=newRoot;part=next;hash=e.next_digest;rev++;intents.add(request);
    }
    pageCount++;
   }
