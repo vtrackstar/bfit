@@ -15,8 +15,15 @@ for(const [path,html] of Object.entries(pages)){
   assert.ok(!html.includes('https://forms.gle/f11PGA7PCUKaxrgq9'),path+' links directly to a closed inquiry form');
 }
 const services=fs.readFileSync('services/index.html','utf8');
-assert.ok(services.includes('href="../coaching/"')&&services.includes('For individual coaching, complete the questionnaire first so I can review fit and availability before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and distinguish one-time checkout from coaching review');
-assert.ok(services.includes('pay through Stripe, then complete your questionnaire.')&&hub.includes('pay through Stripe and complete your questionnaire.'),'Commercial purchase sequence must match Tiiny');
+assert.ok(services.includes('href="../coaching/"')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access');
+const terms=fs.readFileSync('policies/terms/index.html','utf8');
+assert.ok(terms.includes('Email me to arrange your reviews before paying'),'Video schedule-first terms must be reconciled before changing ordering copy');
+for(const [name,page] of [['Hub',hub],['Services',services]]){
+  assert.ok(page.includes('For personalized training, choose a program, pay through Stripe and check your email for the questionnaire.'),name+' program ordering must remain pay then intake');
+  assert.ok(page.includes('For video reviews, email me to agree on a schedule before paying.'),name+' video ordering must remain schedule first');
+  assert.ok(page.includes('For individual coaching, complete the questionnaire first so I can review your goals and availability before you pay.'),name+' coaching must remain inquiry first');
+  assert.doesNotMatch(page,/program or video review[^.]*pay through Stripe/i,name+' must not conflate program and video ordering');
+}
 assert.ok(hub.includes('What’s the difference?')&&hub.includes('Explore personalized services')&&!hub.includes('data-paid-program='),'Hub must remain a concise free-first entry point');
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');

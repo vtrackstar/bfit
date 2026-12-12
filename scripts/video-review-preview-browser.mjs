@@ -56,8 +56,10 @@ try{
   const section=page.locator('#video-reviews');
   await section.waitFor({state:'visible'});
   const purchaseNotice=await page.locator('main .notice').innerText();
-  assert.match(purchaseNotice,/training program or video review and pay through Stripe, then complete your questionnaire/i);
-  assert.match(purchaseNotice,/individual coaching, complete the questionnaire first so I can review fit and availability before you pay/i);
+  assert.match(purchaseNotice,/personalized training, choose a program, pay through Stripe and check your email for the questionnaire/i);
+  assert.match(purchaseNotice,/video reviews, email me to agree on a schedule before paying/i);
+  assert.match(purchaseNotice,/individual coaching, complete the questionnaire first so I can review your goals and availability before you pay/i);
+  assert.doesNotMatch(purchaseNotice,/program or video review[^.]*pay through Stripe/i);
   assert.match(await section.innerText(),/From \$30/);
   const reviewLink=section.getByRole('link',{name:'Explore video reviews'});
   assert.equal(await reviewLink.getAttribute('href'),'https://bfittraining.tiiny.site/#video-reviews');
