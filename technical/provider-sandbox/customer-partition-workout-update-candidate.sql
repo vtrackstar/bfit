@@ -33,7 +33,7 @@ BEGIN
   IF h.generation IS DISTINCT FROM 1 THEN EXIT validate;END IF;
   SELECT * INTO pm FROM bfit_training_candidate.partition_manifest WHERE account_id=p_account AND head_revision=p_base_revision AND head_digest=p_base_digest;
   SELECT (e.body->>'rootRaw')::jsonb INTO prev_root FROM bfit_training_candidate.event e WHERE e.account_id=p_account AND e.revision=p_base_revision AND e.next_digest=p_base_digest
-   AND e.body->>'domain' IN ('customer-partition-cutover-v3','customer-partition-diary-v3','customer-partition-workout-add-v3','customer-partition-workout-update-v3')
+   AND e.body->>'domain' IN ('customer-partition-cutover-v3','customer-partition-diary-v3','customer-partition-workout-add-v3','customer-partition-workout-update-v3','customer-partition-metadata-v3')
    AND encode(sha256(convert_to(e.body->>'rootRaw','UTF8')),'hex')=p_base_digest;
   IF pm.account_id IS NULL OR prev_root IS NULL OR prev_root->>'nutritionManifestDigest' IS DISTINCT FROM pm.digest OR encode(sha256(convert_to(pm.raw,'UTF8')),'hex')<>pm.digest THEN EXIT validate;END IF;
   IF next_root IS DISTINCT FROM (prev_root||jsonb_build_object('revision',next_rev,'workouts',next_root->'workouts','workoutDigest',next_root->>'workoutDigest')) THEN EXIT validate;END IF;
@@ -46,7 +46,7 @@ BEGIN
   fp:=encode(sha256(convert_to(jsonb_build_array(p_account,p_request,sub,(current_setting('request.jwt.claims',true)::jsonb->>'session_id'),p_identity_revision,p_consent_revision,p_epoch,p_base_revision,p_base_digest,p_root_digest,body_value)::text,'UTF8')),'hex');
   IF h.revision=next_rev AND h.digest=p_root_digest AND EXISTS(SELECT 1 FROM bfit_training_candidate.event e WHERE e.account_id=p_account AND e.revision=next_rev AND e.intent=intent_value AND e.base_digest=p_base_digest AND e.next_digest=p_root_digest AND e.fingerprint=fp AND e.body=body_value)
    AND EXISTS(SELECT 1 FROM bfit_training_candidate.partition_manifest m WHERE m.account_id=p_account AND m.head_revision=next_rev AND m.head_digest=p_root_digest AND m.digest=pm.digest AND m.raw=pm.raw) THEN status_value:='replay-noop';EXIT validate;END IF;
-  IF h.revision IS DISTINCT FROM p_base_revision OR h.digest IS DISTINCT FROM p_base_digest OR EXISTS(SELECT 1 FROM bfit_training_candidate.event WHERE account_id=p_account AND intent IN (intent_value,'customer-partition-diary-v3:'||p_request::text,'customer-partition-cutover-v3:'||p_request::text)) THEN EXIT validate;END IF;
+  IF h.revision IS DISTINCT FROM p_base_revision OR h.digest IS DISTINCT FROM p_base_digest OR EXISTS(SELECT 1 FROM bfit_training_candidate.event WHERE account_id=p_account AND intent IN (intent_value,'customer-partition-diary-v3:'||p_request::text,'customer-partition-cutover-v3:'||p_request::text,'customer-partition-metadata-v3:'||p_request::text)) THEN EXIT validate;END IF;
   INSERT INTO bfit_training_candidate.event(account_id,revision,intent,base_digest,next_digest,fingerprint,body) VALUES(p_account,next_rev,intent_value,p_base_digest,p_root_digest,fp,body_value);
   INSERT INTO bfit_training_candidate.partition_manifest(account_id,head_revision,head_digest,digest,raw) VALUES(p_account,next_rev,p_root_digest,pm.digest,pm.raw);
   INSERT INTO bfit_training_candidate.partition_manifest_page(account_id,head_revision,ordinal,digest) SELECT account_id,next_rev,ordinal,digest FROM bfit_training_candidate.partition_manifest_page WHERE account_id=p_account AND head_revision=p_base_revision;
