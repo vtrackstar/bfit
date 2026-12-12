@@ -59,14 +59,15 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
     head.revision!==current.receipt.revision||head.digest!==current.receipt.digest)throw Error("readback mismatch");
   return null;
  });
- return {read,reserve,accept,retire};
+ const matchesScope=s=>exact(s,["subject","account"])&&s.subject===subject&&s.account===account;
+ return {read,reserve,accept,retire,matchesScope};
 }
 // Receipt-only transport, never a write or restore. Caller must establish
 // the current authenticated scope from the server; do not infer it from disk.
 export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=globalThis.fetch}){
  const match=s=>exact(s,["subject","account"])&&s.subject===scope.subject&&s.account===scope.account;
  try{
-  if(!match(await readScope()))return {status:"review-required"};
+  if(!outbox.matchesScope(scope)||!match(await readScope()))return {status:"review-required"};
   const pending=await outbox.read();
   if(!pending)return {status:"empty"};
   if(pending.intent.account!==scope.account)return {status:"review-required"};
