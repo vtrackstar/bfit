@@ -1,3 +1,7 @@
+-- Only the identity revision is additionally required by the private reader.
+GRANT SELECT(revision) ON bfit_account.identity TO bfit_customer_history_reader;
+GRANT SELECT(account_id,epoch) ON bfit_training_candidate.consent TO bfit_customer_history_reader;
+CREATE POLICY export_context_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_customer_history_reader USING (account_id=nullif(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
 -- Dormant private export context discovery. No public API or download grant.
 -- Read only a current authenticated subject's active/paused generation-one head.
 CREATE FUNCTION bfit_account.customer_partition_export_context(p_account uuid)
