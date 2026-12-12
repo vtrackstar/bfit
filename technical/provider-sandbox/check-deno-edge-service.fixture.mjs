@@ -214,6 +214,21 @@ assert.deepEqual(await call(confirmedIncrement),hold);
    headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:peerCookie},body:JSON.stringify(body)}));
  };
  const mark=lanes.length;
+ // Receipt-only recovery must reject altered intent fields independently,
+ // without accessing the writer lane or changing the committed history.
+ for(const altered of [
+  {...nextReceipt,baseRevision:2},
+  {...nextReceipt,baseDigest:"0".repeat(64)},
+  {...nextReceipt,nextDigest:"0".repeat(64)},
+  {...nextReceipt,sourceDigest:"0".repeat(64)},
+  {...nextReceipt,account:claims.sub}
+ ]){
+  const response=await post(altered);
+  assert.equal(response.status,409);
+  assert.deepEqual(await response.json(),hold);
+ }
+ assert(!lanes.slice(mark).includes("writer"));
+ console.log("BFIT_RECOVERY_INTENT_BINDING_PASS; five altered receipt bindings denied; writer unused");
  assert.equal((await post(nextReceipt,false)).status,503);
  assert.equal((await post(confirmedIncrement)).status,409);
  assert.equal((await post({...nextReceipt,request:crypto.randomUUID()})).status,409);
