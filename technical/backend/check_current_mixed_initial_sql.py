@@ -16,6 +16,8 @@ SESSION="88888888-8888-4888-8888-888888888888"
 HOLD={"status":"review-required","releaseAdmission":False}
 SIG="bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean,boolean)"
 RECEIPT="bfit_account.customer_initial_mixed_receipt(uuid,uuid,text,text)"
+HEAD="bfit_account.customer_mixed_history_head(uuid)"
+SNAP="bfit_account.customer_mixed_history_snapshot(uuid,bigint,text)"
 ROOT=Path(__file__).resolve().parents[1]/"provider-sandbox"
 def sha(s):return hashlib.sha256(s.encode()).hexdigest()
 def raw(x):return json.dumps(x,ensure_ascii=False,separators=(",",":"),allow_nan=False)
@@ -60,6 +62,11 @@ def check(db):
         with db.transaction():
             assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
             db.execute((ROOT/"customer-mixed-initial-link-candidate.sql").read_text())
+            db.execute((ROOT/"customer-mixed-initial-history-candidate.sql").read_text())
+            for name in (HEAD,SNAP):
+                for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
+                    assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
+                db.execute("GRANT EXECUTE ON FUNCTION "+name+" TO bfit_customer_history_gateway")
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,SIG))
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway"):
@@ -82,6 +89,13 @@ def check(db):
                 db.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
                 try:return one(db,"SELECT bfit_account.customer_initial_mixed_receipt(%s::uuid,%s::uuid,%s,%s) AS result",a or (account,args[1],p["sourceDigest"],p["digest"]))
                 finally:db.execute("RESET ROLE")
+            def history(which="head",a=None):
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                try:
+                    if which=="head":return one(db,"SELECT bfit_account.customer_mixed_history_head(%s::uuid) AS result",a or (account,))
+                    return one(db,"SELECT bfit_account.customer_mixed_history_snapshot(%s::uuid,%s,%s) AS result",a or (account,1,p["digest"]))
+                finally:db.execute("RESET ROLE")
+            assert history()==HOLD and history("snapshot")==HOLD
             assert receipt()==HOLD
             assert call()==HOLD;empty()
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
@@ -115,17 +129,31 @@ def check(db):
             assert body=={"domain":"customer-mixed-initial-v1","revision":1,"digest":p["digest"],"sourceDigest":p["sourceDigest"],"rows":rows}
             assert one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))==p["digest"]
             assert one(db,"SELECT digest AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))==p["digest"]
+            assert history()=={"status":"head-verified","revision":1,"generation":0,"digest":p["digest"],"releaseAdmission":False}
+            packet=history("snapshot")
+            assert packet["status"]=="snapshot-ready"
+            assert history("snapshot",(account,2,p["digest"]))==HOLD
+            assert history("snapshot",(account,1,"0"*64))==HOLD
+            assert history("head",(str(uuid4()),))==HOLD
+            assert history("snapshot",(str(uuid4()),1,p["digest"]))==HOLD
+            import subprocess
+            result=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=packet,trustedDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=args[1])),text=True,capture_output=True,timeout=15)
+            assert result.returncode==0,"independent mixed history review failed"
+            assert "BFIT_CURRENT_MIXED_HISTORY_INTEGRITY_PASS;" in result.stdout
+            print(result.stdout.strip())
             # Existing workout-only read and receipt lanes cannot reinterpret mixed history.
             assert one(db,"SELECT bfit_account.customer_history_head(%s::uuid) AS result",(account,))==HOLD
             assert one(db,"SELECT bfit_account.customer_initial_native_receipt(%s::uuid,%s::uuid,%s) AS result",(account,args[1],p["digest"]))==HOLD
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
             assert call()==HOLD;assert receipt()==HOLD
+            assert history()==HOLD and history("snapshot")==HOLD
             raise Rollback()
     except Rollback:pass
     assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(SIG,))
-    assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(RECEIPT,))
+    for name in (RECEIPT,HEAD,SNAP):
+        assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(name,))
     print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; exact read-only receipt recovery; replay; old reader isolation; rollback only; hosted=false")
 def main():
     guard()
