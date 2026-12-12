@@ -224,10 +224,43 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const conflict=await reviewMixedReconciliation(argsFor(left,conflicting));assert.equal(conflict.status,"review-required");assert.equal(conflict.conflictCount,1);
     const missing=snap(ordered([...native.filter(([k])=>k!==priorNative[0][0]),target]),2);
     const valid=argsFor(left,right);
-    const failures=[argsFor(left,missing),argsFor({...left,revision:1},right),{...valid,receipt:{...receipt,baseDigest:"0".repeat(64)}},{...valid,receipt:{...receipt,account:sqlSubject}},{...valid,consent:{...valid.consent,explicitNutrition:false}},{...valid,consent:{...valid.consent,explicitTraining:false}},{...valid,reviewBranch:async()=>false},{...valid,reviewCandidate:async()=>false},{...valid,readCurrentLocal:async()=>conflicting},{...valid,readCurrentRemote:async()=>base},{...valid,readCurrentContext:async()=>({...sqlContext,sessionEpoch:sqlContext.sessionEpoch+1})},{...valid,readCurrentContext:async()=>({...sqlContext,deletionPending:true})}];
+    const failures=[argsFor(left,missing),argsFor({...left,revision:1},right),argsFor({...base,revision:2},right),{...valid,receipt:{...receipt,baseDigest:"0".repeat(64)}},{...valid,receipt:{...receipt,account:sqlSubject}},{...valid,consent:{...valid.consent,explicitNutrition:false}},{...valid,consent:{...valid.consent,explicitTraining:false}},{...valid,reviewBranch:async()=>false},{...valid,reviewCandidate:async()=>false},{...valid,readCurrentLocal:async()=>conflicting},{...valid,readCurrentRemote:async()=>base},{...valid,readCurrentContext:async()=>({...sqlContext,sessionEpoch:sqlContext.sessionEpoch+1})},{...valid,readCurrentContext:async()=>({...sqlContext,deletionPending:true})}];
     for(const args of failures){const r=await reviewMixedReconciliation(args);assert.equal(r.status,"review-required");for(const k of ["uploadAuthorized","applyAuthorized","restoreAuthorized","releaseAdmission"])assert.equal(r[k],false);}
     assert.deepEqual(await getSnapshot(p),subsequent);
     console.log("BFIT_CURRENT_MIXED_RECONCILIATION_PASS; actual browser-derived branches; disjoint candidate, same-row conflict; denials="+(failures.length+1)+"; no apply");
+    // A second isolated native guest device contributes its own actual diary
+    // entry. Keep both device-local authorities intact; account-mapped branch
+    // replay is review-only, not restoration or synchronized storage.
+    const peerContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+    try{
+     await peerContext.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(new URL("/bfit/app/",p.url()).href))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+     const peer=await peerContext.newPage();peer.setDefaultTimeout(15000);
+     await setup(peer);await go(peer,"nutrition/full-session-preview.html");
+     const peerDiary=peer.frameLocator("#diary-frame");
+     await peerDiary.locator("#mode").selectOption("search");await peerDiary.locator("#query").fill("banana");
+     await peerDiary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+     await peerDiary.locator("#food-unit").selectOption("g");await peerDiary.locator("#food-amount").fill("200");await peerDiary.locator("#save-entry").click();
+     await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+     const peerBefore=await getSnapshot(peer),peerFood=peerBefore.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));
+     assert(peerFood&&peerFood[0]!==foodRow[0],"separate native device namespace");
+     const peerBundle=await peer.evaluate(async ([key,value])=>(await import("/bfit/app/nutrition/nutrition-authority-bridge.mjs")).validateNutritionRow(key,value),peerFood);
+     assert.equal(peerBundle.nutrition.diary.entries.length,1);
+     const independentEntry=peerBundle.nutrition.diary.entries[0];
+     const peerMapped=await replayDiary(bundle,sqlSubject,independentEntry);
+     const peerBranch=snap(ordered([...priorNative,[target[0],JSON.stringify(peerMapped)]]),2);
+     const peerCombined=snap(ordered([...native,[target[0],JSON.stringify(peerMapped)]]),3);
+     const peerCandidate=async ({subject:who,raw:body,digest:hash})=>who===sqlSubject&&hash===digest(body)&&[peerBranch,peerCombined].some(s=>s.raw===body);
+     const disjoint=await reviewMixedReconciliation({...argsFor(peerBranch,right),reviewCandidate:peerCandidate});
+     assert.equal(disjoint.status,"mixed-reconciliation-reviewed");assert.equal(disjoint.candidateDigest,peerCombined.digest);
+     const collision=await reviewMixedReconciliation({...argsFor(left,peerBranch),reviewCandidate:peerCandidate});
+     assert.equal(collision.status,"review-required");assert.equal(collision.conflictCount,1);
+     await peerContext.setOffline(true);assert.deepEqual(await getSnapshot(peer),peerBefore);
+     await peerContext.setOffline(false);await peer.reload();
+     await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+     assert.deepEqual(await getSnapshot(peer),peerBefore);
+     assert.deepEqual(await getSnapshot(p),subsequent);
+     console.log("BFIT_TWO_NATIVE_GUEST_MIXED_REVIEW_PASS; independent browser nutrition input; disjoint branch review; divergent diary held; offline reconnect; both local snapshots preserved; no apply");
+    }finally{await peerContext.close();}
 
     const extraProgram=cases.find(c=>c.id==="first-pistol-squat");assert(extraProgram&&!addedRows.has(extraProgram.key));
     await extraProgram.run(p);

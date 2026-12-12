@@ -24,13 +24,16 @@ export async function reviewMixedReconciliation({context,base,local,remote,recei
  try{
   if(![reviewBranch,reviewCandidate,readCurrentContext,readCurrentLocal,readCurrentRemote].every(x=>typeof x==="function"))return hold();
   const binding=fence(context),subject=binding.subject;
+  // Capture the review inputs before yielding to hashing or native review.
+  // Later caller mutations cannot rewrite the consent or baseline binding.
+  receipt=structuredClone(receipt);consent=structuredClone(consent);
   const [b,l,r]=[base,local,remote].map(x=>structuredClone(x));
   const [bm,lm,rm]=await Promise.all([b,l,r].map(s=>snapshot(s,subject)));
   // Receipt comes from trusted verified baseline storage, never request data.
   if(!exact(receipt,["subject","account","baseRevision","baseDigest"])||receipt.subject!==subject||receipt.account!==binding.account||receipt.baseRevision!==b.revision||receipt.baseDigest!==b.digest)return hold();
   if(!exact(consent,[...Object.keys(binding),"baseDigest","localDigest","remoteDigest","explicitTraining","explicitNutrition"])||Object.keys(binding).some(k=>consent[k]!==binding[k])||consent.baseDigest!==b.digest||consent.localDigest!==l.digest||consent.remoteDigest!==r.digest||consent.explicitTraining!==true||consent.explicitNutrition!==true)return hold();
   // Local and remote revisions are branch-specific, not interchangeable.
-  for(const s of [l,r])if(s.revision<b.revision||s.revision===b.revision&&s.digest!==b.digest)return hold();
+  for(const s of [l,r])if(s.revision<b.revision||(s.revision===b.revision)!==(s.digest===b.digest))return hold();
   const proposed=[],conflicts=[],keys=[...new Set([...bm.keys(),...lm.keys(),...rm.keys()])].sort();
   for(const k of keys){
    const old=bm.get(k),left=lm.get(k),right=rm.get(k);
