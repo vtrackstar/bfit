@@ -38,5 +38,5 @@ jobs:
         run: |
           umask 077
           export BFIT_FIXTURE_TLS_KEY="$RUNNER_TEMP/bfit-loopback.key" BFIT_FIXTURE_TLS_CERT="$RUNNER_TEMP/bfit-loopback.crt"
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout "$BFIT_FIXTURE_TLS_KEY" -out "$BFIT_FIXTURE_TLS_CERT" 2>/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=bfit-app.trainwithbfit.workers.dev' -addext 'subjectAltName=DNS:bfit-app.trainwithbfit.workers.dev' -keyout "$BFIT_FIXTURE_TLS_KEY" -out "$BFIT_FIXTURE_TLS_CERT" 2>/dev/null
           node technical/provider-sandbox/check-owner-pilot-guest-browser.mjs
