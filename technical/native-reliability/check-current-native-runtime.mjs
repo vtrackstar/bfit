@@ -166,11 +166,11 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const migrationFence={account:sqlAccount,subject:sqlSubject,headRevision:1,headDigest:digest(raw),sessionEpoch:sqlContext.sessionEpoch,legacyWritesBlocked:true,partitionWritesBlocked:true};
     // Fictional trusted adapters bound to independently observed browser
     // evidence only; this is not a claim of an actual DB write fence.
-    const cutoverArgs={context:sqlContext,head:migrationHead,shadow:migrationShadow,consent:migrationConsent,reviewLegacyHistory:async h=>h.raw===raw&&h.digest===digest(raw)&&confirmed.status==="mixed-link-reviewed",reviewNative:async ({subject,raw:body,digest:hash})=>subject===sqlSubject&&hash===digest(body)&&body===JSON.stringify(JSON.parse(raw).filter(([k])=>k!==target[0])),readCurrentContext:async()=>sqlContext,readCurrentHead:async()=>migrationHead,readCurrentShadow:async()=>migrationShadow,readWriteFence:async()=>migrationFence};
-    const result=await reviewPartitionCutover(cutoverArgs);
-    assert.equal(result.status,"partition-cutover-reviewed");
-    assert.equal(result.nextRevision,2);
-    assert.equal(result.cutoverAuthorized,false);
+    const cutoverArgs={context:sqlContext,head:migrationHead,shadow:migrationShadow,consent:migrationConsent,reviewLegacyHistory:async h=>h.raw===raw&&h.digest===digest(raw)&&confirmed.status==="mixed-link-evidence-reviewed",reviewNative:async ({subject,raw:body,digest:hash})=>subject===sqlSubject&&hash===digest(body)&&body===JSON.stringify(JSON.parse(raw).filter(([k])=>k!==target[0])),readCurrentContext:async()=>sqlContext,readCurrentHead:async()=>migrationHead,readCurrentShadow:async()=>migrationShadow,readWriteFence:async()=>migrationFence};
+    const cutoverResult=await reviewPartitionCutover(cutoverArgs);
+    assert.equal(cutoverResult.status,"partition-cutover-reviewed");
+    assert.equal(cutoverResult.nextRevision,2);
+    assert.equal(cutoverResult.cutoverAuthorized,false);
     for(const bad of [{...cutoverArgs,consent:{...migrationConsent,explicitPartitionConversion:false}},{...cutoverArgs,reviewLegacyHistory:async()=>false},{...cutoverArgs,reviewNative:async()=>false},{...cutoverArgs,readWriteFence:async()=>({...migrationFence,legacyWritesBlocked:false})},{...cutoverArgs,readCurrentHead:async()=>({...migrationHead,revision:2})},{...cutoverArgs,readCurrentShadow:async()=>({...migrationShadow,manifestDigest:"0".repeat(64)})},{...cutoverArgs,readCurrentContext:async()=>({...sqlContext,deletionPending:true})},{...cutoverArgs,shadow:{...migrationShadow,pages:[]}}]){
      const denied=await reviewPartitionCutover(bad);assert.equal(denied.status,"review-required");assert.equal(denied.cutoverAuthorized,false);
     }
