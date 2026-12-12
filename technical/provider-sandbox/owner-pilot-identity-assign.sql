@@ -6,11 +6,11 @@
 \getenv owner_email BFIT_OWNER_PILOT_EMAIL
 \if :{?owner_subject}
 \else
-\quit 3
+DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
 \endif
 \if :{?owner_email}
 \else
-\quit 3
+DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
 \endif
 BEGIN;
 SELECT singleton FROM bfit_account.customer_release_gate WHERE singleton FOR UPDATE;
@@ -38,9 +38,9 @@ WITH eligible AS (
  \echo BFIT_OWNER_SUBJECT_ASSIGNED; both admission switches remain disabled
  \else
  ROLLBACK;
- \quit 3
+ DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
  \endif
 \else
  ROLLBACK;
- \quit 3
+ DO $ BEGIN RAISE EXCEPTION 'Owner pilot guard rejected operation'; END $;
 \endif
