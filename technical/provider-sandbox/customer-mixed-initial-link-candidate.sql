@@ -91,3 +91,43 @@ $link$;
 ALTER FUNCTION bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean,boolean) OWNER TO bfit_training_linker;
 REVOKE ALL ON FUNCTION bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean,boolean) FROM PUBLIC,anon,authenticated,service_role,authenticator;
 -- No execution grant to any API or new application role.
+
+-- Separate SELECT-only recovery function for the exact initial mixed commit.
+-- Deliberately holds after later revisions until mixed replay is qualified.
+-- No raw record return; no retry/write/restore authority.
+GRANT EXECUTE ON FUNCTION bfit_account.customer_canonical_native(text),bfit_account.customer_canonical_mixed_initial(text,uuid) TO bfit_customer_receipt_reader;
+CREATE FUNCTION bfit_account.customer_initial_mixed_receipt(p_account uuid,p_request uuid,p_source_digest text,p_digest text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $receipt$
+DECLARE sub uuid; body_value jsonb; raw text; result jsonb;
+ hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
+BEGIN
+ IF p_account IS NULL OR p_request IS NULL OR coalesce(p_digest,'') !~ '^[a-f0-9]{64}$' OR coalesce(p_source_digest,'') !~ '^[a-f0-9]{64}$'
+ OR coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' THEN RETURN hold;END IF;
+ sub:=bfit_account.customer_session_subject();IF sub IS NULL THEN RETURN hold;END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_account::text,58241029));
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
+ PERFORM set_config('bfit.training_subject',sub::text,true);
+ PERFORM set_config('bfit.training_account',p_account::text,true);
+ SELECT a.body INTO body_value
+ FROM bfit_training_candidate.initial_receipt r JOIN bfit_training_candidate.anchor a ON a.account_id=r.account_id AND a.revision=r.revision
+ JOIN bfit_training_candidate.head h ON h.account_id=r.account_id JOIN bfit_account.identity i ON i.account_id=r.account_id
+ WHERE r.account_id=p_account AND i.auth_subject=sub AND i.lifecycle IN ('active','paused')
+ AND r.intent='customer-mixed-link-v1:'||p_request::text AND r.revision=1 AND r.digest=p_digest AND r.fingerprint ~ '^[a-f0-9]{64}$'
+ AND a.revision=1 AND a.digest=p_digest AND a.body->>'domain'='customer-mixed-initial-v1'
+ AND a.body->'revision'='1'::jsonb AND a.body->>'digest'=p_digest AND a.body->>'sourceDigest'=p_source_digest
+ AND jsonb_typeof(a.body->'rows')='array' AND h.generation=0 AND h.revision=1 AND h.digest=p_digest;
+ IF body_value IS NOT NULL THEN
+  SELECT '['||string_agg('['||to_json(x->>0)::text||','||to_json(x->>1)::text||']',',' ORDER BY ord)||']' INTO raw
+  FROM jsonb_array_elements(body_value->'rows') WITH ORDINALITY AS a(x,ord);
+  IF raw IS NOT NULL AND bfit_account.customer_canonical_mixed_initial(raw,sub)=raw AND encode(sha256(convert_to(raw,'UTF8')),'hex')=p_digest THEN
+   result:=jsonb_build_object('status','receipt-verified','revision',1,'digest',p_digest,'releaseAdmission',false);
+  END IF;
+ END IF;
+ PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
+ RETURN coalesce(result,hold);
+END;
+$receipt$;
+ALTER FUNCTION bfit_account.customer_initial_mixed_receipt(uuid,uuid,text,text) OWNER TO bfit_customer_receipt_reader;
+REVOKE ALL ON FUNCTION bfit_account.customer_initial_mixed_receipt(uuid,uuid,text,text) FROM PUBLIC,anon,authenticated,service_role,authenticator;
+-- No gateway execution grant until the isolated qualification passes.
