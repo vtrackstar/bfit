@@ -381,7 +381,7 @@ def check(db):
                             generated_mutations=subprocess.run(["node",str(ROOT/"check-customer-partition-mutations.fixture.mjs")],input=raw(dict(subject=SUBJECT,cutover=cut,pages=parts[0]["pages"],expectedNextFood=dict(nr)[food[0][0]],entry=json.loads(delta["entryRaw"]))),text=True,capture_output=True,timeout=30)
                             assert generated_mutations.returncode==0,"native-reviewed partition mutation generation failed"
                             mutations=json.loads(generated_mutations.stdout)
-                            assert len(mutations)==3
+                            assert len(mutations)==6
                             mutation_stmt="SELECT bfit_account.customer_mutate_partition_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
                             def mutate(a):
                                 db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
@@ -394,12 +394,30 @@ def check(db):
                                 finally:db.execute("RESET ROLE")
                             assert current_read(2,cut["rootDigest"],cut["manifestDigest"])["rootRaw"]==cut["rootRaw"]
                             stored_pages=set(d for d,_ in parts[0]["pages"])
+                            tested_unrelated=0
+                            previous_manifest=json.loads(cut["manifestRaw"])
                             for item in mutations:
                                 request=str(uuid4())
                                 ma=(account,request,p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],item["baseRevision"],item["baseDigest"],item["manifestRaw"],item["manifestDigest"],Jsonb(item["newPages"]),item["rootRaw"],item["rootDigest"],item["actionRaw"],True,True)
                                 assert mutate(ma[:-1]+(False,))==HOLD
                                 assert mutate(ma[:6]+("0"*64,)+ma[7:])==HOLD
                                 assert mutate(ma[:12]+("{}",True,True))==HOLD
+                                next_manifest=json.loads(item["manifestRaw"])
+                                old_descriptors={d["digest"]:d for d in previous_manifest["pages"]}
+                                retained=[d for d in next_manifest["pages"] if d["digest"] in old_descriptors and d==old_descriptors[d["digest"]]]
+                                if retained:
+                                    # Attempt to silently drop a retained page and recompute
+                                    # the manifest/root digests. No valid scoped mutation can
+                                    # lose unrelated records even with internally matching hashes.
+                                    bad_manifest=json.loads(item["manifestRaw"])
+                                    bad_manifest["pages"].remove(retained[0])
+                                    bad_raw=raw(bad_manifest);bad_digest=sha(bad_raw)
+                                    bad_root=json.loads(item["rootRaw"]);bad_root["nutritionManifestDigest"]=bad_digest
+                                    bad_root_raw=raw(bad_root)
+                                    assert mutate(ma[:7]+(bad_raw,bad_digest,ma[9],bad_root_raw,sha(bad_root_raw),*ma[12:]))==HOLD
+                                    tested_unrelated+=1
+                                previous_manifest=next_manifest
+
                                 db.execute("CREATE TRIGGER bfit_mutation_fault BEFORE UPDATE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
                                 try:
                                     with db.transaction():
@@ -427,7 +445,8 @@ def check(db):
                                 stored_pages.update(d for d,_ in item["newPages"])
                                 assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(len(stored_pages),account))
                                 assert append()==HOLD and compact_write()==HOLD
-                            assert rev==5 and read_root()==HOLD
+                            assert rev==8 and read_root()==HOLD
+                            assert tested_unrelated>=1
                             print("BFIT_PARTITION_MUTATION_SQL_PASS; actual add, native cross-month edit/delete; immutable pages; exact history; duplicate, stale and fault rollback; isolated only")
                             raise CutoverRollback()
                     except CutoverRollback:pass
