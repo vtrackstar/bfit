@@ -1,0 +1,52 @@
+name: Nutrition USDA acquisition probe
+on:
+  push:
+    branches: [audit/nutrition-framework-ecas-137]
+    paths: ['.github/workflows/nutrition-usda-acquisition-probe.yml']
+permissions:
+  contents: read
+jobs:
+  official-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Review current Foundation exact food identities and energy methods
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          export WORK="$work"
+          export URL='https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip'
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 45 --max-filesize 16777216 --output "$work/source.zip" "$URL"
+          python3 - <<'PY'
+          import hashlib,json,os,csv,io,re
+          from pathlib import Path
+          from zipfile import ZipFile
+          work=Path(os.environ['WORK'])
+          path=work/'source.zip'
+          assert path.stat().st_size<=16*1024*1024
+          digest=hashlib.sha256(path.read_bytes()).hexdigest()
+          print('FOUNDATION_ARCHIVE_RECEIVED',path.stat().st_size,digest)
+          assert digest=='c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a'
+          # Exact IDs and descriptions observed in discovery run 48862655725.
+          # General Atwater (2047) chosen consistently for this review, retain other energy rows.
+          chosen=[[1105073,"Bananas, overripe, raw","raw"],[1105314,"Bananas, ripe and slightly ripe, raw","raw"],[1750339,"Apples, red delicious, with skin, raw","raw"],[1750340,"Apples, fuji, with skin, raw","raw"],[1750341,"Apples, gala, with skin, raw","raw"],[1750342,"Apples, granny smith, with skin, raw","raw"],[1750343,"Apples, honeycrisp, with skin, raw","raw"],[1999632,"Spinach, baby","raw"],[1999633,"Spinach, mature","raw"],[2258586,"Carrots, mature, raw","raw"],[2258587,"Carrots, baby, raw","raw"],[2346409,"Strawberries, raw","raw"],[2346411,"Blueberries, raw","raw"],[2346396,"Oats, whole grain, rolled, old fashioned","as-sold"],[2346397,"Oats, whole grain, steel cut","as-sold"],[2512380,"Rice, brown, long grain, unenriched, raw","raw"],[2512381,"Rice, white, long grain, unenriched, raw","raw"],[2644283,"Lentils, dry","as-sold"],[2644285,"Beans, black, canned, sodium added, drained and rinsed","prepared"],[2646170,"Chicken, breast, boneless, skinless, raw","raw"],[2646171,"Chicken, thigh, boneless, skinless, raw","raw"],[2684440,"Fish, salmon, sockeye, wild caught, raw","raw"],[2684441,"Fish, salmon, Atlantic, farm raised, raw","raw"],[2710824,"Avocado, Hass, peeled, raw","raw"],[2779250,"Rice, white, puffed","as-sold"],[2779255,"Chickpeas, puffed","as-sold"]]
+          manifest={'sha256':digest,'sourceUrl':os.environ['URL'],'releaseMonth':'2026-10','records':[{'fdcId':fid,'description':name,'state':state,'energyNutrientId':2047} for fid,name,state in chosen]}
+          (work/'manifest.json').write_text(json.dumps(manifest))
+          PY
+          python3 technical/nutrition/usda-csv-extract.py "$work/source.zip" "$work/manifest.json" "$work/extracted.json"
+          node technical/nutrition/usda-csv-stage.mjs "$work/extracted.json" "$work/staged.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          data=json.loads((Path(os.environ['WORK'])/'staged.json').read_text())
+          assert data['releaseAdmission'] is False and len(data['records'])==26
+          print('FOUNDATION_BATCH_COUNT',len(data['records']))
+          for record in data['records']:
+              fid=int(record['food']['id'].split('-')[1])
+              print('FOUNDATION_HELD_RECORD',json.dumps({'record':record,'evidence':[e for e in data['evidence'] if e['fdcId']==fid]},ensure_ascii=True,separators=(',',':')))
+          PY

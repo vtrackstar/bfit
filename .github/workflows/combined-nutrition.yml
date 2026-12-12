@@ -1,0 +1,110 @@
+name: Combined nutrition application diagnostic
+on:
+  pull_request:
+    paths:
+      - 'technical/nutrition/**'
+      - '.github/workflows/combined-nutrition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restricted-access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Verify restricted asset server admission and denial
+        run: |
+          node technical/nutrition/restricted-asset-handler.test.mjs
+          node technical/nutrition/check-restricted-release-rollback.mjs
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BFIT_LOCAL_FIRST: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fa1f16327f09442633daaa645ceefe1af47c0f62
+          path: upstream-app
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: upstream-app/main-source
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: upstream-app/paid-source
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 04660120a742fec25543dc5a8e0d53f3d0926110
+          path: upstream-app/5k-source
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: upstream-app/offline-source
+          persist-credentials: false
+      - name: Build existing nine-routine baseline
+        working-directory: upstream-app
+        run: |
+          set -euo pipefail
+          for step in assemble-local-app build-production-authority build-production-writer build-handoff-guarded-writer build-controller-integration build-migration-screen build-exact-route-transition build-common-safety-center build-transactional-guide-education build-transactional-glutes build-transactional-mobility build-transactional-conditioning build-transactional-remaining-routines build-consolidated-app-audit; do
+            node "technical/native-reliability/$step.mjs"
+          done
+          node technical/native-reliability/check-local-package-seal.mjs consolidated-app-audit
+      - name: Build nutrition extension and verify exact seal
+        run: |
+          node technical/nutrition/usda-live-test-review.mjs --fixture
+          node technical/nutrition/build-consolidated-nutrition.mjs upstream-app/consolidated-app-audit
+          node upstream-app/technical/native-reliability/check-local-package-seal.mjs consolidated-nutrition-rehearsal
+          node technical/nutrition/check-combined-resource-budget.mjs
+          rm technical/nutrition/.usda-device-test-only.json
+      - name: Install locked three-engine test toolchain
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium firefox webkit
+      - name: Exercise sealed combined nutrition and training routes
+        run: |
+          for engine in chromium firefox webkit; do BFIT_BROWSER=$engine node technical/nutrition/check-consolidated-nutrition-browser.mjs; done
+      - name: Exercise real disconnected nutrition in existing training cohort
+        run: |
+          failed=0
+          for engine in chromium firefox webkit; do BFIT_BROWSER=$engine node technical/nutrition/check-combined-nutrition-offline-browser.mjs || failed=1; done
+          exit "$failed"
+      - name: Retain qualified diagnostic package (not a deployment)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-combined-nutrition-diagnostic
+          path: consolidated-nutrition-rehearsal/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Assemble qualified local desktop test handoff
+        run: |
+          mkdir -p local-device-test/application
+          cp -R consolidated-nutrition-rehearsal/. local-device-test/application/
+          cp technical/nutrition/local-device-rehearsal.mjs local-device-test/
+          cp upstream-app/technical/native-reliability/training-offline-worker-diagnostic.js local-device-test/
+          printf '%s\n' 'Requires Node.js 22 or newer. Extract the entire ZIP, open a terminal in the extracted folder, and run node local-device-rehearsal.mjs. Open http://127.0.0.1:8765. Use fictional records only. Select Prepare offline test before opening training and nutrition. Ctrl+C stops the local server. Do not expose or tunnel this listener. This is not a phone installation, account service or production build.' > local-device-test/START-HERE.txt
+      - name: Retain qualified local desktop test handoff
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-local-desktop-device-test
+          path: local-device-test/
+          if-no-files-found: error
+          retention-days: 7

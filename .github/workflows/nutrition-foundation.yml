@@ -1,0 +1,124 @@
+name: Nutrition foundation
+on:
+  pull_request:
+    paths:
+      - 'technical/nutrition/**'
+      - '.github/workflows/nutrition-foundation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check synthetic nutrition contract
+        run: |
+          node --version
+          node --check technical/nutrition/nutrition-core.mjs
+          node technical/nutrition/nutrition-core.test.mjs
+          node --check technical/nutrition/legacy-food-review.mjs
+          node technical/nutrition/legacy-food-review.test.mjs
+          node --check technical/nutrition/diary-core.mjs
+          node technical/nutrition/diary-core.test.mjs
+          node --check technical/nutrition/diary-preview.mjs
+          node technical/nutrition/diary-storage-contract.test.mjs
+          node technical/nutrition/nutrition-habits.test.mjs
+          node technical/nutrition/habit-core.test.mjs
+          node --check technical/nutrition/habit-preview.mjs
+          node technical/nutrition/diary-history.test.mjs
+          node technical/nutrition/nutrition-local-adapter.test.mjs
+          node technical/nutrition/nutrition-authority-bridge.test.mjs
+          node technical/nutrition/persistent-session.test.mjs
+          node technical/nutrition/shared-session.test.mjs
+          node technical/nutrition/nutrition-backup-review.test.mjs
+          node technical/nutrition/nutrition-recovery-review.test.mjs
+          node technical/nutrition/nutrition-owner-export.test.mjs
+          node technical/nutrition/offline-preview-inventory.test.mjs
+          node technical/nutrition/assembled-package-preflight.mjs
+          node technical/nutrition/nutrition-resource-probe.mjs
+          node technical/nutrition/compact-history-candidate.test.mjs
+          node technical/nutrition/coach-share-review.test.mjs
+          node technical/nutrition/reminder-consent-review.test.mjs
+          node technical/nutrition/reminder-schedule-review.test.mjs
+          node technical/nutrition/usda-staging.test.mjs
+          node technical/nutrition/usda-extraction-evidence.test.mjs
+          node technical/nutrition/usda-portion-review.test.mjs
+          python3 technical/nutrition/usda-csv-extract.test.py
+          node --check technical/nutrition/usda-csv-stage.mjs
+          node technical/nutrition/food-search.test.mjs
+          node technical/nutrition/historical-restaurant-review.test.mjs
+          node technical/nutrition/historical-generic-review.test.mjs
+          node technical/nutrition/catalog-review-plan.test.mjs
+          node technical/nutrition/catalog-composition-review.test.mjs
+          node technical/nutrition/usda-live-test-review.mjs
+          node --check technical/nutrition/coach-share-preview.mjs
+          node --check technical/nutrition/reminder-settings-preview.mjs
+  browser-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Read pinned upstream common authority for isolated compatibility test
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fa1f16327f09442633daaa645ceefe1af47c0f62
+          path: .qa-upstream
+          persist-credentials: false
+          sparse-checkout: |
+            technical/native-reliability/common-transaction.fixture.mjs
+            technical/app-integration/training-sync-contract.mjs
+            technical/backend/privacy_review.py
+            technical/backend/private_http.py
+            technical/backend/account_deletion_review.py
+          sparse-checkout-cone-mode: false
+      - name: Read exact previous nutrition storage reader for compatibility test
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: daa1062b8d29b5f5652b01e2ff43b65cbdfe7d4b
+          path: .qa-legacy-nutrition
+          persist-credentials: false
+          sparse-checkout: |
+            technical/nutrition/diary-storage-contract.mjs
+            technical/nutrition/diary-core.mjs
+            technical/nutrition/nutrition-core.mjs
+          sparse-checkout-cone-mode: false
+      - name: Read exact existing reminder policy
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: cec7ec76f6ca2d2371298c744863f27ea0376c92
+          path: .qa-reminder
+          persist-credentials: false
+          sparse-checkout: |
+            technical/habit-coaching/reminder-policy.mjs
+          sparse-checkout-cone-mode: false
+      - name: Install existing locked browser test toolchain
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Test nutrition preview
+        run: |
+          node technical/nutrition/diary-browser.test.mjs
+          node technical/nutrition/habit-browser.test.mjs
+          node technical/nutrition/coach-share-browser.test.mjs
+          node technical/nutrition/reminder-settings-browser.test.mjs
+          node technical/nutrition/nutrition-navigation-browser.test.mjs
+          node technical/nutrition/shared-session-browser.test.mjs
+          node technical/nutrition/full-session-browser.test.mjs
+          node technical/nutrition/usda-live-test-review.mjs --fixture
+          node technical/nutrition/common-authority-browser.test.mjs
+          rm technical/nutrition/.usda-device-test-only.json
+          node technical/nutrition/nutrition-sync-review.test.mjs
+          node technical/nutrition/reminder-policy-integration-review.test.mjs
+          node technical/nutrition/legacy-reader-compatibility.test.mjs
+          python3 technical/nutrition/nutrition_lifecycle_review_test.py
