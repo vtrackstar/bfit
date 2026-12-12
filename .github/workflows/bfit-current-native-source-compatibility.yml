@@ -5,6 +5,8 @@ on:
     paths:
       - 'technical/provider-sandbox/check-current-native-source-compatibility.mjs'
       - 'technical/native-reliability/check-current-native-runtime.mjs'
+      - 'technical/provider-sandbox/customer-mixed-guest-source-review.mjs'
+      - 'technical/provider-sandbox/customer-native-source-subset-review.mjs'
       - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
       - 'technical/provider-sandbox/build-portable-native-review.mjs'
       - 'technical/provider-sandbox/build-request-clock-native-review-candidate.mjs'
