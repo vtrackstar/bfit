@@ -16,7 +16,9 @@ const mime={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=
 const flow="b".repeat(64),session="c".repeat(64);
 const cookie=(name,value,age)=>"__Host-bfit-"+name+"="+value+"; Max-Age="+age+"; Path=/; Secure; HttpOnly; SameSite=Lax";
 const failures=[];
-for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
+const serviceWorkerMode=process.env.BFIT_TEST_ACTIVE_SERVICE_WORKER==="1";
+const engines=serviceWorkerMode?{chromium}:{chromium,firefox,webkit};
+for(const [engine,type] of Object.entries(engines)){
  let browser,ctx,server,tunnel;
  const sockets=new Set();
  const calls=[],errors=[],foreign=[],requests=[];
@@ -88,8 +90,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    peer.once("connect",()=>{client.write("HTTP/1.1 200 Connection Established\r\n\r\n");if(head.length)peer.write(head);client.pipe(peer);peer.pipe(client);});
   });
   tunnel.listen(0,"127.0.0.1");await once(tunnel,"listening");
-  browser=await type.launch({proxy:{server:"http://127.0.0.1:"+tunnel.address().port}});
-  ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",acceptDownloads:true,ignoreHTTPSErrors:true});
+  browser=await type.launch({proxy:{server:"http://127.0.0.1:"+tunnel.address().port},...(serviceWorkerMode?{args:["--ignore-certificate-errors"]}:{})});
+  ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:serviceWorkerMode?"allow":"block",acceptDownloads:true,ignoreHTTPSErrors:true});
   ctx.on("request",r=>{if(new URL(r.url()).origin!==origin)foreign.push(new URL(r.url()).origin);});
   const p=await ctx.newPage();p.on("pageerror",e=>errors.push(e.message));
   const goto=path=>p.goto(origin+base+path);
@@ -97,6 +99,16 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   const first=await goto("app/index.html#today");
   assert.equal(first.status(),200,"Exact guest index must load through fixture tunnel");
   assert.equal(await p.evaluate(()=>location.origin),origin);
+  if(serviceWorkerMode){
+   await p.waitForFunction(()=>navigator.serviceWorker.getRegistrations().then(rs=>rs.some(r=>r.active)),{},{timeout:30000});
+   await p.reload();
+   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   console.log("Active service worker controls verified guest app");
+  }
+  const assertNoCachedAccount=async()=>{
+   const cached=await p.evaluate(async()=>{const out=[];for(const name of await caches.keys()){const cache=await caches.open(name);for(const req of await cache.keys()){const u=new URL(req.url);if(u.pathname.startsWith("/bfit/api/")||u.pathname==="/bfit/app/app/account.html")out.push(u.pathname);}}return out;});
+   assert.deepEqual(cached,[],"Account routes must never persist in offline asset caches");
+  };
   await p.getByRole("checkbox",{name:/starting fresh/i}).check();
   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
   await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
@@ -127,6 +139,7 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("status").filter({hasText:"Signed in."}).waitFor();
   assert(await p.getByText("Cloud synchronization is disabled.").isVisible());
   assert.deepEqual(await read(),before);
+  if(serviceWorkerMode)await assertNoCachedAccount();
   failStatus=true;await p.getByRole("button",{name:"Check account status"}).click();
   await p.getByRole("status").filter({hasText:"No verified session"}).waitFor();
   assert.deepEqual(await read(),before);
@@ -150,10 +163,19 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert.deepEqual(await read(),before,"Reopened workout preserves the complete local snapshot");
   await goto("nutrition/full-session-preview.html");await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
   assert.deepEqual(await read(),before);
+  if(serviceWorkerMode){
+   await assertNoCachedAccount();
+   enabled=false;
+   assert.equal((await goto("app/account.html")).status(),503,"Disabled account must not be served from offline cache");
+   assert.equal(calls.filter(x=>x===api+"start").length,1);
+   await goto("app/index.html");
+   await assertNoCachedAccount();
+   assert.deepEqual(await read(),before);
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(foreign,[]);
   assert(requests.every(x=>["status","start","callback","logout"].some(k=>x===api+k)));
   assert(calls.includes(api+"start")&&calls.includes(api+"callback")&&calls.includes(api+"logout"));
-  console.log(JSON.stringify({engine,guestRecordsPreserved:true,fictionalAuthOnly:true,noTrainingUploads:true,serviceWorkerCoverage:false}));
+  console.log(JSON.stringify({engine,guestRecordsPreserved:true,fictionalAuthOnly:true,noTrainingUploads:true,serviceWorkerCoverage:serviceWorkerMode}));
  }catch(e){console.log(JSON.stringify({engine,fixtureErrors:errors,foreignRequestCount:foreign.length,upstreamCalls:calls.length,errorName:e.name,errorMessage:e.message}));failures.push(engine); }
  finally{if(ctx)await ctx.close();if(browser)await browser.close();for(const s of sockets)s.destroy();if(tunnel)await new Promise(resolve=>tunnel.close(resolve));if(server)await new Promise(resolve=>server.close(resolve));}
 }
