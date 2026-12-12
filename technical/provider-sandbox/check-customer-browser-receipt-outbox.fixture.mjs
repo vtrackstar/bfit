@@ -69,15 +69,24 @@ try{
  // Explicitly synthetic server replies: mismatches and session changes
  // must retain the unresolved request. No mutation endpoint is called.
  for(const altered of [{...receipt,digest:"d".repeat(64)},{...receipt,revision:3},{...receipt,releaseAdmission:true},{...receipt,extra:true}]){
-  const r=await p.evaluate(async ({s,r})=>recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async()=>new Response(JSON.stringify(r),{status:200})}),{s:scope,r:altered});
+  const r=await p.evaluate(async ({s,r})=>recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async()=>new Response(JSON.stringify(r),{status:200,headers:{"content-type":"application/json","cache-control":"no-store"}})}),{s:scope,r:altered});
   assert.equal(r.status,"review-required");assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
  }
+ // A structurally valid receipt is insufficient if the transport is cached,
+ // malformed, oversized or not an exact JSON response. Preserve intent.
+ const transportDenials=await p.evaluate(async ({s,r})=>{
+  const good={"content-type":"application/json","cache-control":"private, no-store"};
+  const responses=[new Response(JSON.stringify(r)),new Response(JSON.stringify(r),{headers:{...good,"cache-control":"max-age=60"}}),new Response(JSON.stringify(r),{headers:{...good,"content-type":"text/plain"}}),new Response(JSON.stringify(r)+" ".repeat(2048),{headers:good}),new Response(new Uint8Array([0xff]),{headers:good})];
+  const outcomes=[];for(const response of responses)outcomes.push(await recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async()=>response}));return outcomes;
+ },{s:scope,r:receipt});
+ assert(transportDenials.every(x=>x.status==="review-required"));
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
  const foreign=await p.evaluate(async ({s,r})=>{const wrong={...s,subject:crypto.randomUUID()};let called=false;
-  const result=await recover({outbox:q,scope:wrong,readScope:async()=>wrong,fetcher:async()=>{called=true;return new Response(JSON.stringify(r),{status:200});}});
+  const result=await recover({outbox:q,scope:wrong,readScope:async()=>wrong,fetcher:async()=>{called=true;return new Response(JSON.stringify(r),{status:200,headers:{"content-type":"application/json","cache-control":"no-store"}});}});
   return {result,called};},{s:scope,r:receipt});
  assert.deepEqual(foreign,{result:{status:"review-required"},called:false});
  assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
- const switched=await p.evaluate(async ({s,r})=>{let n=0;return recover({outbox:q,scope:s,readScope:async()=>++n===1?s:{...s,account:crypto.randomUUID()},fetcher:async()=>new Response(JSON.stringify(r),{status:200})});},{s:scope,r:receipt});
+ const switched=await p.evaluate(async ({s,r})=>{let n=0;return recover({outbox:q,scope:s,readScope:async()=>++n===1?s:{...s,account:crypto.randomUUID()},fetcher:async()=>new Response(JSON.stringify(r),{status:200,headers:{"content-type":"application/json","cache-control":"no-store"}})});},{s:scope,r:receipt});
  assert.equal(switched.status,"review-required");assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
  // Account switches during the asynchronous IndexedDB read must prevent
  // dispatch, even if the original scope was valid on entry.
@@ -91,7 +100,7 @@ try{
  // report success to the next account. Preserve the verified receipt.
  const duringAccept=await p.evaluate(async ({s,r})=>{let changed=false;
   const wrapped={...q,accept:async(...args)=>{const saved=await q.accept(...args);changed=true;return saved;}};
-  return recover({outbox:wrapped,scope:s,readScope:async()=>changed?{...s,account:crypto.randomUUID()}:s,fetcher:async()=>new Response(JSON.stringify(r),{status:200})});},{s:scope,r:receipt});
+  return recover({outbox:wrapped,scope:s,readScope:async()=>changed?{...s,account:crypto.randomUUID()}:s,fetcher:async()=>new Response(JSON.stringify(r),{status:200,headers:{"content-type":"application/json","cache-control":"no-store"}})});},{s:scope,r:receipt});
  assert.deepEqual(duringAccept,{status:"review-required"});
  assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt});
  const done=await p.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope);
@@ -128,12 +137,24 @@ try{
  const recovered=await p.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope);
  assert.deepEqual(recovered,receipt);
  await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
+ // An invalid transport acknowledgement must never trigger receipt lookup
+ // automatically or clear the stored intent. Recover explicitly afterward.
+ const badAck=await p.evaluate(async ({s,r,receipt})=>{
+  const ops=[];const result=await submit({outbox:q,scope:s,readScope:async()=>s,confirmedRequest:r,fetcher:async(path,opts)=>{
+   ops.push(JSON.parse(opts.body).operation);return new Response(JSON.stringify({...receipt,status:"committed"}),{headers:{"content-type":"application/json","cache-control":"max-age=60"}});
+  }});return {result,ops};
+ },{s:scope,r:request,receipt});
+ assert.deepEqual(badAck,{result:{status:"review-required",releaseAdmission:false},ops:["increment"]});
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
+ assert.deepEqual(await p.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope),receipt);
+ await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
+ console.log("BFIT_RECEIPT_TRANSPORT_BOUNDARY_PASS; bounded noncached JSON, malformed and cached replies held, invalid acknowledgement retains intent; no automatic retry");
  // A successful mutation acknowledgement still requires an independent
  // receipt request, not a second mutation.
  const clean=await p.evaluate(async ({s,r,receipt})=>{
   const ops=[];const result=await submit({outbox:q,scope:s,readScope:async()=>s,confirmedRequest:r,fetcher:async(path,opts)=>{
    const body=JSON.parse(opts.body);ops.push(body.operation);
-   return new Response(JSON.stringify(body.operation==="increment"?{...receipt,status:"committed"}:receipt),{status:200});
+   return new Response(JSON.stringify(body.operation==="increment"?{...receipt,status:"committed"}:receipt),{status:200,headers:{"content-type":"application/json","cache-control":"no-store"}});
   }});return {result,ops};
  },{s:scope,r:request,receipt});
  assert.deepEqual(clean,{result:receipt,ops:["increment","increment-receipt"]});
@@ -154,7 +175,7 @@ try{
  assert.deepEqual(noReceipt,{retry:{status:"review-required",releaseAdmission:false},lookup:{status:"review-required"},ops:["initial-receipt"]});
  assert.deepEqual(await p.evaluate(()=>q.read()),{intent:initialIntent,receipt:null});
  // The fixture supplies a later matching receipt, not permission to retry.
- const initialRecovered=await p.evaluate(async ({s,r})=>recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async()=>new Response(JSON.stringify(r),{status:200})}),{s:scope,r:initialReceipt});
+ const initialRecovered=await p.evaluate(async ({s,r})=>recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async()=>new Response(JSON.stringify(r),{status:200,headers:{"content-type":"application/json","cache-control":"no-store"}})}),{s:scope,r:initialReceipt});
  assert.deepEqual(initialRecovered,initialReceipt);
  await p.evaluate(({i,h})=>q.retire(i,h),{i:initialIntent,h:{...scope,revision:1,digest:initialReceipt.digest}});
  assert.equal(await p.evaluate(()=>q.read()),null);

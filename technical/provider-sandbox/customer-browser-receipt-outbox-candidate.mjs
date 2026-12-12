@@ -68,20 +68,28 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
  const matchesScope=s=>exact(s,["subject","account"])&&s.subject===subject&&s.account===account;
  return {read,reserve,reserveNew,accept,retire,matchesScope};
 }
+// Private receipts, write acknowledgements and identity replies are small,
+// noncached JSON envelopes. All three must meet the same transport boundary.
+async function readPrivateReply(response,signal){
+ if(response.status!==200||response.redirected||response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json"||!response.headers.get("cache-control")?.split(",").some(v=>v.trim().toLowerCase()==="no-store")||!response.body||signal.aborted)return null;
+ const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let size=0,raw="";
+ const abort=()=>{void reader.cancel().catch(()=>{});};
+ signal.addEventListener("abort",abort,{once:true});
+ try{
+  for(;;){const p=await reader.read();if(p.done)break;size+=p.value.byteLength;if(size>2048||signal.aborted){abort();return null;}raw+=decoder.decode(p.value,{stream:true});}
+  raw+=decoder.decode();return signal.aborted?null:JSON.parse(raw);
+ }finally{signal.removeEventListener("abort",abort);reader.releaseLock();}
+}
+async function requestPrivateReply(fetcher,path,body){
+ const signal=AbortSignal.timeout(10000);
+ const response=await fetcher(path,{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:body===undefined?{"accept":"application/json"}:{"content-type":"application/json","accept":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal});
+ return readPrivateReply(response,signal);
+}
 // Resolve the live private scope through the same-origin server, never from
 // an account ID in storage or a caller-provided identity token.
 export async function readCustomerReceiptScope({fetcher=globalThis.fetch}={}){
  try{
-  const signal=AbortSignal.timeout(10000);
-  const response=await fetcher("/bfit/api/customer-auth/receipt-scope",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"accept":"application/json"},signal});
-  if(response.status!==200||response.redirected||response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json"||!response.headers.get("cache-control")?.split(",").some(v=>v.trim().toLowerCase()==="no-store"))return null;
-  // A scope response is tiny. Bound streamed bytes before decoding and
-  // never accept a cached, malformed or unexpectedly large identity reply.
-  if(!response.body||signal.aborted)return null;
-  const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let size=0,raw="";
-  try{for(;;){const p=await reader.read();if(p.done)break;size+=p.value.byteLength;if(size>2048||signal.aborted){void reader.cancel().catch(()=>{});return null;}raw+=decoder.decode(p.value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}
-  if(signal.aborted)return null;
-  const v=JSON.parse(raw),s=v?.scope;
+  const v=await requestPrivateReply(fetcher,"/bfit/api/customer-auth/receipt-scope"),s=v?.scope;
   if(!exact(v,["status","scope","releaseAdmission"])||v.status!=="receipt-scope-verified"||v.releaseAdmission!==false||!exact(s,["subject","account"])||!uid(s.subject)||!uid(s.account)||s.subject===s.account)return null;
   return {subject:s.subject,account:s.account};
  }catch{return null;}
@@ -91,6 +99,7 @@ export async function readCustomerReceiptScope({fetcher=globalThis.fetch}={}){
 export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=globalThis.fetch}){
  const match=s=>exact(s,["subject","account"])&&s.subject===scope.subject&&s.account===scope.account;
  try{
+  scope=copy(scope);
   if(!outbox.matchesScope(scope)||!match(await readScope()))return {status:"review-required"};
   const pending=await outbox.read();
   // IndexedDB can yield while the active session changes. Revalidate before
@@ -98,9 +107,7 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
   if(!match(await readScope()))return {status:"review-required"};
   if(!pending)return {status:"empty"};
   if(pending.intent.account!==scope.account)return {status:"review-required"};
-  const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"content-type":"application/json"},body:JSON.stringify(pending.intent)});
-  if(response.status!==200)return {status:"review-required"};
-  const receipt=await response.json();
+  const receipt=await requestPrivateReply(fetcher,"/bfit/api/customer-service",pending.intent);
   if(!receiptFor(pending.intent,receipt)||!match(await readScope()))return {status:"review-required"};
   await outbox.accept(pending.intent,receipt);
   // A verified receipt remains bound to its original account in storage,
@@ -117,6 +124,7 @@ export async function submitCustomerConfirmedWrite({outbox,scope,readScope,confi
  const hold=()=>({status:"review-required",releaseAdmission:false});
  const match=s=>exact(s,["subject","account"])&&s.subject===scope.subject&&s.account===scope.account;
  try{
+  scope=copy(scope);
   const r=copy(confirmedRequest),first=r?.operation==="initial-link";
   const fields=["operation","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","explicit","source","confirmation"];
   if(!exact(r,first?fields:[...fields,"baseRevision","baseDigest"])||
@@ -132,9 +140,7 @@ export async function submitCustomerConfirmedWrite({outbox,scope,readScope,confi
   await outbox.reserveNew(intent);
   // If the account changes while reserving, retain the unconfirmed intent.
   if(!match(await readScope()))return hold();
-  const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"content-type":"application/json"},body:JSON.stringify(r)});
-  if(response.status!==200)return hold();
-  const ack=await response.json(),revision=first?1:intent.baseRevision+1;
+  const ack=await requestPrivateReply(fetcher,"/bfit/api/customer-service",r),revision=first?1:intent.baseRevision+1;
   if(!exact(ack,["status","revision","digest","releaseAdmission"])||ack.status!=="committed"||ack.revision!==revision||ack.digest!==intent.nextDigest||ack.releaseAdmission!==false||!match(await readScope()))return hold();
   // Acknowledgement alone is not a receipt. Verify independently before
   // recording success; retain the pending intent if that lookup fails.
