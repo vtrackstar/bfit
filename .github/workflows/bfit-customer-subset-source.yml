@@ -53,6 +53,8 @@ on:
       - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
       - 'technical/native-reliability/check-current-native-runtime.mjs'
       - 'technical/provider-sandbox/customer-mixed-reconciliation-review.mjs'
+      - 'technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs'
+      - 'technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs'
       - 'technical/app-integration/connected-native-family-report.mjs'
       - 'technical/app-integration/connected-family-coverage.mjs'
       - '.github/workflows/bfit-customer-subset-source.yml'
@@ -145,6 +147,8 @@ jobs:
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Qualify persistent private browser receipt recovery
+        run: node technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs
       - name: Qualify actual fresh single-program source with private native validator
         run: node technical/native-reliability/check-current-native-runtime.mjs
       - name: Qualify rollback-only mixed SQL and independent diary conflict

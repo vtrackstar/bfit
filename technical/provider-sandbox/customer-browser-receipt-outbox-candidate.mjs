@@ -53,18 +53,26 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
   if(current!==null)throw Error("pending receipt requires recovery");
   return {intent,receipt:null};
  });};
- const accept=(intent,r)=>run(current=>{
-  if(!current||!same(current.intent,intentFor(account,intent))||!receiptFor(current.intent,r))throw Error("receipt mismatch");
-  return {...current,receipt:current.receipt??copy(r)};
- });
+ const accept=(intent,r)=>{
+  // Capture exact caller evidence before the asynchronous IndexedDB open.
+  // A later mutation cannot replace an invalid receipt with a valid one.
+  const captured=intentFor(account,copy(intent)),receipt=copy(r);
+  return run(current=>{
+   if(!current||!same(current.intent,captured)||!receiptFor(current.intent,receipt))throw Error("receipt mismatch");
+   return {...current,receipt:current.receipt??receipt};
+  });
+ };
  // Only exact verified readback can retire the pending intent. A later head,
  // absent readback, logout or network error must not silently discard it.
- const retire=(intent,head)=>run(current=>{
-  if(!current||!current.receipt||!same(current.intent,intentFor(account,intent))||
-    !exact(head,["subject","account","revision","digest"])||head.subject!==subject||head.account!==account||
-    head.revision!==current.receipt.revision||head.digest!==current.receipt.digest)throw Error("readback mismatch");
-  return null;
- });
+ const retire=(intent,head)=>{
+  const captured=intentFor(account,copy(intent)),proof=copy(head);
+  return run(current=>{
+   if(!current||!current.receipt||!same(current.intent,captured)||
+     !exact(proof,["subject","account","revision","digest"])||proof.subject!==subject||proof.account!==account||
+     proof.revision!==current.receipt.revision||proof.digest!==current.receipt.digest)throw Error("readback mismatch");
+   return null;
+  });
+ };
  const matchesScope=s=>exact(s,["subject","account"])&&s.subject===subject&&s.account===account;
  return {read,reserve,reserveNew,accept,retire,matchesScope};
 }

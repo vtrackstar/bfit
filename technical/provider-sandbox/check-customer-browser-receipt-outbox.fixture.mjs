@@ -96,6 +96,23 @@ try{
   return {result,calls};},scope);
  assert.deepEqual(duringRead,{result:{status:"review-required"},calls:0});
  assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
+ // The exact receipt and intent must be captured before IndexedDB yields.
+ // Neither a caller mutating an invalid proof nor another tab can replace
+ // that evidence with a valid receipt during transaction startup.
+ const acceptRace=await p.evaluate(async ({i,r})=>{
+  const altered={...r,digest:"d".repeat(64)};
+  const promise=q.accept(i,altered);altered.digest=r.digest;
+  try{await promise;return false;}catch{return true;}
+ },{i:intent,r:receipt});
+ assert.equal(acceptRace,true);
+ assert.deepEqual(await tab.evaluate(()=>q.read()),{intent,receipt:null});
+ const intentRace=await p.evaluate(async ({i,r})=>{
+  const altered={...i,request:crypto.randomUUID()};
+  const promise=q.accept(altered,r);altered.request=i.request;
+  try{await promise;return false;}catch{return true;}
+ },{i:intent,r:receipt});
+ assert.equal(intentRace,true);
+ assert.deepEqual(await tab.evaluate(()=>q.read()),{intent,receipt:null});
  // A switch after the response but during the IndexedDB commit must not
  // report success to the next account. Preserve the verified receipt.
  const duringAccept=await p.evaluate(async ({s,r})=>{let changed=false;
@@ -110,8 +127,23 @@ try{
  for(const h of [{...scope,revision:3,digest:receipt.digest},{...scope,revision:2,digest:"d".repeat(64)},{...scope,subject:peer.url(),revision:2,digest:receipt.digest}]){
   assert.equal(await p.evaluate(async ({i,h})=>{try{await q.retire(i,h);return false;}catch{return true;}},{i:intent,h}),true);
  }
+ const retirementRace=await p.evaluate(async ({i,h})=>{
+  const altered={...h,digest:"d".repeat(64)};
+  const promise=q.retire(i,altered);altered.digest=h.digest;
+  try{await promise;return false;}catch{return true;}
+ },{i:intent,h:head});
+ assert.equal(retirementRace,true);
+ assert.deepEqual(await tab.evaluate(()=>q.read()),{intent,receipt});
+ // A competing tab must not delete a newer intent with an old receipt.
  await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
+ const replacement={...intent,request:"55555555-5555-4555-8555-555555555555"};
+ await tab.evaluate(r=>q.reserveNew(r),replacement);
+ assert.equal(await p.evaluate(async ({i,h})=>{try{await q.retire(i,h);return false;}catch{return true;}},{i:intent,h:head}),true);
+ assert.deepEqual(await tab.evaluate(()=>q.read()),{intent:replacement,receipt:null});
+ // Retire the synthetic replacement only after its own exact proof.
+ await tab.evaluate(async ({i,r,h})=>{await q.accept(i,r);await q.retire(i,h);},{i:replacement,r:receipt,h:head});
  assert.equal(await tab.evaluate(()=>q.read()),null);assert.equal(await peer.evaluate(()=>q.read()),null);
+ console.log("BFIT_RECEIPT_EVIDENCE_RACE_PASS; captured receipt, intent and readback; stale tab cannot clear replacement; separate contexts preserved");
  console.log("BFIT_BROWSER_RECEIPT_OUTBOX_PASS; real IndexedDB, offline page reopen, separate contexts, exact receipt and readback, no write transport, "+(evidence?"recorded disposable PostgreSQL receipt and head":"synthetic receipt")+"; live authenticated browser transport not qualified");
  // Simulate a confirmed write that commits but loses its response. Two
  // tabs compete for the same intent; exactly one may issue a mutation.
