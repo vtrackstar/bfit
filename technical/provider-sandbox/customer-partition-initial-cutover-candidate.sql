@@ -5,6 +5,7 @@ CREATE ROLE bfit_partition_migrator NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NO
 CREATE ROLE bfit_partition_migration_gateway NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
 GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_partition_migrator;
 GRANT EXECUTE ON FUNCTION bfit_account.customer_session_subject(),bfit_account.customer_canonical_mixed_initial(text,uuid) TO bfit_partition_migrator;
+GRANT EXECUTE ON FUNCTION bfit_account.customer_canonical_native(text) TO bfit_partition_migrator;
 GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_partition_migrator;
 CREATE POLICY partition_migration_identity ON bfit_account.identity FOR SELECT TO bfit_partition_migrator USING (auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid AND account_id=nullif(current_setting('bfit.training_account',true),'')::uuid);
 GRANT SELECT ON bfit_training_candidate.consent,bfit_training_candidate.head,bfit_training_candidate.anchor,bfit_training_candidate.initial_receipt,bfit_training_candidate.event,bfit_training_candidate.partition_manifest,bfit_training_candidate.partition_page,bfit_training_candidate.partition_manifest_page,bfit_training_candidate.partition_entry_index TO bfit_partition_migrator;
