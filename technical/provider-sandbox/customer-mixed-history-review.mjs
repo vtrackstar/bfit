@@ -41,7 +41,7 @@ export async function reviewInitialMixedHistory({subject,packet,trustedDigest,tr
  }catch{return hold;}
 }
 
-// Recurring diary-only chain. The independently trusted initial receipt and
+// Recurring diary additions and new native family events. The independently trusted initial receipt and
 // current head bind exact history; semantic replay remains a separate gate.
 export async function reviewRecurringMixedHistory({subject,packet,trustedRevision,trustedDigest,trustedInitialDigest,trustedSourceDigest,trustedRequest}={}){
  const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
@@ -62,6 +62,11 @@ export async function reviewRecurringMixedHistory({subject,packet,trustedRevisio
    const e=packet.events[i],r=i+2,b=e.body;
    fields(e,["revision","intent","base_digest","next_digest","fingerprint","body"]);
    need(e.revision===r&&e.base_digest===current&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string"&&e.intent.startsWith("customer-mixed-diary-append-v1:")&&uid(e.intent.slice("customer-mixed-diary-append-v1:".length))&&!seen.has(e.intent));seen.add(e.intent);
+   if(b?.domain==="customer-mixed-family-addition-v1"){
+    fields(b,["domain","revision","key","newBlobDigest","newRaw","sourceDigest"]);
+    need(b.revision===r&&typeof b.key==="string"&&b.key!==key&&!rows.has(b.key)&&typeof b.newRaw==="string"&&digest(b.sourceDigest)&&await sha(b.newRaw)===b.newBlobDigest);
+    rows.set(b.key,b.newRaw);
+   }else{
    fields(b,["domain","revision","key","oldBlobDigest","newBlobDigest","newRaw","sourceDigest"]);
    need(b.domain==="customer-mixed-diary-addition-v1"&&b.revision===r&&b.key===key&&digest(b.sourceDigest)&&typeof b.newRaw==="string"&&await sha(rows.get(key))===b.oldBlobDigest&&await sha(b.newRaw)===b.newBlobDigest);
    const old=strict(rows.get(key)),next=strict(b.newRaw);
@@ -69,7 +74,9 @@ export async function reviewRecurringMixedHistory({subject,packet,trustedRevisio
    need(next.revision===old.revision+1&&after.revision===prior.revision+1&&after.entries.length===prior.entries.length+1&&JSON.stringify(after.entries.slice(0,-1))===JSON.stringify(prior.entries));
    const untouched=structuredClone(next);untouched.revision=old.revision;untouched.nutrition.diary.revision=prior.revision;untouched.nutrition.diary.entries=prior.entries;
    need(JSON.stringify(untouched)===JSON.stringify(old));
-   rows.set(key,b.newRaw);const ordered=[...rows].sort(([a],[b])=>a<b?-1:a>b?1:0),raw=canonicalMixed(ordered,subject);
+    rows.set(key,b.newRaw);
+   }
+   const ordered=[...rows].sort(([a],[b])=>a<b?-1:a>b?1:0),raw=canonicalMixed(ordered,subject);
    current=await sha(raw);need(current===e.next_digest&&current!==e.base_digest);
    if((r-1)%16===0){const a=anchors.get(r);fields(a.body,["revision","digest","rows"]);need(a.digest===current&&a.body.revision===r&&a.body.digest===current&&canonicalMixed(a.body.rows,subject)===raw);}
   }
