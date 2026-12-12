@@ -294,6 +294,10 @@ def main():
                 worker=Path(env["RUNNER_TEMP"])/"bfit-native-service-source/technical/provider-sandbox/check-deno-edge-service.fixture.mjs"
                 lock=worker.with_name("customer-deno-service.lock")
                 env["DENO_DIR"]=os.environ["DENO_DIR"]
+                # Explicit synthetic evidence opt-in must cross the narrow
+                # subprocess environment allowlist; no other env is inherited.
+                if os.environ.get("BFIT_BROWSER_RECEIPT_EVIDENCE")=="1":
+                    env["BFIT_BROWSER_RECEIPT_EVIDENCE"]="1"
                 command=[deno,"run","--no-prompt","--cached-only","--lock="+str(lock),"--frozen","--allow-env","--allow-read="+env["RUNNER_TEMP"],"--allow-write="+env["RUNNER_TEMP"],"--allow-net=bfit-db-fixture.test:5432",str(worker)]
                 marker=b"BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS;"
             # Bound the full multi-connection TLS rehearsal within the original
