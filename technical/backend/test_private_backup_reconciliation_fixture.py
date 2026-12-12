@@ -158,6 +158,36 @@ class PrivateBackupReconciliation(unittest.TestCase):
                         db.execute("SET LOCAL ROLE "+ROLE);db.execute(stmt)
                 backup_denials+=1
             self.assertEqual(backup_denials,19)
+            # Simulate a caller modifying the supplied ledger during the
+            # first database clock read. Only the original signed inventory
+            # is evidence. A signed omission must remain denied even if
+            # the mutable caller fills in the missing records later.
+            from copy import deepcopy
+            class ChangingInput:
+                def __init__(self,source,replacement):
+                    self.source=source;self.replacement=replacement;self.changed=False
+                @property
+                def info(self):return db.info
+                def transaction(self):return db.transaction()
+                def execute(self,statement,*args,**kwargs):
+                    if not self.changed and "clock_timestamp()" in statement:
+                        self.changed=True
+                        self.source.clear();self.source.update(deepcopy(self.replacement))
+                    return db.execute(statement,*args,**kwargs)
+            for signed,modified,accepted in [(ledger,dict(ledger,fences=[],erasures=[]),True),(dict(ledger,fences=[],erasures=[]),ledger,False)]:
+                source=deepcopy(signed);signature=tag(source)
+                proxy=ChangingInput(source,modified)
+                db.execute("SET LOCAL ROLE "+ROLE)
+                try:
+                    if accepted:
+                        self.assertEqual(reconcile(proxy,source,signature,key=key,minimum_generation=7),want)
+                    else:
+                        with self.assertRaises(Hold):reconcile(proxy,source,signature,key=key,minimum_generation=7)
+                        backup_denials+=1
+                finally:db.execute("RESET ROLE")
+                self.assertTrue(proxy.changed)
+            self.assertEqual(backup_denials,20)
+            print("BFIT_SIGNED_BACKUP_LEDGER_SNAPSHOT_PASS; exact signed bytes retained; mutated omission denied; fictional rollback only")
             self.assertEqual(check(),want)
             self.assertEqual(db.execute("SELECT "+SCHEMA+".recover(%s,1) r",(Y,)).fetchone()["r"],compact(history[0]))
         with connect() as db:self.assertIsNone(db.execute("SELECT to_regnamespace(%s) n",(SCHEMA,)).fetchone()["n"])

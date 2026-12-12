@@ -26,6 +26,12 @@ def reconcile(db,ledger,tag,*,key,minimum_generation):
     require(all(type(ledger[k]) is list and len(ledger[k])<=MAX for k in ("fences","erasures")),"ledger inventory limit")
     raw=canonical(ledger)
     require(len(raw)<=8388608 and hmac.compare_digest(hmac.new(key,DOMAIN+raw,hashlib.sha256).hexdigest(),tag),"ledger signature mismatch")
+    # Review only the exact signed bytes, not the caller-owned object.
+    # Database reads can yield to a concurrently changing input; its
+    # signature cannot authorize a different deletion inventory.
+    ledger=json.loads(raw)
+    require(exact(ledger,("scope","generation","issuedAt","expiresAt","fences","erasures")) and ledger["scope"]=="fictional-private-deletion-ledger-v1" and all(integer(ledger[k]) for k in ("generation","issuedAt","expiresAt")) and ledger["generation"]>=minimum_generation,"signed ledger generation invalid")
+    require(all(type(ledger[k]) is list and len(ledger[k])<=MAX for k in ("fences","erasures")),"signed ledger inventory limit")
     require(0<ledger["expiresAt"]-ledger["issuedAt"]<=120000,"ledger lifetime invalid")
     def fresh():
         now=db.execute("SELECT floor(extract(epoch from clock_timestamp())*1000)::bigint t").fetchone()["t"]
