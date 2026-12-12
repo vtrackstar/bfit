@@ -10,13 +10,19 @@ let part={manifestRaw:cutover.manifestRaw,manifestDigest:cutover.manifestDigest,
 let root=JSON.parse(cutover.rootRaw),baseDigest=cutover.rootDigest;
 let native=JSON.parse(await reconstructStableNativeDiary({subject,...part,trustedManifestDigest:part.manifestDigest}));
 const results=[];
-for(const action of [{type:"add",entry},{type:"edit",entry:{...entry,date:"2026-11-01"}},{type:"delete",id:entry.id}]){
+const actions=[{type:"add",entry},
+ {type:"add",entry:{...entry,id:"partition-fixture-sept",date:"2026-09-01"}},
+ {type:"add",entry:{...entry,id:"partition-fixture-oct",date:"2026-10-01"}},
+ {type:"edit",entry:{...entry,date:"2026-11-01"}},
+ {type:"delete",id:entry.id},
+ {type:"edit",entry:{...entry,id:"partition-fixture-sept",date:"2026-08-01"}}];
+for(const [i,action] of actions.entries()){
  const next=await reviewStablePartitionMutation({subject,...part,trustedManifestDigest:part.manifestDigest,expectedRevision:native.revision,action});
  assert.equal(next.status,"stable-partition-mutation-reviewed");
  native=transition(native,subject,native.revision,{type:"diary",action});
  const nativeRaw=await reconstructStableNativeDiary({subject,...next,trustedManifestDigest:next.manifestDigest});
  assert.equal(nativeRaw,JSON.stringify(native));
- if(action.type==="add")assert.equal(nativeRaw,expectedNextFood);
+ if(i===0)assert.equal(nativeRaw,expectedNextFood);
  const existing=new Set(part.pages.map(x=>x[0]));
  const nextRoot={...root,revision:root.revision+1,nutritionManifestDigest:next.manifestDigest};
  const rootRaw=JSON.stringify(nextRoot),rootDigest=await sha(rootRaw);
