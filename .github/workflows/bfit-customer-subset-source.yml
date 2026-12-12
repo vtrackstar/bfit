@@ -135,15 +135,12 @@ jobs:
           DENO_DIR="$RUNNER_TEMP/bfit-deno-cache" deno cache --lock=technical/provider-sandbox/customer-deno-service.lock --frozen technical/provider-sandbox/check-deno-edge-service.fixture.mjs
       - name: Verify exact public guest package and build private review closure
         run: |
-          python3 technical/combined-qualification/fetch-release2-guest-source.py
-          cp -a combined-guest-release2-source account-release2-source
-          node technical/provider-sandbox/build-portable-native-review.mjs
-          node technical/provider-sandbox/build-request-clock-native-review-candidate.mjs
-          node technical/provider-sandbox/build-portable-increment-replay-candidate.mjs
+          python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+          node technical/provider-sandbox/check-current-native-source-compatibility.mjs
       - name: Install pinned browser dependencies
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - run: npx --no-install playwright install --with-deps chromium
       - name: Qualify actual fresh single-program source with private native validator
-        run: node technical/native-reliability/check-connected-release2-native-browser.mjs
+        run: node technical/native-reliability/check-current-native-runtime.mjs
