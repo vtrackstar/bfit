@@ -4,6 +4,7 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/*mixed*'
+      - 'technical/provider-sandbox/customer-reviewed-deletion-provider-candidate.mjs'
       - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
       - 'technical/ux-launch-audit/account-service-browser-candidate.mjs'
       - 'technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs'

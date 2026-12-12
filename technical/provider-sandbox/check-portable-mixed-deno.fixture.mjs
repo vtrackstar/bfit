@@ -54,3 +54,59 @@ for(const patch of [{recheck:async()=>({...context,consentEpoch:2})},{clock:()=>
  denied=false;try{await signAppend({...input,...patch});}catch{denied=true;}check(denied);
 }
 console.log("PORTABLE_DENO_QA_PASS; no_runtime_permissions=true; exact_bytes=true; actual_engine=true; purpose_bound_signing=true; release_admission=false");
+
+// Independent worker instances with only fictional adapters. No filesystem,
+// network, provider credentials, customer records, or erasure authority.
+{
+ const {createTransactionRevocationWorker}=await import("./customer-reviewed-deletion-provider-candidate.mjs");
+ const jobId="22222222-2222-4222-8222-222222222222";
+ const binding={jobId,account,subject,identityRevision:2,consentRevision:3,epoch:4,reviewDigest:await sha("fixture lifecycle review")};
+ const bindingDigest=await sha(json(binding));
+ const proof={status:"reviewed-database-deletion-complete",trainingDataPurged:true,credentialsRetired:true,identityRetained:true,providerRevoked:false,providerErasureComplete:false,releaseAdmission:false};
+ const expected={status:"provider-session-revocation-verified",providerRevoked:true,providerErasureComplete:false,backupErasureComplete:false,identityRetained:true,releaseAdmission:false};
+ const held={status:"review-required",releaseAdmission:false};
+ let job={...binding,state:"database-complete"},attempts=0,effects=0,transitions=0;
+ const observed=new Set();
+ const transactions={
+  deletionWorkerRead:async()=>structuredClone(job),
+  deletionWorkerRecord:async(b,review)=>{
+   check(review(json(binding))&&!review(json({...binding,epoch:5})));
+   if(json(b)!==json(binding))return false;
+   if(job.state==="database-complete"){job={...job,state:"revocation-verified"};transitions++;}
+   return true;
+  }
+ };
+ const adapters={enabled:true,transactions,
+  readDatabaseProof:async()=>({bindingDigest,result:proof}),
+  revokeProviderSessions:async b=>{
+   check(json(b)===json(binding));attempts++;
+   if(!observed.has(bindingDigest)){observed.add(bindingDigest);effects++;}
+   return {bindingDigest,accepted:true};
+  },
+  verifyProviderRevocation:async()=>({bindingDigest,sessionsRevoked:observed.has(bindingDigest),credentialRefreshBlocked:observed.has(bindingDigest)})
+ };
+ const worker=()=>createTransactionRevocationWorker(adapters),a=worker(),b=worker();
+ const results=await Promise.all([a(jobId),b(jobId)]);
+ check(results.every(r=>json(r)===json(expected))&&effects===1&&transitions===1);
+ const before=attempts;check(json(await worker()(jobId))===json(expected)&&attempts===before);
+ // A changed binding after database proof cannot reach the provider adapter.
+ job={...binding,state:"database-complete"};let unexpected=0;
+ const changed=createTransactionRevocationWorker({...adapters,readDatabaseProof:async()=>{
+  job={...job,epoch:5};return {bindingDigest,result:proof};
+ },revokeProviderSessions:async()=>{unexpected++;return {bindingDigest,accepted:true};}});
+ check(json(await changed(jobId))===json(held)&&unexpected===0);
+ // If an independent worker finishes during proof, the stale worker
+ // verifies the current job but does not repeat the provider request.
+ job={...binding,state:"database-complete"};
+ const finished=createTransactionRevocationWorker({...adapters,readDatabaseProof:async()=>{
+  job={...job,state:"revocation-verified"};return {bindingDigest,result:proof};
+ },revokeProviderSessions:async()=>{unexpected++;return {bindingDigest,accepted:true};}});
+ check(json(await finished(jobId))===json(expected)&&unexpected===0);
+ // A changed durable binding after provider verification cannot record success.
+ job={...binding,state:"database-complete"};
+ const late=createTransactionRevocationWorker({...adapters,verifyProviderRevocation:async()=>{
+  job={...job,reviewDigest:"0".repeat(64)};return {bindingDigest,sessionsRevoked:true,credentialRefreshBlocked:true};
+ }});
+ check(json(await late(jobId))===json(held)&&transitions===1);
+ console.log("BFIT_INDEPENDENT_WORKER_LIFECYCLE_PASS; simulated idempotent provider, one durable transition, changed job held, completed peer avoids duplicate request; no real provider or erasure");
+}
