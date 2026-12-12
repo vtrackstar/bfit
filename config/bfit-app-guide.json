@@ -3,19 +3,25 @@
   "release": {
     "status": "available",
     "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
-    "approvedRevision": "57c12476ed0be723f9823e56e5272987a99599bc",
-    "ownerApproval": "2026-12-08 owner explicitly authorized release as a small publicly accessible beta with direct feedback from a few invited testers; browser-first and advanced functionality deferred.",
-    "hostVerification": "{\"providerVersion\":\"58206c8c-234c-4d2c-8a16-c0c07e7a3929\",\"seal\":\"2be70a5826ffa4a86a91aa5ddd03396addaf3bcb4f12b46843737ef475371b7a\",\"protectedOpening\":\"2026-12-08 owner confirmed opening protected hosted app before enabling public access; subsequent exact public readback supersedes duplicate authenticated byte verification.\",\"authenticated\":null,\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/48184316732 — actual live HTTPS 98 exact file, security header and missing-route checks, completed successfully.\",\"beginner\":\"Actual HTTPS fresh-start admission, nine training-family paths, persistence and 5K readiness in run 48184316732. Beta activation workflow requires four viewport entry checks and generated guide navigation checks; no human participant claimed.\",\"accessibility\":\"Beta activation workflow requires actual shell automated accessibility checks with no serious or critical findings at four widths, plus generated guide automated accessibility, keyboard and reflow checks. Physical-device and human usability coverage deferred.\"}",
+    "approvedRevision": "0f62c434fa14db2f8c774a48cedc05348bd8702a",
+    "ownerApproval": "Owner explicitly authorized upgrading the live app on December 11, 2026; public account registration and synchronization remain disabled.",
+    "hostVerification": "{\"providerVersion\":\"ed157dc0-5331-4b1c-8c82-020d650180c5\",\"seal\":\"c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/48920286068 — 174/174 exact live files, no mismatches; disabled account endpoints.\"}",
     "installVerification": null,
     "sourceFingerprint": "cd001df0ffcf1e8c9900f4925ecba2a662be3b235a9055f4d9d0e472f880baa2",
-    "privacyVerification": "Actual live record persistence and export; beta activation workflow requires successful public shell checks for local-record disclosure and no outbound or write requests during inspected shell interactions. Same browser/device, no cloud restore. No blanket privacy guarantee.",
+    "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — no account API calls in observed hosted browser sessions; local storage and unencrypted archive verified.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
-    "notes": [],
+    "notes": [
+      {
+        "title": "December 11, 2026 · Training and nutrition update",
+        "description": "Log meals and habits, save workouts offline, and download a copy of your local records. Updated guides and exercise illustrations are included. Accounts and cloud sync are not available yet.",
+        "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547; https://github.com/vtrackstar/bfit/actions/runs/48918126401"
+      }
+    ],
     "installScreenshots": [],
-    "accessMode": "browser-only",
-    "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — actual HTTPS 93 functional checks and three slow-start checks across Chromium, Firefox, WebKit; isolated test contexts. Physical-device testing deferred to beta."
+    "accessMode": "browser-offline-beta",
+    "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — Chromium, Firefox and WebKit actual hosted local save, offline workout, food, archive and reconnect passed."
   },
-  "reviewedCandidate": "57c12476ed0be723f9823e56e5272987a99599bc",
+  "reviewedCandidate": "0f62c434fa14db2f8c774a48cedc05348bd8702a",
   "features": [
     {
       "id": "today",
@@ -54,34 +60,45 @@
       "id": "learn",
       "title": "Learn",
       "planned": "Look up an exercise or read a guide when you want to know why something is in your workout.",
-      "available": "Look up an exercise or read a guide without starting a workout.",
+      "available": "Read guides and look up exercises without starting a workout.",
       "status": "available",
       "access": "free",
       "help": "Open Learn when you want to look something up.",
       "verify": "Reading and exercise references without starting workouts",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — Learn and internet-required disclosure; beta entry workflow verifies educational link."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48918126401 — content and educational download reconciliation."
     },
     {
       "id": "offline",
       "title": "Training without a connection",
       "planned": "Download selected guides and workouts ahead of time so you can use them when you lose your connection.",
-      "available": "Download selected guides and workouts while you have internet, then check that they open offline.",
-      "status": "hidden",
+      "available": "Download workouts and selected guides while connected. Open them before you go offline.",
+      "status": "available",
       "access": "free",
-      "help": "Download what you need before you lose your connection.",
+      "help": "Open More to manage downloads.",
       "verify": "Download, offline opening and update on supported devices",
-      "evidence": null
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — training download and offline use; https://github.com/vtrackstar/bfit/actions/runs/48918126401 — educational download coexistence."
     },
     {
       "id": "records",
-      "title": "Your saved workouts",
+      "title": "Your saved records",
       "planned": "Keep your training history in the browser or app you use and download a copy to keep.",
-      "available": "Your saved workouts stay in the browser or app you use. Open More to download a copy.",
+      "available": "Workout and food records stay in the browser or app you use.",
       "status": "available",
       "access": "free",
-      "help": "Open More to download a copy.",
+      "help": "Open More to download a private copy. It cannot restore records.",
       "verify": "Local saving, download, privacy and recovery boundaries",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — local record download and persistence, read-only record review."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — combined archive and reload."
+    },
+    {
+      "id": "nutrition",
+      "title": "Nutrition",
+      "planned": "Log food and practice eating habits.",
+      "available": "Log meals, use a limited food library or enter your own label, and check off habits.",
+      "status": "available",
+      "access": "free",
+      "help": "Open nutrition from the app. Your records stay on this device.",
+      "verify": "Live diary and local persistence; habit and food library in combined candidate",
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547; https://github.com/vtrackstar/bfit/actions/runs/48918126401"
     }
   ]
 }

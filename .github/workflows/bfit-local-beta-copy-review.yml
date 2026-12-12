@@ -1,0 +1,57 @@
+name: BFit local beta language and publication review
+on:
+  push:
+    branches: [review/local-beta-public-copy-2026-12-11]
+permissions:
+  contents: write
+jobs:
+  copy-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Refresh exact source fingerprint and regenerate staged guide
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const p='config/bfit-app-guide.json',c=JSON.parse(fs.readFileSync(p));
+          c.release.sourceFingerprint=execFileSync(process.execPath,['scripts/sync-bfit-app-guide.mjs','--fingerprint'],{encoding:'utf8'}).trim();
+          fs.writeFileSync(p,JSON.stringify(c,null,2)+'\n');
+          JS
+          node scripts/sync-bfit-app-guide.mjs
+          node scripts/sync-bfit-app-guide.mjs --check
+          node scripts/prepare-bfit-app-release.mjs --check
+          node scripts/audit-site.mjs
+          node scripts/sync-bfit-design.mjs --check
+      - name: Check current customer copy and unsupported claims
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const page=fs.readFileSync('app-guide/index.html','utf8');
+          for(const phrase of ['No account needed.','Accounts and cloud sync are not available yet.','has not been verified on physical devices','not cloud backups or restore files','limited food library']) assert(page.includes(phrase),phrase);
+          assert(!page.includes('offline training is not included'));
+          assert(!page.includes('Fictional persistent diagnostic'));
+          for(const p of ['policies/privacy/index.html','policies/terms/index.html'])assert(fs.readFileSync(p,'utf8').includes('Accounts and cloud sync are not available'));
+          console.log('PASS customer language, data boundaries and accurate beta positioning');
+          JS
+      - name: Mobile, keyboard and accessibility review
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node scripts/app-guide-browser.mjs
+      - name: Retain passing generated files on review branch only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add config/bfit-app-guide.json app-guide/index.html index.html start/index.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Regenerate audited app guide and Hub entry from exact live beta evidence'
+            git push origin HEAD:review/local-beta-public-copy-2026-12-11
+          fi
