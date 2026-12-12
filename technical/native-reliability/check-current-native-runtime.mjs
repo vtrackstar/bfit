@@ -16,6 +16,10 @@ const old="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564",cur
 let s=readFileSync(src,"utf8");
 assert.equal(s.split(old).length,2);
 s=s.replace(old,current);
+// Wrapper-only adaptation: wait for the actual next history entry, including
+// the third session in the mixed partition fixture.
+assert.equal(s.split('await waitRow(p,key,"history.1");await waitIdle(p);').length>=2,true);
+s=s.replace('await waitRow(p,key,"history.1");await waitIdle(p);','await waitRow(p,key,"history."+previous.history.length);await waitIdle(p);');
 const anchor='   console.log("BFIT_CUSTOMER_SINGLE_PROGRAM_SOURCE_PASS; browser=chromium; actual_native=true; one_row_fixture=true; denials=7; releaseAdmission=false");';
 assert.equal(s.split(anchor).length,2);
 // Prove the existing workout-only reviewer fails closed for an actual mixed
@@ -237,7 +241,20 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const familyRaw=ordered([...laterRows,[target[0],JSON.stringify(nextBundle)]]);
     const familyEvidence={raw:familyRaw,digest:digest(familyRaw),sourceDigest:await mixedGuestSourceDigest(later),key:extraProgram.key};
     console.log("BFIT_CURRENT_MIXED_FAMILY_REVIEW_PASS; actual additional pistol program; unchanged diary and prior training");
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},family:familyEvidence,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
+    const workoutReplay=await replay_first_push_up(p,later,base,name);
+    const progressed=await getSnapshot(p),progressClock=await p.evaluate(()=>Date.now());
+    const progressedProof=await reviewCustomerNativeSource({subject:sqlSubject,snapshot:{...progressed,rows:progressed.rows.filter(([k])=>k!==foodRow[0])},reviewNative:createRequestSnapshotReview(progressClock).reviewNative});
+    assert.equal(progressedProof.status,"source-subset-reviewed");
+    const progressRows=new Map(JSON.parse(progressedProof.nextRaw)),progressKey="bfit-first-pushup-v1";
+    assert.equal(progressRows.size,laterRows.size);
+    assert([...laterRows].every(([k,v])=>k===progressKey?progressRows.get(k)!==v:progressRows.get(k)===v));
+    const progressReview=await workoutReplay({key:progressKey,prior:laterRows.get(progressKey),next:progressRows.get(progressKey)});
+    assert.equal(progressReview.status,"milestone-transition-reviewed");
+    assert.equal(progressReview.derived,progressRows.get(progressKey));
+    assert.equal(new Map(progressed.rows).get(foodRow[0]),nextFood[1]);
+    const workoutUpdate={rows:JSON.parse(progressedProof.nextRaw),sourceDigest:await mixedGuestSourceDigest(progressed),key:progressKey};
+    console.log("BFIT_CURRENT_PARTITION_WORKOUT_UPDATE_REVIEW_PASS; third actual native pushup session; exact replay; unrelated workout and nutrition preserved");
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
 
