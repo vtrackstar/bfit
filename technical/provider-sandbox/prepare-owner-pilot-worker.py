@@ -7,7 +7,7 @@ dest=root/"assets"/"bfit"/"app"
 shutil.copytree(source,dest)
 base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
 def headers(path):
-    with urllib.request.urlopen(urllib.request.Request(base+path,headers={"Cache-Control":"no-cache"}),timeout=20) as r:
+    with urllib.request.urlopen(urllib.request.Request(base+path,headers={"User-Agent":"BFit-combined-source-reconciliation/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
         assert r.status==200 and r.geturl()==base+path
         return {k.lower():v for k,v in r.headers.items()}
 keys=("cache-control","content-security-policy","x-content-type-options","referrer-policy","x-robots-tag","permissions-policy","x-frame-options","cross-origin-opener-policy","cross-origin-resource-policy","cross-origin-embedder-policy")
