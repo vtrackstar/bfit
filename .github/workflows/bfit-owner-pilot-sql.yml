@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/provider-sandbox/customer-owner-pilot-gate-review.sql'
       - 'technical/provider-sandbox/owner-pilot-identity-*.sql'
+      - 'technical/provider-sandbox/check-owner-identity-metadata.py'
       - 'technical/provider-sandbox/customer-owner-pilot-entry.ts'
       - 'technical/provider-sandbox/customer-runtime-composition.mjs'
       - 'technical/backend/check_customer_control_dedicated_login.py'
@@ -56,6 +57,15 @@ jobs:
           INSERT INTO bfit_account.qa_native_subject VALUES ('22222222-2222-4222-8222-222222222222');
           INSERT INTO bfit_account.customer_release_gate VALUES(true,false,false,NULL);
           SQL
+          python technical/provider-sandbox/check-owner-identity-metadata.py --self-test
+          python - <<'PY'
+          import hashlib,json,runpy,subprocess
+          m=runpy.run_path("technical/provider-sandbox/check-owner-identity-metadata.py")
+          rows=json.loads(subprocess.check_output(["psql","-XAt","-v","ON_ERROR_STOP=1","-c","SELECT json_agg(q) FROM ("+m["QUERY"]+") q"],text=True))
+          meta=[{"name":n,"value":hashlib.sha256(v.encode()).hexdigest()} for n,v in zip(m["NAMES"],["11111111-1111-4111-8111-111111111111","owner@example.test"])]
+          assert m["verify"](meta,rows)
+          print("BFIT_OWNER_METADATA_SQL_FIXTURE_PASS")
+          PY
           pre=technical/provider-sandbox/owner-pilot-identity-preflight.sql
           assign=technical/provider-sandbox/owner-pilot-identity-assign.sql
           export BFIT_OWNER_PILOT_SUBJECT=11111111-1111-4111-8111-111111111111 BFIT_OWNER_PILOT_EMAIL=wrong@example.test
