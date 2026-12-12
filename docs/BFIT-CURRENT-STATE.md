@@ -3,8 +3,8 @@ Verified 2026-12-12. This is the canonical resume index, not a new release autho
 
 ## Resume first
 - Main at observation: aa3371198f8317a273c41490dacfc1f9ffb28271 (PR143 published).
-- Active integration: integration/advanced-workout-controlled-2026-12-10 at 64b8e1e4a9c656068260d5d801d01cc76aee48f6. Updated existing protected readiness workflow with explicit empty POST and redacted credential-format assertion; no deployment triggered by this change.
-- Next: qualify the existing inactive owner-only host version and attended owner pilot sequence; inspect exact deployment and enrollment gates before any activation. Readiness run 48980404402 completed both jobs successfully; protected credential and five restricted lanes passed, public customer access remains blocked. No new provider writes authorized by this checkpoint.
+- Active integration: integration/advanced-workout-controlled-2026-12-10 at 815945f68e728fd5c47003a8c94ae922def6bde6. Owner package run 48980563178 passed (0a28e796); SQL admission run 48980661399 passed (62e8696). Protected readiness run 48980404402 passed.
+- Next: verify exact-head inactive host staging workflow for 815945f6; updated explicit Dec 11 public package pin (173 inventory entries + manifest), retained old retrieval default, and updated host layout count. Earlier stage at 514250d8 may fail due to old workflow pin; do not treat it as current. Staging uploads an inactive version only and checks unchanged active deployment; no traffic switch or enrollment. If successful, verify owner-only attended activation gates and exact provider version before any activation.
 - Public app: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html
 - Authoritative public feature scope: config/bfit-app-guide.json on main. Actual deployed evidence takes precedence over older draft branch descriptions.
 
@@ -12,7 +12,7 @@ Verified 2026-12-12. This is the canonical resume index, not a new release autho
 | Scope | Status | Evidence / remaining gate |
 |---|---|---|
 | Local workout, food and habit logging, offline browser use, combined local archive | Live-verified Dec 11 | Actions 48920286068 (174/174 file readback), 48920863547 (three hosted browser engines); limited USDA library, archive not restore, physical installation not established. Supersedes earlier basic nutrition integration pending descriptions. |
-| Connected accounts and cloud sync | Protected backend readiness passed; activation and sync unverified | Run 48980404402, readiness job 150651674000 passed; customer endpoints intentionally disabled in local beta. Verify actual hosted readiness and consent, identity, cross-device, replay, deletion and preservation before activation. Do not infer nutrition cloud sync from local tests. |
+| Connected accounts and cloud sync | Protected readiness, owner package and synthetic SQL admission passed; activation and sync unverified | Run 48980404402, readiness job 150651674000 passed; customer endpoints intentionally disabled in local beta. Verify actual hosted readiness and consent, identity, cross-device, replay, deletion and preservation before activation. Do not infer nutrition cloud sync from local tests. |
 | Advanced workout scope | Qualification pending | Inspect active branch exact evidence; do not infer all advanced modalities deployed from nine-routine local beta. |
 | Nutrition PR139 | Draft; local subset already live via separate release | ddf58543dfbefa931f38ce770e591d7369564100, six PR workflows passed; reconcile remaining catalog rights, sync, reminders, coach sharing and other scope separately. |
 | Update history PR140 | Draft | 09ce699df2972ed329064737becae135336498bb, two checks passed; main already has Dec 11 release note; reconcile before merge. |
