@@ -171,6 +171,14 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     assert.equal(cutoverResult.status,"partition-cutover-reviewed");
     assert.equal(cutoverResult.nextRevision,2);
     assert.equal(cutoverResult.cutoverAuthorized,false);
+    const {upgradePartitionOrdinals}=await import("../provider-sandbox/customer-partitioned-diary.mjs");
+    const upgradedPart=await upgradePartitionOrdinals(partitionArgs);
+    assert.equal(upgradedPart.status,"stable-ordinal-upgrade-reviewed");
+    assert.equal(upgradedPart.manifestDigest,cutoverResult.nutritionManifestDigest);
+    const cutoverRootRaw=JSON.stringify({domain:"customer-partition-root-v3",subject:sqlSubject,account:sqlAccount,revision:2,generation:1,legacyRevision:1,legacyDigest:digest(raw),workouts:JSON.parse(raw).filter(([k])=>k!==target[0]),workoutDigest:cutoverResult.workoutDigest,nutritionManifestDigest:upgradedPart.manifestDigest});
+    assert.equal(digest(cutoverRootRaw),cutoverResult.rootDigest);
+    const cutoverEvidence={manifestRaw:upgradedPart.manifestRaw,manifestDigest:upgradedPart.manifestDigest,rootRaw:cutoverRootRaw,rootDigest:cutoverResult.rootDigest};
+
     for(const bad of [{...cutoverArgs,consent:{...migrationConsent,explicitPartitionConversion:false}},{...cutoverArgs,reviewLegacyHistory:async()=>false},{...cutoverArgs,reviewNative:async()=>false},{...cutoverArgs,readWriteFence:async()=>({...migrationFence,legacyWritesBlocked:false})},{...cutoverArgs,readCurrentHead:async()=>({...migrationHead,revision:2})},{...cutoverArgs,readCurrentShadow:async()=>({...migrationShadow,manifestDigest:"0".repeat(64)})},{...cutoverArgs,readCurrentContext:async()=>({...sqlContext,deletionPending:true})},{...cutoverArgs,shadow:{...migrationShadow,pages:[]}}]){
      const denied=await reviewPartitionCutover(bad);assert.equal(denied.status,"review-required");assert.equal(denied.cutoverAuthorized,false);
     }
@@ -229,7 +237,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const familyRaw=ordered([...laterRows,[target[0],JSON.stringify(nextBundle)]]);
     const familyEvidence={raw:familyRaw,digest:digest(familyRaw),sourceDigest:await mixedGuestSourceDigest(later),key:extraProgram.key};
     console.log("BFIT_CURRENT_MIXED_FAMILY_REVIEW_PASS; actual additional pistol program; unchanged diary and prior training");
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},family:familyEvidence,compactDelta:compact.delta,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},family:familyEvidence,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
 
