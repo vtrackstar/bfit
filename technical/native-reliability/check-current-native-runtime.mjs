@@ -240,6 +240,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     // A second isolated native guest device contributes its own actual diary
     // entry. Keep both device-local authorities intact; account-mapped branch
     // replay is review-only, not restoration or synchronized storage.
+    let peerDiaryEvidence;
     const peerContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
     try{
      await peerContext.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(new URL("/bfit/app/",p.url()).href))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
@@ -258,6 +259,12 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      const peerMapped=await replayDiary(bundle,sqlSubject,independentEntry);
      const peerBranch=snap(ordered([...priorNative,[target[0],JSON.stringify(peerMapped)]]),2);
      const peerCombined=snap(ordered([...native,[target[0],JSON.stringify(peerMapped)]]),3);
+     // Independently review the peer entry against the exact same mixed
+     // account baseline used by the disposable SQL diary-append fixture.
+     const alternate=await reviewMixedDiaryAddition({subject:sqlSubject,priorRaw:raw,nextRaw:peerCombined.raw,baseDigest:digest(raw),nextDigest:peerCombined.digest,validateNutrition,replayDiary});
+     assert.equal(alternate.status,"mixed-diary-addition-reviewed");
+     assert.notEqual(peerCombined.digest,digest(nextRaw));
+     peerDiaryEvidence={raw:peerCombined.raw,digest:peerCombined.digest,sourceDigest:await mixedGuestSourceDigest(peerBefore)};
      const peerCandidate=async ({subject:who,raw:body,digest:hash})=>who===sqlSubject&&hash===digest(body)&&[peerBranch,peerCombined].some(s=>s.raw===body);
      const peerArgs={...argsFor(peerBranch,right),reviewCandidate:peerCandidate,
       readCurrentLocal:async()=>{assert.deepEqual(await getSnapshot(peer),peerBefore);return peerBranch;},
@@ -310,7 +317,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     assert.equal(new Map(progressed.rows).get(foodRow[0]),nextFood[1]);
     const workoutUpdate={rows:JSON.parse(progressedProof.nextRaw),sourceDigest:await mixedGuestSourceDigest(progressed),key:progressKey};
     console.log("BFIT_CURRENT_PARTITION_WORKOUT_UPDATE_REVIEW_PASS; third actual native pushup session; exact replay; unrelated workout and nutrition preserved");
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
 

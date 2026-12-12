@@ -279,6 +279,33 @@ def check(db,*,stage=False):
                     return one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",a or (account,2,nxt["digest"]))
                 finally:db.execute("RESET ROLE")
             for name in ("receipt","head","snapshot"):assert recurring_read(name)==HOLD
+            # Both candidates derive from distinct actual browser diary entries,
+            # independently replayed against this same fictional account base.
+            # Test each ordering under rollback; this is sequential stale-head
+            # qualification, not two authenticated concurrent cloud writers.
+            peer=p["peerDiary"]
+            assert sha(peer["raw"])==peer["digest"] and peer["digest"]!=nxt["digest"]
+            assert [r for r in json.loads(peer["raw"]) if r[0]!=food[0][0]]==native
+            rival=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],1,p["digest"],p["raw"],peer["raw"],peer["sourceDigest"],peer["digest"],True,True)
+            class RivalRollback(Exception):pass
+            for winner,loser,expected in [(inc,rival,nxt),(rival,inc,peer)]:
+                try:
+                    with db.transaction():
+                        assert append(winner)=={"status":"committed","revision":2,"digest":expected["digest"],"releaseAdmission":False}
+                        assert append(loser)==HOLD
+                        assert append(winner)["status"]=="replay-noop"
+                        assert recurring_read("receipt",(account,winner[1],1,p["digest"],winner[10],winner[9]))=={"status":"receipt-verified","revision":2,"digest":expected["digest"],"releaseAdmission":False}
+                        assert recurring_read("receipt",(account,loser[1],1,p["digest"],loser[10],loser[9]))==HOLD
+                        assert recurring_read("head")=={"status":"head-verified","revision":2,"generation":0,"digest":expected["digest"],"releaseAdmission":False}
+                        packet=recurring_read("snapshot",(account,2,expected["digest"]))
+                        reviewed=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=packet,trustedRevision=2,trustedDigest=expected["digest"],trustedInitialDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=args[1])),text=True,capture_output=True,timeout=15)
+                        assert reviewed.returncode==0 and "BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS;" in reviewed.stdout
+                        assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+                        raise RivalRollback()
+                except RivalRollback:pass
+                assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+                assert history()=={"status":"head-verified","revision":1,"generation":0,"digest":p["digest"],"releaseAdmission":False}
+            print("BFIT_INDEPENDENT_DIARY_SQL_CONFLICT_PASS; two native browser entries; both sequential winner orderings; stale receipt denied; exact history; rollback only")
             # Exercise compact format in its own savepoint; retain previous
             # qualified v1 scenario unchanged after rollback.
             class CompactRollback(Exception):pass
