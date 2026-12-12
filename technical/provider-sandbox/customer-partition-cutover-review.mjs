@@ -39,7 +39,7 @@ export async function reviewPartitionCutover({context,head,shadow,consent,review
   need((await verifyStablePartitionDiary(nextPart)).status==="stable-partition-diary-reviewed");
   // This is a future root format, deliberately incompatible with old mixed
   // snapshot readers. Account revision changes; nutrition revision does not.
-  const rootRaw=JSON.stringify({domain:"customer-partition-root-v3",subject,account,revision:h.revision+1,generation:0,legacyRevision:h.revision,legacyDigest:h.digest,workouts,workoutDigest:nativeDigest,nutritionManifestDigest:upgraded.manifestDigest});
+  const rootRaw=JSON.stringify({domain:"customer-partition-root-v3",subject,account,revision:h.revision+1,generation:1,legacyRevision:h.revision,legacyDigest:h.digest,workouts,workoutDigest:nativeDigest,nutritionManifestDigest:upgraded.manifestDigest});
   const rootDigest=await sha(rootRaw);
   // Trusted server fence must explicitly attest that legacy write lanes
   // are excluded for this account before any future migration transaction.
