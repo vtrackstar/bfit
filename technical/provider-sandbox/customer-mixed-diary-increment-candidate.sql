@@ -43,7 +43,7 @@ BEGIN
  OR jsonb_typeof(old_blob::jsonb#>'{nutrition,diary,entries}') IS DISTINCT FROM 'array' THEN RETURN hold;END IF;
  IF jsonb_array_length(new_blob::jsonb#>'{nutrition,diary,entries}')<>jsonb_array_length(old_blob::jsonb#>'{nutrition,diary,entries}')+1
  OR ((new_blob::jsonb#>'{nutrition,diary,entries}') - (jsonb_array_length(new_blob::jsonb#>'{nutrition,diary,entries}')-1)) IS DISTINCT FROM (old_blob::jsonb#>'{nutrition,diary,entries}') THEN RETURN hold;END IF;
- IF (new_blob::jsonb #- '{nutrition,diary,entries}' #- '{nutrition,diary,revision}' - 'revision') IS DISTINCT FROM (old_blob::jsonb #- '{nutrition,diary,entries}' #- '{nutrition,diary,revision}' - 'revision')
+ IF (((new_blob::jsonb #- ARRAY['nutrition','diary','entries']::text[]) #- ARRAY['nutrition','diary','revision']::text[]) - 'revision'::text) IS DISTINCT FROM (((old_blob::jsonb #- ARRAY['nutrition','diary','entries']::text[]) #- ARRAY['nutrition','diary','revision']::text[]) - 'revision'::text)
  OR coalesce(new_blob::jsonb#>>'{nutrition,diary,revision}','') !~ '^[0-9]{1,16}$'
  OR coalesce(old_blob::jsonb#>>'{nutrition,diary,revision}','') !~ '^[0-9]{1,16}$'
  OR (new_blob::jsonb#>>'{nutrition,diary,revision}')::numeric IS DISTINCT FROM (old_blob::jsonb#>>'{nutrition,diary,revision}')::numeric+1 THEN RETURN hold;END IF;
