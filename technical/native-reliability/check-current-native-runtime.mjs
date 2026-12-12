@@ -94,6 +94,27 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
    ticket=await preview();const nextTicket=await preview();await hold(await link.confirm(ticket));await hold(await link.confirm(nextTicket));
    assert.deepEqual(await getSnapshot(p),mixed);
    console.log("BFIT_CURRENT_MIXED_LINK_PREVIEW_PASS; lossless namespace roundtrip; explicit consent; replay, stale source, existing destination and cross-account holds; no writes");
+   if(process.env.BFIT_CUSTOMER_SUBSET_SQL==="1"){
+    // Use a fresh fictional account identity for the isolated mixed SQL test.
+    // The browser's native source and local device bundle are not modified.
+    const sqlSubject="77777777-7777-4777-8777-777777777777";
+    const sqlAccount="99999999-9999-4999-8999-999999999999";
+    const sqlContext={...ctx,subject:sqlSubject,account:sqlAccount};
+    const sqlLink=createMixedLinkReview({readContext:async()=>sqlContext,readSnapshot:()=>getSnapshot(p),readDestination:async()=>({subject:sqlSubject,account:sqlAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]}),reviewNative:mixedArgs.reviewNative,validateNutrition});
+    const observed=await sqlLink.review();assert.equal(observed.status,"mixed-link-preview");
+    const confirmed=await sqlLink.confirm({...observed.preview,explicitTraining:true,explicitNutrition:true});assert.equal(confirmed.status,"mixed-link-evidence-reviewed");
+    const bundle=await validateNutrition(...foodRow);bundle.owner=sqlSubject;bundle.nutrition.owner=sqlSubject;
+    const target=["bfit-nutrition-v1:"+sqlSubject,JSON.stringify(bundle)];
+    assert.equal(digest(JSON.stringify(target)),confirmed.binding.nutritionTargetDigest);
+    assert.equal(JSON.stringify(await validateNutrition(...target)),target[1]);
+    const native=JSON.parse(additionProof.nextRaw);assert.equal(digest(JSON.stringify(native)),confirmed.binding.workoutDigest);
+    const rows=[...native,target].sort(([a],[b])=>a<b?-1:a>b?1:0),raw=JSON.stringify(rows);
+    // This is fixture-only reviewed content, not a client-supplied authorization.
+    // Bind the expected destination account in the SQL fixture before writing.
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({subject:sqlSubject,previewAccount:sqlAccount,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw)}),{flag:"wx",mode:0o600});
+    assert.deepEqual(await getSnapshot(p),mixed);
+   }
+
 
 
 `+anchor);
