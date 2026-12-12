@@ -186,11 +186,48 @@ assert.deepEqual(await call(nextReceipt),hold);
 // the harness observes the response. Recovery has just the original intent.
 const guestBefore=JSON.stringify(packet.increment.snapshot);
 const confirmedIncrement=await confirm(second);
-const lost=await http(new Request(origin+"/bfit/api/customer-service",{method:"POST",
- headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json","cookie":"__Host-bfit-customer="+cookie},
- body:JSON.stringify(confirmedIncrement)}));
-assert.equal(lost.status,200);
-assert.deepEqual(await lost.json(),{status:"committed",revision:2,digest:second.nextDigest,releaseAdmission:false});
+const browserLive=process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE==="1";
+let bridgeExpected=null,bridgeForward=null,bridgeCalls=0;
+const sendConfirmed=body=>http(new Request(origin+"/bfit/api/customer-service",{method:"POST",
+ headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json","cookie":"__Host-bfit-customer="+cookie},body}));
+const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
+ const u=new URL(req.url);
+ if(req.method==="GET"&&u.pathname==="/")return new Response("<!doctype html><title>Disposable receipt qualification</title>",{headers:{"content-type":"text/html","cache-control":"no-store"}});
+ if(req.method==="GET"&&u.pathname==="/module.mjs")return new Response(readFileSync(new URL("./customer-browser-receipt-outbox-candidate.mjs",import.meta.url)),{headers:{"content-type":"text/javascript","cache-control":"no-store"}});
+ // Only relay the exact fixture request. No general proxy or provider access;
+ // browser cookies are not used as real provider credentials in this harness.
+ if(req.method!=="POST"||u.pathname!=="/bfit/api/customer-service"||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json"||!bridgeForward)
+  return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
+ const body=await req.text();
+ if(body!==bridgeExpected)return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
+ bridgeCalls++;
+ return await bridgeForward(body);
+}):null;
+const runBrowser=async packet=>{
+ const node=process.env.BFIT_BROWSER_NODE,script=process.env.BFIT_BROWSER_SCRIPT;
+ assert(node?.startsWith("/")&&script?.endsWith("/check-customer-browser-live-recovery.fixture.mjs"));
+ const child=new Deno.Command(node,{args:[script],stdin:"piped",stdout:"piped",stderr:"piped",clearEnv:true,
+  env:{CI:"true",BFIT_BROWSER_RECEIPT_LIVE_FIXTURE:"1",RUNNER_TEMP:root,HOME:process.env.BFIT_BROWSER_HOME}}).spawn();
+ const input=child.stdin.getWriter();
+ await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,scope:{subject:claims.sub,account},intent:nextReceipt})));
+ await input.close();
+ const result=await child.output();
+ const marker=packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
+ assert(new TextDecoder().decode(result.stdout).includes(marker));
+ console.log(marker);
+};
+try{
+ if(bridge){
+  bridgeExpected=JSON.stringify(confirmedIncrement);bridgeForward=sendConfirmed;bridgeCalls=0;
+  await runBrowser({phase:"write",request:confirmedIncrement});
+  assert.equal(bridgeCalls,1);
+  bridgeExpected=null;bridgeForward=null;
+ }else{
+  const lost=await sendConfirmed(JSON.stringify(confirmedIncrement));
+  assert.equal(lost.status,200);
+  assert.deepEqual(await lost.json(),{status:"committed",revision:2,digest:second.nextDigest,releaseAdmission:false});
+ }
 assert.deepEqual(await call(confirmedIncrement),hold);
 {
  const now=Math.floor(Date.now()/1000);
@@ -242,6 +279,13 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  assert.equal(peerHistory.revision,2);assert.equal(peerHistory.digest,second.nextDigest);
  assert.equal(JSON.stringify(peerHistory.rows),packet.increment.proof.nextRaw);
  assert.equal(JSON.stringify(packet.increment.snapshot),guestBefore);
+ if(bridge){
+  bridgeExpected=JSON.stringify(nextReceipt);bridgeForward=body=>post(JSON.parse(body));bridgeCalls=0;
+  await runBrowser({phase:"recover",receipt:expected,head:{subject:claims.sub,account,revision:peerHistory.revision,digest:peerHistory.digest}});
+  assert.equal(bridgeCalls,1);
+  assert(!lanes.slice(mark).includes("writer"));
+  bridgeExpected=null;bridgeForward=null;
+ }
  // Transfer only synthetic receipt metadata from the real disposable
  // service to the browser qualification. No credentials, grant or rows.
  if(process.env.BFIT_BROWSER_RECEIPT_EVIDENCE==="1"){
@@ -257,6 +301,7 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  assert.equal((await post(nextReceipt)).status,409);
  console.log("BFIT_SECOND_SESSION_RECOVERY_PASS; lost response, second PKCE session and fresh runtimes, exact receipt and history, no duplicate write, revoked session denied");
 }
+}finally{if(bridge)await bridge.shutdown();}
 assert.deepEqual(await call(nextReceipt),{status:"receipt-verified",revision:2,digest:second.nextDigest,releaseAdmission:false});
 console.error("fixture-stage=history");
 const history=await transactions.history({claims,account});
