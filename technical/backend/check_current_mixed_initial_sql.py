@@ -81,6 +81,12 @@ def check(db):
             db.execute((ROOT/"customer-partition-initial-cutover-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-initial-root-reader-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-mutation-candidate.sql").read_text())
+            db.execute((ROOT/"customer-partition-workout-add-candidate.sql").read_text())
+            workout_sig="bfit_account.customer_add_partition_workout(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,boolean,boolean)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,workout_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+workout_sig+" TO bfit_partition_write_gateway")
+
             db.execute((ROOT/"customer-partition-current-reader-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-event-page-candidate.sql").read_text())
             partition_history_sig="bfit_account.customer_partition_event_page(uuid,bigint,text,bigint,integer)"
@@ -453,6 +459,45 @@ def check(db):
                                 assert append()==HOLD and compact_write()==HOLD
                             assert rev==8 and read_root()==HOLD
                             assert tested_unrelated>=1
+                            # Actual extra first-pistol-squat browser row joins
+                            # the same account head without changing nutrition.
+                            before_workout=json.loads(item["rootRaw"])
+                            added=p["family"]
+                            workout_rows=[r for r in json.loads(added["raw"]) if r[0]!=food[0][0]]
+                            assert len(workout_rows)==len(before_workout["workouts"])+1
+                            assert all(r in workout_rows for r in before_workout["workouts"])
+                            workout_root=dict(before_workout,revision=rev+1,workouts=workout_rows,workoutDigest=sha(raw(workout_rows)))
+                            workout_raw=raw(workout_root);workout_digest=sha(workout_raw)
+                            workout_args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],rev,item["rootDigest"],workout_raw,workout_digest,added["sourceDigest"],True,True)
+                            workout_stmt="SELECT bfit_account.customer_add_partition_workout(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+                            def add_workout(a=workout_args):
+                                db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                try:return one(db,workout_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            assert add_workout(workout_args[:-1]+(False,))==HOLD
+                            assert add_workout((account,request,*workout_args[2:]))==HOLD
+                            assert add_workout(workout_args[:8]+("0"*64,)+workout_args[9:])==HOLD
+                            db.execute("CREATE TRIGGER bfit_workout_fault BEFORE UPDATE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+                            try:
+                                with db.transaction():
+                                    db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                    one(db,workout_stmt,workout_args)
+                            except psycopg.errors.RaiseException:pass
+                            else:raise AssertionError("workout partition fault unexpectedly committed")
+                            db.execute("DROP TRIGGER bfit_workout_fault ON bfit_training_candidate.head")
+                            assert one(db,"SELECT revision=%s AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(rev,item["rootDigest"],account))
+                            assert add_workout()=={"status":"partition-workout-committed","revision":rev+1,"generation":1,"digest":workout_digest,"releaseAdmission":False}
+                            assert add_workout()["status"]=="replay-noop"
+                            assert add_workout((account,str(uuid4()),*workout_args[2:]))==HOLD
+                            assert current_read(rev+1,workout_digest,item["manifestDigest"])["manifestRaw"]==item["manifestRaw"]
+                            assert current_read(rev+1,workout_digest,item["manifestDigest"])["rootRaw"]==workout_raw
+                            for i,(page_digest,body_value) in enumerate(item["pages"]):
+                                assert current_read(rev+1,workout_digest,item["manifestDigest"],i)["raw"]==body_value
+                            assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(len(stored_pages),account))
+                            rev+=1
+                            item=dict(item,rootDigest=workout_digest,rootRaw=workout_raw)
+                            print("BFIT_PARTITION_WORKOUT_ADD_SQL_PASS; actual pistol family; identical nutrition pages; shared intent denial; atomic rollback")
+
                             def history_page(revision=rev,digest=item["rootDigest"],after=2,limit=2,who=account):
                                 db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
                                 try:return one(db,"SELECT bfit_account.customer_partition_event_page(%s::uuid,%s,%s,%s,%s) AS result",(who,revision,digest,after,limit))
@@ -462,7 +507,7 @@ def check(db):
                                 page=history_page(after=cursor)
                                 assert page["status"]=="partition-event-page-ready" and page["nextAfter"]>cursor
                                 cursor=page["nextAfter"];history_pages.append(page)
-                            assert len(history_pages)==3 and history_pages[-1]["complete"] is True
+                            assert len(history_pages)==4 and history_pages[-1]["complete"] is True
                             assert history_page(after=rev)["events"]==[]
                             for bad_page in [history_page(after=1),history_page(after=rev+1),history_page(limit=17),history_page(who=str(uuid4())),history_page(digest="0"*64),history_page(revision=2,digest=cut["rootDigest"])]:
                                 assert bad_page==HOLD
