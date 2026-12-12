@@ -1,0 +1,27 @@
+name: BFit compact history scalability qualification
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/customer-mixed-delta-history.mjs'
+      - 'technical/provider-sandbox/check-customer-mixed-delta-sizing.fixture.mjs'
+      - 'technical/provider-sandbox/customer-mixed-history-review.mjs'
+      - 'technical/provider-sandbox/customer-mixed-diary-increment-review.mjs'
+      - 'technical/provider-sandbox/customer-edge-native-replay.mjs'
+      - 'technical/nutrition/**'
+      - '.github/workflows/bfit-compact-history.yml'
+permissions:
+  contents: read
+jobs:
+  sizing-and-tail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: node technical/provider-sandbox/check-customer-mixed-delta-sizing.fixture.mjs
