@@ -191,6 +191,41 @@ try{
      await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();
      assert.equal(logoutCalls,2);assert.equal(signed,false);
      await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
+     // One full browser case exercises the optional recovery UI over the
+     // existing review screen, with a real IndexedDB outbox and intercepted
+     // private scope/receipt endpoints. No write or retirement is authorized.
+     if(name==="chromium"&&width===390){
+      signed=true;contextBlocked=false;
+      const trusted=verifiedFixture.trusted;
+      const scope={subject:trusted.subject,account:trusted.account};
+      const intent={operation:"increment-receipt",account:scope.account,request:"33333333-3333-4333-8333-333333333333",baseRevision:1,baseDigest:"a".repeat(64),nextDigest:"b".repeat(64),sourceDigest:"c".repeat(64)};
+      const receipt={status:"receipt-verified",revision:2,digest:intent.nextDigest,releaseAdmission:false};
+      let receiptCalls=0,scopeCalls=0,wrongScope=false;
+      await page.route("**/bfit/api/customer-auth/receipt-scope",async route=>{
+       assert.equal(route.request().method(),"POST");assert.equal(route.request().postData(),null);scopeCalls++;
+       await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify({status:"receipt-scope-verified",scope:wrongScope?{...scope,subject:"55555555-5555-4555-8555-555555555555"}:scope,releaseAdmission:false})});
+      });
+      await page.route("**/bfit/api/customer-service",async route=>{
+       receiptCalls++;assert.deepEqual(route.request().postDataJSON(),intent);
+       await route.fulfill({status:200,contentType:"application/json",headers:{"cache-control":"private, no-store"},body:JSON.stringify(receipt)});
+      });
+      await page.evaluate(async ({service,scope,intent})=>{
+       const {mountBrowserAccountReview}=await import(service);
+       const {createCustomerReceiptOutbox}=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
+       const q=createCustomerReceiptOutbox(scope);await q.reserveNew(intent);window.readReceiptFixture=()=>q.read();
+       mountBrowserAccountReview({root:document.getElementById("root"),returnToGuest(){},enableReceiptRecovery:true});
+      },{service,scope,intent});
+      const recovery=page.getByRole("button",{name:"Check interrupted save"});
+      assert(await recovery.isDisabled());await accountCheck.click();await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(x=>x.textContent==="Check interrupted save"&&!x.disabled));
+      wrongScope=true;await recovery.click();await page.getByText("Interrupted save needs review. No save was retried or device records changed.",{exact:true}).waitFor();
+      assert.equal(receiptCalls,0);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt:null});
+      wrongScope=false;await recovery.click();await page.getByText("Save receipt verified. Review your saved training before resolving the interrupted save.",{exact:true}).waitFor();
+      assert.equal(receiptCalls,1);assert(scopeCalls>=4);assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
+      await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();assert(await recovery.isDisabled());assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent,receipt});
+      await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
+      await page.unroute("**/bfit/api/customer-auth/receipt-scope");await page.unroute("**/bfit/api/customer-service");
+      console.log("BFIT_PRIVATE_ACCOUNT_RECEIPT_UI_PASS; explicit opt-in, foreign scope denial, exact receipt, logout preserves outbox, no mutation or retirement");
+     }
      privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);

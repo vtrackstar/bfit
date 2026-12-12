@@ -173,7 +173,7 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
 // sign-in/out, verified session context and account events. Never request or
 // display credentials, accept user-selected account IDs, or enable upload.
 // Keep this separate from the guest app until real adapters are qualified.
-export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
+export function mountAccountReviewScreen({root,auth,history,returnToGuest,receiptRecovery}){
  require(root?.ownerDocument&&typeof returnToGuest==="function"&&
   [auth?.beginSignIn,auth?.signOut,auth?.resolveContext,auth?.subscribe,history?.loadVerifiedExport].every(x=>typeof x==="function"));
  const doc=root.ownerDocument;
@@ -182,27 +182,30 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
  const status=el("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const signIn=el("button","Sign in"),check=el("button","Check account"),review=el("button","Review saved training"),signOut=el("button","Sign out"),guest=el("button","Continue as guest");
  for(const b of [signIn,check,review,signOut,guest])b.type="button";
- const body=el("div");
- root.replaceChildren(heading,intro,status,signIn,check,review,signOut,guest,body);
+ const body=el("div"),recovery=el("button","Check interrupted save");recovery.type="button";
+ const recoveryStatus=el("p");recoveryStatus.setAttribute("role","status");
+ const receiptEnabled=typeof receiptRecovery==="function";
+ root.replaceChildren(heading,intro,status,signIn,check,review,signOut,guest,...(receiptEnabled?[recovery,recoveryStatus]:[]),body);
  const clock=history.clock??Date.now;
  const host=createScopedMixedReviewHost({root:body,resolveContext:opts=>auth.resolveContext(opts),loadVerifiedExport:opts=>history.loadVerifiedExport(opts),subscribe:fn=>auth.subscribe(fn),clock});
- let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null,signingOut=false;
+ let generation=0,disposed=false,busy=false,connected=false,hasHistory=false,expiryTimer=null,signingOut=false,receiptContext=null;
  // A failed or expired context does not prove the upstream session is gone.
- function controls(){const blocked=busy||signingOut;signIn.disabled=blocked||connected;check.disabled=blocked;review.disabled=blocked||!connected||!hasHistory;signOut.disabled=blocked;guest.disabled=signingOut;}
+ function controls(){const blocked=busy||signingOut;signIn.disabled=blocked||connected;check.disabled=blocked;review.disabled=blocked||!connected||!hasHistory;signOut.disabled=blocked;guest.disabled=signingOut;recovery.disabled=blocked||!connected||!receiptContext;}
  function clearExpiry(){if(expiryTimer!==null){doc.defaultView.clearTimeout(expiryTimer);expiryTimer=null;}}
- function reset(message){generation++;busy=false;connected=false;hasHistory=false;clearExpiry();host.invalidate();status.textContent=message;controls();}
+ function reset(message){generation++;busy=false;connected=false;hasHistory=false;receiptContext=null;recoveryStatus.textContent="";clearExpiry();host.invalidate();status.textContent=message;controls();}
  function valid(c){
   const now=clock();
   return exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&(c.head===null||headOk(c.head))&&c.releaseAdmission===false&&Number.isSafeInteger(now)&&Number.isSafeInteger(c.checkedAtMs)&&Number.isSafeInteger(c.validUntilMs)&&c.checkedAtMs<=now&&now<c.validUntilMs&&now-c.checkedAtMs<=300000&&c.validUntilMs-c.checkedAtMs<=300000;
  }
  async function inspect(){
   if(disposed||busy||signingOut)return false;
-  const g=++generation;busy=true;connected=false;hasHistory=false;clearExpiry();host.invalidate();controls();status.textContent="Checking account access…";
+  const g=++generation;busy=true;connected=false;hasHistory=false;receiptContext=null;recoveryStatus.textContent="";clearExpiry();host.invalidate();controls();status.textContent="Checking account access…";
   try{
    const c=await auth.resolveContext({});
    if(g!==generation||disposed)return false;
    connected=valid(c);hasHistory=connected&&c.head!==null;
    if(connected){
+    receiptContext=structuredClone(c);
     expiryTimer=doc.defaultView.setTimeout(()=>reset("Account access expired. Check your account again."),Math.max(0,Math.min(c.validUntilMs,c.checkedAtMs+300000)-clock()));
    }
    status.textContent=connected?(hasHistory?"Account verified. Saving across devices is not available in this review.":"Account verified. No saved training history is available to review."):"Sign in to check your account. You can still train as a guest.";
@@ -226,6 +229,22 @@ export function mountAccountReviewScreen({root,auth,history,returnToGuest}){
   busy=false;
   if(!ok){reset("Account or saved training needs another check.");return;}
   controls();
+ };
+ recovery.onclick=async()=>{
+  if(!receiptEnabled||disposed||busy||signingOut||!connected||!valid(receiptContext))return;
+  const expected=structuredClone(receiptContext),g=++generation;busy=true;controls();
+  recoveryStatus.textContent="Checking an interrupted save…";
+  try{
+   // The account screen does not own the receipt scope. The adapter must
+   // revalidate it independently against the current authenticated runtime.
+   const result=await receiptRecovery({subject:expected.subject,account:expected.account});
+   if(g!==generation||disposed||!valid(expected))return;
+   const current=await auth.resolveContext({});
+   if(g!==generation||disposed)return;
+   if(!valid(current)||current.subject!==expected.subject||current.account!==expected.account||current.session!==expected.session){reset("Account access changed. Check your account again.");return;}
+   recoveryStatus.textContent=result?.status==="receipt-verified"?"Save receipt verified. Review your saved training before resolving the interrupted save.":result?.status==="empty"?"No interrupted save on this device.":"Interrupted save needs review. No save was retried or device records changed.";
+  }catch{if(g===generation&&!disposed)recoveryStatus.textContent="Interrupted save needs review. No save was retried or device records changed.";}
+  finally{if(g===generation&&!disposed){busy=false;controls();}}
  };
  signOut.onclick=async()=>{
   if(disposed||busy||signingOut)return;

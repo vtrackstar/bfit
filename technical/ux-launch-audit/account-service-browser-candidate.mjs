@@ -1,4 +1,5 @@
 import {mountAccountReviewScreen} from "./mixed-workspace-read-review.mjs";
+import {createCustomerReceiptOutbox,readCustomerReceiptScope,recoverCustomerReceipt} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
 // Same-origin browser service boundary, review-only candidate.
 // The server must implement the routes and independently verify session,
 // ownership, CSRF and export provenance. No browser tokens or account selectors.
@@ -14,7 +15,7 @@ async function bounded(response,limit){
   raw+=decoder.decode();return JSON.parse(raw);
  }finally{reader.releaseLock();}
 }
-export function createAccountServiceBrowser({win=window,fetcher=win.fetch.bind(win),navigate=p=>win.location.assign(p)}={}){
+export function createAccountServiceBrowser({win=window,fetcher=win.fetch.bind(win),navigate=p=>win.location.assign(p),enableReceiptRecovery=false}={}){
  if(win.location.protocol!=="https:"&&!(win.location.protocol==="http:"&&win.location.hostname==="127.0.0.1"))fail();
  let closed=false,generation=0;const listeners=new Set(),active=new Set();
  const notify=()=>{
@@ -69,24 +70,40 @@ export function createAccountServiceBrowser({win=window,fetcher=win.fetch.bind(w
    return request("training-review",{explicit:true},4194304,signal);
   }
  });
+ // Explicit private opt-in only. No confirmed write, queue reservation,
+ // retirement, restore or local training-data access from this screen.
+ const receiptRecovery=enableReceiptRecovery===true?async expected=>{
+  const g=generation;
+  const readScope=async()=>{
+   if(closed||g!==generation||win.document.visibilityState!=="visible")return null;
+   const scope=await readCustomerReceiptScope({fetcher});
+   return !closed&&g===generation&&win.document.visibilityState==="visible"&&scope?.subject===expected.subject&&scope?.account===expected.account?scope:null;
+  };
+  try{
+   const scope=await readScope();if(!scope)return {status:"review-required"};
+   const outbox=createCustomerReceiptOutbox({...scope,indexedDB:win.indexedDB});
+   const result=await recoverCustomerReceipt({outbox,scope,readScope,fetcher});
+   return !closed&&g===generation?result:{status:"review-required"};
+  }catch{return {status:"review-required"};}
+ }:undefined;
  function dispose(){
   if(closed)return;closed=true;notify();listeners.clear();channel?.close();
   win.removeEventListener("pagehide",pageHide);win.document.removeEventListener("visibilitychange",visible);
  }
- return Object.freeze({auth,history,dispose,releaseAdmission:false,trainingAuthorized:false});
+ return Object.freeze({auth,history,receiptRecovery,dispose,releaseAdmission:false,trainingAuthorized:false});
 }
 
 // One private candidate entrypoint for the actual screen and service adapter.
 // A deployed, independently qualified server is still required.
-export function mountBrowserAccountReview({root,returnToGuest,win=root?.ownerDocument?.defaultView}={}){
+export function mountBrowserAccountReview({root,returnToGuest,win=root?.ownerDocument?.defaultView,enableReceiptRecovery=false}={}){
  if(typeof returnToGuest!=="function"||!win||root.ownerDocument.defaultView!==win)fail();
- const service=createAccountServiceBrowser({win});
+ const service=createAccountServiceBrowser({win,enableReceiptRecovery});
  let screen=null,disposed=false;
  function dispose(){
   if(disposed)return;disposed=true;screen?.dispose();service.dispose();
  }
  try{
-  screen=mountAccountReviewScreen({root,auth:service.auth,history:service.history,returnToGuest:()=>{dispose();returnToGuest();}});
+  screen=mountAccountReviewScreen({root,auth:service.auth,history:service.history,receiptRecovery:service.receiptRecovery,returnToGuest:()=>{dispose();returnToGuest();}});
   return Object.freeze({dispose,releaseAdmission:false,trainingAuthorized:false});
  }catch(e){dispose();throw e;}
 }

@@ -6,6 +6,7 @@ on:
       - 'technical/provider-sandbox/*mixed*'
       - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
       - 'technical/ux-launch-audit/account-service-browser-candidate.mjs'
+      - 'technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs'
       - 'technical/ux-launch-audit/account-service-http-candidate.mjs'
       - 'technical/ux-launch-audit/account-review-session-candidate.mjs'
       - 'technical/ux-launch-audit/account-review-sqlite-store.mjs'
