@@ -1,0 +1,24 @@
+name: BFit live local beta browser qualification
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths: ['technical/combined-qualification/check-live-local-beta-browser.mjs','.github/workflows/bfit-live-local-beta-browser.yml']
+permissions:
+  contents: read
+jobs:
+  hosted-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium firefox webkit
+      - run: node technical/combined-qualification/check-live-local-beta-browser.mjs
