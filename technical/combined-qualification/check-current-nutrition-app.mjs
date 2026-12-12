@@ -153,9 +153,15 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    let original;
    for(let i=0;i<120;i++){const r=await readVersion();const raw=r.snapshot?.rows.find(([k])=>k==="bfit-glutes-v1")?.[1];if(raw&&Object.values(JSON.parse(raw).records||{}).some(x=>x.note===note)){original=r;break;}await new Promise(r=>setTimeout(r,100));}
    assert(original&&original.status==="ready","actual old beta workout saved");
-   server.serveGuest(false);await q.goto(server.base+"app/index.html#today");
-   await q.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
-   assert.deepEqual(await readVersion(),original,"same-origin upgrade must preserve all records");
+   server.serveGuest(false);
+   // Full document navigation across versions, never reuse a same-document
+   // fragment navigation or a previously imported module.
+   await q.goto(server.base+"app/index.html#today");await q.reload();
+   await q.getByRole("link",{name:"Open nutrition",exact:true}).waitFor();
+   const upgraded=await readVersion();
+   assert.equal(upgraded.status,"ready","upgraded authority must open without reinitialization");
+   assert.deepEqual(upgraded.snapshot,original.snapshot,"same-origin upgrade must preserve all records");
+   assert.equal(await q.getByRole("button",{name:"Start saving workouts on this device",exact:true}).count(),0);
    await q.getByRole("link",{name:"Open nutrition",exact:true}).click();
    const qDiary=q.frameLocator("#diary-frame");
    await qDiary.locator("#mode").selectOption("search");await qDiary.locator("#query").fill("banana");await qDiary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
@@ -166,9 +172,9 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    // Only read the old version after a nutrition row exists. It must not
    // silently discard unknown records or start fresh. Return to the new
    // version immediately and verify exact bytes; no legacy writes attempted.
-   server.serveGuest(true);await q.goto(server.base+"app/index.html#today");
+   server.serveGuest(true);await q.goto(server.base+"app/index.html#today");await q.reload();
    const downgraded=await readVersion();assert.notEqual(downgraded.status,"missing","older parser must not report a fresh empty authority");
-   server.serveGuest(false);await q.goto(server.base+"app/index.html#today");
+   server.serveGuest(false);await q.goto(server.base+"app/index.html#today");await q.reload();
    assert.deepEqual(await readVersion(),joined,"returning to upgraded code preserves exact combined records");
    assert.deepEqual(pageErrors,[]);
    console.log(JSON.stringify({audit:"existing-guest-upgrade",engine,priorRevision:original.snapshot.revision,combinedRevision:joined.snapshot.revision,olderReaderStatus:downgraded.status,roundTripPreserved:true,automaticRollbackAuthorized:false}));
