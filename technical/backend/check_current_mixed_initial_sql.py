@@ -82,6 +82,12 @@ def check(db):
             db.execute((ROOT/"customer-partition-initial-root-reader-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-mutation-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-current-reader-candidate.sql").read_text())
+            db.execute((ROOT/"customer-partition-event-page-candidate.sql").read_text())
+            partition_history_sig="bfit_account.customer_partition_event_page(uuid,bigint,text,bigint,integer)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,partition_history_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+partition_history_sig+" TO bfit_customer_history_gateway")
+
             current_read_sig="bfit_account.customer_partition_current_read(uuid,bigint,text,text,integer)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,current_read_sig))
@@ -447,6 +453,24 @@ def check(db):
                                 assert append()==HOLD and compact_write()==HOLD
                             assert rev==8 and read_root()==HOLD
                             assert tested_unrelated>=1
+                            def history_page(revision=rev,digest=item["rootDigest"],after=2,limit=2,who=account):
+                                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                                try:return one(db,"SELECT bfit_account.customer_partition_event_page(%s::uuid,%s,%s,%s,%s) AS result",(who,revision,digest,after,limit))
+                                finally:db.execute("RESET ROLE")
+                            history_pages=[];cursor=2
+                            while cursor<rev:
+                                page=history_page(after=cursor)
+                                assert page["status"]=="partition-event-page-ready" and page["nextAfter"]>cursor
+                                cursor=page["nextAfter"];history_pages.append(page)
+                            assert len(history_pages)==3 and history_pages[-1]["complete"] is True
+                            assert history_page(after=rev)["events"]==[]
+                            for bad_page in [history_page(after=1),history_page(after=rev+1),history_page(limit=17),history_page(who=str(uuid4())),history_page(digest="0"*64),history_page(revision=2,digest=cut["rootDigest"])]:
+                                assert bad_page==HOLD
+                            reviewed_history=subprocess.run(["node",str(ROOT/"check-customer-partition-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,initial=dict(**cut,pages=parts[0]["pages"]),trustedInitialDigest=cut["rootDigest"],trustedHead=dict(subject=SUBJECT,account=account,revision=rev,generation=1,digest=item["rootDigest"]),pages=history_pages,finalManifestDigest=item["manifestDigest"])),text=True,capture_output=True,timeout=30)
+                            assert reviewed_history.returncode==0,"independent partition history review failed"
+                            assert "BFIT_PARTITION_HISTORY_SQL_PASS;" in reviewed_history.stdout
+                            print(reviewed_history.stdout.strip())
+
                             print("BFIT_PARTITION_MUTATION_SQL_PASS; actual add, native cross-month edit/delete; immutable pages; exact history; duplicate, stale and fault rollback; isolated only")
                             raise CutoverRollback()
                     except CutoverRollback:pass
