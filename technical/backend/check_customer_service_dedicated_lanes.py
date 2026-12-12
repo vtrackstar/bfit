@@ -31,6 +31,9 @@ def main():
         with db.transaction():
             db.execute("CREATE ROLE anon NOLOGIN")
             db.execute("CREATE ROLE authenticated NOLOGIN")
+            # Model the existing Supabase API role in this disposable database;
+            # dormant state SQL explicitly revokes it and checks its privileges.
+            db.execute("CREATE ROLE authenticator NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION")
             db.execute("CREATE ROLE service_role NOLOGIN BYPASSRLS")
             db.execute("CREATE SCHEMA auth")
             db.execute("""CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE
