@@ -27,21 +27,23 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def write(p,b):
     f=root/p;f.parent.mkdir(parents=True,exist_ok=True)
     with f.open("xb") as dest:dest.write(b)
-def run():
+def run(seal=SEAL, count=95):
     assert not root.exists()
     manifest="app/package-inventory.json"
-    raw=get(manifest);assert sha(raw)==SEAL,"Public guest package changed; review new source before proceeding"
+    raw=get(manifest);assert sha(raw)==seal,"Public guest package changed; review new source before proceeding"
     entries=json.loads(raw)["entries"]
-    assert len(entries)==95 and len({e["path"] for e in entries})==95
+    assert len(entries)==count and len({e["path"] for e in entries})==count
     assert manifest not in {e["path"] for e in entries}
     write(manifest,raw)
     def check(e):
         p=e["path"];b=get(p);assert len(b)==e["bytes"] and sha(b)==e["sha256"],p;write(p,b)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(check,entries))
-    print("Exact public guest source verified",SEAL,len(entries))
+    print("Exact public guest source verified",seal,len(entries))
 if __name__=="__main__":
     import argparse
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output",choices=("combined-guest-release2-source","account-release2-source"),default="combined-guest-release2-source")
-    root=pathlib.Path(parser.parse_args().output)
-    run()
+    parser.add_argument("--current-local-beta", action="store_true", help="Pin the verified Dec 11 local training/nutrition release")
+    args=parser.parse_args()
+    root=pathlib.Path(args.output)
+    run("c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619",173) if args.current_local_beta else run()
