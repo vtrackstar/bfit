@@ -130,7 +130,7 @@ jobs:
         run: |
           echo "DENO_DIR=$RUNNER_TEMP/bfit-deno-cache" >> "$GITHUB_ENV"
           mkdir "$RUNNER_TEMP/bfit-native-service-source"
-          git archive HEAD technical/provider-sandbox technical/app-integration | tar -x -C "$RUNNER_TEMP/bfit-native-service-source"
+          git archive HEAD technical/provider-sandbox technical/app-integration technical/nutrition/{nutrition-local-adapter,diary-core,habit-core,diary-storage-contract,nutrition-core}.mjs | tar -x -C "$RUNNER_TEMP/bfit-native-service-source"
           cd "$RUNNER_TEMP/bfit-native-service-source"
           DENO_DIR="$RUNNER_TEMP/bfit-deno-cache" deno cache --lock=technical/provider-sandbox/customer-deno-service.lock --frozen technical/provider-sandbox/check-deno-edge-service.fixture.mjs
       - name: Verify exact public guest package and build private review closure

@@ -9,6 +9,8 @@ import {createCustomerSessionResolver} from "./customer-session-resolver-candida
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {Client} from "jsr:@db/postgres@0.19.5";
+import {createCustomerRuntime} from "./customer-runtime-composition.mjs";
+import {createPrivatePartitionExportService} from "./customer-partition-export-service-candidate.mjs";
 import {createHostedState} from "./customer-hosted-state-store.mjs";
 import {createCustomerDenoDriver} from "./customer-deno-driver-candidate.mjs";
 import process from "node:process";
@@ -107,13 +109,31 @@ assert.deepEqual(await resolver(ref),{account,claims});
 assert.equal((await vault.binding(ref)).account,account);
 // Competing transactions must not both consume the same export permission.
 const exportRequest={operation:"current-training-export",account,explicit:true};
-const exportGrant=await confirm(exportRequest);
+const runtimeOptions={enabled:true,connectLane:connect,key,flowKey,publishableKey:"sb_publishable_fixture-only",
+ allowTrainingWrites:false,allowProviderCreation:false,allowFirstEnrollment:false,
+ admit:async()=>true,admitSubject:async sub=>sub===claims.sub,reviewNative:source,reviewTransition,
+ fetcher:async(url,opts)=>{
+  assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,authorization);
+  return new Response(JSON.stringify({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
+ }};
+const exportRuntime=createCustomerRuntime({...runtimeOptions,allowAccountExport:true,createPartitionExport:createPrivatePartitionExportService});
+const runtimePost=(payload,handler=exportRuntime,path="customer-auth/confirm-export")=>handler(new Request(origin+"/bfit/api/"+path,{
+ method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:"__Host-bfit-customer="+cookie},body:JSON.stringify(payload)}));
+assert.equal((await runtimePost(exportRequest,createCustomerRuntime(runtimeOptions))).status,503);
+assert.equal((await runtimePost({...exportRequest,claims})).status,503);
+assert.equal((await runtimePost({operation:"inspect",account},exportRuntime,"customer-service")).status,409);
+const issued=await runtimePost(exportRequest);
+assert.equal(issued.status,200);
+const exportGrant=await issued.json();
+assert.equal(exportGrant.status,"confirmation-ready");
 const binding={sessionRef:ref,subject:claims.sub,session:claims.session_id,account,
  operation:exportRequest.operation,requestDigest:await sha(JSON.stringify(exportRequest))};
 const contenders=await Promise.all([1,2].map(()=>confirmations.consume(exportGrant.confirmation,binding)));
 assert.deepEqual(contenders.sort(),[false,true]);
 assert.equal(await confirmations.consume(exportGrant.confirmation,binding),false);
-console.log("BFIT_EXPORT_POSTGRES_CONFIRMATION_PASS; competing transactions; replay denied");
+const denied=await runtimePost({...exportRequest,confirmation:exportGrant.confirmation},exportRuntime,"customer-service");
+assert.equal(denied.status,409);assert.deepEqual(await denied.json(),hold);
+console.log("BFIT_EXPORT_POSTGRES_CONFIRMATION_PASS; runtime opt-in, writes disabled; competing transactions; replay denied");
 const state=enrolled.consent;
 console.error("fixture-stage=consent");
 const enabled=await call(await confirm({operation:"enable-sync",account,identityRevision:state.identityRevision,consentRevision:state.consentRevision,epoch:state.epoch,explicit:true}));
