@@ -48,6 +48,46 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert.deepEqual(await server.cacheFingerprint(p),fingerprint);
   assert.deepEqual(errors,[]);
   assert.deepEqual(accountRequests,[]);
-  console.log(engine+" missing storage handled, offline save/reload, reconnect, inactive account and native rows preserved");
+  // Exercise a real native save AFTER nutrition has populated the same
+  // authority. Previous tests proved preservation only in the other direction.
+  await ctx.setOffline(true);server.disconnect(true);
+  const foodBefore=(await read()).rows.find(([k])=>k===key)[1];
+  await p.goto(server.base+"guides/build-your-glutes/index.html");
+  const idle=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+  await idle();await p.locator("#week").selectOption("4");await idle();
+  await p.locator("#day").selectOption("B");await idle();
+  await p.locator("#reviewNote").waitFor();
+  await p.locator("#note").fill("Fictional cross-domain practice note");
+  await p.locator("#note").blur();await idle();
+  const workoutKey="bfit-glutes-v1";
+  let workoutAfter;
+  for(let i=0;i<120;i++){
+   const snap=await read(),raw=snap.rows.find(([k])=>k===workoutKey)?.[1];
+   if(raw&&Object.values(JSON.parse(raw).records||{}).some(x=>x.note==="Fictional cross-domain practice note")){workoutAfter=snap;break;}
+   await new Promise(r=>setTimeout(r,100));
+  }
+  assert(workoutAfter,"native save after nutrition");
+  assert.equal(workoutAfter.rows.find(([k])=>k===key)[1],foodBefore);
+  await p.reload();await idle();
+  assert.equal((await read()).rows.find(([k])=>k===workoutKey)[1],workoutAfter.rows.find(([k])=>k===workoutKey)[1]);
+  await p.goto(server.base+"nutrition/full-session-preview.html");
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+  await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+  await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("50");await diary.locator("#save-entry").click();
+  let both;
+  for(let i=0;i<120;i++){
+   const snap=await read(),raw=snap.rows.find(([k])=>k===key)?.[1];
+   if(raw&&JSON.parse(raw).nutrition.diary.entries.length===2){both=snap;break;}
+   await new Promise(r=>setTimeout(r,100));
+  }
+  assert(both,"second food entry after native save");
+  assert.deepEqual(native(both),native(workoutAfter));
+  await p.reload();
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).first().waitFor();
+  assert.deepEqual(await read(),both);
+  assert.deepEqual(await server.cacheFingerprint(p),fingerprint);
+  assert.deepEqual(errors,[]);assert.deepEqual(accountRequests,[]);
+  console.log(engine+" missing storage, offline food-workout-food writes, reload and reconnect preserved both domains");
  }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
 }}finally{await server.close();}
