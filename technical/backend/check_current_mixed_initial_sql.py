@@ -1,0 +1,123 @@
+"""Disposable PG17 mixed initial link qualification; never a hosted migration.
+
+Prepare a synthetic account using existing enrollment/control, then bind the
+browser-generated review to that exact identity. Exercise the candidate with
+the existing restricted writer role inside a rolled-back test transaction.
+"""
+import json,os,sys,hashlib
+from pathlib import Path
+from uuid import uuid4
+import psycopg
+from psycopg.types.json import Jsonb
+from .store import connect
+
+SUBJECT="77777777-7777-4777-8777-777777777777"
+SESSION="88888888-8888-4888-8888-888888888888"
+HOLD={"status":"review-required","releaseAdmission":False}
+SIG="bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean,boolean)"
+ROOT=Path(__file__).resolve().parents[1]/"provider-sandbox"
+def sha(s):return hashlib.sha256(s.encode()).hexdigest()
+def raw(x):return json.dumps(x,ensure_ascii=False,separators=(",",":"),allow_nan=False)
+def one(db,q,args=()):
+    return db.execute(q,args).fetchone()["result"]
+def claims(db):
+    t=one(db,"SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS result")
+    return dict(sub=SUBJECT,session_id=SESSION,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240)
+def set_claims(db,c):
+    db.execute("SELECT set_config('request.jwt.claims',%s,true)",(raw(c),))
+def guard():
+    assert os.environ.get("CI")=="true" and os.environ.get("BFIT_CUSTOMER_SUBSET_SQL")=="1"
+    assert os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
+def prepare(db):
+    with db.transaction():
+        assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+        db.execute("INSERT INTO auth.users VALUES (%s,'mixed-transaction-fixture@example.invalid','authenticated',now(),false,NULL,NULL)",(SUBJECT,))
+        db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(SESSION,SUBJECT))
+        db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+        set_claims(db,claims(db))
+        a=one(db,"SELECT bfit_account.customer_enroll(true) AS result")
+        assert a["status"]=="account-ready"
+        account=a["accountId"];c=a["consent"]
+        assert account!=SUBJECT
+        enabled=one(db,"SELECT bfit_account.customer_consent_control(%s::uuid,'enable-sync',%s,%s,%s,true) AS result",(account,c["identityRevision"],c["consentRevision"],c["epoch"]))
+        assert enabled["enabled"] is True
+        assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+        db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+        return dict(subject=SUBJECT,account=account,controlRevision=enabled["identityRevision"],consentGeneration=enabled["consentRevision"],sessionEpoch=enabled["epoch"])
+def check(db):
+    p=json.loads((Path(os.environ["RUNNER_TEMP"])/"bfit-mixed-link-fixture.json").read_text())
+    assert p["subject"]==SUBJECT
+    account=p["account"]
+    rows=json.loads(p["raw"])
+    food=[r for r in rows if r[0].startswith("bfit-nutrition-v1:")]
+    native=[r for r in rows if not r[0].startswith("bfit-nutrition-v1:")]
+    assert len(food)==1 and food[0][0]=="bfit-nutrition-v1:"+SUBJECT
+    assert sha(raw(food[0]))==p["nutritionDigest"] and sha(raw(native))==p["workoutDigest"]
+    assert sha(p["raw"])==p["digest"]
+    class Rollback(Exception):pass
+    try:
+        with db.transaction():
+            assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+            db.execute((ROOT/"customer-mixed-initial-link-candidate.sql").read_text())
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,SIG))
+            # Test-only grant; rolled back with all writes and DDL.
+            db.execute("GRANT EXECUTE ON FUNCTION "+SIG+" TO bfit_customer_native_write_gateway")
+            set_claims(db,claims(db))
+            args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],p["sourceDigest"],p["raw"],p["digest"],True,True)
+            statement="SELECT bfit_account.customer_link_reviewed_mixed_initial(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+            def call(a=args):
+                db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+                try:return one(db,statement,a)
+                finally:db.execute("RESET ROLE")
+            def empty():
+                assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+                assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.anchor WHERE account_id=%s",(account,))
+                assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))
+            assert call()==HOLD;empty()
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+            assert call(args[:-2]+(False,True))==HOLD
+            assert call(args[:-2]+(True,False))==HOLD
+            assert call(args[:2]+(args[2]+1,)+args[3:])==HOLD
+            assert call(args[:7]+("0"*64,True,True))==HOLD
+            for changed in [native,rows+[food[0]],[[r[0],r[1]] if r[0]!=food[0][0] else ["bfit-nutrition-v1:foreign",r[1]] for r in rows]]:
+                bad=raw(changed)
+                assert call(args[:6]+(bad,sha(bad),True,True))==HOLD
+            empty()
+            # Force the third insert to fail; neither lane nor receipt may remain.
+            db.execute("""CREATE FUNCTION pg_temp.bfit_mixed_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fictional receipt fault'; END; $$""")
+            db.execute("CREATE TRIGGER bfit_mixed_fault BEFORE INSERT ON bfit_training_candidate.initial_receipt FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+            try:
+                with db.transaction():
+                    # Reset role automatically by savepoint rollback on fault.
+                    db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+                    one(db,statement,args)
+            except psycopg.errors.RaiseException:pass
+            else:raise AssertionError("receipt fault unexpectedly committed")
+            empty()
+            db.execute("DROP TRIGGER bfit_mixed_fault ON bfit_training_candidate.initial_receipt")
+            assert call()=={"status":"committed","revision":1,"digest":p["digest"],"releaseAdmission":False}
+            assert call()["status"]=="replay-noop"
+            assert call((args[0],str(uuid4()),*args[2:]))==HOLD
+            body=one(db,"SELECT body AS result FROM bfit_training_candidate.anchor WHERE account_id=%s AND revision=1",(account,))
+            assert body=={"domain":"customer-mixed-initial-v1","revision":1,"digest":p["digest"],"sourceDigest":p["sourceDigest"],"rows":rows}
+            assert one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))==p["digest"]
+            assert one(db,"SELECT digest AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))==p["digest"]
+            # Existing workout-only read and receipt lanes cannot reinterpret mixed history.
+            assert one(db,"SELECT bfit_account.customer_history_head(%s::uuid) AS result",(account,))==HOLD
+            assert one(db,"SELECT bfit_account.customer_initial_native_receipt(%s::uuid,%s::uuid,%s) AS result",(account,args[1],p["digest"]))==HOLD
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+            assert call()==HOLD
+            raise Rollback()
+    except Rollback:pass
+    assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+    assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+    assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(SIG,))
+    print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; replay; old reader isolation; rollback only; hosted=false")
+def main():
+    guard()
+    with connect() as db:
+        if sys.argv[1:]==["prepare"]:print(raw(prepare(db)))
+        elif sys.argv[1:]==["check"]:check(db)
+        else:raise AssertionError("fixture mode")
+if __name__=="__main__":main()
