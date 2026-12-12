@@ -4,6 +4,8 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/customer-mixed-delta-history.mjs'
+      - 'technical/provider-sandbox/customer-partitioned-diary.mjs'
+      - 'technical/provider-sandbox/check-customer-partitioned-diary.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-mixed-delta-sizing.fixture.mjs'
       - 'technical/provider-sandbox/customer-mixed-history-review.mjs'
       - 'technical/provider-sandbox/customer-mixed-diary-increment-review.mjs'
@@ -25,3 +27,4 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node technical/provider-sandbox/check-customer-mixed-delta-sizing.fixture.mjs
+      - run: node technical/provider-sandbox/check-customer-partitioned-diary.fixture.mjs
