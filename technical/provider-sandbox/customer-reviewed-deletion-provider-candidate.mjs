@@ -1,0 +1,36 @@
+// Private orchestration contract only. No provider endpoint, admin credential,
+// or real deletion call is installed by this module. Never report full erasure.
+// A durable, independently reviewed job must survive loss of the customer session.
+import {sha} from "./customer-edge-native-replay.mjs";
+const hold=()=>({status:"review-required",releaseAdmission:false});
+const exact=(v,k)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
+const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+const uint=v=>Number.isSafeInteger(v)&&v>=0;
+const digest=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+const dbComplete=v=>exact(v,["status","trainingDataPurged","credentialsRetired","identityRetained","providerRevoked","providerErasureComplete","releaseAdmission"])&&v.status==="reviewed-database-deletion-complete"&&v.trainingDataPurged===true&&v.credentialsRetired===true&&v.identityRetained===true&&v.providerRevoked===false&&v.providerErasureComplete===false&&v.releaseAdmission===false;
+// All dependencies are private trusted adapters. The job lookup must verify
+// committed database deletion, exact subject, owner review and current fence;
+// it must not trust a browser-supplied receipt or an arbitrary subject ID.
+export function createReviewedProviderRevocation({enabled=false,loadReviewedJob,readDatabaseProof,revokeProviderSessions,verifyProviderRevocation,recordVerifiedRevocation}={}){
+ return async function process(jobId){
+  try{
+   if(enabled!==true||!uid(jobId)||![loadReviewedJob,readDatabaseProof,revokeProviderSessions,verifyProviderRevocation,recordVerifiedRevocation].every(f=>typeof f==="function"))return hold();
+   const job=await loadReviewedJob(jobId);
+   if(!exact(job,["jobId","account","subject","identityRevision","consentRevision","epoch","reviewDigest","state"])||job.jobId!==jobId||!uid(job.account)||!uid(job.subject)||job.account===job.subject||![job.identityRevision,job.consentRevision,job.epoch].every(uint)||job.identityRevision<1||job.epoch<1||!digest(job.reviewDigest)||!["database-complete","revocation-verified"].includes(job.state))return hold();
+   const binding={jobId,account:job.account,subject:job.subject,identityRevision:job.identityRevision,consentRevision:job.consentRevision,epoch:job.epoch,reviewDigest:job.reviewDigest};
+   const bindingDigest=await sha(JSON.stringify(binding));
+   const proof=await readDatabaseProof(binding);
+   if(!exact(proof,["bindingDigest","result"])||proof.bindingDigest!==bindingDigest||!dbComplete(proof.result))return hold();
+   // Retry must be idempotent at the provider adapter. Never return success
+   // from a request acknowledgement alone or repeat revocation for a verified job.
+   if(job.state==="database-complete"){
+    const ack=await revokeProviderSessions(binding);
+    if(!exact(ack,["bindingDigest","accepted"])||ack.bindingDigest!==bindingDigest||ack.accepted!==true)return hold();
+   }
+   const verified=await verifyProviderRevocation(binding);
+   if(!exact(verified,["bindingDigest","sessionsRevoked","credentialRefreshBlocked"])||verified.bindingDigest!==bindingDigest||verified.sessionsRevoked!==true||verified.credentialRefreshBlocked!==true)return hold();
+   if(await recordVerifiedRevocation(binding)!==true)return hold();
+   return {status:"provider-session-revocation-verified",providerRevoked:true,providerErasureComplete:false,backupErasureComplete:false,identityRetained:true,releaseAdmission:false};
+  }catch{return hold();}
+ };
+}
