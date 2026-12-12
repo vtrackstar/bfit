@@ -78,6 +78,15 @@ def check(db):
             db.execute((ROOT/"customer-compact-diary-receipt-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-shadow-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-shadow-reader-candidate.sql").read_text())
+            db.execute((ROOT/"customer-partition-initial-cutover-candidate.sql").read_text())
+            cutover_sig="bfit_account.customer_cutover_initial_partition(uuid,uuid,bigint,bigint,bigint,text,text,text,text,text,text,text,boolean,boolean,boolean)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,cutover_sig))
+            assert not one(db,"SELECT has_table_privilege('bfit_partition_migration_gateway','bfit_training_candidate.head','SELECT,INSERT,UPDATE,DELETE') AS result")
+            assert not one(db,"SELECT has_column_privilege('bfit_training_writer','bfit_training_candidate.head','generation','UPDATE') AS result")
+            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_partition_migration_gateway")
+            db.execute("GRANT EXECUTE ON FUNCTION "+cutover_sig+" TO bfit_partition_migration_gateway")
+
             shadow_sig="bfit_account.customer_publish_partition_shadow(uuid,bigint,bigint,bigint,bigint,text,text,text,text,jsonb,boolean,boolean)"
             shadow_read_sig="bfit_account.customer_partition_shadow_read(uuid,bigint,text,text,integer)"
             shadow_entry_sig="bfit_account.customer_partition_shadow_entry(uuid,bigint,text,text,text)"
@@ -286,6 +295,53 @@ def check(db):
                     check_index(parts[0],1,p["digest"])
                     first_id=json.loads(parts[0]["pages"][0][1])["records"][0]["entry"]["id"]
                     assert lookup_shadow(first_id,who=str(uuid4()))==HOLD
+
+                    # Verify an actual generation transition and its old-lane
+                    # fence, then rollback before the compact-chain scenario.
+                    class CutoverRollback(Exception):pass
+                    cut=p["cutover"]
+                    cut_args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],p["digest"],p["raw"],parts[0]["manifestDigest"],cut["manifestRaw"],cut["manifestDigest"],cut["rootRaw"],cut["rootDigest"],True,True,True)
+                    cut_stmt="SELECT bfit_account.customer_cutover_initial_partition(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+                    def cutover(a=cut_args):
+                        db.execute("SET LOCAL ROLE bfit_partition_migration_gateway")
+                        try:return one(db,cut_stmt,a)
+                        finally:db.execute("RESET ROLE")
+                    try:
+                        with db.transaction():
+                            assert cutover(cut_args[:-1]+(False,))==HOLD
+                            assert cutover(cut_args[:7]+("0"*64,)+cut_args[8:])==HOLD
+                            assert cutover(cut_args[:11]+("0"*64,)+cut_args[12:])==HOLD
+                            assert cutover((str(uuid4()),*cut_args[1:]))==HOLD
+                            # Last insert/update failure must not publish any
+                            # generation-one head or leave orphan manifests.
+                            db.execute("CREATE TRIGGER bfit_cutover_fault BEFORE UPDATE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+                            try:
+                                with db.transaction():
+                                    db.execute("SET LOCAL ROLE bfit_partition_migration_gateway")
+                                    one(db,cut_stmt,cut_args)
+                            except psycopg.errors.RaiseException:pass
+                            else:raise AssertionError("cutover fault unexpectedly committed")
+                            db.execute("DROP TRIGGER bfit_cutover_fault ON bfit_training_candidate.head")
+                            assert one(db,"SELECT generation=0 AND revision=1 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+                            assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+                            assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s",(account,))
+                            assert cutover()=={"status":"partition-cutover-committed","revision":2,"generation":1,"digest":cut["rootDigest"],"releaseAdmission":False}
+                            assert cutover()["status"]=="replay-noop"
+                            assert cutover((account,str(uuid4()),*cut_args[2:]))==HOLD
+                            assert append()==HOLD and compact_write()==HOLD and publish_shadow()==HOLD
+                            assert call()==HOLD and receipt()==HOLD and history()==HOLD and history("snapshot")==HOLD
+                            assert read_shadow()==HOLD and lookup_shadow(first_id)==HOLD
+                            assert one(db,"SELECT generation=1 AND revision=2 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(cut["rootDigest"],account))
+                            assert one(db,"SELECT body->>'rootRaw' AS result FROM bfit_training_candidate.event WHERE account_id=%s AND revision=2",(account,))==cut["rootRaw"]
+                            assert one(db,"SELECT raw AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=2",(account,))==cut["manifestRaw"]
+                            assert one(db,"SELECT digest AS result FROM bfit_training_candidate.anchor WHERE account_id=%s AND revision=1",(account,))==p["digest"]
+                            assert one(db,"SELECT digest AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))==p["digest"]
+                            assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(len(parts[0]["pages"]),account))
+                            raise CutoverRollback()
+                    except CutoverRollback:pass
+                    assert read_shadow()["raw"]==parts[0]["manifestRaw"]
+                    assert one(db,"SELECT generation=0 AND revision=1 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+                    print("BFIT_INITIAL_PARTITION_CUTOVER_SQL_PASS; atomic generation fence; exact root/manifest; legacy writers held; fault and savepoint rollback")
                     assert lookup_shadow("missing")==HOLD
                     assert read_shadow(who=str(uuid4()))==HOLD
                     assert read_shadow(ordinal=4096)==HOLD
