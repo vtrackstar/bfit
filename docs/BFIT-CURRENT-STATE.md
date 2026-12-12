@@ -3,8 +3,8 @@ Verified 2026-12-12. This is the canonical resume index, not a new release autho
 
 ## Resume first
 - Main at observation: aa3371198f8317a273c41490dacfc1f9ffb28271 (PR143 published).
-- Active integration: integration/advanced-workout-controlled-2026-12-10 at 194b2f2626ceb94840ad6808e15568ee4503c79f. Latest observed change: empty POST handling and non-sensitive readiness stage diagnostics in technical/provider-sandbox/owner-readiness-probe.mjs.
-- Next: inspect .github/workflows/bfit-owner-live-readiness.yml and its latest exact run; verify owner-reported new repository configuration through an existing bounded readiness workflow. Do not ask for secret values, enable customer access, or deploy unqualified code. Secret name/purpose not yet recovered in this chat.
+- Active integration: integration/advanced-workout-controlled-2026-12-10 at 64b8e1e4a9c656068260d5d801d01cc76aee48f6. Updated existing protected readiness workflow with explicit empty POST and redacted credential-format assertion; no deployment triggered by this change.
+- Next: inspect [readiness run 48980404402](https://github.com/vtrackstar/bfit/actions/runs/48980404402), queued at observation. It consumes repository secret BFIT_PROXY_SECRET (the exact newly added credential has not been independently identified). Require unauthorized 503, authorized 204 and customer route 503. If failure persists, inspect non-sensitive stage diagnostics and reconcile actual deployed edge source before retrying. Do not enable accounts or expose credentials.
 - Public app: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html
 - Authoritative public feature scope: config/bfit-app-guide.json on main. Actual deployed evidence takes precedence over older draft branch descriptions.
 
