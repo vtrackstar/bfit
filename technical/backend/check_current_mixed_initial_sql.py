@@ -19,6 +19,9 @@ RECEIPT="bfit_account.customer_initial_mixed_receipt(uuid,uuid,text,text)"
 HEAD="bfit_account.customer_mixed_history_head(uuid)"
 SNAP="bfit_account.customer_mixed_history_snapshot(uuid,bigint,text)"
 INCREMENT="bfit_account.customer_append_reviewed_mixed_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,boolean,boolean)"
+RECUR_HEAD="bfit_account.customer_mixed_recurring_history_head(uuid)"
+RECUR_SNAP="bfit_account.customer_mixed_recurring_history_snapshot(uuid,bigint,text)"
+RECUR_RECEIPT="bfit_account.customer_mixed_diary_receipt(uuid,uuid,bigint,text,text,text)"
 ROOT=Path(__file__).resolve().parents[1]/"provider-sandbox"
 def sha(s):return hashlib.sha256(s.encode()).hexdigest()
 def raw(x):return json.dumps(x,ensure_ascii=False,separators=(",",":"),allow_nan=False)
@@ -65,6 +68,13 @@ def check(db):
             db.execute((ROOT/"customer-mixed-initial-link-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-initial-history-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-diary-increment-candidate.sql").read_text())
+            db.execute((ROOT/"customer-mixed-recurring-history-candidate.sql").read_text())
+            db.execute((ROOT/"customer-mixed-diary-receipt-candidate.sql").read_text())
+            for name,role in ((RECUR_HEAD,"bfit_customer_history_gateway"),(RECUR_SNAP,"bfit_customer_history_gateway"),(RECUR_RECEIPT,"bfit_customer_receipt_gateway")):
+                for tested in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
+                    assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(tested,name))
+                db.execute("GRANT EXECUTE ON FUNCTION "+name+" TO "+role)
+
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,INCREMENT))
             db.execute("GRANT EXECUTE ON FUNCTION "+INCREMENT+" TO bfit_customer_native_write_gateway")
@@ -160,6 +170,15 @@ def check(db):
                 db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
                 try:return one(db,stmt,a)
                 finally:db.execute("RESET ROLE")
+            def recurring_read(name,a=None):
+                role="bfit_customer_receipt_gateway" if name=="receipt" else "bfit_customer_history_gateway"
+                db.execute("SET LOCAL ROLE "+role)
+                try:
+                    if name=="receipt":return one(db,"SELECT bfit_account.customer_mixed_diary_receipt(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result",a or (account,inc[1],1,p["digest"],nxt["digest"],nxt["sourceDigest"]))
+                    if name=="head":return one(db,"SELECT bfit_account.customer_mixed_recurring_history_head(%s::uuid) AS result",a or (account,))
+                    return one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",a or (account,2,nxt["digest"]))
+                finally:db.execute("RESET ROLE")
+            for name in ("receipt","head","snapshot"):assert recurring_read(name)==HOLD
             assert append(inc[:-2]+(True,False))==HOLD
             assert append(inc[:5]+(2,)+inc[6:])==HOLD
             assert append(inc[:10]+("0"*64,True,True))==HOLD
@@ -172,11 +191,23 @@ def check(db):
             assert event["oldBlobDigest"]==sha(food[0][1]) and event["newBlobDigest"]==sha(dict(nr)[food[0][0]])
             assert event["newRaw"]==dict(nr)[food[0][0]] and event["sourceDigest"]==nxt["sourceDigest"]
             assert one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))==nxt["digest"]
+            assert recurring_read("receipt")=={"status":"receipt-verified","revision":2,"digest":nxt["digest"],"releaseAdmission":False}
+            assert recurring_read("head")=={"status":"head-verified","revision":2,"generation":0,"digest":nxt["digest"],"releaseAdmission":False}
+            assert recurring_read("receipt",(account,inc[1],1,p["digest"],nxt["digest"],"0"*64))==HOLD
+            assert recurring_read("receipt",(str(uuid4()),inc[1],1,p["digest"],nxt["digest"],nxt["sourceDigest"]))==HOLD
+            assert recurring_read("snapshot",(account,1,p["digest"]))==HOLD
+            assert recurring_read("snapshot",(account,2,"0"*64))==HOLD
+            packet=recurring_read("snapshot")
+            result=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=packet,trustedRevision=2,trustedDigest=nxt["digest"],trustedInitialDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=args[1])),text=True,capture_output=True,timeout=15)
+            assert result.returncode==0,"independent recurring mixed history review failed"
+            assert "BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS;" in result.stdout
+            print(result.stdout.strip())
             # Initial-only readers intentionally hold after recurring change.
             assert receipt()==HOLD and history()==HOLD and history("snapshot")==HOLD
             print("BFIT_CURRENT_MIXED_DIARY_SQL_PASS; exact native replay; revision conflict and duplicate denial; rollback only; hosted=false")
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
             assert append()==HOLD
+            for name in ("receipt","head","snapshot"):assert recurring_read(name)==HOLD
             assert call()==HOLD;assert receipt()==HOLD
             assert history()==HOLD and history("snapshot")==HOLD
             raise Rollback()
@@ -184,7 +215,7 @@ def check(db):
     assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(SIG,))
-    for name in (RECEIPT,HEAD,SNAP,INCREMENT):
+    for name in (RECEIPT,HEAD,SNAP,INCREMENT,RECUR_HEAD,RECUR_SNAP,RECUR_RECEIPT):
         assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(name,))
     print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; exact read-only receipt recovery; replay; old reader isolation; rollback only; hosted=false")
 def main():
