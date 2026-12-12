@@ -21,16 +21,17 @@ export async function reviewPartitionHistory({subject,account,initial,trustedIni
    need(page.nextAfter===rev+page.events.length&&page.nextAfter<=trustedHead.revision&&page.complete===(page.nextAfter===trustedHead.revision));
    for(const e of page.events){
     need(exact(e,["revision","intent","base_digest","next_digest","fingerprint","body"])&&e.revision===rev+1&&e.base_digest===hash&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string");
-    const b=e.body,workout=b?.domain==="customer-partition-workout-add-v3";
+    const b=e.body,update=b?.domain==="customer-partition-workout-update-v3",workout=update||b?.domain==="customer-partition-workout-add-v3";
     const prefix=workout?"customer-partition-workout-v3:":"customer-partition-diary-v3:",request=e.intent.slice(prefix.length);
     need(e.intent.startsWith(prefix)&&uid(request)&&!intents.has(request)&&b.revision===e.revision&&digest(b.manifestDigest)&&await sha(b.rootRaw)===e.next_digest);
     let next,newRoot;
     if(workout){
-     need(exact(b,["domain","revision","rootRaw","manifestDigest","key","newBlobDigest","sourceDigest"])&&b.manifestDigest===part.manifestDigest&&digest(b.sourceDigest)&&digest(b.newBlobDigest));
+     need(exact(b,["domain","revision","rootRaw","manifestDigest","key","newBlobDigest","sourceDigest",...(update?["oldBlobDigest"]:[])])&&b.manifestDigest===part.manifestDigest&&digest(b.sourceDigest)&&digest(b.newBlobDigest));
      const claimed=strict(b.rootRaw),rows=claimed.workouts;
-     need(Array.isArray(rows)&&rows.length===root.workouts.length+1&&canonical(rows)===JSON.stringify(rows)&&await sha(JSON.stringify(rows))===claimed.workoutDigest);
+     need(Array.isArray(rows)&&rows.length===root.workouts.length+(update?0:1)&&canonical(rows)===JSON.stringify(rows)&&await sha(JSON.stringify(rows))===claimed.workoutDigest);
      const prior=new Map(root.workouts),updated=new Map(rows);
-     need(!prior.has(b.key)&&updated.has(b.key)&&await sha(updated.get(b.key))===b.newBlobDigest&&[...prior].every(([k,v])=>updated.get(k)===v));
+     need(updated.has(b.key)&&await sha(updated.get(b.key))===b.newBlobDigest&&[...prior].every(([k,v])=>k===b.key&&update?updated.get(k)!==v:updated.get(k)===v));
+     if(update){need(prior.has(b.key)&&digest(b.oldBlobDigest)&&await sha(prior.get(b.key))===b.oldBlobDigest);}else need(!prior.has(b.key));
      next=part;newRoot={...root,revision:rev+1,workouts:rows,workoutDigest:claimed.workoutDigest};
     }else{
      need(exact(b,["domain","revision","rootRaw","manifestDigest","actionRaw"])&&b.domain==="customer-partition-diary-v3");
