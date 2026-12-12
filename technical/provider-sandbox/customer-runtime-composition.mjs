@@ -12,7 +12,7 @@ import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {sha,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const hold=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
-export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowTrainingWrites=true}={}){
+export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowTrainingWrites=true}={}){
  if(enabled!==true)return async()=>hold();
  if(![connectLane,admit,reviewNative,reviewTransition,fetcher,admitSubject,admitEmail].every(f=>typeof f==="function"))throw Error("private runtime configuration");
  const {vault,confirmations,flows}=createHostedState({connectLane,key,flowKey});
@@ -32,7 +32,7 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
   enrollFirst:async claims=>{if(await admitSubject(claims.sub)!==true)return null;const r=await transactions.control({claims,name:"enroll",args:[true]});return r.status==="account-ready"?r.accountId:null;},fetcher});
  const resolve=createCustomerSessionResolver({enabled:true,vault,publishableKey,verifyLive,fetcher});
  const renew=createCustomerRenewal({enabled:true,vault,publishableKey,verifyLive,fetcher});
- const auth=createCustomerAuthRoutes({enabled:true,signIn,vault,confirmations,flows,revokeProvider:provider.revoke,beginProvider:async v=>await admitEmail(v.email,v.kind)===true&&(allowFirstEnrollment===true||v.kind==="established-sign-in")&&await provider.begin(v),admit});
+ const auth=createCustomerAuthRoutes({enabled:true,signIn,vault,confirmations,flows,revokeProvider:provider.revoke,beginProvider:async v=>await admitEmail(v.email,v.kind)===true&&(allowFirstEnrollment===true||v.kind==="established-sign-in")&&await provider.begin(allowProviderCreation===true?v:{...v,kind:"established-sign-in"}),admit});
  // Explicit same-origin foreground requests may renew only an existing
  // server-owned binding. Never use caller-provided tokens or account IDs.
  const resolveSession=async ref=>{

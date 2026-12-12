@@ -41,7 +41,8 @@ jobs:
           }
           const entry=readFileSync("owner-account-pilot/source/"+m.entrypoint_path,"utf8");
           assert(entry.includes('if(env("BFIT_OWNER_PILOT_ENABLED")!=="enabled")return hold()'));
-          assert(entry.includes("allowFirstEnrollment:false,allowTrainingWrites:false"));
+          assert(entry.includes("allowFirstEnrollment:enrollment,allowProviderCreation:false,allowTrainingWrites:false"));
+          assert(entry.includes('const enrollment=env("BFIT_OWNER_PILOT_ENROLLMENT")==="enabled"'));
           console.log("Exact inactive owner pilot dependency seal verified.");
           JS
       - name: Retain deployment candidate without activating accounts

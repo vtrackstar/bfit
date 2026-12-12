@@ -31,7 +31,7 @@ export function createOwnerPilotProxy(fetcher=fetch){
     if(!size||length!==null&&Number(length)!==size)return HOLD();
     const bytes=new Uint8Array(size);let offset=0;for(const p of chunks){bytes.set(p,offset);offset+=p.length;}
     const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
-    if(!v||Object.keys(v).length!==3||v.kind!=="established-sign-in"||v.explicit!==true||typeof v.email!=="string"||v.email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(v.email))return HOLD();
+    if(!v||Object.keys(v).length!==3||!(v.kind==="established-sign-in"||v.kind==="first-enrollment"&&env.BFIT_OWNER_PILOT_ENROLLMENT==="enabled"&&typeof env.BFIT_OWNER_PILOT_EMAIL==="string"&&typeof v.email==="string"&&v.email.toLowerCase()===env.BFIT_OWNER_PILOT_EMAIL.toLowerCase())||v.explicit!==true||typeof v.email!=="string"||v.email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(v.email))return HOLD();
     body=JSON.stringify({email:v.email,kind:v.kind,explicit:true});
    }else if(req.body!==null)return HOLD();
    const h=new Headers({"apikey":env.BFIT_CUSTOMER_PUBLISHABLE_KEY,"x-bfit-proxy-secret":env.BFIT_PROXY_SECRET,"x-bfit-request-path":u.pathname+u.search,"cache-control":"no-store"});
