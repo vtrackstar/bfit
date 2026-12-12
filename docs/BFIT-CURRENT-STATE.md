@@ -3,8 +3,8 @@ Verified 2026-12-12. This is the canonical resume index, not a new release autho
 
 ## Resume first
 - Main at observation: aa3371198f8317a273c41490dacfc1f9ffb28271 (PR143 published).
-- Active integration: integration/advanced-workout-controlled-2026-12-10 at d0bb43277d61f67ccd3162c7c6f20ca11211898f. Added psql read-only identity reconciliation and separate guarded disabled assignment, plus disposable SQL regression in existing owner pilot workflow. Protected readiness, package, prior SQL admission, inactive staging and version readback passed.
-- Next: inspect exact-head SQL regression at d0bb4327; confirm owner-configured UUID/email independently before running preflight and any assignment. Live read-only aggregate showed one eligible non-QA identity among two authenticated identities; uniqueness is not proof of owner configuration match. No hosted assignment performed. Owner gate NULL and both admissions disabled. Exact inactive Cloudflare version cec22d1a-403b-442c-9cda-b18b27672b01; do not shift traffic or enable sync. No need to rerun migration.
+- Active integration: integration/advanced-workout-controlled-2026-12-10 at 2d6ee05474ca4474adba824418d5176ef523bd71. Identity preflight and disabled assignment now raise explicit SQL errors on rejection; previous run 48982017055 rejected wrong identity correctly but psql ignored quit argument and returned success. No hosted assignment.
+- Next: check exact-head owner-only SQL qualification for 2d6ee054. Independently confirm edge-configured owner UUID/email; no prior matching verification recovered. Live DB has one eligible non-QA identity among two authenticated identities; do not infer owner from uniqueness. Owner gate NULL, public and owner admission disabled. Exact inactive Cloudflare version cec22d1a-403b-442c-9cda-b18b27672b01; no traffic shift or sync.
 - Public app: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html
 - Authoritative public feature scope: config/bfit-app-guide.json on main. Actual deployed evidence takes precedence over older draft branch descriptions.
 
