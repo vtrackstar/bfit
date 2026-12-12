@@ -50,6 +50,8 @@ on:
       - 'technical/provider-sandbox/build-portable-native-review.mjs'
       - 'technical/provider-sandbox/build-request-clock-native-review-candidate.mjs'
       - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
+      - 'technical/native-reliability/check-current-native-runtime.mjs'
+      - 'technical/provider-sandbox/customer-mixed-reconciliation-review.mjs'
       - 'technical/app-integration/connected-native-family-report.mjs'
       - 'technical/app-integration/connected-family-coverage.mjs'
       - '.github/workflows/bfit-customer-subset-source.yml'
