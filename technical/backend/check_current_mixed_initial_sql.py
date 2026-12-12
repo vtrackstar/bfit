@@ -74,13 +74,16 @@ def check(db):
             db.execute((ROOT/"customer-mixed-family-addition-candidate.sql").read_text())
             db.execute((ROOT/"customer-compact-diary-increment-candidate.sql").read_text())
             db.execute((ROOT/"customer-compact-history-tail-candidate.sql").read_text())
+            db.execute((ROOT/"customer-compact-event-page-candidate.sql").read_text())
+            compact_page_sig="bfit_account.customer_compact_event_page(uuid,bigint,text,bigint,integer)"
             compact_sig="bfit_account.customer_append_reviewed_compact_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,text,text,text,boolean,boolean)"
             compact_tail_sig="bfit_account.customer_compact_history_tail(uuid,bigint,text)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
-                for name in (compact_sig,compact_tail_sig):
+                for name in (compact_sig,compact_tail_sig,compact_page_sig):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
             db.execute("GRANT EXECUTE ON FUNCTION "+compact_sig+" TO bfit_customer_native_write_gateway")
             db.execute("GRANT EXECUTE ON FUNCTION "+compact_tail_sig+" TO bfit_customer_history_gateway")
+            db.execute("GRANT EXECUTE ON FUNCTION "+compact_page_sig+" TO bfit_customer_history_gateway")
 
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                 for name in (FAMILY,CAPACITY):
@@ -213,6 +216,11 @@ def check(db):
                         db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
                         try:return one(db,"SELECT bfit_account.customer_compact_history_tail(%s::uuid,%s,%s) AS result",(account,revision,digest))
                         finally:db.execute("RESET ROLE")
+                    def compact_page(revision=2,digest=nxt["digest"],after=1,limit=1,who=account):
+                        db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                        try:return one(db,"SELECT bfit_account.customer_compact_event_page(%s::uuid,%s,%s,%s,%s) AS result",(who,revision,digest,after,limit))
+                        finally:db.execute("RESET ROLE")
+                    assert compact_page()==HOLD
                     assert compact_read()==HOLD
                     assert compact_write(compact_args[:-2]+(True,False))==HOLD
                     assert compact_write(compact_args[:11]+("{}",True,True))==HOLD
@@ -223,6 +231,15 @@ def check(db):
                     assert append()==HOLD
                     event=one(db,"SELECT body AS result FROM bfit_training_candidate.event WHERE account_id=%s AND revision=2",(account,))
                     assert event==delta and "newRaw" not in event
+                    page=compact_page()
+                    assert page["status"]=="compact-event-page-ready" and page["revision"]==2 and page["digest"]==nxt["digest"]
+                    assert page["after"]==1 and page["nextAfter"]==2 and page["complete"] is True
+                    assert len(page["events"])==1 and page["events"][0]["body"]==delta
+                    assert compact_page(after=2)["events"]==[]
+                    for invalid in [compact_page(after=0),compact_page(after=3),compact_page(limit=33),compact_page(digest="0"*64),compact_page(who=str(uuid4()))]:
+                        assert invalid==HOLD
+                    print("BFIT_COMPACT_SQL_PAGE_PASS; snapshot-bound historical page; cursor, account and digest denials")
+
                     assert recurring_read("snapshot")==HOLD
                     assert compact_read(2,"0"*64)==HOLD
                     packet=compact_read()
@@ -231,7 +248,7 @@ def check(db):
                     assert "BFIT_COMPACT_SQL_TAIL_REPLAY_PASS;" in result.stdout
                     print(result.stdout.strip())
                     db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
-                    assert compact_read()==HOLD and compact_write()==HOLD
+                    assert compact_read()==HOLD and compact_write()==HOLD and compact_page()==HOLD
                     raise CompactRollback()
             except CompactRollback:pass
             assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
