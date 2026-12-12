@@ -1,0 +1,35 @@
+name: BFit owner pilot guest preservation browser
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/check-owner-pilot-guest-browser.mjs'
+      - 'technical/provider-sandbox/customer-owner-pilot-host.mjs'
+      - 'technical/provider-sandbox/customer-owner-pilot-proxy.mjs'
+      - '.github/workflows/bfit-owner-pilot-guest-browser.yml'
+permissions:
+  contents: read
+jobs:
+  guest-preservation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned browser tooling
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Retrieve verified current guest assets read-only
+        run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+      - name: Check guest preservation through fictional pilot authentication
+        run: node technical/provider-sandbox/check-owner-pilot-guest-browser.mjs
