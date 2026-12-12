@@ -133,7 +133,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     }
     assert([...addedRows].every(([k,v])=>new Map(subsequent.rows).get(k)===v));
     const sourceDigest=await mixedGuestSourceDigest(subsequent);
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest}}),{flag:"wx",mode:0o600});
+
     assert.deepEqual(await getSnapshot(p),subsequent);
     console.log("BFIT_CURRENT_MIXED_DIARY_REPLAY_PASS; actual second diary entry; sealed replay; no training changes");
     // Construct two fictional branches from actual browser-observed workout
@@ -174,6 +174,20 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     for(const args of failures){const r=await reviewMixedReconciliation(args);assert.equal(r.status,"review-required");for(const k of ["uploadAuthorized","applyAuthorized","restoreAuthorized","releaseAdmission"])assert.equal(r[k],false);}
     assert.deepEqual(await getSnapshot(p),subsequent);
     console.log("BFIT_CURRENT_MIXED_RECONCILIATION_PASS; actual browser-derived branches; disjoint candidate, same-row conflict; denials="+(failures.length+1)+"; no apply");
+
+    const extraProgram=cases.find(c=>c.id==="first-pistol-squat");assert(extraProgram&&!addedRows.has(extraProgram.key));
+    await extraProgram.run(p);
+    const later=await getSnapshot(p),laterClock=await p.evaluate(()=>Date.now());
+    const laterProof=await reviewCustomerNativeSource({subject:sqlSubject,snapshot:{...later,rows:later.rows.filter(([k])=>k!==foodRow[0])},reviewNative:createRequestSnapshotReview(laterClock).reviewNative});
+    assert.equal(laterProof.status,"source-subset-reviewed");
+    const laterRows=new Map(JSON.parse(laterProof.nextRaw));assert.equal(laterRows.size,addedRows.size+1);
+    assert([...addedRows].every(([k,v])=>laterRows.get(k)===v));
+    assert(extraProgram.verify(JSON.parse(laterRows.get(extraProgram.key))));
+    assert.equal(new Map(later.rows).get(foodRow[0]),nextFood[1]);
+    const familyRaw=ordered([...laterRows,[target[0],JSON.stringify(nextBundle)]]);
+    const familyEvidence={raw:familyRaw,digest:digest(familyRaw),sourceDigest:await mixedGuestSourceDigest(later),key:extraProgram.key};
+    console.log("BFIT_CURRENT_MIXED_FAMILY_REVIEW_PASS; actual additional pistol program; unchanged diary and prior training");
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},family:familyEvidence}),{flag:"wx",mode:0o600});
 
    }
 
