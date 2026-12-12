@@ -81,6 +81,12 @@ def check(db):
             db.execute((ROOT/"customer-partition-initial-cutover-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-initial-root-reader-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-mutation-candidate.sql").read_text())
+            db.execute((ROOT/"customer-partition-current-reader-candidate.sql").read_text())
+            current_read_sig="bfit_account.customer_partition_current_read(uuid,bigint,text,text,integer)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,current_read_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+current_read_sig+" TO bfit_customer_history_gateway")
+
             mutation_sig="bfit_account.customer_mutate_partition_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,jsonb,text,text,text,boolean,boolean)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,mutation_sig))
@@ -381,6 +387,12 @@ def check(db):
                                 db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
                                 try:return one(db,mutation_stmt,a)
                                 finally:db.execute("RESET ROLE")
+
+                            def current_read(revision,root_digest,manifest_digest,ordinal=-1,who=account):
+                                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                                try:return one(db,"SELECT bfit_account.customer_partition_current_read(%s::uuid,%s,%s,%s,%s) AS result",(who,revision,root_digest,manifest_digest,ordinal))
+                                finally:db.execute("RESET ROLE")
+                            assert current_read(2,cut["rootDigest"],cut["manifestDigest"])["rootRaw"]==cut["rootRaw"]
                             stored_pages=set(d for d,_ in parts[0]["pages"])
                             for item in mutations:
                                 request=str(uuid4())
@@ -404,6 +416,12 @@ def check(db):
                                 assert mutate((account,str(uuid4()),*ma[2:]))==HOLD
                                 assert one(db,"SELECT raw AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=%s",(account,rev))==item["manifestRaw"]
                                 assert one(db,"SELECT body->>'rootRaw' AS result FROM bfit_training_candidate.event WHERE account_id=%s AND revision=%s",(account,rev))==item["rootRaw"]
+                                assert current_read(rev,item["rootDigest"],item["manifestDigest"])=={"status":"partition-current-root-ready","revision":rev,"generation":1,"rootRaw":item["rootRaw"],"manifestRaw":item["manifestRaw"],"releaseAdmission":False}
+                                for i,(page_digest,body_value) in enumerate(item["pages"]):
+                                    assert current_read(rev,item["rootDigest"],item["manifestDigest"],i)=={"status":"partition-page-ready","ordinal":i,"digest":page_digest,"raw":body_value,"releaseAdmission":False}
+                                assert current_read(rev,item["rootDigest"],item["manifestDigest"],who=str(uuid4()))==HOLD
+                                assert current_read(rev,item["rootDigest"],"0"*64)==HOLD
+                                assert current_read(2,cut["rootDigest"],cut["manifestDigest"])==HOLD
                                 retrieved=db.execute("SELECT pp.digest,pp.raw FROM bfit_training_candidate.partition_manifest_page mp JOIN bfit_training_candidate.partition_page pp USING(account_id,digest) WHERE mp.account_id=%s AND mp.head_revision=%s ORDER BY mp.ordinal",(account,rev)).fetchall()
                                 assert [[r["digest"],r["raw"]] for r in retrieved]==item["pages"]
                                 stored_pages.update(d for d,_ in item["newPages"])
