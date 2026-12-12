@@ -2,6 +2,7 @@
 -- The server must independently perform native semantic review. SQL checks
 -- exact stable entry identity, action, unrelated records and root continuity.
 -- First qualification is deliberately bounded by existing native limits.
+CREATE INDEX partition_entry_index_page ON bfit_training_candidate.partition_entry_index(account_id,head_revision,ordinal);
 CREATE ROLE bfit_partition_writer NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
 CREATE ROLE bfit_partition_write_gateway NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
 GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO bfit_partition_writer;
@@ -94,18 +95,22 @@ BEGIN
   affected_months:=array_remove(ARRAY[source_month,dest_month],NULL);
   -- Unaffected descriptors must be byte-value equivalent, in the same order.
   -- Bind prior link inventory to manifest before trusting its references.
-  IF (SELECT coalesce(jsonb_agg(d ORDER BY ord),'[]'::jsonb) FROM jsonb_array_elements(old_m->'pages') WITH ORDINALITY t(d,ord) WHERE NOT(d->>'month'=ANY(affected_months)))
-   IS DISTINCT FROM (SELECT coalesce(jsonb_agg(d ORDER BY ord),'[]'::jsonb) FROM jsonb_array_elements(m->'pages') WITH ORDINALITY t(d,ord) WHERE NOT(d->>'month'=ANY(affected_months))) THEN EXIT validate;END IF;
+  IF (SELECT coalesce(jsonb_agg(t.descriptor ORDER BY t.position),'[]'::jsonb) FROM jsonb_array_elements(old_m->'pages') WITH ORDINALITY t(descriptor,position) WHERE NOT(t.descriptor->>'month'=ANY(affected_months)))
+   IS DISTINCT FROM (SELECT coalesce(jsonb_agg(t.descriptor ORDER BY t.position),'[]'::jsonb) FROM jsonb_array_elements(m->'pages') WITH ORDINALITY t(descriptor,position) WHERE NOT(t.descriptor->>'month'=ANY(affected_months))) THEN EXIT validate;END IF;
   IF (SELECT count(*) FROM bfit_training_candidate.partition_manifest_page WHERE account_id=p_account AND head_revision=p_base_revision)<>jsonb_array_length(old_m->'pages')
    OR EXISTS(SELECT 1 FROM jsonb_array_elements(old_m->'pages') WITH ORDINALITY t(d,ord) WHERE NOT EXISTS(SELECT 1 FROM bfit_training_candidate.partition_manifest_page mp WHERE mp.account_id=p_account AND mp.head_revision=p_base_revision AND mp.ordinal=t.ord-1 AND mp.digest=t.d->>'digest'))
    OR (SELECT count(*) FROM bfit_training_candidate.partition_entry_index WHERE account_id=p_account AND head_revision=p_base_revision)<>(old_m->>'entryCount')::integer THEN EXIT validate;END IF;
-  IF (SELECT coalesce(sum((d->>'bytes')::bigint),0) FROM jsonb_array_elements(old_m->'pages') d)>8388608 THEN EXIT validate;END IF;
-  SELECT coalesce(sum((d->>'count')::integer),0) INTO old_affected_count FROM jsonb_array_elements(old_m->'pages') d WHERE d->>'month'=ANY(affected_months);
+  IF (SELECT coalesce(sum((t.descriptor->>'bytes')::bigint),0) FROM jsonb_array_elements(old_m->'pages') t(descriptor))>8388608 THEN EXIT validate;END IF;
+  SELECT coalesce(sum((t.descriptor->>'count')::integer),0) INTO old_affected_count FROM jsonb_array_elements(old_m->'pages') t(descriptor) WHERE t.descriptor->>'month'=ANY(affected_months);
+  WITH chosen AS MATERIALIZED (
+   SELECT pp.raw,pp.digest FROM jsonb_array_elements(old_m->'pages') WITH ORDINALITY t(descriptor,position)
+   JOIN bfit_training_candidate.partition_manifest_page mp ON mp.account_id=p_account AND mp.head_revision=p_base_revision AND mp.ordinal=t.position-1 AND mp.digest=t.descriptor->>'digest'
+   JOIN bfit_training_candidate.partition_page pp ON pp.account_id=mp.account_id AND pp.digest=mp.digest
+   WHERE t.descriptor->>'month'=ANY(affected_months)
+  )
   SELECT coalesce(jsonb_object_agg(r->'entry'->>'id',r),'{}'::jsonb),count(*) INTO old_records,seen
-  FROM bfit_training_candidate.partition_manifest_page mp JOIN bfit_training_candidate.partition_page pp USING(account_id,digest)
-  JOIN LATERAL (SELECT d FROM jsonb_array_elements(old_m->'pages') WITH ORDINALITY t(d,ord) WHERE t.ord=mp.ordinal+1 AND t.d->>'month'=ANY(affected_months)) chosen ON true
-  CROSS JOIN LATERAL jsonb_array_elements(pp.raw::jsonb->'records') r
-  WHERE mp.account_id=p_account AND mp.head_revision=p_base_revision AND encode(sha256(convert_to(pp.raw,'UTF8')),'hex')=pp.digest;
+  FROM chosen CROSS JOIN LATERAL jsonb_array_elements(chosen.raw::jsonb->'records') r
+  WHERE encode(sha256(convert_to(chosen.raw,'UTF8')),'hex')=chosen.digest;
   IF seen<>old_affected_count OR seen<>(SELECT count(*) FROM jsonb_object_keys(old_records))
    OR EXISTS(SELECT 1 FROM jsonb_each(old_records) j WHERE NOT EXISTS(SELECT 1 FROM bfit_training_candidate.partition_entry_index ix WHERE ix.account_id=p_account AND ix.head_revision=p_base_revision AND ix.entry_id=j.key AND ix.sequence=(j.value->>'sequence')::integer AND ix.entry_date=j.value->'entry'->>'date')) THEN EXIT validate;END IF;
   old_rec:=old_records->id_value;
@@ -151,7 +156,7 @@ BEGIN
    END LOOP;
   END LOOP;
   IF new_records IS DISTINCT FROM expected OR new_pages_used<>jsonb_array_length(p_new_pages) THEN EXIT validate;END IF;
-  SELECT coalesce(sum((d->>'count')::integer),0) INTO next_affected_count FROM jsonb_array_elements(m->'pages') d WHERE d->>'month'=ANY(affected_months);
+  SELECT coalesce(sum((t.descriptor->>'count')::integer),0) INTO next_affected_count FROM jsonb_array_elements(m->'pages') t(descriptor) WHERE t.descriptor->>'month'=ANY(affected_months);
   IF next_affected_count<>(SELECT count(*) FROM jsonb_object_keys(expected)) THEN EXIT validate;END IF;
   IF EXISTS(SELECT 1 FROM jsonb_each(new_records) j GROUP BY j.value->'entry'->>'date' HAVING count(*)>500) THEN EXIT validate;END IF;
   INSERT INTO bfit_training_candidate.event(account_id,revision,intent,base_digest,next_digest,fingerprint,body) VALUES(p_account,next_rev,intent_value,p_base_digest,p_root_digest,fp,body_value);
