@@ -135,6 +135,24 @@ jobs:
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Diagnose empty HTTP request representation on disposable Deno loopback
+        run: |
+          deno run --no-prompt --allow-net=127.0.0.1 - <<'JS'
+          const server=Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
+            const nullBody=req.body===null;
+            const bytes=(await req.arrayBuffer()).byteLength;
+            return Response.json({nullBody,bytes});
+          });
+          try{
+            const url="http://127.0.0.1:"+server.addr.port;
+            for(const [name,body] of [["omitted",undefined],["empty",""],["nonempty","fixture"]]){
+              const response=await fetch(url,{method:"POST",...(body===undefined?{}:{body})});
+              const result=await response.json();
+              if(result.bytes!==(name==="nonempty"?7:0))throw Error("loopback byte count");
+              console.log("BFIT_EMPTY_HTTP_DIAGNOSTIC; "+name+"; nullBody="+result.nullBody+"; bytes="+result.bytes);
+            }
+          }finally{await server.shutdown();}
+          JS
       - name: Qualify persistent private browser receipt recovery
         run: node technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs
       - name: Qualify actual fresh single-program source with private native validator
