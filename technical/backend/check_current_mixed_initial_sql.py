@@ -357,6 +357,11 @@ def check(db):
                                 assert read_root(i)=={"status":"partition-page-ready","ordinal":i,"digest":page_digest,"raw":body_value,"releaseAdmission":False}
                             assert read_root(who=str(uuid4()))==HOLD and read_root(root_digest="0"*64)==HOLD and read_root(4096)==HOLD
                             print("BFIT_INITIAL_PARTITION_ROOT_READ_PASS; exact retained legacy receipt, root, manifest and indexed pages; no restore")
+                            verified=subprocess.run(["node",str(ROOT/"check-customer-partition-initial-root.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,rootDigest=cut["rootDigest"],manifestDigest=cut["manifestDigest"],legacyDigest=p["digest"],legacySourceDigest=p["sourceDigest"],legacyRequest=args[1],packet=root_packet,pages=parts[0]["pages"])),text=True,capture_output=True,timeout=15)
+                            assert verified.returncode==0,"independent partition root integrity verification failed"
+                            assert "BFIT_INITIAL_PARTITION_ROOT_INTEGRITY_PASS;" in verified.stdout
+                            print(verified.stdout.strip())
+
 
                             raise CutoverRollback()
                     except CutoverRollback:pass
