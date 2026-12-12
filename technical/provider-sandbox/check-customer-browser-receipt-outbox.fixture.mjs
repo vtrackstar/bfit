@@ -6,16 +6,28 @@ import {readFileSync} from "node:fs";
 import {chromium} from "playwright";
 assert.equal(process.env.CI,"true");
 const module=readFileSync(new URL("./customer-browser-receipt-outbox-candidate.mjs",import.meta.url));
-const server=createServer((req,res)=>{
+let transportCalls=0;
+const server=createServer(async(req,res)=>{
  if(req.url==="/module.mjs"){res.writeHead(200,{"content-type":"text/javascript"});res.end(module);}
  else if(req.url==="/"){res.writeHead(200,{"content-type":"text/html"});res.end("<!doctype html><title>Private recovery fixture</title>");}
+ else if(req.url==="/bfit/api/customer-service"&&req.method==="POST"){
+  let body="";for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);res.end();return;}}
+  transportCalls++;
+  const valid=body===JSON.stringify(intent)&&req.headers["content-type"]==="application/json";
+  res.writeHead(valid?200:409,{"content-type":"application/json","cache-control":"no-store"});
+  res.end(JSON.stringify(valid?receipt:{status:"review-required",releaseAdmission:false}));
+ }
  else{res.writeHead(404);res.end();}
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const url="http://127.0.0.1:"+server.address().port;
-const scope={subject:"11111111-1111-4111-8111-111111111111",account:"22222222-2222-4222-8222-222222222222"};
-const intent={operation:"increment-receipt",account:scope.account,request:"33333333-3333-4333-8333-333333333333",baseRevision:1,baseDigest:"a".repeat(64),nextDigest:"b".repeat(64),sourceDigest:"c".repeat(64)};
-const receipt={status:"receipt-verified",revision:2,digest:intent.nextDigest,releaseAdmission:false};
+const evidence=process.env.BFIT_BROWSER_RECEIPT_EVIDENCE==="1"?
+ JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/bfit-browser-receipt-evidence.json","utf8")):null;
+const scope=evidence?.scope??{subject:"11111111-1111-4111-8111-111111111111",account:"22222222-2222-4222-8222-222222222222"};
+const intent=evidence?.intent??{operation:"increment-receipt",account:scope.account,request:"33333333-3333-4333-8333-333333333333",baseRevision:1,baseDigest:"a".repeat(64),nextDigest:"b".repeat(64),sourceDigest:"c".repeat(64)};
+const receipt=evidence?.receipt??{status:"receipt-verified",revision:2,digest:intent.nextDigest,releaseAdmission:false};
+const head=evidence?.head??{...scope,revision:2,digest:receipt.digest};
+assert.deepEqual(head,{...scope,revision:receipt.revision,digest:receipt.digest});
 let browser;
 try{
  browser=await chromium.launch();
@@ -49,17 +61,15 @@ try{
  }
  const switched=await p.evaluate(async ({s,r})=>{let n=0;return recover({outbox:q,scope:s,readScope:async()=>++n===1?s:{...s,account:crypto.randomUUID()},fetcher:async()=>new Response(JSON.stringify(r),{status:200})});},{s:scope,r:receipt});
  assert.equal(switched.status,"review-required");assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
- const done=await p.evaluate(async ({s,r,i})=>recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async(path,options)=>{
-  if(path!=="/bfit/api/customer-service"||options.method!=="POST"||options.credentials!=="same-origin"||options.cache!=="no-store"||JSON.stringify(JSON.parse(options.body))!==JSON.stringify(i))throw Error("intent mismatch");
-  return new Response(JSON.stringify(r),{status:200});
- }}),{s:scope,r:receipt,i:intent});
+ const done=await p.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope);
+ assert.equal(transportCalls,1);
  assert.deepEqual(done,receipt);assert.deepEqual(await tab.evaluate(()=>q.read()),{intent,receipt});
  await p.reload();await setup(p);assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt});
  for(const h of [{...scope,revision:3,digest:receipt.digest},{...scope,revision:2,digest:"d".repeat(64)},{...scope,subject:peer.url(),revision:2,digest:receipt.digest}]){
   assert.equal(await p.evaluate(async ({i,h})=>{try{await q.retire(i,h);return false;}catch{return true;}},{i:intent,h}),true);
  }
- await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:{...scope,revision:2,digest:receipt.digest}});
+ await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
  assert.equal(await tab.evaluate(()=>q.read()),null);assert.equal(await peer.evaluate(()=>q.read()),null);
- console.log("BFIT_BROWSER_RECEIPT_OUTBOX_PASS; real IndexedDB, offline page reopen, separate contexts, exact receipt and readback, no write transport, synthetic responses only");
+ console.log("BFIT_BROWSER_RECEIPT_OUTBOX_PASS; real IndexedDB, offline page reopen, separate contexts, exact receipt and readback, no write transport, "+(evidence?"recorded disposable PostgreSQL receipt and head":"synthetic receipt")+"; live authenticated browser transport not qualified");
  await a.close();await b.close();
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
