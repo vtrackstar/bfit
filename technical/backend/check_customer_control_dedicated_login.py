@@ -14,7 +14,8 @@ def main():
     assert os.environ.get("CI")=="true" and os.environ.get("BFIT_CONTROL_LOGIN_FIXTURE")=="1"
     assert os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
     password=secrets.token_hex(32)
-    login="bfit_control_fixture_login"
+    owner_pilot=os.environ.get("BFIT_OWNER_PILOT_SQL_FIXTURE")=="1"
+    login="bfit_customer_control_login" if owner_pilot else "bfit_control_fixture_login"
     with connect() as db:
         assert db.execute("SELECT current_database() AS name").fetchone()["name"]=="bfit_synthetic"
         assert db.execute("SELECT to_regnamespace('bfit_account') IS NULL AS empty").fetchone()["empty"]
@@ -73,6 +74,44 @@ def main():
         def clean(conn):
             assert conn.execute("SELECT current_user=session_user AS ok").fetchone()["ok"]
             assert all(not conn.execute("SELECT current_setting(%s,true) AS v",(k,)).fetchone()["v"] for k in GUC)
+        if owner_pilot:
+            # Run the actual proposed patch against this disposable database.
+            # Only the administrator name and fixture fingerprints differ;
+            # hosted migration preflight remains byte-for-byte unchanged.
+            patch=(ROOT.parents[1]/"customer-owner-pilot-gate-review.sql").read_text()
+            assert patch.count("current_user<>'postgres' OR session_user<>'postgres'")==1
+            patch=patch.replace("current_user<>'postgres' OR session_user<>'postgres'","current_user<>'bfit_fixture' OR session_user<>'bfit_fixture'")
+            for signature,expected in (("customer_session_subject()","bb51698c4897d21ef6c84db024184079"),("customer_consent_control(uuid,text,bigint,bigint,bigint,boolean)","7488fa4e796d829a2d1ddd91488f88d8")):
+                actual=db.execute("SELECT md5(pg_get_functiondef(%s::regprocedure)) AS digest",("bfit_account."+signature,)).fetchone()["digest"]
+                assert patch.count(expected)==1
+                patch=patch.replace(expected,actual)
+            db.execute(patch)
+            gate=lambda: db.execute("SELECT enabled,owner_pilot_enabled,owner_pilot_subject FROM bfit_account.customer_release_gate").fetchone()
+            assert gate()==dict(enabled=False,owner_pilot_enabled=False,owner_pilot_subject=None)
+            with connection() as first,connection() as again:
+                assert invoke(first,[True],"enroll")==HOLD
+                assert invoke(again,[True],"enroll",claims(other,second))==HOLD
+                db.execute("UPDATE bfit_account.customer_release_gate SET owner_pilot_subject=%s,owner_pilot_enabled=true WHERE singleton",(A,))
+                assert invoke(again,[True],"enroll",claims(other,second))==HOLD
+                one=invoke(first,[True],"enroll")
+                assert one["status"]=="account-ready" and one["consent"]["enabled"] is False
+                a=one["accountId"];state=one["consent"]
+                assert inspect(again,a)==state
+                assert inspect(again,a,claims(other,second))==HOLD
+                assert inspect(first,a,claims(sid=second))==HOLD
+                revs=[state[k] for k in ("identityRevision","consentRevision","epoch")]
+                for op in ("enable-sync","pause","resume","request-deletion"):
+                    assert invoke(first,[a,op,*revs,True])==HOLD
+                assert inspect(first,a)==state
+                assert gate()["enabled"] is False
+                db.execute("UPDATE bfit_account.customer_release_gate SET owner_pilot_enabled=false WHERE singleton")
+                assert inspect(first,a)==HOLD
+                assert invoke(first,[True],"enroll")==HOLD
+                assert db.execute("SELECT count(*) n FROM bfit_account.identity").fetchone()["n"]==1
+                assert db.execute("SELECT count(*) n FROM bfit_training_candidate.consent WHERE enabled").fetchone()["n"]==0
+                clean(first);clean(again)
+            print("BFIT_OWNER_PILOT_SQL_PASS; dedicated_control_login=true; owner_only=true; sync_disabled=true; public_gate=false; revoked_gate_denied=true; hosted=false")
+            return
         assert invoke(db,[True],"enroll")==HOLD  # elevated login refused
         with connection() as first,connection() as again:
             assert invoke(first,[True],"enroll")==HOLD # release gate initially off
