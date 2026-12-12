@@ -603,6 +603,14 @@ def check(db):
                                 rev+=1
                                 item=dict(item,rootDigest=rd,rootRaw=rr,manifestDigest=m["manifestDigest"],manifestRaw=m["manifestRaw"])
                             print("BFIT_PARTITION_METADATA_SQL_PASS; five native-reviewed commands; unchanged workout and diary; cross-domain intents; exact rollback")
+                            export_head=current_read(rev,item["rootDigest"],item["manifestDigest"])
+                            export_pages=[current_read(rev,item["rootDigest"],item["manifestDigest"],i) for i in range(len(item["pages"]))]
+                            export_context=dict(subject=SUBJECT,account=account,session=SESSION,identityRevision=p["controlRevision"],epoch=p["sessionEpoch"],lifecycle="active")
+                            export_test=subprocess.run(["node",str(ROOT/"check-customer-partition-export.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,trustedHead=dict(revision=rev,generation=1,digest=item["rootDigest"],manifestDigest=item["manifestDigest"]),head=export_head,pages=export_pages,context=export_context)),text=True,capture_output=True,timeout=30)
+                            assert export_test.returncode==0,"private current partition export review failed"
+                            assert "BFIT_PARTITION_EXPORT_REVIEW_PASS;" in export_test.stdout
+                            print(export_test.stdout.strip())
+
 
 
 
