@@ -572,28 +572,28 @@ def check(db):
                                 assert nm["nextSequence"]==old_manifest["nextSequence"] and nm["retiredIds"]==old_manifest["retiredIds"]
                                 rr=raw(dict(json.loads(item["rootRaw"]),revision=rev+1,nutritionManifestDigest=m["manifestDigest"]))
                                 rd=sha(rr)
-                                args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],rev,item["rootDigest"],rr,rd,m["manifestRaw"],m["manifestDigest"],m["commandRaw"],True,True)
-                                assert publish_metadata(args[:-1]+(False,))==HOLD
-                                assert publish_metadata((account,workout_args[1],*args[2:]))==HOLD
-                                assert publish_metadata((account,request,*args[2:]))==HOLD
-                                assert publish_metadata(args[:10]+("0"*64,)+args[11:])==HOLD
+                                metadata_args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],rev,item["rootDigest"],rr,rd,m["manifestRaw"],m["manifestDigest"],m["commandRaw"],True,True)
+                                assert publish_metadata(metadata_args[:-1]+(False,))==HOLD
+                                assert publish_metadata((account,workout_args[1],*metadata_args[2:]))==HOLD
+                                assert publish_metadata((account,request,*metadata_args[2:]))==HOLD
+                                assert publish_metadata(metadata_args[:10]+("0"*64,)+metadata_args[11:])==HOLD
                                 bad=dict(nm,pages=[])
                                 br=raw(bad);bd=sha(br)
                                 badroot=raw(dict(json.loads(rr),nutritionManifestDigest=bd))
-                                assert publish_metadata(args[:7]+(badroot,sha(badroot),br,bd,*args[11:]))==HOLD
+                                assert publish_metadata(metadata_args[:7]+(badroot,sha(badroot),br,bd,*metadata_args[11:]))==HOLD
                                 db.execute("CREATE TRIGGER bfit_meta_fault BEFORE UPDATE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
                                 try:
                                     with db.transaction():
                                         db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
-                                        one(db,metadata_stmt,args)
+                                        one(db,metadata_stmt,metadata_args)
                                 except psycopg.errors.RaiseException:pass
                                 else:raise AssertionError("metadata fault unexpectedly committed")
                                 db.execute("DROP TRIGGER bfit_meta_fault ON bfit_training_candidate.head")
                                 assert one(db,"SELECT revision=%s AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(rev,item["rootDigest"],account))
                                 assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=%s",(account,rev+1))
-                                assert publish_metadata(args)=={"status":"partition-metadata-committed","revision":rev+1,"generation":1,"digest":rd,"releaseAdmission":False}
-                                assert publish_metadata(args)["status"]=="replay-noop"
-                                assert publish_metadata((account,str(uuid4()),*args[2:]))==HOLD
+                                assert publish_metadata(metadata_args)=={"status":"partition-metadata-committed","revision":rev+1,"generation":1,"digest":rd,"releaseAdmission":False}
+                                assert publish_metadata(metadata_args)["status"]=="replay-noop"
+                                assert publish_metadata((account,str(uuid4()),*metadata_args[2:]))==HOLD
                                 assert current_read(rev,item["rootDigest"],item["manifestDigest"])==HOLD
                                 assert current_read(rev+1,rd,m["manifestDigest"])["manifestRaw"]==m["manifestRaw"]
                                 assert current_read(rev+1,rd,m["manifestDigest"])["rootRaw"]==rr
