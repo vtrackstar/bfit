@@ -15,6 +15,10 @@ try{
  context=await chromium.launchPersistentContext(profile,{headless:true});
  const page=context.pages()[0]??await context.newPage();
  await page.goto(p.origin);
+ assert.equal(await page.evaluate(async()=>{
+  const reply=await fetch("/bfit/api/customer-auth/receipt-scope",{method:"POST",body:"x"});
+  return reply.status;
+ }),409);
  await page.evaluate(async scope=>{
   const m=await import("/module.mjs");
   globalThis.readScope=m.readCustomerReceiptScope;

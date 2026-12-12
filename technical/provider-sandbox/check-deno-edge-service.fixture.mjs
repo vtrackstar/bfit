@@ -200,7 +200,29 @@ const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}
  const u=new URL(req.url);
  if(req.method==="GET"&&u.pathname==="/")return new Response("<!doctype html><title>Disposable receipt qualification</title>",{headers:{"content-type":"text/html","cache-control":"no-store"}});
  if(req.method==="GET"&&u.pathname==="/module.mjs")return new Response(readFileSync(new URL("./customer-browser-receipt-outbox-candidate.mjs",import.meta.url)),{headers:{"content-type":"text/javascript","cache-control":"no-store"}});
- if(req.method==="POST"&&u.pathname==="/bfit/api/customer-auth/receipt-scope"&&req.headers.get("origin")===u.origin&&req.body===null&&bridgeScope)return await bridgeScope();
+ if(req.method==="POST"&&u.pathname==="/bfit/api/customer-auth/receipt-scope"&&req.headers.get("origin")===u.origin&&bridgeScope){
+  const resolveScope=bridgeScope;
+  // Deno.serve can expose an empty POST as a stream. Require immediate EOF,
+  // never buffer a payload or trust a declared length as proof of absence.
+  if(req.body!==null){
+   const reader=req.body.getReader();
+   let timer,empty=false;
+   try{
+    empty=await Promise.race([
+     reader.read().then(chunk=>chunk.done===true),
+     new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2000);})
+    ]);
+   }catch{empty=false;}
+   finally{
+    clearTimeout(timer);
+    if(!empty)void reader.cancel().catch(()=>{});
+    reader.releaseLock();
+   }
+   if(!empty)return Response.json(hold,{status:409});
+  }
+  if(bridgeScope!==resolveScope)return Response.json(hold,{status:409});
+  return await resolveScope();
+ }
  // Only relay the exact fixture request. No general proxy or provider access;
  // browser cookies are not used as real provider credentials in this harness.
  if(req.method!=="POST"||u.pathname!=="/bfit/api/customer-service"||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json"||!bridgeForward)
