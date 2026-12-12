@@ -1,7 +1,7 @@
 // Real locked driver, four restricted logins, sealed native browser sources.
 // Disposable CI only, never connects to provider or accepts production data.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
 
 
 
@@ -242,6 +242,17 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  assert.equal(peerHistory.revision,2);assert.equal(peerHistory.digest,second.nextDigest);
  assert.equal(JSON.stringify(peerHistory.rows),packet.increment.proof.nextRaw);
  assert.equal(JSON.stringify(packet.increment.snapshot),guestBefore);
+ // Transfer only synthetic receipt metadata from the real disposable
+ // service to the browser qualification. No credentials, grant or rows.
+ if(process.env.BFIT_BROWSER_RECEIPT_EVIDENCE==="1"){
+  const response=await post(nextReceipt);
+  assert.equal(response.status,200);
+  const observed=await response.json();assert.deepEqual(observed,expected);
+  writeFileSync(join(root,"bfit-browser-receipt-evidence.json"),JSON.stringify({
+   scope:{subject:claims.sub,account},intent:nextReceipt,receipt:observed,
+   head:{subject:claims.sub,account,revision:peerHistory.revision,digest:peerHistory.digest}
+  }),{flag:"wx",mode:0o600});
+ }
  assert(await vault.revoke(peerRef));
  assert.equal((await post(nextReceipt)).status,409);
  console.log("BFIT_SECOND_SESSION_RECOVERY_PASS; lost response, second PKCE session and fresh runtimes, exact receipt and history, no duplicate write, revoked session denied");
