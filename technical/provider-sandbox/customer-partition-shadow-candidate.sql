@@ -31,7 +31,15 @@ CREATE TABLE bfit_training_candidate.partition_manifest_page (
 CREATE TABLE bfit_training_candidate.partition_entry_index (
  account_id uuid NOT NULL,
  head_revision bigint NOT NULL,
- entry_id text NOT NULL CHECK(entry_id ~ '^[A-Za-z0-9_-]{1,96}
+ entry_id text NOT NULL CHECK(entry_id ~ '^[A-Za-z0-9_-]{1,96}$'),
+ ordinal integer NOT NULL CHECK(ordinal>=0 AND ordinal<4096),
+ sequence integer NOT NULL CHECK(sequence>=0 AND sequence<5000),
+ entry_date text NOT NULL CHECK(entry_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+ PRIMARY KEY(account_id,head_revision,entry_id),
+ UNIQUE(account_id,head_revision,sequence),
+ FOREIGN KEY(account_id,head_revision,ordinal) REFERENCES bfit_training_candidate.partition_manifest_page(account_id,head_revision,ordinal)
+);
+DO $policy$
 DECLARE t text;
 BEGIN
  FOREACH t IN ARRAY ARRAY['partition_page','partition_manifest','partition_manifest_page','partition_entry_index'] LOOP
