@@ -6,6 +6,9 @@ on:
       - 'technical/ux-launch-audit/package_reviewed_presentation.py'
       - 'technical/ux-launch-audit/build_focused_workout.py'
       - 'technical/ux-launch-audit/private-account-review*.fixture.*'
+      - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
+      - 'technical/ux-launch-audit/account-service-browser-candidate.mjs'
+      - 'technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs'
       - '.github/workflows/bfit-ux-integration-handoff.yml'
 permissions:
   contents: read

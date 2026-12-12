@@ -21,13 +21,14 @@ check(JSON.stringify(JSON.parse(loaded.snapshot.stateRaw).native)===JSON.stringi
 const commandsRaw=JSON.stringify(plan.append[1]),nextState=await encodeCandidate({stateRaw:loaded.snapshot.stateRaw,commandsRaw});
 const review={status:"qa-workout-reviewed",batchId:plan.append[0],baseRevision:4,baseDigest:first.finalDigest,candidateDigest:nextState.digest,commandDigest:nextState.commandDigest,build:"35793e5feb085106e4875ae6acee93d96a650d5e",writeAuthorized:false,releaseAdmission:false};
 const last=await prepareAppend({snapshot:loaded.snapshot,review,commandsRaw});
-check(last.finalRevision===5&&last.finalDigest===nextState.digest);
-const final=await verifyInventory({...mixed,head:{revision:5,generation:0,digest:last.finalDigest},events:[...mixed.events,...JSON.parse(last.bundleRaw)]});
+const finalRevision=4+plan.append[1].length;
+check(last.finalRevision===finalRevision&&last.finalDigest===nextState.digest);
+const final=await verifyInventory({...mixed,head:{revision:finalRevision,generation:0,digest:last.finalDigest},events:[...mixed.events,...JSON.parse(last.bundleRaw)]});
 const state=JSON.parse(final.snapshot.stateRaw);
-check(JSON.stringify(state.native)===JSON.stringify(after)&&state.advanced.length===2&&Object.keys(final.receipts).length===2);
-check(state.advanced[0].id===plan.transition[1][0].id&&state.advanced[1].id===plan.append[1][0].id);
+check(JSON.stringify(state.native)===JSON.stringify(after)&&state.advanced.length===1+plan.append[1].length&&Object.keys(final.receipts).length===2);
+check(state.advanced[0].id===plan.transition[1][0].id&&plan.append[1].every((c,i)=>state.advanced[i+1].id===c.id));
 
-const exportResponse={status:"training-export-reviewed",releaseAdmission:false,export:{format:"mixed-history-v1",scope:"training-history-only",head:{revision:5,generation:0,digest:last.finalDigest},anchors:[anchor],events:[...mixed.events,...JSON.parse(last.bundleRaw)],receipts:final.receipts,completeAccountExport:false,restoreAuthorized:false,releaseAdmission:false}};
+const exportResponse={status:"training-export-reviewed",releaseAdmission:false,export:{format:"mixed-history-v1",scope:"training-history-only",head:{revision:finalRevision,generation:0,digest:last.finalDigest},anchors:[anchor],events:[...mixed.events,...JSON.parse(last.bundleRaw)],receipts:final.receipts,completeAccountExport:false,restoreAuthorized:false,releaseAdmission:false}};
 const trusted={account,subject,head:exportResponse.export.head};
 return {exportResponse,trusted,state,after};
 }

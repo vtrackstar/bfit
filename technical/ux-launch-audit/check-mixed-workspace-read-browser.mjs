@@ -7,6 +7,7 @@ import {createServer} from "node:http";
 import {chromium,firefox,webkit} from "playwright";
 import {createAccountServiceHttp} from "./account-service-http-candidate.mjs";
 import {buildFictionalExport} from "../provider-sandbox/attended-qa-fictional-export.fixture.mjs";
+import {replayWorkspace} from "../advanced-tracking/durable-workspace-replay.fixture.mjs";
 const plan=JSON.parse(readFileSync("technical/provider-sandbox/attended-qa-fictional-plan.json","utf8"));
 const entry="/technical/ux-launch-audit/mixed-workspace-read-review.mjs";
 const fixture="/technical/provider-sandbox/attended-qa-fictional-export.fixture.mjs";
@@ -176,7 +177,27 @@ try{
      // Run the actual mounted browser client through the actual HTTP handler
      // on loopback. Session acquisition is fictional and server-local only.
      await page.unroute("**/bfit/account/**");
-     const verifiedFixture=await buildFictionalExport(plan);
+     let verifiedFixture=await buildFictionalExport(plan);
+     if(name==="chromium"&&width===390){
+      // Extend only this disposable browser's sample history using the same
+      // deterministic replay and mixed event preparation. Do not edit the
+      // pinned attended-provider plan or seed any guest database.
+      const populated=structuredClone(plan),scope=verifiedFixture.state.scope,history=[...populated.transition[1],...populated.append[1]],day="2027-09-01";
+      const read=()=>replayWorkspace({scope,history,readDate:day});
+      const add=(type,fields)=>{
+       const command={id:"fixture-browser-review-"+history.length,epoch:1,expectedVersion:history.length,type,...fields};
+       assert.deepEqual(replayWorkspace({scope,history,command}),{status:"fixture-validated",version:history.length+1});
+       history.push(command);populated.append[1].push(command);
+      };
+      add("save-day",{date:day,raw:"Session 1: Strength\nSquat 2x6 @60 kg total"});
+      add("review-day",{date:day,resolutions:[]});
+      add("assign-day",{date:day,confirmed:true,rows:[{draftLineId:read().day.source.review.candidate.sessions[0].blocks[0].lines[0].id,exercise:"fixture-squat",role:"develop",quality:"strength",basis:"total",confirmed:true,setup:{sourceExercise:"squat",equipment:"fixture-barbell",target:"fixture-quads",setType:"working",loadConvention:"total-external"}}]});
+      const session=read().day.workout.sessions[0],line=session.lines[0];
+      add("start",{date:day,sessionId:session.id});
+      add("record",{date:day,sessionId:session.id,lineId:line.id,bout:1,status:"completed",values:{reps:6,load:60,strength_direct_set:1},correctionId:null});
+      add("save-result-draft",{date:day,sessionId:session.id,lineId:line.id,bout:2,status:"completed",values:{reps:"6",load:"99"},correctionId:null});
+      verifiedFixture=await buildFictionalExport(populated);
+     }
      let signed=false,pending=false,contextBlocked=false,historyReads=0,logoutCalls=0;
      const localJSON=v=>new Response(JSON.stringify(v),{headers:{"content-type":"application/json","cache-control":"no-store"}});
      const fictionalSession={
@@ -307,6 +328,14 @@ try{
       });
       await recovery.click();await page.getByText("Save receipt verified. Review your saved training before resolving the interrupted save.",{exact:true}).waitFor();
       await accountReview.click();await page.getByText("Save receipt matches verified training history. The interrupted save remains recorded for review.",{exact:true}).waitFor();
+      await date.fill("2027-09-01");await review.click();
+      await output.getByText("Load: 60 kg",{exact:true}).waitFor();
+      assert(await output.getByText("Repetitions: 6 repetitions",{exact:true}).isVisible());
+      assert(await output.getByText("Effort 1 — completed",{exact:false}).isVisible());
+      assert.equal(await output.getByText(/99 kg|Effort 2 — completed/).count(),0);
+      assert(await output.getByText("Sleep: 7.25 hours",{exact:true}).isVisible());
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      console.log("BFIT_POPULATED_ADVANCED_HISTORY_VIEW_PASS; actual mixed replayed exercise and measurements; unfinished draft not presented as saved effort");
       assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent:matching,receipt:matchingReceipt});
       await accountOut.click();await page.getByText("Signed out. Your device records are unchanged.",{exact:true}).waitFor();assert(await recovery.isDisabled());assert.deepEqual(await page.evaluate(()=>window.readReceiptFixture()),{intent:matching,receipt:matchingReceipt});
       assert.equal(await page.getByText("Save receipt matches verified training history.",{exact:false}).count(),0);

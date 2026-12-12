@@ -78,6 +78,39 @@ export function mountMixedWorkspaceReview({root,bridge,isCurrent}){
     require(Array.isArray(sessions)||sessions===undefined);
     block.append(el("p",sessions?.length?sessions.length+" workout session"+(sessions.length===1?"":"s")+" on this date.":"No assigned workout sessions on this date."));
     if(Array.isArray(r.paused)&&r.paused.includes(selected))block.append(el("p","Training is paused for this date."));
+    // Present only the replayed current attempt heads, never inferred or
+    // draft results. Keep original prescription text separate from logged
+    // observations. No write controls or internal event/identity identifiers.
+    const labels={reps:"Repetitions",load:"Load",elapsed:"Time",hold:"Hold time",distance:"Distance",rpe:"Perceived effort",strength_direct_set:"Strength sets credited",hypertrophy_direct_set:"Muscle-building sets credited",jump_mark:"Jump distance",wind:"Wind",contacts:"Contacts",rest:"Rest",run_in:"Run-in distance",timed_zone:"Timed distance"};
+    for(const session of sessions??[]){
+     require(typeof session.title==="string"&&Array.isArray(session.lines)&&session.status);
+     const section=el("section");section.append(el("h4",session.title));
+     const state=session.status.completion??session.status.lifecycle;
+     require(["scheduled","started","closed","completed","partial","missed"].includes(state));
+     section.append(el("p",state==="closed"?"Session closed; completion not confirmed.":state==="scheduled"?"Scheduled":state==="started"?"In progress":state==="completed"?"Completed":state==="partial"?"Partially completed":"Missed"));
+     let logged=0;
+     for(const line of session.lines){
+      require(typeof line.raw==="string"&&Array.isArray(line.attempts)&&Array.isArray(line.loggingFields));
+      if(!line.attempts.length)continue;
+      const exercise=el("div");exercise.append(el("h5",line.raw));
+      const results=el("ul");
+      for(const attempt of line.attempts){
+       require(Number.isSafeInteger(attempt.bout)&&attempt.bout>0&&["completed","partial","skipped","invalid"].includes(attempt.status)&&Array.isArray(attempt.metrics));
+       const item=el("li","Effort "+attempt.bout+" — "+attempt.status);
+       const metrics=el("ul");
+       for(const metric of attempt.metrics){
+        require(typeof metric.key==="string"&&typeof metric.unit==="string"&&typeof metric.value==="number"&&Number.isFinite(metric.value)&&line.loggingFields.some(f=>f.key===metric.key&&f.unit===metric.unit));
+        const name=Object.hasOwn(labels,metric.key)?labels[metric.key]:metric.key.replaceAll("_"," ");
+        metrics.append(el("li",name+": "+metric.value+" "+metric.unit));
+       }
+       if(metrics.childNodes.length)item.append(metrics);
+       results.append(item);logged++;
+      }
+      exercise.append(results);section.append(exercise);
+     }
+     if(!logged)section.append(el("p","No recorded efforts for this session."));
+     block.append(section);
+    }
     const recovery=r.recovery?.find(x=>x.date===selected);
     if(recovery){
      block.append(el("h4","Recorded recovery"));
