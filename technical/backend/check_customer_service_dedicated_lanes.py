@@ -298,7 +298,18 @@ def main():
                 # subprocess environment allowlist; no other env is inherited.
                 if os.environ.get("BFIT_BROWSER_RECEIPT_EVIDENCE")=="1":
                     env["BFIT_BROWSER_RECEIPT_EVIDENCE"]="1"
-                command=[deno,"run","--no-prompt","--cached-only","--lock="+str(lock),"--frozen","--allow-env","--allow-read="+env["RUNNER_TEMP"],"--allow-write="+env["RUNNER_TEMP"],"--allow-net=bfit-db-fixture.test:5432",str(worker)]
+                network="bfit-db-fixture.test:5432"
+                extra_permissions=[]
+                if os.environ.get("BFIT_BROWSER_RECEIPT_LIVE_FIXTURE")=="1":
+                    # Disposable loopback only; exact executable, script and
+                    # synthetic CI scope. No production transport is enabled.
+                    assert os.environ.get("BFIT_BROWSER_RECEIPT_EVIDENCE")=="1"
+                    env.update(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,
+                        BFIT_BROWSER_SCRIPT=str(Path(__file__).resolve().parents[1]/"provider-sandbox/check-customer-browser-live-recovery.fixture.mjs"),
+                        BFIT_BROWSER_HOME=os.environ["HOME"])
+                    network+=",127.0.0.1"
+                    extra_permissions=["--allow-run="+node]
+                command=[deno,"run","--no-prompt","--cached-only","--lock="+str(lock),"--frozen","--allow-env","--allow-read="+env["RUNNER_TEMP"],"--allow-write="+env["RUNNER_TEMP"],"--allow-net="+network,*extra_permissions,str(worker)]
                 marker=b"BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS;"
             # Bound the full multi-connection TLS rehearsal within the original
             # 240-second synthetic JWT. Do not extend token or SQL timeouts.
