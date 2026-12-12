@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import {emptyBundle,normalizeBundle,transition} from "../nutrition/nutrition-local-adapter.mjs";
+import {note} from "../nutrition/nutrition-core.mjs";
+import {sha} from "./customer-edge-native-replay.mjs";
+import {partitionNativeDiary,buildPartitionSizingFixture,verifyPartitionedDiary,upgradePartitionOrdinals,verifyStablePartitionDiary,reconstructStableNativeDiary,reviewStablePartitionMutation} from "./customer-partitioned-diary.mjs";
+const subject="77777777-7777-4777-8777-777777777777";
+const entry=i=>({id:"fixture-"+i,date:new Date(Date.UTC(2022,0,1)+Math.floor(i/4)*86400000).toISOString().slice(0,10),meal:"Lunch",item:note("Fictional meal "+i,"One portion")});
+const args=p=>({subject,manifestRaw:p.manifestRaw,pages:p.pages,trustedManifestDigest:p.manifestDigest});
+let native=emptyBundle(subject);native=transition(native,subject,native.revision,{type:"diary",action:{type:"add",entry:entry(0)}});native=transition(native,subject,native.revision,{type:"diary",action:{type:"add",entry:entry(200)}});
+const raw=JSON.stringify(native),v1=await partitionNativeDiary({subject,nativeRaw:raw,sourceDigest:await sha(raw),validateNutrition:(_k,v)=>normalizeBundle(JSON.parse(v),subject)});
+let v2=await upgradePartitionOrdinals(args(v1));assert.equal(v2.status,"stable-ordinal-upgrade-reviewed");
+assert.deepEqual(v2.pages,v1.pages);assert.equal(await reconstructStableNativeDiary(args(v2)),raw);assert.equal((await verifyPartitionedDiary(args(v2))).status,"review-required");
+for(const action of [{type:"edit",entry:{...entry(0),date:"2022-04-01"}},{type:"delete",id:"fixture-200"},{type:"add",entry:entry(900)}]){
+ const result=await reviewStablePartitionMutation({...args(v2),expectedRevision:native.revision,action});
+ assert.equal(result.status,"stable-partition-mutation-reviewed");
+ native=transition(native,subject,native.revision,{type:"diary",action});
+ assert.equal(await reconstructStableNativeDiary(args(result)),JSON.stringify(native));
+ v2=result;
+}
+const count=7300,shell=emptyBundle(subject);shell.revision=count;shell.nutrition.diary.revision=count;
+const old=await buildPartitionSizingFixture({subject,shell,entries:Array.from({length:count},(_,i)=>entry(i))});
+const stable=await upgradePartitionOrdinals(args(old));assert.equal(stable.status,"stable-ordinal-upgrade-reviewed");
+const baseline=JSON.parse(stable.manifestRaw),oldPages=new Map(stable.pages);
+const move=await reviewStablePartitionMutation({...args(stable),expectedRevision:count,action:{type:"edit",entry:{...entry(0),date:"2026-09-01"}}});
+assert.equal(move.status,"stable-partition-mutation-reviewed");assert.equal(move.affectedMonths,2);
+const moved=JSON.parse(move.manifestRaw);
+for(const d of baseline.pages.filter(d=>!["2022-01","2026-09"].includes(d.month)))assert.equal(new Map(move.pages).get(d.digest),oldPages.get(d.digest));
+const del=await reviewStablePartitionMutation({...args(move),expectedRevision:count+1,action:{type:"delete",id:"fixture-0"}});
+assert.equal(del.status,"stable-partition-mutation-reviewed");assert.equal(del.affectedMonths,1);assert.equal((await verifyStablePartitionDiary(args(del))).entryCount,count-1);
+const final=JSON.parse(del.manifestRaw);assert.equal(final.nextSequence,count);assert.deepEqual(final.retiredIds,["fixture-0"]);
+for(const d of moved.pages.filter(d=>d.month!=="2026-09"))assert.equal(new Map(del.pages).get(d.digest),new Map(move.pages).get(d.digest));
+assert.equal(await reconstructStableNativeDiary(args(del)),null);
+const invalid=[{type:"add",entry:entry(0)},{type:"delete",id:"missing"},{type:"edit",entry:{...entry(1),date:"2022-02-30"}},{type:"add",entry:entry(1)},{type:"delete",id:"fixture-1",extra:true}];
+for(const action of invalid)assert.equal((await reviewStablePartitionMutation({...args(del),expectedRevision:count+2,action})).status,"review-required");
+assert.equal((await reviewStablePartitionMutation({...args(del),expectedRevision:count+1,action:{type:"delete",id:"fixture-1"}})).status,"review-required");
+assert.equal((await verifyStablePartitionDiary({...args(del),pages:del.pages.slice(1)})).status,"review-required");
+assert.equal((await verifyStablePartitionDiary(args(stable))).entryCount,count);
+console.log(JSON.stringify({audit:"BFIT_STABLE_PARTITION_MUTATIONS_PASS",entries:count,nativeExactTransitions:3,moveReusedPages:move.reusedPages,movePages:move.pages.length,deleteReusedPages:del.reusedPages,deletePages:del.pages.length,denials:7,legacyReaderHeld:true,nativeOverCapHeld:true}));
