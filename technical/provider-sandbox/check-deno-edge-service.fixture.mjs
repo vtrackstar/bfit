@@ -248,6 +248,7 @@ if(populated&&bridge){
  bridgeForward=async body=>{
   bridgeExpected=null;
   if(bridgeCalls===1){
+   console.error("fixture-stage=issued");
    const reply=await runtimePost(JSON.parse(body));
    issuedReply=reply.clone();
    const grant=await reply.clone().json();
@@ -256,10 +257,12 @@ if(populated&&bridge){
    return reply;
   }
   const reply=await runtimePost(JSON.parse(body),exportRuntime,"customer-service");
+  console.error("fixture-stage=received");
   accountResponse=reply.clone();
   return reply;
  };
  try{
+  console.error("fixture-stage=populated");
   await runBrowser({phase:"history",revision:packet.revision,archiveDigest:packet.archiveDigest});
   assert.equal(bridgeCalls,2);assert(accountResponse);
  }finally{await bridge.shutdown();await closeBrowserConnections();}
@@ -333,10 +336,14 @@ try{
   const training=createCustomerRuntime({...settings,allowTrainingConfirmation:true});
   const send=payload=>runtimePost(payload,training,"customer-service");
   const issuance={operation:"confirm-training",payload:second};
-  assert.equal((await runtimePost(issuance,createCustomerRuntime(settings),"customer-service")).status,409);
-  assert.equal((await send({...issuance,payload:{...second,explicit:false}})).status,409);
-  assert.equal((await send({...issuance,payload:{...second,account:claims.sub}})).status,409);
-  assert.equal((await send({...issuance,payload:{...second,consentRevision:second.consentRevision+1}})).status,409);
+  // Independent rejection cases use separate transactions before issuance.
+  const denied=await Promise.all([
+   runtimePost(issuance,createCustomerRuntime(settings),"customer-service"),
+   send({...issuance,payload:{...second,explicit:false}}),
+   send({...issuance,payload:{...second,account:claims.sub}}),
+   send({...issuance,payload:{...second,consentRevision:second.consentRevision+1}})
+  ]);
+  for(const reply of denied)assert.equal(reply.status,409);
   bridgeExpected=JSON.stringify(issuance);bridgeScope=ownScope;bridgeCalls=0;
   bridgeForward=async body=>{
    bridgeExpected=null;
@@ -387,25 +394,25 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  const mark=lanes.length;
  // Receipt-only recovery must reject altered intent fields independently,
  // without accessing the writer lane or changing the committed history.
- for(const altered of [
+ await Promise.all([
   {...nextReceipt,baseRevision:2},
   {...nextReceipt,baseDigest:"0".repeat(64)},
   {...nextReceipt,nextDigest:"0".repeat(64)},
   {...nextReceipt,sourceDigest:"0".repeat(64)},
-  {...nextReceipt,account:claims.sub}
- ]){
+  {...nextReceipt,account:claims.sub},
+  {...nextReceipt,request:crypto.randomUUID()}
+ ].map(async altered=>{
   const response=await post(altered);
   assert.equal(response.status,409);
   assert.deepEqual(await response.json(),hold);
- }
+ }));
  assert(!lanes.slice(mark).includes("writer"));
  console.log("BFIT_RECOVERY_INTENT_BINDING_PASS; five altered receipt bindings denied; writer unused");
  assert.equal((await post(nextReceipt,false)).status,503);
  assert.equal((await post(confirmedIncrement)).status,409);
- assert.equal((await post({...nextReceipt,request:crypto.randomUUID()})).status,409);
+
  const expected={status:"receipt-verified",revision:2,digest:second.nextDigest,releaseAdmission:false};
- for(let i=0;i<2;i++){
-  const response=await post(nextReceipt);
+ for(const response of await Promise.all([post(nextReceipt),post(nextReceipt)])){
   assert.equal(response.status,200);assert.deepEqual(await response.json(),expected);
  }
  assert(!lanes.slice(mark).includes("writer"));
@@ -453,10 +460,12 @@ assert.deepEqual(await call(nextReceipt),{status:"receipt-verified",revision:2,d
 console.error("fixture-stage=history");
 const history=await transactions.history({claims,account});
 assert.equal(history.revision,2);assert.equal(JSON.stringify(history.rows),packet.increment.proof.nextRaw);
-assert.deepEqual(await call({...nextReceipt,account:claims.sub}),hold);
-assert.deepEqual(await call({...nextReceipt,claims}),hold);
-assert.deepEqual(await call(await confirm({...second,request:crypto.randomUUID()})),hold);
-assert.deepEqual(await call({operation:"inspect",account}),enabled.status==="control-applied"?{...enabled,status:"account-state"}:enabled);
+const stale=await confirm({...second,request:crypto.randomUUID()});
+const [foreign,injected,staleResult,inspected]=await Promise.all([
+ call({...nextReceipt,account:claims.sub}),call({...nextReceipt,claims}),call(stale),call({operation:"inspect",account})
+]);
+for(const rejected of [foreign,injected,staleResult])assert.deepEqual(rejected,hold);
+assert.deepEqual(inspected,enabled.status==="control-applied"?{...enabled,status:"account-state"}:enabled);
 assert(providerCalls>0&&liveChecks===providerCalls);
 console.error("fixture-stage=retire");
 assert(await confirmations.revokeSession(ref));
