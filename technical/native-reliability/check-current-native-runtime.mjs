@@ -65,6 +65,31 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
    for(const x of denials){const r=await reviewMixedGuestSource(x);assert.equal(r.status,"review-required");for(const k of ["uploadAuthorized","restoreAuthorized","applyAuthorized","releaseAdmission"])assert.equal(r[k],false);}
    assert.deepEqual(await getSnapshot(p),mixed);
    console.log("BFIT_CURRENT_MIXED_GUEST_REVIEW_PASS; actual workout and nutrition validators; separate consent; denials="+denials.length+"; exact source preserved; hosted=false");
+   const {createMixedLinkReview}=await import("../provider-sandbox/customer-mixed-link-review.mjs");
+   const internalAccount="33333333-3333-4333-8333-333333333333";
+   let linkContext={...ctx,account:internalAccount},linkSnapshot=mixed;
+   let destination={subject,account:internalAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]};
+   const link=createMixedLinkReview({readContext:async()=>linkContext,readSnapshot:async()=>linkSnapshot,readDestination:async()=>destination,reviewNative:mixedArgs.reviewNative,validateNutrition});
+   const preview=async()=>{const r=await link.review();assert.equal(r.status,"mixed-link-preview");assert.equal(r.preview.workoutDigest,combined.workoutDigest);assert.equal(r.preview.nutritionSourceDigest,combined.nutritionDigest);assert.notEqual(r.preview.nutritionTargetDigest,r.preview.nutritionSourceDigest);assert(!JSON.stringify(r).includes("Bananas, raw"));return {...r.preview,explicitTraining:true,explicitNutrition:true};};
+   const hold=async r=>{assert.equal(r.status,"review-required");for(const k of ["uploadAuthorized","restoreAuthorized","applyAuthorized","releaseAdmission"])assert.equal(r[k],false);};
+   let ticket=await preview();
+   const linkedMixed=await link.confirm(ticket);
+   assert.equal(linkedMixed.status,"mixed-link-evidence-reviewed");
+   for(const k of ["uploadAuthorized","restoreAuthorized","applyAuthorized","releaseAdmission"])assert.equal(linkedMixed[k],false);
+   await hold(await link.confirm(ticket));
+   for(const key of ["explicitTraining","explicitNutrition"]){ticket=await preview();await hold(await link.confirm({...ticket,[key]:false}));}
+   ticket=await preview();await hold(await link.confirm({...ticket,nutritionTargetDigest:"0".repeat(64)}));
+   ticket=await preview();link.reset();await hold(await link.confirm(ticket));
+   ticket=await preview();linkSnapshot={...mixed,revision:mixed.revision+1};await hold(await link.confirm(ticket));linkSnapshot=mixed;
+   ticket=await preview();linkContext={...linkContext,sessionEpoch:3};await hold(await link.confirm(ticket));linkContext={...ctx,account:internalAccount};
+   ticket=await preview();destination={...destination,history:"verified-present",revision:1,rows:[foodRow]};await hold(await link.confirm(ticket));await hold(await link.review());
+   destination={subject,account:internalAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]};
+   ticket=await preview();destination={...destination,account:"44444444-4444-4444-8444-444444444444"};await hold(await link.confirm(ticket));
+   destination={subject,account:internalAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]};
+   ticket=await preview();const nextTicket=await preview();await hold(await link.confirm(ticket));await hold(await link.confirm(nextTicket));
+   assert.deepEqual(await getSnapshot(p),mixed);
+   console.log("BFIT_CURRENT_MIXED_LINK_PREVIEW_PASS; lossless namespace roundtrip; explicit consent; replay, stale source, existing destination and cross-account holds; no writes");
+
 
 `+anchor);
 cpSync("combined-guest-release2-source","account-release2-source",{recursive:true,force:false,errorOnExist:true});
