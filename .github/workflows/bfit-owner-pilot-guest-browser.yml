@@ -4,6 +4,7 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/check-owner-pilot-guest-browser.mjs'
+      - 'technical/provider-sandbox/check-owner-fetch-metadata-browser.mjs'
       - 'technical/provider-sandbox/customer-owner-pilot-host.mjs'
       - 'technical/provider-sandbox/customer-owner-pilot-proxy.mjs'
       - '.github/workflows/bfit-owner-pilot-guest-browser.yml'
@@ -29,6 +30,8 @@ jobs:
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Observe real browser Fetch Metadata without interception
+        run: node technical/provider-sandbox/check-owner-fetch-metadata-browser.mjs
       - name: Retrieve verified current guest assets read-only
         run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
       - name: Check guest preservation through fictional pilot authentication
