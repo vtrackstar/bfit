@@ -8,7 +8,7 @@ Use the canonical current state to identify exact active integration branch and 
 In a clean authorized checkout of the selected ref:
 ```sh
 git ls-tree -r --name-only HEAD -- technical/app-integration technical/native-reliability technical/offline technical/nutrition .github/workflows
-git grep -n -i 'package-inventory\|releaseAdmission\|serviceWorker\|indexedDB' -- technical .github/workflows
+git grep -n -i -E 'package-inventory|releaseAdmission|serviceWorker|indexedDB' -- technical .github/workflows
 git log -1 --oneline
 ```
 Inspect the actual workflow YAML and called builders in dependency order. Identify input/output dirs, exact source revision, lockfile, environment, flags, hashes, seal, inventory and disabled/enabled admissions; execute only applicable nonproduction steps in disposable checkout. Retain original inputs; never substitute a historical package silently. Record command order and tested SHA in change record. Generated runtime/app paths are package-relative; do not edit output to bypass source controls.
