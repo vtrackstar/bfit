@@ -133,5 +133,46 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    assert.deepEqual(await read(),both);
   }finally{await other.close();}
   console.log(engine+" isolated device namespaces, offline food-workout-food writes, combined archive, reload and reconnect passed");
+  // Real existing public beta upgrade on the SAME origin and IndexedDB.
+  // No storage seeding, no customer data, and no worker in this context until
+  // the new version explicitly requests a download.
+  const upgrade=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+  try{
+   const q=await upgrade.newPage(),pageErrors=[];q.on("pageerror",e=>pageErrors.push(e.message));
+   const readVersion=()=>q.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return m.inspectFixture(indexedDB);});
+   const note="Fictional pre-upgrade practice";
+   server.serveGuest(true);
+   await q.goto(server.base+"app/index.html#today");
+   const start=q.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+   await q.getByRole("checkbox",{name:/starting fresh/i}).check();await start.click();
+   await q.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+   await q.goto(server.base+"guides/build-your-glutes/index.html");
+   const ready=()=>q.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+   await ready();await q.locator("#week").selectOption("4");await ready();await q.locator("#day").selectOption("B");await ready();
+   await q.locator("#reviewNote").waitFor();await q.locator("#note").fill(note);await q.locator("#note").blur();await ready();
+   let original;
+   for(let i=0;i<120;i++){const r=await readVersion();const raw=r.snapshot?.rows.find(([k])=>k==="bfit-glutes-v1")?.[1];if(raw&&Object.values(JSON.parse(raw).records||{}).some(x=>x.note===note)){original=r;break;}await new Promise(r=>setTimeout(r,100));}
+   assert(original&&original.status==="ready","actual old beta workout saved");
+   server.serveGuest(false);await q.goto(server.base+"app/index.html#today");
+   await q.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+   assert.deepEqual(await readVersion(),original,"same-origin upgrade must preserve all records");
+   await q.getByRole("link",{name:"Open nutrition",exact:true}).click();
+   const qDiary=q.frameLocator("#diary-frame");
+   await qDiary.locator("#mode").selectOption("search");await qDiary.locator("#query").fill("banana");await qDiary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+   await qDiary.locator("#food-unit").selectOption("g");await qDiary.locator("#food-amount").fill("100");await qDiary.locator("#save-entry").click();
+   await qDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+   const joined=await readVersion();assert.equal(joined.status,"ready");
+   assert.deepEqual(joined.snapshot.rows.filter(([k])=>!k.startsWith("bfit-nutrition-v1:")&&!k.startsWith("bfit-fixture-receipt:")),original.snapshot.rows.filter(([k])=>!k.startsWith("bfit-fixture-receipt:")));
+   // Only read the old version after a nutrition row exists. It must not
+   // silently discard unknown records or start fresh. Return to the new
+   // version immediately and verify exact bytes; no legacy writes attempted.
+   server.serveGuest(true);await q.goto(server.base+"app/index.html#today");
+   const downgraded=await readVersion();assert.notEqual(downgraded.status,"missing","older parser must not report a fresh empty authority");
+   server.serveGuest(false);await q.goto(server.base+"app/index.html#today");
+   assert.deepEqual(await readVersion(),joined,"returning to upgraded code preserves exact combined records");
+   assert.deepEqual(pageErrors,[]);
+   console.log(JSON.stringify({audit:"existing-guest-upgrade",engine,priorRevision:original.snapshot.revision,combinedRevision:joined.snapshot.revision,olderReaderStatus:downgraded.status,roundTripPreserved:true,automaticRollbackAuthorized:false}));
+  }finally{server.serveGuest(false);await upgrade.close();}
+
  }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
 }}finally{await server.close();}

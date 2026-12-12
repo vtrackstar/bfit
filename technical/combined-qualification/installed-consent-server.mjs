@@ -10,7 +10,15 @@ export async function startInstalledConsentServer(){
  const hash=b=>createHash("sha256").update(b).digest("hex"),raw=readFileSync(dir+"/app/package-inventory.json");
  assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.releaseAdmission,false);assert.equal(meta.deploy,false);assert.equal(prefix,"/bfit/app/");
  const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));
- let disconnected=false,requests=0;
+ let disconnected=false,requests=0,guestMode=false;
+ const guestFiles=new Map();
+ if(root==="combined-nutrition-current-candidate"){
+  const guestRoot="combined-guest-release2-source",manifest=readFileSync(guestRoot+"/app/package-inventory.json");
+  assert.equal(hash(manifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
+  const entries=JSON.parse(manifest).entries;assert.equal(entries.length,95);
+  for(const e of entries){const b=readFileSync(guestRoot+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);assert(!guestFiles.has(e.path));guestFiles.set(e.path,b);}
+  guestFiles.set("app/package-inventory.json",manifest);
+ }
  const offlineAttempts=[];let offlineWindow=false,servedDuringWindow=0;
  const privateFixture=process.env.BFIT_COMBINED_DURABLE_HTTP==="1"? (await import("./durable-initial-http-fixture.mjs")).createDurableInitialHttpFixture():null;
  const incrementFixture=privateFixture?(await import("./durable-increment-http-fixture.mjs")).createDurableIncrementHttpFixture():null;
@@ -31,7 +39,7 @@ export async function startInstalledConsentServer(){
   }
   if(offlineWindow)servedDuringWindow++;
   if(privateFixture?.handle(req,res,u)||incrementFixture?.handle(req,res,u))return;
-  const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
+  const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?(guestMode?guestFiles:files).get(p):null;
   const headers={...meta.headers,"Content-Type":mime(p)};if(root==="combined-nutrition-current-candidate"&&p.startsWith("nutrition/")&&p.endsWith(".html")&&typeof headers["Content-Security-Policy"]==="string")headers["Content-Security-Policy"]=headers["Content-Security-Policy"].replace("frame-ancestors 'none'","frame-ancestors 'self'");
   res.writeHead(b?200:404,headers);res.end(b||"Not found");
  });
@@ -43,6 +51,7 @@ export async function startInstalledConsentServer(){
   const t=b.toString(),n=t.replaceAll(meta.origin,origin);if(n!==t){files.set(p,Buffer.from(n));changed.push(p);}
  }
  assert(changed.includes("runtime/common-transaction.fixture.mjs"));
+ for(const [p,b] of guestFiles)if(/\.m?js$/.test(p)&&p!=="install-worker.js")guestFiles.set(p,Buffer.from(b.toString().replaceAll(meta.origin,origin)));
  const entries=meta.cohort.entries.map(e=>{const b=files.get(e.path);return {path:e.path,bytes:b.length,sha256:hash(b)};});
  const cohort={entries,id:hash(JSON.stringify(entries)),bytes:entries.reduce((n,e)=>n+e.bytes,0),releaseAdmission:false};
  for(const [p,b] of mobileManager({origin,cohort,loopback:true}))files.set(p,b);
@@ -75,5 +84,5 @@ export async function startInstalledConsentServer(){
   const result={attempts:structuredClone(offlineAttempts),served:servedDuringWindow};
   offlineWindow=false;return result;
  }
- return {base,files,install,cacheFingerprint,privateFixture,incrementFixture,requestCount:()=>requests,beginOfflineWindow,finishOfflineWindow,disconnect:v=>{assert(!offlineWindow,"End offline window before changing connectivity");disconnected=v;},close:async()=>{privateFixture?.clear();incrementFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};
+ return {base,files,install,cacheFingerprint,serveGuest(v){assert(root==="combined-nutrition-current-candidate"&&typeof v==="boolean"&&!offlineWindow&&!disconnected);guestMode=v;},privateFixture,incrementFixture,requestCount:()=>requests,beginOfflineWindow,finishOfflineWindow,disconnect:v=>{assert(!offlineWindow,"End offline window before changing connectivity");disconnected=v;},close:async()=>{privateFixture?.clear();incrementFixture?.clear();server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }
