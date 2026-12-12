@@ -651,6 +651,29 @@ def check(db):
                             def credential_status():
                                 return [one(db,"SELECT state AS result FROM bfit_customer_state.credential WHERE ref=%s",(ref_value,)) for ref_value in credential_refs]
                             assert credential_status()==["ready","pending","ready"]
+                            db.execute((ROOT/"customer-credential-issuance-guard-candidate.sql").read_text())
+                            # Ordinary private gateway, not the fixture administrator.
+                            def credential_gateway(statement,params=()):
+                                with db.transaction():
+                                    db.execute("SET LOCAL ROLE bfit_customer_state_gateway")
+                                    result=db.execute(statement,params).rowcount
+                                    db.execute("RESET ROLE")
+                                    return result
+                            def issuance_held(statement,params):
+                                try:credential_gateway(statement,params)
+                                except psycopg.errors.InsufficientPrivilege:pass
+                                else:raise AssertionError("credential issuance unexpectedly allowed")
+                            assert credential_gateway("UPDATE bfit_customer_state.credential SET generation=generation+1 WHERE ref=%s",(credential_refs[0],))==1
+                            issuance_held(credential_insert,(sha("foreign-issuance"),account,foreign_subject,str(uuid4()),"ready",b"0"*12,b"1"*17))
+                            issuance_held(credential_insert,(sha("unknown-issuance"),str(uuid4()),SUBJECT,str(uuid4()),"ready",b"0"*12,b"1"*17))
+                            # Positive insert, rolled back to preserve the original fixture inventory.
+                            class IssuanceRollback(Exception):pass
+                            try:
+                                with db.transaction():
+                                    assert credential_gateway(credential_insert,(sha("valid-issuance"),account,SUBJECT,str(uuid4()),"ready",b"0"*12,b"1"*17))==1
+                                    raise IssuanceRollback()
+                            except IssuanceRollback:pass
+                            assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.credential WHERE ref=%s",(sha("valid-issuance"),))
 
                             purge_sig="bfit_account.customer_purge_reviewed_training(uuid,uuid,bigint,bigint,bigint,boolean)"
                             db.execute("CREATE ROLE bfit_partition_purge_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
@@ -682,6 +705,10 @@ def check(db):
                             assert purge()==HOLD and purge_counts()==before_purge
                             db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
                             db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
+                            issuance_held(credential_insert,(sha("deleted-issuance"),account,SUBJECT,str(uuid4()),"ready",b"0"*12,b"1"*17))
+                            issuance_held("UPDATE bfit_customer_state.credential SET generation=generation+1 WHERE ref=%s",(credential_refs[0],))
+                            issuance_held("UPDATE bfit_customer_state.credential SET state='ready',nonce=%s,ciphertext=%s WHERE ref=%s",(b"0"*12,b"1"*17,credential_refs[1]))
+                            assert credential_status()==["ready","pending","ready"]
                             assert purge(purge_args[:-1]+(False,))==HOLD
                             assert purge((str(uuid4()),*purge_args[1:]))==HOLD
                             assert purge((account,str(uuid4()),*purge_args[2:]))==HOLD
@@ -716,6 +743,8 @@ def check(db):
                                 assert db.execute("UPDATE bfit_customer_state.credential SET state='ready',nonce=%s,ciphertext=%s WHERE ref=%s",(b"0"*12,b"1"*17,credential_refs[0])).rowcount==0
                             finally:db.execute("RESET ROLE")
                             assert credential_status()==["retired","retired","ready"]
+                            issuance_held(credential_insert,(sha("post-purge-issuance"),account,SUBJECT,str(uuid4()),"ready",b"0"*12,b"1"*17))
+                            print("BFIT_CREDENTIAL_ISSUANCE_FENCE_SQL_PASS; active issuance and refresh; mismatched and unknown identity; deletion-review and post-purge issuance held")
                             print("BFIT_DELETION_CREDENTIAL_RETIRE_SQL_PASS; ready and pending scrubbed; unrelated retained; rollback; repeat and resurrection denial; provider not revoked")
                             purge_expected={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
                             assert purge()==purge_expected and purge_counts()==[0]*8
