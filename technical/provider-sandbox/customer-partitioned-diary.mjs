@@ -65,21 +65,23 @@ export async function partitionNativeDiary({subject,nativeRaw,sourceDigest,valid
 }
 // All supplied pages must match independently trusted manifest; no partial
 // export, missing pages, duplicate IDs, wrong subject or sequence gaps.
-async function inspect({subject,manifestRaw,pages,trustedManifestDigest}){
+async function inspect({subject,manifestRaw,pages,trustedManifestDigest},stable=false){
  need(uid(subject)&&typeof manifestRaw==="string"&&bytes(manifestRaw)<=2000000&&digest(trustedManifestDigest)&&await sha(manifestRaw)===trustedManifestDigest);
- const m=strict(manifestRaw);need(JSON.stringify(m)===manifestRaw&&exact(m,["domain","subject","revision","entryCount","shellRaw","shellDigest","pages"])&&m.domain==="bfit-partitioned-diary-v1"&&m.subject===subject&&uint(m.revision)&&uint(m.entryCount)&&m.entryCount<=MAX_ENTRIES&&Array.isArray(m.pages)&&m.pages.length<=MAX_PAGES&&Array.isArray(pages)&&pages.length===m.pages.length);
+ const m=strict(manifestRaw);need(JSON.stringify(m)===manifestRaw&&exact(m,["domain","subject","revision","entryCount","shellRaw","shellDigest","pages",...(stable?["nextSequence","retiredIds"]:[])])&&m.domain===(stable?"bfit-partitioned-diary-v2":"bfit-partitioned-diary-v1")&&m.subject===subject&&uint(m.revision)&&uint(m.entryCount)&&m.entryCount<=MAX_ENTRIES&&Array.isArray(m.pages)&&m.pages.length<=MAX_PAGES&&Array.isArray(pages)&&pages.length===m.pages.length);
  need(typeof m.shellRaw==="string"&&bytes(m.shellRaw)<=2000000&&await sha(m.shellRaw)===m.shellDigest);
  const shell=strict(m.shellRaw);need(shell.revision===m.revision&&shell.nutrition.diary.entries.length===0&&JSON.stringify(shellOf(shell,subject))===m.shellRaw);
  const supplied=new Map();for(const p of pages){need(Array.isArray(p)&&p.length===2&&digest(p[0])&&typeof p[1]==="string"&&bytes(p[1])<=PAGE_BYTES&&!supplied.has(p[0]));supplied.set(p[0],p[1]);}
- const ordered=new Array(m.entryCount),ids=new Set(),days=new Map(),seen=new Set();let total=bytes(m.shellRaw),previous="",idx=-1,count=0;
+ if(stable)need(uint(m.nextSequence)&&m.nextSequence>=m.entryCount&&Array.isArray(m.retiredIds)&&m.retiredIds.length<=MAX_ENTRIES&&m.retiredIds.every((id,i)=>typeof id==="string"&&/^[A-Za-z0-9_-]{1,96}$/.test(id)&&(i===0||id>m.retiredIds[i-1])));
+ const retired=new Set(stable?m.retiredIds:[]);
+ const ordered=new Map(),ids=new Set(),days=new Map(),seen=new Set();let total=bytes(m.shellRaw),previous="",idx=-1,count=0;
  for(const d of m.pages){
   need(exact(d,["month","index","count","bytes","digest"])&&typeof d.month==="string"&&/^\d{4}-\d{2}$/.test(d.month)&&uint(d.index)&&uint(d.count)&&d.count>=1&&d.count<=PAGE_ENTRIES&&uint(d.bytes)&&d.bytes<=PAGE_BYTES&&digest(d.digest)&&!seen.has(d.digest));
   if(d.month!==previous){need(d.month>previous&&d.index===0);previous=d.month;idx=0;}else need(d.index===++idx);
   seen.add(d.digest);const raw=supplied.get(d.digest);need(raw&&bytes(raw)===d.bytes&&await sha(raw)===d.digest);total+=d.bytes;need(total<=MAX_LOGICAL_BYTES);
   const p=strict(raw);need(JSON.stringify(p)===raw&&exact(p,["schema","subject","month","index","records"])&&p.schema===1&&p.subject===subject&&p.month===d.month&&p.index===d.index&&Array.isArray(p.records)&&p.records.length===d.count);
-  let last=-1;for(const r of p.records){need(exact(r,["sequence","entry"])&&uint(r.sequence)&&r.sequence>last&&r.sequence<m.entryCount&&ordered[r.sequence]===undefined);last=r.sequence;const e=entry(r.entry);need(e.date.slice(0,7)===p.month&&!ids.has(e.id));ids.add(e.id);const day=(days.get(e.date)??0)+1;need(day<=500);days.set(e.date,day);ordered[r.sequence]=e;count++;}
+  let last=-1;for(const r of p.records){need(exact(r,["sequence","entry"])&&uint(r.sequence)&&r.sequence>last&&r.sequence<(stable?m.nextSequence:m.entryCount)&&!ordered.has(r.sequence));last=r.sequence;const e=entry(r.entry);need(e.date.slice(0,7)===p.month&&!ids.has(e.id)&&!retired.has(e.id));ids.add(e.id);const day=(days.get(e.date)??0)+1;need(day<=500);days.set(e.date,day);ordered.set(r.sequence,e);count++;}
  }
- need(count===m.entryCount&&seen.size===supplied.size);return {manifest:m,shell,entries:ordered,total};
+ need(count===m.entryCount&&seen.size===supplied.size);const records=[...ordered].sort(([a],[b])=>a-b).map(([sequence,entry])=>({sequence,entry}));return {manifest:m,shell,records,entries:records.map(r=>r.entry),total};
 }
 export async function verifyPartitionedDiary(args){
  try{const r=await inspect(args);return {status:"partitioned-diary-reviewed",entryCount:r.entries.length,pageCount:r.manifest.pages.length,logicalBytes:r.total,...flags};}catch{return hold();}
@@ -106,4 +108,70 @@ export async function appendPartitionedDiary({subject,manifestRaw,pages,trustedM
 // envelope beyond its cap or authorization to import arbitrary records.
 export async function buildPartitionSizingFixture({subject,entries,shell}){
  try{need(shell.nutrition.diary.entries.length===0);return {status:"partition-sizing-fixture",...await build(subject,shell,entries,shell.revision),...flags};}catch{return hold();}
+}
+
+// V2 stable ordinals avoid rewriting unrelated later months after deletion.
+// Old v1 callers still reject v2. This is a review-only format conversion;
+// no durable cutover or retention/deletion authority is implied.
+async function stableManifest(subject,shell,descriptors,pages,entryCount,nextSequence,retiredIds){
+ const shellRaw=JSON.stringify(shellOf(shell,subject));
+ need(bytes(shellRaw)<=2000000&&descriptors.length<=MAX_PAGES&&entryCount<=MAX_ENTRIES&&descriptors.reduce((n,d)=>n+d.bytes,bytes(shellRaw))<=MAX_LOGICAL_BYTES);
+ const manifest={domain:"bfit-partitioned-diary-v2",subject,revision:shell.revision,entryCount,shellRaw,shellDigest:await sha(shellRaw),pages:descriptors,nextSequence,retiredIds};
+ const manifestRaw=JSON.stringify(manifest);need(bytes(manifestRaw)<=2000000);
+ return {manifestRaw,manifestDigest:await sha(manifestRaw),pages};
+}
+export async function upgradePartitionOrdinals(args){
+ try{
+  const r=await inspect(args);
+  const next=await stableManifest(args.subject,r.shell,r.manifest.pages,r.manifest.pages.map(d=>[d.digest,new Map(args.pages).get(d.digest)]),r.entries.length,r.entries.length,[]);
+  const checked=await inspect({...next,subject:args.subject,trustedManifestDigest:next.manifestDigest},true);
+  need(JSON.stringify(checked.entries)===JSON.stringify(r.entries)&&checked.manifest.shellRaw===r.manifest.shellRaw);
+  return {status:"stable-ordinal-upgrade-reviewed",...next,previousManifestDigest:args.trustedManifestDigest,...flags};
+ }catch{return hold();}
+}
+export async function verifyStablePartitionDiary(args){
+ try{const r=await inspect(args,true);return {status:"stable-partition-diary-reviewed",entryCount:r.entries.length,pageCount:r.manifest.pages.length,logicalBytes:r.total,nextSequence:r.manifest.nextSequence,retiredCount:r.manifest.retiredIds.length,...flags};}catch{return hold();}
+}
+export async function reconstructStableNativeDiary(args){
+ try{const r=await inspect(args,true);r.shell.nutrition.diary.entries=r.entries;const raw=JSON.stringify(r.shell);need(r.entries.length<=5000&&bytes(raw)<=2000000&&JSON.stringify(normalizeBundle(r.shell,args.subject))===raw);return raw;}catch{return null;}
+}
+export async function reviewStablePartitionMutation({subject,manifestRaw,pages,trustedManifestDigest,expectedRevision,action}={}){
+ try{
+  const r=await inspect({subject,manifestRaw,pages,trustedManifestDigest},true),m=r.manifest;
+  need(m.revision===expectedRevision&&uint(expectedRevision+1)&&uint(r.shell.nutrition.diary.revision+1));
+  need(action&&["add","edit","delete"].includes(action.type));
+  need(exact(action,action.type==="delete"?["type","id"]:["type","entry"]));
+  const id=action.type==="delete"?action.id:action.entry?.id,old=r.records.find(x=>x.entry.id===id);
+  const records=r.records.map(x=>structuredClone(x)),retired=[...m.retiredIds],affected=new Set();
+  let nextSequence=m.nextSequence;
+  if(action.type==="add"){
+   const e=entry(action.entry);need(!old&&!retired.includes(e.id)&&uint(nextSequence+1));
+   records.push({sequence:nextSequence++,entry:e});affected.add(e.date.slice(0,7));
+  }else{
+   need(old);affected.add(old.entry.date.slice(0,7));const i=records.findIndex(x=>x.sequence===old.sequence);
+   if(action.type==="delete"){records.splice(i,1);retired.push(id);retired.sort(cmp);}
+   else{const e=entry(action.entry);records[i]={sequence:old.sequence,entry:e};affected.add(e.date.slice(0,7));}
+  }
+  const shell=structuredClone(r.shell);shell.revision++;shell.nutrition.diary.revision++;
+  const supplied=new Map(pages),descriptors=[],nextPages=[];
+  const months=[...new Set([...m.pages.map(d=>d.month),...affected])].sort(cmp);
+  for(const month of months){
+   if(!affected.has(month)){
+    for(const d of m.pages.filter(d=>d.month===month)){descriptors.push(d);nextPages.push([d.digest,supplied.get(d.digest)]);}
+    continue;
+   }
+   let chunk=[],index=0;
+   const flush=async()=>{if(!chunk.length)return;const p=await page(subject,month,index++,chunk);descriptors.push(p.descriptor);nextPages.push([p.descriptor.digest,p.raw]);chunk=[];};
+   for(const row of records.filter(x=>x.entry.date.slice(0,7)===month)){
+    const candidate=[...chunk,row];
+    if(candidate.length>PAGE_ENTRIES||bytes(JSON.stringify({schema:1,subject,month,index,records:candidate}))>PAGE_BYTES)await flush();
+    chunk.push(row);
+   }
+   await flush();
+  }
+  const next=await stableManifest(subject,shell,descriptors,nextPages,records.length,nextSequence,retired);
+  const checked=await inspect({subject,...next,trustedManifestDigest:next.manifestDigest},true);
+  need(JSON.stringify(checked.records)===JSON.stringify(records));
+  return {status:"stable-partition-mutation-reviewed",...next,previousManifestDigest:trustedManifestDigest,reusedPages:nextPages.filter(([d])=>supplied.has(d)).length,affectedMonths:affected.size,...flags};
+ }catch{return hold();}
 }
