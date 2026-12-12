@@ -7,6 +7,8 @@ on:
       - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
       - 'technical/provider-sandbox/check-current-native-source-compatibility.mjs'
       - 'technical/provider-sandbox/check-deno-edge-service.fixture.mjs'
+      - 'technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs'
+      - 'technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs'
       - 'technical/provider-sandbox/customer-mixed-*.mjs'
       - 'technical/backend/check_customer_service_dedicated_lanes.py'
       - 'technical/backend/check_current_mixed_initial_sql.py'
@@ -132,6 +134,8 @@ jobs:
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Qualify persistent private browser receipt recovery
+        run: node technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs
       - name: Qualify actual fresh single-program source with private native validator
         run: node technical/native-reliability/check-current-native-runtime.mjs
       - name: Qualify atomic mixed initial link in disposable database only
