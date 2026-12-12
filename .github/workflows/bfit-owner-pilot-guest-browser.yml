@@ -40,3 +40,9 @@ jobs:
           export BFIT_FIXTURE_TLS_KEY="$RUNNER_TEMP/bfit-loopback.key" BFIT_FIXTURE_TLS_CERT="$RUNNER_TEMP/bfit-loopback.crt"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=bfit-app.trainwithbfit.workers.dev' -addext 'subjectAltName=DNS:bfit-app.trainwithbfit.workers.dev' -keyout "$BFIT_FIXTURE_TLS_KEY" -out "$BFIT_FIXTURE_TLS_CERT" 2>/dev/null
           node technical/provider-sandbox/check-owner-pilot-guest-browser.mjs
+      - name: Qualify active service worker with fictional account session
+        env:
+          BFIT_TEST_ACTIVE_SERVICE_WORKER: '1'
+        run: |
+          export BFIT_FIXTURE_TLS_KEY="$RUNNER_TEMP/bfit-loopback.key" BFIT_FIXTURE_TLS_CERT="$RUNNER_TEMP/bfit-loopback.crt"
+          node technical/provider-sandbox/check-owner-pilot-guest-browser.mjs
