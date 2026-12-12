@@ -26,7 +26,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("100");await diary.locator("#save-entry").click();
   await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
   await p.reload();await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
-  const after=await read(),key="bfit-nutrition-v1:full-fictional-session";
+  const after=await read(),keys=after.rows.filter(([k])=>k.startsWith("bfit-nutrition-v1:"));assert.equal(keys.length,1);const key=keys[0][0];assert.match(key,/^bfit-nutrition-v1:device-[0-9a-f-]{36}$/);
   assert.equal(JSON.parse(after.rows.find(r=>r[0]===key)[1]).nutrition.diary.entries[0].item.nutrients.kcal,89);
   const native=s=>s.rows.filter(([k])=>k!==key&&!k.startsWith("bfit-fixture-receipt:"));
   assert.deepEqual(native(after),native(before));
@@ -102,6 +102,18 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert.deepEqual(await read(),both);
   assert.deepEqual(await server.cacheFingerprint(p),fingerprint);
   assert.deepEqual(errors,[]);assert.deepEqual(accountRequests,[]);
-  console.log(engine+" missing storage, offline food-workout-food writes, reload and reconnect preserved both domains");
+  // A second isolated browser context gets an independent identity, not a
+  // default sample owner. The first local history must stay byte-identical.
+  await ctx.setOffline(false);server.disconnect(false);
+  const other=await browser.newContext({viewport:{width:390,height:844}});
+  try{
+   const q=await other.newPage();await server.install(q);
+   await q.getByRole("link",{name:"Open nutrition",exact:true}).click();
+   await q.frameLocator("#diary-frame").locator("#mode").waitFor();
+   const s=await q.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return (await m.inspectFixture(indexedDB)).snapshot;});
+   const rows=s.rows.filter(([k])=>k.startsWith("bfit-nutrition-v1:"));assert.equal(rows.length,1);assert.notEqual(rows[0][0],key);assert.equal(JSON.parse(rows[0][1]).nutrition.diary.entries.length,0);
+   assert.deepEqual(await read(),both);
+  }finally{await other.close();}
+  console.log(engine+" isolated device namespaces, offline food-workout-food writes, combined archive, reload and reconnect passed");
  }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
 }}finally{await server.close();}

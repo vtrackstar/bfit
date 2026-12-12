@@ -40,6 +40,24 @@ assert(added.includes("nutrition/full-session-preview.mjs")&&added.includes("app
  let nutritionUI=files.get("nutrition/full-session-preview.mjs").toString("utf8");
  nutritionUI=once(nutritionUI,'else{\n const date=','else nutritionWorkspace:{\n const date=');
  nutritionUI=once(nutritionUI,'}catch{$("unavailable").hidden=false;throw Error("Persistent diagnostic unavailable");}','}catch{$("unavailable").textContent="Nutrition records are unavailable. Return to training and check local storage before retrying. No records were automatically reset.";$("unavailable").hidden=false;break nutritionWorkspace;}');
+ const identityPath="nutrition/local-device-namespace.mjs";
+ assert(!files.has(identityPath));put(identityPath,readFileSync(new URL("local-device-namespace.mjs",import.meta.url)));added.push(identityPath);
+ nutritionUI='import {localNutritionOwner} from "./local-device-namespace.mjs";\n'+nutritionUI;
+ // Bind the chosen local namespace to the one existing valid authority.
+ // Never adopt old fictional records or create a second row after conflict.
+ const start=nutritionUI.indexOf('const owner="full-fictional-session",ctx='),end=nutritionUI.indexOf('const store=openPersistentSession',start);
+ assert(start>=0&&end>start);
+ nutritionUI=nutritionUI.slice(0,start)+`const inspect=()=>authority.inspectFixture(indexedDB);
+   const current=await inspect(),identity=localNutritionOwner(current,{create:true}),owner=identity.owner;
+   let initialized=identity.existing;
+   const ctx=async()=>{const observed=localNutritionOwner(await inspect());
+    if(observed?observed.owner!==owner:initialized)throw Error("Local nutrition namespace changed");
+    return {owner,actor:owner,verified:true,fresh:true,nutritionEnabled:true,namespaceAdmitted:true,deletionPending:false,favoriteSchemaAdmitted:true,today:date(),catalog:data.habits,foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):[ "sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))};};
+   `+nutritionUI.slice(end);
+ nutritionUI=once(nutritionUI,'if(!existing.bundle){const result=await store.apply({initialize:true,expectedRevision:existing.sharedRevision,expectedBundleRevision:0});if(!result.ok)throw Error("initialize");}','if(!existing.bundle){if(identity.existing||existing.sharedRevision!==identity.revision)throw Error("Namespace initialization needs review");const result=await store.apply({initialize:true,expectedRevision:existing.sharedRevision,expectedBundleRevision:0});if(!result.ok)throw Error("initialize");}initialized=true;');
+ nutritionUI=once(nutritionUI,'const lifecycle=()=>({...ctx(),tenant:"fictional-local",sessionEpoch:0,accessGeneration:0,ownerExportAdmitted:true,accountFenced:false,localDeleteAdmitted:true,localOnly:true});','const lifecycle=async()=>({...await ctx(),tenant:"local-device",sessionEpoch:0,accessGeneration:0,ownerExportAdmitted:true,accountFenced:false,localDeleteAdmitted:true,localOnly:true});');
+ nutritionUI=once(nutritionUI,'reviewLocalNutritionDeletion(before.snapshot,lifecycle())','reviewLocalNutritionDeletion(before.snapshot,await lifecycle())');
+ nutritionUI=once(nutritionUI,'prepareLocalNutritionDeletion(fresh.snapshot,lifecycle(),','prepareLocalNutritionDeletion(fresh.snapshot,await lifecycle(),');
  put("nutrition/full-session-preview.mjs",nutritionUI);
 
 const path="runtime/common-transaction.fixture.mjs",old=files.get(path).toString("utf8");
