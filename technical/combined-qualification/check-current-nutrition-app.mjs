@@ -115,7 +115,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   }
   await p.goto(server.base+"nutrition/full-session-preview.html");
   await diary.locator("#history").getByText("Bananas, raw",{exact:true}).first().waitFor();
-  await diary.locator("details").filter({hasText:"About food values and this private build"}).locator("summary").click();
+  await diary.locator("details").filter({hasText:process.env.BFIT_LOCAL_BETA_COPY==="1"?"About food values":"About food values and this private build"}).locator("summary").click();
   await diary.getByRole("link",{name:"FoodData Central",exact:true}).waitFor();
   assert.deepEqual(await read(),both);
   assert.deepEqual(await server.cacheFingerprint(p),fingerprint);

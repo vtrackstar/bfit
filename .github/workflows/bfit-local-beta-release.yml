@@ -1,0 +1,84 @@
+name: BFit owner-directed local beta release
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/combined-qualification/promote-local-beta.mjs'
+      - 'technical/combined-qualification/prepare-local-beta-host.py'
+      - '.github/workflows/bfit-local-beta-release.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bfit-owner-pilot-host-stage
+  cancel-in-progress: false
+jobs:
+  local-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve exact successful combined artifact and guest source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/48918126401 --jq '.conclusion')" = success
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/48918126401 --jq '.head_sha')" = ef578ef495fe09d6997db6d2ffc437b1f4dbb1ac
+          gh run download 48918126401 --repo vtrackstar/bfit -n bfit-joined-current-app -D combined-nutrition-current-candidate
+          python3 technical/combined-qualification/fetch-release2-guest-source.py
+      - name: Reconstruct bounded source catalog and promote local beta copy
+        run: |
+          node technical/nutrition/usda-live-test-review.mjs --fixture
+          node technical/combined-qualification/promote-local-beta.mjs
+          rm technical/nutrition/.usda-device-test-only.json
+          node technical/native-reliability/check-local-package-seal.mjs combined-nutrition-current-candidate/candidate
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Verify actual promoted combined app in all three browser engines
+        env:
+          BFIT_LOCAL_BETA_COPY: '1'
+        run: node technical/combined-qualification/check-current-nutrition-app.mjs
+      - name: Prepare and dry-run exact local beta host layout
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          python3 technical/combined-qualification/prepare-local-beta-host.py
+          npx --yes wrangler@4.171.1 deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Publish only the tested local beta to existing BFit worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx --yes wrangler@4.171.1 deploy --config local-beta-host/wrangler.jsonc
+      - name: Verify live bytes, security headers and disabled account APIs
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures,hashlib,json,pathlib,urllib.request,urllib.error,time
+          root=pathlib.Path("combined-nutrition-current-candidate/candidate")
+          base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
+          raw=(root/"app/package-inventory.json").read_bytes()
+          entries=json.loads(raw)["entries"]+[{"path":"app/package-inventory.json","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}]
+          def read(e):
+              with urllib.request.urlopen(urllib.request.Request(base+e["path"],headers={"User-Agent":"BFit-combined-source-reconciliation/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+                  assert r.status==200 and r.geturl()==base+e["path"]
+                  b=r.read();assert len(b)==e["bytes"] and hashlib.sha256(b).hexdigest()==e["sha256"],e["path"]
+                  assert r.headers.get("Cache-Control")=="no-store",e["path"]
+                  if e["path"].startswith("nutrition/") and e["path"].endswith(".html"):assert "frame-ancestors 'self'" in r.headers["Content-Security-Policy"]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(read,entries))
+          for route in ("customer-auth/status","customer-service","customer-auth/confirm-control"):
+              try:urllib.request.urlopen(urllib.request.Request("https://bfit-app.trainwithbfit.workers.dev/bfit/api/"+route,method="POST",headers={"User-Agent":"BFit-combined-source-reconciliation/1.0"}),timeout=10)
+              except urllib.error.HTTPError as e:assert e.code==503,(route,e.code)
+              else:raise AssertionError("unexpected account route access")
+          print("BFIT_LIVE_LOCAL_BETA_READBACK_PASS",len(entries),"files; accounts and sync disabled; automatic rollback not authorized")
+          PY
