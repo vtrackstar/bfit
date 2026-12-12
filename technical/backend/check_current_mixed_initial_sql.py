@@ -684,6 +684,7 @@ def check(db):
                                 return [one(db,"SELECT state AS result FROM bfit_customer_state.credential WHERE ref=%s",(ref_value,)) for ref_value in credential_refs]
                             assert credential_status()==["ready","pending","ready"]
                             db.execute((ROOT/"customer-credential-issuance-guard-candidate.sql").read_text())
+                            db.execute((ROOT/"customer-reviewed-deletion-candidate.sql").read_text())
                             # Ordinary private gateway, not the fixture administrator.
                             def credential_gateway(statement,params=()):
                                 with db.transaction():
@@ -716,6 +717,16 @@ def check(db):
                             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_state_gateway","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_partition_write_gateway","bfit_partition_purge_fixture"):
                                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,retire_sig))
                             db.execute("GRANT EXECUTE ON FUNCTION "+retire_sig+" TO bfit_partition_purge_fixture")
+                            combined_sig="bfit_account.customer_complete_reviewed_deletion(uuid,uuid,bigint,bigint,bigint,boolean)"
+                            combined_stmt="SELECT bfit_account.customer_complete_reviewed_deletion(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
+                            db.execute("CREATE ROLE bfit_reviewed_deletion_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
+                            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_state_gateway","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_control_gateway","bfit_partition_write_gateway","bfit_reviewed_deletion_fixture","bfit_partition_purge_fixture"):
+                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,combined_sig))
+                            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_reviewed_deletion_fixture")
+                            db.execute("GRANT EXECUTE ON FUNCTION "+combined_sig+" TO bfit_reviewed_deletion_fixture")
+                            for sub_sig in (purge_sig,retire_sig):
+                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",("bfit_reviewed_deletion_fixture",sub_sig))
+
 
                             purge_stmt="SELECT bfit_account.customer_purge_reviewed_training(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
                             purge_args=(account,SUBJECT,p["controlRevision"]+1,p["consentGeneration"]+1,p["sessionEpoch"]+1,True)
@@ -731,6 +742,11 @@ def check(db):
                                 db.execute("SET LOCAL ROLE bfit_partition_purge_fixture")
                                 try:return one(db,retire_stmt,a)
                                 finally:db.execute("RESET ROLE")
+                            def combined_delete(a=purge_args):
+                                db.execute("SET LOCAL ROLE bfit_reviewed_deletion_fixture")
+                                try:return one(db,combined_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            assert combined_delete()==HOLD
                             assert retire()==HOLD and credential_status()==["ready","pending","ready"]
                             before_purge=purge_counts()
                             assert all(n>0 for n in before_purge)
@@ -755,18 +771,24 @@ def check(db):
                             db.execute("CREATE TRIGGER bfit_purge_fault BEFORE DELETE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
                             try:
                                 with db.transaction():
-                                    db.execute("SET LOCAL ROLE bfit_partition_purge_fixture")
-                                    assert one(db,retire_stmt,purge_args)["status"]=="credentials-retired"
-                                    one(db,purge_stmt,purge_args)
+                                    db.execute("SET LOCAL ROLE bfit_reviewed_deletion_fixture")
+                                    one(db,combined_stmt,purge_args)
                             except psycopg.errors.RaiseException:pass
                             else:raise AssertionError("purge fault unexpectedly committed")
                             db.execute("DROP TRIGGER bfit_purge_fault ON bfit_training_candidate.head")
                             assert purge_counts()==before_purge
                             assert credential_status()==["ready","pending","ready"]
                             retire_expected={"status":"credentials-retired","providerRevoked":False,"releaseAdmission":False}
-                            with db.transaction():
-                                assert retire()==retire_expected
-                                assert purge()=={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
+                            assert combined_delete(purge_args[:-1]+(False,))==HOLD
+                            assert combined_delete((str(uuid4()),*purge_args[1:]))==HOLD
+                            assert combined_delete((account,str(uuid4()),*purge_args[2:]))==HOLD
+                            assert combined_delete((account,SUBJECT,p["controlRevision"],*purge_args[3:]))==HOLD
+                            assert purge_counts()==before_purge and credential_status()==["ready","pending","ready"]
+                            combined_expected={"status":"reviewed-database-deletion-complete","trainingDataPurged":True,"credentialsRetired":True,"identityRetained":True,"providerRevoked":False,"providerErasureComplete":False,"releaseAdmission":False}
+                            assert combined_delete()==combined_expected
+                            assert combined_delete()==combined_expected
+                            assert purge_counts()==[0]*8
+                            print("BFIT_REVIEWED_DELETION_ATOMIC_SQL_PASS; single restricted operation; no direct sub-operation grants; fault rollback; repeat and stale denial; no provider erasure")
                             assert retire()==retire_expected
                             assert credential_status()==["retired","retired","ready"]
                             assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.credential WHERE account=%s AND state='retired' AND nonce IS NULL AND ciphertext IS NULL",(account,))
