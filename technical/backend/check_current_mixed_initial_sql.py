@@ -79,6 +79,12 @@ def check(db):
             db.execute((ROOT/"customer-partition-shadow-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-shadow-reader-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-initial-cutover-candidate.sql").read_text())
+            db.execute((ROOT/"customer-partition-initial-root-reader-candidate.sql").read_text())
+            cutover_read_sig="bfit_account.customer_initial_partition_root_read(uuid,text,text,integer)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,cutover_read_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+cutover_read_sig+" TO bfit_customer_history_gateway")
+
             cutover_sig="bfit_account.customer_cutover_initial_partition(uuid,uuid,bigint,bigint,bigint,text,text,text,text,text,text,text,boolean,boolean,boolean)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,cutover_sig))
@@ -306,6 +312,11 @@ def check(db):
                         db.execute("SET LOCAL ROLE bfit_partition_migration_gateway")
                         try:return one(db,cut_stmt,a)
                         finally:db.execute("RESET ROLE")
+                    def read_root(ordinal=-1,who=account,root_digest=cut["rootDigest"]):
+                        db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                        try:return one(db,"SELECT bfit_account.customer_initial_partition_root_read(%s::uuid,%s,%s,%s) AS result",(who,root_digest,cut["manifestDigest"],ordinal))
+                        finally:db.execute("RESET ROLE")
+                    assert read_root()==HOLD
                     try:
                         with db.transaction():
                             assert cutover(cut_args[:-1]+(False,))==HOLD
@@ -337,6 +348,16 @@ def check(db):
                             assert one(db,"SELECT digest AS result FROM bfit_training_candidate.anchor WHERE account_id=%s AND revision=1",(account,))==p["digest"]
                             assert one(db,"SELECT digest AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))==p["digest"]
                             assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(len(parts[0]["pages"]),account))
+                            root_packet=read_root()
+                            assert root_packet["status"]=="partition-root-ready" and root_packet["generation"]==1 and root_packet["revision"]==2
+                            assert root_packet["rootRaw"]==cut["rootRaw"] and root_packet["manifestRaw"]==cut["manifestRaw"]
+                            assert root_packet["legacyAnchor"]["digest"]==p["digest"] and root_packet["legacyAnchor"]["body"]["rows"]==rows
+                            assert root_packet["initialReceipt"]["digest"]==p["digest"]
+                            for i,(page_digest,body_value) in enumerate(parts[0]["pages"]):
+                                assert read_root(i)=={"status":"partition-page-ready","ordinal":i,"digest":page_digest,"raw":body_value,"releaseAdmission":False}
+                            assert read_root(who=str(uuid4()))==HOLD and read_root(root_digest="0"*64)==HOLD and read_root(4096)==HOLD
+                            print("BFIT_INITIAL_PARTITION_ROOT_READ_PASS; exact retained legacy receipt, root, manifest and indexed pages; no restore")
+
                             raise CutoverRollback()
                     except CutoverRollback:pass
                     assert read_shadow()["raw"]==parts[0]["manifestRaw"]
