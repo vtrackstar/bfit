@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {createOwnerPilotHost} from "./customer-owner-pilot-host.mjs";
+const origin="https://bfit-app.trainwithbfit.workers.dev",p=createOwnerPilotHost(async()=>{throw Error("upstream not expected")}),env={ASSETS:{fetch:async()=>new Response("guest unchanged")}};
+const call=(path,e=env,method="GET")=>p.fetch(new Request(origin+path,{method}),e);
+assert.equal(await (await call("/bfit/app/app/index.html")).text(),"guest unchanged");
+for(const path of ["/bfit/app/app/account.html","/bfit/api/customer-auth/owner-ui.mjs","/bfit/api/customer-auth/status","/bfit/api/customer-service"])assert.equal((await call(path)).status,503);
+const enabled={...env,BFIT_OWNER_PILOT_PROXY:"enabled"};let r=await call("/bfit/app/app/account.html",enabled);
+assert.equal(r.status,200);assert.equal(r.headers.get("cache-control"),"private, no-store");assert((await r.text()).includes('id="enroll" value="enroll" hidden'));
+r=await call("/bfit/app/app/account.html",{...enabled,BFIT_OWNER_PILOT_ENROLLMENT:"enabled"});assert(!(await r.text()).includes('id="enroll" value="enroll" hidden'));
+r=await call("/bfit/api/customer-auth/owner-ui.mjs",enabled);assert.equal(r.headers.get("content-type"),"text/javascript; charset=utf-8");assert((await r.text()).includes('call("logout")'));
+assert.equal((await call("/bfit/app/app/account.html?unexpected",enabled)).status,503);
+assert.equal((await call("/bfit/app/app/account.html",enabled,"POST")).status,503);
+console.log("BFIT_OWNER_PILOT_HOST_PASS; guest_fallback=true; disabled_routes=true; local_only=true; live_deploy=false");

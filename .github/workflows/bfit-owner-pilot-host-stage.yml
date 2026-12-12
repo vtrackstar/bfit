@@ -1,0 +1,78 @@
+name: BFit owner account inactive host version
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/customer-owner-pilot-host.mjs'
+      - 'technical/provider-sandbox/check-owner-pilot-host.mjs'
+      - 'technical/provider-sandbox/prepare-owner-pilot-worker.py'
+      - '.github/workflows/bfit-owner-pilot-host-stage.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-owner-pilot-host-stage
+  cancel-in-progress: false
+jobs:
+  stage-inactive-version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check owner host and existing proxy
+        run: |
+          node technical/provider-sandbox/check-owner-pilot-host.mjs
+          node technical/provider-sandbox/check-owner-pilot-proxy.mjs
+      - name: Retrieve and preserve the exact live guest package
+        run: |
+          python3 technical/combined-qualification/fetch-release2-guest-source.py
+          python3 technical/provider-sandbox/prepare-owner-pilot-worker.py
+      - name: Dry run inactive version
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4.171.1 deploy --dry-run --config owner-pilot-host-stage/wrangler.jsonc --outdir owner-pilot-host-dry-run
+      - name: Upload inactive version without shifting traffic
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BFIT_PROXY_SECRET: ${{ secrets.BFIT_PROXY_SECRET }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_LOG: error
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import os,json,re,pathlib,urllib.request
+          account=os.environ["CLOUDFLARE_ACCOUNT_ID"]; token=os.environ["CLOUDFLARE_API_TOKEN"]; proxy=os.environ["BFIT_PROXY_SECRET"]
+          assert re.fullmatch("[0-9a-fA-F]{32}",account) and token and re.fullmatch("[0-9a-f]{64}",proxy)
+          source=pathlib.Path("technical/provider-sandbox/local-customer-runtime-provision.py").read_text()
+          m=re.search(r'^PUBLIC_KEY="(sb_publishable_[A-Za-z0-9_-]+)"$',source,re.M);assert m
+          f=pathlib.Path(os.environ["RUNNER_TEMP"])/"bfit-owner-stage-secrets.json"
+          with os.fdopen(os.open(f,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w") as out:
+              json.dump({"BFIT_PROXY_SECRET":proxy,"BFIT_CUSTOMER_PUBLISHABLE_KEY":m[1]},out)
+          def active():
+              url="https://api.cloudflare.com/client/v4/accounts/"+account+"/workers/scripts/bfit-app/deployments"
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+token}),timeout=15) as r:
+                  d=json.load(r);assert d["success"];return d["result"]["deployments"][0]["id"]
+          pathlib.Path(os.environ["RUNNER_TEMP"],"bfit-before-deployment").write_text(active())
+          PY
+          trap 'rm -f "$RUNNER_TEMP/bfit-owner-stage-secrets.json"' EXIT
+          npx --yes wrangler@4.171.1 versions upload --help | grep -- --secrets-file >/dev/null
+          npx --yes wrangler@4.171.1 versions upload --config owner-pilot-host-stage/wrangler.jsonc --secrets-file "$RUNNER_TEMP/bfit-owner-stage-secrets.json" --message "Inactive owner pilot; no traffic change" > "$RUNNER_TEMP/bfit-version-upload.log" 2>&1 || { echo "Inactive version upload failed; no log containing provider configuration will be printed."; exit 1; }
+          python3 - <<'PY'
+          import os,json,pathlib,re,urllib.request
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/bfit-app/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=15) as r:
+              d=json.load(r);assert d["success"]
+          before=pathlib.Path(os.environ["RUNNER_TEMP"],"bfit-before-deployment").read_text()
+          assert d["result"]["deployments"][0]["id"]==before,"Active deployment changed"
+          log=pathlib.Path(os.environ["RUNNER_TEMP"],"bfit-version-upload.log").read_text()
+          ids=re.findall(r"(?i)version(?: ID| id):\s*([0-9a-f-]{36})",log)
+          print(json.dumps({"versionUploadSucceeded":True,"activeDeploymentUnchanged":True,"uploadedVersion":ids[-1] if ids else "readback required","proxyEnabled":False,"enrollmentEnabled":False}))
+          PY
+      - name: Confirm the live guest inventory remains identical
+        run: python3 technical/combined-qualification/fetch-release2-guest-source.py --output account-release2-source
