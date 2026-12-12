@@ -321,9 +321,16 @@ def main():
                 raise AssertionError("Timed out at "+(stages[-1] if stages else "driver startup")) from None
             if result.returncode:
                 # Never dump raw driver error text or input credentials.
-                lines=result.stderr.decode("utf-8",errors="replace").splitlines()
-                safe=[x for x in lines if ("check-edge-service.fixture.mjs:" in x or "check-deno-edge-service.fixture.mjs:" in x) and not any(v in x for v in passwords.values())]
-                raise AssertionError("direct service fixture failed "+str(safe[:4]))
+                # Allow only fixed diagnostic labels and numeric exit status;
+                # never print arbitrary subprocess output or input material.
+                streams=result.stdout+b"\n"+result.stderr
+                stages=[v for v in ("start","signin","consent","write","increment","history","retire")
+                        if ("fixture-stage="+v).encode() in streams]
+                markers=[v for v in ("BFIT_LIVE_BROWSER_WRITE_LOST_PASS;","BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;","BFIT_RECOVERY_INTENT_BINDING_PASS;","BFIT_SECOND_SESSION_RECOVERY_PASS;")
+                         if v.encode() in streams]
+                categories=[v for v in ("disposable browser phase write failed","disposable browser phase recover failed","AssertionError","PermissionDenied","Timeout","TypeError","NotFound","Uncaught")
+                            if v.encode() in streams]
+                raise AssertionError(("direct service fixture failed",result.returncode,stages,markers,categories))
             assert marker in result.stdout
             print(result.stdout.decode("utf-8").strip())
             assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==2
