@@ -751,15 +751,14 @@ def check(db):
                             job_stmt="SELECT bfit_account.customer_complete_reviewed_deletion_job(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,%s) AS result"
                             for role in ("anon","authenticated","service_role","authenticator","bfit_reviewed_deletion_gateway","bfit_customer_control_gateway","bfit_customer_state_gateway","bfit_customer_history_gateway","bfit_partition_write_gateway"):
                                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,job_sig))
-                            db.execute("CREATE ROLE bfit_deletion_job_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
-                            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_deletion_job_fixture")
-                            db.execute("GRANT EXECUTE ON FUNCTION "+job_sig+" TO bfit_deletion_job_fixture")
-                            assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",("bfit_deletion_job_fixture",combined_sig))
-                            assert not one(db,"SELECT has_table_privilege('bfit_deletion_job_fixture','bfit_deletion_job.job','SELECT,INSERT,UPDATE,DELETE') AS result")
+                            db.execute((ROOT/"customer-deletion-job-gateway-candidate.sql").read_text())
+                            assert one(db,"SELECT has_function_privilege(%s,%s,\x27EXECUTE\x27) AS result",("bfit_deletion_job_gateway",job_sig))
+                            assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",("bfit_deletion_job_gateway",combined_sig))
+                            assert not one(db,"SELECT has_table_privilege('bfit_deletion_job_gateway','bfit_deletion_job.job','SELECT,INSERT,UPDATE,DELETE') AS result")
                             job_id=str(uuid4())
                             job_args=(job_id,*purge_args[:-1],sha("fictional reviewed deletion"),True)
                             def job_delete(a=job_args):
-                                db.execute("SET LOCAL ROLE bfit_deletion_job_fixture")
+                                db.execute("SET LOCAL ROLE bfit_deletion_job_gateway")
                                 try:return one(db,job_stmt,a)
                                 finally:db.execute("RESET ROLE")
                             def job_count():
@@ -796,7 +795,7 @@ def check(db):
                             else:raise AssertionError("purge fault unexpectedly committed")
                             try:
                                 with db.transaction():
-                                    db.execute("SET LOCAL ROLE bfit_deletion_job_fixture")
+                                    db.execute("SET LOCAL ROLE bfit_deletion_job_gateway")
                                     one(db,job_stmt,job_args)
                             except psycopg.errors.RaiseException:pass
                             else:raise AssertionError("job purge fault unexpectedly committed")
@@ -820,7 +819,7 @@ def check(db):
                             db.execute("CREATE TRIGGER bfit_job_fault BEFORE INSERT ON bfit_deletion_job.job FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
                             try:
                                 with db.transaction():
-                                    db.execute("SET LOCAL ROLE bfit_deletion_job_fixture")
+                                    db.execute("SET LOCAL ROLE bfit_deletion_job_gateway")
                                     one(db,job_stmt,job_args)
                             except psycopg.errors.RaiseException:pass
                             else:raise AssertionError("job insertion fault unexpectedly committed")
@@ -870,7 +869,7 @@ def check(db):
                             worker_role="bfit_deletion_worker_gateway"
                             for sig in (worker_read_sig,worker_verify_sig):
                                 assert one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(worker_role,sig))
-                                for role in ("anon","authenticated","service_role","authenticator","bfit_reviewed_deletion_gateway","bfit_deletion_job_fixture","bfit_customer_control_gateway","bfit_customer_state_gateway","bfit_customer_history_gateway","bfit_partition_write_gateway"):
+                                for role in ("anon","authenticated","service_role","authenticator","bfit_reviewed_deletion_gateway","bfit_deletion_job_gateway","bfit_customer_control_gateway","bfit_customer_state_gateway","bfit_customer_history_gateway","bfit_partition_write_gateway"):
                                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,sig))
                             for sig in (combined_sig,job_sig,purge_sig,retire_sig):
                                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(worker_role,sig))
