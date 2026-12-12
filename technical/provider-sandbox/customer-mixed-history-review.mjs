@@ -40,3 +40,40 @@ export async function reviewInitialMixedHistory({subject,packet,trustedDigest,tr
   return {status:"mixed-initial-history-integrity-verified",revision:1,digest:trustedDigest,recordCount:b.rows.length,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  }catch{return hold;}
 }
+
+// Recurring diary-only chain. The independently trusted initial receipt and
+// current head bind exact history; semantic replay remains a separate gate.
+export async function reviewRecurringMixedHistory({subject,packet,trustedRevision,trustedDigest,trustedInitialDigest,trustedSourceDigest,trustedRequest}={}){
+ const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+ try{
+  need(uid(subject)&&uid(trustedRequest)&&[trustedDigest,trustedInitialDigest,trustedSourceDigest].every(digest));
+  fields(packet,["status","head","anchors","events","initialReceipt","releaseAdmission"]);
+  need(packet.status==="snapshot-ready"&&packet.releaseAdmission===false&&enc.encode(JSON.stringify(packet)).length<=10485760);
+  const h=packet.head;fields(h,["revision","generation","digest"]);
+  need(Number.isSafeInteger(trustedRevision)&&trustedRevision>=2&&trustedRevision<=1025&&h.revision===trustedRevision&&h.generation===0&&h.digest===trustedDigest);
+  need(Array.isArray(packet.anchors)&&packet.anchors.length===1+Math.floor((trustedRevision-1)/16)&&Array.isArray(packet.events)&&packet.events.length===trustedRevision-1);
+  const anchors=new Map();
+  for(const a of packet.anchors){fields(a,["revision","digest","body"]);need(Number.isSafeInteger(a.revision)&&a.revision>=1&&a.revision<=trustedRevision&&(a.revision-1)%16===0&&!anchors.has(a.revision)&&digest(a.digest));anchors.set(a.revision,a);}
+  const initial=anchors.get(1);
+  const reviewed=await reviewInitialMixedHistory({subject,packet:{status:"snapshot-ready",head:{revision:1,generation:0,digest:trustedInitialDigest},anchors:[initial],events:[],initialReceipt:packet.initialReceipt,releaseAdmission:false},trustedDigest:trustedInitialDigest,trustedSourceDigest,trustedRequest});
+  need(reviewed.status==="mixed-initial-history-integrity-verified");
+  const rows=new Map(initial.body.rows),key=prefix+subject,seen=new Set();let current=trustedInitialDigest;
+  for(let i=0;i<packet.events.length;i++){
+   const e=packet.events[i],r=i+2,b=e.body;
+   fields(e,["revision","intent","base_digest","next_digest","fingerprint","body"]);
+   need(e.revision===r&&e.base_digest===current&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string"&&e.intent.startsWith("customer-mixed-diary-append-v1:")&&uid(e.intent.slice("customer-mixed-diary-append-v1:".length))&&!seen.has(e.intent));seen.add(e.intent);
+   fields(b,["domain","revision","key","oldBlobDigest","newBlobDigest","newRaw","sourceDigest"]);
+   need(b.domain==="customer-mixed-diary-addition-v1"&&b.revision===r&&b.key===key&&digest(b.sourceDigest)&&typeof b.newRaw==="string"&&await sha(rows.get(key))===b.oldBlobDigest&&await sha(b.newRaw)===b.newBlobDigest);
+   const old=strict(rows.get(key)),next=strict(b.newRaw);
+   const prior=old.nutrition.diary,after=next.nutrition.diary;
+   need(next.revision===old.revision+1&&after.revision===prior.revision+1&&after.entries.length===prior.entries.length+1&&JSON.stringify(after.entries.slice(0,-1))===JSON.stringify(prior.entries));
+   const untouched=structuredClone(next);untouched.revision=old.revision;untouched.nutrition.diary.revision=prior.revision;untouched.nutrition.diary.entries=prior.entries;
+   need(JSON.stringify(untouched)===JSON.stringify(old));
+   rows.set(key,b.newRaw);const ordered=[...rows].sort(([a],[b])=>a<b?-1:a>b?1:0),raw=canonicalMixed(ordered,subject);
+   current=await sha(raw);need(current===e.next_digest&&current!==e.base_digest);
+   if((r-1)%16===0){const a=anchors.get(r);fields(a.body,["revision","digest","rows"]);need(a.digest===current&&a.body.revision===r&&a.body.digest===current&&canonicalMixed(a.body.rows,subject)===raw);}
+  }
+  need(current===trustedDigest);
+  return {status:"mixed-recurring-history-integrity-verified",revision:trustedRevision,digest:trustedDigest,recordCount:rows.size,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+ }catch{return hold;}
+}
