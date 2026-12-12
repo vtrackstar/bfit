@@ -68,11 +68,14 @@ BEGIN
   ELSIF hd.revision=p_base_revision AND hd.generation=0 AND hd.digest=p_base_digest
    AND (p_base_revision=1 OR EXISTS(SELECT 1 FROM bfit_training_candidate.event
     WHERE account_id=p_account AND revision=p_base_revision AND next_digest=p_base_digest
-    AND body->>'domain' ='customer-mixed-diary-addition-v1')) THEN
+    AND body->>'domain' IN ('customer-mixed-diary-addition-v1','customer-mixed-family-addition-v1'))) THEN
    -- Require a customer first-link anchor, never a QA history.
    IF EXISTS(SELECT 1 FROM bfit_training_candidate.anchor WHERE account_id=p_account AND revision=1 AND body->>'domain'='customer-mixed-initial-v1')
       AND (p_base_revision<>1 OR EXISTS(SELECT 1 FROM bfit_training_candidate.anchor
       WHERE account_id=p_account AND revision=1 AND digest=p_base_digest AND body->'rows'=old_rows)) THEN
+    IF NOT bfit_account.customer_mixed_history_capacity(p_account,next_rev,body_value,new_rows,p_next_digest) THEN
+     status_value:=NULL;
+    ELSE
     INSERT INTO bfit_training_candidate.event(account_id,revision,intent,base_digest,next_digest,fingerprint,body)
       VALUES(p_account,next_rev,intent_value,p_base_digest,p_next_digest,fp,body_value);
     IF (next_rev-1)%16=0 THEN
@@ -83,6 +86,7 @@ BEGIN
       WHERE account_id=p_account AND generation=0 AND revision=p_base_revision AND digest=p_base_digest;
     GET DIAGNOSTICS affected=ROW_COUNT;IF affected<>1 THEN RAISE EXCEPTION 'head changed' USING ERRCODE='40001';END IF;
     status_value:='committed';
+    END IF;
    END IF;
   END IF;
   IF status_value IS NOT NULL THEN
