@@ -80,13 +80,15 @@ def check(db):
             db.execute((ROOT/"customer-partition-shadow-reader-candidate.sql").read_text())
             shadow_sig="bfit_account.customer_publish_partition_shadow(uuid,bigint,bigint,bigint,bigint,text,text,text,text,jsonb,boolean,boolean)"
             shadow_read_sig="bfit_account.customer_partition_shadow_read(uuid,bigint,text,text,integer)"
+            shadow_entry_sig="bfit_account.customer_partition_shadow_entry(uuid,bigint,text,text,text)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
-                for name in (shadow_sig,shadow_read_sig):
+                for name in (shadow_sig,shadow_read_sig,shadow_entry_sig):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,name))
-                for table in ("partition_page","partition_manifest","partition_manifest_page"):
+                for table in ("partition_page","partition_manifest","partition_manifest_page","partition_entry_index"):
                     assert not one(db,"SELECT has_table_privilege(%s,%s,'SELECT,INSERT,UPDATE,DELETE') AS result",(role,"bfit_training_candidate."+table))
             db.execute("GRANT EXECUTE ON FUNCTION "+shadow_sig+" TO bfit_customer_native_write_gateway")
             db.execute("GRANT EXECUTE ON FUNCTION "+shadow_read_sig+" TO bfit_customer_history_gateway")
+            db.execute("GRANT EXECUTE ON FUNCTION "+shadow_entry_sig+" TO bfit_customer_history_gateway")
 
             compact_receipt_sig="bfit_account.customer_compact_diary_receipt(uuid,uuid,bigint,text,text,text)"
             compact_page_sig="bfit_account.customer_compact_event_page(uuid,bigint,text,bigint,integer)"
@@ -246,6 +248,19 @@ def check(db):
                         db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
                         try:return one(db,"SELECT bfit_account.customer_partition_shadow_read(%s::uuid,%s,%s,%s,%s) AS result",(who,revision,head_digest,part["manifestDigest"],ordinal))
                         finally:db.execute("RESET ROLE")
+                    def lookup_shadow(entry_id,revision=1,head_digest=p["digest"],part=parts[0],who=account):
+                        db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                        try:return one(db,"SELECT bfit_account.customer_partition_shadow_entry(%s::uuid,%s,%s,%s,%s) AS result",(who,revision,head_digest,part["manifestDigest"],entry_id))
+                        finally:db.execute("RESET ROLE")
+                    def check_index(part,revision,head_digest):
+                        count=0
+                        for i,(page_digest,body_value) in enumerate(part["pages"]):
+                            for record in json.loads(body_value)["records"]:
+                                entry=record["entry"]
+                                assert lookup_shadow(entry["id"],revision,head_digest,part)=={"status":"partition-entry-ready","entryId":entry["id"],"ordinal":i,"sequence":record["sequence"],"pageDigest":page_digest,"entry":entry,"releaseAdmission":False}
+                                count+=1
+                        assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_entry_index WHERE account_id=%s AND head_revision=%s",(count,account,revision))
+                    assert lookup_shadow("missing")==HOLD
                     assert read_shadow()==HOLD
                     initial_args=shadow_args()
                     assert publish_shadow(initial_args[:-2]+(True,False))==HOLD
@@ -260,7 +275,7 @@ def check(db):
                             one(db,"SELECT bfit_account.customer_publish_partition_shadow(%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result",initial_args)
                     except psycopg.errors.RaiseException:pass
                     else:raise AssertionError("partition fault unexpectedly committed")
-                    for table in ("partition_page","partition_manifest","partition_manifest_page"):
+                    for table in ("partition_page","partition_manifest","partition_manifest_page","partition_entry_index"):
                         assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate."+table+" WHERE account_id=%s",(account,))
                     db.execute("DROP TRIGGER bfit_partition_fault ON bfit_training_candidate.partition_manifest_page")
                     assert publish_shadow()=={"status":"shadow-published","revision":1,"manifestDigest":parts[0]["manifestDigest"],"releaseAdmission":False}
@@ -268,6 +283,10 @@ def check(db):
                     assert read_shadow()["raw"]==parts[0]["manifestRaw"]
                     for i,(digest_value,body_value) in enumerate(parts[0]["pages"]):
                         assert read_shadow(ordinal=i)=={"status":"partition-page-ready","ordinal":i,"digest":digest_value,"raw":body_value,"releaseAdmission":False}
+                    check_index(parts[0],1,p["digest"])
+                    first_id=json.loads(parts[0]["pages"][0][1])["records"][0]["entry"]["id"]
+                    assert lookup_shadow(first_id,who=str(uuid4()))==HOLD
+                    assert lookup_shadow("missing")==HOLD
                     assert read_shadow(who=str(uuid4()))==HOLD
                     assert read_shadow(ordinal=4096)==HOLD
                     assert one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))==p["digest"]
@@ -282,12 +301,15 @@ def check(db):
                     assert append()==HOLD
                     event=one(db,"SELECT body AS result FROM bfit_training_candidate.event WHERE account_id=%s AND revision=2",(account,))
                     assert event==delta and "newRaw" not in event
+                    assert lookup_shadow(first_id)==HOLD
                     assert read_shadow()==HOLD
                     assert publish_shadow()==HOLD
                     assert publish_shadow(shadow_args(2,nxt["digest"],nxt["raw"],parts[1]))=={"status":"shadow-published","revision":2,"manifestDigest":parts[1]["manifestDigest"],"releaseAdmission":False}
                     assert read_shadow(2,nxt["digest"],parts[1])["raw"]==parts[1]["manifestRaw"]
                     for i,(digest_value,body_value) in enumerate(parts[1]["pages"]):
                         assert read_shadow(2,nxt["digest"],parts[1],i)=={"status":"partition-page-ready","ordinal":i,"digest":digest_value,"raw":body_value,"releaseAdmission":False}
+                    check_index(parts[1],2,nxt["digest"])
+                    print("BFIT_PARTITION_ENTRY_INDEX_PASS; exact stable ID lookups; missing, stale and foreign holds; rollback-only")
                     assert one(db,"SELECT count(*)=2 AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s",(account,))
                     unique_pages=len(set(d for part in parts for d,_ in part["pages"]))
                     assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(unique_pages,account))
