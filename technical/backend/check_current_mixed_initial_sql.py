@@ -110,6 +110,12 @@ def check(db):
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,current_read_sig))
             db.execute("GRANT EXECUTE ON FUNCTION "+current_read_sig+" TO bfit_customer_history_gateway")
+            db.execute((ROOT/"customer-partition-export-context-candidate.sql").read_text())
+            export_context_sig="bfit_account.customer_partition_export_context(uuid)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,export_context_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+export_context_sig+" TO bfit_customer_history_gateway")
+
 
             mutation_sig="bfit_account.customer_mutate_partition_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,jsonb,text,text,text,boolean,boolean)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
@@ -606,7 +612,33 @@ def check(db):
                             export_head=current_read(rev,item["rootDigest"],item["manifestDigest"])
                             export_pages=[current_read(rev,item["rootDigest"],item["manifestDigest"],i) for i in range(len(item["pages"]))]
                             export_context=dict(subject=SUBJECT,account=account,session=SESSION,identityRevision=p["controlRevision"],epoch=p["sessionEpoch"],lifecycle="active")
-                            export_test=subprocess.run(["node",str(ROOT/"check-customer-partition-export.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,trustedHead=dict(revision=rev,generation=1,digest=item["rootDigest"],manifestDigest=item["manifestDigest"]),head=export_head,pages=export_pages,context=export_context)),text=True,capture_output=True,timeout=30)
+                            def discover_export(who=account):
+                                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                                try:return one(db,"SELECT bfit_account.customer_partition_export_context(%s::uuid) AS result",(who,))
+                                finally:db.execute("RESET ROLE")
+                            export_trusted_head=dict(revision=rev,generation=1,digest=item["rootDigest"],manifestDigest=item["manifestDigest"])
+                            export_discovered=discover_export()
+                            assert export_discovered==dict(status="partition-export-context-ready",context=export_context,trustedHead=export_trusted_head,releaseAdmission=False)
+                            assert discover_export(str(uuid4()))==HOLD and discover_export(None)==HOLD
+                            class ExportContextRollback(Exception):pass
+                            try:
+                                with db.transaction():
+                                    db.execute("UPDATE bfit_account.identity SET lifecycle='paused',revision=revision+1 WHERE account_id=%s",(account,))
+                                    db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
+                                    paused_export=discover_export()
+                                    assert paused_export["context"]==dict(export_context,lifecycle="paused",identityRevision=p["controlRevision"]+1,epoch=p["sessionEpoch"]+1)
+                                    assert paused_export["trustedHead"]==export_trusted_head
+                                    raise ExportContextRollback()
+                            except ExportContextRollback:pass
+                            try:
+                                with db.transaction():
+                                    set_claims(db,dict(claims(db),session_id=str(uuid4())))
+                                    assert discover_export()==HOLD
+                                    raise ExportContextRollback()
+                            except ExportContextRollback:pass
+                            assert discover_export()==export_discovered
+
+                            export_test=subprocess.run(["node",str(ROOT/"check-customer-partition-export.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,trustedHead=export_discovered["trustedHead"],head=export_head,pages=export_pages,context=export_discovered["context"])),text=True,capture_output=True,timeout=30)
                             assert export_test.returncode==0,"private current partition export review failed"
                             assert "BFIT_PARTITION_EXPORT_REVIEW_PASS;" in export_test.stdout
                             print(export_test.stdout.strip())
@@ -753,6 +785,8 @@ def check(db):
                             assert mutate(ma)==HOLD
                             assert current_read(rev,item["rootDigest"],item["manifestDigest"])==HOLD
                             assert history_page()==HOLD
+                            assert discover_export()==HOLD
+                            print("BFIT_PARTITION_EXPORT_CONTEXT_SQL_PASS; server-discovered head and identity; paused access; foreign, missing session and deletion denial")
                             assert one(db,"SELECT lifecycle='deletion-review' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
                             assert one(db,"SELECT NOT enabled AS result FROM bfit_training_candidate.consent WHERE account_id=%s",(account,))
                             print("BFIT_PARTITION_PURGE_SQL_PASS; eight tables; private role; stale and foreign denial; fault rollback; repeat and stale-sync hold; synthetic only")
