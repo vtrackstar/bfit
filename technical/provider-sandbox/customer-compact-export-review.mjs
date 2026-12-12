@@ -1,7 +1,8 @@
 // Independent complete compact event history verification. No export file,
 // restore or account authority. Trusted head/initial receipt are external.
 import {canonicalMixed} from "./customer-mixed-history-review.mjs";
-import {strict,sha,digest,uid} from "./customer-edge-native-replay.mjs";
+import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
+const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 import {applyDiaryDelta} from "./customer-mixed-delta-history.mjs";
 const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 const need=v=>{if(!v)throw Error("history page review held");};
