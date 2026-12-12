@@ -6,6 +6,7 @@ on:
       - 'technical/native-reliability/check-current-native-runtime.mjs'
       - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
       - 'technical/provider-sandbox/check-current-native-source-compatibility.mjs'
+      - 'technical/provider-sandbox/check-deno-edge-service.fixture.mjs'
       - 'technical/provider-sandbox/customer-mixed-*.mjs'
       - 'technical/backend/check_customer_service_dedicated_lanes.py'
       - 'technical/backend/check_current_mixed_initial_sql.py'
