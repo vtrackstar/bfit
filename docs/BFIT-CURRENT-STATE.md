@@ -297,6 +297,10 @@ For each Q gate record: case IDs, UTC run date, candidate commit, application in
 
 Step 5 starts only after Step 4 closes and owner explicitly authorizes the exact release. No automatic publish, no new infrastructure. Post-publication exact live readback and rollback decision remain Step 5 work.
 
+### Long-term development path — activity tracking and timers (Dec 12)
+
+- Owner requested renewed Seconds/Apple Watch research trio and explicit long-term roadmap entry. [Activity Tracking & Timers roadmap](BFIT-ACTIVITY-TRACKING-AND-TIMERS-ROADMAP.md) records sources, activity-specific consistency/metrics, free and external activity logging, reusable standalone and workout-bound timers, data/provenance and deduplication contracts, PWA interruption limitations, phased implementation and future acceptance. Reuse existing private advanced timer and history mechanisms, not a new writer. Interface and live wearables remain deferred. LT-A–LT-E begin after current launch; no added Steps 2–5 gate, code, infrastructure, expense, deployment or feature activation. Preserve roadmap through future developer handoffs; do not mistake design for qualified behavior.
+
 ### Launch boundary
 
 The exact public inventory passed. Integration site audit and purpose journeys passed, and its 5K job was skipped. Public status, service and control-confirmation requests each returned 503. No production activation, deployment, migration or public account write occurred. The [publication guard](https://github.com/vtrackstar/bfit/actions/runs/49015727452/job/150765257734) continues to reject the private source fingerprint. Keep main's approved evidence intact and review the actual release package separately.
