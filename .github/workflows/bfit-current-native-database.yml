@@ -14,6 +14,8 @@ on:
       - 'technical/provider-sandbox/customer-mixed-diary-increment-candidate.sql'
       - 'technical/provider-sandbox/customer-compact-*-candidate.sql'
       - 'technical/provider-sandbox/customer-partition-*-candidate.sql'
+      - 'technical/provider-sandbox/customer-partition-*-review.mjs'
+      - 'technical/provider-sandbox/check-customer-partition-*.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-compact-sql-tail.fixture.mjs'
       - 'technical/provider-sandbox/check-customer-compact-chain.fixture.mjs'
       - 'technical/provider-sandbox/customer-compact-export-review.mjs'
