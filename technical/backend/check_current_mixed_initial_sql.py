@@ -631,6 +631,54 @@ def check(db):
                             assert reviewed_history.returncode==0,"independent partition history review failed"
                             assert "BFIT_PARTITION_HISTORY_SQL_PASS;" in reviewed_history.stdout
                             print(reviewed_history.stdout.strip())
+                            # Disposable deletion review simulation only: no hosted identity mutation.
+                            db.execute((ROOT/"customer-partition-purge-candidate.sql").read_text())
+                            purge_sig="bfit_account.customer_purge_reviewed_training(uuid,uuid,bigint,bigint,bigint,boolean)"
+                            db.execute("CREATE ROLE bfit_partition_purge_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
+                            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_write_gateway","bfit_partition_migration_gateway","bfit_partition_purge_fixture"):
+                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,purge_sig))
+                            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_partition_purge_fixture")
+                            db.execute("GRANT EXECUTE ON FUNCTION "+purge_sig+" TO bfit_partition_purge_fixture")
+                            purge_stmt="SELECT bfit_account.customer_purge_reviewed_training(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
+                            purge_args=(account,SUBJECT,p["controlRevision"]+1,p["consentGeneration"]+1,p["sessionEpoch"]+1,True)
+                            def purge(a=purge_args):
+                                db.execute("SET LOCAL ROLE bfit_partition_purge_fixture")
+                                try:return one(db,purge_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            purge_tables=("partition_entry_index","partition_manifest_page","partition_manifest","partition_page","initial_receipt","anchor","event","head")
+                            def purge_counts():
+                                return [one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+t+" WHERE account_id=%s",(account,)) for t in purge_tables]
+                            before_purge=purge_counts()
+                            assert all(n>0 for n in before_purge)
+                            assert purge()==HOLD and purge_counts()==before_purge
+                            db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
+                            db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
+                            assert purge(purge_args[:-1]+(False,))==HOLD
+                            assert purge((str(uuid4()),*purge_args[1:]))==HOLD
+                            assert purge((account,str(uuid4()),*purge_args[2:]))==HOLD
+                            assert purge((account,SUBJECT,p["controlRevision"],*purge_args[3:]))==HOLD
+                            assert purge_counts()==before_purge
+                            assert current_read(rev,item["rootDigest"],item["manifestDigest"])==HOLD
+                            db.execute("CREATE TRIGGER bfit_purge_fault BEFORE DELETE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+                            try:
+                                with db.transaction():
+                                    db.execute("SET LOCAL ROLE bfit_partition_purge_fixture")
+                                    one(db,purge_stmt,purge_args)
+                            except psycopg.errors.RaiseException:pass
+                            else:raise AssertionError("purge fault unexpectedly committed")
+                            db.execute("DROP TRIGGER bfit_purge_fault ON bfit_training_candidate.head")
+                            assert purge_counts()==before_purge
+                            purge_expected={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
+                            assert purge()==purge_expected and purge_counts()==[0]*8
+                            assert purge()==purge_expected and purge_counts()==[0]*8
+                            assert publish_metadata(metadata_args)==HOLD
+                            assert mutate(ma)==HOLD
+                            assert current_read(rev,item["rootDigest"],item["manifestDigest"])==HOLD
+                            assert history_page()==HOLD
+                            assert one(db,"SELECT lifecycle='deletion-review' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
+                            assert one(db,"SELECT NOT enabled AS result FROM bfit_training_candidate.consent WHERE account_id=%s",(account,))
+                            print("BFIT_PARTITION_PURGE_SQL_PASS; eight tables; private role; stale and foreign denial; fault rollback; repeat and stale-sync hold; synthetic only")
+
 
                             print("BFIT_PARTITION_MUTATION_SQL_PASS; actual add, native cross-month edit/delete; immutable pages; exact history; duplicate, stale and fault rollback; isolated only")
                             raise CutoverRollback()
