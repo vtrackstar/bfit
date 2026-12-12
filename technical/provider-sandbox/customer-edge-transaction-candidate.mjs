@@ -4,7 +4,7 @@
 // No customer route, secrets or provider-side activation in this module.
 import {canonical,strict,sha,replay} from "./customer-edge-native-replay.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
-const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway"});
+const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway",deletion:"bfit_reviewed_deletion_gateway"});
 const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
 const GUC=["request.jwt.claims","bfit.training_subject","bfit.training_account","bfit.enrollment_subject"];
 const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
@@ -96,8 +96,16 @@ function partitionExportRead(c){
   return exact(v,["status","ordinal","digest","raw","releaseAdmission"])&&v.status==="partition-page-ready"&&v.ordinal===o&&digest(v.digest)&&typeof v.raw==="string"&&new TextEncoder().encode(v.raw).length<=262144&&v.releaseAdmission===false;
  }};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false}={}){
- if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD()});
+// Separately admitted deletion lane; never expose to ordinary control or writers.
+async function reviewedDeletion(c,reviewExact){
+ need(exact(c,["claims","account","identityRevision","consentRevision","epoch","reviewed"])&&claimsOk(c.claims)&&uid(c.account)&&c.account!==c.claims.sub&&c.reviewed===true);
+ need([c.identityRevision,c.consentRevision,c.epoch].every(uint)&&c.identityRevision>=1&&c.epoch>=1);
+ const evidence=JSON.stringify({operation:"complete-reviewed-deletion",subject:c.claims.sub,session:c.claims.session_id,account:c.account,identityRevision:c.identityRevision,consentRevision:c.consentRevision,epoch:c.epoch});
+ need(typeof reviewExact==="function"&&await reviewExact(evidence)===true);
+ return {sql:"SELECT bfit_account.customer_complete_reviewed_deletion($1::uuid,$2::uuid,$3,$4,$5,$6) AS result",args:[c.account,c.claims.sub,c.identityRevision,c.consentRevision,c.epoch,true],ok:v=>isHold(v)||exact(v,["status","trainingDataPurged","credentialsRetired","identityRetained","providerRevoked","providerErasureComplete","releaseAdmission"])&&v.status==="reviewed-database-deletion-complete"&&v.trainingDataPurged===true&&v.credentialsRetired===true&&v.identityRetained===true&&v.providerRevoked===false&&v.providerErasureComplete===false&&v.releaseAdmission===false};
+}
+export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,reviewedDeletionEnabled=false}={}){
+ if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -132,5 +140,5 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,partit
    if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}
   }
  }
- return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD())});
+ return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD())});
 }
