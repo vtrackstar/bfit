@@ -136,6 +136,45 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest}}),{flag:"wx",mode:0o600});
     assert.deepEqual(await getSnapshot(p),subsequent);
     console.log("BFIT_CURRENT_MIXED_DIARY_REPLAY_PASS; actual second diary entry; sealed replay; no training changes");
+    // Construct two fictional branches from actual browser-observed workout
+    // and nutrition transitions. Not a claim of two physical devices.
+    const {reviewMixedReconciliation}=await import("../provider-sandbox/customer-mixed-reconciliation-review.mjs");
+    const ordered=rows=>JSON.stringify(rows.sort(([a],[b])=>a<b?-1:a>b?1:0));
+    const snap=(raw,revision)=>({subject:sqlSubject,revision,raw,digest:digest(raw)});
+    const priorNative=JSON.parse(nextProof.nextRaw);
+    const base=snap(ordered([...priorNative,target]),1);
+    const left=snap(ordered([...priorNative,[target[0],JSON.stringify(nextBundle)]]),2);
+    const right=snap(raw,2),merged=snap(nextRaw,3);
+    const entry=structuredClone(nextBundle.nutrition.diary.entries.at(-1));entry.id="fictional-conflicting-entry";entry.meal=entry.meal==="Dinner"?"Lunch":"Dinner";
+    const other=await replayDiary(bundle,sqlSubject,entry);
+    const conflicting=snap(ordered([...priorNative,[target[0],JSON.stringify(other)]]),2);
+    const receipt={subject:sqlSubject,account:sqlAccount,baseRevision:base.revision,baseDigest:base.digest};
+    const consent=(l,r)=>({...prepared,baseDigest:base.digest,localDigest:l.digest,remoteDigest:r.digest,explicitTraining:true,explicitNutrition:true});
+    const reviewBranch=async ({subject:who,base:b,branch:s})=>{
+     if(who!==sqlSubject||b.raw!==base.raw)return false;
+     if(s.raw===right.raw)return additionProof.status==="source-subset-reviewed"&&[...newRows].every(([k,v])=>addedRows.get(k)===v);
+     const result=await reviewMixedDiaryAddition({subject:who,priorRaw:b.raw,nextRaw:s.raw,baseDigest:b.digest,nextDigest:s.digest,validateNutrition,replayDiary});
+     return result.status==="mixed-diary-addition-reviewed";
+    };
+    const reviewCandidate=async ({subject:who,raw:body,digest:hash})=>{
+     if(who!==sqlSubject||hash!==digest(body))return false;
+     // Independently observe the exact combined browser result; pure
+     // reconciliation does not decide native progression or safety.
+     return [base,left,right,merged,conflicting].some(s=>s.raw===body);
+    };
+    const argsFor=(l,r)=>({context:sqlContext,base,local:l,remote:r,receipt,consent:consent(l,r),reviewBranch,reviewCandidate,readCurrentContext:async()=>sqlContext,readCurrentLocal:async()=>l,readCurrentRemote:async()=>r});
+    for(const [l,r,expected] of [[left,right,merged],[right,left,merged],[left,base,left],[base,right,right],[left,left,left],[base,base,base]]){
+     const result=await reviewMixedReconciliation(argsFor(l,r));assert.equal(result.status,"mixed-reconciliation-reviewed");assert.equal(result.candidateDigest,expected.digest);assert(!JSON.stringify(result).includes("Bananas, raw"));
+     for(const k of ["uploadAuthorized","applyAuthorized","restoreAuthorized","releaseAdmission"])assert.equal(result[k],false);
+    }
+    const conflict=await reviewMixedReconciliation(argsFor(left,conflicting));assert.equal(conflict.status,"review-required");assert.equal(conflict.conflictCount,1);
+    const missing=snap(ordered([...priorNative.slice(0,1),target]),2);
+    const valid=argsFor(left,right);
+    const failures=[argsFor(left,missing),argsFor({...left,revision:1},right),{...valid,receipt:{...receipt,baseDigest:"0".repeat(64)}},{...valid,receipt:{...receipt,account:sqlSubject}},{...valid,consent:{...valid.consent,explicitNutrition:false}},{...valid,consent:{...valid.consent,explicitTraining:false}},{...valid,reviewBranch:async()=>false},{...valid,reviewCandidate:async()=>false},{...valid,readCurrentLocal:async()=>conflicting},{...valid,readCurrentRemote:async()=>base},{...valid,readCurrentContext:async()=>({...sqlContext,sessionEpoch:sqlContext.sessionEpoch+1})},{...valid,readCurrentContext:async()=>({...sqlContext,deletionPending:true})}];
+    for(const args of failures){const r=await reviewMixedReconciliation(args);assert.equal(r.status,"review-required");for(const k of ["uploadAuthorized","applyAuthorized","restoreAuthorized","releaseAdmission"])assert.equal(r[k],false);}
+    assert.deepEqual(await getSnapshot(p),subsequent);
+    console.log("BFIT_CURRENT_MIXED_RECONCILIATION_PASS; actual browser-derived branches; disjoint candidate, same-row conflict; denials="+(failures.length+1)+"; no apply");
+
    }
 
 
