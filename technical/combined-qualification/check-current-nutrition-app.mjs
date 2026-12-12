@@ -8,6 +8,13 @@ const server=await startInstalledConsentServer();
 try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch(),ctx=await browser.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();
  try{
+  const errors=[];p.on("pageerror",e=>errors.push(e.message));
+  // A direct visit before initialization must not crash or create records.
+  await p.goto(server.base+"nutrition/full-session-preview.html");
+  await p.getByRole("status").filter({hasText:"Nutrition records are unavailable"}).waitFor();
+  assert(await p.locator("#workspace").isHidden());
+  assert.equal(await p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return (await a.inspectFixture(indexedDB)).status;}),"missing");
+  assert.deepEqual(errors,[]);
   await server.install(p);
   const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const r=await a.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("authority");return r.snapshot;});
   const before=await read(),fingerprint=await server.cacheFingerprint(p);
@@ -27,6 +34,20 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.goto(server.base+"app/index.html#today");
   await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
   assert.deepEqual(native(await read()),native(before));
-  console.log(engine+" joined current app offline nutrition and native rows preserved");
+  // Reconnection must not upload the private records or expose account forms.
+  await ctx.setOffline(false);server.disconnect(false);
+  const accountRequests=[];p.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/bfit/api/"))accountRequests.push(r.method());});
+  await p.goto(server.base+"app/account.html");
+  await p.getByRole("status").filter({hasText:"Account service is not activated"}).waitFor();
+  assert(await p.locator("#auth").isHidden());
+  assert.deepEqual(accountRequests,[]);
+  await p.getByRole("link",{name:"Back to training and nutrition"}).click();
+  await p.goto(server.base+"nutrition/full-session-preview.html");
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+  assert.deepEqual(native(await read()),native(before));
+  assert.deepEqual(await server.cacheFingerprint(p),fingerprint);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(accountRequests,[]);
+  console.log(engine+" missing storage handled, offline save/reload, reconnect, inactive account and native rows preserved");
  }finally{await ctx.setOffline(false);server.disconnect(false);await ctx.close();await browser.close();}
 }}finally{await server.close();}

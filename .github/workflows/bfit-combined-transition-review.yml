@@ -6,6 +6,8 @@ on:
       - 'technical/ux-launch-audit/build-combined-transition-review.mjs'
       - 'technical/native-reliability/website-content-refresh.json'
       - 'technical/combined-qualification/check-installed-accessibility.mjs'
+      - 'technical/combined-qualification/check-current-nutrition-app.mjs'
+      - 'technical/combined-qualification/build-current-nutrition-app.mjs'
       - 'technical/combined-qualification/package-sealed-launch-review.py'
       - '.github/workflows/bfit-combined-transition-review.yml'
 permissions:

@@ -23,6 +23,21 @@ for(const [p,b] of n.files){
  put(p,text);added.push(p);
 }
 assert(added.includes("nutrition/full-session-preview.mjs")&&added.includes("app/account.html"));
+ // A private diagnostic must never submit real email addresses or invoke an
+ // account service that has not been admitted on this host.
+ let account=files.get("app/account.html").toString("utf8");
+ account=once(account,'Use your email to sign in or create an account. Saving workouts and nutrition on this device does not require an account.','Account sign-in is not available in this private build. Local training and nutrition do not require an account.');
+ account=once(account,'Checking account availability…','Account service is not activated. Your local records are unchanged.');
+ account=once(account,'<form id="auth">','<form id="auth" hidden inert>');
+ account=once(account,'<script type="module" src="../account/connected-account-ui.mjs"></script>','');
+ put("app/account.html",account);
+ // Missing, held or damaged authority must leave a usable escape route,
+ // not an uncaught module error or an automatically initialized database.
+ let nutritionUI=files.get("nutrition/full-session-preview.mjs").toString("utf8");
+ nutritionUI=once(nutritionUI,'else{\n const date=','else nutritionWorkspace:{\n const date=');
+ nutritionUI=once(nutritionUI,'}catch{$("unavailable").hidden=false;throw Error("Persistent diagnostic unavailable");}','}catch{$("unavailable").textContent="Nutrition records are unavailable. Return to training and check local storage before retrying. No records were automatically reset.";$("unavailable").hidden=false;break nutritionWorkspace;}');
+ put("nutrition/full-session-preview.mjs",nutritionUI);
+
 const path="runtime/common-transaction.fixture.mjs",old=files.get(path).toString("utf8");
 assert(old.includes("export async function")&&old.includes("bfit-fixture-receipt:"));
 let authority=once(old,'/^(bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])','/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])');
