@@ -2,12 +2,12 @@
 // must come from separately verified receipts, not the history packet itself.
 // Replays the deterministic partition mutation codec; not restore authority.
 import {strict,sha,digest,canonical} from "./customer-edge-native-replay.mjs";
-import {verifyStablePartitionDiary,reviewStablePartitionMutation} from "./customer-partitioned-diary.mjs";
+import {verifyStablePartitionDiary,reviewStablePartitionMutation,reviewStablePartitionMetadata} from "./customer-partitioned-diary.mjs";
 const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const need=v=>{if(!v)throw Error("partition history held");};
 const flags={restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
-export async function reviewPartitionHistory({subject,account,initial,trustedInitialDigest,trustedHead,readPage}={}){
+export async function reviewPartitionHistory({subject,account,initial,trustedInitialDigest,trustedHead,readPage,resolveMetadataContext}={}){
  try{
   need(uid(subject)&&uid(account)&&subject!==account&&digest(trustedInitialDigest)&&typeof readPage==="function");
   need(exact(trustedHead,["subject","account","revision","generation","digest"])&&trustedHead.subject===subject&&trustedHead.account===account&&trustedHead.generation===1&&Number.isSafeInteger(trustedHead.revision)&&trustedHead.revision>=2&&trustedHead.revision<=5001&&digest(trustedHead.digest));
@@ -22,7 +22,8 @@ export async function reviewPartitionHistory({subject,account,initial,trustedIni
    for(const e of page.events){
     need(exact(e,["revision","intent","base_digest","next_digest","fingerprint","body"])&&e.revision===rev+1&&e.base_digest===hash&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string");
     const b=e.body,update=b?.domain==="customer-partition-workout-update-v3",workout=update||b?.domain==="customer-partition-workout-add-v3";
-    const prefix=workout?"customer-partition-workout-v3:":"customer-partition-diary-v3:",request=e.intent.slice(prefix.length);
+    const metadata=b?.domain==="customer-partition-metadata-v3";
+    const prefix=workout?"customer-partition-workout-v3:":metadata?"customer-partition-metadata-v3:":"customer-partition-diary-v3:",request=e.intent.slice(prefix.length);
     need(e.intent.startsWith(prefix)&&uid(request)&&!intents.has(request)&&b.revision===e.revision&&digest(b.manifestDigest)&&await sha(b.rootRaw)===e.next_digest);
     let next,newRoot;
     if(workout){
@@ -33,6 +34,16 @@ export async function reviewPartitionHistory({subject,account,initial,trustedIni
      need(updated.has(b.key)&&await sha(updated.get(b.key))===b.newBlobDigest&&[...prior].every(([k,v])=>k===b.key&&update?updated.get(k)!==v:updated.get(k)===v));
      if(update){need(prior.has(b.key)&&digest(b.oldBlobDigest)&&await sha(prior.get(b.key))===b.oldBlobDigest);}else need(!prior.has(b.key));
      next=part;newRoot={...root,revision:rev+1,workouts:rows,workoutDigest:claimed.workoutDigest};
+    }else if(metadata){
+     need(exact(b,["domain","revision","rootRaw","manifestDigest","commandRaw"])&&typeof resolveMetadataContext==="function");
+     const command=strict(b.commandRaw);need(JSON.stringify(command)===b.commandRaw);
+     // Trusted historical date and catalog context must be resolved externally,
+     // not accepted from the event packet or current catalog by default.
+     const context=await resolveMetadataContext({revision:e.revision,request,command});
+     need(exact(context,["today","catalog","foodRefs"]));
+     next=await reviewStablePartitionMetadata({subject,...part,trustedManifestDigest:part.manifestDigest,expectedRevision:strict(part.manifestRaw).revision,command,...context});
+     need(next.status==="stable-partition-metadata-reviewed"&&next.manifestDigest===b.manifestDigest);
+     newRoot={...root,revision:rev+1,nutritionManifestDigest:next.manifestDigest};
     }else{
      need(exact(b,["domain","revision","rootRaw","manifestDigest","actionRaw"])&&b.domain==="customer-partition-diary-v3");
      const action=strict(b.actionRaw);need(JSON.stringify(action)===b.actionRaw);
