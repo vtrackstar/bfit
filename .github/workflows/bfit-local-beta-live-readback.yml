@@ -1,0 +1,59 @@
+name: BFit live beta verification and fault isolation
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths: ['.github/workflows/bfit-local-beta-live-readback.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reconstruct exact promoted inventory independently of the current live host
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 48918126401 --repo vtrackstar/bfit -n bfit-joined-current-app -D combined-nutrition-current-candidate
+          node technical/nutrition/usda-live-test-review.mjs --fixture
+          node technical/combined-qualification/promote-local-beta.mjs
+          rm technical/nutrition/.usda-device-test-only.json
+      - name: Identify every mismatched live path and verify account routes
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures,hashlib,json,pathlib,urllib.request,urllib.error
+          root=pathlib.Path("combined-nutrition-current-candidate/candidate")
+          base="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
+          raw=(root/"app/package-inventory.json").read_bytes()
+          seal=hashlib.sha256(raw).hexdigest()
+          assert seal=="c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619"
+          entries=json.loads(raw)["entries"]+[{"path":"app/package-inventory.json","sha256":seal,"bytes":len(raw)}]
+          def read(e):
+              path=e["path"]
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(base+path,headers={"User-Agent":"BFit-combined-source-reconciliation/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
+                      b=r.read();h=r.headers
+                      issues=[]
+                      if r.status!=200 or r.geturl()!=base+path:issues.append("unexpected status or redirect")
+                      if len(b)!=e["bytes"] or hashlib.sha256(b).hexdigest()!=e["sha256"]:issues.append("byte mismatch")
+                      if h.get("Cache-Control")!="no-store":issues.append("cache header")
+                      if path.startswith("nutrition/") and path.endswith(".html") and "frame-ancestors 'self'" not in h.get("Content-Security-Policy",""):issues.append("frame policy")
+                      return {"path":path,"status":r.status,"issues":issues}
+              except urllib.error.HTTPError as ex:return {"path":path,"status":ex.code,"issues":["http error"]}
+              except Exception as ex:return {"path":path,"status":0,"issues":[type(ex).__name__]}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:results=list(pool.map(read,entries))
+          bad=[r for r in results if r["issues"]]
+          print(json.dumps({"total":len(results),"passed":len(results)-len(bad),"failed":bad,"essential":[r for r in results if r["path"] in ("app/index.html","app/shell.mjs","app/package-inventory.json","nutrition/full-session-preview.html","nutrition/diary-preview.html","install-worker.js")]}))
+          for route in ("customer-auth/status","customer-service","customer-auth/confirm-control"):
+              try:urllib.request.urlopen(urllib.request.Request("https://bfit-app.trainwithbfit.workers.dev/bfit/api/"+route,method="POST",headers={"User-Agent":"BFit-combined-source-reconciliation/1.0"}),timeout=10)
+              except urllib.error.HTTPError as e:
+                  print("API",route,e.code)
+                  if e.code!=503:bad.append({"route":route,"status":e.code})
+              else:bad.append({"route":route,"status":"unexpected"})
+          assert not bad,"live readback mismatch"
+          print("BFIT_LIVE_LOCAL_BETA_READBACK_PASS",len(entries))
+          PY
