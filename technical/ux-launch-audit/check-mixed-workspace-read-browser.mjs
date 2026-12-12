@@ -2,6 +2,7 @@
 // customer records, auth token, deployment, storage or write authority.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {createServer} from "node:http";
 import {chromium,firefox,webkit} from "playwright";
 import {createAccountServiceHttp} from "./account-service-http-candidate.mjs";
@@ -23,6 +24,21 @@ function collect(path){
 }
 collect(entry);collect(fixture);
 const service="/technical/ux-launch-audit/account-service-browser-candidate.mjs";collect(service);
+// The final mobile case shares the actual, sealed guest application and
+// private account-review screen on one loopback origin. Never modify the
+// approved guest files or publish the test server.
+const guestPrefix="/bfit/app/",guestRoot="combined-guest-release2-source/";
+const digest=b=>createHash("sha256").update(b).digest("hex");
+const guestManifest=readFileSync(guestRoot+"app/package-inventory.json");
+assert.equal(digest(guestManifest),"c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619");
+const guestInventory=JSON.parse(guestManifest);assert.equal(guestInventory.entries.length,173);
+const guestFiles=new Map([[guestPrefix+"app/package-inventory.json",guestManifest]]);
+for(const item of guestInventory.entries){
+ assert(item.path.split("/").every(p=>p&&p!=="."&&p!=="..")&&!guestFiles.has(guestPrefix+item.path));
+ const bytes=readFileSync(guestRoot+item.path);assert.equal(bytes.length,item.bytes);assert.equal(digest(bytes),item.sha256);
+ guestFiles.set(guestPrefix+item.path,bytes);
+}
+const guestMime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript; charset=utf-8":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webp")?"image/webp":p.endsWith(".jpg")?"image/jpeg":"application/octet-stream";
 const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private fictional review</title><style>body{font:16px/1.5 system-ui;margin:16px}main{max-width:620px;margin:auto}label,button{display:block;margin:12px 0}button,input{font:inherit;min-height:44px;max-width:100%}button:focus-visible,input:focus-visible{outline:3px solid currentColor}</style><main id="root"></main></html>';
 let privateAccountHandler=null;
 const server=createServer(async(req,res)=>{
@@ -36,6 +52,10 @@ const server=createServer(async(req,res)=>{
    res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(Buffer.from(await reply.arrayBuffer()));
   }catch{res.writeHead(500);res.end();}
   return;
+ }
+ const guestPath=new URL(p,"http://127.0.0.1").pathname;
+ if(req.method==="GET"&&guestFiles.has(guestPath)){
+  res.writeHead(200,{"Content-Type":guestMime(guestPath),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});res.end(guestFiles.get(guestPath));return;
  }
  const body=req.method==="GET"&&(p==="/"?html:modules.get(p));
  res.writeHead(body?200:404,{"Content-Type":p==="/"? "text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});res.end(body||"Not found");
@@ -195,6 +215,29 @@ try{
      // existing review screen, with a real IndexedDB outbox and intercepted
      // private scope/receipt endpoints. No write or retirement is authorized.
      if(name==="chromium"&&width===390){
+      // Record real guest workout and nutrition data in the same browser
+      // storage origin before opening the private account review. Never
+      // seed the guest database or apply the fictional account's history.
+      assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
+      const readGuest=()=>page.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const r=await m.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("Guest authority not ready");return r.snapshot;});
+      await page.goto(base+guestPrefix+"app/index.html#today");
+      await page.getByRole("checkbox",{name:/starting fresh/i}).check();
+      await page.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+      await page.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+      await page.goto(base+guestPrefix+"guides/build-your-glutes/index.html");
+      const idle=()=>page.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+      await idle();await page.locator("#week").selectOption("4");await idle();await page.locator("#day").selectOption("B");await idle();
+      await page.locator("#note").fill("Fictional combined review workout");await page.locator("#note").blur();await idle();
+      await page.goto(base+guestPrefix+"nutrition/full-session-preview.html");
+      const diary=page.frameLocator("#diary-frame");
+      await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+      await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+      await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("100");await diary.locator("#save-entry").click();
+      await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+      const guestBefore=await readGuest();
+      assert(guestBefore.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional combined review workout")));
+      assert(guestBefore.rows.some(([k,v])=>k.startsWith("bfit-nutrition-v1:")&&v.includes("Bananas, raw")));
+      await page.goto(base);assert.deepEqual(await readGuest(),guestBefore);
       signed=true;contextBlocked=false;
       const trusted=verifiedFixture.trusted;
       const scope={subject:trusted.subject,account:trusted.account};
@@ -246,11 +289,18 @@ try{
       await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
       await page.unroute("**/bfit/api/customer-auth/receipt-scope");await page.unroute("**/bfit/api/customer-service");
       console.log("BFIT_PRIVATE_ACCOUNT_RECEIPT_UI_PASS; explicit opt-in, foreign scope denial, exact receipt, logout preserves outbox, no mutation or retirement");
+      assert.deepEqual(await readGuest(),guestBefore);
+      await page.goto(base+guestPrefix+"guides/build-your-glutes/index.html");await idle();
+      assert.equal(await page.locator("#note").inputValue(),"Fictional combined review workout");
+      await page.goto(base+guestPrefix+"nutrition/full-session-preview.html");
+      await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+      assert.deepEqual(await readGuest(),guestBefore);
+      console.log("BFIT_COMBINED_GUEST_RECEIPT_HISTORY_PASS; exact current guest workout and nutrition, same browser origin, private receipt/history review and logout, native snapshot unchanged");
      }
      privateAccountHandler=null;
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-     assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
-     cases++;console.log(JSON.stringify({engine:name,width,verifiedReport:true,keyboard:true,clearOnError:true,lateResponseDenied:true,storageEmpty:true,hosted:false}));
+     if(!(name==="chromium"&&width===390))assert.deepEqual(await page.evaluate(async()=>[localStorage.length,sessionStorage.length,(await caches.keys()).length]),[0,0,0]);
+     cases++;console.log(JSON.stringify({engine:name,width,verifiedReport:true,keyboard:true,clearOnError:true,lateResponseDenied:true,storageEmpty:!(name==="chromium"&&width===390),hosted:false}));
     }finally{await context.close();}
    }
   }finally{await browser.close();}

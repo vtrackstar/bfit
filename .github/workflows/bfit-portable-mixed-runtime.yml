@@ -106,5 +106,7 @@ jobs:
         run: node technical/ux-launch-audit/check-account-review-qa-provider.mjs
       - name: Verify encrypted QA vault with real SQLite and WebCrypto
         run: node --experimental-sqlite technical/ux-launch-audit/check-account-review-qa-vault.mjs
+      - name: Retrieve exact existing public guest assets for private combined review
+        run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
       - name: Verify actual history review across browsers and widths
         run: node technical/ux-launch-audit/check-mixed-workspace-read-browser.mjs
