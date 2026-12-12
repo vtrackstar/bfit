@@ -117,7 +117,11 @@ def main():
                 db.execute(sql.SQL("GRANT {} TO {} WITH INHERIT FALSE, SET TRUE").format(sql.Identifier(role),sql.Identifier(login)))
         def connection(k):
             assert k in roles
-            return psycopg.connect(host="127.0.0.1",hostaddr="127.0.0.1",port=5432,dbname="bfit_synthetic",user="bfit_lane_fixture_"+k,password=passwords[k],row_factory=dict_row,autocommit=True)
+            login="bfit_customer_state_login" if k=="state" else "bfit_lane_fixture_"+k
+            con=psycopg.connect(host="127.0.0.1",hostaddr="127.0.0.1",port=5432,dbname="bfit_synthetic",user=login,password=passwords[k],row_factory=dict_row,autocommit=True)
+            if con.execute("SELECT session_user=%s AS ok",(login,)).fetchone()["ok"] is not True:
+                con.close();raise AssertionError("fixture login mismatch")
+            return con
         t=db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS n").fetchone()["n"]
         c=dict(sub=A,session_id=S,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240)
         ref="a"*64
