@@ -5,7 +5,12 @@ import assert from "node:assert/strict";
 import {readFileSync,writeFileSync,unlinkSync,cpSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 assert(process.env.CI==="true"&&process.env.BFIT_SERVER_NATIVE_REVIEW==="1"&&process.env.RUNNER_TEMP);
-assert(process.env.BFIT_CUSTOMER_SUBSET_SQL!=="1");
+// Explicit opt-in to the existing disposable database qualification only.
+if(process.env.BFIT_CUSTOMER_SUBSET_SQL==="1"){
+ assert.equal(process.env.BFIT_SYNTHETIC_DSN,"postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic");
+ assert.equal(process.env.BFIT_DIRECT_EDGE_SERVICE_FIXTURE,"1");
+ assert.equal(process.env.BFIT_DIRECT_EDGE_SERVICE_RUNTIME,"deno");
+}
 const src="technical/native-reliability/check-connected-release2-native-browser.mjs",temp="technical/native-reliability/.current-native-runtime.mjs";
 const old="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564",current="c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619";
 let s=readFileSync(src,"utf8");
