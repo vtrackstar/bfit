@@ -62,3 +62,36 @@ await denial(await setup({discoverContext:async()=>++calls>=5?{status:"review-re
 let checks=0;
 await denial(await setup({resolveSession:async()=>++checks>=5?null:session})(sessionRef,request));
 console.log("BFIT_PARTITION_EXPORT_DELIVERY_PASS; exact bytes; ten denials including replay and final context; simulated transport only");
+
+const {createPrivatePartitionExportService}=await import("./customer-partition-export-service-candidate.mjs");
+const {createCustomerEdgeTransactions}=await import("./customer-edge-transaction-candidate.mjs");
+const fixtureClaims={sub:subject,session_id:context.session,iss:"https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,iat:100,exp:200};
+const identity={account,claims:fixtureClaims};
+function serviceSetup(overrides={}){
+ let consumed=false,opened=0;
+ const deps={enabled:true,resolveSession:async ref=>ref===sessionRef?structuredClone(identity):null,
+ consumeConfirmation:async(ticket,b)=>{if(consumed||ticket!==request.confirmation||JSON.stringify(b)!==JSON.stringify(binding))return false;consumed=true;return true;},
+ transactions:{
+  partitionExportContext:async cmd=>{opened++;assert.deepEqual(cmd,{claims:fixtureClaims,account});return structuredClone(packet);},
+  partitionExportRead:async cmd=>{opened++;assert.deepEqual(cmd.claims,fixtureClaims);assert.equal(cmd.account,account);assert.deepEqual(cmd.trustedHead,trustedHead);return readCurrent(cmd.ordinal);}
+ },...overrides};
+ return {service:createPrivatePartitionExportService(deps),opened:()=>opened};
+}
+const svc=serviceSetup(),svcResult=await svc.service(sessionRef,request);
+assert.equal(svcResult.status,"current-export-delivery-ready");assert.equal(svcResult.body,delivered.body);
+assert(svc.opened()>pages.length);
+await denial(await svc.service(sessionRef,request));
+const disabledService=serviceSetup({enabled:false});await denial(await disabledService.service(sessionRef,request));assert.equal(disabledService.opened(),0);
+await denial(await serviceSetup().service(sessionRef,{...request,claims:fixtureClaims}));
+await denial(await serviceSetup({resolveSession:async()=>({...identity,account:"11111111-1111-4111-8111-111111111111"})}).service(sessionRef,request));
+let serviceResolutions=0;
+await denial(await serviceSetup({resolveSession:async()=>++serviceResolutions>5?{...identity,claims:{...fixtureClaims,session_id:"11111111-1111-4111-8111-111111111111"}}:identity}).service(sessionRef,request));
+let connections=0;
+const disabledTransactions=createCustomerEdgeTransactions({enabled:true,connectLane:async()=>{connections++;throw Error("unexpected connection");}});
+await denial(await serviceSetup({transactions:disabledTransactions}).service(sessionRef,request));assert.equal(connections,0);
+const guardedTransactions=createCustomerEdgeTransactions({enabled:true,partitionExportEnabled:true,connectLane:async()=>{connections++;throw Error("fixture connection held");}});
+await denial(await guardedTransactions.partitionExportContext({claims:fixtureClaims,account,extra:true}));
+await denial(await guardedTransactions.partitionExportRead({claims:fixtureClaims,account,trustedHead,ordinal:4096}));
+assert.equal(connections,0);
+await denial(await serviceSetup({transactions:guardedTransactions}).service(sessionRef,request));assert.equal(connections,1);
+console.log("BFIT_PARTITION_EXPORT_SERVICE_PASS; exact composed delivery; replay, forged claims, session change, disabled lanes and invalid commands held; simulated database driver");
