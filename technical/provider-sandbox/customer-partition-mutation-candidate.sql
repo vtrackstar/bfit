@@ -58,7 +58,7 @@ BEGIN
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
  next_rev:=p_base_revision+1;intent_value:='customer-partition-diary-v3:'||p_request::text;
  body_value:=jsonb_build_object('domain','customer-partition-diary-v3','revision',next_rev,'rootRaw',p_root_raw,'manifestDigest',p_manifest_digest,'actionRaw',p_action_raw);
- fp:=encode(sha256(convert_to(jsonb_build_array(p_account,p_request,sub,(current_setting('request.jwt.claims',true)::jsonb->>'session_id'),p_identity_revision,p_consent_revision,p_epoch,p_base_revision,p_base_digest,p_root_digest,body_value)::text,'UTF8')),'hex');
+ fp:=encode(sha256(convert_to(jsonb_build_array(p_account,p_request,sub,(current_setting('request.jwt.claims',true)::jsonb->>'session_id'),p_identity_revision,p_consent_revision,p_epoch,p_base_revision,p_base_digest,p_root_digest,body_value,encode(sha256(convert_to(p_new_pages::text,'UTF8')),'hex'))::text,'UTF8')),'hex');
  PERFORM set_config('bfit.training_subject',sub::text,true);PERFORM set_config('bfit.training_account',p_account::text,true);
  -- All validation failures after scoping exit via this inner block, then clear GUCs.
  <<validate>>
@@ -132,6 +132,7 @@ BEGIN
    END LOOP;
   END LOOP;
   IF new_records IS DISTINCT FROM expected OR new_pages_used<>jsonb_array_length(p_new_pages) THEN EXIT validate;END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_each(new_records) j GROUP BY j.value->'entry'->>'date' HAVING count(*)>500) THEN EXIT validate;END IF;
   INSERT INTO bfit_training_candidate.event(account_id,revision,intent,base_digest,next_digest,fingerprint,body) VALUES(p_account,next_rev,intent_value,p_base_digest,p_root_digest,fp,body_value);
   INSERT INTO bfit_training_candidate.partition_manifest(account_id,head_revision,head_digest,digest,raw) VALUES(p_account,next_rev,p_root_digest,p_manifest_digest,p_manifest_raw);
   FOR pair IN SELECT value FROM jsonb_array_elements(p_new_pages) LOOP
