@@ -287,6 +287,9 @@ def main():
             command=[node,str(worker)]
             marker=b"BFIT_CUSTOMER_EDGE_DIRECT_SERVICE_PASS;"
             if runtime=="deno":
+                session3=str(uuid4())
+                db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(session3,subject2))
+                packet={**packet,"recoverySession":session3}
                 deno=shutil.which("deno");assert deno
                 worker=Path(env["RUNNER_TEMP"])/"bfit-native-service-source/technical/provider-sandbox/check-deno-edge-service.fixture.mjs"
                 lock=worker.with_name("customer-deno-service.lock")
@@ -311,9 +314,11 @@ def main():
             assert db.execute("SELECT count(*) n FROM bfit_training_candidate.head").fetchone()["n"]==2
             assert db.execute("SELECT count(*) n FROM bfit_training_candidate.event").fetchone()["n"]==3
             if runtime=="deno":
-                assert db.execute("SELECT count(*) n FROM bfit_customer_state.credential WHERE state='retired' AND nonce IS NULL AND ciphertext IS NULL").fetchone()["n"]==1
+                assert db.execute("SELECT count(*) n FROM bfit_customer_state.credential WHERE state='retired' AND nonce IS NULL AND ciphertext IS NULL").fetchone()["n"]==2
                 assert db.execute("SELECT count(*) n FROM bfit_customer_state.confirmation").fetchone()["n"]==0
                 assert db.execute("SELECT count(*) n FROM bfit_customer_state.pkce_flow").fetchone()["n"]==0
+                assert b"BFIT_SECOND_SESSION_RECOVERY_PASS;" in result.stdout
+                db.execute("DELETE FROM auth.sessions WHERE id=%s",(session3,))
             db.execute("DELETE FROM auth.sessions WHERE id=%s",(session2,))
         db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
         assert call(svc2,inc_receipt)==HOLD

@@ -88,7 +88,7 @@ const flowRef=flow.state,browserProof=flow.cookie.split(";")[0].split("=")[1],co
 const reopened=createHostedState({connectLane:connect,key,flowKey}).flows;
 assert.equal(await reopened.consume(flowRef,"f".repeat(64)),null);
 let enrolled=null;
-const signin=createEstablishedSignIn({enabled:true,publishableKey:"sb_publishable_fixture-only",vault,
+const createSignin=(flow,code,authorization)=>createEstablishedSignIn({enabled:true,publishableKey:"sb_publishable_fixture-only",vault,
  consumeFlow:reopened.consume,allowFirstEnrollment:true,
  enrollFirst:async c=>{enrolled=await transactions.control({claims:c,name:"enroll",args:[true]});return enrolled.status==="account-ready"?enrolled.accountId:null;},
  accountForSubject:async c=>{const r=await transactions.control({claims:c,name:"own-account",args:[]});return r.status==="own-account-verified"?r.accountId:null;},
@@ -102,6 +102,7 @@ const signin=createEstablishedSignIn({enabled:true,publishableKey:"sb_publishabl
   assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,authorization);
   return new Response(JSON.stringify({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
  }});
+const signin=createSignin(flow,code,authorization);
 console.error("fixture-stage=signin");
 const signed=await signin({code,flowRef,browserProof});assert(signed);
 if(populated){
@@ -181,7 +182,55 @@ console.error("fixture-stage=increment");
 const second=await request(packet.increment.snapshot,"increment",{baseRevision:1,baseDigest:first.nextDigest});
 const nextReceipt={operation:"increment-receipt",account,request:second.request,baseRevision:1,baseDigest:first.nextDigest,nextDigest:second.nextDigest,sourceDigest:second.sourceDigest};
 assert.deepEqual(await call(nextReceipt),hold);
-assert.deepEqual(await call(await confirm(second)),{status:"committed",revision:2,digest:second.nextDigest,releaseAdmission:false});
+// Simulate the client losing the response after the server commits. Only
+// the harness observes the response. Recovery has just the original intent.
+const guestBefore=JSON.stringify(packet.increment.snapshot);
+const confirmedIncrement=await confirm(second);
+const lost=await http(new Request(origin+"/bfit/api/customer-service",{method:"POST",
+ headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json","cookie":"__Host-bfit-customer="+cookie},
+ body:JSON.stringify(confirmedIncrement)}));
+assert.equal(lost.status,200);
+assert.deepEqual(await lost.json(),{status:"committed",revision:2,digest:second.nextDigest,releaseAdmission:false});
+assert.deepEqual(await call(confirmedIncrement),hold);
+{
+ const now=Math.floor(Date.now()/1000);
+ const peerClaims={...claims,session_id:packet.recoverySession,iat:now-1,exp:now+240};
+ assert(peerClaims.session_id&&peerClaims.session_id!==claims.session_id);
+ const peerAuth="Bearer "+enc({alg:"ES256"})+"."+enc(peerClaims)+".fictional";
+ const f=await flows.begin({explicit:true,kind:"established-sign-in"});assert(f);
+ const peerCode=crypto.randomUUID();
+ const peer=await createSignin(f,peerCode,peerAuth)({code:peerCode,flowRef:f.state,browserProof:f.cookie.split(";")[0].split("=")[1]});
+ assert(peer);
+ const peerCookie=peer.cookie.split(";")[0],peerRef=await sha(peerCookie.split("=")[1]);
+ assert.notEqual(peerRef,ref);
+ const options={...runtimeOptions,allowReceiptRecovery:true,fetcher:async(url,opts)=>{
+  assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,peerAuth);
+  return new Response(JSON.stringify({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
+ }};
+ const post=async(body,admitted=true)=>{
+  // Recreate the application between requests using server-owned key material.
+  const runtime=createCustomerRuntime({...options,allowReceiptRecovery:admitted});
+  return runtime(new Request(origin+"/bfit/api/customer-service",{method:"POST",
+   headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:peerCookie},body:JSON.stringify(body)}));
+ };
+ const mark=lanes.length;
+ assert.equal((await post(nextReceipt,false)).status,503);
+ assert.equal((await post(confirmedIncrement)).status,409);
+ assert.equal((await post({...nextReceipt,request:crypto.randomUUID()})).status,409);
+ const expected={status:"receipt-verified",revision:2,digest:second.nextDigest,releaseAdmission:false};
+ for(let i=0;i<2;i++){
+  const response=await post(nextReceipt);
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),expected);
+ }
+ assert(!lanes.slice(mark).includes("writer"));
+ const peerHistory=await transactions.history({claims:peerClaims,account});
+ assert.equal(peerHistory.revision,2);assert.equal(peerHistory.digest,second.nextDigest);
+ assert.equal(JSON.stringify(peerHistory.rows),packet.increment.proof.nextRaw);
+ assert.equal(JSON.stringify(packet.increment.snapshot),guestBefore);
+ assert(await vault.revoke(peerRef));
+ assert.equal((await post(nextReceipt)).status,409);
+ console.log("BFIT_SECOND_SESSION_RECOVERY_PASS; lost response, second PKCE session and fresh runtimes, exact receipt and history, no duplicate write, revoked session denied");
+}
 assert.deepEqual(await call(nextReceipt),{status:"receipt-verified",revision:2,digest:second.nextDigest,releaseAdmission:false});
 console.error("fixture-stage=history");
 const history=await transactions.history({claims,account});

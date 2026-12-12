@@ -12,7 +12,7 @@ import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {sha,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const hold=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
-export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingWrites=allowAccountExport!==true,createPartitionExport}={}){
+export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowReceiptRecovery=false,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
  if(enabled!==true)return async()=>hold();
  if(![connectLane,admit,reviewNative,reviewTransition,fetcher,admitSubject,admitEmail].every(f=>typeof f==="function"))throw Error("private runtime configuration");
  const {vault,confirmations,flows}=createHostedState({connectLane,key,flowKey});
@@ -83,7 +83,11 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
   createPartitionExport:canExport?createPartitionExport:undefined});
  const http=createCustomerEdgeHttp({enabled:true,partitionExportEnabled:canExport,
   service:async(ref,body)=>{
-   if(allowTrainingWrites!==true&&strict(body)?.operation!=="current-training-export")return {status:"review-required",releaseAdmission:false};
+   if(allowTrainingWrites!==true){
+    const op=strict(body)?.operation;
+    const receipt=allowReceiptRecovery===true&&["initial-receipt","increment-receipt"].includes(op);
+    if(!receipt&&!(canExport&&op==="current-training-export"))return {status:"review-required",releaseAdmission:false};
+   }
    return service(ref,body);
   }});
  return async req=>{
@@ -96,7 +100,7 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
    if(u.pathname==="/bfit/api/customer-auth/status")return accountStatus(req);
    if(u.pathname==="/bfit/api/customer-auth/confirm-control")return allowTrainingWrites===true?controlConfirmation(req):hold();
    if(u.pathname==="/bfit/api/customer-auth/confirm-export")return canExport?await controlConfirmation(req,true):hold();
-   if(u.pathname==="/bfit/api/customer-service")return allowTrainingWrites===true||canExport?http(req):hold();
+   if(u.pathname==="/bfit/api/customer-service")return allowTrainingWrites===true||canExport||allowReceiptRecovery===true?http(req):hold();
    return hold();
   }catch{return hold();}
  };
