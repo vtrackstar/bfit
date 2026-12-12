@@ -16,6 +16,17 @@ A diary entry currently repeats the whole growing nutrition bundle in each histo
 ## Qualification
 Prototype: technical/provider-sandbox/customer-mixed-delta-history.mjs. Current browser fixture verifies actual sealed diary addition, byte-exact reconstruction and invalid/reordered/missing/wrong-subject recovery cases. Separate sizing workflow: .github/workflows/bfit-compact-history.yml. Workload: two fictional entries/day, alternating a food snapshot and a meal note; one, three and five years. Measure encoded JSON body bytes for original full-row events + 16-event anchors versus deltas + 128-event checkpoints, check sampled native transitions, exact final checkpoint replay. Measurements exclude PostgreSQL physical size, indexes, WAL, compression, replication, network overhead, provider cost, energy, and real devices. Do not extrapolate this workload to all users or advertise savings until exact CI results are verified.
 
+## Preliminary independent sizing model
+An offline Python serialization-size model (ASCII fictional records; same food/note workload and 64-character digest placeholders) estimated the following **uncompressed logical JSON body** sizes. These are modeling results, not measured live PostgreSQL usage or qualified native replay. The full-row baseline is hypothetical beyond its existing 8 MiB hold; it is not an admitted live workload.
+
+| Duration | Entries | Full-row + 16-event anchors | Delta + 128-event checkpoints | Estimated reduction |
+|---|---:|---:|---:|---:|
+| 1 year | 730 | 120,692,723 B | 1,521,208 B | 98.74% |
+| 3 years | 2,190 | 1,082,807,911 B | 10,433,396 B | 99.04% |
+| 5 years | 3,650 | 3,008,675,977 B | 25,602,344 B | 99.15% |
+
+The five-year model's 3,650 entries fit the 5,000-entry envelope and have about 1.31 MB of latest bundle bytes. With three entries/day, 5,475 entries exceed the 5,000-entry native limit (hold at entry 5,001); no cap bypass. The old history budget would be exceeded at approximately entry 192 in this modeled workload. At five years, compact sizing is approximately 48.47 MB with interval 64, 25.60 MB with 128, 14.95 MB with 256, 9.62 MB with 512, versus about 3.53 MB for deltas alone plus initial record. Larger intervals reduce duplication at the cost of more replay; interval 128 is provisional, not a production optimum. Even delta plus repeated full checkpoints is still growth-sensitive. Prefer stable entry/session identities and partition-local checkpoints rather than indefinite full-account snapshots. Benchmark actual recovery and database usage before selecting a durable architecture.
+
 ## Next engineering gates
 1. Qualify prototype and benchmark, fix concrete failures. Reassess checkpoint interval against encoded size and recovery latency. Add worst-case large recipe/entry and partition pressure, check multi-year realistic mixed workout/nutrition workloads and read/write limits.
 2. Integrate versioned delta events into existing disposable PostgreSQL write/read/receipt roles. Atomic checkpoint + event + head update; exact prior/next semantic replay; capacity admission based on bounded recovery rather than total lifetime bytes. Qualify mixed v1/v2 history and upgrade/rollback, deliberate corruption, retry and crash interruption. No new exposed gateway.
