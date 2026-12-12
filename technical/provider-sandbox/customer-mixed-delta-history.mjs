@@ -6,6 +6,7 @@ import {canonicalMixed} from "./customer-mixed-history-review.mjs";
 import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
 import {reviewMixedDiaryAddition} from "./customer-mixed-diary-increment-review.mjs";
 export const CHECKPOINT_INTERVAL=128;
+export const MAX_RECOVERY_BYTES=8388608;
 const enc=new TextEncoder(),prefix="bfit-nutrition-v1:";
 const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 const revision=n=>Number.isSafeInteger(n)&&n>=1;
@@ -51,6 +52,9 @@ export async function reviewCheckpointTail({subject,checkpoint,tail,trustedCheck
   need(exact(trustedCheckpoint,["subject","revision","digest"])&&trustedCheckpoint.subject===subject&&trustedCheckpoint.revision===checkpoint.revision&&trustedCheckpoint.digest===checkpoint.digest&&digest(checkpoint.digest));
   need(exact(trustedHead,["subject","revision","digest"])&&trustedHead.subject===subject&&revision(trustedHead.revision)&&digest(trustedHead.digest));
   need(Array.isArray(tail)&&tail.length<CHECKPOINT_INTERVAL&&trustedHead.revision===checkpoint.revision+tail.length);
+  need(typeof checkpoint.raw==='string'&&bytes(checkpoint.raw)<=2400000);
+  let budget=bytes(checkpoint.raw);
+  for(const delta of tail){need(delta&&typeof delta.entryRaw==='string'&&bytes(delta.entryRaw)<=2000000);budget+=bytes(JSON.stringify(delta));need(budget<=MAX_RECOVERY_BYTES);}
   let raw=checkpoint.raw,rev=checkpoint.revision;
   need(canonicalMixed(strict(raw),subject)===raw&&await sha(raw)===checkpoint.digest);
   for(const delta of tail){raw=await applyDiaryDelta({subject,priorRaw:raw,baseRevision:rev,delta});need(raw!==null);rev++;}
