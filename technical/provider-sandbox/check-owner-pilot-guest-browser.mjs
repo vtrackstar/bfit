@@ -15,6 +15,7 @@ const root=resolve("combined-guest-release2-source");
 const mime={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".jpg":"image/jpeg",".woff2":"font/woff2"};
 const flow="b".repeat(64),session="c".repeat(64);
 const cookie=(name,value,age)=>"__Host-bfit-"+name+"="+value+"; Max-Age="+age+"; Path=/; Secure; HttpOnly; SameSite=Lax";
+const failures=[];
 for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  let browser,ctx,server,tunnel;
  const sockets=new Set();
@@ -137,17 +138,23 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   await p.getByRole("link",{name:"Return to BFit training"}).click();
   await p.waitForURL(origin+base+"app/index.html");
   assert.deepEqual(await read(),before,"Return to the training homepage preserves local records");
-  // The return link targets the home route, not the Today fragment. Verify
-  // both routes instead of expecting the Today heading on the home screen.
-  await goto("app/index.html#today");
-  await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
-  assert.deepEqual(await read(),before);
+  // The initial empty-state heading is not a valid post-workout expectation.
+  // Check the actual home route, absence of a fresh-start prompt, and reopen
+  // the exact workout and food saved before authentication.
+  assert.equal(await p.getByRole("checkbox",{name:/starting fresh/i}).count(),0,"Established guest must not return to initial setup");
+  assert.equal((await goto("guides/build-your-glutes/index.html")).status(),200);
+  await idle();
+  assert.equal(await p.locator("#week").inputValue(),"4");
+  assert.equal(await p.locator("#day").inputValue(),"B");
+  assert.equal(await p.locator("#note").inputValue(),"Fictional owner-pilot guest workout");
+  assert.deepEqual(await read(),before,"Reopened workout preserves the complete local snapshot");
   await goto("nutrition/full-session-preview.html");await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
   assert.deepEqual(await read(),before);
   assert.deepEqual(errors,[]);assert.deepEqual(foreign,[]);
   assert(requests.every(x=>["status","start","callback","logout"].some(k=>x===api+k)));
   assert(calls.includes(api+"start")&&calls.includes(api+"callback")&&calls.includes(api+"logout"));
   console.log(JSON.stringify({engine,guestRecordsPreserved:true,fictionalAuthOnly:true,noTrainingUploads:true,serviceWorkerCoverage:false}));
- }catch(e){console.log(JSON.stringify({engine,fixtureErrors:errors,foreignRequestCount:foreign.length,upstreamCalls:calls.length}));throw e;}
+ }catch(e){console.log(JSON.stringify({engine,fixtureErrors:errors,foreignRequestCount:foreign.length,upstreamCalls:calls.length,errorName:e.name,errorMessage:e.message}));failures.push(engine); }
  finally{if(ctx)await ctx.close();if(browser)await browser.close();for(const s of sockets)s.destroy();if(tunnel)await new Promise(resolve=>tunnel.close(resolve));if(server)await new Promise(resolve=>server.close(resolve));}
 }
+assert.deepEqual(failures,[],"Every browser must complete the pilot sequence");
