@@ -202,6 +202,29 @@ This is the single launch closeout register. Use the current Step 3 integration 
 | Q06 — Release readiness | `bfit-launch-ux-audit.yml`, `site-smoke-tests.yml`, existing source review and publication guard, release readback procedure | Exact candidate evidence reconciled; no unintended scope changes; public hub/app guide/privacy/terms/update notices match actually qualified features and retention behavior; preserve compatible guest rollback and independently review schema/write rollback limits. A skipped check or guard failure is not a release pass. Use readback procedure against the intended final artifact, not the older Release 2 pins. | HOLD Q05 |
 | Q07 — Step 4 closeout | Canonical current-state document and existing developer handoff | All applicable Q00–Q06 pass on the same identified final candidate, evidence links recorded, failures resolved and rechecked, no unsupported claim; explicitly record any unqualified scope and keep it disabled. Present exact candidate for owner release decision. Step 5 remains separately authorized. | HOLD |
 
+#### Bind the register to the existing release verifier
+
+Use `technical/app-integration/connected-release-gates.mjs` and `check-connected-release-gates.mjs` on the integration branch. Do not create a second gate engine. At Q01 also record a full 40-hex commit and 64-hex configuration digest, provider and exact environment, artifact SHA-256, runtime/schema and offline-cohort digests. The existing verifier accepts the reviewed optional-account provider-sandbox candidate; its result is sandbox review readiness only, never production approval. Evidence rows use its exact contract: gate, commit, artifact, configurationDigest, environment, status, verified and reference. Every row must match that candidate; verified must be true for a pass, and the reference must identify actual immutable evidence.
+
+| Existing verifier gate | Register evidence |
+|---|---|
+| local-authority | Q01–Q03: exact journal, migration, native and safety integrity |
+| provider-terms-and-region | Q04/Q06: current verified terms, data region and permitted scope |
+| provider-auth-and-recovery | Q00/Q04: real session, expiry, revocation and recovery |
+| private-origin-and-transport | Q01/Q04: exact HTTPS transport, private resource and cache boundary |
+| owner-isolation | Q02/Q04: subject, tenant, cross-account/coach denial |
+| sync-history-and-safety | Q02/Q03: confirmed writes, replay, conflicts and safety |
+| consent-and-export | Q02/Q04: explicit consent, one-use confirmation and scoped export |
+| deletion-and-retention | Q04: independent worker, actual provider proof, retained records policy |
+| independent-backup-and-restore | Q04/Q06: protected backup ledger, independent isolated recovery and no resurrection |
+| capacity-and-cost-guard | Q04–Q06: verified current limits, use and forecast with existing capacityReview; hold before quota exhaustion, no paid upgrade |
+| device-and-accessibility | Q05: exact candidate physical and automated evidence |
+| commercial-noninterference | Q06: existing public hub, paid service and terms unaffected |
+| rollback-rehearsal | Q03/Q06: compatible recovery/rollback, no destructive downgrade or lost pending intent |
+| owner-approval | Step 5 only: explicit approval for exact candidate and scope |
+
+All 14 final-candidate evidence rows are currently **not-run** or **pending** (owner approval). Reuse historical results as baselines, never as evidence that this unbuilt candidate passed. Missing or mismatched evidence remains blocked. Before Q07 present the technical evidence for the 13 non-approval gates; only after separate owner approval may the existing verifier reach ready-for-owner-review, which still returns deploy:false and releaseAdmission:false. A ready-for-review result is not a command to deploy. No additional provider, infrastructure, test framework or scope introduced.
+
 #### Evidence recording and failure rule
 
 For each Q gate record: case IDs, UTC run date, candidate commit, application inventory SHA-256, runtime/schema version (where relevant), environment (disposable, authorized restricted hosted, physical), workflow/run/job or sanitized manual observation, PASS/FAIL/HOLD, expected vs observed outcome, and any linked fix/retest. For physical cases include device/OS/browser and D01–D10 result; for data cases include record counts, independent head/receipt digests and whether consent, pending intent, and original local data were preserved. Never retain customer records, credentials, raw session tokens or personal screenshots in evidence. Missing evidence is HOLD, not PASS. Any artifact-changing fix invalidates affected downstream evidence; re-run affected existing checks against the final bytes, not unrelated prior isolated suites. On uncertain save, stop new writes and reconcile verified receipt/head before any retry. On deletion or rollback uncertainty, hold rather than clear data, restore blindly or weaken safeguards.
