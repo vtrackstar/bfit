@@ -4,6 +4,8 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/customer-owner-pilot-gate-review.sql'
+      - 'technical/provider-sandbox/customer-owner-pilot-entry.ts'
+      - 'technical/provider-sandbox/customer-runtime-composition.mjs'
       - 'technical/backend/check_customer_control_dedicated_login.py'
       - '.github/workflows/bfit-owner-pilot-sql.yml'
   workflow_dispatch:
