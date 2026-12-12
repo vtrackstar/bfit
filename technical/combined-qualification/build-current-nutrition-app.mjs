@@ -23,6 +23,10 @@ for(const [p,b] of n.files){
  put(p,text);added.push(p);
 }
 assert(added.includes("nutrition/full-session-preview.mjs")&&added.includes("app/account.html"));
+ for(const name of ["combined-local-archive.html","combined-local-archive.mjs","combined-local-archive-ui.mjs"]){
+  const p="app/"+name;assert(!files.has(p));put(p,readFileSync(new URL(name,import.meta.url)));added.push(p);
+ }
+
  // A private diagnostic must never submit real email addresses or invoke an
  // account service that has not been admitted on this host.
  let account=files.get("app/account.html").toString("utf8");
@@ -45,12 +49,12 @@ authority=once(authority,'||seen.has(pair[0]))fail("Invalid diagnostic row");see
 put(path,'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\n'+authority);
 // No new database, no new seed, no modification of any existing native guide.
 const shellPath="app/shell.mjs";let shell=files.get(shellPath).toString("utf8");
-shell=once(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){const n=card("Nutrition records","Test local food and habit records. No account upload.");external(n,"Manage nutrition records","../nutrition/full-session-preview.html");const a=card("Account access","Account service is not activated in this private test.");external(a,"Account settings","./account.html");');
+shell=once(shell,'if(lean&&selected==="More"){','if(lean&&selected==="More"){const n=card("Nutrition records","Test local food and habit records. No account upload.");external(n,"Manage nutrition records","../nutrition/full-session-preview.html");const combinedArchive=card("Local records archive","Download training and nutrition records together. This is not a restore file.");external(combinedArchive,"Download combined local records","./combined-local-archive.html");const a=card("Account access","Account service is not activated in this private test.");external(a,"Account settings","./account.html");');
 put(shellPath,shell);
 const indexPath="app/index.html";let index=files.get(indexPath).toString("utf8");
 index=once(index,"</body>",'<aside aria-label="Nutrition"><p><a href="../nutrition/full-session-preview.html">Open nutrition</a></p><p>Start saving workouts on this device before opening the local nutrition test.</p></aside></body>');
 put(indexPath,index);
-const cohortPaths=[...review.cohort.entries.map(e=>e.path),...added.filter(p=>p.startsWith("nutrition/")||p==="assets/bfit-design.css")];
+const cohortPaths=[...review.cohort.entries.map(e=>e.path),...added.filter(p=>p.startsWith("nutrition/")||p.startsWith("app/combined-local-archive")||p==="assets/bfit-design.css")];
 const staged=Buffer.from(JSON.stringify({releaseAdmission:false,entries:[...files].map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}))})),inventorySha256=hash(staged);
 const cohort=buildMobileCohort({inventory:staged,inventorySha256,review:{inventorySha256,releaseAdmission:false,paths:cohortPaths},readBytes:p=>files.get(p)});
 for(const [p,b] of mobileManager({origin:review.origin,cohort}))put(p,b);
