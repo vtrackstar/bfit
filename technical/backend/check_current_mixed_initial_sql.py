@@ -743,6 +743,12 @@ def check(db,*,stage=False):
                             credential_insert="INSERT INTO bfit_customer_state.credential(ref,account,subject,session,generation,issued_at,expires_at,local_until,state,nonce,ciphertext) VALUES(%s,%s,%s,%s,0,1,61,121,%s,%s,%s)"
                             for ref_value,acct,subj,sess,state_value in [(credential_refs[0],account,SUBJECT,SESSION,"ready"),(credential_refs[1],account,SUBJECT,str(uuid4()),"pending"),(credential_refs[2],foreign_account,foreign_subject,foreign_session,"ready")]:
                                 db.execute(credential_insert,(ref_value,acct,subj,sess,state_value,b"0"*12,b"1"*17))
+                            ticket_time=one(db,"SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS result")
+                            for ref in credential_refs:
+                                db.execute("INSERT INTO bfit_customer_state.confirmation VALUES (%s,%s,%s,%s,%s)",(sha("token"+ref),sha("binding"+ref),sha(ref),ticket_time,ticket_time+120))
+                            def ticket_count():
+                                return one(db,"SELECT count(*) AS result FROM bfit_customer_state.confirmation WHERE session_hash=ANY(%s)",([sha(ref) for ref in credential_refs],))
+                            assert ticket_count()==3
                             def credential_status():
                                 return [one(db,"SELECT state AS result FROM bfit_customer_state.credential WHERE ref=%s",(ref_value,)) for ref_value in credential_refs]
                             assert credential_status()==["ready","pending","ready"]
@@ -896,7 +902,10 @@ def check(db,*,stage=False):
                             db.execute("DROP TRIGGER bfit_job_fault ON bfit_deletion_job.job")
                             assert job_count()==0 and purge_counts()==before_purge and credential_status()==["ready","pending","ready"]
                             job_expected={"status":"reviewed-deletion-job-committed","jobId":job_id,"databaseComplete":True,"providerErasureComplete":False,"releaseAdmission":False}
+                            assert ticket_count()==3  # insertion fault also rolled back ticket retirement
                             assert job_delete()==job_expected
+                            assert ticket_count()==1
+                            assert one(db,"SELECT count(*)=1 AS result FROM bfit_customer_state.confirmation WHERE session_hash=%s",(sha(credential_refs[2]),))
                             assert job_delete()==job_expected
                             assert job_delete((str(uuid4()),*job_args[1:]))==HOLD
                             assert job_delete(job_args[:-2]+(sha("different review"),True))==HOLD
@@ -1185,17 +1194,20 @@ def connected(db):
             raise AssertionError(("Populated Deno",result.returncode,stages[-3:],lines[:4],categories))
         assert b"BFIT_POPULATED_RUNTIME_PASS;" in result.stdout
     try:
-        second=str(uuid4())
+        # SESSION already owns the deliberate retirement sentinel. Never reuse
+        # that credential or relax the unique subject/session constraint.
+        primary,second=str(uuid4()),str(uuid4())
         with db.transaction():
-            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(second,SUBJECT))
+            for sid in (primary,second):
+                db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(sid,SUBJECT))
             for k,name in names.items():
                 db.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
-        first=claims(db)
+        first=dict(claims(db),session_id=primary)
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(download,[first,dict(first,session_id=second)]))
-        assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.credential WHERE account=%s AND session IN (%s,%s) AND issued_at>1 AND state='ready' AND generation=0",(account,SESSION,second))
-        assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.confirmation")
+        assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.credential WHERE account=%s AND session IN (%s,%s) AND issued_at>1 AND state='ready' AND generation=0",(account,primary,second))
+        assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.confirmation t JOIN bfit_customer_state.credential c ON t.session_hash=encode(sha256(convert_to(c.ref,'UTF8')),'hex') WHERE c.account=%s AND c.session IN (%s,%s)",(account,primary,second))
         assert one(db,"SELECT count(*)=1 AND max(revision)=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(packet["revision"],account))
         print("BFIT_CONNECTED_EXPORT_PASS; two independent sessions, same exact mixed archive, TLS, no writes or replay")
         with db.transaction():
@@ -1206,6 +1218,9 @@ def connected(db):
             assert one(db,job_stmt,job_args)["status"]=="reviewed-deletion-job-committed"
         assert one(db,"SELECT count(*)>=4 AND bool_and(state='retired' AND nonce IS NULL AND ciphertext IS NULL) AS result FROM bfit_customer_state.credential WHERE account=%s",(account,))
         assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+        assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.confirmation t JOIN bfit_customer_state.credential c ON t.session_hash=encode(sha256(convert_to(c.ref,'UTF8')),'hex') WHERE c.account=%s",(account,))
+        assert one(db,"SELECT count(*)=1 AS result FROM bfit_customer_state.confirmation WHERE session_hash=%s",(sha(sha("deletion-fixture-2")),))
+        print("BFIT_CONFIRMATION_RETIRE_PASS; both outstanding grants removed, unrelated grant preserved")
         barrier=threading.Barrier(2,timeout=10)
         def verify(_):
             with connect() as worker,worker.transaction():

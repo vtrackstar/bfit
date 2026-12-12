@@ -73,7 +73,14 @@ export function createHostedState({connectLane,key,flowKey,clock=Date.now,capaci
  const bindingHash=b=>sha(JSON.stringify(["bfit-confirmation-v1",...CF.map(k=>b[k])]));
  const confirmations=Object.freeze({
   async issue(b,{explicit=false,ttl=60}={}){try{if(explicit!==true||!confirmOk(b)||!uint(ttl)||ttl<1||ttl>120)return null;b=structuredClone(b);const token=random(),start=sec(),[th,bh,sh]=await Promise.all([sha(token),bindingHash(b),sha(b.sessionRef)]);
-   return await tx(async q=>{await locked(q,58241032);const t=sec();if(t<start||t>=start+ttl)return null;await q("DELETE FROM bfit_customer_state.confirmation WHERE expires<=$1",[t]);if(await count(q,"bfit_customer_state.confirmation")>=capacity)return null;return (await q("INSERT INTO bfit_customer_state.confirmation VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING token_hash",[th,bh,sh,start,start+ttl])).length===1?token:null;});}catch{return null;}},
+   return await tx(async q=>{await locked(q,58241032);
+    // Serialize account-bound grants against retirement of the same credential.
+    if(b.account!==null){
+     const row=await read(q,b.sessionRef,true),t=sec();
+     if(!row||!matches(row,row.binding,"ready",t)||t>=row.binding.expiresAt||
+       row.binding.account!==b.account||row.binding.subject!==b.subject||row.binding.session!==b.session)return null;
+    }
+    const t=sec();if(t<start||t>=start+ttl)return null;await q("DELETE FROM bfit_customer_state.confirmation WHERE expires<=$1",[t]);if(await count(q,"bfit_customer_state.confirmation")>=capacity)return null;return (await q("INSERT INTO bfit_customer_state.confirmation VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING token_hash",[th,bh,sh,start,start+ttl])).length===1?token:null;});}catch{return null;}},
   async consume(token,b){try{if(!digest(token)||!confirmOk(b))return false;b=structuredClone(b);const start=sec(),[th,bh,sh]=await Promise.all([sha(token),bindingHash(b),sha(b.sessionRef)]);return await tx(async q=>{const rows=await q("DELETE FROM bfit_customer_state.confirmation WHERE token_hash=$1 RETURNING binding_hash,session_hash,issued::text,expires::text",[th]),t=sec();return rows.length===1&&t>=start&&rows[0].binding_hash===bh&&rows[0].session_hash===sh&&Number(rows[0].issued)<=t&&t<Number(rows[0].expires);});}catch{return false;}},
   async revokeSession(ref){try{if(!digest(ref))return false;const sh=await sha(ref);await tx(q=>q("DELETE FROM bfit_customer_state.confirmation WHERE session_hash=$1",[sh]));return true;}catch{return false;}}
  });

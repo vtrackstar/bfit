@@ -149,6 +149,10 @@ if(populated){
  const replay=await download();
  assert.equal(replay.status,409);assert.deepEqual(await replay.json(),hold);
  assert(!lanes.includes("writer"));
+ // Leave one real unconsumed grant per session for the deletion fence.
+ const pending=await runtimePost(exportRequest);
+ assert.equal(pending.status,200);
+ assert.equal((await pending.json()).status,"confirmation-ready");
  console.log("BFIT_POPULATED_RUNTIME_PASS; established session, TLS, PostgreSQL grant, mixed archive and replay denial");
 }else{
 const binding={sessionRef:ref,subject:claims.sub,session:claims.session_id,account,

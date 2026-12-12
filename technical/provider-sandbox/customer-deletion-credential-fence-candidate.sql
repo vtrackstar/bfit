@@ -2,10 +2,17 @@
 -- private hosted-state schema. No provider token revocation or erasure claim.
 -- Existing session verifier and account advisory lock are shared with writers.
 GRANT USAGE ON SCHEMA bfit_customer_state TO bfit_partition_purger;
-GRANT SELECT(account,subject,state,nonce,ciphertext),UPDATE(state,nonce,ciphertext) ON bfit_customer_state.credential TO bfit_partition_purger;
+GRANT SELECT(ref,account,subject,state,nonce,ciphertext),UPDATE(state,nonce,ciphertext) ON bfit_customer_state.credential TO bfit_partition_purger;
 CREATE POLICY deletion_credential_read ON bfit_customer_state.credential FOR SELECT TO bfit_partition_purger USING (
  account=nullif(current_setting('bfit.training_account',true),'')::uuid AND subject=nullif(current_setting('bfit.training_subject',true),'')::uuid
  AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=credential.account AND i.auth_subject=credential.subject AND i.lifecycle='deletion-review'));
+-- Limit ticket cleanup to references already visible through the reviewed
+-- account/subject credential policy. Never grant access to binding/token hashes.
+GRANT SELECT(session_hash),DELETE ON bfit_customer_state.confirmation TO bfit_partition_purger;
+CREATE POLICY deletion_ticket_read ON bfit_customer_state.confirmation FOR SELECT TO bfit_partition_purger USING (
+ EXISTS (SELECT 1 FROM bfit_customer_state.credential c WHERE encode(sha256(convert_to(c.ref,'UTF8')),'hex')=confirmation.session_hash AND c.state='retired'));
+CREATE POLICY deletion_ticket_remove ON bfit_customer_state.confirmation FOR DELETE TO bfit_partition_purger USING (
+ EXISTS (SELECT 1 FROM bfit_customer_state.credential c WHERE encode(sha256(convert_to(c.ref,'UTF8')),'hex')=confirmation.session_hash AND c.state='retired'));
 CREATE POLICY deletion_credential_retire ON bfit_customer_state.credential FOR UPDATE TO bfit_partition_purger USING (
  account=nullif(current_setting('bfit.training_account',true),'')::uuid AND subject=nullif(current_setting('bfit.training_subject',true),'')::uuid
  AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=credential.account AND i.auth_subject=credential.subject AND i.lifecycle='deletion-review'))
@@ -31,6 +38,9 @@ BEGIN
   PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);RETURN hold;
  END IF;
  UPDATE bfit_customer_state.credential SET state='retired',nonce=NULL,ciphertext=NULL WHERE account=p_account AND subject=sub AND state<>'retired';
+ DELETE FROM bfit_customer_state.confirmation t USING bfit_customer_state.credential c
+ WHERE c.account=p_account AND c.subject=sub AND c.state='retired'
+ AND t.session_hash=encode(sha256(convert_to(c.ref,'UTF8')),'hex');
  IF EXISTS(SELECT 1 FROM bfit_customer_state.credential WHERE account=p_account AND subject=sub AND (state<>'retired' OR nonce IS NOT NULL OR ciphertext IS NOT NULL)) THEN RAISE EXCEPTION 'credential retirement incomplete' USING ERRCODE='40001';END IF;
  PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RAISE EXCEPTION 'session changed' USING ERRCODE='40001';END IF;
