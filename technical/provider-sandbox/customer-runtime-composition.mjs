@@ -47,7 +47,7 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
  };
  // Account discovery is read-only. The browser never supplies a subject or
  // chooses an account; the current server binding is authoritative.
- const accountStatus=async req=>{
+ const accountStatus=async (req,receiptScope=false)=>{
   if(req.method!=="POST"||req.headers.get("origin")!==ORIGIN||req.headers.get("sec-fetch-site")!=="same-origin"||req.headers.has("authorization")||new URL(req.url).search||req.body!==null)return hold();
   const cookies=(req.headers.get("cookie")??"").split(";").map(x=>x.trim()).filter(x=>x.startsWith("__Host-bfit-customer="));
   if(cookies.length!==1||! /^__Host-bfit-customer=[a-f0-9]{64}$/.test(cookies[0]))return hold();
@@ -55,6 +55,13 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
   if(!session?.account)return hold();
   const state=await transactions.control({claims:session.claims,name:"control",args:[session.account,"inspect",null,null,null,false]});
   if(state.status!=="account-state")return hold();
+  // Receipt recovery requires the exact current subject and account. This
+  // separate response is private, read-only and explicitly opted in; do
+  // not change the existing status contract or return session credentials.
+  if(receiptScope){
+   if(!["active","paused"].includes(state.lifecycle))return hold();
+   return new Response(JSON.stringify({status:"receipt-scope-verified",scope:{subject:session.claims.sub,account:session.account},releaseAdmission:false}),{headers:{"content-type":"application/json","cache-control":"private, no-store","vary":"Cookie","referrer-policy":"no-referrer"}});
+  }
   return new Response(JSON.stringify({status:"account-state",account:session.account,lifecycle:state.lifecycle,enabled:state.enabled,identityRevision:state.identityRevision,consentRevision:state.consentRevision,epoch:state.epoch,releaseAdmission:false}),{headers:{"content-type":"application/json","cache-control":"private, no-store","vary":"Cookie","referrer-policy":"no-referrer"}});
  };
  // Separate confirmation routes never admit user records or caller claims.
@@ -98,6 +105,7 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
    if(await admit(req)!==true)return hold();
    if(["/bfit/api/customer-auth/start","/bfit/api/customer-auth/callback"].includes(u.pathname))return auth(req);
    if(u.pathname==="/bfit/api/customer-auth/status")return accountStatus(req);
+   if(u.pathname==="/bfit/api/customer-auth/receipt-scope")return allowReceiptRecovery===true?accountStatus(req,true):hold();
    if(u.pathname==="/bfit/api/customer-auth/confirm-control")return allowTrainingWrites===true?controlConfirmation(req):hold();
    if(u.pathname==="/bfit/api/customer-auth/confirm-export")return canExport?await controlConfirmation(req,true):hold();
    if(u.pathname==="/bfit/api/customer-service")return allowTrainingWrites===true||canExport||allowReceiptRecovery===true?http(req):hold();

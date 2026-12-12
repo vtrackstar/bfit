@@ -17,7 +17,10 @@ try{
  await page.goto(p.origin);
  await page.evaluate(async scope=>{
   const m=await import("/module.mjs");
-  globalThis.q=m.createCustomerReceiptOutbox(scope);
+  globalThis.readScope=m.readCustomerReceiptScope;
+  const current=await readScope();
+  if(!current||current.account!==scope.account||current.subject!==scope.subject)throw Error("server scope mismatch");
+  globalThis.q=m.createCustomerReceiptOutbox(current);
   globalThis.recover=m.recoverCustomerReceipt;
   globalThis.submit=m.submitCustomerConfirmedWrite;
  },p.scope);
@@ -31,17 +34,17 @@ try{
     observed={status:response.status(),body:await response.json()};
    }finally{await route.abort();}
   },{times:1});
-  const result=await page.evaluate(({scope,request})=>submit({outbox:q,scope,readScope:async()=>scope,confirmedRequest:request}),p);
+  const result=await page.evaluate(({scope,request})=>submit({outbox:q,scope,readScope,confirmedRequest:request}),p);
   assert.deepEqual(observed,{status:200,body:{status:"committed",revision:p.intent.baseRevision+1,digest:p.intent.nextDigest,releaseAdmission:false}});
   assert.equal(result.status,"review-required");
   assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
   await context.setOffline(true);
-  assert.equal((await page.evaluate(scope=>recover({outbox:q,scope,readScope:async()=>scope}),p.scope)).status,"review-required");
+  assert.equal((await page.evaluate(scope=>recover({outbox:q,scope,readScope}),p.scope)).status,"review-required");
   assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
   console.log("BFIT_LIVE_BROWSER_WRITE_LOST_PASS; real committed response dropped; IndexedDB pending intent retained");
  }else{
   assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
-  const result=await page.evaluate(scope=>recover({outbox:q,scope,readScope:async()=>scope}),p.scope);
+  const result=await page.evaluate(scope=>recover({outbox:q,scope,readScope}),p.scope);
   assert.deepEqual(result,p.receipt);
   assert.deepEqual(await pending(),{intent:p.intent,receipt:p.receipt});
   await page.evaluate(({intent,head})=>q.retire(intent,head),p);

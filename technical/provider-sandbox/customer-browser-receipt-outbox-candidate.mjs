@@ -68,6 +68,17 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
  const matchesScope=s=>exact(s,["subject","account"])&&s.subject===subject&&s.account===account;
  return {read,reserve,reserveNew,accept,retire,matchesScope};
 }
+// Resolve the live private scope through the same-origin server, never from
+// an account ID in storage or a caller-provided identity token.
+export async function readCustomerReceiptScope({fetcher=globalThis.fetch}={}){
+ try{
+  const response=await fetcher("/bfit/api/customer-auth/receipt-scope",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"accept":"application/json"}});
+  if(response.status!==200||response.redirected||response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json"||!response.headers.get("cache-control")?.split(",").some(v=>v.trim().toLowerCase()==="no-store"))return null;
+  const v=await response.json(),s=v?.scope;
+  if(!exact(v,["status","scope","releaseAdmission"])||v.status!=="receipt-scope-verified"||v.releaseAdmission!==false||!exact(s,["subject","account"])||!uid(s.subject)||!uid(s.account)||s.subject===s.account)return null;
+  return {subject:s.subject,account:s.account};
+ }catch{return null;}
+}
 // Receipt-only transport, never a write or restore. Caller must establish
 // the current authenticated scope from the server; do not infer it from disk.
 export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=globalThis.fetch}){

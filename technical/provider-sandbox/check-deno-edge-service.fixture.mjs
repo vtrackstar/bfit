@@ -187,13 +187,20 @@ assert.deepEqual(await call(nextReceipt),hold);
 const guestBefore=JSON.stringify(packet.increment.snapshot);
 const confirmedIncrement=await confirm(second);
 const browserLive=process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE==="1";
-let bridgeExpected=null,bridgeForward=null,bridgeCalls=0;
+let bridgeExpected=null,bridgeForward=null,bridgeScope=null,bridgeCalls=0;
+const scopeRequest=(runtime,sessionCookie)=>runtime(new Request(origin+"/bfit/api/customer-auth/receipt-scope",{
+ method:"POST",headers:{origin,"sec-fetch-site":"same-origin",cookie:sessionCookie}}));
+const ownScope=()=>scopeRequest(createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true}),"__Host-bfit-customer="+cookie);
+const expectedScope={status:"receipt-scope-verified",scope:{subject:claims.sub,account},releaseAdmission:false};
+assert.equal((await scopeRequest(createCustomerRuntime(runtimeOptions),"__Host-bfit-customer="+cookie)).status,503);
+const ownScopeResponse=await ownScope();assert.equal(ownScopeResponse.status,200);assert.deepEqual(await ownScopeResponse.json(),expectedScope);
 const sendConfirmed=body=>http(new Request(origin+"/bfit/api/customer-service",{method:"POST",
  headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json","cookie":"__Host-bfit-customer="+cookie},body}));
 const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
  const u=new URL(req.url);
  if(req.method==="GET"&&u.pathname==="/")return new Response("<!doctype html><title>Disposable receipt qualification</title>",{headers:{"content-type":"text/html","cache-control":"no-store"}});
  if(req.method==="GET"&&u.pathname==="/module.mjs")return new Response(readFileSync(new URL("./customer-browser-receipt-outbox-candidate.mjs",import.meta.url)),{headers:{"content-type":"text/javascript","cache-control":"no-store"}});
+ if(req.method==="POST"&&u.pathname==="/bfit/api/customer-auth/receipt-scope"&&req.headers.get("origin")===u.origin&&req.body===null&&bridgeScope)return await bridgeScope();
  // Only relay the exact fixture request. No general proxy or provider access;
  // browser cookies are not used as real provider credentials in this harness.
  if(req.method!=="POST"||u.pathname!=="/bfit/api/customer-service"||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json"||!bridgeForward)
@@ -219,10 +226,10 @@ const runBrowser=async packet=>{
 };
 try{
  if(bridge){
-  bridgeExpected=JSON.stringify(confirmedIncrement);bridgeForward=sendConfirmed;bridgeCalls=0;
+  bridgeExpected=JSON.stringify(confirmedIncrement);bridgeForward=sendConfirmed;bridgeScope=ownScope;bridgeCalls=0;
   await runBrowser({phase:"write",request:confirmedIncrement});
   assert.equal(bridgeCalls,1);
-  bridgeExpected=null;bridgeForward=null;
+  bridgeExpected=null;bridgeForward=null;bridgeScope=null;
  }else{
   const lost=await sendConfirmed(JSON.stringify(confirmedIncrement));
   assert.equal(lost.status,200);
@@ -280,11 +287,11 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  assert.equal(JSON.stringify(peerHistory.rows),packet.increment.proof.nextRaw);
  assert.equal(JSON.stringify(packet.increment.snapshot),guestBefore);
  if(bridge){
-  bridgeExpected=JSON.stringify(nextReceipt);bridgeForward=body=>post(JSON.parse(body));bridgeCalls=0;
+  bridgeExpected=JSON.stringify(nextReceipt);bridgeForward=body=>post(JSON.parse(body));bridgeScope=()=>scopeRequest(createCustomerRuntime(options),peerCookie);bridgeCalls=0;
   await runBrowser({phase:"recover",receipt:expected,head:{subject:claims.sub,account,revision:peerHistory.revision,digest:peerHistory.digest}});
   assert.equal(bridgeCalls,1);
   assert(!lanes.slice(mark).includes("writer"));
-  bridgeExpected=null;bridgeForward=null;
+  bridgeExpected=null;bridgeForward=null;bridgeScope=null;
  }
  // Transfer only synthetic receipt metadata from the real disposable
  // service to the browser qualification. No credentials, grant or rows.
@@ -299,6 +306,8 @@ assert.deepEqual(await call(confirmedIncrement),hold);
  }
  assert(await vault.revoke(peerRef));
  assert.equal((await post(nextReceipt)).status,409);
+ assert.equal((await scopeRequest(createCustomerRuntime(options),peerCookie)).status,503);
+ console.log("BFIT_RECEIPT_SCOPE_FENCE_PASS; private opt-in, current authenticated subject and account, revoked session denied");
  console.log("BFIT_SECOND_SESSION_RECOVERY_PASS; lost response, second PKCE session and fresh runtimes, exact receipt and history, no duplicate write, revoked session denied");
 }
 }finally{if(bridge)await bridge.shutdown();}
