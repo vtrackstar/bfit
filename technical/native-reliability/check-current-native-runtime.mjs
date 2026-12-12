@@ -136,6 +136,19 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
 
     assert.deepEqual(await getSnapshot(p),subsequent);
     console.log("BFIT_CURRENT_MIXED_DIARY_REPLAY_PASS; actual second diary entry; sealed replay; no training changes");
+    const {encodeDiaryDelta,applyDiaryDelta,reviewCheckpointTail}=await import("../provider-sandbox/customer-mixed-delta-history.mjs");
+    const compact=await encodeDiaryDelta({...incrementArgs,baseRevision:1,sourceDigest});assert.equal(compact.status,"compact-delta-reviewed");
+    assert.equal(await applyDiaryDelta({subject:sqlSubject,priorRaw:raw,baseRevision:1,delta:compact.delta}),nextRaw);
+    const trustedCheckpoint={subject:sqlSubject,revision:1,digest:digest(raw)},trustedHead={subject:sqlSubject,revision:2,digest:digest(nextRaw)};
+    const tailArgs={subject:sqlSubject,checkpoint:{...trustedCheckpoint,raw},tail:[compact.delta],trustedCheckpoint,trustedHead};
+    assert.equal((await reviewCheckpointTail(tailArgs)).status,"compact-tail-integrity-verified");
+    for(const delta of [{...compact.delta,entryRaw:"{}"},{...compact.delta,revision:3},{...compact.delta,oldBlobDigest:"0".repeat(64)},{...compact.delta,nextDigest:"0".repeat(64)},{...compact.delta,key:"bfit-first-pushup-v1"},{...compact.delta,extra:true}]){
+     assert.equal(await applyDiaryDelta({subject:sqlSubject,priorRaw:raw,baseRevision:1,delta}),null);
+     assert.equal((await reviewCheckpointTail({...tailArgs,tail:[delta]})).status,"review-required");
+    }
+    for(const invalid of [{...tailArgs,trustedCheckpoint:{...trustedCheckpoint,digest:"0".repeat(64)}},{...tailArgs,tail:[]},{...tailArgs,tail:[compact.delta,compact.delta]},{...tailArgs,trustedHead:{...trustedHead,subject:"11111111-1111-4111-8111-111111111111"}}])assert.equal((await reviewCheckpointTail(invalid)).status,"review-required");
+    console.log("BFIT_CURRENT_COMPACT_DIARY_DELTA_PASS; actual sealed diary replay; exact reconstructed bytes; checkpoint receipt binding; 10 denials; no apply");
+
     // Construct two fictional branches from actual browser-observed workout
     // and nutrition transitions. Not a claim of two physical devices.
     const {reviewMixedReconciliation}=await import("../provider-sandbox/customer-mixed-reconciliation-review.mjs");
