@@ -68,6 +68,21 @@ try{
  assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
  const switched=await p.evaluate(async ({s,r})=>{let n=0;return recover({outbox:q,scope:s,readScope:async()=>++n===1?s:{...s,account:crypto.randomUUID()},fetcher:async()=>new Response(JSON.stringify(r),{status:200})});},{s:scope,r:receipt});
  assert.equal(switched.status,"review-required");assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
+ // Account switches during the asynchronous IndexedDB read must prevent
+ // dispatch, even if the original scope was valid on entry.
+ const duringRead=await p.evaluate(async s=>{let changed=false,calls=0;
+  const wrapped={...q,read:async()=>{const pending=await q.read();changed=true;return pending;}};
+  const result=await recover({outbox:wrapped,scope:s,readScope:async()=>changed?{...s,account:crypto.randomUUID()}:s,fetcher:async()=>{calls++;throw Error("unexpected request");}});
+  return {result,calls};},scope);
+ assert.deepEqual(duringRead,{result:{status:"review-required"},calls:0});
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
+ // A switch after the response but during the IndexedDB commit must not
+ // report success to the next account. Preserve the verified receipt.
+ const duringAccept=await p.evaluate(async ({s,r})=>{let changed=false;
+  const wrapped={...q,accept:async(...args)=>{const saved=await q.accept(...args);changed=true;return saved;}};
+  return recover({outbox:wrapped,scope:s,readScope:async()=>changed?{...s,account:crypto.randomUUID()}:s,fetcher:async()=>new Response(JSON.stringify(r),{status:200})});},{s:scope,r:receipt});
+ assert.deepEqual(duringAccept,{status:"review-required"});
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt});
  const done=await p.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope);
  assert.equal(transportCalls,1);
  assert.deepEqual(done,receipt);assert.deepEqual(await tab.evaluate(()=>q.read()),{intent,receipt});
@@ -112,7 +127,27 @@ try{
  },{s:scope,r:request,receipt});
  assert.deepEqual(clean,{result:receipt,ops:["increment","increment-receipt"]});
  await p.evaluate(({i,h})=>q.retire(i,h),{i:intent,h:head});
- console.log("BFIT_CONFIRMED_BROWSER_WRITE_BOUNDARY_PASS; atomic reservation; two tabs; lost response; no write retry; exact receipt lookup; synthetic writes");
+ // An initial link with no committed receipt must remain held across a
+ // page reload. Neither the initial mutation nor confirmation is replayed.
+ const initialIntent={operation:"initial-receipt",account:scope.account,request:"44444444-4444-4444-8444-444444444444",nextDigest:intent.nextDigest};
+ const initialRequest={operation:"initial-link",account:scope.account,request:initialIntent.request,nextDigest:initialIntent.nextDigest,identityRevision:2,consentRevision:1,epoch:2,sourceRevision:1,sourceDigest:intent.sourceDigest,explicit:true,source:"{}",confirmation:"fictional-initial-grant"};
+ const initialReceipt={status:"receipt-verified",revision:1,digest:initialIntent.nextDigest,releaseAdmission:false};
+ const firstAttempt=await p.evaluate(async ({s,r})=>submit({outbox:q,scope:s,readScope:async()=>s,confirmedRequest:r,fetcher:async()=>new Response(null,{status:409})}),{s:scope,r:initialRequest});
+ assert.equal(firstAttempt.status,"review-required");
+ await p.reload();await setup(p);
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent:initialIntent,receipt:null});
+ const noReceipt=await p.evaluate(async ({s,r})=>{const ops=[];
+  const fetcher=async(path,opts)=>{ops.push(JSON.parse(opts.body).operation);return new Response(null,{status:409});};
+  const retry=await submit({outbox:q,scope:s,readScope:async()=>s,confirmedRequest:r,fetcher});
+  const lookup=await recover({outbox:q,scope:s,readScope:async()=>s,fetcher});return {retry,lookup,ops};},{s:scope,r:initialRequest});
+ assert.deepEqual(noReceipt,{retry:{status:"review-required",releaseAdmission:false},lookup:{status:"review-required"},ops:["initial-receipt"]});
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent:initialIntent,receipt:null});
+ // The fixture supplies a later matching receipt, not permission to retry.
+ const initialRecovered=await p.evaluate(async ({s,r})=>recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async()=>new Response(JSON.stringify(r),{status:200})}),{s:scope,r:initialReceipt});
+ assert.deepEqual(initialRecovered,initialReceipt);
+ await p.evaluate(({i,h})=>q.retire(i,h),{i:initialIntent,h:{...scope,revision:1,digest:initialReceipt.digest}});
+ assert.equal(await p.evaluate(()=>q.read()),null);
+ console.log("BFIT_CONFIRMED_BROWSER_WRITE_BOUNDARY_PASS; atomic reservation; two tabs; lost response; no write retry; exact receipt lookup; synthetic writes; account switch fences and receipt-free initial link hold");
  // Use a disk-backed profile to prove recovery across actual Chromium
  // process termination, not just page reload or a fresh tab.
  const profile=mkdtempSync(join(tmpdir(),"bfit-receipt-profile-"));

@@ -75,6 +75,9 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
  try{
   if(!outbox.matchesScope(scope)||!match(await readScope()))return {status:"review-required"};
   const pending=await outbox.read();
+  // IndexedDB can yield while the active session changes. Revalidate before
+  // exposing queue state or dispatching a request under the new session.
+  if(!match(await readScope()))return {status:"review-required"};
   if(!pending)return {status:"empty"};
   if(pending.intent.account!==scope.account)return {status:"review-required"};
   const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"content-type":"application/json"},body:JSON.stringify(pending.intent)});
@@ -82,6 +85,9 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
   const receipt=await response.json();
   if(!receiptFor(pending.intent,receipt)||!match(await readScope()))return {status:"review-required"};
   await outbox.accept(pending.intent,receipt);
+  // A verified receipt remains bound to its original account in storage,
+  // but never report success to a UI whose session changed during commit.
+  if(!match(await readScope()))return {status:"review-required"};
   return {status:"receipt-verified",revision:receipt.revision,digest:receipt.digest,releaseAdmission:false};
  }catch{return {status:"review-required"};}
 }
