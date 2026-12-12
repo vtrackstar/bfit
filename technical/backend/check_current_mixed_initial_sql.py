@@ -864,6 +864,50 @@ def check(db):
                             assert one(db,"SELECT lifecycle='deletion-review' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
                             assert one(db,"SELECT NOT enabled AS result FROM bfit_training_candidate.consent WHERE account_id=%s",(account,))
                             print("BFIT_PARTITION_PURGE_SQL_PASS; eight tables; private role; stale and foreign denial; fault rollback; repeat and stale-sync hold; synthetic only")
+                            db.execute((ROOT/"customer-reviewed-deletion-worker-candidate.sql").read_text())
+                            worker_read_sig="bfit_account.customer_read_reviewed_deletion_job(uuid)"
+                            worker_verify_sig="bfit_account.customer_record_verified_revocation(uuid,uuid,uuid,bigint,bigint,bigint,text,boolean)"
+                            worker_role="bfit_deletion_worker_gateway"
+                            for sig in (worker_read_sig,worker_verify_sig):
+                                assert one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(worker_role,sig))
+                                for role in ("anon","authenticated","service_role","authenticator","bfit_reviewed_deletion_gateway","bfit_deletion_job_fixture","bfit_customer_control_gateway","bfit_customer_state_gateway","bfit_customer_history_gateway","bfit_partition_write_gateway"):
+                                    assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,sig))
+                            for sig in (combined_sig,job_sig,purge_sig,retire_sig):
+                                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(worker_role,sig))
+                            assert not one(db,"SELECT has_table_privilege(%s,'bfit_deletion_job.job','SELECT,INSERT,UPDATE,DELETE') AS result",(worker_role,))
+                            assert not one(db,"SELECT has_any_column_privilege(%s,'bfit_deletion_job.job','SELECT,UPDATE,REFERENCES') AS result",(worker_role,))
+                            def worker_call(stmt,params):
+                                db.execute("SET LOCAL ROLE "+worker_role)
+                                try:return one(db,stmt,params)
+                                finally:db.execute("RESET ROLE")
+                            worker_read="SELECT bfit_account.customer_read_reviewed_deletion_job(%s::uuid) AS result"
+                            worker_verify="SELECT bfit_account.customer_record_verified_revocation(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,%s) AS result"
+                            # Simulate absent customer session; the worker uses its
+                            # own private role and committed review binding.
+                            db.execute("SELECT set_config('request.jwt.claims','',true)")
+                            worker_expected=dict(jobId=job_id,account=account,subject=SUBJECT,identityRevision=job_args[3],consentRevision=job_args[4],epoch=job_args[5],reviewDigest=job_args[6],state="database-complete")
+                            assert worker_call(worker_read,(job_id,))==worker_expected
+                            assert worker_call(worker_read,(str(uuid4()),)) is None
+                            for bad in (job_args[:-1]+(False,), (str(uuid4()),*job_args[1:]), (job_id,str(uuid4()),*job_args[2:]), (job_id,account,str(uuid4()),*job_args[3:]), job_args[:3]+(job_args[3]+1,)+job_args[4:], job_args[:4]+(job_args[4]+1,)+job_args[5:],job_args[:5]+(job_args[5]+1,)+job_args[6:],job_args[:-2]+(sha("changed worker review"),True)):
+                                assert worker_call(worker_verify,bad) is False
+                            assert worker_call(worker_read,(job_id,))==worker_expected
+                            class WorkerRollback(Exception):pass
+                            try:
+                                with db.transaction():
+                                    assert worker_call(worker_verify,job_args) is True
+                                    raise WorkerRollback()
+                            except WorkerRollback:pass
+                            assert worker_call(worker_read,(job_id,))==worker_expected
+                            assert worker_call(worker_verify,job_args) is True
+                            first_verified=one(db,"SELECT verified_at AS result FROM bfit_deletion_job.job WHERE job_id=%s",(job_id,))
+                            assert first_verified is not None
+                            assert worker_call(worker_verify,job_args) is True
+                            assert one(db,"SELECT verified_at AS result FROM bfit_deletion_job.job WHERE job_id=%s",(job_id,))==first_verified
+                            assert worker_call(worker_read,(job_id,))==dict(worker_expected,state="revocation-verified")
+                            assert one(db,"SELECT coalesce(current_setting('bfit.deletion_worker_job',true),'')='' AS result")
+                            set_claims(db,claims(db))
+                            print("BFIT_DELETION_WORKER_SQL_PASS; exact private role; eight denials; no customer session; rollback; immutable verified timestamp; synthetic provider proof only")
+
 
 
                             print("BFIT_PARTITION_MUTATION_SQL_PASS; actual add, native cross-month edit/delete; immutable pages; exact history; duplicate, stale and fault rollback; isolated only")
