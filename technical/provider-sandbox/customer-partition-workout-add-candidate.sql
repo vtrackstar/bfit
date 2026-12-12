@@ -35,7 +35,7 @@ BEGIN
   IF h.generation IS DISTINCT FROM 1 THEN EXIT validate;END IF;
   SELECT * INTO pm FROM bfit_training_candidate.partition_manifest WHERE account_id=p_account AND head_revision=p_base_revision AND head_digest=p_base_digest;
   SELECT (e.body->>'rootRaw')::jsonb INTO prev_root FROM bfit_training_candidate.event e WHERE e.account_id=p_account AND e.revision=p_base_revision AND e.next_digest=p_base_digest
-   AND e.body->>'domain' IN ('customer-partition-cutover-v3','customer-partition-diary-v3','customer-partition-workout-add-v3')
+   AND e.body->>'domain' IN ('customer-partition-cutover-v3','customer-partition-diary-v3','customer-partition-workout-add-v3','customer-partition-workout-update-v3')
    AND encode(sha256(convert_to(e.body->>'rootRaw','UTF8')),'hex')=p_base_digest;
   IF pm.account_id IS NULL OR prev_root IS NULL OR prev_root->>'nutritionManifestDigest' IS DISTINCT FROM pm.digest OR encode(sha256(convert_to(pm.raw,'UTF8')),'hex')<>pm.digest THEN EXIT validate;END IF;
   IF next_root IS DISTINCT FROM (prev_root||jsonb_build_object('revision',next_rev,'workouts',next_root->'workouts','workoutDigest',next_root->>'workoutDigest')) THEN EXIT validate;END IF;
