@@ -1,0 +1,36 @@
+name: BFit current local source native compatibility
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/provider-sandbox/check-current-native-source-compatibility.mjs'
+      - 'technical/provider-sandbox/build-portable-native-review.mjs'
+      - 'technical/provider-sandbox/build-request-clock-native-review-candidate.mjs'
+      - 'technical/provider-sandbox/build-portable-increment-replay-candidate.mjs'
+      - '.github/workflows/bfit-current-native-source-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  current-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      BFIT_SERVER_NATIVE_REVIEW: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify exact current local app source
+        run: python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+      - name: Build native validation, clock and replay candidates
+        run: node technical/provider-sandbox/check-current-native-source-compatibility.mjs
+      - name: Parse generated JavaScript without customer operations
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do node --check "$file"; done < <(find "$RUNNER_TEMP/bfit-portable-native-review" "$RUNNER_TEMP/bfit-request-clock-native-review-candidate" "$RUNNER_TEMP/bfit-portable-increment-replay-candidate" -type f \( -name '*.mjs' -o -name '*.js' \) -print0)
+          echo "Current native source compatibility only; no consent, cloud write or deployment authority"
