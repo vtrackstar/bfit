@@ -135,7 +135,13 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert.deepEqual(await read(),before);
   assert(!(await ctx.cookies()).some(c=>c.name==="__Host-bfit-customer"));
   await p.getByRole("link",{name:"Return to BFit training"}).click();
+  await p.waitForURL(origin+base+"app/index.html");
+  assert.deepEqual(await read(),before,"Return to the training homepage preserves local records");
+  // The return link targets the home route, not the Today fragment. Verify
+  // both routes instead of expecting the Today heading on the home screen.
+  await goto("app/index.html#today");
   await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+  assert.deepEqual(await read(),before);
   await goto("nutrition/full-session-preview.html");await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
   assert.deepEqual(await read(),before);
   assert.deepEqual(errors,[]);assert.deepEqual(foreign,[]);
