@@ -245,6 +245,7 @@ console.log("BFIT_PARTITION_EXPORT_SERVICE_PASS; exact composed delivery; replay
     assert.deepEqual(cmd.claims,fixtureClaims);assert.equal(cmd.account,account);
     assert.deepEqual(cmd.trustedHead,trustedHead);return sql("read",cmd.ordinal);
    }};
+  console.log("DIGEST "+delivered.archiveDigest);
   const live=createPrivateCustomerHttp({...options,transactions});
   const success=await post(await issue(),live);
   assert.equal(success.status,200);assert.equal(await success.text(),delivered.body);

@@ -53,7 +53,7 @@ def prepare(db):
         assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
         return dict(subject=SUBJECT,account=account,controlRevision=enabled["identityRevision"],consentGeneration=enabled["consentRevision"],sessionEpoch=enabled["epoch"])
-def check(db):
+def check(db,*,stage=False):
     p=json.loads((Path(os.environ["RUNNER_TEMP"])/"bfit-mixed-link-fixture.json").read_text())
     assert p["subject"]==SUBJECT
     account=p["account"]
@@ -655,10 +655,15 @@ def check(db):
                                     respond(packet_for_export)
                                     armed=changed=denied=False
                                     markers=set()
+                                    archive_digest=None
                                     for _ in range(100):
                                         assert poll.select(30),"export fixture response timeout"
                                         line=export_test.stdout.readline(2048).decode().strip()
                                         if not line:break
+                                        if line.startswith("DIGEST "):
+                                            archive_digest=line[7:]
+                                            assert len(archive_digest)==64 and int(archive_digest,16)>0
+                                            continue
                                         if line.startswith("BFIT_"):
                                             marker=line.split(";")[0]
                                             markers.add(marker)
@@ -822,6 +827,13 @@ def check(db):
                             before_purge=purge_counts()
                             assert all(n>0 for n in before_purge)
                             assert purge()==HOLD and purge_counts()==before_purge
+                            if stage:
+                                # Second pass only, in the ephemeral Actions service. Make
+                                # the tested rows visible to independent restricted logins.
+                                assert archive_digest and export_discovered==discover_export()
+                                db.execute((ROOT/"customer-reviewed-deletion-worker-candidate.sql").read_text())
+                                db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+                                return dict(populated=True,account=account,revision=rev,archiveDigest=archive_digest),job_stmt,job_args
                             db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
                             db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
                             issuance_held(credential_insert,(sha("deleted-issuance"),account,SUBJECT,str(uuid4()),"ready",b"0"*12,b"1"*17))
@@ -1135,10 +1147,78 @@ def check(db):
     for name in (RECEIPT,HEAD,SNAP,INCREMENT,RECUR_HEAD,RECUR_SNAP,RECUR_RECEIPT,FAMILY,CAPACITY):
         assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(name,))
     print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; exact read-only receipt recovery; replay; old reader isolation; rollback only; hosted=false")
+def connected(db):
+    """Disposable service only. Never target a configured provider."""
+    import secrets,shutil,subprocess,threading
+    from concurrent.futures import ThreadPoolExecutor
+    from psycopg import sql
+    guard()
+    assert os.environ["GITHUB_ACTIONS"]=="true" and os.environ["BFIT_DIRECT_EDGE_SERVICE_RUNTIME"]=="deno"
+    assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
+    packet,job_stmt,job_args=check(db,stage=True)
+    account=packet["account"]
+    names={"control":"bfit_lane_fixture_control","history":"bfit_lane_fixture_history","state":"bfit_customer_state_login"}
+    passwords={lane:secrets.token_hex(32) for lane in names}
+    temp=Path(os.environ["RUNNER_TEMP"])
+    script=temp/"bfit-native-service-source/technical/provider-sandbox/check-deno-edge-service.fixture.mjs"
+    env={k:os.environ[k] for k in ("CI","RUNNER_TEMP","DENO_DIR","BFIT_CUSTOMER_SUBSET_SQL","BFIT_SERVER_NATIVE_REVIEW","BFIT_CUSTOMER_SUBSET_SOURCE")}
+    command=[shutil.which("deno"),"run","--no-prompt","--cached-only","--lock="+str(script.with_name("customer-deno-service.lock")),"--frozen","--allow-env","--allow-read="+str(temp),"--allow-net=bfit-db-fixture.test:5432",str(script)]
+    def download(c):
+        result=subprocess.run(command,input=raw(dict(packet=packet,claims=c,passwords=passwords)).encode(),capture_output=True,timeout=220,env=env,cwd=script.parent)
+        if result.returncode:
+            import re
+            lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
+            raise AssertionError("Populated Deno failure at fixture lines "+str(lines[:4]))
+        assert b"BFIT_POPULATED_RUNTIME_PASS;" in result.stdout
+    try:
+        second=str(uuid4())
+        with db.transaction():
+            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(second,SUBJECT))
+            for k,name in names.items():
+                db.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
+            db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+        first=claims(db)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(download,[first,dict(first,session_id=second)]))
+        assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.credential WHERE account=%s AND session IN (%s,%s) AND issued_at>1 AND state='ready' AND generation=0",(account,SESSION,second))
+        assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.confirmation")
+        assert one(db,"SELECT count(*)=1 AND max(revision)=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(packet["revision"],account))
+        print("BFIT_CONNECTED_EXPORT_PASS; two independent sessions, same exact mixed archive, TLS, no writes or replay")
+        with db.transaction():
+            set_claims(db,claims(db))
+            db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
+            db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
+            db.execute("SET LOCAL ROLE bfit_deletion_job_gateway")
+            assert one(db,job_stmt,job_args)["status"]=="reviewed-deletion-job-committed"
+        assert one(db,"SELECT count(*)>=4 AND bool_and(state='retired' AND nonce IS NULL AND ciphertext IS NULL) AS result FROM bfit_customer_state.credential WHERE account=%s",(account,))
+        assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+        barrier=threading.Barrier(2,timeout=10)
+        def verify(_):
+            with connect() as worker,worker.transaction():
+                worker.execute("SET LOCAL lock_timeout='5s'")
+                worker.execute("SET LOCAL ROLE bfit_deletion_worker_gateway")
+                pid=one(worker,"SELECT pg_backend_pid() AS result")
+                job=one(worker,"SELECT bfit_account.customer_read_reviewed_deletion_job(%s::uuid) AS result",(job_args[0],))
+                assert job["state"]=="database-complete" and job["account"]==account
+                barrier.wait()
+                # Synthetic provider proof only. Check both workers at the durable transition.
+                assert one(worker,"SELECT bfit_account.customer_record_verified_revocation(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,%s) AS result",job_args)
+                return pid
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            assert len(set(pool.map(verify,range(2))))==2
+        assert one(db,"SELECT count(*)=1 AND bool_and(state='revocation-verified' AND verified_at IS NOT NULL) AS result FROM bfit_deletion_job.job WHERE job_id=%s",(job_args[0],))
+        print("BFIT_CONNECTED_RETIRE_PASS; both sessions scrubbed, independent PostgreSQL worker processes, one durable job, synthetic revocation only")
+    finally:
+        db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
+        for name in names.values():
+            db.execute(sql.SQL("ALTER ROLE {} NOLOGIN PASSWORD NULL").format(sql.Identifier(name)))
+        assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+
 def main():
     guard()
     with connect() as db:
         if sys.argv[1:]==["prepare"]:print(raw(prepare(db)))
         elif sys.argv[1:]==["check"]:check(db)
+        elif sys.argv[1:]==["connected"]:connected(db)
         else:raise AssertionError("fixture mode")
 if __name__=="__main__":main()

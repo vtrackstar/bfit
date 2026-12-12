@@ -111,6 +111,21 @@ jobs:
         run: |
           python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
           node technical/provider-sandbox/check-current-native-source-compatibility.mjs
+      - name: Confirm public account paths remain disabled after verifying the public manifest
+        run: |
+          python3 - <<'PY'
+          import urllib.request,urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          client=urllib.request.build_opener(NoRedirect)
+          for path in ("customer-auth/status","customer-service","customer-auth/confirm-control"):
+              req=urllib.request.Request("https://bfit-app.trainwithbfit.workers.dev/bfit/api/"+path,method="POST",headers={"User-Agent":"BFit-combined-source-reconciliation/1.0"})
+              try:client.open(req,timeout=10)
+              except urllib.error.HTTPError as e:
+                  print(path,e.code)
+                  assert e.code==503
+              else:raise AssertionError("public account response changed")
+          PY
       - name: Install pinned browser dependencies
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
@@ -120,3 +135,5 @@ jobs:
         run: node technical/native-reliability/check-current-native-runtime.mjs
       - name: Qualify atomic mixed initial link in disposable database only
         run: python3 -m technical.backend.check_current_mixed_initial_sql check
+      - name: Exercise concurrent authenticated downloads and retirement in the disposable service
+        run: python3 -m technical.backend.check_current_mixed_initial_sql connected

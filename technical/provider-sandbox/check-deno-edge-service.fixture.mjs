@@ -82,7 +82,8 @@ const call=async p=>{
 };
 const confirm=async p=>{const ticket=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:p.operation,requestDigest:await sha(JSON.stringify(p))},{explicit:true});assert(ticket);return {...p,confirmation:ticket};};
 assert.equal(await flows.begin({kind:"first-enrollment"}),null);
-const flow=await flows.begin({explicit:true,kind:"first-enrollment"});assert(flow);
+const populated=packet.populated===true;
+const flow=await flows.begin({explicit:true,kind:populated?"established-sign-in":"first-enrollment"});assert(flow);
 const flowRef=flow.state,browserProof=flow.cookie.split(";")[0].split("=")[1],code=crypto.randomUUID();
 const reopened=createHostedState({connectLane:connect,key,flowKey}).flows;
 assert.equal(await reopened.consume(flowRef,"f".repeat(64)),null);
@@ -102,7 +103,13 @@ const signin=createEstablishedSignIn({enabled:true,publishableKey:"sb_publishabl
   return new Response(JSON.stringify({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"}),{headers:{"content-type":"application/json"}});
  }});
 console.error("fixture-stage=signin");
-const signed=await signin({code,flowRef,browserProof});assert(signed);assert.equal(enrolled.status,"account-ready");account=enrolled.accountId;
+const signed=await signin({code,flowRef,browserProof});assert(signed);
+if(populated){
+ assert.equal(enrolled,null);
+ account=packet.account;
+}else{
+ assert.equal(enrolled.status,"account-ready");account=enrolled.accountId;
+}
 cookie=signed.cookie.split(";")[0].split("=")[1];ref=await sha(cookie);
 assert.equal(await signin({code,flowRef,browserProof}),null);
 assert.deepEqual(await resolver(ref),{account,claims});
@@ -126,6 +133,24 @@ const issued=await runtimePost(exportRequest);
 assert.equal(issued.status,200);
 const exportGrant=await issued.json();
 assert.equal(exportGrant.status,"confirmation-ready");
+if(populated){
+ console.error("fixture-stage=populated");
+ const payload={...exportRequest,confirmation:exportGrant.confirmation};
+ const download=()=>runtimePost(payload,exportRuntime,"customer-service");
+ const response=await download();
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get("cache-control"),"private, no-store");
+ assert.equal(response.headers.get("content-disposition"),'attachment; filename="bfit-training-export.json"');
+ const body=await response.text(),archive=JSON.parse(body);
+ assert.equal(await sha(body),packet.archiveDigest);
+ assert.equal(archive.revision,packet.revision);
+ assert(archive.workouts.length>=2&&archive.nutrition.diary.entries.length>0&&archive.habits);
+ assert(lanes.includes("history"));
+ const replay=await download();
+ assert.equal(replay.status,409);assert.deepEqual(await replay.json(),hold);
+ assert(!lanes.includes("writer"));
+ console.log("BFIT_POPULATED_RUNTIME_PASS; established session, TLS, PostgreSQL grant, mixed archive and replay denial");
+}else{
 const binding={sessionRef:ref,subject:claims.sub,session:claims.session_id,account,
  operation:exportRequest.operation,requestDigest:await sha(JSON.stringify(exportRequest))};
 const contenders=await Promise.all([1,2].map(()=>confirmations.consume(exportGrant.confirmation,binding)));
@@ -171,3 +196,4 @@ sessionLive=false;
 
 assert.equal(new Set(lanes).size,5);
 console.log("BFIT_CUSTOMER_DENO_EDGE_SERVICE_PASS; locked_native_driver=true; tls=true; five_lanes=true; actual_native_browser_source=true; independent_strength_replay=true; enrollment_bootstrap=real_sql; pkce_flow=postgres; provider=simulated; encrypted_session=postgres; live_fence=postgres; confirmation=postgres; transport=fetch; hosted=false");
+}
