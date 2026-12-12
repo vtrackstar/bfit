@@ -1,0 +1,93 @@
+-- Review-only mixed initial link candidate. Not in the deployment bundle.
+-- Existing head/anchor/receipt authority, same account lock and session fence.
+-- Independent semantic review and exact dual consent must precede any call.
+-- Structural SQL validation is not nutrition semantic validation.
+CREATE FUNCTION bfit_account.customer_canonical_mixed_initial(p_raw text,p_subject uuid)
+RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path=pg_catalog AS $mixed$
+DECLARE rows jsonb;item jsonb;k text;v jsonb;food_count integer:=0;native_raw text;canonical text;
+BEGIN
+ IF p_subject IS NULL OR p_raw IS NULL OR octet_length(p_raw)>2400000 OR NOT (p_raw IS JSON ARRAY WITH UNIQUE KEYS) THEN RETURN NULL;END IF;
+ rows:=p_raw::jsonb;
+ IF jsonb_array_length(rows) NOT BETWEEN 2 AND 10 THEN RETURN NULL;END IF;
+ FOR item IN SELECT value FROM jsonb_array_elements(rows) LOOP
+  IF jsonb_typeof(item) IS DISTINCT FROM 'array' THEN RETURN NULL;END IF;
+  IF jsonb_array_length(item)<>2 OR jsonb_typeof(item->0) IS DISTINCT FROM 'string' OR jsonb_typeof(item->1) IS DISTINCT FROM 'string' THEN RETURN NULL;END IF;
+  k:=item->>0;
+  IF k LIKE 'bfit-nutrition-v1:%' THEN
+   food_count:=food_count+1;
+   IF food_count<>1 OR k IS DISTINCT FROM 'bfit-nutrition-v1:'||p_subject::text OR octet_length(item->>1)>2000000 OR NOT ((item->>1) IS JSON OBJECT WITH UNIQUE KEYS) THEN RETURN NULL;END IF;
+   v:=(item->>1)::jsonb;
+   IF v->>'owner' IS DISTINCT FROM p_subject::text OR v->'nutrition'->>'owner' IS DISTINCT FROM p_subject::text
+    OR v->'schema' IS DISTINCT FROM '1'::jsonb OR coalesce(v->'nutrition'->'schema','null'::jsonb) NOT IN ('1'::jsonb,'2'::jsonb)
+    OR coalesce(v->>'revision','') !~ '^[0-9]{1,16}$' OR (v->>'revision')::numeric>9007199254740991
+    OR jsonb_typeof(v->'nutrition') IS DISTINCT FROM 'object' OR jsonb_typeof(v->'habits') IS DISTINCT FROM 'object'
+    OR NOT(v ?& ARRAY['schema','owner','revision','nutrition','habits']) OR (SELECT count(*) FROM jsonb_object_keys(v))<>5 THEN RETURN NULL;END IF;
+  END IF;
+ END LOOP;
+ IF food_count<>1 THEN RETURN NULL;END IF;
+ SELECT '['||string_agg('['||to_json(x->>0)::text||','||to_json(x->>1)::text||']',',' ORDER BY (x->>0) COLLATE "C")||']' INTO native_raw
+ FROM jsonb_array_elements(rows) x WHERE x->>0 NOT LIKE 'bfit-nutrition-v1:%';
+ IF bfit_account.customer_canonical_native(native_raw) IS DISTINCT FROM native_raw OR native_raw IS NULL THEN RETURN NULL;END IF;
+ SELECT '['||string_agg('['||to_json(x->>0)::text||','||to_json(x->>1)::text||']',',' ORDER BY (x->>0) COLLATE "C")||']' INTO canonical FROM jsonb_array_elements(rows) x;
+ IF canonical IS DISTINCT FROM p_raw THEN RETURN NULL;END IF;
+ RETURN canonical;
+EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range THEN RETURN NULL;
+END;
+$mixed$;
+REVOKE ALL ON FUNCTION bfit_account.customer_canonical_mixed_initial(text,uuid) FROM PUBLIC,anon,authenticated,service_role,authenticator;
+GRANT EXECUTE ON FUNCTION bfit_account.customer_canonical_mixed_initial(text,uuid) TO bfit_training_linker;
+
+CREATE FUNCTION bfit_account.customer_link_reviewed_mixed_initial(
+ p_account uuid,p_request uuid,p_identity_revision bigint,p_consent_revision bigint,p_epoch bigint,
+ p_source_digest text,p_reviewed_rows text,p_expected_digest text,p_explicit_training boolean,p_explicit_nutrition boolean)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $link$
+DECLARE sub uuid;raw text;h text;fp text;intent_value text;body_value jsonb;
+ hd bfit_training_candidate.head%ROWTYPE;rc bfit_training_candidate.initial_receipt%ROWTYPE;
+ a bfit_training_candidate.anchor%ROWTYPE;status_value text;
+ hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
+BEGIN
+ IF p_account IS NULL OR p_request IS NULL OR p_explicit_training IS DISTINCT FROM true OR p_explicit_nutrition IS DISTINCT FROM true
+ OR p_identity_revision IS NULL OR p_consent_revision IS NULL OR p_epoch IS NULL
+ OR coalesce(p_source_digest,'') !~ '^[a-f0-9]{64}$' OR coalesce(p_expected_digest,'') !~ '^[a-f0-9]{64}$'
+ OR coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' THEN RETURN hold;END IF;
+ sub:=bfit_account.customer_session_subject();IF sub IS NULL THEN RETURN hold;END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_account::text,58241029));
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
+ raw:=bfit_account.customer_canonical_mixed_initial(p_reviewed_rows,sub);IF raw IS NULL THEN RETURN hold;END IF;
+ h:=encode(sha256(convert_to(raw,'UTF8')),'hex');IF h IS DISTINCT FROM p_expected_digest THEN RETURN hold;END IF;
+ intent_value:='customer-mixed-link-v1:'||p_request::text;
+ fp:=encode(sha256(convert_to(jsonb_build_array('customer-mixed-link-v1',p_account,p_request,sub,
+ (current_setting('request.jwt.claims',true)::jsonb->>'session_id'),p_identity_revision,p_consent_revision,p_epoch,p_source_digest,h)::text,'UTF8')),'hex');
+ body_value:=jsonb_build_object('domain','customer-mixed-initial-v1','revision',1,'digest',h,'sourceDigest',p_source_digest,'rows',raw::jsonb);
+ PERFORM set_config('bfit.training_subject',sub::text,true);
+ PERFORM set_config('bfit.training_account',p_account::text,true);
+ IF EXISTS(SELECT 1 FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id)
+  WHERE i.account_id=p_account AND i.auth_subject=sub AND i.lifecycle='active' AND i.revision=p_identity_revision
+  AND c.enabled AND c.revision=p_consent_revision AND c.epoch=p_epoch) THEN
+  SELECT * INTO hd FROM bfit_training_candidate.head WHERE account_id=p_account;
+  SELECT * INTO rc FROM bfit_training_candidate.initial_receipt WHERE account_id=p_account;
+  IF rc.account_id IS NOT NULL THEN
+   IF rc.intent=intent_value AND rc.fingerprint=fp AND rc.digest=h AND hd.revision=1 AND hd.generation=0 AND hd.digest=h THEN status_value:='replay-noop';END IF;
+  ELSIF hd.account_id IS NULL THEN
+   INSERT INTO bfit_training_candidate.head(account_id,revision,digest) VALUES(p_account,1,h);
+   INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body) VALUES(p_account,1,h,body_value);
+   INSERT INTO bfit_training_candidate.initial_receipt(account_id,intent,fingerprint,digest) VALUES(p_account,intent_value,fp,h);
+   status_value:='committed';
+  END IF;
+  IF status_value IS NOT NULL THEN
+   SELECT * INTO a FROM bfit_training_candidate.anchor WHERE account_id=p_account AND revision=1;
+   IF a.body IS DISTINCT FROM body_value OR a.digest IS DISTINCT FROM h OR NOT EXISTS(
+    SELECT 1 FROM bfit_training_candidate.head x JOIN bfit_training_candidate.initial_receipt r USING(account_id)
+    WHERE x.account_id=p_account AND x.revision=1 AND x.generation=0 AND x.digest=h AND r.intent=intent_value AND r.fingerprint=fp AND r.digest=h
+   ) THEN RAISE EXCEPTION 'initial readback mismatch' USING ERRCODE='40001';END IF;
+  END IF;
+ END IF;
+ PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RAISE EXCEPTION 'session changed' USING ERRCODE='40001';END IF;
+ IF status_value IS NULL THEN RETURN hold;END IF;
+ RETURN jsonb_build_object('status',status_value,'revision',1,'digest',h,'releaseAdmission',false);
+END;
+$link$;
+ALTER FUNCTION bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean,boolean) OWNER TO bfit_training_linker;
+REVOKE ALL ON FUNCTION bfit_account.customer_link_reviewed_mixed_initial(uuid,uuid,bigint,bigint,bigint,text,text,text,boolean,boolean) FROM PUBLIC,anon,authenticated,service_role,authenticator;
+-- No execution grant to any API or new application role.
