@@ -80,6 +80,15 @@ def check(db):
             db.execute((ROOT/"customer-partition-shadow-reader-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-initial-cutover-candidate.sql").read_text())
             db.execute((ROOT/"customer-partition-initial-root-reader-candidate.sql").read_text())
+            db.execute((ROOT/"customer-partition-mutation-candidate.sql").read_text())
+            mutation_sig="bfit_account.customer_mutate_partition_diary(uuid,uuid,bigint,bigint,bigint,bigint,text,text,text,jsonb,text,text,text,boolean,boolean)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway","bfit_partition_write_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,mutation_sig))
+            assert not one(db,"SELECT has_column_privilege('bfit_partition_writer','bfit_training_candidate.head','generation','UPDATE') AS result")
+            assert not one(db,"SELECT has_table_privilege('bfit_partition_write_gateway','bfit_training_candidate.partition_page','SELECT,INSERT,UPDATE,DELETE') AS result")
+            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_partition_write_gateway")
+            db.execute("GRANT EXECUTE ON FUNCTION "+mutation_sig+" TO bfit_partition_write_gateway")
+
             cutover_read_sig="bfit_account.customer_initial_partition_root_read(uuid,text,text,integer)"
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_migration_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,cutover_read_sig))
@@ -363,6 +372,45 @@ def check(db):
                             print(verified.stdout.strip())
 
 
+                            generated_mutations=subprocess.run(["node",str(ROOT/"check-customer-partition-mutations.fixture.mjs")],input=raw(dict(subject=SUBJECT,cutover=cut,pages=parts[0]["pages"],expectedNextFood=dict(nr)[food[0][0]],entry=json.loads(delta["entryRaw"]))),text=True,capture_output=True,timeout=30)
+                            assert generated_mutations.returncode==0,"native-reviewed partition mutation generation failed"
+                            mutations=json.loads(generated_mutations.stdout)
+                            assert len(mutations)==3
+                            mutation_stmt="SELECT bfit_account.customer_mutate_partition_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
+                            def mutate(a):
+                                db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                try:return one(db,mutation_stmt,a)
+                                finally:db.execute("RESET ROLE")
+                            stored_pages=set(d for d,_ in parts[0]["pages"])
+                            for item in mutations:
+                                request=str(uuid4())
+                                ma=(account,request,p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],item["baseRevision"],item["baseDigest"],item["manifestRaw"],item["manifestDigest"],Jsonb(item["newPages"]),item["rootRaw"],item["rootDigest"],item["actionRaw"],True,True)
+                                assert mutate(ma[:-1]+(False,))==HOLD
+                                assert mutate(ma[:6]+("0"*64,)+ma[7:])==HOLD
+                                assert mutate(ma[:12]+("{}",True,True))==HOLD
+                                db.execute("CREATE TRIGGER bfit_mutation_fault BEFORE UPDATE ON bfit_training_candidate.head FOR EACH ROW EXECUTE FUNCTION pg_temp.bfit_mixed_fault()")
+                                try:
+                                    with db.transaction():
+                                        db.execute("SET LOCAL ROLE bfit_partition_write_gateway")
+                                        one(db,mutation_stmt,ma)
+                                except psycopg.errors.RaiseException:pass
+                                else:raise AssertionError("partition mutation fault unexpectedly committed")
+                                db.execute("DROP TRIGGER bfit_mutation_fault ON bfit_training_candidate.head")
+                                assert one(db,"SELECT generation=1 AND revision=%s AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(item["baseRevision"],item["baseDigest"],account))
+                                rev=item["baseRevision"]+1
+                                assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=%s",(account,rev))
+                                assert mutate(ma)=={"status":"partition-mutation-committed","revision":rev,"generation":1,"digest":item["rootDigest"],"releaseAdmission":False}
+                                assert mutate(ma)["status"]=="replay-noop"
+                                assert mutate((account,str(uuid4()),*ma[2:]))==HOLD
+                                assert one(db,"SELECT raw AS result FROM bfit_training_candidate.partition_manifest WHERE account_id=%s AND head_revision=%s",(account,rev))==item["manifestRaw"]
+                                assert one(db,"SELECT body->>'rootRaw' AS result FROM bfit_training_candidate.event WHERE account_id=%s AND revision=%s",(account,rev))==item["rootRaw"]
+                                retrieved=db.execute("SELECT pp.digest,pp.raw FROM bfit_training_candidate.partition_manifest_page mp JOIN bfit_training_candidate.partition_page pp USING(account_id,digest) WHERE mp.account_id=%s AND mp.head_revision=%s ORDER BY mp.ordinal",(account,rev)).fetchall()
+                                assert [[r["digest"],r["raw"]] for r in retrieved]==item["pages"]
+                                stored_pages.update(d for d,_ in item["newPages"])
+                                assert one(db,"SELECT count(*)=%s AS result FROM bfit_training_candidate.partition_page WHERE account_id=%s",(len(stored_pages),account))
+                                assert append()==HOLD and compact_write()==HOLD
+                            assert rev==5 and read_root()==HOLD
+                            print("BFIT_PARTITION_MUTATION_SQL_PASS; actual add, native cross-month edit/delete; immutable pages; exact history; duplicate, stale and fault rollback; isolated only")
                             raise CutoverRollback()
                     except CutoverRollback:pass
                     assert read_shadow()["raw"]==parts[0]["manifestRaw"]
