@@ -39,6 +39,17 @@ try{
   const m=await import("/module.mjs");globalThis.q=m.createCustomerReceiptOutbox(scope);globalThis.recover=m.recoverCustomerReceipt;globalThis.submit=m.submitCustomerConfirmedWrite;
  },scope);
  await setup(p);await setup(peer);
+ // Scope discovery must be fresh and bounded before any account-bound
+ // IndexedDB access. Synthetic responses exercise only the browser parser.
+ const scopeCases=await p.evaluate(async scope=>{
+  const {readCustomerReceiptScope}=await import("/module.mjs");
+  const value={status:"receipt-scope-verified",scope,releaseAdmission:false};
+  const headers={"content-type":"application/json","cache-control":"private, no-store"};
+  const cases=[new Response(JSON.stringify(value),{headers}),new Response(JSON.stringify(value),{headers:{"content-type":"application/json","cache-control":"max-age=60"}}),new Response(JSON.stringify(value),{headers:{"content-type":"text/plain","cache-control":"no-store"}}),new Response(JSON.stringify({...value,releaseAdmission:true}),{headers}),new Response(JSON.stringify({...value,scope:{...scope,subject:scope.account}}),{headers}),new Response(JSON.stringify(value)+" ".repeat(2048),{headers}),new Response(new Uint8Array([0xff]),{headers}),new Response(null,{status:503})];
+  const results=[];for(const response of cases)results.push(await readCustomerReceiptScope({fetcher:async(path,opts)=>{if(path!=="/bfit/api/customer-auth/receipt-scope"||opts.method!=="POST"||opts.cache!=="no-store"||opts.credentials!=="same-origin"||!opts.signal)throw Error("scope request");return response;}}));
+  return results;
+ },scope);
+ assert.deepEqual(scopeCases,[scope,null,null,null,null,null,null,null]);
  assert.deepEqual(await p.evaluate(r=>q.reserve(r),intent),{intent,receipt:null});
  assert.equal(await peer.evaluate(()=>q.read()),null);
  assert.equal(await p.evaluate(async r=>{try{await q.reserve({...r,sourceDigest:"d".repeat(64)});return false;}catch{return true;}},intent),true);

@@ -72,9 +72,16 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
 // an account ID in storage or a caller-provided identity token.
 export async function readCustomerReceiptScope({fetcher=globalThis.fetch}={}){
  try{
-  const response=await fetcher("/bfit/api/customer-auth/receipt-scope",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"accept":"application/json"}});
+  const signal=AbortSignal.timeout(10000);
+  const response=await fetcher("/bfit/api/customer-auth/receipt-scope",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"accept":"application/json"},signal});
   if(response.status!==200||response.redirected||response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json"||!response.headers.get("cache-control")?.split(",").some(v=>v.trim().toLowerCase()==="no-store"))return null;
-  const v=await response.json(),s=v?.scope;
+  // A scope response is tiny. Bound streamed bytes before decoding and
+  // never accept a cached, malformed or unexpectedly large identity reply.
+  if(!response.body||signal.aborted)return null;
+  const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let size=0,raw="";
+  try{for(;;){const p=await reader.read();if(p.done)break;size+=p.value.byteLength;if(size>2048||signal.aborted){void reader.cancel().catch(()=>{});return null;}raw+=decoder.decode(p.value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}
+  if(signal.aborted)return null;
+  const v=JSON.parse(raw),s=v?.scope;
   if(!exact(v,["status","scope","releaseAdmission"])||v.status!=="receipt-scope-verified"||v.releaseAdmission!==false||!exact(s,["subject","account"])||!uid(s.subject)||!uid(s.account)||s.subject===s.account)return null;
   return {subject:s.subject,account:s.account};
  }catch{return null;}
