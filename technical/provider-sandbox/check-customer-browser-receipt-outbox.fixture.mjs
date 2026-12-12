@@ -59,6 +59,11 @@ try{
   const r=await p.evaluate(async ({s,r})=>recover({outbox:q,scope:s,readScope:async()=>s,fetcher:async()=>new Response(JSON.stringify(r),{status:200})}),{s:scope,r:altered});
   assert.equal(r.status,"review-required");assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
  }
+ const foreign=await p.evaluate(async ({s,r})=>{const wrong={...s,subject:crypto.randomUUID()};let called=false;
+  const result=await recover({outbox:q,scope:wrong,readScope:async()=>wrong,fetcher:async()=>{called=true;return new Response(JSON.stringify(r),{status:200});}});
+  return {result,called};},{s:scope,r:receipt});
+ assert.deepEqual(foreign,{result:{status:"review-required"},called:false});
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
  const switched=await p.evaluate(async ({s,r})=>{let n=0;return recover({outbox:q,scope:s,readScope:async()=>++n===1?s:{...s,account:crypto.randomUUID()},fetcher:async()=>new Response(JSON.stringify(r),{status:200})});},{s:scope,r:receipt});
  assert.equal(switched.status,"review-required");assert.deepEqual(await p.evaluate(()=>q.read()),{intent,receipt:null});
  const done=await p.evaluate(s=>recover({outbox:q,scope:s,readScope:async()=>s}),scope);
