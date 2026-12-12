@@ -111,8 +111,31 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const rows=[...native,target].sort(([a],[b])=>a<b?-1:a>b?1:0),raw=JSON.stringify(rows);
     // This is fixture-only reviewed content, not a client-supplied authorization.
     // Bind the expected destination account in the SQL fixture before writing.
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw)}),{flag:"wx",mode:0o600});
     assert.deepEqual(await getSnapshot(p),mixed);
+    // A second actual browser food entry, followed by independent native
+    // replay on the account-mapped copy (not a local ownership change).
+    await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+    await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+    await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("150");await diary.locator("#save-entry").click();
+    await poll(async()=>{const q=await getSnapshot(p);const v=JSON.parse(q.rows.find(([k])=>k===foodRow[0])[1]);return v.nutrition.diary.entries.length===bundle.nutrition.diary.entries.length+1;},"second food entry persisted");
+    const subsequent=await getSnapshot(p);
+    const nextFood=subsequent.rows.find(([k])=>k===foodRow[0]);
+    const nextBundle=await validateNutrition(...nextFood);nextBundle.owner=sqlSubject;nextBundle.nutrition.owner=sqlSubject;
+    const nextRaw=JSON.stringify([...native,[target[0],JSON.stringify(nextBundle)]].sort(([a],[b])=>a<b?-1:a>b?1:0));
+    const {reviewMixedDiaryAddition}=await import("../provider-sandbox/customer-mixed-diary-increment-review.mjs");
+    const replayDiary=(before,owner,entry)=>p.evaluate(async ([b,o,e])=>{const m=await import("/bfit/app/nutrition/nutrition-local-adapter.mjs");return m.transition(b,o,b.revision,{type:"diary",action:{type:"add",entry:e}});},[before,owner,entry]);
+    const incrementArgs={subject:sqlSubject,priorRaw:raw,nextRaw,baseDigest:digest(raw),nextDigest:digest(nextRaw),validateNutrition,replayDiary};
+    const increment=await reviewMixedDiaryAddition(incrementArgs);assert.equal(increment.status,"mixed-diary-addition-reviewed");
+    const bad=structuredClone(nextBundle);bad.nutrition.diary.entries[0]=structuredClone(bad.nutrition.diary.entries.at(-1));
+    const badRaw=JSON.stringify([...native,[target[0],JSON.stringify(bad)]].sort(([a],[b])=>a<b?-1:a>b?1:0));
+    for(const x of [{...incrementArgs,nextDigest:"0".repeat(64)},{...incrementArgs,nextRaw:badRaw,nextDigest:digest(badRaw)},{...incrementArgs,replayDiary:async()=>bundle}]){
+     assert.equal((await reviewMixedDiaryAddition(x)).status,"review-required");
+    }
+    assert([...addedRows].every(([k,v])=>new Map(subsequent.rows).get(k)===v));
+    const sourceDigest=await mixedGuestSourceDigest(subsequent);
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest}}),{flag:"wx",mode:0o600});
+    assert.deepEqual(await getSnapshot(p),subsequent);
+    console.log("BFIT_CURRENT_MIXED_DIARY_REPLAY_PASS; actual second diary entry; sealed replay; no training changes");
    }
 
 
