@@ -1,0 +1,103 @@
+name: BFit current native database transaction qualification
+on:
+  push:
+    branches: [integration/advanced-workout-controlled-2026-12-10]
+    paths:
+      - 'technical/native-reliability/check-current-native-runtime.mjs'
+      - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
+      - 'technical/provider-sandbox/check-current-native-source-compatibility.mjs'
+      - 'technical/provider-sandbox/customer-mixed-*.mjs'
+      - 'technical/backend/check_customer_service_dedicated_lanes.py'
+      - 'technical/provider-sandbox/customer-native-*-candidate.sql'
+      - '.github/workflows/bfit-current-native-database.yml'
+permissions:
+  contents: read
+jobs:
+  actual-single-program:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_synthetic
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic" --health-interval 5s --health-timeout 5s --health-retries 10
+    timeout-minutes: 15
+    env:
+      BFIT_SERVER_NATIVE_REVIEW: '1'
+      BFIT_CUSTOMER_SUBSET_SOURCE: '1'
+      BFIT_CUSTOMER_SUBSET_SQL: '1'
+      BFIT_DIRECT_EDGE_SERVICE_FIXTURE: '1'
+      BFIT_DIRECT_EDGE_SERVICE_RUNTIME: deno
+      BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r technical/backend/requirements.txt
+      - name: Install locked direct driver
+        working-directory: technical/provider-sandbox/customer-edge-driver-lock
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enable TLS on disposable PostgreSQL service
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/bfit-subset-tls"
+          cd "$RUNNER_TEMP/bfit-subset-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=BFit fixture root' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout root.key -out root.crt 2>/dev/null
+          openssl req -new -newkey rsa:2048 -nodes -subj '/CN=bfit-db-fixture.test' -keyout server.key -out server.csr 2>/dev/null
+          printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'subjectAltName=DNS:bfit-db-fixture.test' 'keyUsage=digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' > server.ext
+          openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 1 -extfile server.ext -out server.crt
+          echo '127.0.0.1 bfit-db-fixture.test' | sudo tee -a /etc/hosts >/dev/null
+          docker cp server.crt "$PG_CONTAINER":/tmp/bfit-server.crt
+          docker cp server.key "$PG_CONTAINER":/tmp/bfit-server.key
+          docker exec -u root "$PG_CONTAINER" sh -c 'chown postgres:postgres /tmp/bfit-server.* && chmod 600 /tmp/bfit-server.key'
+          docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl_cert_file='/tmp/bfit-server.crt'"
+          docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl_key_file='/tmp/bfit-server.key'"
+          docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U bfit_fixture -d bfit_synthetic -c "ALTER SYSTEM SET ssl=on"
+          docker restart "$PG_CONTAINER"
+          for i in $(seq 1 30); do
+            if docker exec "$PG_CONTAINER" pg_isready -U bfit_fixture -d bfit_synthetic; then break; fi
+            sleep 1
+          done
+          test "$(docker exec "$PG_CONTAINER" psql -At -U bfit_fixture -d bfit_synthetic -c 'SHOW ssl')" = on
+      - run: python -m technical.backend.check_customer_confirmation_store
+      - run: node technical/provider-sandbox/check-customer-edge-native-replay.mjs
+      - run: node --experimental-sqlite technical/provider-sandbox/check-customer-edge-confirmation-store.mjs
+      - run: node --experimental-sqlite technical/provider-sandbox/check-customer-established-signin.mjs
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.5.6
+      - run: deno run --no-prompt --no-remote technical/provider-sandbox/check-customer-edge-http.mjs
+      - run: deno check --no-remote technical/provider-sandbox/customer-edge-service-candidate.mjs
+      - name: Cache exact locked native Deno driver
+        run: |
+          echo "DENO_DIR=$RUNNER_TEMP/bfit-deno-cache" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/bfit-native-service-source"
+          git archive HEAD technical/provider-sandbox technical/app-integration | tar -x -C "$RUNNER_TEMP/bfit-native-service-source"
+          cd "$RUNNER_TEMP/bfit-native-service-source"
+          DENO_DIR="$RUNNER_TEMP/bfit-deno-cache" deno cache --lock=technical/provider-sandbox/customer-deno-service.lock --frozen technical/provider-sandbox/check-deno-edge-service.fixture.mjs
+      - name: Verify exact public guest package and build private review closure
+        run: |
+          python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+          node technical/provider-sandbox/check-current-native-source-compatibility.mjs
+      - name: Install pinned browser dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Qualify actual fresh single-program source with private native validator
+        run: node technical/native-reliability/check-current-native-runtime.mjs
