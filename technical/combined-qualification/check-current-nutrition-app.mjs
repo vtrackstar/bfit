@@ -15,6 +15,13 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert(await p.locator("#workspace").isHidden());
   assert.equal(await p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return (await a.inspectFixture(indexedDB)).status;}),"missing");
   assert.deepEqual(errors,[]);
+  for(const domain of ["diary","habit"]){
+   await p.goto(server.base+"nutrition/"+domain+"-preview.html");
+   await p.getByRole("heading",{name:"Nutrition records unavailable"}).waitFor();
+   assert.equal(await p.locator("main form").count(),0);
+   assert.equal(await p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return (await a.inspectFixture(indexedDB)).status;}),"missing");
+  }
+  assert.deepEqual(errors,[]);
   await server.install(p);
   const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const r=await a.inspectFixture(indexedDB);if(r.status!=="ready")throw Error("authority");return r.snapshot;});
   const before=await read(),fingerprint=await server.cacheFingerprint(p);
@@ -99,6 +106,17 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
   assert.equal(archive.payload.restoreAuthorized,false);assert.equal(archive.payload.accountExport,false);
   assert.deepEqual(archive.payload.snapshot,both);
   const {createHash}=await import("node:crypto");assert.equal(archive.sha256,createHash("sha256").update(JSON.stringify(archive.payload)).digest("hex"));
+  assert.deepEqual(await read(),both);
+  for(const domain of ["diary","habit"]){
+   await p.goto(server.base+"nutrition/"+domain+"-preview.html");
+   await p.getByRole("heading",{name:"Nutrition records unavailable"}).waitFor();
+   assert.equal(await p.locator("main form").count(),0);
+   assert.deepEqual(await read(),both);
+  }
+  await p.goto(server.base+"nutrition/full-session-preview.html");
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).first().waitFor();
+  await diary.locator("details").filter({hasText:"About food values and this private build"}).locator("summary").click();
+  await diary.getByRole("link",{name:"FoodData Central",exact:true}).waitFor();
   assert.deepEqual(await read(),both);
   assert.deepEqual(await server.cacheFingerprint(p),fingerprint);
   assert.deepEqual(errors,[]);assert.deepEqual(accountRequests,[]);

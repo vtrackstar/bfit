@@ -59,6 +59,34 @@ assert(added.includes("nutrition/full-session-preview.mjs")&&added.includes("app
  nutritionUI=once(nutritionUI,'reviewLocalNutritionDeletion(before.snapshot,lifecycle())','reviewLocalNutritionDeletion(before.snapshot,await lifecycle())');
  nutritionUI=once(nutritionUI,'prepareLocalNutritionDeletion(fresh.snapshot,lifecycle(),','prepareLocalNutritionDeletion(fresh.snapshot,await lifecycle(),');
  put("nutrition/full-session-preview.mjs",nutritionUI);
+ // These pages are frames of the existing authority-backed nutrition workspace,
+ // not standalone samples. Never accept a food log into transient state.
+ for(const domain of ["diary","habit"]){
+  const p="nutrition/"+domain+"-preview.mjs";
+  let ui=files.get(p).toString("utf8");
+  const boundary=ui.indexOf("const $=id=>");assert(boundary>0);
+  if(domain==="diary"){
+   ui=once(ui,'const shared=connectPreview("diary");','');
+   ui=once(ui,'let sharedVersion=await shared?.read()??null;','');
+  }else ui=once(ui,'const shared=connectPreview("habit");let sharedVersion=await shared?.read()??null;','');
+  ui=ui.slice(0,boundary)+`const shared=connectPreview(${JSON.stringify(domain)});
+let sharedVersion=null;
+try{if(shared?.persistent===true&&shared.referenceFoods!==null||shared?.persistent===true&&${JSON.stringify(domain)}==="habit")sharedVersion=await shared.read();}catch{}
+if(!sharedVersion?.bundle){
+ const main=document.querySelector("main"),h=document.createElement("h1"),p=document.createElement("p"),a=document.createElement("a");
+ h.textContent="Nutrition records unavailable";p.setAttribute("role","status");p.textContent="Open nutrition from BFit to use your saved records. Nothing has been changed.";
+ a.href="./full-session-preview.html";a.target="_top";a.textContent="Open nutrition workspace";main.replaceChildren(h,p,a);
+}else{
+`+ui.slice(boundary)+"\n}\n";
+  put(p,ui);
+ }
+ // Explicit visible attribution, separate from a decision to release the app.
+ const diaryHTML="nutrition/diary-preview.html";
+ let diary=files.get(diaryHTML).toString("utf8");
+ diary=once(diary,"<summary>About this sample</summary>","<summary>About food values and this private build</summary>");
+ diary=once(diary,"Reference food values are USDA estimates; custom entries are fictional for testing.","Reference values: U.S. Department of Agriculture, Agricultural Research Service, FoodData Central. Public-domain CC0 1.0 data, source checked December 11, 2026. Values are estimates; match food preparation and serving size. Custom entries are fictional for testing. <a href=\"https://fdc.nal.usda.gov/\">FoodData Central</a>.");
+ put(diaryHTML,diary);
+
 
 const path="runtime/common-transaction.fixture.mjs",old=files.get(path).toString("utf8");
 assert(old.includes("export async function")&&old.includes("bfit-fixture-receipt:"));
