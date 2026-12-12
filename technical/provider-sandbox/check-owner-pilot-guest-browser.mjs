@@ -107,7 +107,12 @@ for(const [engine,type] of Object.entries(engines)){
    console.log("Active service worker controls verified guest app");
   }
   const first=await goto("app/index.html#today");
-  assert.equal(first.status(),200,"Exact guest index must load through fixture tunnel");
+  // Opening from the verified download already loads the index; a fragment-only
+  // navigation has no HTTP response in Playwright. Require the exact URL and
+  // active controller in that case, not a fabricated HTTP status.
+  if(first)assert.equal(first.status(),200,"Exact guest index must load through fixture tunnel");
+  else {assert(serviceWorkerMode,"Unexpected same-document navigation");assert(await p.evaluate(()=>!!navigator.serviceWorker.controller));}
+  assert.equal(p.url(),origin+base+"app/index.html#today");
   assert.equal(await p.evaluate(()=>location.origin),origin);
   const assertNoCachedAccount=async()=>{
    const cached=await p.evaluate(async()=>{const out=[];for(const name of await caches.keys()){const cache=await caches.open(name);for(const req of await cache.keys()){const u=new URL(req.url);if(u.pathname.startsWith("/bfit/api/")||u.pathname==="/bfit/app/app/account.html")out.push(u.pathname);}}return out;});
